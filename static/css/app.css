@@ -7382,3 +7382,40 @@ body.tabs-top .view-tabs .view-tab {
 .wd-oc-cmd-send-group .cmd-btn.send-it:hover {
     background: var(--button-send-it-hover-bg);
 }
+#worker-detail .wd-oc-cmd-input {
+    width: 100%;
+    max-width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    box-sizing: border-box;
+    font-size: var(--font-size-input);
+    border-radius: 3px;
+    outline: none;
+}
+#worker-detail .wd-oc-cmd-input:focus {
+    border-color: var(--text-accent);
+}
+#worker-detail .wd-oc-cmd-send-group {
+    flex: 0 0 auto;
+    min-width: 0;
+    align-items: flex-start;
+}
+#worker-detail .wd-oc-cmd-send-group .cmd-btn.send-it {
+    width: auto;
+    min-width: 3.7em;
+    height: 2.3em;
+    padding: 0 0.8em;
+    font-size: var(--font-size-module-btn);
+}
+#worker-detail .wd-oc-cmd-field label {
+    font-size: var(--font-size-label);
+}
+#worker-detail .wd-oc-cmd-row .fs-copy-json-btn {
+    font-size: var(--font-size-input);
+}
+.wd-toolbars {
+    border-top: 1px solid var(--border-divider-soft, var(--border-modal));
+    padding-top: 10px;
+}
