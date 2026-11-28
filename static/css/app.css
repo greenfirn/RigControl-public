@@ -7283,3 +7283,15 @@ body.tabs-top .view-tabs .view-tab {
 .wd-toolbar .wd-apply-to-group {
     flex: 0 1 150px;
 }
+.wd-toolbars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.wd-toolbar-opts {
+    gap: 14px;
+}
+.wd-opts-label {
+    color: var(--text-secondary);
+    white-space: nowrap;
+}

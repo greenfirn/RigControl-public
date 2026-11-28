@@ -4959,7 +4959,7 @@ let workerDetailRig = null;
 const WD_SERVICES = ["gpu", "cpu", "aux"];
 const wdState = {};
 function wdResetState() {
-    WD_SERVICES.forEach((svc) => { wdState[svc] = { selectedId: "", algo: "", miner: "", query: "", userPicked: false, targets: new Set() }; });
+    WD_SERVICES.forEach((svc) => { wdState[svc] = { selectedId: "", algo: "", miner: "", query: "", userPicked: false, targets: new Set(), opts: null, optsFor: null }; });
 }
 wdResetState();
 function workerDetailPanelEl() {
@@ -4967,7 +4967,7 @@ function workerDetailPanelEl() {
 }
 function wdSplitRawByService(raw) {
     const out = {};
-    const text = stripApplyToLine(raw || "");
+    const text = (raw || "").replace(/^# APPLY_TO=.*\n?/gm, "");
     const re = /^[ \t]*(?:sudo\s+)?tee\s+(?:-a\s+)?\/etc\/rigcontrol\/rig-(gpu|cpu|aux)\.json\b/gm;
     const marks = [];
     let m;
@@ -5017,7 +5017,7 @@ function wdFlag(v) {
 }
 function wdRenderInfoHtml(fs, svc) {
     if (!fs) return `<div class="worker-detail-placeholder">No flightsheet selected</div>`;
-    const block = wdFlightsheetBlock(fs, svc);
+    const block = wdEffectiveBlock(fs, svc);
     if (!block) return `<div class="worker-detail-placeholder">"${wdEsc(fs.FlightsheetId)}" has no ${svc.toUpperCase()} settings</div>`;
     const parsed = parseRigGpuItemsFromRaw(block);
     const items = parsed && Array.isArray(parsed.items) ? parsed.items : [];
@@ -5038,6 +5038,8 @@ function wdRenderInfoHtml(fs, svc) {
         if (wdFlag(item.restart)) flags.push("Restart");
         if (wdFlag(item.enable)) flags.push("Enable");
         if (wdFlag(item.disable)) flags.push("Disable");
+        if (wdFlag(item.apply_oc)) flags.push("Apply OC");
+        if (wdFlag(item.reset_oc)) flags.push("Reset OC");
         if (item.pool_ssl === true) flags.push("Pool SSL");
         if (wdFlag(mc.tls)) flags.push("TLS");
         const apply = parsed.apply_to_workers && parsed.apply_to_workers.length ? parsed.apply_to_workers.join(", ") : "";
@@ -5057,8 +5059,6 @@ function wdRenderInfoHtml(fs, svc) {
             + wdFieldHtml("Wallet", v.WALLET, true)
             + wdFieldHtml("Password", v.PASS)
             + wdFieldHtml("Args", v.ARGS, true)
-            + wdFieldHtml("Reset OC", v.RESET_OC, true)
-            + wdFieldHtml("Apply OC", v.APPLY_OC, true)
             + `</div></div>`;
     });
     return html;
@@ -5070,7 +5070,7 @@ function wdBuildPanels() {
         panel.innerHTML = `
             <div class="wd-info" data-wd="info"></div>
             <div class="wd-active" data-wd="active"></div>
-            <div class="wd-toolbar">
+            <div class="wd-toolbars"><div class="wd-toolbar">
                 <select class="cmd-select" data-wd="algo" title="Filter the list to a single ALGO"><option value="">All algos</option></select>
                 <select class="cmd-select" data-wd="miner" title="Filter the list to a single MINER"><option value="">All miners</option></select>
                 <input type="text" class="fs-search" data-wd="search" placeholder="Search..." autocomplete="off" />
@@ -5087,7 +5087,8 @@ function wdBuildPanels() {
                 <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-${svc}" /><span class="checkbox-text">Confirm</span></label>
                 <button type="button" class="cmd-btn send-it" id="btn-wd-send-${svc}" data-wd="send" title="Send this flightsheet to this worker - opens Send Cmd for review when Confirm is checked, sends immediately otherwise.">Send it !</button>
                 <button type="button" class="cmd-btn cancel" data-wd="close" title="Close and return to the worker list (Esc)">Close</button>
-            </div>`;
+            </div>
+            <div class="wd-toolbar wd-toolbar-opts"><span class="wd-opts-label">This send:</span><label class="checkbox-label send-confirm-label" title="Restart this service after applying (this send only)"><input type="checkbox" data-wd-opt="restart" /><span class="checkbox-text">Restart</span></label><label class="checkbox-label send-confirm-label" title="Enable the service at boot (this send only)"><input type="checkbox" data-wd-opt="enable" /><span class="checkbox-text">Enable</span></label><label class="checkbox-label send-confirm-label" title="Disable the service at boot (this send only)"><input type="checkbox" data-wd-opt="disable" /><span class="checkbox-text">Disable</span></label><label class="checkbox-label send-confirm-label" title="Apply overclock settings (this send only)"><input type="checkbox" data-wd-opt="apply_oc" /><span class="checkbox-text">Apply OC</span></label><label class="checkbox-label send-confirm-label" title="Reset overclock settings first (this send only)"><input type="checkbox" data-wd-opt="reset_oc" /><span class="checkbox-text">Reset OC</span></label></div></div>`;
         const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
         q("algo").addEventListener("change", (e) => { wdState[svc].algo = e.target.value; wdRefreshSelect(svc); });
         q("miner").addEventListener("change", (e) => { wdState[svc].miner = e.target.value; wdRefreshSelect(svc); });
@@ -5099,6 +5100,17 @@ function wdBuildPanels() {
         });
         q("send").addEventListener("click", () => wdSend(svc));
         q("close").addEventListener("click", closeWorkerDetail);
+        panel.querySelectorAll("[data-wd-opt]").forEach((cb) => {
+            cb.addEventListener("change", () => {
+                const st = wdState[svc];
+                if (!st.opts) return;
+                st.opts[cb.dataset.wdOpt] = cb.checked;
+                if (cb.checked && cb.dataset.wdOpt === "enable") st.opts.disable = false;
+                if (cb.checked && cb.dataset.wdOpt === "disable") st.opts.enable = false;
+                wdSyncOptCheckboxes(svc);
+                wdRefreshInfo(svc);
+            });
+        });
         const applyBtn = q("apply");
         const applyList = document.getElementById(`wd-apply-list-${svc}`);
         applyBtn.addEventListener("click", (e) => {
@@ -5155,6 +5167,53 @@ function wdPopulateApplyList(svc) {
         container.appendChild(row);
     });
 }
+const WD_SVC_TAIL_RE = (svc, verb) => new RegExp(`\\n?sudo systemctl ${verb} docker_events_${svc}[ \\t]*(?=\\n|$)`, "g");
+function wdBlockBodyMatch(block) {
+    return block.match(/(<<'EOF'\n)([\s\S]*?)(\n[ \t]*EOF[ \t]*(?=\n|$))/);
+}
+function wdOptsFromBlock(block, svc) {
+    const o = { restart: false, enable: false, disable: false, apply_oc: false, reset_oc: false };
+    if (!block) return o;
+    const parsed = parseRigGpuItemsFromRaw(block);
+    const it = parsed && parsed.items && parsed.items[0];
+    if (it) {
+        o.restart = wdFlag(it.restart); o.enable = wdFlag(it.enable); o.disable = wdFlag(it.disable);
+        o.apply_oc = wdFlag(it.apply_oc); o.reset_oc = wdFlag(it.reset_oc);
+    }
+    if (new RegExp(`sudo systemctl restart docker_events_${svc}\\s*$`, "m").test(block)) o.restart = true;
+    if (new RegExp(`sudo systemctl enable docker_events_${svc}\\s*$`, "m").test(block)) o.enable = true;
+    if (new RegExp(`sudo systemctl disable docker_events_${svc}\\s*$`, "m").test(block)) o.disable = true;
+    return o;
+}
+function wdEffectiveBlock(fs, svc) {
+    const block = wdFlightsheetBlock(fs, svc);
+    const o = wdState[svc].opts;
+    if (!block || !o || wdState[svc].optsFor !== (fs && fs.FlightsheetId)) return block;
+    const m = wdBlockBodyMatch(block);
+    if (!m) return block;
+    let body;
+    try { body = JSON.parse(m[2]); } catch (e) { return block; }
+    if (!body || !Array.isArray(body.items)) return block;
+    body.items.forEach((it) => {
+        if (!it || typeof it !== "object") return;
+        ["restart", "enable", "disable", "apply_oc", "reset_oc"].forEach((k) => {
+            if (o[k]) it[k] = "true"; else delete it[k];
+        });
+    });
+    let out = block.replace(m[0], () => m[1] + JSON.stringify(body, null, 2) + m[3]);
+    ["restart", "enable", "disable"].forEach((v) => { out = out.replace(WD_SVC_TAIL_RE(svc, v), ""); });
+    out = out.replace(/\s+$/, "");
+    if (o.restart) out += `\nsudo systemctl restart docker_events_${svc}`;
+    if (o.enable) out += `\nsudo systemctl enable docker_events_${svc}`;
+    if (o.disable) out += `\nsudo systemctl disable docker_events_${svc}`;
+    return out;
+}
+function wdSyncOptCheckboxes(svc) {
+    const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
+    if (!panel) return;
+    const o = wdState[svc].opts || {};
+    panel.querySelectorAll("[data-wd-opt]").forEach((cb) => { cb.checked = !!o[cb.dataset.wdOpt]; });
+}
 function wdRefreshSelect(svc) {
     const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
     if (!panel) return;
@@ -5191,6 +5250,12 @@ function wdRefreshInfo(svc) {
     const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
     if (!panel) return;
     const fs = flightsheets.find((f) => f.FlightsheetId === wdState[svc].selectedId) || null;
+    const st = wdState[svc];
+    if (st.optsFor !== st.selectedId) {
+        st.opts = wdOptsFromBlock(wdFlightsheetBlock(fs, svc), svc);
+        st.optsFor = st.selectedId;
+        wdSyncOptCheckboxes(svc);
+    }
     panel.querySelector('[data-wd="info"]').innerHTML = wdRenderInfoHtml(fs, svc);
     const sendBtn = panel.querySelector('[data-wd="send"]');
     if (sendBtn) sendBtn.dataset.noBlock = (fs && wdFlightsheetBlock(fs, svc)) ? "" : "1";
@@ -5233,7 +5298,7 @@ function wdSend(svc) {
     if (viewOnlyMode) return;
     const fs = flightsheets.find((f) => f.FlightsheetId === wdState[svc].selectedId);
     if (!fs) { alert("Select a flightsheet first"); return; }
-    const block = wdFlightsheetBlock(fs, svc);
+    const block = wdEffectiveBlock(fs, svc);
     if (!block) { alert(`"${fs.FlightsheetId}" has no ${svc.toUpperCase()} settings`); return; }
     document.getElementById("cmd-input").value = block;
     cmdModalRigOverride = wdTargets(svc);
