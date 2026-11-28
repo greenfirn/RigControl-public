@@ -54,7 +54,7 @@ const TEMPLATES_CONFIG = {
             "esac\n" +
             "\n" +
             "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE\"\n" +
-            "CMD=(py-nvtool --setcore \"$CORE\" --setcoreoffset \"$CORE_OFFSET\" --setmem \"$MEM\" --setmemoffset \"$MEM_OFFSET\")\n" +
+            "CMD=(py-nvtool --setmem \"$MEM\" --setmemoffset \"$MEM_OFFSET\" --setcore \"$CORE\" --setcoreoffset \"$CORE_OFFSET\")\n" +
             "if [[ -n \"$POWER_LIMIT\" && \"$POWER_LIMIT\" != \"0\" ]]; then\n" +
             "    CMD+=(--setpl \"$POWER_LIMIT\")\n" +
             "fi\n" +
@@ -5611,7 +5611,7 @@ function wdOcUpdateCmd() {
     const apply = (wdOcState.applyAlgo || "").toLowerCase();
     const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
     out.value = row
-        ? `py-nvtool --setcore ${row.lockCore} --setcoreoffset ${row.coreOffset} --setmem ${row.lockMem} --setmemoffset ${row.memOffset} --setpl ${row.powerLimit}`
+        ? `py-nvtool --setmem ${row.lockMem} --setmemoffset ${row.memOffset} --setcore ${row.lockCore} --setcoreoffset ${row.coreOffset} --setpl ${row.powerLimit}`
         : "";
 }
 function wdOcSendCmd() {
@@ -11729,7 +11729,7 @@ function updateOcCmdPreview() {
         const raw = (el?.value ?? "").trim();
         return raw === "" ? "0" : raw;
     };
-    out.value = `py-nvtool --setcore ${field("lockCore")} --setcoreoffset ${field("coreOffset")} --setmem ${field("lockMem")} --setmemoffset ${field("memOffset")} --setpl ${field("powerLimit")}`;
+    out.value = `py-nvtool --setmem ${field("lockMem")} --setmemoffset ${field("memOffset")} --setcore ${field("lockCore")} --setcoreoffset ${field("coreOffset")} --setpl ${field("powerLimit")}`;
 }
 async function copyOcCmdPreviewToClipboard() {
     const btn = document.getElementById("btn-oc-copy-cmd-preview");

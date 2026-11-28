@@ -37,7 +37,7 @@ case "$ALGO_LOWER" in
         ;;
 esac
 echo "Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE"
-CMD=(py-nvtool --setcore "$CORE" --setcoreoffset "$CORE_OFFSET" --setmem "$MEM" --setmemoffset "$MEM_OFFSET")
+CMD=(py-nvtool --setmem "$MEM" --setmemoffset "$MEM_OFFSET" --setcore "$CORE" --setcoreoffset "$CORE_OFFSET")
 if [[ -n "$POWER_LIMIT" && "$POWER_LIMIT" != "0" ]]; then
     CMD+=(--setpl "$POWER_LIMIT")
 fi
