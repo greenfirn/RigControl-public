@@ -1490,6 +1490,29 @@
         </div>
     </div>
     <div id="rig-container"></div>
+    <div id="worker-detail" class="worker-detail hidden">
+        <div class="cmd-dialog">
+            <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
+            <div class="cmd-header worker-detail-title-row">
+                <button type="button" class="action-btn worker-detail-back" id="btn-worker-detail-back" title="Back to the worker list (Esc)">&#8592; Workers</button>
+                <div class="worker-detail-title" id="worker-detail-title"></div>
+            </div>
+            <div class="cmd-body">
+                <div class="worker-detail-tabs" id="worker-detail-tabs">
+                    <button type="button" class="worker-detail-tab active" data-worker-tab="gpu">GPU</button>
+                    <button type="button" class="worker-detail-tab" data-worker-tab="cpu">CPU</button>
+                    <button type="button" class="worker-detail-tab" data-worker-tab="aux">AUX</button>
+                    <button type="button" class="worker-detail-tab" data-worker-tab="system">System</button>
+                </div>
+                <div class="worker-detail-panels">
+                    <div class="worker-detail-panel" data-worker-tab="gpu"><div class="worker-detail-placeholder">GPU service</div></div>
+                    <div class="worker-detail-panel hidden" data-worker-tab="cpu"><div class="worker-detail-placeholder">CPU service</div></div>
+                    <div class="worker-detail-panel hidden" data-worker-tab="aux"><div class="worker-detail-placeholder">AUX service</div></div>
+                    <div class="worker-detail-panel hidden" data-worker-tab="system"><div class="wd-info" id="wd-system-info"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
     </div>
     <div id="cmd-modal" class="cmd-float-panel hidden">
         <div class="cmd-dialog">

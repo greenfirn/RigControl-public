@@ -301,6 +301,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
+    "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
     "btn-send-it-fs", "btn-save-fs", "btn-delete-fs", "btn-clear-fs",
     "btn-send-it-oc", "btn-save-oc", "btn-delete-oc", "btn-clear-oc", "btn-oc-add-row",
     "btn-save-wallet", "btn-delete-wallet", "btn-clear-wallet", "btn-fs-wallet-save-confirm",
@@ -4874,6 +4875,7 @@ function render() {
     updateActionStats();
     applyHeaderVisibility();
     autoSizeRigColumns();
+    updateWorkerDetailTabs();
     const ts = new Date().toISOString().replace('T', ' ').substring(0, 19);
     if (shouldLog) {
         console.log('✅ Render complete ' + ts + ' - ' + rigNames.length + ' rigs');
@@ -4953,14 +4955,412 @@ function expandAllOpenModules() {
     });
     return anyOpen;
 }
+let workerDetailRig = null;
+const WD_SERVICES = ["gpu", "cpu", "aux"];
+const wdState = {};
+function wdResetState() {
+    WD_SERVICES.forEach((svc) => { wdState[svc] = { selectedId: "", algo: "", miner: "", query: "", userPicked: false, targets: new Set() }; });
+}
+wdResetState();
+function workerDetailPanelEl() {
+    return document.querySelector('.view-tab-panel[data-tab-panel="workers"]');
+}
+function wdSplitRawByService(raw) {
+    const out = {};
+    const text = stripApplyToLine(raw || "");
+    const re = /^[ \t]*(?:sudo\s+)?tee\s+(?:-a\s+)?\/etc\/rigcontrol\/rig-(gpu|cpu|aux)\.json\b/gm;
+    const marks = [];
+    let m;
+    while ((m = re.exec(text)) !== null) marks.push({ svc: m[1], idx: m.index });
+    if (marks.length === 0) {
+        const parsed = parseRigGpuItemsFromRaw(text);
+        if (parsed && parsed.items && parsed.items[0]) {
+            out[classifyFsItemService(parsed.items[0], text)] = text.trim();
+        }
+        return out;
+    }
+    marks.forEach((mk, i) => {
+        const endIdx = i + 1 < marks.length ? marks[i + 1].idx : text.length;
+        out[mk.svc] = text.slice(mk.idx, endIdx).trim();
+    });
+    return out;
+}
+function wdFlightsheetBlock(fs, svc) {
+    if (!fs) return "";
+    return wdSplitRawByService(fs.Value || "")[svc] || "";
+}
+function wdFlightsheetMeta(fs, svc) {
+    const block = wdFlightsheetBlock(fs, svc);
+    if (!block) return { algo: "", miner: "", pool: "", block: "" };
+    return {
+        algo: extractFsRawValue(block, "ALGO"),
+        miner: extractFsRawValue(block, "MINER") || extractFsRawValue(block, "CUSTOM_MINER"),
+        pool: extractFsPoolListDisplay(block),
+        block,
+    };
+}
+function wdActiveFlightsheet(svc) {
+    const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
+    const activeId = d && d.flightsheets ? d.flightsheets[svc] : null;
+    if (!activeId) return { reported: activeId !== undefined && activeId !== null, id: "", fs: null };
+    const fs = flightsheets.find((f) => fsExtractFlightsheetId(f.Value) === activeId)
+        || flightsheets.find((f) => f.FlightsheetId === activeId) || null;
+    return { reported: true, id: activeId, fs };
+}
+function wdEsc(v) { return escapeHtml(v === undefined || v === null ? "" : String(v)); }
+function wdFieldHtml(label, value, wide) {
+    if (value === undefined || value === null || value === "") return "";
+    return `<div class="wd-field${wide ? " wd-field-wide" : ""}"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${wdEsc(value)}</div></div>`;
+}
+function wdFlag(v) {
+    return v === true || v === "true" || v === 1 || v === "1";
+}
+function wdRenderInfoHtml(fs, svc) {
+    if (!fs) return `<div class="worker-detail-placeholder">No flightsheet selected</div>`;
+    const block = wdFlightsheetBlock(fs, svc);
+    if (!block) return `<div class="worker-detail-placeholder">"${wdEsc(fs.FlightsheetId)}" has no ${svc.toUpperCase()} settings</div>`;
+    const parsed = parseRigGpuItemsFromRaw(block);
+    const items = parsed && Array.isArray(parsed.items) ? parsed.items : [];
+    const fsId = fsExtractFlightsheetId(block);
+    let html = `<div class="wd-fs-name">${wdEsc(fs.FlightsheetId)}</div>`;
+    if (fsId) html += `<div class="wd-fs-id">${wdEsc(fsId)}</div>`;
+    if (items.length === 0) {
+        html += `<pre class="wd-fs-raw">${wdEsc(block)}</pre>`;
+        return html;
+    }
+    items.forEach((item, idx) => {
+        const v = fsFieldsFromRigGpuJsonItem(item);
+        const mc = item.miner_config || {};
+        const pools = Array.isArray(item.pool_urls) && item.pool_urls.length
+            ? item.pool_urls.filter(Boolean).map((u) => bareFsPoolUrl(u)).join("\n")
+            : v.POOL;
+        const flags = [];
+        if (wdFlag(item.restart)) flags.push("Restart");
+        if (wdFlag(item.enable)) flags.push("Enable");
+        if (wdFlag(item.disable)) flags.push("Disable");
+        if (item.pool_ssl === true) flags.push("Pool SSL");
+        if (wdFlag(mc.tls)) flags.push("TLS");
+        const apply = parsed.apply_to_workers && parsed.apply_to_workers.length ? parsed.apply_to_workers.join(", ") : "";
+        html += `<div class="wd-item">`
+            + (items.length > 1 ? `<div class="wd-item-title">Item ${idx + 1}</div>` : "")
+            + `<div class="wd-grid">`
+            + wdFieldHtml("Coin", v.COIN)
+            + wdFieldHtml("Algo", v.ALGO)
+            + wdFieldHtml("Miner", v.MINER)
+            + wdFieldHtml("Version", v.VERSION)
+            + wdFieldHtml("Template", v.TEMPLATE)
+            + wdFieldHtml("Image", v.TARGET_IMAGE)
+            + wdFieldHtml("Container", v.TARGET_NAME)
+            + wdFieldHtml("Options", flags.join(", "))
+            + wdFieldHtml("Apply to", apply)
+            + wdFieldHtml("Pool", pools, true)
+            + wdFieldHtml("Wallet", v.WALLET, true)
+            + wdFieldHtml("Password", v.PASS)
+            + wdFieldHtml("Args", v.ARGS, true)
+            + wdFieldHtml("Reset OC", v.RESET_OC, true)
+            + wdFieldHtml("Apply OC", v.APPLY_OC, true)
+            + `</div></div>`;
+    });
+    return html;
+}
+function wdBuildPanels() {
+    WD_SERVICES.forEach((svc) => {
+        const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
+        if (!panel) return;
+        panel.innerHTML = `
+            <div class="wd-info" data-wd="info"></div>
+            <div class="wd-active" data-wd="active"></div>
+            <div class="wd-toolbar">
+                <select class="cmd-select" data-wd="algo" title="Filter the list to a single ALGO"><option value="">All algos</option></select>
+                <select class="cmd-select" data-wd="miner" title="Filter the list to a single MINER"><option value="">All miners</option></select>
+                <input type="text" class="fs-search" data-wd="search" placeholder="Search..." autocomplete="off" />
+                <select class="cmd-select wd-fs-select" data-wd="select" title="Flightsheet"></select>
+                <div class="field-group fs-apply-to-group wd-apply-to-group">
+                    <button type="button" class="fs-apply-to-toggle" id="btn-wd-apply-${svc}" data-wd="apply" title="Choose which worker(s) to send to. Defaults to this worker."></button>
+                    <div class="fs-apply-to-list hidden" id="wd-apply-list-${svc}">
+                        <div class="fs-apply-to-item fs-apply-to-special" data-wd-apply="this" title="Only this worker">-This worker-</div>
+                        <div class="fs-apply-to-item fs-apply-to-special" data-wd-apply="all" title="Select every worker">-Select All-</div>
+                        <div class="fs-apply-to-sep"></div>
+                        <div class="fs-apply-to-workers" data-wd-apply="workers"></div>
+                    </div>
+                </div>
+                <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-${svc}" /><span class="checkbox-text">Confirm</span></label>
+                <button type="button" class="cmd-btn send-it" id="btn-wd-send-${svc}" data-wd="send" title="Send this flightsheet to this worker - opens Send Cmd for review when Confirm is checked, sends immediately otherwise.">Send it !</button>
+                <button type="button" class="cmd-btn cancel" data-wd="close" title="Close and return to the worker list (Esc)">Close</button>
+            </div>`;
+        const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
+        q("algo").addEventListener("change", (e) => { wdState[svc].algo = e.target.value; wdRefreshSelect(svc); });
+        q("miner").addEventListener("change", (e) => { wdState[svc].miner = e.target.value; wdRefreshSelect(svc); });
+        q("search").addEventListener("input", (e) => { wdState[svc].query = e.target.value; wdRefreshSelect(svc); });
+        q("select").addEventListener("change", (e) => {
+            wdState[svc].selectedId = e.target.value;
+            wdState[svc].userPicked = true;
+            wdRefreshInfo(svc);
+        });
+        q("send").addEventListener("click", () => wdSend(svc));
+        q("close").addEventListener("click", closeWorkerDetail);
+        const applyBtn = q("apply");
+        const applyList = document.getElementById(`wd-apply-list-${svc}`);
+        applyBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (applyList.classList.contains("hidden")) {
+                wdPopulateApplyList(svc);
+                applyList.classList.remove("hidden");
+                positionApplyToDropdown(applyBtn.id, applyList.id);
+            } else {
+                applyList.classList.add("hidden");
+            }
+        });
+        applyList.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const kind = e.target.closest("[data-wd-apply]")?.dataset.wdApply;
+            if (kind === "this") { wdState[svc].targets = new Set([workerDetailRig]); }
+            else if (kind === "all") { wdState[svc].targets = new Set(Object.keys(rigsState || {}).filter((n) => n !== "rigs")); }
+            else return;
+            wdPopulateApplyList(svc);
+            wdUpdateApplyLabel(svc);
+        });
+        document.addEventListener("click", () => applyList.classList.add("hidden"));
+        initSendConfirmCheckbox(`wd-confirm-${svc}`, "wdworker");
+    });
+}
+function wdTargets(svc) {
+    const t = wdState[svc].targets;
+    return t.size > 0 ? Array.from(t) : (workerDetailRig ? [workerDetailRig] : []);
+}
+function wdUpdateApplyLabel(svc) {
+    const btn = document.getElementById(`btn-wd-apply-${svc}`);
+    if (!btn) return;
+    const t = wdTargets(svc);
+    btn.textContent = t.length === 1 ? t[0] : `${t.length} workers`;
+}
+function wdPopulateApplyList(svc) {
+    const container = document.querySelector(`#wd-apply-list-${svc} [data-wd-apply="workers"]`);
+    if (!container) return;
+    container.innerHTML = "";
+    Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort().forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "fs-apply-to-worker-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = wdState[svc].targets.has(name);
+        cb.addEventListener("change", () => {
+            if (cb.checked) wdState[svc].targets.add(name); else wdState[svc].targets.delete(name);
+            wdUpdateApplyLabel(svc);
+        });
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.appendChild(cb);
+        row.appendChild(span);
+        container.appendChild(row);
+    });
+}
+function wdRefreshSelect(svc) {
+    const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
+    if (!panel) return;
+    const st = wdState[svc];
+    const sorted = [...flightsheets].sort((a, b) => naturalCompare(a.FlightsheetId, b.FlightsheetId));
+    const metas = sorted.map((fs) => ({ fs, meta: wdFlightsheetMeta(fs, svc) })).filter((x) => x.meta.block);
+    const algoSel = panel.querySelector('[data-wd="algo"]');
+    const minerSel = panel.querySelector('[data-wd="miner"]');
+    const algos = [...new Set(metas.map((x) => x.meta.algo).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const miners = [...new Set(metas.map((x) => x.meta.miner).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    if (!algos.includes(st.algo) && st.algo !== FS_ALGO_FILTER_NONE) st.algo = "";
+    if (!miners.includes(st.miner)) st.miner = "";
+    algoSel.innerHTML = `<option value="">All algos</option><option value="${FS_ALGO_FILTER_NONE}">(no algo)</option>`
+        + algos.map((a) => `<option value="${wdEsc(a)}">${wdEsc(a)}</option>`).join("");
+    algoSel.value = st.algo;
+    minerSel.innerHTML = `<option value="">All miners</option>` + miners.map((m) => `<option value="${wdEsc(m)}">${wdEsc(m)}</option>`).join("");
+    minerSel.value = st.miner;
+    const query = st.query.trim().toLowerCase();
+    const shown = metas.filter(({ fs, meta }) => {
+        if (fs.FlightsheetId === st.selectedId) return true;
+        const okQ = !query || fs.FlightsheetId.toLowerCase().includes(query) || (meta.pool || "").toLowerCase().includes(query);
+        const okA = !st.algo || (st.algo === FS_ALGO_FILTER_NONE ? meta.algo === "" : meta.algo === st.algo);
+        const okM = !st.miner || meta.miner === st.miner;
+        return okQ && okA && okM;
+    });
+    const sel = panel.querySelector('[data-wd="select"]');
+    const active = wdActiveFlightsheet(svc);
+    sel.innerHTML = `<option value="">- select flightsheet -</option>` + shown.map(({ fs }) =>
+        `<option value="${wdEsc(fs.FlightsheetId)}">${active.fs && active.fs.FlightsheetId === fs.FlightsheetId ? "● " : ""}${wdEsc(fs.FlightsheetId)}</option>`).join("");
+    sel.value = st.selectedId;
+    if (sel.value !== st.selectedId) st.selectedId = sel.value;
+}
+function wdRefreshInfo(svc) {
+    const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
+    if (!panel) return;
+    const fs = flightsheets.find((f) => f.FlightsheetId === wdState[svc].selectedId) || null;
+    panel.querySelector('[data-wd="info"]').innerHTML = wdRenderInfoHtml(fs, svc);
+    const sendBtn = panel.querySelector('[data-wd="send"]');
+    if (sendBtn) sendBtn.dataset.noBlock = (fs && wdFlightsheetBlock(fs, svc)) ? "" : "1";
+    wdRefreshActive(svc);
+}
+function wdRefreshActive(svc) {
+    const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
+    if (!panel) return;
+    const el = panel.querySelector('[data-wd="active"]');
+    const active = wdActiveFlightsheet(svc);
+    const selId = wdState[svc].selectedId;
+    let cls = "wd-active-none";
+    let text;
+    if (!active.reported || !active.id) {
+        text = active.reported ? "No active flightsheet" : "Active flightsheet unknown (agent not reporting it yet)";
+    } else if (active.fs) {
+        const same = active.fs.FlightsheetId === selId;
+        cls = same ? "wd-active-yes" : "wd-active-other";
+        text = same ? `● This is the active flightsheet` : `Active flightsheet: ${active.fs.FlightsheetId} (previewing a different one)`;
+    } else {
+        cls = "wd-active-other";
+        text = `Active flightsheet: ${active.id} (not found in saved flightsheets)`;
+    }
+    el.className = `wd-active ${cls}`;
+    el.textContent = text;
+}
+function wdRefreshAll(rebuildSelection) {
+    WD_SERVICES.forEach((svc) => {
+        const st = wdState[svc];
+        if (rebuildSelection && !st.userPicked) {
+            const a = wdActiveFlightsheet(svc);
+            if (a.fs) st.selectedId = a.fs.FlightsheetId;
+        }
+        wdRefreshSelect(svc);
+        wdRefreshInfo(svc);
+    });
+}
+function wdSend(svc) {
+    if (!workerDetailRig) return;
+    if (viewOnlyMode) return;
+    const fs = flightsheets.find((f) => f.FlightsheetId === wdState[svc].selectedId);
+    if (!fs) { alert("Select a flightsheet first"); return; }
+    const block = wdFlightsheetBlock(fs, svc);
+    if (!block) { alert(`"${fs.FlightsheetId}" has no ${svc.toUpperCase()} settings`); return; }
+    document.getElementById("cmd-input").value = block;
+    cmdModalRigOverride = wdTargets(svc);
+    if (document.getElementById(`wd-confirm-${svc}`)?.checked) {
+        openCmdModal();
+    } else {
+        submitCmd();
+    }
+}
+function wdFmtSecs(sec) {
+    return DataHelper.getFormattedSystemUptime(sec).value;
+}
+function wdSection(title, fieldsHtml) {
+    if (!fieldsHtml) return "";
+    return `<div class="wd-item"><div class="wd-item-title">${wdEsc(title)}</div><div class="wd-grid">${fieldsHtml}</div></div>`;
+}
+function wdRenderSystem() {
+    const el = document.getElementById("wd-system-info");
+    if (!el) return;
+    const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
+    if (!d) { el.innerHTML = `<div class="worker-detail-placeholder">No data from this worker</div>`; return; }
+    const num = (v, unit, dp) => (v === null || v === undefined || v === "--" || isNaN(Number(v))) ? "" : `${Number(v).toFixed(dp === undefined ? 1 : dp)}${unit || ""}`;
+    const mem = d.memory && d.memory.total_mb ? `${(d.memory.used_mb / 1024).toFixed(1)} / ${(d.memory.total_mb / 1024).toFixed(1)} GB (${num(d.memory.percent, "%")})` : "";
+    const net = d.network || {};
+    let html = "";
+    html += wdSection("System",
+        wdFieldHtml("Worker", workerDetailRig)
+        + wdFieldHtml("Uptime", d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "")
+        + wdFieldHtml("CPU usage", num(d.cpu_usage, "%"))
+        + wdFieldHtml("CPU temp", num(d.cpu_temp, "°C", 0))
+        + wdFieldHtml("Load 1m / 5m / 15m", d.load ? ["1m", "5m", "15m"].map((k) => num(d.load[k], "", 2) || "--").join(" / ") : "")
+        + wdFieldHtml("Memory", mem)
+        + wdFieldHtml("GPUs", d.gpu_count !== undefined && d.gpu_count !== null ? String(d.gpu_count) : "")
+        + wdFieldHtml("Excluded from totals", d.exclude_from_totals ? "Yes" : "")
+        + wdFieldHtml("Last report", d.timestamp ? new Date(d.timestamp * 1000).toLocaleString() : ""));
+    html += wdSection("Network",
+        wdFieldHtml("Download", num(net.rx_mbps, " Mbps", 2))
+        + wdFieldHtml("Upload", num(net.tx_mbps, " Mbps", 2))
+        + wdFieldHtml("Total received", net.rx_bytes ? `${(net.rx_bytes / 1073741824).toFixed(2)} GB` : "")
+        + wdFieldHtml("Total sent", net.tx_bytes ? `${(net.tx_bytes / 1073741824).toFixed(2)} GB` : ""));
+    const svcFields = [["gpu_service", "GPU service"], ["cpu_service", "CPU service"], ["aux_service", "AUX service"], ["watchdog_service", "Watchdog"]]
+        .map(([k, label]) => {
+            const sv = d[k];
+            if (!sv) return "";
+            return wdFieldHtml(label, `${sv.state || "unknown"}${sv.state === "active" && sv.uptime_seconds ? " - " + wdFmtSecs(sv.uptime_seconds) : ""}`);
+        }).join("");
+    html += wdSection("Services", svcFields);
+    const containers = DataHelper.getDockerContainers(d);
+    html += wdSection("Docker", containers.length
+        ? containers.map((c) => wdFieldHtml(c.name || "container", c.image || "", true)).join("")
+        : wdFieldHtml("Containers", "None running", true));
+    const fsr = d.flightsheets ? ["gpu", "cpu", "aux"].map((svc) => d.flightsheets[svc] ? wdFieldHtml(`${svc.toUpperCase()} flightsheet`, d.flightsheets[svc], true) : "").join("") : "";
+    html += wdSection("Active flightsheets", fsr);
+    el.innerHTML = html;
+}
+function switchWorkerDetailTab(tab) {
+    document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.workerTab === tab);
+    });
+    document.querySelectorAll("#worker-detail .worker-detail-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.dataset.workerTab !== tab);
+    });
+}
+function updateWorkerDetailTabs() {
+    if (!workerDetailRig) return;
+    wdRenderSystem();
+    const d = rigsState[workerDetailRig]?.data;
+    WD_SERVICES.forEach((svc) => {
+        const btn = document.querySelector(`#worker-detail-tabs .worker-detail-tab[data-worker-tab="${svc}"]`);
+        if (!btn) return;
+        const running = !!(d && DataHelper.getServiceStatus(d, `${svc}_service`).isActive);
+        btn.classList.toggle("service-on", running);
+    });
+    WD_SERVICES.forEach((svc) => {
+        const st = wdState[svc];
+        if (!st.userPicked && !st.selectedId) {
+            const a = wdActiveFlightsheet(svc);
+            if (a.fs) {
+                st.selectedId = a.fs.FlightsheetId;
+                wdRefreshSelect(svc);
+                wdRefreshInfo(svc);
+                return;
+            }
+        }
+        wdRefreshActive(svc);
+    });
+}
+function openWorkerDetail(rigName) {
+    const detail = document.getElementById("worker-detail");
+    if (!detail) return;
+    workerDetailRig = rigName;
+    wdResetState();
+    WD_SERVICES.forEach((svc) => { wdState[svc].targets = new Set([rigName]); wdUpdateApplyLabel(svc); });
+    const title = document.getElementById("worker-detail-title");
+    if (title) title.textContent = rigName;
+    switchWorkerDetailTab("gpu");
+    wdRefreshAll(true);
+    updateWorkerDetailTabs();
+    workerDetailPanelEl()?.classList.add("worker-detail-open");
+    detail.classList.remove("hidden");
+    window.scrollTo(0, 0);
+    if (!flightsheets.length && typeof loadFlightsheets === "function") {
+        Promise.resolve(loadFlightsheets()).then(() => { if (workerDetailRig === rigName) wdRefreshAll(true); }).catch(() => {});
+    }
+}
+function closeWorkerDetail() {
+    workerDetailRig = null;
+    document.getElementById("worker-detail")?.classList.add("hidden");
+    workerDetailPanelEl()?.classList.remove("worker-detail-open");
+    document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => btn.classList.remove("service-on"));
+    autoSizeRigColumns();
+}
+function initWorkerDetail() {
+    document.getElementById("btn-worker-detail-back")?.addEventListener("click", closeWorkerDetail);
+    document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchWorkerDetailTab(btn.dataset.workerTab));
+    });
+    wdBuildPanels();
+}
 function setupRigEventDelegation() {
     const container = document.getElementById("rig-container");
     if (!container) return;
+    let lastRigNameClick = { name: null, time: 0 };
     const newContainer = container.cloneNode(false);
     if (container.parentNode) {
         container.parentNode.replaceChild(newContainer, container);
     }
-    let lastRigNameClick = { name: null, time: 0 };
     newContainer.addEventListener("click", (ev) => {
         const settingsEl = ev.target.closest(".rig-settings-btn");
         if (settingsEl) {
@@ -4992,24 +5392,17 @@ function setupRigEventDelegation() {
         }
         const nameEl = ev.target.closest(".rig-name");
         if (nameEl) {
-            const rigNameForDblCheck = nameEl.dataset.rigName;
+            const rigName = nameEl.dataset.rigName;
             const now = Date.now();
-            const isDoubleClick =
-                rigNameForDblCheck &&
-                rigNameForDblCheck === lastRigNameClick.name &&
-                now - lastRigNameClick.time < 400;
-            lastRigNameClick = { name: rigNameForDblCheck, time: now };
+            const isDoubleClick = rigName && rigName === lastRigNameClick.name && now - lastRigNameClick.time < 400;
+            lastRigNameClick = { name: rigName, time: now };
             if (isDoubleClick) {
                 ev.stopPropagation();
                 ev.preventDefault();
                 lastRigNameClick = { name: null, time: 0 };
-                const anyModuleOpen = expandAllOpenModules();
-                if (!anyModuleOpen) {
-                    openStatsModal();
-                }
+                openWorkerDetail(rigName);
                 return;
             }
-            const rigName = nameEl.dataset.rigName;
             if (!rigName) return;
             ev.stopPropagation();
             ev.preventDefault();
@@ -9944,6 +10337,8 @@ function populateFsFieldsFromRaw(rawText) {
     clearFsFields();
     setFsApplyToRigs([]);
     if (!rawText) return;
+    const idInText = fsExtractFlightsheetId(rawText);
+    if (idInText) fsCurrentFlightsheetId = idInText;
     const parsedItems = parseRigGpuItemsFromRaw(rawText);
     if (parsedItems) {
         const fsItemsWithPool = addPoolSlugForClipboard(parsedItems.items);
@@ -9990,7 +10385,7 @@ function populateFsFieldsFromRaw(rawText) {
                 rawEl.value = buildFsBlock(activeValues.SERVICE_TYPE);
                 autoResizeFsRaw();
             } else {
-                const enrichedBody = { items: parsedItems.items };
+                const enrichedBody = fsWithFlightsheetId({ items: parsedItems.items });
                 rawEl.value = withApplyToLine(rawText.replace(
                     /(<<'EOF'\n)[\s\S]*?(\n[ \t]*EOF[ \t]*)(?=\n|$)/,
                     (_full, pre, post) => `${pre}${JSON.stringify(enrichedBody, null, 2)}${post}`
@@ -14703,6 +15098,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["stats-modal", "rigcontrol_stats_modal_width"],
         ["wallet-modal", "rigcontrol_wallet_modal_width"],
         ["fs-modal", "rigcontrol_fs_modal_width"],
+        ["worker-detail", "rigcontrol_worker_detail_width"],
         ["oc-modal", "rigcontrol_oc_modal_width"],
         ["wdconfig-modal", "rigcontrol_wdconfig_modal_width"],
         ["refresh-modal", "rigcontrol_refresh_modal_width"],
@@ -15536,6 +15932,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             else if (cmdModal && !cmdModal.classList.contains("hidden")) {
                 closeCmdModal();
             }
+            else if (workerDetailRig) {
+                closeWorkerDetail();
+            }
         }
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             const cmdModal = document.getElementById("cmd-modal");
@@ -15583,6 +15982,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initAfterConfig();
     initViewTabs();
     initSideNav();
+    initWorkerDetail();
     render();
     setupRigEventDelegation();
     window.addEventListener('beforeunload', cleanupWebSocket);

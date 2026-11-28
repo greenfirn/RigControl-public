@@ -2486,6 +2486,16 @@ def _collect_named_miner_generic_log_stats(name, key, log_path, mining_type="AUX
         total_accepted_shares=accepted_shares,
         total_rejected_shares=rejected_shares,
     )
+def collect_active_flightsheets():
+    out = {}
+    for svc in ("gpu", "cpu", "aux"):
+        try:
+            with open(f"/etc/rigcontrol/rig-{svc}.json", "r") as fh:
+                m = re.search(r'"flightsheetID"\s*:\s*"([^"]*)"', fh.read())
+            out[svc] = m.group(1) if m else ""
+        except Exception:
+            out[svc] = None
+    return out
 ALL_TELEMETRY_GROUPS = {
     "cpu_temp", "cpu_usage", "load", "memory", "uptime", "gpu", "miner", "docker", "network",
     "cpu_service", "gpu_service", "aux_service", "watchdog_service",
@@ -2993,6 +3003,10 @@ def collect_full_stats(visible_groups=None):
     stats["gpu_service"] = collect_service_uptime(GPU_SERVICE_NAME) if "gpu_service" in active_groups else None
     stats["aux_service"] = collect_service_uptime(AUX_SERVICE_NAME) if "aux_service" in active_groups else None
     stats["watchdog_service"] = collect_service_uptime(WATCHDOG_SERVICE_NAME) if "watchdog_service" in active_groups else None
+    try:
+        stats["flightsheets"] = collect_active_flightsheets()
+    except Exception:
+        stats["flightsheets"] = {}
     _fill_note = ""
     try:
         if _osn_primary and _osn and not _gpu_blocked and _osn.get("gpus") and "gpu" in active_groups:

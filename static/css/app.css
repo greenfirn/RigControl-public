@@ -334,7 +334,7 @@
     --font-size-action-output: 10px;
     --font-size-chart-title: 12px;
 }
-#fs-modal, #oc-modal, #wallet-modal, #wdconfig-modal {
+#fs-modal, #oc-modal, #wallet-modal, #wdconfig-modal, #worker-detail {
     --button-bg: #1c1c1c;
     --button-border: #2e2e2e;
 }
@@ -3546,7 +3546,8 @@ h1 {
 #fs-modal .cmd-btn.send-it,
 #oc-modal .cmd-btn.send-it,
 #wdconfig-modal .cmd-btn.send-it,
-#refresh-modal .cmd-btn.send-it {
+#refresh-modal .cmd-btn.send-it,
+.wd-toolbar .cmd-btn.send-it {
     border-color: var(--button-send-it-border);
     color: var(--text-send-it);
     background: var(--button-send-it-bg);
@@ -3554,7 +3555,8 @@ h1 {
 #fs-modal .cmd-btn.send-it:hover,
 #oc-modal .cmd-btn.send-it:hover,
 #wdconfig-modal .cmd-btn.send-it:hover,
-#refresh-modal .cmd-btn.send-it:hover {
+#refresh-modal .cmd-btn.send-it:hover,
+.wd-toolbar .cmd-btn.send-it:hover {
     background: var(--button-send-it-hover-bg);
 }
 #fs-modal #btn-delete-fs {
@@ -7031,4 +7033,253 @@ body.tabs-top .view-tabs .view-tab {
 #btn-agentconf-agent-restart:hover {
     border-color: #f0c040;
     color: #f0c040;
+}
+
+.view-tab-panel.worker-detail-open #action-bar,
+.view-tab-panel.worker-detail-open .rig-header,
+.view-tab-panel.worker-detail-open #rig-container {
+    display: none;
+}
+.worker-detail.hidden {
+    display: none;
+}
+.worker-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px;
+}
+.worker-detail-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    background: color-mix(in srgb, var(--surface-row-header) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    border: 1px solid var(--border-modal);
+    border-radius: 6px;
+}
+.worker-detail-back {
+    flex: 0 0 auto;
+}
+.worker-detail-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 1.3em;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.worker-detail-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border-modal);
+}
+.worker-detail-tab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    padding: 6px 14px 10px;
+    font-size: var(--font-size-input);
+    cursor: pointer;
+}
+.worker-detail-tab:hover {
+    color: var(--text-primary);
+}
+.worker-detail-tab.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--text-accent);
+    font-weight: 600;
+}
+.worker-detail-panel.hidden {
+    display: none;
+}
+.worker-detail-panel {
+    padding: 12px 4px;
+}
+.worker-detail-placeholder {
+    color: var(--text-secondary);
+}
+.worker-detail-tab.service-on {
+    color: var(--text-success);
+}
+.worker-detail-tab.service-on:hover {
+    color: var(--text-success);
+    filter: brightness(1.15);
+}
+
+.worker-detail-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.worker-detail-panel.hidden {
+    display: none;
+}
+.wd-info {
+    padding: 10px 12px;
+    border: 1px solid var(--border-modal);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--surface-row-header) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    min-height: 120px;
+}
+.wd-fs-name {
+    font-size: 1.15em;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.wd-fs-id {
+    font-size: 0.85em;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+.wd-item + .wd-item {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-modal);
+}
+.wd-item-title {
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+.wd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 8px 14px;
+}
+.wd-field {
+    min-width: 0;
+}
+.wd-field-wide {
+    grid-column: 1 / -1;
+}
+.wd-field-label {
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+}
+.wd-field-value {
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+.wd-fs-raw {
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--text-primary);
+    margin: 6px 0 0;
+}
+.wd-active {
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-weight: 600;
+    border: 1px solid var(--border-modal);
+}
+.wd-active-yes {
+    color: var(--text-success);
+    border-color: var(--text-success);
+}
+.wd-active-other {
+    color: #f0c040;
+    border-color: #f0c040;
+}
+.wd-active-none {
+    color: var(--text-secondary);
+}
+.wd-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.wd-toolbar .fs-search {
+    flex: 0 1 180px;
+    min-width: 100px;
+}
+.wd-toolbar .wd-fs-select {
+    flex: 1 1 240px;
+    min-width: 160px;
+}
+.wd-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+#worker-detail .cmd-dialog {
+    width: 85%;
+    max-width: 95vw;
+    min-width: 600px;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-modal);
+    border: 1px solid var(--border-modal);
+    border-radius: 5px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+}
+#worker-detail .worker-detail-title-row {
+    gap: 10px;
+    border: none;
+    border-bottom: 1px solid var(--border-modal);
+    border-radius: 0;
+    background: var(--surface-modal-panel);
+}
+#worker-detail .cmd-body {
+    padding: 12px;
+    gap: 12px;
+}
+#worker-detail,
+#worker-detail .worker-detail-tab,
+#worker-detail .cmd-select,
+#worker-detail .fs-search,
+#worker-detail .action-btn,
+#worker-detail .cmd-btn,
+#worker-detail .checkbox-text,
+#worker-detail .wd-active {
+    font-size: var(--font-size-main-list);
+}
+#worker-detail .worker-detail-title {
+    font-size: calc(var(--font-size-main-list) * 1.3);
+}
+.wd-toolbar .wd-apply-to-group {
+    flex: 0 1 160px;
+    min-width: 110px;
+}
+.wd-toolbar {
+    flex-wrap: nowrap;
+}
+.wd-toolbar > * {
+    flex-shrink: 0;
+}
+.wd-toolbar .cmd-btn,
+.wd-toolbar .wd-confirm,
+.wd-toolbar .send-confirm-label {
+    white-space: nowrap;
+}
+.wd-toolbar .cmd-select,
+.wd-toolbar .fs-search,
+.wd-toolbar .wd-fs-select,
+.wd-toolbar .wd-apply-to-group {
+    flex-shrink: 1;
+    min-width: 0;
+}
+.wd-toolbar .wd-fs-select {
+    flex: 1 1 200px;
+}
+.wd-toolbar .fs-search {
+    flex: 0 1 140px;
+}
+.wd-toolbar .wd-apply-to-group {
+    flex: 0 1 150px;
 }
