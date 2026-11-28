@@ -5532,17 +5532,18 @@ function wdOcRefreshActive() {
     let cls = "wd-active-none";
     let text;
     if (!active.reported || !active.id) {
-        text = active.reported ? "No active overclock" : "Active overclock unknown (agent not reporting it yet)";
+        text = active.reported ? "No active overclock profile" : "Active overclock unknown (agent not reporting it yet)";
     } else if (active.oc) {
         const same = active.oc.OverclockId === wdOcState.selectedId;
         cls = same ? "wd-active-yes" : "wd-active-other";
-        text = same ? "● This is the active overclock" : `Active overclock: ${active.oc.OverclockId} (previewing a different one)`;
+        text = same ? "● This is the active overclock profile" : `Active overclock profile: ${active.oc.OverclockId} (previewing a different one)`;
     } else {
         cls = "wd-active-other";
         text = `Active overclock: ${active.id} (not found in saved overclocks)`;
     }
     el.className = `wd-active ${cls}`;
     el.textContent = text;
+    el.title = "The GPU flightsheet decides whether this overclock profile is used or not";
 }
 function wdOcRefreshAll(rebuildSelection) {
     const st = wdOcState;
