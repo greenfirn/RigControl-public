@@ -262,6 +262,20 @@ def collect_lan_ip():
     except Exception:
         pass
     return None
+def collect_cpu_info():
+    model = ""
+    try:
+        model = platform.processor() or ""
+        r = subprocess.run(["wmic", "cpu", "get", "name"], capture_output=True, text=True, timeout=10)
+        lines = [l.strip() for l in r.stdout.splitlines() if l.strip() and l.strip().lower() != "name"]
+        if lines:
+            model = lines[0]
+    except Exception:
+        pass
+    try:
+        return {"model": model, "cores": psutil.cpu_count(logical=False) or 0, "threads": psutil.cpu_count(logical=True) or 0, "features": []}
+    except Exception:
+        return {"model": model, "cores": 0, "threads": 0, "features": []}
 def collect_docker_containers():
     containers = []
     try:
@@ -1838,6 +1852,7 @@ def collect_full_stats():
         "memory": collect_memory(),
         "network": collect_network(),
         "lan_ip": collect_lan_ip(),
+        "cpu_info": collect_cpu_info(),
         "system_uptime_seconds": collect_system_uptime(),
         "gpu_present": gpu_present,
         "gpus": gpu_list,

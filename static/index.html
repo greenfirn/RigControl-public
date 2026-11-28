@@ -20,7 +20,9 @@
             <button type="button" id="side-nav-toggle" class="side-nav-toggle" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">&#8249;</button>
         </div>
         <div id="view-tabs" class="view-tabs">
-        <span class="view-tab active" data-tab-panel="workers"><span class="view-tab-icon" id="view-tab-icon-workers">&#128421;&#65039;</span><span class="view-tab-text">Workers</span></span>
+        <span class="view-tab active" data-tab-panel="workers"><span class="view-tab-icon" id="view-tab-icon-workers">&#128421;&#65039;</span><span class="view-tab-text">Overview</span></span>
+        <span class="view-tab" data-tab-panel="gpus"><span class="view-tab-icon" id="view-tab-icon-gpus">&#127918;</span><span class="view-tab-text">GPU's</span></span>
+        <span class="view-tab" data-tab-panel="cpus"><span class="view-tab-icon" id="view-tab-icon-cpus">&#129504;</span><span class="view-tab-text">CPU's</span></span>
         <span class="view-tab" data-tab-panel="stats"><span class="view-tab-icon" id="view-tab-icon-stats">&#128202;</span><span class="view-tab-text">Stats</span></span>
         <span class="view-tab" data-tab-panel="wallets"><span class="view-tab-icon" id="view-tab-icon-wallets">&#128176;</span><span class="view-tab-text">Wallets</span></span>
         <span class="view-tab" data-tab-panel="flightsheets"><span class="view-tab-icon" id="view-tab-icon-flightsheets">&#128203;</span><span class="view-tab-text">Flight Sheets</span></span>
@@ -855,9 +857,19 @@
                     <div class="color-scheme-group-title">Tab Icons</div>
                     <div class="toolbar-icon-row">
                         <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-workers">Workers</label>
-                            <input type="text" id="tab-icon-input-workers" class="toolbar-icon-input" value="&#128421;&#65039;" title="Icon shown before the Workers tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
+                            <label for="tab-icon-input-workers">Overview</label>
+                            <input type="text" id="tab-icon-input-workers" class="toolbar-icon-input" value="&#128421;&#65039;" title="Icon shown before the Overview tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
                             <img class="toolbar-icon-input-preview" id="tab-icon-preview-workers" alt="">
+                        </span>
+                        <span class="toolbar-icon-field">
+                            <label for="tab-icon-input-gpus">GPU's</label>
+                            <input type="text" id="tab-icon-input-gpus" class="toolbar-icon-input" value="&#127918;" title="Icon shown before the GPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
+                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-gpus" alt="">
+                        </span>
+                        <span class="toolbar-icon-field">
+                            <label for="tab-icon-input-cpus">CPU's</label>
+                            <input type="text" id="tab-icon-input-cpus" class="toolbar-icon-input" value="&#129504;" title="Icon shown before the CPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
+                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-cpus" alt="">
                         </span>
                         <span class="toolbar-icon-field">
                             <label for="tab-icon-input-stats">Stats</label>
@@ -1494,7 +1506,7 @@
         <div class="cmd-dialog">
             <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
             <div class="cmd-header worker-detail-title-row">
-                <button type="button" class="action-btn worker-detail-back" id="btn-worker-detail-back" title="Back to the worker list (Esc)">&#8592; Workers</button>
+                <button type="button" class="action-btn worker-detail-back" id="btn-worker-detail-back" title="Back to the Overview (Esc)">&#8592; Overview</button>
                 <div class="worker-detail-title" id="worker-detail-title"></div>
             </div>
             <div class="cmd-body">
@@ -1675,6 +1687,22 @@ nvidia-smi
             </div>
             <div class="cmd-body">
                 <textarea id="logs-output" class="logs-output" readonly spellcheck="false" placeholder="Click Refresh to load..."></textarea>
+            </div>
+        </div>
+    </div>
+    <div class="view-tab-panel hidden" id="gpus-modal" data-tab-panel="gpus">
+        <div class="cmd-dialog">
+            <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
+            <div class="cmd-body">
+                <div class="wd-info wd-gpus-all" id="gpus-tab-info"></div>
+            </div>
+        </div>
+    </div>
+    <div class="view-tab-panel hidden" id="cpus-modal" data-tab-panel="cpus">
+        <div class="cmd-dialog">
+            <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
+            <div class="cmd-body">
+                <div class="wd-info wd-gpus-all" id="cpus-tab-info"></div>
             </div>
         </div>
     </div>

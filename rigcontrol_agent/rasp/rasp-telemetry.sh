@@ -131,6 +131,38 @@ def collect_lan_ip():
     except Exception:
         pass
     return None
+def collect_cpu_info():
+    model = ""
+    threads = 0
+    phys = set()
+    flags = set()
+    try:
+        cur_phys = None
+        with open("/proc/cpuinfo", "r") as fh:
+            for line in fh:
+                if ":" not in line:
+                    continue
+                k, v = [x.strip() for x in line.split(":", 1)]
+                if k == "model name" and not model:
+                    model = v
+                elif k == "Model" and not model:
+                    model = v
+                elif k == "processor":
+                    threads += 1
+                elif k in ("flags", "Features") and not flags:
+                    flags = set(v.split())
+                elif k == "physical id":
+                    cur_phys = v
+                elif k == "core id":
+                    phys.add((cur_phys, v))
+    except Exception:
+        pass
+    cores = len(phys) if phys else threads
+    features = []
+    for label, flag in (("AES", "aes"), ("AVX", "avx"), ("AVX2", "avx2"), ("AVX512", "avx512f"), ("SHA", "sha_ni"), ("SHA", "sha2")):
+        if flag in flags and label not in features:
+            features.append(label)
+    return {"model": model, "cores": cores, "threads": threads, "features": features}
 def collect_docker_containers():
     containers = []
     rc, out, err = run(
@@ -234,6 +266,7 @@ def collect_full_stats():
         "miner_xmrig": collect_xmrig_stats(),
         "docker": collect_docker_containers(),
         "lan_ip": collect_lan_ip(),
+        "cpu_info": collect_cpu_info(),
         "cpu_service": collect_service_uptime("docker_events_cpu.service"),
         "gpu_service": collect_service_uptime("docker_events_gpu.service"),
     })

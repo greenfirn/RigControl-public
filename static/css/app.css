@@ -7422,3 +7422,68 @@ body.tabs-top .view-tabs .view-tab {
 .wd-grid.wd-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+#gpus-modal, #cpus-modal {
+    --button-bg: #1c1c1c;
+    --button-border: #2e2e2e;
+}
+#gpus-modal .cmd-dialog,
+#cpus-modal .cmd-dialog {
+    width: 85%;
+    max-width: 95vw;
+    min-width: 600px;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-modal);
+    border: 1px solid var(--border-modal);
+    border-radius: 5px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+    font-size: var(--font-size-main-list);
+}
+#gpus-modal .cmd-body,
+#cpus-modal .cmd-body {
+    padding: 12px;
+    gap: 12px;
+}
+.wd-gpus-all {
+    max-height: none;
+    overflow: auto;
+}
+.wd-gpus-worker + .wd-gpus-worker {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-modal);
+}
+.wd-gpus-worker .wd-fs-name {
+    margin-bottom: 6px;
+}
+.wd-gpus-worker {
+    padding: 10px 12px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--surface-row-alt) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+}
+.wd-gpus-worker:nth-child(even) {
+    background: color-mix(in srgb, var(--surface-row) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+}
+.wd-gpus-worker + .wd-gpus-worker {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: none;
+}
+.wd-grid.wd-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.wd-grid.wd-grid-row {
+    margin-top: 8px;
+}
+.wd-grid.wd-grid-line {
+    grid-template-columns: minmax(150px, 1.6fr) repeat(9, minmax(95px, 1fr));
+    gap: 6px 12px;
+    min-width: 1100px;
+}
+.wd-gpus-all .wd-item + .wd-item {
+    margin-top: 6px;
+    padding-top: 6px;
+}

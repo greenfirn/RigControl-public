@@ -2526,6 +2526,38 @@ def collect_lan_ip():
     except Exception:
         pass
     return None
+def collect_cpu_info():
+    model = ""
+    threads = 0
+    phys = set()
+    flags = set()
+    try:
+        cur_phys = None
+        with open("/proc/cpuinfo", "r") as fh:
+            for line in fh:
+                if ":" not in line:
+                    continue
+                k, v = [x.strip() for x in line.split(":", 1)]
+                if k == "model name" and not model:
+                    model = v
+                elif k == "Model" and not model:
+                    model = v
+                elif k == "processor":
+                    threads += 1
+                elif k in ("flags", "Features") and not flags:
+                    flags = set(v.split())
+                elif k == "physical id":
+                    cur_phys = v
+                elif k == "core id":
+                    phys.add((cur_phys, v))
+    except Exception:
+        pass
+    cores = len(phys) if phys else threads
+    features = []
+    for label, flag in (("AES", "aes"), ("AVX", "avx"), ("AVX2", "avx2"), ("AVX512", "avx512f"), ("SHA", "sha_ni"), ("SHA", "sha2")):
+        if flag in flags and label not in features:
+            features.append(label)
+    return {"model": model, "cores": cores, "threads": threads, "features": features}
 ALL_TELEMETRY_GROUPS = {
     "cpu_temp", "cpu_usage", "load", "memory", "uptime", "gpu", "miner", "docker", "network",
     "cpu_service", "gpu_service", "aux_service", "watchdog_service",
@@ -2951,6 +2983,7 @@ def collect_full_stats(visible_groups=None):
         "system_uptime_seconds": collect_system_uptime() if "uptime" in active_groups else None,
         "network":               collect_network() if "network" in active_groups else None,
         "lan_ip":                collect_lan_ip(),
+        "cpu_info":              collect_cpu_info(),
     }
     _local_pt = _gpu_passthrough_local()
     _osn = None
