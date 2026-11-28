@@ -302,6 +302,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
+    "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux",
     "btn-send-it-fs", "btn-save-fs", "btn-delete-fs", "btn-clear-fs",
     "btn-send-it-oc", "btn-save-oc", "btn-delete-oc", "btn-clear-oc", "btn-oc-add-row",
     "btn-save-wallet", "btn-delete-wallet", "btn-clear-wallet", "btn-fs-wallet-save-confirm",
@@ -5086,6 +5087,7 @@ function wdBuildPanels() {
                 </div>
                 <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-${svc}" /><span class="checkbox-text">Confirm</span></label>
                 <button type="button" class="cmd-btn send-it" id="btn-wd-send-${svc}" data-wd="send" title="Send this flightsheet to this worker - opens Send Cmd for review when Confirm is checked, sends immediately otherwise.">Send it !</button>
+                <button type="button" class="cmd-btn" id="btn-wd-save-${svc}" data-wd="save" title="Save the shown settings (including This send options) back into the selected flightsheet">Save</button>
                 <button type="button" class="cmd-btn cancel" data-wd="close" title="Close and return to the worker list (Esc)">Close</button>
             </div>
             <div class="wd-toolbar wd-toolbar-opts"><span class="wd-opts-label">This send:</span><label class="checkbox-label send-confirm-label" title="Restart this service after applying (this send only)"><input type="checkbox" data-wd-opt="restart" /><span class="checkbox-text">Restart</span></label><label class="checkbox-label send-confirm-label" title="Enable the service at boot (this send only)"><input type="checkbox" data-wd-opt="enable" /><span class="checkbox-text">Enable</span></label><label class="checkbox-label send-confirm-label" title="Disable the service at boot (this send only)"><input type="checkbox" data-wd-opt="disable" /><span class="checkbox-text">Disable</span></label><label class="checkbox-label send-confirm-label" title="Apply overclock settings (this send only)"><input type="checkbox" data-wd-opt="apply_oc" /><span class="checkbox-text">Apply OC</span></label><label class="checkbox-label send-confirm-label" title="Reset overclock settings first (this send only)"><input type="checkbox" data-wd-opt="reset_oc" /><span class="checkbox-text">Reset OC</span></label></div></div>`;
@@ -5099,6 +5101,7 @@ function wdBuildPanels() {
             wdRefreshInfo(svc);
         });
         q("send").addEventListener("click", () => wdSend(svc));
+        q("save").addEventListener("click", () => wdSave(svc));
         q("close").addEventListener("click", closeWorkerDetail);
         panel.querySelectorAll("[data-wd-opt]").forEach((cb) => {
             cb.addEventListener("change", () => {
@@ -5292,6 +5295,36 @@ function wdRefreshAll(rebuildSelection) {
         wdRefreshSelect(svc);
         wdRefreshInfo(svc);
     });
+}
+function wdReplaceServiceBlock(raw, svc, newBlock) {
+    const re = /^[ \t]*(?:sudo\s+)?tee\s+(?:-a\s+)?\/etc\/rigcontrol\/rig-(gpu|cpu|aux)\.json\b/gm;
+    const marks = [];
+    let m;
+    while ((m = re.exec(raw)) !== null) marks.push({ svc: m[1], idx: m.index });
+    if (marks.length === 0) return newBlock;
+    const i = marks.findIndex((mk) => mk.svc === svc);
+    if (i < 0) return null;
+    const endIdx = i + 1 < marks.length ? marks[i + 1].idx : raw.length;
+    const tail = i + 1 < marks.length ? "\n" : "";
+    return raw.slice(0, marks[i].idx) + newBlock + tail + raw.slice(endIdx);
+}
+async function wdSave(svc) {
+    if (viewOnlyMode) return;
+    const fs = flightsheets.find((f) => f.FlightsheetId === wdState[svc].selectedId);
+    if (!fs) { alert("Select a flightsheet first"); return; }
+    const block = wdEffectiveBlock(fs, svc);
+    if (!block) { alert(`"${fs.FlightsheetId}" has no ${svc.toUpperCase()} settings`); return; }
+    if (!confirm(`Save to current flightsheet?\n\n"${fs.FlightsheetId}" - ${svc.toUpperCase()} settings will be overwritten.`)) return;
+    const newRaw = wdReplaceServiceBlock(fs.Value || "", svc, block);
+    if (newRaw === null) { alert("Could not locate the service block to replace"); return; }
+    try {
+        await saveFlightsheet(fs.FlightsheetId, [{ key: "RAW_COMMAND", gpu: 0, value: newRaw }]);
+        await loadFlightsheets();
+        wdRefreshSelect(svc);
+        wdRefreshInfo(svc);
+    } catch (err) {
+        alert(`Error saving flightsheet: ${err.message}`);
+    }
 }
 function wdSend(svc) {
     if (!workerDetailRig) return;

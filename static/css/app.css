@@ -7295,3 +7295,19 @@ body.tabs-top .view-tabs .view-tab {
     color: var(--text-secondary);
     white-space: nowrap;
 }
+.wd-toolbar .cmd-btn[data-wd="save"] {
+    border-color: var(--button-save-border);
+    background: var(--button-save-bg);
+    color: var(--button-save-text);
+}
+.wd-toolbar .cmd-btn[data-wd="save"]:hover {
+    background: var(--button-save-hover-bg) !important;
+}
+.wd-toolbar .cmd-btn[data-wd="close"] {
+    border-color: var(--button-close-cmd-border);
+    color: var(--button-close-cmd-text);
+    background: var(--button-close-cmd-bg);
+}
+.wd-toolbar .cmd-btn[data-wd="close"]:hover {
+    background: var(--button-close-cmd-hover-bg);
+}
