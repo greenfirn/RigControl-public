@@ -7493,3 +7493,11 @@ body.tabs-top .view-tabs .view-tab {
 .wd-gpus-worker[data-rig-name]:hover {
     outline: 1px solid var(--text-accent);
 }
+.wd-grid-nolabel .wd-field-label {
+    display: none;
+}
+.wd-gpus-all .wd-item + .wd-item {
+    margin-top: 4px;
+    padding-top: 0;
+    border-top: none;
+}

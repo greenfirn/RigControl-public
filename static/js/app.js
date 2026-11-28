@@ -5327,6 +5327,9 @@ function wdSection(title, fieldsHtml, gridClass) {
     if (!fieldsHtml) return "";
     return `<div class="wd-item">${title ? `<div class="wd-item-title">${wdEsc(title)}</div>` : ""}<div class="wd-grid${gridClass ? " " + gridClass : ""}">${fieldsHtml}</div></div>`;
 }
+function wdPoolNoPort(p) {
+    return String(p || "").trim().replace(/^[a-z+]+:\/\//i, "").replace(/\/.*$/, "").replace(/:\d+$/, "");
+}
 function wdCpuInfo(d) {
     const xm = d.miner_xmrig && typeof d.miner_xmrig === "object" ? d.miner_xmrig : null;
     const agentCpu = d.cpu_info && typeof d.cpu_info === "object" ? d.cpu_info : null;
@@ -5362,7 +5365,7 @@ function renderCpusTab() {
         const svcStr = svc ? `${svc.state || "unknown"}${svc.state === "active" && svc.uptime_seconds ? " - " + wdFmtSecs(svc.uptime_seconds) : ""}` : "--";
         const minerNames = [...new Set(algos.map((a) => a.minerName).filter(Boolean))].join(", ");
         const algoNames = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))].join(", ");
-        const pools = [...new Set(algos.map((a) => a.pool).filter((p) => p && p !== "unknown"))].join(", ");
+        const pools = [...new Set(algos.map((a) => wdPoolNoPort(a.pool)).filter((p) => p && p !== "unknown"))].join(", ");
         let acc = 0, rej = 0, haveShares = false, hr = 0;
         algos.forEach((a) => {
             const ac = DataHelper.getAcceptedShares(a);
@@ -5371,9 +5374,9 @@ function renderCpusTab() {
             hr += DataHelper.getCpuHashrateHS(a) || (a.minerKey === "miner_xmrig" ? (DataHelper.getHashrateHS(a) || 0) : 0);
         });
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
-        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><div class="wd-fs-name">${wdEsc(rigName)}</div>`;
+        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}">`;
         html += wdSection("",
-            wdFieldHtml("CPU", cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--")
+            wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--")
             + wdFieldHtml("Usage / Temp", `${usage} / ${temp}`)
             + wdFieldHtml("Load 1m / 5m / 15m", load)
             + wdFieldHtml("Memory", mem)
@@ -5387,7 +5390,7 @@ function renderCpusTab() {
     });
     el.innerHTML = html || `<div class="worker-detail-placeholder">No CPU data reported</div>`;
 }
-function buildGpuSectionsHtml(d, withDetails) {
+function buildGpuSectionsHtml(d, withDetails, rigLabel) {
     const watts = (v) => (typeof v === "number" ? `${v.toFixed(0)}W` : "--");
     const num = (v) => (v === null || v === undefined || v === "--" || !Number.isFinite(Number(v)));
     const tempStr = (v) => (num(v) ? "--" : `${Math.round(Number(v))}\u00b0C`);
@@ -5416,7 +5419,7 @@ function buildGpuSectionsHtml(d, withDetails) {
         if (singleGpu && gpuAlgos.length > 0) algos = algos.filter((a) => gpuAlgos.includes(a) || gpuAlgos.some((g) => g.algorithm === a.algorithm && g.minerKey === (miner && miner.key)));
         if (algos.length === 0 && gpuAlgos.length > 0) algos = gpuAlgos;
         const algoNames = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))].join(", ");
-        const pools = [...new Set(algos.map((a) => a.pool).filter((p) => p && p !== "unknown"))].join(", ");
+        const pools = [...new Set(algos.map((a) => wdPoolNoPort(a.pool)).filter((p) => p && p !== "unknown"))].join(", ");
         let hr = hrMap[gi];
         if (!(typeof hr === "number" && hr > 0) && singleGpu && gpuAlgos.length > 0) {
             hr = gpuAlgos.reduce((s, a) => s + (DataHelper.getGpuHashrateHS(a) || DataHelper.getHashrateHS(a) || 0), 0);
@@ -5437,7 +5440,7 @@ function buildGpuSectionsHtml(d, withDetails) {
         const pdef = gpu.power_limit_default;
         const pmax = gpu.power_limit_max;
         const pwr = (pmin != null || pdef != null || pmax != null) ? `${watts(pmin)} - ${watts(pmax)} (default ${watts(pdef)})` : "--";
-        const fName = wdFieldHtml("Name", DataHelper.getGpuName(gpu));
+        const fName = wdFieldHtml(rigLabel || "Name", DataHelper.getGpuName(gpu));
         const fDriver = wdFieldHtml("Driver", gpu.driver_version || "--");
         const fRange = wdFieldHtml("Power limit range", pwr);
         const fPower = wdFieldHtml("Power / limit", `${drawStr} / ${limStr}`);
@@ -5460,7 +5463,7 @@ function buildGpuSectionsHtml(d, withDetails) {
                 + `<div class="wd-grid wd-grid-5 wd-grid-row">${fMiner}${fPool}${fShares}${fAlgo}${fHashrate}</div></div>`;
         } else {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
-            html += wdSection(title, fName + fPower + fTemp + fUsage + fCore + fMem + fMiner + fPool + fShares + fAlgoHr, "wd-grid-line");
+            html += wdSection("", fName + fPower + fTemp + fUsage + fCore + fMem + fMiner + fPool + fShares + fAlgoHr, i === 0 ? "wd-grid-line" : "wd-grid-line wd-grid-nolabel");
         }
     });
     return html;
@@ -5473,9 +5476,9 @@ function renderGpusTab() {
     names.forEach((rigName) => {
         const d = rigsState[rigName]?.data;
         if (!d) return;
-        const sections = buildGpuSectionsHtml(d);
+        const sections = buildGpuSectionsHtml(d, false, rigName);
         if (!sections) return;
-        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><div class="wd-fs-name">${wdEsc(rigName)}</div>${sections}</div>`;
+        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}">${sections}</div>`;
     });
     el.innerHTML = html || `<div class="worker-detail-placeholder">No GPUs reported</div>`;
 }
