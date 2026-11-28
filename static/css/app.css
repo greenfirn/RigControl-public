@@ -7342,3 +7342,43 @@ body.tabs-top .view-tabs .view-tab {
 .wd-info {
     overflow: auto;
 }
+.wd-oc-cmd-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+.wd-oc-cmd-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.wd-oc-cmd-send-group {
+    flex: 0 0 auto;
+}
+.wd-oc-cmd-send-spacer {
+    visibility: hidden;
+}
+.wd-oc-cmd-row .fs-field-input-with-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.wd-oc-cmd-row .fs-field-input-with-btn .fs-field-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.wd-oc-cmd-row .fs-copy-json-btn {
+    flex: 0 0 auto;
+}
+.wd-oc-cmd-input {
+    font-family: Consolas, monospace;
+    cursor: text;
+}
+.wd-oc-cmd-send-group .cmd-btn.send-it {
+    border-color: var(--button-send-it-border);
+    color: var(--text-send-it);
+    background: var(--button-send-it-bg);
+    white-space: nowrap;
+}
+.wd-oc-cmd-send-group .cmd-btn.send-it:hover {
+    background: var(--button-send-it-hover-bg);
+}

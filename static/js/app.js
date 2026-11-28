@@ -302,7 +302,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
-    "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux", "btn-wd-send-oc",
+    "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux", "btn-wd-send-oc", "btn-wd-oc-send-cmd",
     "btn-send-it-fs", "btn-save-fs", "btn-delete-fs", "btn-clear-fs",
     "btn-send-it-oc", "btn-save-oc", "btn-delete-oc", "btn-clear-oc", "btn-oc-add-row",
     "btn-save-wallet", "btn-delete-wallet", "btn-clear-wallet", "btn-fs-wallet-save-confirm",
@@ -5410,6 +5410,19 @@ function wdOcBuildPanel() {
     panel.innerHTML = `
         <div class="wd-info wd-oc-scroll" data-wd="info"></div>
         <div class="wd-active" data-wd="active"></div>
+        <div class="wd-oc-cmd-row">
+            <div class="field-group wd-oc-cmd-field">
+                <label for="wd-oc-cmd" title="py-nvtool command line for the selected profile's apply algo (first row when -save only-)">Manual - py-nvtool Command (selected algo)</label>
+                <div class="fs-field-input-with-btn">
+                    <input type="text" id="wd-oc-cmd" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit 0 - will reset to default power limit, skipped when 0 used in profile. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo." />
+                    <button type="button" class="fs-copy-json-btn" id="btn-wd-oc-copy-cmd" title="Copy the py-nvtool command line to clipboard">&#128203;</button>
+                </div>
+            </div>
+            <div class="field-group wd-oc-cmd-send-group">
+                <label class="wd-oc-cmd-send-spacer">&nbsp;</label>
+                <button type="button" class="cmd-btn send-it" id="btn-wd-oc-send-cmd" title="Send this py-nvtool command to the chosen worker(s) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
+            </div>
+        </div>
         <div class="wd-toolbars">
             <div class="wd-toolbar">
                 <select class="cmd-select" data-wd="algo" title="Filter the list to a single algo"><option value="">All algos</option></select>
@@ -5440,6 +5453,8 @@ function wdOcBuildPanel() {
     });
     q("applyalgo").addEventListener("change", (e) => { wdOcState.applyAlgo = e.target.value; wdOcRefreshInfo(true); });
     q("send").addEventListener("click", wdOcSend);
+    document.getElementById("btn-wd-oc-copy-cmd").addEventListener("click", () => wdCopyText(document.getElementById("wd-oc-cmd").value, document.getElementById("btn-wd-oc-copy-cmd")));
+    document.getElementById("btn-wd-oc-send-cmd").addEventListener("click", wdOcSendCmd);
     q("close").addEventListener("click", closeWorkerDetail);
     const applyBtn = q("apply");
     const applyList = document.getElementById("wd-apply-list-oc");
@@ -5522,6 +5537,7 @@ function wdOcRefreshInfo(keepApplyAlgo) {
         as.value = st.applyAlgo;
     }
     panel.querySelector('[data-wd="info"]').innerHTML = wdOcRenderInfoHtml(oc);
+    wdOcUpdateCmd();
     wdOcRefreshActive();
 }
 function wdOcRefreshActive() {
@@ -5553,6 +5569,62 @@ function wdOcRefreshAll(rebuildSelection) {
     }
     wdOcRefreshSelect();
     wdOcRefreshInfo();
+}
+async function wdCopyText(text, btn) {
+    let copied = false;
+    if (window.isSecureContext && navigator.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { console.error("clipboard write failed, falling back", e); }
+    }
+    if (!copied) {
+        try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.top = "0";
+            ta.style.left = "0";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            copied = document.execCommand("copy");
+            document.body.removeChild(ta);
+        } catch (e) { console.error("Fallback clipboard copy failed", e); }
+    }
+    if (btn) {
+        const original = btn.innerHTML;
+        const originalTitle = btn.title;
+        btn.classList.add(copied ? "copied" : "copy-failed");
+        btn.innerHTML = copied ? "&#10003;" : "&#10007;";
+        btn.title = copied ? "Copied!" : "Copy failed - your browser blocked clipboard access. Select the command manually instead.";
+        setTimeout(() => {
+            btn.classList.remove("copied", "copy-failed");
+            btn.innerHTML = original;
+            btn.title = originalTitle;
+        }, 1500);
+    }
+}
+function wdOcUpdateCmd() {
+    const out = document.getElementById("wd-oc-cmd");
+    if (!out) return;
+    const oc = overclocks.find((o) => o.OverclockId === wdOcState.selectedId);
+    const rows = oc ? parseOcScriptRows(oc.Value || "") : [];
+    const apply = (wdOcState.applyAlgo || "").toLowerCase();
+    const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
+    out.value = row
+        ? `py-nvtool --setcore ${row.lockCore} --setcoreoffset ${row.coreOffset} --setmem ${row.lockMem} --setmemoffset ${row.memOffset} --setpl ${row.powerLimit}`
+        : "";
+}
+function wdOcSendCmd() {
+    if (!workerDetailRig || viewOnlyMode) return;
+    const raw = (document.getElementById("wd-oc-cmd")?.value || "").trim();
+    if (!raw) { alert("No command to send"); return; }
+    document.getElementById("cmd-input").value = raw;
+    cmdModalRigOverride = wdTargets("oc");
+    if (document.getElementById("wd-confirm-oc")?.checked) {
+        openCmdModal();
+    } else {
+        submitCmd();
+    }
 }
 function wdOcSend() {
     if (!workerDetailRig || viewOnlyMode) return;
