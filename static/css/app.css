@@ -7311,3 +7311,34 @@ body.tabs-top .view-tabs .view-tab {
 .wd-toolbar .cmd-btn[data-wd="close"]:hover {
     background: var(--button-close-cmd-hover-bg);
 }
+.wd-oc-scroll {
+    max-height: 45vh;
+    overflow: auto;
+}
+.wd-oc-table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 8px;
+}
+.wd-oc-table th,
+.wd-oc-table td {
+    padding: 4px 10px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border-modal);
+    color: var(--text-primary);
+}
+.wd-oc-table th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-modal-panel);
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+.wd-oc-row-apply td {
+    color: var(--text-success);
+    font-weight: 600;
+}
+.wd-info {
+    overflow: auto;
+}

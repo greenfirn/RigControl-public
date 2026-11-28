@@ -2558,6 +2558,13 @@ def collect_active_flightsheets():
         except Exception:
             out[svc] = None
     return out
+def collect_active_overclocking():
+    try:
+        with open("/usr/local/bin/gpu_apply_ocs.sh", "r") as fh:
+            m = re.search(r'^[ \t]*#[ \t]*overclockingID[ \t]*[=:][ \t]*(\S+)', fh.read(), re.M)
+        return m.group(1) if m else ""
+    except Exception:
+        return None
 ALL_TELEMETRY_GROUPS = {
     "cpu_temp", "cpu_usage", "load", "memory", "uptime", "gpu", "miner", "docker", "network",
     "cpu_service", "gpu_service", "aux_service", "watchdog_service",
@@ -3069,6 +3076,10 @@ def collect_full_stats(visible_groups=None):
         stats["flightsheets"] = collect_active_flightsheets()
     except Exception:
         stats["flightsheets"] = {}
+    try:
+        stats["overclocking"] = collect_active_overclocking()
+    except Exception:
+        stats["overclocking"] = None
     _fill_note = ""
     try:
         if _osn_primary and _osn and not _gpu_blocked and _osn.get("gpus") and "gpu" in active_groups:

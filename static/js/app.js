@@ -302,7 +302,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
-    "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux",
+    "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux", "btn-wd-send-oc",
     "btn-send-it-fs", "btn-save-fs", "btn-delete-fs", "btn-clear-fs",
     "btn-send-it-oc", "btn-save-oc", "btn-delete-oc", "btn-clear-oc", "btn-oc-add-row",
     "btn-save-wallet", "btn-delete-wallet", "btn-clear-wallet", "btn-fs-wallet-save-confirm",
@@ -4959,7 +4959,10 @@ function expandAllOpenModules() {
 let workerDetailRig = null;
 const WD_SERVICES = ["gpu", "cpu", "aux"];
 const wdState = {};
+const wdOcState = { selectedId: "", algo: "", query: "", applyAlgo: "", userPicked: false, targets: new Set() };
+wdState.oc = wdOcState;
 function wdResetState() {
+    if (typeof wdOcReset === "function") wdOcReset();
     WD_SERVICES.forEach((svc) => { wdState[svc] = { selectedId: "", algo: "", miner: "", query: "", userPicked: false, targets: new Set(), opts: null, optsFor: null }; });
 }
 wdResetState();
@@ -5387,6 +5390,184 @@ function wdRenderSystem() {
     html += wdSection("Active flightsheets", fsr);
     el.innerHTML = html;
 }
+function wdOcReset() {
+    Object.assign(wdOcState, { selectedId: "", algo: "", query: "", applyAlgo: "", userPicked: false, targets: new Set(), optsFor: null });
+}
+function wdOcPanel() {
+    return document.querySelector('#worker-detail .worker-detail-panel[data-worker-tab="oc"]');
+}
+function wdOcActive() {
+    const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
+    const activeId = d ? d.overclocking : undefined;
+    if (!activeId) return { reported: activeId !== undefined && activeId !== null, id: "", oc: null };
+    const oc = overclocks.find((o) => ocExtractOverclockingId(o.Value) === activeId)
+        || overclocks.find((o) => o.OverclockId === activeId) || null;
+    return { reported: true, id: activeId, oc };
+}
+function wdOcBuildPanel() {
+    const panel = wdOcPanel();
+    if (!panel) return;
+    panel.innerHTML = `
+        <div class="wd-info wd-oc-scroll" data-wd="info"></div>
+        <div class="wd-active" data-wd="active"></div>
+        <div class="wd-toolbars">
+            <div class="wd-toolbar">
+                <select class="cmd-select" data-wd="algo" title="Filter the list to a single algo"><option value="">All algos</option></select>
+                <input type="text" class="fs-search" data-wd="search" placeholder="Search..." autocomplete="off" />
+                <select class="cmd-select wd-fs-select" data-wd="select" title="Overclock profile"></select>
+                <select class="cmd-select" data-wd="applyalgo" title="Algo to apply after the profile is written. -save only- writes the profile without applying it."><option value="">-save only-</option></select>
+                <div class="field-group fs-apply-to-group wd-apply-to-group">
+                    <button type="button" class="fs-apply-to-toggle" id="btn-wd-apply-oc" data-wd="apply" title="Choose which worker(s) to send to. Defaults to this worker."></button>
+                    <div class="fs-apply-to-list hidden" id="wd-apply-list-oc">
+                        <div class="fs-apply-to-item fs-apply-to-special" data-wd-apply="this" title="Only this worker">-This worker-</div>
+                        <div class="fs-apply-to-item fs-apply-to-special" data-wd-apply="all" title="Select every worker">-Select All-</div>
+                        <div class="fs-apply-to-sep"></div>
+                        <div class="fs-apply-to-workers" data-wd-apply="workers"></div>
+                    </div>
+                </div>
+                <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-oc" /><span class="checkbox-text">Confirm</span></label>
+                <button type="button" class="cmd-btn send-it" id="btn-wd-send-oc" data-wd="send" title="Send this overclock profile to the chosen worker(s)">Send it !</button>
+                <button type="button" class="cmd-btn cancel" data-wd="close" title="Close and return to the worker list (Esc)">Close</button>
+            </div>
+        </div>`;
+    const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
+    q("algo").addEventListener("change", (e) => { wdOcState.algo = e.target.value; wdOcRefreshSelect(); });
+    q("search").addEventListener("input", (e) => { wdOcState.query = e.target.value; wdOcRefreshSelect(); });
+    q("select").addEventListener("change", (e) => {
+        wdOcState.selectedId = e.target.value;
+        wdOcState.userPicked = true;
+        wdOcRefreshInfo();
+    });
+    q("applyalgo").addEventListener("change", (e) => { wdOcState.applyAlgo = e.target.value; wdOcRefreshInfo(true); });
+    q("send").addEventListener("click", wdOcSend);
+    q("close").addEventListener("click", closeWorkerDetail);
+    const applyBtn = q("apply");
+    const applyList = document.getElementById("wd-apply-list-oc");
+    applyBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (applyList.classList.contains("hidden")) {
+            wdPopulateApplyList("oc");
+            applyList.classList.remove("hidden");
+            positionApplyToDropdown(applyBtn.id, applyList.id);
+        } else {
+            applyList.classList.add("hidden");
+        }
+    });
+    applyList.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const kind = e.target.closest("[data-wd-apply]")?.dataset.wdApply;
+        if (kind === "this") wdOcState.targets = new Set([workerDetailRig]);
+        else if (kind === "all") wdOcState.targets = new Set(Object.keys(rigsState || {}).filter((n) => n !== "rigs"));
+        else return;
+        wdPopulateApplyList("oc");
+        wdUpdateApplyLabel("oc");
+    });
+    document.addEventListener("click", () => applyList.classList.add("hidden"));
+    initSendConfirmCheckbox("wd-confirm-oc", "wdoc");
+}
+function wdOcRefreshSelect() {
+    const panel = wdOcPanel();
+    if (!panel) return;
+    const st = wdOcState;
+    const sorted = [...overclocks].sort((a, b) => naturalCompare(a.OverclockId, b.OverclockId));
+    const metas = sorted.map((oc) => ({ oc, algos: parseOcScriptRows(oc.Value || "").flatMap((r) => r.algoNames) }));
+    const algos = [...new Set(metas.flatMap((m) => m.algos).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    if (!algos.includes(st.algo)) st.algo = "";
+    const algoSel = panel.querySelector('[data-wd="algo"]');
+    algoSel.innerHTML = `<option value="">All algos</option>` + algos.map((a) => `<option value="${wdEsc(a)}">${wdEsc(a)}</option>`).join("");
+    algoSel.value = st.algo;
+    const query = st.query.trim().toLowerCase();
+    const shown = metas.filter(({ oc, algos: al }) => {
+        if (oc.OverclockId === st.selectedId) return true;
+        const okQ = !query || oc.OverclockId.toLowerCase().includes(query) || al.some((a) => a.toLowerCase().includes(query));
+        const okA = !st.algo || al.includes(st.algo);
+        return okQ && okA;
+    });
+    const active = wdOcActive();
+    const sel = panel.querySelector('[data-wd="select"]');
+    sel.innerHTML = `<option value="">- select overclock -</option>` + shown.map(({ oc }) =>
+        `<option value="${wdEsc(oc.OverclockId)}">${active.oc && active.oc.OverclockId === oc.OverclockId ? "● " : ""}${wdEsc(oc.OverclockId)}</option>`).join("");
+    sel.value = st.selectedId;
+    if (sel.value !== st.selectedId) st.selectedId = sel.value;
+}
+function wdOcRenderInfoHtml(oc) {
+    if (!oc) return `<div class="worker-detail-placeholder">No overclock selected</div>`;
+    const rows = parseOcScriptRows(oc.Value || "");
+    const id = ocExtractOverclockingId(oc.Value || "");
+    let html = `<div class="wd-fs-name">${wdEsc(oc.OverclockId)}</div>`;
+    if (id) html += `<div class="wd-fs-id">${wdEsc(id)}</div>`;
+    if (rows.length === 0) return html + `<pre class="wd-fs-raw">${wdEsc(oc.Value || "")}</pre>`;
+    const apply = wdOcState.applyAlgo.toLowerCase();
+    html += `<table class="wd-oc-table"><thead><tr><th>Algo</th><th>Lock Core</th><th>Core Offset</th><th>Lock Mem</th><th>Mem Offset</th><th>Power Limit</th><th>Fan</th></tr></thead><tbody>`;
+    rows.forEach((r) => {
+        const on = apply && r.algoNames.some((n) => n.toLowerCase() === apply);
+        html += `<tr${on ? ' class="wd-oc-row-apply"' : ""}><td>${wdEsc(r.algo)}</td><td>${r.lockCore}</td><td>${r.coreOffset}</td><td>${r.lockMem}</td><td>${r.memOffset}</td><td>${r.powerLimit}</td><td>${wdEsc(r.fan || "-")}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    return html;
+}
+function wdOcRefreshInfo(keepApplyAlgo) {
+    const panel = wdOcPanel();
+    if (!panel) return;
+    const st = wdOcState;
+    const oc = overclocks.find((o) => o.OverclockId === st.selectedId) || null;
+    if (st.optsFor !== st.selectedId) {
+        st.optsFor = st.selectedId;
+        const rows = oc ? parseOcScriptRows(oc.Value || "") : [];
+        const names = [...new Set(rows.flatMap((r) => r.algoNames))];
+        const invoke = oc ? getOcApplyInvokeAlgoFromScript(oc.Value || "") : "";
+        st.applyAlgo = names.includes(invoke) ? invoke : "";
+        const as = panel.querySelector('[data-wd="applyalgo"]');
+        as.innerHTML = `<option value="">-save only-</option>` + names.map((n) => `<option value="${wdEsc(n)}">${wdEsc(n)}</option>`).join("");
+        as.value = st.applyAlgo;
+    }
+    panel.querySelector('[data-wd="info"]').innerHTML = wdOcRenderInfoHtml(oc);
+    wdOcRefreshActive();
+}
+function wdOcRefreshActive() {
+    const panel = wdOcPanel();
+    if (!panel) return;
+    const el = panel.querySelector('[data-wd="active"]');
+    const active = wdOcActive();
+    let cls = "wd-active-none";
+    let text;
+    if (!active.reported || !active.id) {
+        text = active.reported ? "No active overclock" : "Active overclock unknown (agent not reporting it yet)";
+    } else if (active.oc) {
+        const same = active.oc.OverclockId === wdOcState.selectedId;
+        cls = same ? "wd-active-yes" : "wd-active-other";
+        text = same ? "● This is the active overclock" : `Active overclock: ${active.oc.OverclockId} (previewing a different one)`;
+    } else {
+        cls = "wd-active-other";
+        text = `Active overclock: ${active.id} (not found in saved overclocks)`;
+    }
+    el.className = `wd-active ${cls}`;
+    el.textContent = text;
+}
+function wdOcRefreshAll(rebuildSelection) {
+    const st = wdOcState;
+    if (rebuildSelection && !st.userPicked) {
+        const a = wdOcActive();
+        if (a.oc) st.selectedId = a.oc.OverclockId;
+    }
+    wdOcRefreshSelect();
+    wdOcRefreshInfo();
+}
+function wdOcSend() {
+    if (!workerDetailRig || viewOnlyMode) return;
+    const oc = overclocks.find((o) => o.OverclockId === wdOcState.selectedId);
+    if (!oc) { alert("Select an overclock first"); return; }
+    let text = stripApplyToLine(oc.Value || "").trim();
+    if (!text) { alert("Overclock is empty"); return; }
+    text = setOcApplyInvokeLine(text, wdOcState.applyAlgo).trim();
+    document.getElementById("cmd-input").value = text;
+    cmdModalRigOverride = wdTargets("oc");
+    if (document.getElementById("wd-confirm-oc")?.checked) {
+        openCmdModal();
+    } else {
+        submitCmd();
+    }
+}
 function switchWorkerDetailTab(tab) {
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.workerTab === tab);
@@ -5398,6 +5579,12 @@ function switchWorkerDetailTab(tab) {
 function updateWorkerDetailTabs() {
     if (!workerDetailRig) return;
     wdRenderSystem();
+    if (!wdOcState.userPicked && !wdOcState.selectedId) {
+        const oa = wdOcActive();
+        if (oa.oc) { wdOcState.selectedId = oa.oc.OverclockId; wdOcRefreshSelect(); wdOcRefreshInfo(); }
+    } else {
+        wdOcRefreshActive();
+    }
     const d = rigsState[workerDetailRig]?.data;
     WD_SERVICES.forEach((svc) => {
         const btn = document.querySelector(`#worker-detail-tabs .worker-detail-tab[data-worker-tab="${svc}"]`);
@@ -5424,17 +5611,21 @@ function openWorkerDetail(rigName) {
     if (!detail) return;
     workerDetailRig = rigName;
     wdResetState();
-    WD_SERVICES.forEach((svc) => { wdState[svc].targets = new Set([rigName]); wdUpdateApplyLabel(svc); });
+    [...WD_SERVICES, "oc"].forEach((svc) => { wdState[svc].targets = new Set([rigName]); wdUpdateApplyLabel(svc); });
     const title = document.getElementById("worker-detail-title");
     if (title) title.textContent = rigName;
     switchWorkerDetailTab("gpu");
     wdRefreshAll(true);
+    wdOcRefreshAll(true);
     updateWorkerDetailTabs();
     workerDetailPanelEl()?.classList.add("worker-detail-open");
     detail.classList.remove("hidden");
     window.scrollTo(0, 0);
     if (!flightsheets.length && typeof loadFlightsheets === "function") {
         Promise.resolve(loadFlightsheets()).then(() => { if (workerDetailRig === rigName) wdRefreshAll(true); }).catch(() => {});
+    }
+    if (!overclocks.length && typeof loadOverclocks === "function") {
+        Promise.resolve(loadOverclocks()).then(() => { if (workerDetailRig === rigName) wdOcRefreshAll(true); }).catch(() => {});
     }
 }
 function closeWorkerDetail() {
@@ -5450,6 +5641,7 @@ function initWorkerDetail() {
         btn.addEventListener("click", () => switchWorkerDetailTab(btn.dataset.workerTab));
     });
     wdBuildPanels();
+    wdOcBuildPanel();
 }
 function setupRigEventDelegation() {
     const container = document.getElementById("rig-container");
@@ -10982,8 +11174,51 @@ function getOverclockName() {
         .replace(/\s+/g, "-")
         .replace(/[^a-z0-9\-]/g, "");
 }
+let ocCurrentOverclockingId = "";
+function ocExtractOverclockingId(raw) {
+    const m = String(raw || "").match(/^[ \t]*#[ \t]*overclockingID[ \t]*[=:][ \t]*(\S+)/m);
+    return m ? m[1] : "";
+}
+function ocWithOverclockingId(raw, id) {
+    let text = String(raw || "").replace(/^[ \t]*#[ \t]*overclockingID[ \t]*[=:].*\n?/gm, "");
+    if (!id) return text;
+    const line = `# overclockingID=${id}\n`;
+    let m = text.match(/^#!\/bin\/bash[ \t]*\n/m);
+    if (!m) m = text.match(/<<'EOF'\n/);
+    if (!m) return line + text;
+    const at = m.index + m[0].length;
+    return text.slice(0, at) + line + text.slice(at);
+}
+function ocGenerateOverclockingId(name, takenIds) {
+    const base = (name || "").trim() || "overclock";
+    let id = "";
+    for (let i = 0; i < 50; i++) {
+        id = `${base}-${Math.floor(100000 + Math.random() * 900000)}`;
+        if (!takenIds.has(id)) break;
+    }
+    return id;
+}
+function ocEnsureOverclockingIdForSave(name) {
+    const otherIds = new Set();
+    for (const o of overclocks) {
+        if (o.OverclockId === name) continue;
+        const id = ocExtractOverclockingId(o.Value);
+        if (id) otherIds.add(id);
+    }
+    const keep = ocCurrentOverclockingId
+        && ocCurrentOverclockingId.startsWith(`${name}-`)
+        && !otherIds.has(ocCurrentOverclockingId);
+    if (!keep) ocCurrentOverclockingId = ocGenerateOverclockingId(name, otherIds);
+    return ocCurrentOverclockingId;
+}
 function collectOverclockEntries() {
-    const cmd = document.getElementById("oc-raw").value.trim();
+    const rawEl = document.getElementById("oc-raw");
+    const ocName = getOverclockName();
+    if (ocName && rawEl.value.trim()) {
+        ocEnsureOverclockingIdForSave(ocName);
+        rawEl.value = ocWithOverclockingId(rawEl.value, ocCurrentOverclockingId);
+    }
+    const cmd = rawEl.value.trim();
     if (!cmd) {
         alert("Cannot save empty overclock! Please enter a command in the overclock editor.");
         throw new Error("Empty command");
@@ -11150,6 +11385,7 @@ function renderOverclocks() {
             selectedOverclockId = oc.OverclockId;
             setOcApplyToRigs(getOcApplyToFromScript(oc.Value || ""));
             document.getElementById("oc-name").value = oc.OverclockId;
+            ocCurrentOverclockingId = ocExtractOverclockingId(oc.Value || "");
             document.getElementById("oc-raw").value = oc.Value || "";
             loadOcRowsFromScript(oc.Value || "");
             autoResizeOcRaw();
@@ -11576,6 +11812,7 @@ function rebuildOcRawFromRows() {
             ocApplyInvokeAlgo = "";
         }
         text = setOcApplyInvokeLine(text, ocApplyInvokeAlgo);
+        if (ocCurrentOverclockingId) text = ocWithOverclockingId(text, ocCurrentOverclockingId);
         el.value = text;
     }
     autoResizeOcRaw();
@@ -15640,6 +15877,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
         document.getElementById("oc-name").value = '';
         selectedOverclockId = null;
+        ocCurrentOverclockingId = "";
         ocApplyToRigs.clear();
         updateOcApplyToToggleLabel();
         clearOcRows();
