@@ -1015,6 +1015,13 @@ def collect_network():
         }
     except Exception:
         return {"rx_bytes": 0, "tx_bytes": 0, "rx_mbps": 0, "tx_mbps": 0}
+def extract_pool_host(pool_str: str) -> str:
+    """Extract the bare host:port from any pool URL string (strips only the scheme prefix, e.g"""
+    if not pool_str:
+        return ""
+    if "://" in pool_str:
+        return pool_str.split("://")[1]
+    return pool_str
 def _build_algo_entry(algorithm, hashrate_hs=None, accepted_shares=None, rejected_shares=None,
                        stale_shares=None, invalid_shares=None, cpu_hashrate_hs=None,
                        gpu_hashrate_hs=None, mining_type=None, pool=None, pool_url=None,
@@ -1040,474 +1047,725 @@ def _build_algo_entry(algorithm, hashrate_hs=None, accepted_shares=None, rejecte
     }
     entry.update(extra)
     return entry
-def _build_gpu_entry(index, name=None, hashrate_hs=None, accepted_shares=None, rejected_shares=None):
-    """Canonical per-GPU entry, matching keryx's/T-Rex's shape"""
-    return {
+def _build_gpu_entry(index, name=None, hashrate_hs=None, accepted_shares=None, rejected_shares=None,
+                      stale_shares=None, invalid_shares=None, power=None, core_clock=None,
+                      mem_clock=None, temperature=None, mem_temp=None, fan_speed=None, **extra):
+    """Canonical per-GPU entry"""
+    entry = {
         "gpu_id":          index,
         "index":           index,
         "name":            name if name else f"GPU {index}",
         "hashrate_hs":     hashrate_hs if hashrate_hs is not None else 0,
         "accepted_shares": accepted_shares,
         "rejected_shares": rejected_shares,
+        "stale_shares":    stale_shares,
+        "invalid_shares":  invalid_shares,
+        "power":           power,
+        "core_clock":      core_clock,
+        "mem_clock":       mem_clock,
+        "temperature":     temperature,
+        "mem_temp":        mem_temp,
+        "fan_speed":       fan_speed,
     }
+    entry.update(extra)
+    return entry
 def _build_miner_result(status, miner, miner_version=None, uptime_s=None, algorithms=None, gpus=None,
-                         error=None, **extra):
+                         error=None, total_hashrate_hs=None, total_accepted_shares=None,
+                         total_rejected_shares=None, **extra):
     """Canonical top-level shape for every collect_*_stats() return value"""
     algorithms = algorithms or []
     result = {
-        "status":                status,
-        "miner":                 miner,
-        "miner_version":         miner_version or "",
-        "uptime_s":              uptime_s if uptime_s is not None else 0,
-        "algorithms":            algorithms,
-        "gpus":                  gpus if gpus is not None else [],
-        "total_hashrate_hs":     sum((a.get("hashrate_hs") or 0) for a in algorithms),
-        "total_accepted_shares": sum((a.get("accepted_shares") or 0) for a in algorithms),
-        "total_rejected_shares": sum((a.get("rejected_shares") or 0) for a in algorithms),
+        "status":        status,
+        "miner":         miner,
+        "miner_version": miner_version or "unknown",
+        "uptime_s":      uptime_s if uptime_s is not None else 0,
+        "algorithms":    algorithms,
+        "gpus":          gpus if gpus is not None else [],
+        "total_hashrate_hs":     total_hashrate_hs if total_hashrate_hs is not None
+                                  else sum((a.get("hashrate_hs") or 0) for a in algorithms),
+        "total_accepted_shares": total_accepted_shares if total_accepted_shares is not None
+                                  else sum((a.get("accepted_shares") or 0) for a in algorithms),
+        "total_rejected_shares": total_rejected_shares if total_rejected_shares is not None
+                                  else sum((a.get("rejected_shares") or 0) for a in algorithms),
     }
     if error is not None:
         result["error"] = error
     result.update(extra)
     return result
 def collect_bzminer_stats():
-    API_URL = "http://127.0.0.1:4014/status"
+    host = os.environ.get("BZMINER_API_HOST", "127.0.0.1")
+    port = int(os.environ.get("BZMINER_API_PORT", "4014"))
     try:
-        req = urllib.request.Request(API_URL, method="GET")
-        with urllib.request.urlopen(req, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(
+            f"http://{host}:{port}/status", timeout=2.0
+        ) as resp:
+            data = json.loads(resp.read().decode())
     except Exception as e:
         return _build_miner_result("offline", "bzminer", error=str(e))
-    method = data.get("method", "")
-    if method != "fullstatus":
+    if data.get("method") != "fullstatus":
         return _build_miner_result("unexpected_format", "bzminer", error="unexpected API response shape", data=data)
-    pools = data.get("pools") or []
-    devices = data.get("devices") or []
+    pools   = data.get("pools", [])
+    devices = data.get("devices", [])
     algorithms = []
-    device_hashrates = [0] * len(devices)
     for pool in pools:
+        if pool.get("status", 0) <= 0:
+            continue
         pool_id = pool.get("id", -1)
-        pool_algo = pool.get("algorithm", "unknown")
-        pool_url = ""
-        current_url = pool.get("current_url", "")
-        if current_url:
-            url_parts = current_url.split("://")
-            if len(url_parts) > 1:
-                host_part = url_parts[1].split(":")[0]
-                pool_url = host_part.split(".")[-2] if "." in host_part else host_part
-        total_hashrate = 0
-        for dev_i, device in enumerate(devices):
-            device_pools = device.get("pool", [])
-            device_hr = device.get("hashrate", [])
-            if isinstance(device_pools, list) and isinstance(device_hr, list):
-                for i, p_id in enumerate(device_pools):
-                    if p_id == pool_id and i < len(device_hr):
-                        total_hashrate += device_hr[i]
-                        device_hashrates[dev_i] += device_hr[i]
-        if total_hashrate > 0 or pool.get("status", 0) > 0:
-            algorithms.append(_build_algo_entry(
-                pool_algo,
-                hashrate_hs=total_hashrate if total_hashrate > 0 else None,
-                accepted_shares=pool.get("valid_solutions"),
-                rejected_shares=pool.get("rejected_solutions"),
-                stale_shares=pool.get("stale_solutions"),
-                pool=pool_url,
-            ))
-    gpus = [_build_gpu_entry(i, hashrate_hs=hr) for i, hr in enumerate(device_hashrates)]
+        gpu_hr = 0.0
+        cpu_hr = 0.0
+        for dev in devices:
+            dev_pools = dev.get("pool", [])
+            dev_hrs   = dev.get("hashrate", [])
+            for i, p_id in enumerate(dev_pools):
+                if p_id == pool_id and i < len(dev_hrs) and dev_hrs[i] is not None:
+                    hr = float(dev_hrs[i])
+                    if dev.get("vendor") == 1:
+                        gpu_hr += hr
+                    else:
+                        cpu_hr += hr
+        total_hr = gpu_hr + cpu_hr
+        def _bz_algo_entry(hr, mtype):
+            return _build_algo_entry(
+                pool.get("algorithm", "unknown").lower(),
+                hashrate_hs=hr,
+                gpu_hashrate_hs=hr if mtype == "GPU" else 0,
+                cpu_hashrate_hs=hr if mtype == "CPU" else 0,
+                mining_type=mtype,
+                accepted_shares=pool.get("valid_solutions", 0),
+                rejected_shares=pool.get("rejected_solutions", 0),
+                stale_shares=pool.get("stale_solutions", 0),
+                difficulty=pool.get("difficulty", 0),
+                pool=extract_pool_host(pool.get("current_url", "")),
+                invalid_solutions=pool.get("invalid_solutions", 0),
+                pool_status=pool.get("status", 0),
+                uptime_s=pool.get("uptime_s", 0),
+            )
+        if gpu_hr > 0 and cpu_hr > 0:
+            total = gpu_hr + cpu_hr
+            gpu_ratio = gpu_hr / total
+            cpu_ratio = cpu_hr / total
+            valid = pool.get("valid_solutions", 0)
+            rejected = pool.get("rejected_solutions", 0)
+            gpu_entry = _bz_algo_entry(gpu_hr, "GPU")
+            gpu_entry["accepted_shares"] = round(valid    * gpu_ratio)
+            gpu_entry["rejected_shares"] = round(rejected * gpu_ratio)
+            cpu_entry = _bz_algo_entry(cpu_hr, "CPU")
+            cpu_entry["accepted_shares"] = round(valid    * cpu_ratio)
+            cpu_entry["rejected_shares"] = round(rejected * cpu_ratio)
+            algorithms.append(gpu_entry)
+            algorithms.append(cpu_entry)
+        elif gpu_hr > 0:
+            algorithms.append(_bz_algo_entry(gpu_hr, "GPU"))
+        elif cpu_hr > 0:
+            algorithms.append(_bz_algo_entry(cpu_hr, "CPU"))
+        else:
+            algorithms.append(_bz_algo_entry(total_hr, "GPU"))
+    cpu_devices, gpu_devices = [], []
+    for i, dev in enumerate(devices):
+        dev_hr_list = dev.get("hashrate", []) or []
+        hashrate_hs = sum(float(h) for h in dev_hr_list if isinstance(h, (int, float)))
+        entry = _build_gpu_entry(
+            i, name=dev.get("name", "Unknown"), hashrate_hs=hashrate_hs,
+            power=dev.get("power", 0), temperature=dev.get("core_temp", 0),
+            mem_temp=dev.get("mem_temp", 0), fan_speed=dev.get("fan", 0),
+            core_clock=dev.get("clock_rate", 0), mem_clock=dev.get("memory_rate", 0),
+            vendor=dev.get("vendor", 0), status=dev.get("status", [0])[0] if dev.get("status") else 0,
+        )
+        (gpu_devices if dev.get("vendor") == 1 else cpu_devices).append(entry)
     return _build_miner_result(
         "ok", "bzminer",
-        miner_version=data.get("bzminer_version"),
-        uptime_s=data.get("uptime_s"),
+        miner_version=data.get("bzminer_version", "unknown"),
+        uptime_s=data.get("uptime_s", 0),
         algorithms=algorithms,
-        gpus=gpus,
-        rig_name=data.get("rig_name"),
-        cuda_driver_version=data.get("cuda_driver_version"),
+        gpus=gpu_devices,
+        rig_name=data.get("rig_name", RIG_NAME),
+        cuda_driver_version=data.get("cuda_driver_version", 0),
+        cpu_devices=cpu_devices,
+        total_devices=len(devices),
+        watchdog_enabled=data.get("watchdog_enabled", False),
     )
 def collect_rigel_stats():
     host = os.environ.get("RIGEL_API_HOST", "127.0.0.1")
     port = int(os.environ.get("RIGEL_API_PORT", "5000"))
-    url = f"http://{host}:{port}"
     try:
-        req = urllib.request.Request(url, method="GET")
-        with urllib.request.urlopen(req, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(
+            f"http://{host}:{port}", timeout=2.0
+        ) as resp:
+            data = json.loads(resp.read().decode())
     except Exception as e:
         return _build_miner_result("offline", "rigel", error=str(e))
-    hr = data.get("hashrate", {})
-    pool_hr = data.get("pool_hashrate", {})
-    sol = data.get("solution_stat", {})
-    pool_data = data.get("pool", {})
-    algorithms = []
-    all_algos = set()
-    if isinstance(hr, dict):
-        all_algos.update(hr.keys())
-    if isinstance(pool_hr, dict):
-        all_algos.update(pool_hr.keys())
-    if isinstance(sol, dict):
-        all_algos.update(sol.keys())
-    for algo in all_algos:
-        algo_sol = sol.get(algo, {}) if isinstance(sol, dict) else {}
-        hashrate_hs = hr.get(algo) if isinstance(hr, dict) else None
-        algorithms.append(_build_algo_entry(
-            algo,
-            hashrate_hs=hashrate_hs,
-            accepted_shares=algo_sol.get("accepted") if isinstance(algo_sol, dict) else None,
-            rejected_shares=algo_sol.get("rejected") if isinstance(algo_sol, dict) else None,
-            pool=pool_data.get("url", "").split("://")[-1].split(":")[0] if algo == list(all_algos)[0] else None,
-            pool_hashrate_hs=pool_hr.get(algo) if isinstance(pool_hr, dict) else None,
+    algo             = data.get("algorithm", "unknown")
+    hashrate_data    = data.get("hashrate", {})
+    hashrate_hs      = hashrate_data.get(algo, 0) if isinstance(hashrate_data, dict) else 0
+    pool_hashrate_hs = (data.get("pool_hashrate", {}) or {}).get(algo, 0)
+    sol = (data.get("solution_stat") or {}).get(algo, {})
+    accepted, rejected, invalid = sol.get("accepted", 0), sol.get("rejected", 0), sol.get("invalid", 0)
+    pools       = data.get("pools", {})
+    pool_host   = ""
+    pool_latency= None
+    pool_state  = "unknown"
+    if isinstance(pools, dict) and algo in pools:
+        for p in pools[algo]:
+            if not isinstance(p, dict):
+                continue
+            pool_state = "connected" if p.get("state") != "disconnected" else "disconnected"
+            cd = p.get("connection_details", {})
+            if cd:
+                pool_host    = cd.get("hostname", "")
+                pool_latency = p.get("average_latency_ms")
+            if pool_state == "connected":
+                break
+    gpus = []
+    for device in data.get("devices", []):
+        mon = device.get("monitoring_info", {})
+        dhr = device.get("hashrate", {})
+        ds  = (device.get("solution_stat") or {}).get(algo, {})
+        gpus.append(_build_gpu_entry(
+            device.get("id", 0), name=device.get("name", "Unknown GPU"),
+            hashrate_hs=dhr.get(algo, 0) if isinstance(dhr, dict) else 0,
+            accepted_shares=ds.get("accepted", 0), rejected_shares=ds.get("rejected", 0),
+            temperature=mon.get("core_temperature", 0), mem_temp=mon.get("memory_temperature", 0),
+            fan_speed=mon.get("fan_speed", 0), power=mon.get("power_usage", 0),
+            core_clock=mon.get("core_clock", 0), mem_clock=mon.get("memory_clock", 0),
+            state=device.get("state", "unknown"), pci_address=device.get("pci_address", ""),
+            total_memory=device.get("total_mem", 0),
         ))
     return _build_miner_result(
         "ok", "rigel",
-        miner_version=data.get("version"),
-        uptime_s=data.get("uptime"),
-        algorithms=algorithms,
-        cuda_driver=data.get("cuda_driver"),
+        miner_version=data.get("version", "unknown"),
+        uptime_s=data.get("uptime", 0),
+        algorithms=[_build_algo_entry(
+            algo.lower(),
+            hashrate_hs=hashrate_hs,
+            accepted_shares=accepted,
+            rejected_shares=rejected,
+            invalid_shares=invalid,
+            pool=pool_host,
+            pool_latency_ms=pool_latency,
+            pool_hashrate_hs=pool_hashrate_hs,
+            pool_state=pool_state,
+        )],
+        gpus=gpus,
+        cuda_driver=data.get("cuda_driver", "unknown"),
+        algorithm=algo,
+        power_usage=data.get("power_usage", 0),
+        watchdog=data.get("watchdog", "off"),
+        total_pool_hashrate_hs=pool_hashrate_hs,
     )
 def collect_srbminer_stats():
-    host = os.environ.get("SRB_API_HOST", "127.0.0.1")
-    main_port = int(os.environ.get("SRB_API_PORT", "21550"))
-    cpu_port = 21551
-    main_data = {}
-    main_status = "offline"
+    gpu_host = os.environ.get("SRBMINER_MULTI_API_HOST",
+               os.environ.get("SRBMINER_API_HOST",
+               os.environ.get("SRBMINER_GPU_API_HOST", "127.0.0.1")))
+    gpu_port = int(os.environ.get("SRBMINER_MULTI_API_PORT",
+               os.environ.get("SRBMINER_API_PORT",
+               os.environ.get("SRBMINER_GPU_API_PORT", "21550"))))
+    cpu_host = os.environ.get("SRBMINER_CPU_API_HOST", "127.0.0.1")
+    cpu_port = int(os.environ.get("SRBMINER_CPU_API_PORT", "21551"))
+    gpu_data, cpu_data = {}, {}
+    gpu_status = cpu_status = "offline"
     try:
-        main_url = f"http://{host}:{main_port}"
-        with urllib.request.urlopen(main_url, timeout=1.0) as resp:
-            main_data = json.loads(resp.read().decode("utf-8"))
-        main_status = "ok"
-    except Exception as e:
-        main_data = {}
-        main_status = "offline"
-    cpu_data = {}
-    cpu_status = "offline"
+        with urllib.request.urlopen(f"http://{gpu_host}:{gpu_port}", timeout=2.0) as r:
+            gpu_data   = json.loads(r.read().decode())
+        gpu_status = "ok"
+    except Exception:
+        pass
     try:
-        cpu_url = f"http://{host}:{cpu_port}"
-        with urllib.request.urlopen(cpu_url, timeout=1.0) as resp:
-            cpu_data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(f"http://{cpu_host}:{cpu_port}", timeout=2.0) as r:
+            cpu_data   = json.loads(r.read().decode())
         cpu_status = "ok"
     except Exception:
         pass
-    if main_status == "offline" and cpu_status == "offline":
-        return _build_miner_result("offline", "srbminer", error="Both main and CPU ports unavailable")
+    if gpu_status == "offline" and cpu_status == "offline":
+        return _build_miner_result("offline", "srbminer", error="Both GPU and CPU ports unavailable")
+    _MIN_HS = 1.0
     algorithms = []
-    if main_status == "ok":
-        main_algos = main_data.get("algorithms", [])
-        for algo_data in main_algos:
-            name = algo_data.get("name")
-            if not name:
-                continue
-            hr = algo_data.get("hashrate", {})
-            gpu_block = hr.get("gpu", {}) if isinstance(hr, dict) else {}
-            gpu_hs = gpu_block.get("total")
-            if gpu_hs and gpu_hs > 0:
-                shares = algo_data.get("shares", {})
-                algorithms.append(_build_algo_entry(
-                    name,
-                    hashrate_hs=gpu_hs,
-                    cpu_hashrate_hs=0,
-                    gpu_hashrate_hs=gpu_hs,
-                    mining_type="GPU",
-                    accepted_shares=shares.get("accepted"),
-                    rejected_shares=shares.get("rejected"),
-                    workers=main_data.get("total_gpu_workers"),
-                ))
-    if main_status == "ok":
-        main_algos = main_data.get("algorithms", [])
-        for algo_data in main_algos:
-            name = algo_data.get("name")
-            if not name:
-                continue
-            hr = algo_data.get("hashrate", {})
-            cpu_block = hr.get("cpu", {}) if isinstance(hr, dict) else {}
-            cpu_hs = cpu_block.get("total")
-            if cpu_hs and cpu_hs > 0:
-                thread_hashrates = {}
-                if isinstance(cpu_block, dict):
-                    for key, value in cpu_block.items():
-                        if key.startswith("thread") and isinstance(value, (int, float)):
-                            thread_hashrates[key] = value
-                shares = algo_data.get("shares", {})
-                algorithms.append(_build_algo_entry(
-                    name,
-                    hashrate_hs=cpu_hs,
-                    cpu_hashrate_hs=cpu_hs,
-                    gpu_hashrate_hs=0,
-                    mining_type="CPU",
-                    accepted_shares=shares.get("accepted"),
-                    rejected_shares=shares.get("rejected"),
-                    workers=main_data.get("total_cpu_workers"),
-                    thread_hashrates=thread_hashrates if thread_hashrates else None,
-                ))
-    if cpu_status == "ok":
-        cpu_algos = cpu_data.get("algorithms", [])
-        for algo_data in cpu_algos:
-            name = algo_data.get("name")
-            if not name:
-                continue
-            hr = algo_data.get("hashrate", {})
-            cpu_block = hr.get("cpu", {}) if isinstance(hr, dict) else {}
-            cpu_hs = cpu_block.get("total")
-            if cpu_hs and cpu_hs > 0:
-                thread_hashrates = {}
-                if isinstance(cpu_block, dict):
-                    for key, value in cpu_block.items():
-                        if key.startswith("thread") and isinstance(value, (int, float)):
-                            thread_hashrates[key] = value
-                shares = algo_data.get("shares", {})
-                algorithms.append(_build_algo_entry(
-                    name,
-                    hashrate_hs=cpu_hs,
-                    cpu_hashrate_hs=cpu_hs,
-                    gpu_hashrate_hs=0,
-                    mining_type="CPU",
-                    accepted_shares=shares.get("accepted"),
-                    rejected_shares=shares.get("rejected"),
-                    workers=cpu_data.get("total_cpu_workers"),
-                    thread_hashrates=thread_hashrates if thread_hashrates else None,
-                    source_port="21551",
-                ))
-    overall_status = "ok" if algorithms else "offline"
-    source_data = main_data if main_status == "ok" else cpu_data
+    def _parse_srbminer_algo(algo_data, mining_type, source_port):
+        name = algo_data.get("name")
+        if not name:
+            return
+        hr    = algo_data.get("hashrate", {}) if isinstance(algo_data.get("hashrate"), dict) else {}
+        block = hr.get(mining_type.lower(), {}) if isinstance(hr, dict) else {}
+        try:
+            hs = float(block.get("total") or 0)
+        except (TypeError, ValueError):
+            hs = 0.0
+        if hs < _MIN_HS:
+            return
+        pool_info = algo_data.get("pool") or {}
+        pool_str  = pool_info.get("pool", "")
+        shares    = algo_data.get("shares", {})
+        if mining_type == "GPU":
+            gpu_accepted_map = algo_data.get("gpu_accepted_shares", {})
+            gpu_rejected_map = algo_data.get("gpu_rejected_shares", {})
+            accepted = sum(v for v in gpu_accepted_map.values() if isinstance(v, (int, float)))
+            rejected = sum(v for v in gpu_rejected_map.values() if isinstance(v, (int, float)))
+            gpu_hashrates      = {k: v for k, v in block.items()
+                                  if k != "total" and isinstance(v, (int, float))}
+            gpu_compute_errors = algo_data.get("gpu_compute_errors", {})
+            gpu_efficiency     = algo_data.get("gpu_efficiency", {})
+            algorithms.append(_build_algo_entry(
+                name.lower(),
+                hashrate_hs=hs, gpu_hashrate_hs=hs, cpu_hashrate_hs=0,
+                accepted_shares=accepted, rejected_shares=rejected,
+                pool=extract_pool_host(pool_str), difficulty=pool_info.get("difficulty", 0),
+                pool_latency_ms=pool_info.get("latency", 0), mining_type="GPU",
+                avg_find_time=shares.get("avg_find_time", 0), pool_uptime=pool_info.get("uptime", 0),
+                source_port=source_port, gpu_hashrates=gpu_hashrates or None,
+                gpu_accepted_shares=gpu_accepted_map or None, gpu_rejected_shares=gpu_rejected_map or None,
+                gpu_compute_errors=gpu_compute_errors or None, gpu_efficiency=gpu_efficiency or None,
+            ))
+        else:
+            threads = {k: v for k, v in block.items()
+                       if k.startswith("thread") and isinstance(v, (int, float))}
+            algorithms.append(_build_algo_entry(
+                name.lower(),
+                hashrate_hs=hs, cpu_hashrate_hs=hs, gpu_hashrate_hs=0,
+                accepted_shares=shares.get("accepted", 0), rejected_shares=shares.get("rejected", 0),
+                pool=extract_pool_host(pool_str), difficulty=pool_info.get("difficulty", 0),
+                pool_latency_ms=pool_info.get("latency", 0), mining_type="CPU",
+                thread_hashrates=threads or None,
+                avg_find_time=shares.get("avg_find_time", 0), pool_uptime=pool_info.get("uptime", 0),
+                source_port=source_port,
+            ))
+    if gpu_status == "ok":
+        has_cpu_workers = int(gpu_data.get("total_cpu_workers", 0)) > 0
+        for algo_data in gpu_data.get("algorithms", []):
+            _parse_srbminer_algo(algo_data, "GPU", gpu_port)
+            if has_cpu_workers:
+                _parse_srbminer_algo(algo_data, "CPU", gpu_port)
+    cpu_is_separate = (cpu_host != gpu_host or cpu_port != gpu_port)
+    if cpu_status == "ok" and cpu_is_separate:
+        for algo_data in cpu_data.get("algorithms", []):
+            _parse_srbminer_algo(algo_data, "CPU", cpu_port)
+    source = gpu_data if gpu_status == "ok" else cpu_data
+    gpu_algos = [a for a in algorithms if a.get("mining_type") == "GPU"]
+    cpu_algos = [a for a in algorithms if a.get("mining_type") == "CPU"]
+    total_hashrate_hs     = sum(a["hashrate_hs"]    for a in algorithms)
+    total_accepted_shares = (sum(a["accepted_shares"] for a in gpu_algos)
+                             or sum(a["accepted_shares"] for a in algorithms))
+    total_rejected_shares = (sum(a["rejected_shares"] for a in gpu_algos)
+                             or sum(a["rejected_shares"] for a in algorithms))
+    gpus = []
+    for a in gpu_algos:
+        gh = a.get("gpu_hashrates")
+        if gh:
+            for k, v in gh.items():
+                m = re.search(r"(\d+)", k)
+                idx = int(m.group(1)) if m else len(gpus)
+                gpus.append(_build_gpu_entry(idx, hashrate_hs=v))
+            break
     return _build_miner_result(
-        overall_status, "srbminer",
-        miner_version=source_data.get("miner_version"),
-        uptime_s=source_data.get("mining_time") or source_data.get("uptime") or source_data.get("uptime_s"),
+        "ok" if algorithms else "offline", "srbminer",
+        miner_version=source.get("miner_version", "unknown"),
+        uptime_s=source.get("mining_time", 0),
         algorithms=algorithms,
+        gpus=gpus,
+        rig_name=source.get("rig_name", RIG_NAME),
         cpu_port_active=cpu_status == "ok",
-        gpu_port_active=main_status == "ok",
+        gpu_port_active=gpu_status == "ok",
+        total_gpu_workers=source.get("total_gpu_workers", 0),
+        total_cpu_workers=source.get("total_cpu_workers", 0),
     )
 def collect_wildrig_stats():
     host = os.environ.get("WILDRIG_API_HOST", "127.0.0.1")
     port = int(os.environ.get("WILDRIG_API_PORT", "4000"))
-    url = f"http://{host}:{port}"
     try:
-        with urllib.request.urlopen(url, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
+            data = json.loads(r.read().decode())
     except Exception as e:
         return _build_miner_result("offline", "wildrig", error=str(e))
-    algo = data.get("algo")
-    algorithms = []
-    if algo:
-        hr = data.get("hashrate", {})
-        total_hr = hr.get("total")
-        threads_hr = hr.get("threads")
-        hashrate_hs = total_hr[0] if isinstance(total_hr, list) and len(total_hr) > 0 else None
-        thread_hashrates = {}
-        if isinstance(threads_hr, list):
-            for i, thread_hr in enumerate(threads_hr):
-                if isinstance(thread_hr, list) and len(thread_hr) > 0:
-                    thread_hashrates[f"thread_{i}"] = thread_hr[0]
-        results = data.get("results", {})
-        acc = results.get("shares_accepted")
-        rej = results.get("shares_rejected")
-        accepted = acc[0] if isinstance(acc, list) and acc else None
-        rejected = rej[0] if isinstance(rej, list) and rej else None
-        algorithms.append(_build_algo_entry(
-            algo,
+    algo         = data.get("algo", "unknown")
+    hr_info      = data.get("hashrate", {})
+    total_list   = hr_info.get("total", [0])
+    hashrate_hs  = total_list[0] if isinstance(total_list, list) and total_list else 0
+    threads_hr   = hr_info.get("threads", [])
+    thread_hr    = {f"thread_{i}": t[0] for i, t in enumerate(threads_hr)
+                    if isinstance(t, list) and t}
+    results      = data.get("results", {})
+    acc_list     = results.get("shares_accepted", [0])
+    rej_list     = results.get("shares_rejected", [0])
+    ign_list     = results.get("shares_ignored", [0])
+    def _sum_list(lst):
+        return sum(v for v in lst if isinstance(v, (int, float))) if isinstance(lst, list) else (lst or 0)
+    accepted     = _sum_list(acc_list)
+    rejected     = _sum_list(rej_list)
+    ignored      = _sum_list(ign_list)
+    connection   = data.get("connection", {})
+    hwmon        = data.get("hwmon", {})
+    bus_ids      = hwmon.get("busID", [])
+    temps        = hwmon.get("temp", [])
+    fans         = hwmon.get("fan", [])
+    powers       = hwmon.get("power", [])
+    cclks        = hwmon.get("cclk", [])
+    mclks        = hwmon.get("mclk", [])
+    gpus = [
+        _build_gpu_entry(
+            i, hashrate_hs=thread_hr.get(f"thread_{i}", 0),
+            accepted_shares=acc_list[i] if i < len(acc_list) else 0,
+            rejected_shares=rej_list[i] if i < len(rej_list) else 0,
+            invalid_shares=ign_list[i] if i < len(ign_list) else 0,
+            power=powers[i] if i < len(powers) else 0,
+            core_clock=cclks[i] if i < len(cclks) else 0,
+            mem_clock=mclks[i] if i < len(mclks) else 0,
+            temperature=temps[i] if i < len(temps) else 0,
+            fan_speed=fans[i] if i < len(fans) else 0,
+            bus_id=bus_ids[i] if i < len(bus_ids) else 0,
+        )
+        for i in range(max(len(bus_ids), 1))
+    ]
+    return _build_miner_result(
+        "ok", "wildrig",
+        miner_version=data.get("version", "unknown"),
+        uptime_s=data.get("uptime", 0),
+        algorithms=[_build_algo_entry(
+            algo.lower(),
             hashrate_hs=hashrate_hs,
             accepted_shares=accepted,
             rejected_shares=rejected,
-            thread_hashrates=thread_hashrates if thread_hashrates else None,
-        ))
-    return _build_miner_result(
-        "ok", "wildrig",
-        miner_version=data.get("version"),
-        uptime_s=data.get("uptime"),
-        algorithms=algorithms,
+            difficulty=results.get("diff_current", 0),
+            pool=extract_pool_host(connection.get("pool", "")),
+            pool_latency_ms=connection.get("ping", 0),
+            thread_hashrates=thread_hr or None,
+            ignored_shares=ignored, shares_good=results.get("shares_good", 0),
+            total_shares=results.get("shares_total", 0), avg_time=results.get("avg_time", 0),
+            pool_uptime=connection.get("uptime", 0),
+        )],
+        gpus=gpus,
+        worker_id=data.get("worker_id", RIG_NAME),
+        algo=algo,
+        connection_failures=connection.get("failures", 0),
     )
 def collect_lolminer_stats():
     host = os.environ.get("LOLMINER_API_HOST", "127.0.0.1")
     port = int(os.environ.get("LOLMINER_API_PORT", "8020"))
-    url = f"http://{host}:{port}/summary"
     try:
-        with urllib.request.urlopen(url, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
+            data = json.loads(r.read().decode())
     except Exception as e:
         return _build_miner_result("offline", "lolminer", error=str(e))
-    algos = data.get("Algorithms", [])
     algorithms = []
-    for algo_data in algos:
-        algo_name = algo_data.get("Algorithm")
-        if not algo_name:
-            continue
-        total_perf = algo_data.get("Total_Performance")
-        factor = algo_data.get("Performance_Factor", 1)
-        hashrate_hs = total_perf * factor if isinstance(total_perf, (int, float)) else None
+    combined_gpu_hr = {}
+    for algo_data in data.get("Algorithms", []):
+        name   = algo_data.get("Algorithm", "unknown")
+        appendix = algo_data.get("Algorithm_Appendix", "")
+        if appendix:
+            name = f"{name} {appendix}"
+        factor = algo_data.get("Performance_Factor", 1_000_000)
+        total  = algo_data.get("Total_Performance", 0)
+        hr_hs  = total * factor
         worker_perf = algo_data.get("Worker_Performance", [])
-        thread_hashrates = {}
-        if isinstance(worker_perf, list):
-            for i, perf in enumerate(worker_perf):
-                if isinstance(perf, (int, float)):
-                    thread_hashrates[f"worker_{i}"] = perf * factor
+        thread_hr   = {
+            f"gpu_{i}": p * factor
+            for i, p in enumerate(worker_perf)
+            if isinstance(p, (int, float))
+        }
+        combined_gpu_hr.update(thread_hr)
         algorithms.append(_build_algo_entry(
-            algo_name,
-            hashrate_hs=hashrate_hs,
-            accepted_shares=algo_data.get("Total_Accepted"),
-            rejected_shares=algo_data.get("Total_Rejected"),
-            pool=algo_data.get("Pool"),
-            thread_hashrates=thread_hashrates if thread_hashrates else None,
+            name.lower(),
+            hashrate_hs=hr_hs,
+            accepted_shares=algo_data.get("Total_Accepted", 0),
+            rejected_shares=algo_data.get("Total_Rejected", 0),
+            stale_shares=algo_data.get("Total_Stales", 0),
+            pool=extract_pool_host(algo_data.get("Pool", "")),
+            workers=algo_data.get("Worker", ""),
+            thread_hashrates=thread_hr or None,
+            error_shares=algo_data.get("Total_Errors", 0), user=algo_data.get("User", ""),
+            performance_unit=algo_data.get("Performance_Unit", "Mh/s"), performance_factor=factor,
+            worker_accepted=algo_data.get("Worker_Accepted", []), worker_rejected=algo_data.get("Worker_Rejected", []),
+            worker_stales=algo_data.get("Worker_Stales", []), worker_errors=algo_data.get("Worker_Errors", []),
         ))
+    gpus = [
+        _build_gpu_entry(
+            w.get("Index", 0), name=w.get("Name", "Unknown GPU"),
+            hashrate_hs=combined_gpu_hr.get(f"gpu_{w.get('Index', 0)}", 0),
+            power=w.get("Power", 0), core_clock=w.get("CCLK", 0), mem_clock=w.get("MCLK", 0),
+            temperature=w.get("Core_Temp", 0), mem_temp=w.get("Mem_Temp", 0), fan_speed=w.get("Fan_Speed", 0),
+            junction_temp=w.get("Juc_Temp", 0), lhr_unlock=w.get("LHR_Unlock_Pct", 0),
+            dual_factor=w.get("Dual_Factor", 0), pci_address=w.get("PCIE_Address", ""),
+        )
+        for w in data.get("Workers", [])
+    ]
+    session = data.get("Session", {})
     return _build_miner_result(
         "ok", "lolminer",
-        miner_version=data.get("Software"),
-        uptime_s=data.get("Session", {}).get("Uptime"),
+        miner_version=data.get("Software", "unknown"),
+        uptime_s=session.get("Uptime", 0),
         algorithms=algorithms,
+        gpus=gpus,
+        total_hashrate_hs=algorithms[0]["hashrate_hs"] if algorithms else 0,
+        total_accepted_shares=algorithms[0]["accepted_shares"] if algorithms else 0,
+        total_rejected_shares=algorithms[0]["rejected_shares"] if algorithms else 0,
+        rig_name=RIG_NAME,
+        start_time=session.get("Startup", 0), start_time_str=session.get("Startup_String", ""),
+        last_update=session.get("Last_Update", 0), num_workers=data.get("Num_Workers", 0),
+        num_algorithms=data.get("Num_Algorithms", 0),
     )
 def collect_onezerominer_stats():
     host = os.environ.get("ONEZEROMINER_API_HOST", "127.0.0.1")
     port = int(os.environ.get("ONEZEROMINER_API_PORT", "3001"))
-    url = f"http://{host}:{port}"
     try:
-        with urllib.request.urlopen(url, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
+            data = json.loads(r.read().decode())
     except Exception as e:
         return _build_miner_result("offline", "onezerominer", error=str(e))
-    algos = data.get("algos", [])
     algorithms = []
-    for algo_data in algos:
-        name = algo_data.get("name")
-        if not name:
-            continue
-        hashrate_hs = algo_data.get("total_hashrate")
-        device_hr = algo_data.get("hashrates", [])
-        thread_hashrates = {}
-        if isinstance(device_hr, list):
-            for i, hr_value in enumerate(device_hr):
-                if isinstance(hr_value, (int, float)):
-                    thread_hashrates[f"device_{i}"] = hr_value
+    combined_gpu_hr = {}
+    dev_accepted, dev_rejected, dev_invalid = {}, {}, {}
+    def _add_dev_shares(target, values):
+        for i, v in enumerate(values or []):
+            if isinstance(v, (int, float)):
+                target[i] = target.get(i, 0) + v
+    for algo_data in data.get("algos", []):
+        _add_dev_shares(dev_accepted, algo_data.get("devices_accepted_shares"))
+        _add_dev_shares(dev_rejected, algo_data.get("devices_rejected_shares"))
+        _add_dev_shares(dev_invalid,  algo_data.get("devices_invalid_shares"))
+        name        = algo_data.get("name", "unknown")
+        total_hr    = algo_data.get("total_hashrate", 0)
+        device_hr   = algo_data.get("hashrates", [])
+        thread_hr   = {f"gpu_{i}": v for i, v in enumerate(device_hr)
+                       if isinstance(v, (int, float))}
+        combined_gpu_hr.update(thread_hr)
+        pool_str    = algo_data.get("pool", "")
+        session     = algo_data.get("session", {})
         algorithms.append(_build_algo_entry(
-            name,
-            hashrate_hs=hashrate_hs,
-            accepted_shares=algo_data.get("total_accepted_shares"),
-            rejected_shares=algo_data.get("total_rejected_shares"),
-            pool=algo_data.get("pool"),
-            thread_hashrates=thread_hashrates if thread_hashrates else None,
+            name.lower(),
+            hashrate_hs=total_hr,
+            accepted_shares=algo_data.get("total_accepted_shares", 0),
+            rejected_shares=algo_data.get("total_rejected_shares", 0),
+            invalid_shares=algo_data.get("total_invalid_shares", 0),
+            pool=extract_pool_host(pool_str), pool_url=pool_str,
+            thread_hashrates=thread_hr or None,
+            pool_status=algo_data.get("pool_status", "unknown"), split=algo_data.get("split", False),
+            session_active=session.get("active", False), next_session=session.get("next_session", 0),
+            devices_accepted_shares=algo_data.get("devices_accepted_shares", []),
+            devices_rejected_shares=algo_data.get("devices_rejected_shares", []),
+            devices_invalid_shares=algo_data.get("devices_invalid_shares", []),
         ))
+    gpus = [
+        _build_gpu_entry(
+            d.get("id", i), name=d.get("name", "Unknown GPU"),
+            hashrate_hs=combined_gpu_hr.get(f"gpu_{i}", 0),
+            accepted_shares=dev_accepted.get(i, 0), rejected_shares=dev_rejected.get(i, 0),
+            invalid_shares=dev_invalid.get(i, 0),
+            power=d.get("power", 0), core_clock=d.get("cclk", 0), mem_clock=d.get("mclk", 0),
+            temperature=d.get("temp", 0), mem_temp=d.get("mem_temp"), fan_speed=d.get("fan", 0),
+            bus_id=d.get("bus_id", 0),
+        )
+        for i, d in enumerate(data.get("devices", []))
+    ]
     return _build_miner_result(
         "ok", "onezerominer",
-        miner_version=data.get("version"),
-        uptime_s=data.get("uptime_seconds"),
+        miner_version=data.get("version", "unknown"),
+        uptime_s=data.get("uptime_seconds", 0),
         algorithms=algorithms,
+        gpus=gpus,
+        total_hashrate_hs=algorithms[0]["hashrate_hs"] if algorithms else 0,
+        total_accepted_shares=algorithms[0]["accepted_shares"] if algorithms else 0,
+        total_rejected_shares=algorithms[0]["rejected_shares"] if algorithms else 0,
+        name=data.get("name", "OneZeroMiner"), start_time=data.get("start_time", 0),
+        last_update=data.get("last_update", 0),
     )
 def collect_gminer_stats():
     host = os.environ.get("GMINER_API_HOST", "127.0.0.1")
     port = int(os.environ.get("GMINER_API_PORT", "10050"))
-    url = f"http://{host}:{port}/stat"
     try:
-        with urllib.request.urlopen(url, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(f"http://{host}:{port}/stat", timeout=2.0) as r:
+            data = json.loads(r.read().decode())
     except Exception as e:
         return _build_miner_result("offline", "gminer", error=str(e))
-    algo = data.get("algorithm")
-    algorithms = []
-    gpus = []
-    if algo:
-        total_hs = 0
-        devices = data.get("devices", [])
-        thread_hashrates = {}
-        if isinstance(devices, list):
-            for i, d in enumerate(devices):
-                speed = d.get("speed")
-                if isinstance(speed, (int, float)):
-                    total_hs += speed
-                    thread_hashrates[f"gpu_{i}"] = speed
-                gpus.append(_build_gpu_entry(i, hashrate_hs=speed))
-        hashrate_hs = total_hs if total_hs > 0 else None
-        algorithms.append(_build_algo_entry(
-            algo,
-            hashrate_hs=hashrate_hs,
-            accepted_shares=data.get("total_accepted_shares"),
-            rejected_shares=data.get("total_rejected_shares"),
-            pool=data.get("pool"),
-            thread_hashrates=thread_hashrates if thread_hashrates else None,
-        ))
+    algo     = data.get("algorithm", "unknown")
+    devices  = data.get("devices", [])
+    total_hs = 0
+    thread_hr, device_details = {}, []
+    for i, d in enumerate(devices):
+        speed = d.get("speed", 0)
+        if isinstance(speed, (int, float)):
+            total_hs += speed
+            thread_hr[f"gpu_{i}"] = speed
+        device_details.append({
+            "gpu_id":                    d.get("gpu_id", i),
+            "bus_id":                    d.get("bus_id", ""),
+            "name":                      d.get("name", f"GPU {i}"),
+            "speed":                     speed,
+            "accepted_shares":           d.get("accepted_shares", 0),
+            "rejected_shares":           d.get("rejected_shares", 0),
+            "stale_shares":              d.get("stale_shares", 0),
+            "invalid_shares":            d.get("invalid_shares", 0),
+            "fan":                       d.get("fan", 0),
+            "temperature":               d.get("temperature", 0),
+            "temperature_limit":         d.get("temperature_limit", 0),
+            "memory_temperature":        d.get("memory_temperature", 0),
+            "memory_temperature_limit":  d.get("memory_temperature_limit", 0),
+            "core_clock":                d.get("core_clock", 0),
+            "memory_clock":              d.get("memory_clock", 0),
+            "power_usage":               d.get("power_usage", 0),
+        })
+    algorithms = [_build_algo_entry(
+        algo.lower(),
+        hashrate_hs=total_hs,
+        accepted_shares=data.get("total_accepted_shares", 0),
+        rejected_shares=data.get("total_rejected_shares", 0),
+        stale_shares=data.get("total_stale_shares", 0),
+        invalid_shares=data.get("total_invalid_shares", 0),
+        pool=extract_pool_host(data.get("server", "")), pool_url=data.get("server", ""),
+        thread_hashrates=thread_hr or None,
+        user=data.get("user", ""), shares_per_minute=data.get("shares_per_minute", 0),
+        pool_speed=data.get("pool_speed", 0), device_details=device_details,
+    )]
+    gpus = [
+        _build_gpu_entry(
+            i, name=d.get("name", "Unknown GPU"), hashrate_hs=d.get("speed", 0),
+            accepted_shares=d.get("accepted_shares", 0), rejected_shares=d.get("rejected_shares", 0),
+            stale_shares=d.get("stale_shares", 0), invalid_shares=d.get("invalid_shares", 0),
+            temperature=d.get("temperature", 0), mem_temp=d.get("memory_temperature", 0),
+            fan_speed=d.get("fan", 0), power=d.get("power_usage", 0),
+            core_clock=d.get("core_clock", 0), mem_clock=d.get("memory_clock", 0),
+            bus_id=d.get("bus_id", ""),
+        )
+        for i, d in enumerate(devices)
+    ]
     return _build_miner_result(
         "ok", "gminer",
-        miner_version=data.get("miner"),
-        uptime_s=data.get("uptime"),
+        miner_version=data.get("miner", "unknown"),
+        uptime_s=data.get("uptime", 0),
         algorithms=algorithms,
         gpus=gpus,
+        total_stale_shares=data.get("total_stale_shares", 0),
+        shares_per_minute=data.get("shares_per_minute", 0),
+        pool_speed=data.get("pool_speed", 0),
     )
 def collect_xmrig_stats():
-    host = os.environ.get("XMRIG_HTTP_HOST", "127.0.0.1")
-    port = int(os.environ.get("XMRIG_HTTP_PORT", "18080"))
-    url = f"http://{host}:{port}/2/summary"
+    """Collect XMRig stats from CPU and/or GPU instances"""
+    cpu_host = os.environ.get("XMRIG_CPU_API_HOST",
+               os.environ.get("XMRIG_API_HOST", "127.0.0.1"))
+    cpu_port = int(os.environ.get("XMRIG_CPU_API_PORT",
+               os.environ.get("XMRIG_API_PORT", "18080")))
+    gpu_host = os.environ.get("XMRIG_GPU_API_HOST", "127.0.0.1")
+    gpu_port = int(os.environ.get("XMRIG_GPU_API_PORT", "18081"))
+    cpu_data, gpu_data = {}, {}
+    cpu_status = gpu_status = "offline"
     try:
-        req = urllib.request.Request(url, method="GET")
-        with urllib.request.urlopen(req, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except Exception as e:
-        return _build_miner_result("offline", "xmrig", error=str(e))
-    algo = data.get("algo")
+        with urllib.request.urlopen(
+            f"http://{cpu_host}:{cpu_port}/2/summary", timeout=2.0
+        ) as r:
+            cpu_data   = json.loads(r.read().decode())
+        cpu_status = "ok"
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen(
+            f"http://{gpu_host}:{gpu_port}/2/summary", timeout=2.0
+        ) as r:
+            gpu_data   = json.loads(r.read().decode())
+        gpu_status = "ok"
+    except Exception:
+        pass
+    if cpu_status == "offline" and gpu_status == "offline":
+        return _build_miner_result("offline", "xmrig", error="Both XMRig instances unavailable")
+    def _xmrig_algo(instance_data, instance_type, port):
+        algo    = instance_data.get("algo", "unknown")
+        hr_info = instance_data.get("hashrate", {})
+        totals  = hr_info.get("total", [0, 0, 0])
+        hr_hs   = float(totals[0]) if totals and totals[0] is not None else 0
+        res     = instance_data.get("results", {})
+        good    = res.get("shares_good", 0)
+        total_s = res.get("shares_total", 0)
+        conn    = instance_data.get("connection", {})
+        entry = _build_algo_entry(
+            algo.lower(),
+            hashrate_hs=hr_hs,
+            accepted_shares=good,
+            rejected_shares=total_s - good if total_s and good else 0,
+            difficulty=res.get("diff_current", 0), pool_latency_ms=conn.get("ping", 0),
+            pool=extract_pool_host(conn.get("pool", "")), pool_url=conn.get("pool", ""),
+            mining_type=instance_type,
+            hashrate_1m=totals[0] if len(totals) > 0 else 0, hashrate_5m=totals[1] if len(totals) > 1 else 0,
+            hashrate_15m=totals[2] if len(totals) > 2 else 0, total_shares=total_s,
+            avg_time_ms=res.get("avg_time_ms", 0), instance_type=instance_type, source_port=port,
+        )
+        if instance_type == "CPU":
+            entry["cpu_threads"] = instance_data.get("cpu", {}).get("threads", 0)
+        return entry
     algorithms = []
-    if algo:
-        hashrate = data.get("hashrate", {})
-        total = hashrate.get("total") or [0]
-        hashrate_hs = float(total[0]) if total else 0
-        shares_good = data.get("results", {}).get("shares_good")
-        shares_total = data.get("results", {}).get("shares_total")
-        rejected_shares = None
-        if shares_total is not None and shares_good is not None:
-            rejected_shares = shares_total - shares_good
-        connection = data.get("connection", {})
-        pool_url = connection.get("url", "").split("://")[-1].split(":")[0] if connection else None
-        cpu_info = data.get("cpu", {})
-        threads = cpu_info.get("threads", 0)
-        algorithms.append(_build_algo_entry(
-            algo,
-            hashrate_hs=hashrate_hs,
-            accepted_shares=shares_good,
-            rejected_shares=rejected_shares,
-            pool=pool_url,
-            pool_latency_ms=connection.get("ping", 0) if connection else 0,
-            mining_type="CPU" if threads > 0 else "GPU",
-            cpu_threads=threads,
-        ))
+    if cpu_status == "ok":
+        algorithms.append(_xmrig_algo(cpu_data, "CPU", cpu_port))
+    if gpu_status == "ok":
+        algorithms.append(_xmrig_algo(gpu_data, "GPU", gpu_port))
+    source   = cpu_data if cpu_status == "ok" else gpu_data
+    res      = source.get("resources", {})
+    mem      = res.get("memory", {})
+    load_avg = res.get("load_average", [0, 0, 0])
+    cpu_info = source.get("cpu", {})
     return _build_miner_result(
         "ok", "xmrig",
-        miner_version=data.get("version"),
-        uptime_s=data.get("uptime"),
+        miner_version=source.get("version", "unknown"),
+        uptime_s=source.get("uptime", 0),
         algorithms=algorithms,
+        worker_id=source.get("worker_id", RIG_NAME),
+        cpu_instance_active=cpu_status == "ok", gpu_instance_active=gpu_status == "ok",
+        cpu={
+            "brand":   cpu_info.get("brand", ""),
+            "cores":   cpu_info.get("cores", 0),
+            "threads": cpu_info.get("threads", 0),
+            "aes":     cpu_info.get("aes", False),
+            "avx2":    cpu_info.get("avx2", False),
+        },
+        system={
+            "memory_total": mem.get("total", 0),
+            "memory_free":  mem.get("free", 0),
+            "load_1m":  load_avg[0] if len(load_avg) > 0 else 0,
+            "load_5m":  load_avg[1] if len(load_avg) > 1 else 0,
+            "load_15m": load_avg[2] if len(load_avg) > 2 else 0,
+        },
     )
 def collect_trex_stats():
     host = os.environ.get("TREX_API_HOST", "127.0.0.1")
     port = int(os.environ.get("TREX_API_PORT", "4067"))
-    url = f"http://{host}:{port}/summary"
-    try:
-        with urllib.request.urlopen(url, timeout=1.0) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except Exception as e:
-        return _build_miner_result("offline", "trex", error=str(e))
-    algo = data.get("algorithm")
-    algorithms = []
-    gpu_entries = []
-    if algo:
-        hashrate = data.get("hashrate", 0)
-        hashrate_hs = float(hashrate)
-        raw_gpus = data.get("gpus", [])
-        thread_hashrates = {}
-        if isinstance(raw_gpus, list):
-            for i, gpu in enumerate(raw_gpus):
-                gpu_hashrate = gpu.get("hashrate", 0)
-                if gpu_hashrate:
-                    thread_hashrates[f"gpu_{i}"] = gpu_hashrate
-                gpu_entries.append(_build_gpu_entry(
-                    gpu.get("gpu_id", i),
-                    name=gpu.get("name"),
-                    hashrate_hs=gpu_hashrate,
-                ))
-        algorithms.append(_build_algo_entry(
-            algo,
-            hashrate_hs=hashrate_hs,
-            accepted_shares=data.get("accepted_count"),
-            rejected_shares=data.get("rejected_count"),
-            pool=data.get("url", "").split("://")[-1].split(":")[0] if data.get("url") else None,
-            thread_hashrates=thread_hashrates if thread_hashrates else None,
-        ))
+    with urllib.request.urlopen(f"http://{host}:{port}/summary", timeout=5) as _resp:
+        data = json.loads(_resp.read().decode("utf-8"))
+    algo         = data.get("algorithm", "").lower()
+    pool         = data.get("active_pool", {})
+    pool_url     = pool.get("url", "")
+    gpus = [
+        _build_gpu_entry(
+            g.get("device_id", g.get("gpu_id", 0)), name=g.get("name", f"GPU {g.get('gpu_id', 0)}"),
+            hashrate_hs=int(g.get("hashrate", 0)),
+            accepted_shares=g.get("shares", {}).get("accepted_count", 0),
+            rejected_shares=g.get("shares", {}).get("rejected_count", 0),
+            power=g.get("power", 0), core_clock=g.get("cclock", 0), mem_clock=g.get("mclock", 0),
+            temperature=g.get("temperature", 0), fan_speed=g.get("fan_speed", 0),
+            uuid=g.get("uuid", ""), pci_bus=g.get("pci_bus", 0),
+            hashrate_minute=int(g.get("hashrate_minute", 0)), hashrate_hour=int(g.get("hashrate_hour", 0)),
+            hashrate_day=int(g.get("hashrate_day", 0)), efficiency=g.get("efficiency", "0"),
+            paused=g.get("paused", False),
+        )
+        for g in data.get("gpus", [])
+    ]
+    watchdog = data.get("watchdog_stat", {})
     return _build_miner_result(
         "ok", "trex",
-        miner_version=data.get("version"),
-        uptime_s=data.get("uptime"),
-        algorithms=algorithms,
-        gpus=gpu_entries,
+        miner_version=data.get("version", ""),
+        uptime_s=data.get("uptime", 0),
+        algorithms=[_build_algo_entry(
+            algo,
+            hashrate_hs=int(data.get("hashrate", 0)),
+            accepted_shares=data.get("accepted_count", 0),
+            rejected_shares=data.get("rejected_count", 0),
+            difficulty=pool.get("difficulty", "0"), pool_latency_ms=pool.get("ping", 0),
+            pool=extract_pool_host(pool_url), pool_url=pool_url,
+            workers=pool.get("worker", ""),
+            hashrate_minute=int(data.get("hashrate_minute", 0)), hashrate_hour=int(data.get("hashrate_hour", 0)),
+            hashrate_day=int(data.get("hashrate_day", 0)), user=pool.get("user", ""),
+        )],
+        gpus=gpus,
+        cuda_driver=data.get("driver", ""), rig_name=RIG_NAME,
+        paused=data.get("paused", False), gpu_total=data.get("gpu_total", 0),
+        watchdog={
+            "built_in":      watchdog.get("built_in", True),
+            "version":       watchdog.get("wd_version", ""),
+            "uptime":        watchdog.get("uptime", 0),
+            "total_restarts":watchdog.get("total_restarts", 0),
+        },
     )
 def collect_nbminer_stats():
     host = os.environ.get("NBMINER_API_HOST", "127.0.0.1")
