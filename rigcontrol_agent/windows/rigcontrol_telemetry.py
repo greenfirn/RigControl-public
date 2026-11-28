@@ -239,6 +239,29 @@ def collect_service_uptime(service_name):
         }
     except:
         return {"state": "unknown", "uptime_seconds": 0}
+def collect_lan_ip():
+    s = None
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+        if ip and not ip.startswith("127."):
+            return ip
+    except Exception:
+        pass
+    finally:
+        if s is not None:
+            try:
+                s.close()
+            except Exception:
+                pass
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if not ip.startswith("127."):
+                return ip
+    except Exception:
+        pass
+    return None
 def collect_docker_containers():
     containers = []
     try:
@@ -1814,6 +1837,7 @@ def collect_full_stats():
         "load": collect_load(),
         "memory": collect_memory(),
         "network": collect_network(),
+        "lan_ip": collect_lan_ip(),
         "system_uptime_seconds": collect_system_uptime(),
         "gpu_present": gpu_present,
         "gpus": gpu_list,

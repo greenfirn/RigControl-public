@@ -108,6 +108,29 @@ def collect_network():
         "rx_bytes": rx2, "tx_bytes": tx2,
         "rx_mbps": round(rx_mbps, 3), "tx_mbps": round(tx_mbps, 3),
     }
+def collect_lan_ip():
+    s = None
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+        if ip and not ip.startswith("127."):
+            return ip
+    except Exception:
+        pass
+    finally:
+        if s is not None:
+            try:
+                s.close()
+            except Exception:
+                pass
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if not ip.startswith("127."):
+                return ip
+    except Exception:
+        pass
+    return None
 def collect_docker_containers():
     containers = []
     rc, out, err = run(
@@ -210,6 +233,7 @@ def collect_full_stats():
         "miner_gminer": collect_gminer_stats(),
         "miner_xmrig": collect_xmrig_stats(),
         "docker": collect_docker_containers(),
+        "lan_ip": collect_lan_ip(),
         "cpu_service": collect_service_uptime("docker_events_cpu.service"),
         "gpu_service": collect_service_uptime("docker_events_gpu.service"),
     })

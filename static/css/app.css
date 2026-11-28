@@ -7419,3 +7419,6 @@ body.tabs-top .view-tabs .view-tab {
     border-top: 1px solid var(--border-divider-soft, var(--border-modal));
     padding-top: 10px;
 }
+.wd-grid.wd-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}

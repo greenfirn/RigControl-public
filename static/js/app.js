@@ -1524,24 +1524,6 @@ const DataHelper = {
         }
         return "--";
     },
-    getGpuInfoTooltip: (gpus) => {
-        if (!gpus || gpus.length === 0) return "";
-        const fmtWatts = (v) => (typeof v === "number" ? `${v.toFixed(0)}W` : "--");
-        const lines = gpus.map((gpu, i) => {
-            const label = gpus.length > 1 ? `GPU ${gpu.index ?? i}: ` : "";
-            const name = DataHelper.getGpuName(gpu) || "Unknown GPU";
-            const arch = gpu.architecture || "Unknown";
-            const vbios = gpu.vbios_version || "--";
-            const pmin = gpu.power_limit_min;
-            const pdef = gpu.power_limit_default;
-            const pmax = gpu.power_limit_max;
-            const pwrStr = (pmin != null || pdef != null || pmax != null)
-                ? `${fmtWatts(pmin)} - ${fmtWatts(pmax)} (default ${fmtWatts(pdef)})`
-                : "--";
-            return `${label}${name} (${arch})\n  VBIOS: ${vbios}\n  Power Limit: ${pwrStr}`;
-        });
-        return lines.join("\n\n");
-    },
     getGpuName: (gpu) => {
         return gpu.name || "Unknown GPU";
     },
@@ -4742,14 +4724,6 @@ function render() {
         nameEl.dataset.rigName = rigName;
         nameEl.classList.toggle("rig-name-watchdog-active", watchdogActive && !watchdogStandingDown);
         nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);
-        let nameTitle = "";
-        const gpuInfoTooltip = DataHelper.getGpuInfoTooltip(gpus);
-        if (gpuInfoTooltip) {
-            nameTitle = gpuInfoTooltip;
-        }
-        if (nameTitle) {
-            nameEl.title = nameTitle;
-        }
         main.appendChild(nameEl);
         mainWrap.appendChild(main);
         const settingsBtn = document.createElement("button");
@@ -5347,9 +5321,51 @@ function wdSend(svc) {
 function wdFmtSecs(sec) {
     return DataHelper.getFormattedSystemUptime(sec).value;
 }
-function wdSection(title, fieldsHtml) {
+function wdSection(title, fieldsHtml, gridClass) {
     if (!fieldsHtml) return "";
-    return `<div class="wd-item"><div class="wd-item-title">${wdEsc(title)}</div><div class="wd-grid">${fieldsHtml}</div></div>`;
+    return `<div class="wd-item"><div class="wd-item-title">${wdEsc(title)}</div><div class="wd-grid${gridClass ? " " + gridClass : ""}">${fieldsHtml}</div></div>`;
+}
+function wdRenderGpus() {
+    const el = document.getElementById("wd-gpus-info");
+    if (!el) return;
+    const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
+    let gpus = d ? DataHelper.getGpus(d) : [];
+    if (d && gpus.length === 0) gpus = DataHelper.getAllGpus(d);
+    if (!gpus || gpus.length === 0) {
+        el.innerHTML = `<div class="worker-detail-placeholder">No GPUs reported</div>`;
+        return;
+    }
+    const watts = (v) => (typeof v === "number" ? `${v.toFixed(0)}W` : "--");
+    const hrMap = DataHelper.getGpuHashrateMap(d);
+    const accMap = DataHelper.getGpuAcceptedSharesMap(d);
+    const rejMap = DataHelper.getGpuRejectedSharesMap(d);
+    el.innerHTML = gpus.map((gpu, i) => {
+        const gi = gpu.index ?? i;
+        const hr = hrMap[gi];
+        const hrStr = (typeof hr === "number" && hr > 0) ? fmtRateHs(hr, "").trim() : "--";
+        const acc = accMap[gi];
+        const rej = rejMap[gi];
+        const sharesStr = (typeof acc === "number" || typeof rej === "number") ? `${acc || 0} / ${rej || 0}` : "--";
+        const drawW = DataHelper.getGpuPowerNumber(gpu);
+        const drawStr = (typeof drawW === "number" && drawW > 0) ? `${Math.round(drawW)}W` : "--";
+        const limStr = (typeof gpu.power_limit === "number" && gpu.power_limit > 0) ? `${Math.round(gpu.power_limit)}W` : "--";
+        const setPl = `${drawStr} / ${limStr}`;
+        const pmin = gpu.power_limit_min;
+        const pdef = gpu.power_limit_default;
+        const pmax = gpu.power_limit_max;
+        const pwr = (pmin != null || pdef != null || pmax != null)
+            ? `${watts(pmin)} - ${watts(pmax)} (default ${watts(pdef)})`
+            : "--";
+        return wdSection(`GPU ${gpu.index ?? i}`,
+            wdFieldHtml("Name", DataHelper.getGpuName(gpu))
+            + wdFieldHtml("Architecture", gpu.architecture || "Unknown")
+            + wdFieldHtml("VBIOS", gpu.vbios_version || "--")
+            + wdFieldHtml("Driver", gpu.driver_version || "--")
+            + wdFieldHtml("Hashrate", hrStr)
+            + wdFieldHtml("Accepted / Rejected", sharesStr)
+            + wdFieldHtml("Power / limit", setPl)
+            + wdFieldHtml("Power limit range", pwr), "wd-grid-4");
+    }).join("");
 }
 function wdRenderSystem() {
     const el = document.getElementById("wd-system-info");
@@ -5362,6 +5378,7 @@ function wdRenderSystem() {
     let html = "";
     html += wdSection("System",
         wdFieldHtml("Worker", workerDetailRig)
+        + wdFieldHtml("LAN IP", d.lan_ip)
         + wdFieldHtml("Uptime", d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "")
         + wdFieldHtml("CPU usage", num(d.cpu_usage, "%"))
         + wdFieldHtml("CPU temp", num(d.cpu_temp, "°C", 0))
@@ -5384,7 +5401,8 @@ function wdRenderSystem() {
     html += wdSection("Services", svcFields);
     const containers = DataHelper.getDockerContainers(d);
     html += wdSection("Docker", containers.length
-        ? containers.map((c) => wdFieldHtml(c.name || "container", c.image || "", true)).join("")
+        ? containers.map((c) => wdFieldHtml(c.name || "container",
+            [c.image || "", c.state && c.state !== "running" ? c.state : "", c.uptime_seconds || c.uptime_seconds === 0 ? `up ${wdFmtSecs(c.uptime_seconds)}` : ""].filter(Boolean).join(" - "), true)).join("")
         : wdFieldHtml("Containers", "None running", true));
     const fsr = d.flightsheets ? ["gpu", "cpu", "aux"].map((svc) => d.flightsheets[svc] ? wdFieldHtml(`${svc.toUpperCase()} flightsheet`, d.flightsheets[svc], true) : "").join("") : "";
     html += wdSection("Active flightsheets", fsr);
@@ -5652,6 +5670,7 @@ function switchWorkerDetailTab(tab) {
 function updateWorkerDetailTabs() {
     if (!workerDetailRig) return;
     wdRenderSystem();
+    wdRenderGpus();
     if (!wdOcState.userPicked && !wdOcState.selectedId) {
         const oa = wdOcActive();
         if (oa.oc) { wdOcState.selectedId = oa.oc.OverclockId; wdOcRefreshSelect(); wdOcRefreshInfo(); }

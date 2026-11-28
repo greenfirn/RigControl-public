@@ -2503,6 +2503,29 @@ def collect_active_overclocking():
         return m.group(1) if m else ""
     except Exception:
         return None
+def collect_lan_ip():
+    s = None
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+        if ip and not ip.startswith("127."):
+            return ip
+    except Exception:
+        pass
+    finally:
+        if s is not None:
+            try:
+                s.close()
+            except Exception:
+                pass
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if not ip.startswith("127."):
+                return ip
+    except Exception:
+        pass
+    return None
 ALL_TELEMETRY_GROUPS = {
     "cpu_temp", "cpu_usage", "load", "memory", "uptime", "gpu", "miner", "docker", "network",
     "cpu_service", "gpu_service", "aux_service", "watchdog_service",
@@ -2927,6 +2950,7 @@ def collect_full_stats(visible_groups=None):
         "memory":                collect_memory() if "memory" in active_groups else None,
         "system_uptime_seconds": collect_system_uptime() if "uptime" in active_groups else None,
         "network":               collect_network() if "network" in active_groups else None,
+        "lan_ip":                collect_lan_ip(),
     }
     _local_pt = _gpu_passthrough_local()
     _osn = None
