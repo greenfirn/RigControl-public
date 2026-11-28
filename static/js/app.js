@@ -5356,7 +5356,6 @@ function initWorkerDetail() {
 function setupRigEventDelegation() {
     const container = document.getElementById("rig-container");
     if (!container) return;
-    let lastRigNameClick = { name: null, time: 0 };
     const newContainer = container.cloneNode(false);
     if (container.parentNode) {
         container.parentNode.replaceChild(newContainer, container);
@@ -5393,34 +5392,10 @@ function setupRigEventDelegation() {
         const nameEl = ev.target.closest(".rig-name");
         if (nameEl) {
             const rigName = nameEl.dataset.rigName;
-            const now = Date.now();
-            const isDoubleClick = rigName && rigName === lastRigNameClick.name && now - lastRigNameClick.time < 400;
-            lastRigNameClick = { name: rigName, time: now };
-            if (isDoubleClick) {
-                ev.stopPropagation();
-                ev.preventDefault();
-                lastRigNameClick = { name: null, time: 0 };
-                openWorkerDetail(rigName);
-                return;
-            }
             if (!rigName) return;
             ev.stopPropagation();
             ev.preventDefault();
-            if (ev.shiftKey || ev.ctrlKey || ev.metaKey) {
-                if (selectedRigs.has(rigName)) {
-                    selectedRigs.delete(rigName);
-                } else {
-                    selectedRigs.add(rigName);
-                }
-            } else {
-                if (selectedRigs.has(rigName)) {
-                    selectedRigs.delete(rigName);
-                } else {
-                    selectedRigs.clear();
-                    selectedRigs.add(rigName);
-                }
-            }
-            render();
+            openWorkerDetail(rigName);
             return;
         }
         const mainEl = ev.target.closest(".rig-main");
