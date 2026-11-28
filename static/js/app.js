@@ -5069,7 +5069,6 @@ function wdBuildPanels() {
                 <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-${svc}" /><span class="checkbox-text">Confirm</span></label>
                 <button type="button" class="cmd-btn send-it" id="btn-wd-send-${svc}" data-wd="send" title="Send this flightsheet to this worker - opens Send Cmd for review when Confirm is checked, sends immediately otherwise.">Send it !</button>
                 <button type="button" class="cmd-btn" id="btn-wd-save-${svc}" data-wd="save" title="Save the shown settings back into the selected flightsheet">Save</button>
-                <button type="button" class="cmd-btn cancel" data-wd="close" title="Close and return to the worker list (Esc)">Close</button>
             </div>
             <div class="wd-toolbar wd-toolbar-opts"><label class="checkbox-label send-confirm-label" title="Restart this service after applying"><input type="checkbox" data-wd-opt="restart" /><span class="checkbox-text">Restart</span></label><label class="checkbox-label send-confirm-label" title="Enable the service at boot"><input type="checkbox" data-wd-opt="enable" /><span class="checkbox-text">Enable</span></label><label class="checkbox-label send-confirm-label" title="Disable the service at boot"><input type="checkbox" data-wd-opt="disable" /><span class="checkbox-text">Disable</span></label><label class="checkbox-label send-confirm-label" title="Apply overclock settings"><input type="checkbox" data-wd-opt="apply_oc" /><span class="checkbox-text">Apply OC</span></label><label class="checkbox-label send-confirm-label" title="Reset overclock settings first"><input type="checkbox" data-wd-opt="reset_oc" /><span class="checkbox-text">Reset OC</span></label></div></div>`;
         const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
@@ -5083,7 +5082,6 @@ function wdBuildPanels() {
         });
         q("send").addEventListener("click", () => wdSend(svc));
         q("save").addEventListener("click", () => wdSave(svc));
-        q("close").addEventListener("click", closeWorkerDetail);
         panel.querySelectorAll("[data-wd-opt]").forEach((cb) => {
             cb.addEventListener("change", () => {
                 const st = wdState[svc];
@@ -5373,7 +5371,7 @@ function renderCpusTab() {
             hr += DataHelper.getCpuHashrateHS(a) || (a.minerKey === "miner_xmrig" ? (DataHelper.getHashrateHS(a) || 0) : 0);
         });
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
-        html += `<div class="wd-gpus-worker"><div class="wd-fs-name">${wdEsc(rigName)}</div>`;
+        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><div class="wd-fs-name">${wdEsc(rigName)}</div>`;
         html += wdSection("",
             wdFieldHtml("CPU", cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--")
             + wdFieldHtml("Usage / Temp", `${usage} / ${temp}`)
@@ -5402,18 +5400,35 @@ function buildGpuSectionsHtml(d, withDetails) {
     const accMap = DataHelper.getGpuAcceptedSharesMap(d);
     const rejMap = DataHelper.getGpuRejectedSharesMap(d);
     const miners = DataHelper.getActiveMiners(d);
+    const singleGpu = gpus.length === 1;
+    const gpuAlgos = singleGpu ? DataHelper.getAllAlgorithms(d).filter((a) => {
+        if (a.minerKey === "miner_xmrig" || a.mining_type === "CPU") return false;
+        if (a.minerKey.startsWith("miner_custom_log_") && a.minerKey !== "miner_custom_log_gpu") return false;
+        return true;
+    }) : [];
     let html = "";
     gpus.forEach((gpu, i) => {
         const gi = gpu.index ?? i;
-        const miner = miners.find((m) => Array.isArray(m.data.gpus)
+        let miner = miners.find((m) => Array.isArray(m.data.gpus)
             && m.data.gpus.some((g, k) => (g.index ?? g.id ?? g.gpu_id ?? k) === gi));
-        const algos = miner && Array.isArray(miner.data.algorithms) ? miner.data.algorithms : [];
+        if (!miner && gpuAlgos.length > 0) miner = miners.find((m) => m.key === gpuAlgos[0].minerKey) || null;
+        let algos = miner && Array.isArray(miner.data.algorithms) ? miner.data.algorithms : [];
+        if (singleGpu && gpuAlgos.length > 0) algos = algos.filter((a) => gpuAlgos.includes(a) || gpuAlgos.some((g) => g.algorithm === a.algorithm && g.minerKey === (miner && miner.key)));
+        if (algos.length === 0 && gpuAlgos.length > 0) algos = gpuAlgos;
         const algoNames = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))].join(", ");
         const pools = [...new Set(algos.map((a) => a.pool).filter((p) => p && p !== "unknown"))].join(", ");
-        const hr = hrMap[gi];
+        let hr = hrMap[gi];
+        if (!(typeof hr === "number" && hr > 0) && singleGpu && gpuAlgos.length > 0) {
+            hr = gpuAlgos.reduce((s, a) => s + (DataHelper.getGpuHashrateHS(a) || DataHelper.getHashrateHS(a) || 0), 0);
+        }
         const hrStr = (typeof hr === "number" && hr > 0) ? fmtRateHs(hr, "").trim() : "--";
-        const acc = accMap[gi];
-        const rej = rejMap[gi];
+        let acc = accMap[gi];
+        let rej = rejMap[gi];
+        if (acc === undefined && rej === undefined && singleGpu && gpuAlgos.length > 0) {
+            const gs = DataHelper.getGpuShares(d);
+            acc = gs.accepted;
+            rej = gs.rejected;
+        }
         const sharesStr = (typeof acc === "number" || typeof rej === "number") ? `${acc || 0} / ${rej || 0}` : "--";
         const drawW = DataHelper.getGpuPowerNumber(gpu);
         const drawStr = (typeof drawW === "number" && drawW > 0) ? `${Math.round(drawW)}W` : "--";
@@ -5460,7 +5475,7 @@ function renderGpusTab() {
         if (!d) return;
         const sections = buildGpuSectionsHtml(d);
         if (!sections) return;
-        html += `<div class="wd-gpus-worker"><div class="wd-fs-name">${wdEsc(rigName)}</div>${sections}</div>`;
+        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><div class="wd-fs-name">${wdEsc(rigName)}</div>${sections}</div>`;
     });
     el.innerHTML = html || `<div class="worker-detail-placeholder">No GPUs reported</div>`;
 }
@@ -5570,7 +5585,6 @@ function wdOcBuildPanel() {
                 </div>
                 <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-oc" /><span class="checkbox-text">Confirm</span></label>
                 <button type="button" class="cmd-btn send-it" id="btn-wd-send-oc" data-wd="send" title="Send this overclock profile to the chosen worker(s)">Send it !</button>
-                <button type="button" class="cmd-btn cancel" data-wd="close" title="Close and return to the worker list (Esc)">Close</button>
             </div>
         </div>`;
     const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
@@ -5585,7 +5599,6 @@ function wdOcBuildPanel() {
     q("send").addEventListener("click", wdOcSend);
     document.getElementById("btn-wd-oc-copy-cmd").addEventListener("click", () => wdCopyText(document.getElementById("wd-oc-cmd").value, document.getElementById("btn-wd-oc-copy-cmd")));
     document.getElementById("btn-wd-oc-send-cmd").addEventListener("click", wdOcSendCmd);
-    q("close").addEventListener("click", closeWorkerDetail);
     const applyBtn = q("apply");
     const applyList = document.getElementById("wd-apply-list-oc");
     applyBtn.addEventListener("click", (e) => {
@@ -5810,9 +5823,15 @@ function updateWorkerDetailTabs() {
         wdRefreshActive(svc);
     });
 }
-function openWorkerDetail(rigName) {
+const WD_RETURN_LABELS = { workers: "Overview", gpus: "GPU's", cpus: "CPU's" };
+let wdReturnTab = "workers";
+function wdSetReturnTab(tab) {
+    wdReturnTab = WD_RETURN_LABELS[tab] ? tab : "workers";
+}
+function openWorkerDetail(rigName, fromTab) {
     const detail = document.getElementById("worker-detail");
     if (!detail) return;
+    wdSetReturnTab(fromTab || "workers");
     workerDetailRig = rigName;
     wdResetState();
     [...WD_SERVICES, "oc"].forEach((svc) => { wdState[svc].targets = new Set([rigName]); wdUpdateApplyLabel(svc); });
@@ -5832,20 +5851,40 @@ function openWorkerDetail(rigName) {
         Promise.resolve(loadOverclocks()).then(() => { if (workerDetailRig === rigName) wdOcRefreshAll(true); }).catch(() => {});
     }
 }
-function closeWorkerDetail() {
+function closeWorkerDetail(target) {
+    const returnTab = typeof target === "string" ? target : wdReturnTab;
     workerDetailRig = null;
     document.getElementById("worker-detail")?.classList.add("hidden");
     workerDetailPanelEl()?.classList.remove("worker-detail-open");
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => btn.classList.remove("service-on"));
     autoSizeRigColumns();
+    wdSetReturnTab("workers");
+    if (returnTab !== "workers") switchViewTab(returnTab);
 }
 function initWorkerDetail() {
-    document.getElementById("btn-worker-detail-back")?.addEventListener("click", closeWorkerDetail);
+    document.querySelectorAll("#worker-detail .worker-detail-back").forEach((btn) => {
+        btn.addEventListener("click", () => closeWorkerDetail(btn.dataset.backTab));
+    });
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
         btn.addEventListener("click", () => switchWorkerDetailTab(btn.dataset.workerTab));
     });
     wdBuildPanels();
     wdOcBuildPanel();
+    document.getElementById("gpus-tab-info")?.addEventListener("click", (ev) => {
+        const sec = ev.target.closest(".wd-gpus-worker");
+        if (!sec || !sec.dataset.rigName) return;
+        if (window.getSelection && String(window.getSelection())) return;
+        switchViewTab("workers");
+        openWorkerDetail(sec.dataset.rigName, "gpus");
+    });
+    document.getElementById("cpus-tab-info")?.addEventListener("click", (ev) => {
+        const sec = ev.target.closest(".wd-gpus-worker");
+        if (!sec || !sec.dataset.rigName) return;
+        if (window.getSelection && String(window.getSelection())) return;
+        switchViewTab("workers");
+        openWorkerDetail(sec.dataset.rigName, "cpus");
+        switchWorkerDetailTab("cpu");
+    });
 }
 function setupRigEventDelegation() {
     const container = document.getElementById("rig-container");

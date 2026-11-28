@@ -7487,3 +7487,9 @@ body.tabs-top .view-tabs .view-tab {
     margin-top: 6px;
     padding-top: 6px;
 }
+.wd-gpus-worker[data-rig-name] {
+    cursor: pointer;
+}
+.wd-gpus-worker[data-rig-name]:hover {
+    outline: 1px solid var(--text-accent);
+}
