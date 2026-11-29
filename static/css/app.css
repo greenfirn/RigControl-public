@@ -8076,3 +8076,18 @@ body.layout-left #overview-dialog {
 #overview-dialog .rig-row .rig-main > div:last-child {
     color: #3fb950;
 }
+
+#cmd-modal .saved-cmd-list-header,
+#cmd-modal .cmd-history-list-header,
+#cmd-modal .saved-cmd-list-header .checkbox-label,
+#cmd-modal .cmd-history-list-header .checkbox-label,
+#cmd-modal .saved-cmd-list-header .checkbox-text,
+#cmd-modal .cmd-history-list-header .checkbox-text {
+    font-size: var(--font-size-list-header);
+}
+#cmd-modal .fs-item,
+#cmd-modal .fs-item .fs-item-col,
+#cmd-modal .fs-item .checkbox-text,
+#cmd-modal .fs-item .checkbox-label {
+    font-size: var(--font-size-list-item);
+}
