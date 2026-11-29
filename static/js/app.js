@@ -4358,6 +4358,7 @@ const RIG_FILTER_KINDS = ["gpu", "cpu", "algo", "miner"];
 const RIG_FILTER_LABELS = { gpu: "GPU", cpu: "CPU", algo: "Algo", miner: "Miner" };
 const rigTypeFilters = { gpu: new Set(), cpu: new Set(), algo: new Set(), miner: new Set() };
 const rigGpuVendorByModel = {};
+const rigCpuThreadsByModel = {};
 function rigGpuChipVendor(gpu) {
     const t = `${DataHelper.getGpuName(gpu)} ${gpu.vendor || ""} ${gpu.board_partner || ""}`;
     if (/nvidia|geforce|\b(rtx|gtx|gt)\b|quadro|tesla|\bcmp\b|\b[ptvl]\d{2,4}\b/i.test(t)) return "NVIDIA";
@@ -4375,7 +4376,7 @@ function rigHwTypes(rigName) {
         gpus.forEach((g) => { const n = DataHelper.getGpuName(g); if (n) rigGpuVendorByModel[n] = rigGpuChipVendor(g); });
         out.gpu = [...new Set(gpus.map((g) => DataHelper.getGpuName(g)).filter(Boolean))];
         const ci = wdCpuInfo(d);
-        if (ci && ci.brand) out.cpu = [ci.brand];
+        if (ci && ci.brand) { out.cpu = [ci.brand]; if (ci.threads) rigCpuThreadsByModel[ci.brand] = Number(ci.threads); }
         const algos = DataHelper.getAllAlgorithms(d) || [];
         out.algo = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))];
         out.miner = [...new Set(algos.map((a) => a.minerName).filter(Boolean))];
@@ -4407,7 +4408,7 @@ function rebuildTypeFilterMenus() {
         const allOn = list.length > 0 && list.every((t) => !rigTypeFilters[k].has(t));
         const someOn = list.some((t) => !rigTypeFilters[k].has(t));
         menu.innerHTML = list.length
-            ? `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${allOn ? " checked" : ""}${!allOn && someOn ? ' data-partial="1"' : ""}><span>Select all</span></label><button type="button" class="rig-filter-clear" data-clear="1">Clear selection</button>${k === "gpu" ? `<button type="button" class="rig-filter-clear rig-filter-vendor" data-vendor="NVIDIA">NVIDIA</button><button type="button" class="rig-filter-clear rig-filter-vendor" data-vendor="AMD">AMD</button>` : ""}` + list.map((t) => `<label class="rig-filter-item"><input type="checkbox" data-type="${wdEsc(t)}"${rigTypeFilters[k].has(t) ? "" : " checked"}><span>${wdEsc(t)}</span></label>`).join("")
+            ? `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${allOn ? " checked" : ""}${!allOn && someOn ? ' data-partial="1"' : ""}><span>Select all</span></label><button type="button" class="rig-filter-clear" data-clear="1">Clear selection</button>${k === "cpu" ? [...new Set(list.map((t) => rigCpuThreadsByModel[t]).filter(Boolean))].sort((a, b) => a - b).map((n) => `<button type="button" class="rig-filter-clear rig-filter-vendor" data-threads="${n}">${n} threads</button>`).join("") : ""}${k === "gpu" ? `<button type="button" class="rig-filter-clear rig-filter-vendor" data-vendor="NVIDIA">NVIDIA</button><button type="button" class="rig-filter-clear rig-filter-vendor" data-vendor="AMD">AMD</button>` : ""}` + list.map((t) => `<label class="rig-filter-item"><input type="checkbox" data-type="${wdEsc(t)}"${rigTypeFilters[k].has(t) ? "" : " checked"}><span>${wdEsc(t)}</span></label>`).join("")
             : `<div class="rig-filter-empty">None reported</div>`;
         const allBox = menu.querySelector("input[data-partial]");
         if (allBox) allBox.indeterminate = true;
@@ -4442,6 +4443,17 @@ function initTypeFilters() {
         });
         menu.addEventListener("click", (e) => e.stopPropagation());
         menu.addEventListener("click", (e) => {
+            const tb = e.target.closest("[data-threads]");
+            if (tb) {
+                menu.querySelectorAll("input[data-type]").forEach((c) => {
+                    if (String(rigCpuThreadsByModel[c.dataset.type]) === tb.dataset.threads) rigTypeFilters[k].delete(c.dataset.type);
+                    else rigTypeFilters[k].add(c.dataset.type);
+                });
+                selectedRigs.clear();
+                rebuildTypeFilterMenus();
+                scheduleRender();
+                return;
+            }
             const vb = e.target.closest("[data-vendor]");
             if (vb) {
                 menu.querySelectorAll("input[data-type]").forEach((c) => {
