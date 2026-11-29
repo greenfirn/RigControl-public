@@ -4390,7 +4390,7 @@ function rebuildTypeFilterMenus() {
         const allOn = list.length > 0 && list.every((t) => !rigTypeFilters[k].has(t));
         const someOn = list.some((t) => !rigTypeFilters[k].has(t));
         menu.innerHTML = list.length
-            ? `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${allOn ? " checked" : ""}${!allOn && someOn ? ' data-partial="1"' : ""}><span>Select all</span></label>` + list.map((t) => `<label class="rig-filter-item"><input type="checkbox" data-type="${wdEsc(t)}"${rigTypeFilters[k].has(t) ? "" : " checked"}><span>${wdEsc(t)}</span></label>`).join("")
+            ? `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${allOn ? " checked" : ""}${!allOn && someOn ? ' data-partial="1"' : ""}><span>Select all</span></label><button type="button" class="rig-filter-clear" data-clear="1">Clear selection</button>` + list.map((t) => `<label class="rig-filter-item"><input type="checkbox" data-type="${wdEsc(t)}"${rigTypeFilters[k].has(t) ? "" : " checked"}><span>${wdEsc(t)}</span></label>`).join("")
             : `<div class="rig-filter-empty">None reported</div>`;
         const allBox = menu.querySelector("input[data-partial]");
         if (allBox) allBox.indeterminate = true;
@@ -4424,6 +4424,13 @@ function initTypeFilters() {
             menu.classList.toggle("hidden");
         });
         menu.addEventListener("click", (e) => e.stopPropagation());
+        menu.addEventListener("click", (e) => {
+            if (!e.target.closest("[data-clear]")) return;
+            menu.querySelectorAll("input[data-type]").forEach((c) => rigTypeFilters[k].add(c.dataset.type));
+            selectedRigs.clear();
+            rebuildTypeFilterMenus();
+            scheduleRender();
+        });
         menu.addEventListener("change", (e) => {
             const allCb = e.target.closest("input[type=checkbox][data-all]");
             const cb = e.target.closest("input[type=checkbox][data-type]");
@@ -4434,6 +4441,7 @@ function initTypeFilters() {
             } else if (cb) {
                 if (cb.checked) rigTypeFilters[k].delete(cb.dataset.type); else rigTypeFilters[k].add(cb.dataset.type);
             } else return;
+            selectedRigs.clear();
             rebuildTypeFilterMenus();
             scheduleRender();
         });
