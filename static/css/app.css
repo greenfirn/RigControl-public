@@ -5684,19 +5684,19 @@ h1 {
     width: 100%;
 }
 .oc-table td:nth-child(2) .oc-input {
-    width: 10ch;
-}
-.oc-table td:nth-child(3) .oc-input {
-    width: 12ch;
-}
-.oc-table td:nth-child(4) .oc-input {
-    width: 14ch;
-}
-.oc-table td:nth-child(5) .oc-input {
     width: 9ch;
 }
-.oc-table td:nth-child(6) .oc-input {
+.oc-table td:nth-child(3) .oc-input {
     width: 11ch;
+}
+.oc-table td:nth-child(4) .oc-input {
+    width: 10ch;
+}
+.oc-table td:nth-child(5) .oc-input {
+    width: 12ch;
+}
+.oc-table td:nth-child(6) .oc-input {
+    width: 14ch;
 }
 .oc-table td:nth-child(7) .oc-input {
     min-width: 252px;
@@ -7993,4 +7993,82 @@ body.layout-left #overview-dialog {
     color: #c9d1d9;
     font-family: var(--font-mono, ui-monospace, monospace);
     pointer-events: none;
+}
+
+.oc-table {
+    width: 100%;
+    table-layout: auto;
+}
+.oc-table th:nth-child(-n+6),
+.oc-table td:nth-child(-n+6),
+.oc-table th:nth-child(8),
+.oc-table td:nth-child(8) {
+    width: 1%;
+    white-space: nowrap;
+}
+.oc-table td:nth-child(1) .oc-algo {
+    width: 16ch;
+    min-width: 0;
+}
+.oc-table th:nth-child(7),
+.oc-table td:nth-child(7) {
+    width: auto;
+}
+.oc-table td:nth-child(7) .oc-input {
+    width: 100%;
+    min-width: 252px;
+}
+.oc-table td:nth-child(8) {
+    text-align: right;
+}
+
+.oc-cmd-preview-btns,
+.wd-oc-cmd-btns {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+#oc-modal .oc-cmd-preview-field,
+.wd-oc-cmd-field {
+    flex: 1 1 0;
+    min-width: 0;
+}
+#oc-modal .oc-cmd-preview-send-group,
+.wd-oc-cmd-send-group {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+.wd-oc-cmd-send-group,
+#oc-modal .oc-cmd-preview-send-group {
+    align-items: flex-end;
+}
+
+#oc-modal .oc-cmd-preview-send-group,
+.wd-oc-cmd-send-group {
+    min-width: 0;
+    flex: 0 0 auto;
+    margin-left: auto;
+    margin-right: 0;
+    padding-right: 0;
+}
+.oc-cmd-preview-btns,
+.wd-oc-cmd-btns {
+    margin-right: 0;
+    padding-right: 0;
+}
+
+#oc-modal .oc-table td:nth-child(7) .oc-input {
+    width: 100%;
+    max-width: none;
+    min-width: 252px;
+}
+
+#oc-modal .oc-table th:nth-child(1),
+#oc-modal .oc-table td:nth-child(1) {
+    width: 14%;
+}
+#oc-modal .oc-table td:nth-child(1) .oc-algo {
+    width: 100%;
+    min-width: 16ch;
 }

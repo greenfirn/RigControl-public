@@ -5607,12 +5607,14 @@ function wdOcBuildPanel() {
                 <label for="wd-oc-cmd" title="py-nvtool command line for the selected profile's apply algo (first row when -save only-)">Manual - py-nvtool Command (selected algo)</label>
                 <div class="fs-field-input-with-btn">
                     <input type="text" id="wd-oc-cmd" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit 0 - will reset to default power limit, skipped when 0 used in profile. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo." />
-                    <button type="button" class="fs-copy-json-btn" id="btn-wd-oc-copy-cmd" title="Copy the py-nvtool command line to clipboard">&#128203;</button>
                 </div>
             </div>
             <div class="field-group wd-oc-cmd-send-group">
                 <label class="wd-oc-cmd-send-spacer">&nbsp;</label>
-                <button type="button" class="cmd-btn send-it" id="btn-wd-oc-send-cmd" title="Send this py-nvtool command to the chosen worker(s) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
+                <div class="wd-oc-cmd-btns">
+                    <button type="button" class="fs-copy-json-btn" id="btn-wd-oc-copy-cmd" title="Copy the py-nvtool command line to clipboard">&#128203;</button>
+                    <button type="button" class="cmd-btn send-it" id="btn-wd-oc-send-cmd" title="Send this py-nvtool command to the chosen worker(s) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
+                </div>
             </div>
         </div>
         <div class="wd-toolbars">
@@ -5703,10 +5705,10 @@ function wdOcRenderInfoHtml(oc) {
     if (id) html += `<div class="wd-fs-id">${wdEsc(id)}</div>`;
     if (rows.length === 0) return html + `<pre class="wd-fs-raw">${wdEsc(oc.Value || "")}</pre>`;
     const apply = wdOcState.applyAlgo.toLowerCase();
-    html += `<table class="wd-oc-table"><thead><tr><th>Algo</th><th>Lock Core</th><th>Core Offset</th><th>Lock Mem</th><th>Mem Offset</th><th>Power Limit</th><th>Fan</th></tr></thead><tbody>`;
+    html += `<table class="wd-oc-table"><thead><tr><th>Algo</th><th>Lock Mem</th><th>Mem Offset</th><th>Lock Core</th><th>Core Offset</th><th>Power Limit</th><th>Fan</th></tr></thead><tbody>`;
     rows.forEach((r) => {
         const on = apply && r.algoNames.some((n) => n.toLowerCase() === apply);
-        html += `<tr${on ? ' class="wd-oc-row-apply"' : ""}><td>${wdEsc(r.algo)}</td><td>${r.lockCore}</td><td>${r.coreOffset}</td><td>${r.lockMem}</td><td>${r.memOffset}</td><td>${r.powerLimit}</td><td>${wdEsc(r.fan || "-")}</td></tr>`;
+        html += `<tr${on ? ' class="wd-oc-row-apply"' : ""}><td>${wdEsc(r.algo)}</td><td>${r.lockMem}</td><td>${r.memOffset}</td><td>${r.lockCore}</td><td>${r.coreOffset}</td><td>${r.powerLimit}</td><td>${wdEsc(r.fan || "-")}</td></tr>`;
     });
     html += `</tbody></table>`;
     return html;
@@ -11943,11 +11945,11 @@ function addOcRow(row, opts) {
                 <div class="wdconfig-algo-suggestions hidden"></div>
             </span>
         </td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockMem" value="${escapeHtml(String(r.lockMem ?? 0))}" /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="memOffset" value="${escapeHtml(String(r.memOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockCore" value="${escapeHtml(String(r.lockCore ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="coreOffset" value="${escapeHtml(String(r.coreOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? 0))}" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockMem" value="${escapeHtml(String(r.lockMem ?? 0))}" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="memOffset" value="${escapeHtml(String(r.memOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="fan" value="${escapeHtml(r.fan ?? "")}" placeholder="e.g. 75 or 30:30,40:45,50:65,55:90,65:100" /></td>
         <td><button class="oc-remove-row" title="Remove row">&times;</button></td>
     `;
