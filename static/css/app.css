@@ -8132,3 +8132,5 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .rig-filter-clear { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #30363d; margin-bottom: 2px; padding: 4px 8px; color: var(--text-secondary, #9aa4b2); font-size: var(--font-size-worker-toolbar); cursor: pointer; }
 .rig-filter-clear:hover { background: rgba(255,255,255,.07); color: var(--text-primary); }
 .rig-filter-all { border-bottom: 0; margin-bottom: 0; }
+.rig-filter-vendor { border-bottom: 0; margin-bottom: 0; }
+.rig-filter-vendor + .rig-filter-item, .rig-filter-vendor:last-of-type { }

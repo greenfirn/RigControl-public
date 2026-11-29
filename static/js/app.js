@@ -4355,8 +4355,16 @@ function hideColumn(columnIndex) {
     autoSizeRigColumns();
 }
 const RIG_FILTER_KINDS = ["gpu", "cpu", "algo", "miner"];
-const RIG_FILTER_LABELS = { gpu: "GPU type", cpu: "CPU type", algo: "Algo", miner: "Miner" };
+const RIG_FILTER_LABELS = { gpu: "GPU", cpu: "CPU", algo: "Algo", miner: "Miner" };
 const rigTypeFilters = { gpu: new Set(), cpu: new Set(), algo: new Set(), miner: new Set() };
+const rigGpuVendorByModel = {};
+function rigGpuChipVendor(gpu) {
+    const t = `${DataHelper.getGpuName(gpu)} ${gpu.vendor || ""} ${gpu.board_partner || ""}`;
+    if (/nvidia|geforce|\b(rtx|gtx|gt)\b|quadro|tesla|\bcmp\b|\b[ptvl]\d{2,4}\b/i.test(t)) return "NVIDIA";
+    if (/\bamd\b|radeon|\brx\b|vega|instinct|\bati\b/i.test(t)) return "AMD";
+    if (/intel|\barc\b|\biris\b/i.test(t)) return "Intel";
+    return "Other";
+}
 function rigHwTypes(rigName) {
     const d = rigsState[rigName]?.data;
     const out = { gpu: [], cpu: [], algo: [], miner: [] };
@@ -4364,6 +4372,7 @@ function rigHwTypes(rigName) {
     try {
         let gpus = DataHelper.getGpus(d);
         if (!gpus || gpus.length === 0) gpus = DataHelper.getAllGpus(d) || [];
+        gpus.forEach((g) => { const n = DataHelper.getGpuName(g); if (n) rigGpuVendorByModel[n] = rigGpuChipVendor(g); });
         out.gpu = [...new Set(gpus.map((g) => DataHelper.getGpuName(g)).filter(Boolean))];
         const ci = wdCpuInfo(d);
         if (ci && ci.brand) out.cpu = [ci.brand];
@@ -4398,7 +4407,7 @@ function rebuildTypeFilterMenus() {
         const allOn = list.length > 0 && list.every((t) => !rigTypeFilters[k].has(t));
         const someOn = list.some((t) => !rigTypeFilters[k].has(t));
         menu.innerHTML = list.length
-            ? `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${allOn ? " checked" : ""}${!allOn && someOn ? ' data-partial="1"' : ""}><span>Select all</span></label><button type="button" class="rig-filter-clear" data-clear="1">Clear selection</button>` + list.map((t) => `<label class="rig-filter-item"><input type="checkbox" data-type="${wdEsc(t)}"${rigTypeFilters[k].has(t) ? "" : " checked"}><span>${wdEsc(t)}</span></label>`).join("")
+            ? `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${allOn ? " checked" : ""}${!allOn && someOn ? ' data-partial="1"' : ""}><span>Select all</span></label><button type="button" class="rig-filter-clear" data-clear="1">Clear selection</button>${k === "gpu" ? `<button type="button" class="rig-filter-clear rig-filter-vendor" data-vendor="NVIDIA">NVIDIA</button><button type="button" class="rig-filter-clear rig-filter-vendor" data-vendor="AMD">AMD</button>` : ""}` + list.map((t) => `<label class="rig-filter-item"><input type="checkbox" data-type="${wdEsc(t)}"${rigTypeFilters[k].has(t) ? "" : " checked"}><span>${wdEsc(t)}</span></label>`).join("")
             : `<div class="rig-filter-empty">None reported</div>`;
         const allBox = menu.querySelector("input[data-partial]");
         if (allBox) allBox.indeterminate = true;
@@ -4433,6 +4442,17 @@ function initTypeFilters() {
         });
         menu.addEventListener("click", (e) => e.stopPropagation());
         menu.addEventListener("click", (e) => {
+            const vb = e.target.closest("[data-vendor]");
+            if (vb) {
+                menu.querySelectorAll("input[data-type]").forEach((c) => {
+                    if (rigGpuVendorByModel[c.dataset.type] === vb.dataset.vendor) rigTypeFilters[k].delete(c.dataset.type);
+                    else rigTypeFilters[k].add(c.dataset.type);
+                });
+                selectedRigs.clear();
+                rebuildTypeFilterMenus();
+                scheduleRender();
+                return;
+            }
             if (!e.target.closest("[data-clear]")) return;
             menu.querySelectorAll("input[data-type]").forEach((c) => rigTypeFilters[k].add(c.dataset.type));
             selectedRigs.clear();
