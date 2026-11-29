@@ -4475,7 +4475,7 @@ function render() {
     syncFilterBarAlign();
     const container = document.getElementById("rig-container");
     container.innerHTML = "";
-    const rigNames = getVisibleRigNames().sort();
+    const rigNames = getVisibleRigNames().sort((a, b) => naturalCompare(a, b));
     const shouldLog = rigNames.length > 0;
     rigNames.forEach(rigName => {
         const entry = rigsState[rigName];
