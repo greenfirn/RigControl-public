@@ -8072,3 +8072,7 @@ body.layout-left #overview-dialog {
     width: 100%;
     min-width: 16ch;
 }
+
+#overview-dialog .rig-row .rig-main > div:last-child {
+    color: #3fb950;
+}
