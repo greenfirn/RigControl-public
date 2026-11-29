@@ -2,7 +2,10 @@
   "Predator 1987": {
     "color-surface-app": "transparent",
     "color-surface-header": "transparent",
-    "color-surface-tabs": "#141810",
+    "color-surface-tabs": "transparent",
+    "color-nav-tab-text": "#8c9078",
+    "color-nav-tab-text-hover": "#e8e3d3",
+    "color-nav-tab-text-active": "#f2efe2",
     "color-wallpaper-backdrop": "#0a0d08",
     "color-action-output-bg": "transparent",
     "color-surface-panel": "#141810",

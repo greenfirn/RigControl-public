@@ -2,7 +2,10 @@
   "Jurassic Park 1993": {
     "color-surface-app": "transparent",
     "color-surface-header": "transparent",
-    "color-surface-tabs": "#0f1810",
+    "color-surface-tabs": "transparent",
+    "color-nav-tab-text": "#9ba88a",
+    "color-nav-tab-text-hover": "#eee6d3",
+    "color-nav-tab-text-active": "#f7f2e2",
     "color-wallpaper-backdrop": "#0a110b",
     "color-action-output-bg": "transparent",
     "color-surface-panel": "#0f1810",
