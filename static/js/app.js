@@ -503,6 +503,8 @@ const SIZE_SCHEME_MAP = {
     "size-hint": ["--font-size-hint", "--font-size-hint-sm"],
     "size-popover": ["--font-size-popover", "--font-size-popover-label", "--font-size-popover-value"],
     "size-gpu-table": ["--font-size-main-list-table", "--font-size-main-list-table-header"],
+    "size-list-header": ["--font-size-list-header"],
+    "size-list-item": ["--font-size-list-item", "--font-size-list-item-compact", "--font-size-list-item-meta"],
 };
 function loadColorSchemeOverrides() {
     try {

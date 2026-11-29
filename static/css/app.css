@@ -301,9 +301,10 @@
     --font-size-btn-secondary: var(--font-size-toolbar-btn);
     --font-size-btn-micro: 10px;
     --font-size-btn-remove: 13px;
-    --font-size-list-item: 13px;
-    --font-size-list-item-compact: 12px;
-    --font-size-list-item-meta: 11px;
+    --font-size-list-item: 10px;
+    --font-size-list-item-compact: 10px;
+    --font-size-list-item-meta: 10px;
+    --font-size-list-header: 10px;
     --font-size-main-list: 10px;
     --font-size-worker-header: 10px;
     --font-size-main-list-table: 10px;
@@ -319,18 +320,18 @@
     --font-size-popover-stat-value: 0.9em;
     --font-size-label: 10px;
     --font-size-checkbox-label: 10px;
-    --font-size-table: 12px;
-    --font-size-table-header: 11px;
+    --font-size-table: 10px;
+    --font-size-table-header: 10px;
     --font-size-input: 10px;
-    --font-size-input-compact: 12px;
+    --font-size-input-compact: 10px;
     --font-size-input-lg: 10px;
     --font-size-hint: 10px;
     --font-size-hint-sm: 10px;
     --font-size-hint-xs: 10px;
-    --font-size-banner: 12px;
-    --font-size-banner-text: 13px;
-    --font-size-output: 13px;
-    --font-size-output-meta: 12px;
+    --font-size-banner: 10px;
+    --font-size-banner-text: 10px;
+    --font-size-output: 10px;
+    --font-size-output-meta: 10px;
     --font-size-action-output: 10px;
     --font-size-chart-title: 12px;
 }
@@ -3169,7 +3170,7 @@ h1 {
 }
 #fs-modal .fs-list-header {
     padding: 6px 8px;
-    font-size: var(--font-size-list-item);
+    font-size: var(--font-size-list-header);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -3760,7 +3761,7 @@ h1 {
 }
 #oc-modal .oc-list-header {
     padding: 6px 8px;
-    font-size: var(--font-size-list-item);
+    font-size: var(--font-size-list-header);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -4007,7 +4008,7 @@ h1 {
 }
 #wallet-modal .wallet-list-header {
     padding: 6px 8px;
-    font-size: var(--font-size-list-item);
+    font-size: var(--font-size-list-header);
     color: var(--text-secondary);
     font-weight: 500;
     border-bottom: 1px solid var(--border-list);
@@ -5317,7 +5318,7 @@ h1 {
 }
 #wdconfig-modal .fs-list-header {
     padding: 6px 8px;
-    font-size: var(--font-size-list-item);
+    font-size: var(--font-size-list-header);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -5914,7 +5915,7 @@ h1 {
     background: var(--surface-modal-panel);
 }
 #statuslog-modal .statuslog-select-all-label {
-    font-size: var(--font-size-list-item-meta);
+    font-size: var(--font-size-list-header);
     color: var(--text-secondary);
 }
 #statuslog-modal .statuslog-search-row {
