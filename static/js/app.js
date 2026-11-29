@@ -9337,6 +9337,31 @@ function openWalletManagePoolsDialog() {
 function closeManagePoolsDialog() {
     document.getElementById("fs-pools-modal")?.classList.add("hidden");
 }
+function fsSyncSslTlsIndicators() {
+    const sslEl = document.getElementById("fs-field-ssl");
+    const tlsEl = document.getElementById("fs-field-tls");
+    const pool = document.getElementById("fs-field-pool")?.value || "";
+    if (sslEl) {
+        if (/^\s*stratum\+ssl:\/\//i.test(pool)) sslEl.checked = true;
+        else if (/^\s*stratum\+tcp:\/\//i.test(pool)) sslEl.checked = false;
+    }
+    if (tlsEl) {
+        const args = document.getElementById("fs-field-args")?.value || "";
+        tlsEl.checked = /(^|\s)--tls(\s+(true|1))?(\s|$)/i.test(args) && !/(^|\s)--tls\s+(false|0)(\s|$)/i.test(args);
+    }
+}
+function initFsSslTlsIndicators() {
+    ["fs-field-ssl", "fs-field-tls"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.tabIndex = -1;
+        const label = el.closest("label");
+        if (label) label.classList.add("fs-indicator");
+        ["click", "mousedown", "keydown"].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); }, true));
+        if (label) label.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+    });
+    ["fs-field-pool", "fs-field-args"].forEach((id) => document.getElementById(id)?.addEventListener("input", fsSyncSslTlsIndicators));
+}
 function detectExplicitSslFromText(text) {
     if (!text) return null;
     const firstLine = (text.split("\n").find((l) => l.trim() !== "") || "");
@@ -16184,6 +16209,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("fs-field-pass")?.addEventListener("click", (e) => {
         renderFsPassSuggestions(e.target.value);
     });
+    initFsSslTlsIndicators();
     document.getElementById("fs-field-pool")?.addEventListener("input", (e) => {
         fsPrimaryPoolUrl = e.target.value;
         renderFsPoolSuggestions(e.target.value);
@@ -16214,6 +16240,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         updateRawFromFieldChange(poolEl);
     });
     document.getElementById("fs-field-ssl")?.addEventListener("change", (e) => {
+        return;
         const poolEl = document.getElementById("fs-field-pool");
         if (!poolEl) return;
         const sslOn = e.target.checked;
@@ -16234,6 +16261,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         updateRawFromFieldChange(poolEl);
     });
     document.getElementById("fs-field-tls")?.addEventListener("change", (e) => {
+        return;
         const argsEl = document.getElementById("fs-field-args");
         const minerLowerForTls = (document.getElementById("fs-field-miner")?.value || "").toLowerCase();
         if (argsEl) {

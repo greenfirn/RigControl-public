@@ -8124,3 +8124,5 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 #filter-bar .action-btn, #filter-bar .rig-search-input, .rig-filter-menu { font-size: var(--font-size-worker-toolbar); }
 .rig-filter-menu .rig-filter-item { font-size: var(--font-size-worker-toolbar); }
 #filter-bar, body.layout-left #filter-bar { justify-content: center; }
+.checkbox-label.fs-indicator { pointer-events: none; cursor: default; }
+.checkbox-label.fs-indicator input { pointer-events: none; }
