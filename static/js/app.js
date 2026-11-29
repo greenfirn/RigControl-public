@@ -4354,10 +4354,12 @@ function hideColumn(columnIndex) {
     });
     autoSizeRigColumns();
 }
-const rigTypeFilters = { gpu: new Set(), cpu: new Set() };
+const RIG_FILTER_KINDS = ["gpu", "cpu", "algo", "miner"];
+const RIG_FILTER_LABELS = { gpu: "GPU type", cpu: "CPU type", algo: "Algo", miner: "Miner" };
+const rigTypeFilters = { gpu: new Set(), cpu: new Set(), algo: new Set(), miner: new Set() };
 function rigHwTypes(rigName) {
     const d = rigsState[rigName]?.data;
-    const out = { gpu: [], cpu: [] };
+    const out = { gpu: [], cpu: [], algo: [], miner: [] };
     if (!d) return out;
     try {
         let gpus = DataHelper.getGpus(d);
@@ -4365,21 +4367,24 @@ function rigHwTypes(rigName) {
         out.gpu = [...new Set(gpus.map((g) => DataHelper.getGpuName(g)).filter(Boolean))];
         const ci = wdCpuInfo(d);
         if (ci && ci.brand) out.cpu = [ci.brand];
+        const algos = DataHelper.getAllAlgorithms(d) || [];
+        out.algo = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))];
+        out.miner = [...new Set(algos.map((a) => a.minerName).filter(Boolean))];
     } catch (e) {}
     if (!out.gpu.length) out.gpu = ["No GPU"];
     if (!out.cpu.length) out.cpu = ["Unknown CPU"];
+    if (!out.algo.length) out.algo = ["No algo"];
+    if (!out.miner.length) out.miner = ["No miner"];
     return out;
 }
 function rigMatchesTypeFilters(rigName) {
     const f = rigTypeFilters;
-    if (!f.gpu.size && !f.cpu.size) return true;
+    if (!RIG_FILTER_KINDS.some((k) => f[k].size)) return true;
     const t = rigHwTypes(rigName);
-    if (f.gpu.size && !t.gpu.some((n) => !f.gpu.has(n))) return false;
-    if (f.cpu.size && !t.cpu.some((n) => !f.cpu.has(n))) return false;
-    return true;
+    return RIG_FILTER_KINDS.every((k) => !f[k].size || t[k].some((n) => !f[k].has(n)));
 }
 function rebuildTypeFilterMenus() {
-    ["gpu", "cpu"].forEach((k) => {
+    RIG_FILTER_KINDS.forEach((k) => {
         const root = document.getElementById("filter-" + k + "-type");
         if (!root) return;
         const menu = root.querySelector(".rig-filter-menu");
@@ -4399,7 +4404,7 @@ function rebuildTypeFilterMenus() {
         if (allBox) allBox.indeterminate = true;
         const btn = root.querySelector(".rig-filter-btn");
         const hidden = rigTypeFilters[k].size;
-        btn.textContent = `${k.toUpperCase()} type${hidden ? " (" + (list.length - hidden) + "/" + list.length + ")" : ""} \u25be`;
+        btn.textContent = `${RIG_FILTER_LABELS[k]}${hidden ? " (" + (list.length - hidden) + "/" + list.length + ")" : ""} \u25be`;
         btn.classList.toggle("active", hidden > 0);
     });
 }
@@ -4416,7 +4421,7 @@ function setupFilterBarAlign() {
 }
 function initTypeFilters() {
     setupFilterBarAlign();
-    ["gpu", "cpu"].forEach((k) => {
+    RIG_FILTER_KINDS.forEach((k) => {
         const root = document.getElementById("filter-" + k + "-type");
         if (!root) return;
         const menu = root.querySelector(".rig-filter-menu");
@@ -7302,9 +7307,8 @@ function switchViewTab(tabName) {
         selectedRigs.clear();
         scheduleRender();
     }
-    if (wdPrevTab && wdPrevTab !== tabName && (rigTypeFilters.gpu.size || rigTypeFilters.cpu.size)) {
-        rigTypeFilters.gpu.clear();
-        rigTypeFilters.cpu.clear();
+    if (wdPrevTab && wdPrevTab !== tabName && RIG_FILTER_KINDS.some((k) => rigTypeFilters[k].size)) {
+        RIG_FILTER_KINDS.forEach((k) => rigTypeFilters[k].clear());
         rebuildTypeFilterMenus();
         scheduleRender();
     }
