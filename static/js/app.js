@@ -5336,6 +5336,19 @@ function wdCpuInfo(d) {
     } : null;
     return cpuInfo;
 }
+function wdTabHeaderHtml(title) {
+    const eligible = getSelectAllEligibleRigNames();
+    const all = eligible.length > 0 && eligible.every((n) => selectedRigs.has(n));
+    return `<div class="wd-tab-header"><input type="checkbox" class="rig-select-checkbox wd-tab-select-all" title="Select / unselect all visible workers"${all ? " checked" : ""}><span class="wd-tab-header-title">${wdEsc(title || "")}</span></div>`;
+}
+function wdTabHeaderSync(el) {
+    const cb = el && el.querySelector(".wd-tab-select-all");
+    if (!cb) return;
+    const eligible = getSelectAllEligibleRigNames();
+    const all = eligible.length > 0 && eligible.every((n) => selectedRigs.has(n));
+    cb.checked = all;
+    cb.indeterminate = !all && eligible.some((n) => selectedRigs.has(n));
+}
 function autoSizeTabGrid(el) {
     if (!el || el.offsetParent === null) return;
     const grids = Array.from(el.querySelectorAll(".wd-grid.wd-grid-line"));
@@ -5404,7 +5417,8 @@ function renderCpusTab() {
             + wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`), "wd-grid-line");
         html += `</div>`;
     });
-    el.innerHTML = html || `<div class="worker-detail-placeholder">No CPU data reported</div>`;
+    el.innerHTML = html ? wdTabHeaderHtml("CPU's") + html : `<div class="worker-detail-placeholder">No CPU data reported</div>`;
+    wdTabHeaderSync(el);
     autoSizeTabGrid(el);
 }
 function buildGpuSectionsHtml(d, withDetails, rigLabel) {
@@ -5507,7 +5521,8 @@ function renderGpusTab() {
         if (!sections) return;
         html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>${sections}</div>`;
     });
-    el.innerHTML = html || `<div class="worker-detail-placeholder">No GPUs reported</div>`;
+    el.innerHTML = html ? wdTabHeaderHtml("GPU's") + html : `<div class="worker-detail-placeholder">No GPUs reported</div>`;
+    wdTabHeaderSync(el);
     autoSizeTabGrid(el);
 }
 function wdRenderGpus() {
@@ -5902,6 +5917,11 @@ function initWorkerDetail() {
     wdBuildPanels();
     wdOcBuildPanel();
     document.getElementById("gpus-tab-info")?.addEventListener("click", (ev) => {
+        if (ev.target.closest(".wd-tab-select-all")) {
+            ev.stopPropagation();
+            toggleSelectAllRows();
+            return;
+        }
         const wdCb = ev.target.closest(".wd-tab-select");
         if (wdCb) {
             ev.stopPropagation();
@@ -5919,6 +5939,11 @@ function initWorkerDetail() {
         openWorkerDetail(sec.dataset.rigName, "gpus");
     });
     document.getElementById("cpus-tab-info")?.addEventListener("click", (ev) => {
+        if (ev.target.closest(".wd-tab-select-all")) {
+            ev.stopPropagation();
+            toggleSelectAllRows();
+            return;
+        }
         const wdCb = ev.target.closest(".wd-tab-select");
         if (wdCb) {
             ev.stopPropagation();
@@ -7159,6 +7184,11 @@ function initViewTabs() {
 }
 function switchViewTab(tabName) {
     if (workerDetailRig && tabName !== "workers") closeWorkerDetail("workers");
+    const wdPrevTab = document.querySelector(".view-tab.active")?.dataset.tabPanel;
+    if ((tabName === "gpus" || tabName === "cpus") && wdPrevTab !== tabName && selectedRigs.size > 0) {
+        selectedRigs.clear();
+        scheduleRender();
+    }
     document.querySelectorAll(".view-tab").forEach((tab) => {
         tab.classList.toggle("active", tab.dataset.tabPanel === tabName);
     });
