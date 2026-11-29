@@ -4364,7 +4364,7 @@ function rigHwTypes(rigName) {
         if (ci && ci.brand) out.cpu = [ci.brand];
     } catch (e) {}
     if (!out.gpu.length) out.gpu = ["No GPU"];
-    if (!out.cpu.length) out.cpu = ["No CPU"];
+    if (!out.cpu.length) out.cpu = ["Unknown CPU"];
     return out;
 }
 function rigMatchesTypeFilters(rigName) {
