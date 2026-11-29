@@ -14400,10 +14400,18 @@ function formatBackupBytes(n) {
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
+function updateBackupsListSourceLabel() {
+    const el = document.getElementById("backups-list-source-label");
+    if (!el) return;
+    const isDb = getBackupsPreviewSource() === "dynamo";
+    el.textContent = isDb ? "DynamoDB backup (AWS)" : "Local files";
+    el.classList.toggle("is-db", isDb);
+}
 async function loadBackupFiles() {
+    updateBackupsListSourceLabel();
     setBackupsStatus("Loading...");
     try {
-        const res = await fetch(`${API}/api/backups/files`);
+        const res = await fetch(`${API}/api/backups/files?source=${getBackupsPreviewSource()}`);
         if (!res.ok) {
             setBackupsStatus("Failed to load backup files", true);
             return;
@@ -14623,6 +14631,10 @@ async function runBackupsDelete() {
         const prefix = allOk ? "Delete successful \u2014 " : "Delete finished with errors \u2014 ";
         const summary = prefix + summarizeBackupDeleteResults(results);
         await loadBackupFiles();
+        if (backupsPreviewItems.length > 0) {
+            setBackupsStatus(summary + " | refreshing item list...", !allOk);
+            await runBackupsPreview({ quiet: true });
+        }
         setBackupsStatus(summary, !allOk);
     } catch (e) {
         console.error("Error deleting:", e);
@@ -14647,17 +14659,18 @@ function backupPreviewItemLabel(item) {
 function getBackupsPreviewSource() {
     return document.getElementById("backups-preview-source-dynamo")?.checked ? "dynamo" : "local";
 }
-async function runBackupsPreview() {
+async function runBackupsPreview(opts) {
+    const quiet = !!(opts && opts.quiet === true);
     const ids = getSelectedBackupFileIds();
     const listEl = document.getElementById("backups-preview-list");
     const textareaEl = document.getElementById("backups-preview-textarea");
     if (!listEl || !textareaEl) return;
     if (ids.length === 0) {
-        setBackupsStatus("Select at least one file first", true);
+        if (!quiet) setBackupsStatus("Select at least one file first", true);
         return;
     }
     const source = getBackupsPreviewSource();
-    setBackupsStatus(source === "dynamo" ? "Loading preview from DynamoDB..." : "Loading preview from local files...");
+    if (!quiet) setBackupsStatus(source === "dynamo" ? "Loading preview from DynamoDB..." : "Loading preview from local files...");
     try {
         backupsPreviewItems = [];
         listEl.innerHTML = "";
@@ -14686,13 +14699,13 @@ async function runBackupsPreview() {
             listEl.appendChild(row);
         });
         const sourceLabel = source === "dynamo" ? "DynamoDB" : "local";
-        setBackupsStatus(
+        if (!quiet) setBackupsStatus(
             `${backupsPreviewItems.length} item(s) from ${sourceLabel}${anyFailed ? " (one or more files failed to load)" : ""}`,
             anyFailed
         );
     } catch (e) {
         console.error("Error loading preview:", e);
-        setBackupsStatus("Preview failed - see console", true);
+        if (!quiet) setBackupsStatus("Preview failed - see console", true);
     }
 }
 async function runBackupsCheckConfig() {
@@ -16369,6 +16382,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-backups-restore")?.addEventListener("click", runBackupsRestore);
     document.getElementById("btn-backups-delete")?.addEventListener("click", runBackupsDelete);
     document.getElementById("btn-backups-preview")?.addEventListener("click", runBackupsPreview);
+    ["backups-preview-source-local", "backups-preview-source-dynamo"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("change", () => { loadBackupFiles(); });
+    });
     document.getElementById("btn-backups-check-config")?.addEventListener("click", runBackupsCheckConfig);
     document.getElementById("btn-backups-test-connection")?.addEventListener("click", runBackupsTestConnection);
     document.getElementById("btn-backups-import-keys")?.addEventListener("click", () => {

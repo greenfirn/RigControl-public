@@ -8091,3 +8091,14 @@ body.layout-left #overview-dialog {
 #cmd-modal .fs-item .checkbox-label {
     font-size: var(--font-size-list-item);
 }
+
+.backups-list-source-label {
+    padding: 0 2px 4px;
+    font-size: var(--font-size-list-header);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+}
+.backups-list-source-label.is-db {
+    color: var(--text-accent);
+}
