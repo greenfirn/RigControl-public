@@ -319,7 +319,7 @@
                         </div>
                         <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
                             <button class="cmd-btn" id="btn-wdconfig-add-row">+ Add Algorithm</button>
-                            <button class="cmd-btn secondary" id="btn-wdconfig-refresh-counts" title="Re-fetch each algorithm's Taken count from the selected worker - select exactly one worker in the main worker list first">↻ Refresh Counts</button>
+                            <button class="cmd-btn secondary" id="btn-wdconfig-refresh-counts" title="Re-fetch each algorithm's Taken count from the selected worker">↻ Refresh Counts</button>
                             <span class="wdconfig-hashrate-unit-toggle" title="Min Hashrate display unit - always saved as true H/s regardless of what's selected">
                                 <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span>
                                 <button type="button" class="wdconfig-unit-btn" id="wdconfig-hashrate-unit-down" title="Smaller unit">▼</button>
@@ -407,7 +407,7 @@
                             <div class="section-header">Watch Terms <span class="wdconfig-section-header-hint">Grace Checks: matching cycles before it acts. Cooldown (s): time between actions. Stop After Fails: acted this many times stops the watchdog service (0 disables). Taken: times it's actually acted since the worker's watchdog service last (re)started.</span></div>
                             <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
                                 <button class="cmd-btn" id="btn-wdconfig-logterm-add">+ Add Term</button>
-                                <button class="cmd-btn secondary" id="btn-wdconfig-logterm-refresh-counts" title="Re-fetch each term's Taken count from the selected worker - select exactly one worker in the main worker list first">↻ Refresh Counts</button>
+                                <button class="cmd-btn secondary" id="btn-wdconfig-logterm-refresh-counts" title="Re-fetch each term's Taken count from the selected worker">↻ Refresh Counts</button>
                                 <span class="wdconfig-editing-algo-label" id="wdconfig-editing-logterm-label"></span>
                             </div>
                             <div class="wdconfig-table-wrap">
@@ -1424,7 +1424,7 @@
     <div class="view-tab-panel" id="workers-modal" data-tab-panel="workers">
         <div id="action-bar">
         <div class="action-left">
-            <button class="action-btn" id="btn-open-logs" title="View CPU/GPU/AUX logs, service logs, miner API calls, or rig conf for the selected worker (select exactly one)">Logs / Config</button>
+            <button class="action-btn" id="btn-open-logs" title="View CPU/GPU/AUX logs, service logs, miner API calls, or rig conf for the selected worker">Logs / Config</button>
             <span class="action-mode-sep"></span>
             <button class="action-btn" id="btn-send-cmd" title="Send Cmd">
                 &gt;_

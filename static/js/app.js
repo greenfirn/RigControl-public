@@ -14004,7 +14004,7 @@ function applyMiningAlgoCounts(countsObj) {
 function refreshMiningAlgoCounts() {
     const statusEl = document.getElementById("wdconfig-status");
     if (selectedRigs.size !== 1) {
-        if (statusEl) statusEl.textContent = "Select exactly one worker to refresh algo counts";
+        if (statusEl) statusEl.textContent = "Select one worker to refresh algo counts";
         return;
     }
     const [rig] = selectedRigs;
@@ -14020,7 +14020,7 @@ function refreshMiningAlgoCounts() {
 function refreshLogWatcherTermCounts() {
     const statusEl = document.getElementById("wdconfig-status");
     if (selectedRigs.size !== 1) {
-        if (statusEl) statusEl.textContent = "Select exactly one worker to refresh term counts";
+        if (statusEl) statusEl.textContent = "Select one worker to refresh term counts";
         return;
     }
     const [rig] = selectedRigs;
