@@ -7879,7 +7879,8 @@ body.layout-left #overview-dialog {
 #overview-dialog .rig-header-grid > div:nth-child(11),
 #gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(3),
 #gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(4),
-#cpus-tab-info .wd-grid-line > .wd-field:nth-child(2) {
+#cpus-tab-info .wd-grid-line > .wd-field:nth-child(2),
+#cpus-tab-info .wd-grid-line > .wd-field:nth-child(3) {
     text-align: right;
 }
 
@@ -7891,7 +7892,8 @@ body.layout-left #overview-dialog {
 
 #gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(3) .wd-field-label,
 #gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(4) .wd-field-label,
-#cpus-tab-info .wd-grid-line > .wd-field:nth-child(2) .wd-field-label {
+#cpus-tab-info .wd-grid-line > .wd-field:nth-child(2) .wd-field-label,
+#cpus-tab-info .wd-grid-line > .wd-field:nth-child(3) .wd-field-label {
     text-align: right !important;
 }
 

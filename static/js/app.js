@@ -5557,6 +5557,7 @@ function renderCpusTab() {
         html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>`;
         html += wdSection("",
             wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--")
+            + wdFieldHtml("Cores / Threads", cpuInfo && (cpuInfo.cores || cpuInfo.threads) ? `${cpuInfo.cores || "--"} / ${cpuInfo.threads || "--"}` : "--")
             + wdRawField("Usage / Temp", `${wdEsc(usage)} / <span class="${num(d.cpu_temp) ? "" : DataHelper.getFormattedTemp(Number(d.cpu_temp), "cpu").class}">${wdEsc(temp)}</span>`)
             + wdFieldHtml("Load 1m / 5m / 15m", load)
             + wdFieldHtml("Memory", mem)
