@@ -31,14 +31,16 @@ case "$ALGO_LOWER" in
 esac
 
 echo "Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE"
-CMD=(py-nvtool --setmem "$MEM" --setmemoffset "$MEM_OFFSET" --setcore "$CORE" --setcoreoffset "$CORE_OFFSET")
-if [[ -n "$POWER_LIMIT" && "$POWER_LIMIT" != "0" ]]; then
-    CMD+=(--setpl "$POWER_LIMIT")
+py-nvtool --setmem "$MEM"
+py-nvtool --setmemoffset "$MEM_OFFSET"
+py-nvtool --setcore "$CORE"
+py-nvtool --setcoreoffset "$CORE_OFFSET"
+if [[ -n "$POWER_LIMIT" ]]; then
+    py-nvtool --setpl "$POWER_LIMIT"
 fi
 if [[ "$FAN_MODE" == "percent" ]]; then
-    CMD+=(--setfan "$FAN_VALUE")
+    py-nvtool --setfan "$FAN_VALUE"
 fi
-"${CMD[@]}"
 if [[ "$FAN_MODE" == "curve" ]]; then
     :
 fi

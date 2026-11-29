@@ -54,12 +54,14 @@ const TEMPLATES_CONFIG = {
             "esac\n" +
             "\n" +
             "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE\"\n" +
-            "CMD=(py-nvtool --setmem \"$MEM\" --setmemoffset \"$MEM_OFFSET\" --setcore \"$CORE\" --setcoreoffset \"$CORE_OFFSET\")\n" +
-            "if [[ -n \"$POWER_LIMIT\" && \"$POWER_LIMIT\" != \"0\" ]]; then\n" +
-            "    CMD+=(--setpl \"$POWER_LIMIT\")\n" +
+            "py-nvtool --setmem \"$MEM\"\n" +
+            "py-nvtool --setmemoffset \"$MEM_OFFSET\"\n" +
+            "py-nvtool --setcore \"$CORE\"\n" +
+            "py-nvtool --setcoreoffset \"$CORE_OFFSET\"\n" +
+            "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
+            "    py-nvtool --setpl \"$POWER_LIMIT\"\n" +
             "fi\n" +
             "if [[ \"$FAN_MODE\" == \"percent\" ]]; then\n" +
-            "    CMD+=(--setfan \"$FAN_VALUE\")\n" +
             "    # fan-curve.service polls temps and re-asserts its OWN fan speed on its own\n" +
             "    # schedule - left running, it fights (and eventually overrides) the static\n" +
             "    # percent we're about to set, so stop it first whenever this algo wants a\n" +
@@ -77,7 +79,9 @@ const TEMPLATES_CONFIG = {
             "        done\n" +
             "    fi\n" +
             "fi\n" +
-            "\"${CMD[@]}\"\n" +
+            "if [[ \"$FAN_MODE\" == \"percent\" ]]; then\n" +
+            "    py-nvtool --setfan \"$FAN_VALUE\"\n" +
+            "fi\n" +
             "\n" +
             "\n" +
             "if [[ \"$FAN_MODE\" == \"curve\" ]]; then\n" +
@@ -5606,7 +5610,7 @@ function wdOcBuildPanel() {
             <div class="field-group wd-oc-cmd-field">
                 <label for="wd-oc-cmd" title="py-nvtool command line for the selected profile's apply algo (first row when -save only-)">Manual - py-nvtool Command (selected algo)</label>
                 <div class="fs-field-input-with-btn">
-                    <input type="text" id="wd-oc-cmd" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit 0 - will reset to default power limit, skipped when 0 used in profile. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo." />
+                    <input type="text" id="wd-oc-cmd" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo." />
                 </div>
             </div>
             <div class="field-group wd-oc-cmd-send-group">
@@ -5708,7 +5712,7 @@ function wdOcRenderInfoHtml(oc) {
     html += `<table class="wd-oc-table"><thead><tr><th>Algo</th><th>Lock Mem</th><th>Mem Offset</th><th>Lock Core</th><th>Core Offset</th><th>Power Limit</th><th>Fan</th></tr></thead><tbody>`;
     rows.forEach((r) => {
         const on = apply && r.algoNames.some((n) => n.toLowerCase() === apply);
-        html += `<tr${on ? ' class="wd-oc-row-apply"' : ""}><td>${wdEsc(r.algo)}</td><td>${r.lockMem}</td><td>${r.memOffset}</td><td>${r.lockCore}</td><td>${r.coreOffset}</td><td>${r.powerLimit}</td><td>${wdEsc(r.fan || "-")}</td></tr>`;
+        html += `<tr${on ? ' class="wd-oc-row-apply"' : ""}><td>${wdEsc(r.algo)}</td><td>${r.lockMem}</td><td>${r.memOffset}</td><td>${r.lockCore}</td><td>${r.coreOffset}</td><td>${r.powerLimit === "" ? "-" : r.powerLimit}</td><td>${wdEsc(r.fan || "-")}</td></tr>`;
     });
     html += `</tbody></table>`;
     return html;
@@ -5803,7 +5807,7 @@ function wdOcUpdateCmd() {
     const apply = (wdOcState.applyAlgo || "").toLowerCase();
     const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
     out.value = row
-        ? `py-nvtool --setmem ${row.lockMem} --setmemoffset ${row.memOffset} --setcore ${row.lockCore} --setcoreoffset ${row.coreOffset} --setpl ${row.powerLimit}`
+        ? `py-nvtool --setmem ${row.lockMem} --setmemoffset ${row.memOffset} --setcore ${row.lockCore} --setcoreoffset ${row.coreOffset}${row.powerLimit === "" ? "" : ` --setpl ${row.powerLimit}`}`
         : "";
 }
 function wdOcSendCmd() {
@@ -11931,7 +11935,7 @@ function renderOcAlgoSuggestions(inputEl) {
     box.scrollTop = prevScrollTop;
 }
 function addOcRow(row, opts) {
-    const r = row || { algo: "", lockCore: 0, coreOffset: 0, powerLimit: 0, lockMem: 0, memOffset: 0, fan: "" };
+    const r = row || { algo: "", lockCore: 0, coreOffset: 0, powerLimit: "", lockMem: 0, memOffset: 0, fan: "" };
     const tbody = document.getElementById("oc-rows");
     if (!tbody) return;
     const rowId = String(++ocRowIdCounter);
@@ -11949,7 +11953,7 @@ function addOcRow(row, opts) {
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="memOffset" value="${escapeHtml(String(r.memOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockCore" value="${escapeHtml(String(r.lockCore ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="coreOffset" value="${escapeHtml(String(r.coreOffset ?? 0))}" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? 0))}" /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="fan" value="${escapeHtml(r.fan ?? "")}" placeholder="e.g. 75 or 30:30,40:45,50:65,55:90,65:100" /></td>
         <td><button class="oc-remove-row" title="Remove row">&times;</button></td>
     `;
@@ -11991,7 +11995,8 @@ function updateOcCmdPreview() {
         const raw = (el?.value ?? "").trim();
         return raw === "" ? "0" : raw;
     };
-    out.value = `py-nvtool --setmem ${field("lockMem")} --setmemoffset ${field("memOffset")} --setcore ${field("lockCore")} --setcoreoffset ${field("coreOffset")} --setpl ${field("powerLimit")}`;
+    const plRaw = (tr.querySelector('[data-oc-field="powerLimit"]')?.value ?? "").trim();
+    out.value = `py-nvtool --setmem ${field("lockMem")} --setmemoffset ${field("memOffset")} --setcore ${field("lockCore")} --setcoreoffset ${field("coreOffset")}` + (plRaw === "" ? "" : ` --setpl ${plRaw}`);
 }
 async function copyOcCmdPreviewToClipboard() {
     const btn = document.getElementById("btn-oc-copy-cmd-preview");
@@ -12086,6 +12091,7 @@ function collectOcRows() {
         const nums = {};
         for (const name of numFieldNames) {
             const raw = field(name);
+            if (name === "powerLimit" && raw === "") { nums[name] = ""; continue; }
             const v = Number(raw === "" ? "0" : raw);
             if (Number.isNaN(v)) {
                 alert(`Row "${algo}" has a non-numeric value - fix it before applying.`);
@@ -12204,7 +12210,7 @@ function setOcApplyInvokeLine(scriptText, algo) {
 function parseOcScriptRows(scriptText) {
     const rows = [];
     if (!scriptText) return rows;
-    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*MEM=(-?\d+(?:\.\d+)?)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*POWER_LIMIT=(-?\d+(?:\.\d+)?)\s*\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)"/gm;
+    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*MEM=(-?\d+(?:\.\d+)?)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?)[ \t]*\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)"/gm;
     let m;
     while ((m = blockRe.exec(scriptText)) !== null) {
         rows.push({
@@ -12214,7 +12220,7 @@ function parseOcScriptRows(scriptText) {
             coreOffset: Number(m[3]),
             lockMem: Number(m[4]),
             memOffset: Number(m[5]),
-            powerLimit: Number(m[6]),
+            powerLimit: m[6] === "" ? "" : Number(m[6]),
             fan: m[8] || "",
         });
     }
