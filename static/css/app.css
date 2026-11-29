@@ -8134,3 +8134,4 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .rig-filter-all { border-bottom: 0; margin-bottom: 0; }
 .rig-filter-vendor { border-bottom: 0; margin-bottom: 0; }
 .rig-filter-vendor + .rig-filter-item, .rig-filter-vendor:last-of-type { }
+.rig-filter-group { }
