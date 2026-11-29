@@ -33,6 +33,9 @@
     --surface-app: #1b1d23;
     --surface-header: #1b1d23;
     --surface-tabs: #1b1d23;
+    --tab-text: #aaa;
+    --tab-text-active: #fff;
+    --tab-text-hover: #eee;
     --border-header: #2f323b;
     --surface-panel: #2c2f38;
     --border-panel: #3c3f4a;
@@ -6116,7 +6119,7 @@ h1 {
     padding: 0 12px;
     border-radius: 10px;
     cursor: pointer;
-    color: var(--text-secondary);
+    color: var(--tab-text);
     font-size: var(--font-size-tab);
     font-weight: 500;
     white-space: nowrap;
@@ -6125,11 +6128,11 @@ h1 {
     transition: background-color 0.15s, color 0.15s;
 }
 .view-tab:hover {
-    color: var(--text-primary);
+    color: var(--tab-text-hover);
     background: var(--tab-hover-bg);
 }
 .view-tab.active {
-    color: var(--text-white);
+    color: var(--tab-text-active);
     background: color-mix(in srgb, var(--text-accent) 16%, transparent);
 }
 .view-tab.active::before {
