@@ -2242,7 +2242,8 @@ function syncHeaderBarHeightVar() {
         document.documentElement.style.setProperty("--header-bar-height", `${wrap.offsetHeight}px`);
     }
     const actionBar = document.getElementById("action-bar");
-    document.documentElement.style.setProperty("--action-bar-height", `${actionBar ? actionBar.offsetHeight : 0}px`);
+    const filterBar = document.getElementById("filter-bar");
+    document.documentElement.style.setProperty("--action-bar-height", `${(actionBar ? actionBar.offsetHeight : 0) + (filterBar ? filterBar.offsetHeight : 0)}px`);
 }
 function setupHeaderBarHeightSync() {
     const wrap = document.getElementById("sticky-top-wrap");
@@ -2253,6 +2254,8 @@ function setupHeaderBarHeightSync() {
         observer.observe(wrap);
         const actionBar = document.getElementById("action-bar");
         if (actionBar) observer.observe(actionBar);
+        const fb = document.getElementById("filter-bar");
+        if (fb) observer.observe(fb);
     } else {
         window.addEventListener("resize", syncHeaderBarHeightVar);
     }
@@ -4348,7 +4351,102 @@ function hideColumn(columnIndex) {
     });
     autoSizeRigColumns();
 }
+const rigTypeFilters = { gpu: new Set(), cpu: new Set() };
+function rigHwTypes(rigName) {
+    const d = rigsState[rigName]?.data;
+    const out = { gpu: [], cpu: [] };
+    if (!d) return out;
+    try {
+        let gpus = DataHelper.getGpus(d);
+        if (!gpus || gpus.length === 0) gpus = DataHelper.getAllGpus(d) || [];
+        out.gpu = [...new Set(gpus.map((g) => DataHelper.getGpuName(g)).filter(Boolean))];
+        const ci = wdCpuInfo(d);
+        if (ci && ci.brand) out.cpu = [ci.brand];
+    } catch (e) {}
+    if (!out.gpu.length) out.gpu = ["No GPU"];
+    if (!out.cpu.length) out.cpu = ["No CPU"];
+    return out;
+}
+function rigMatchesTypeFilters(rigName) {
+    const f = rigTypeFilters;
+    if (!f.gpu.size && !f.cpu.size) return true;
+    const t = rigHwTypes(rigName);
+    if (f.gpu.size && !t.gpu.some((n) => !f.gpu.has(n))) return false;
+    if (f.cpu.size && !t.cpu.some((n) => !f.cpu.has(n))) return false;
+    return true;
+}
+function rebuildTypeFilterMenus() {
+    ["gpu", "cpu"].forEach((k) => {
+        const root = document.getElementById("filter-" + k + "-type");
+        if (!root) return;
+        const menu = root.querySelector(".rig-filter-menu");
+        const types = new Set();
+        Object.keys(rigsState || {}).filter((n) => n !== "rigs").forEach((n) => rigHwTypes(n)[k].forEach((t) => types.add(t)));
+        rigTypeFilters[k].forEach((t) => types.add(t));
+        const list = [...types].sort((a, b) => naturalCompare(a, b));
+        const sig = list.join("\u0001") + "|" + [...rigTypeFilters[k]].join("\u0001");
+        if (menu.dataset.sig === sig) return;
+        menu.dataset.sig = sig;
+        const allOn = list.length > 0 && list.every((t) => !rigTypeFilters[k].has(t));
+        const someOn = list.some((t) => !rigTypeFilters[k].has(t));
+        menu.innerHTML = list.length
+            ? `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${allOn ? " checked" : ""}${!allOn && someOn ? ' data-partial="1"' : ""}><span>Select all</span></label>` + list.map((t) => `<label class="rig-filter-item"><input type="checkbox" data-type="${wdEsc(t)}"${rigTypeFilters[k].has(t) ? "" : " checked"}><span>${wdEsc(t)}</span></label>`).join("")
+            : `<div class="rig-filter-empty">None reported</div>`;
+        const allBox = menu.querySelector("input[data-partial]");
+        if (allBox) allBox.indeterminate = true;
+        const btn = root.querySelector(".rig-filter-btn");
+        const hidden = rigTypeFilters[k].size;
+        btn.textContent = `${k.toUpperCase()} type${hidden ? " (" + (list.length - hidden) + "/" + list.length + ")" : ""} \u25be`;
+        btn.classList.toggle("active", hidden > 0);
+    });
+}
+function syncFilterBarAlign() {
+    const fb = document.getElementById("filter-bar");
+    if (!fb || !fb.parentElement) return;
+    const panel = fb.parentElement;
+    const dlg = panel.querySelector("#overview-dialog, .cmd-dialog");
+    if (!dlg || dlg.offsetParent === null) return;
+    const left = dlg.getBoundingClientRect().left - panel.getBoundingClientRect().left;
+    fb.style.marginLeft = `${Math.max(0, Math.round(left))}px`;
+}
+function setupFilterBarAlign() {
+    window.addEventListener("resize", syncFilterBarAlign);
+    if (window.ResizeObserver) {
+        const ro = new ResizeObserver(syncFilterBarAlign);
+        document.querySelectorAll("#overview-dialog, #gpus-modal .cmd-dialog, #cpus-modal .cmd-dialog").forEach((el) => ro.observe(el));
+    }
+}
+function initTypeFilters() {
+    setupFilterBarAlign();
+    ["gpu", "cpu"].forEach((k) => {
+        const root = document.getElementById("filter-" + k + "-type");
+        if (!root) return;
+        const menu = root.querySelector(".rig-filter-menu");
+        root.querySelector(".rig-filter-btn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.querySelectorAll(".rig-filter-menu").forEach((m) => { if (m !== menu) m.classList.add("hidden"); });
+            rebuildTypeFilterMenus();
+            menu.classList.toggle("hidden");
+        });
+        menu.addEventListener("click", (e) => e.stopPropagation());
+        menu.addEventListener("change", (e) => {
+            const allCb = e.target.closest("input[type=checkbox][data-all]");
+            const cb = e.target.closest("input[type=checkbox][data-type]");
+            if (allCb) {
+                menu.querySelectorAll("input[data-type]").forEach((c) => {
+                    if (allCb.checked) rigTypeFilters[k].delete(c.dataset.type); else rigTypeFilters[k].add(c.dataset.type);
+                });
+            } else if (cb) {
+                if (cb.checked) rigTypeFilters[k].delete(cb.dataset.type); else rigTypeFilters[k].add(cb.dataset.type);
+            } else return;
+            rebuildTypeFilterMenus();
+            scheduleRender();
+        });
+    });
+    document.addEventListener("click", () => document.querySelectorAll(".rig-filter-menu").forEach((m) => m.classList.add("hidden")));
+}
 function rigMatchesSearch(rigName) {
+    if (!rigMatchesTypeFilters(rigName)) return false;
     if (!rigSearchQuery) return true;
     const terms = rigSearchQuery.split(",").map(t => t.trim()).filter(Boolean);
     if (terms.length === 0) return true;
@@ -4362,6 +4460,8 @@ function getVisibleRigNames() {
 }
 function render() {
     if (resetInProgress) return;
+    rebuildTypeFilterMenus();
+    syncFilterBarAlign();
     const container = document.getElementById("rig-container");
     container.innerHTML = "";
     const rigNames = getVisibleRigNames().sort();
@@ -7196,6 +7296,12 @@ function switchViewTab(tabName) {
         selectedRigs.clear();
         scheduleRender();
     }
+    if (wdPrevTab && wdPrevTab !== tabName && (rigTypeFilters.gpu.size || rigTypeFilters.cpu.size)) {
+        rigTypeFilters.gpu.clear();
+        rigTypeFilters.cpu.clear();
+        rebuildTypeFilterMenus();
+        scheduleRender();
+    }
     document.querySelectorAll(".view-tab").forEach((tab) => {
         tab.classList.toggle("active", tab.dataset.tabPanel === tabName);
     });
@@ -7205,7 +7311,12 @@ function switchViewTab(tabName) {
     const wdBar = document.getElementById("action-bar");
     if (wdBar && ["workers", "gpus", "cpus"].includes(tabName)) {
         const wdPanel = document.querySelector(`.view-tab-panel[data-tab-panel="${tabName}"]`);
-        if (wdPanel && wdBar.parentElement !== wdPanel) wdPanel.insertBefore(wdBar, wdPanel.firstChild);
+        if (wdPanel && wdBar.parentElement !== wdPanel) {
+            wdPanel.insertBefore(wdBar, wdPanel.firstChild);
+            const fb = document.getElementById("filter-bar");
+            if (fb) wdBar.after(fb);
+        }
+        syncFilterBarAlign();
     }
     if (tabName === "workers") {
         autoSizeRigColumns();
@@ -15895,6 +16006,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-logs-interval-up")?.addEventListener("click", () => adjustLogsInterval(1));
     document.getElementById("btn-logs-interval-down")?.addEventListener("click", () => adjustLogsInterval(-1));
     restoreLogsPrefs();
+    initTypeFilters();
     document.getElementById("rig-search")?.addEventListener("input", (e) => {
         rigSearchQuery = (e.target.value || "").trim().toLowerCase();
         scheduleRender();

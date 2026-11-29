@@ -1424,14 +1424,6 @@
     <div class="view-tab-panel" id="workers-modal" data-tab-panel="workers">
         <div id="action-bar">
         <div class="action-left">
-            <span class="reset-btn" id="btn-reset" title="Reset worker history - removes offline workers from the dashboard">⟳</span>
-            <input
-                type="text"
-                id="rig-search"
-                class="rig-search-input"
-                placeholder="Search worker name..."
-                autocomplete="off"
-            />
             <button class="action-btn" id="btn-open-logs" title="View CPU/GPU/AUX logs, service logs, miner API calls, or rig conf for the selected worker (select exactly one)">Logs / Config</button>
             <span class="action-mode-sep"></span>
             <button class="action-btn" id="btn-send-cmd" title="Send Cmd">
@@ -1480,6 +1472,18 @@
            🔒
         </button>
         <span id="last-update-ts" class="last-update-ts" title="Time of the last dashboard update received">--</span>
+        </div>
+        <div id="filter-bar">
+            <span class="reset-btn" id="btn-reset" title="Reset worker history - removes offline workers from the dashboard">⟳</span>
+            <input
+                type="text"
+                id="rig-search"
+                class="rig-search-input"
+                placeholder="Search worker name..."
+                autocomplete="off"
+            />
+            <div class="rig-filter" id="filter-gpu-type"><button type="button" class="action-btn rig-filter-btn" title="Filter workers by GPU type">GPU type &#9662;</button><div class="rig-filter-menu hidden"></div></div>
+            <div class="rig-filter" id="filter-cpu-type"><button type="button" class="action-btn rig-filter-btn" title="Filter workers by CPU type">CPU type &#9662;</button><div class="rig-filter-menu hidden"></div></div>
         </div>
     <div class="cmd-dialog overview-dialog" id="overview-dialog">
     <div class="dialog-resize-handle-right" title="Drag to resize width"></div>

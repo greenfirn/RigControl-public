@@ -8102,3 +8102,17 @@ body.layout-left #overview-dialog {
 .backups-list-source-label.is-db {
     color: var(--text-accent);
 }
+
+/* Type filters (shared toolbar) */
+.rig-filter { position: relative; display: inline-block; }
+.rig-filter-btn.active { border-color: var(--text-accent); color: var(--text-accent); }
+.rig-filter-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 3000; min-width: 180px; max-height: 320px; overflow: auto; padding: 4px; background: #161b22; border: 1px solid #30363d; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.rig-filter-menu.hidden { display: none; }
+.rig-filter-item { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: var(--font-size-input, 12px); color: var(--text-primary); white-space: nowrap; cursor: pointer; border-radius: 4px; }
+.rig-filter-item:hover { background: rgba(255,255,255,.07); }
+.rig-filter-empty { padding: 6px 8px; color: var(--text-muted); font-size: 12px; }
+
+#filter-bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 0; position: sticky; top: calc(var(--header-bar-height, 0px) + var(--action-bar-height-main, 38px)); z-index: 39; background: var(--surface-app); }
+body.layout-left #filter-bar { justify-content: flex-start; }
+.view-tab-panel.worker-detail-open #filter-bar { display: none; }
+.rig-filter-all { border-bottom: 1px solid #30363d; margin-bottom: 2px; }
