@@ -4733,13 +4733,6 @@ function render() {
         nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);
         main.appendChild(nameEl);
         mainWrap.appendChild(main);
-        const settingsBtn = document.createElement("button");
-        settingsBtn.type = "button";
-        settingsBtn.className = "rig-settings-btn";
-        settingsBtn.dataset.rigName = rigName;
-        settingsBtn.title = `Open settings for ${rigName}`;
-        settingsBtn.textContent = "\uD83D\uDD27";
-        mainWrap.appendChild(settingsBtn);
         row.appendChild(mainWrap);
         const cpuColumn = DataHelper.getCpuColumnContent(d);
         const gpuColumn = DataHelper.getGpuColumnContent(d);
