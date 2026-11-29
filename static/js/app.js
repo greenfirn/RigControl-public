@@ -4726,6 +4726,8 @@ function render() {
         nameTextEl.textContent = rigName + (boardPartner ? " " + boardPartner : "");
         nameEl.appendChild(nameTextEl);
         nameEl.dataset.rigName = rigName;
+        nameEl.title = `Open ${rigName}`;
+        main.title = "Show details";
         nameEl.classList.toggle("rig-name-watchdog-active", watchdogActive && !watchdogStandingDown);
         nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);
         main.appendChild(nameEl);
@@ -5404,7 +5406,7 @@ function renderCpusTab() {
             + wdRawField("CPU service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)
             + wdFieldHtml("Miner", minerNames || "--")
             + wdFieldHtml("Pool", pools || "--")
-            + wdFieldHtml("Accepted / Rejected", haveShares ? `${acc} / ${rej}` : "--")
+            + wdRawField("Accepted / Rejected", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)
             + wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`), "wd-grid-line");
         html += `</div>`;
     });
@@ -5471,7 +5473,8 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const fMem = wdFieldHtml("Mem clock", mhzStr(DataHelper.getGpuMemClock(gpu)));
         const fMiner = wdFieldHtml("Miner", miner ? miner.name : "--");
         const fPool = wdFieldHtml("Pool", pools || "--");
-        const fShares = wdFieldHtml("Accepted / Rejected", sharesStr);
+        const sharesCls = (typeof acc === "number" || typeof rej === "number") ? DataHelper.getFormattedShares(acc || 0, rej || 0).class : "";
+        const fShares = `<div class="wd-field"><div class="wd-field-label">Accepted / Rejected</div><div class="wd-field-value"><span class="${sharesCls}">${wdEsc(sharesStr)}</span></div></div>`;
         const fAlgo = wdFieldHtml("Algo", algoNames || "--");
         const fHashrate = wdFieldHtml("Hashrate", hrStr);
         const title = gpus.length > 1 ? `GPU ${gi}` : "";
