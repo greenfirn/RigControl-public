@@ -7164,6 +7164,7 @@ function initViewTabs() {
     });
 }
 function switchViewTab(tabName) {
+    if (workerDetailRig && tabName !== "workers") closeWorkerDetail("workers");
     document.querySelectorAll(".view-tab").forEach((tab) => {
         tab.classList.toggle("active", tab.dataset.tabPanel === tabName);
     });
