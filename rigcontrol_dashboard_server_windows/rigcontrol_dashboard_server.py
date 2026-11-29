@@ -3944,7 +3944,7 @@ async def list_backup_files():
         except Exception:
             size = 0
         try:
-            count = len(t["scan_fn"]())
+            count = len(await asyncio.to_thread(t["scan_fn"]))
         except Exception as e:
             count = None
             log(f"[Backups] Error counting {t['id']}: {e}")
@@ -3965,54 +3965,54 @@ async def preview_backup_file(file_id: str, source: str = "local"):
         raise HTTPException(404, f"Unknown backup file: {file_id}")
     if source == "dynamo":
         if not dynamodb:
-            initialize_aws_dynamodb()
-        ok, items, error = scan_dynamo_target(target)
+            await asyncio.to_thread(initialize_aws_dynamodb)
+        ok, items, error = await asyncio.to_thread(scan_dynamo_target, target)
         if not ok:
             raise HTTPException(502, error or f"Failed to read {file_id} from DynamoDB")
         return {"id": target["id"], "label": target["label"], "source": "dynamo", "items": items}
     try:
-        items = target["scan_fn"]()
+        items = await asyncio.to_thread(target["scan_fn"])
         return {"id": target["id"], "label": target["label"], "source": "local", "items": items}
     except Exception as e:
         raise HTTPException(500, f"Failed to read {file_id}: {e}")
 @router.get("/api/backups/check-config")
 async def backups_check_config():
-    return check_backup_config()
+    return await asyncio.to_thread(check_backup_config)
 @router.post("/api/backups/test-connection")
 async def backups_test_connection():
-    return test_dynamodb_connection()
+    return await asyncio.to_thread(test_dynamodb_connection)
 @router.post("/api/backups/backup")
 async def backups_backup(payload: BackupTargetsIn):
     if not dynamodb:
-        initialize_aws_dynamodb()
+        await asyncio.to_thread(initialize_aws_dynamodb)
     results = []
     for file_id in payload.files:
         target = get_backup_target(file_id)
         if not target:
             results.append({"id": file_id, "ok": False, "count": 0, "error": "Unknown backup file"})
             continue
-        ok, count, error = backup_target_to_dynamo(target)
+        ok, count, error = await asyncio.to_thread(backup_target_to_dynamo, target)
         log(f"[Backups] Backup {file_id}: ok={ok} count={count} error={error}")
         results.append({"id": file_id, "ok": ok, "count": count, "error": error})
     return {"results": results}
 @router.post("/api/backups/restore")
 async def backups_restore(payload: BackupTargetsIn):
     if not dynamodb:
-        initialize_aws_dynamodb()
+        await asyncio.to_thread(initialize_aws_dynamodb)
     results = []
     for file_id in payload.files:
         target = get_backup_target(file_id)
         if not target:
             results.append({"id": file_id, "ok": False, "count": 0, "error": "Unknown backup file"})
             continue
-        ok, count, error = restore_target_from_dynamo(target, payload.missing_only)
+        ok, count, error = await asyncio.to_thread(restore_target_from_dynamo, target, payload.missing_only)
         log(f"[Backups] Restore {file_id}: ok={ok} count={count} error={error} missing_only={payload.missing_only}")
         results.append({"id": file_id, "ok": ok, "count": count, "error": error})
     return {"results": results}
 @router.post("/api/backups/delete")
 async def backups_delete(payload: BackupTargetsIn):
     if payload.source == "dynamo" and not dynamodb:
-        initialize_aws_dynamodb()
+        await asyncio.to_thread(initialize_aws_dynamodb)
     results = []
     for file_id in payload.files:
         target = get_backup_target(file_id)
@@ -4020,9 +4020,9 @@ async def backups_delete(payload: BackupTargetsIn):
             results.append({"id": file_id, "ok": False, "error": "Unknown backup file"})
             continue
         if payload.source == "dynamo":
-            ok, error = delete_dynamo_target(target)
+            ok, error = await asyncio.to_thread(delete_dynamo_target, target)
         else:
-            ok, error = delete_local_target(target)
+            ok, error = await asyncio.to_thread(delete_local_target, target)
         log(f"[Backups] Delete {file_id} (source={payload.source}): ok={ok} error={error}")
         results.append({"id": file_id, "ok": ok, "error": error})
     return {"results": results}
