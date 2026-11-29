@@ -14567,35 +14567,46 @@ async function runBackupsDelete() {
         setBackupsStatus("Select at least one file first", true);
         return;
     }
+    const source = getBackupsPreviewSource();
     const serverFileIds = ids.filter(id => BACKUP_SERVER_FILE_TARGET_IDS.has(id));
-    if (serverFileIds.length > 0) {
+    if (source !== "dynamo" && serverFileIds.length > 0) {
         setBackupsStatus(
-            `Deleting server file(s) is not allowed: ${serverFileIds.join(", ")}. Deselect them to delete the rest.`,
+            `Deleting LOCAL server file(s) is not allowed: ${serverFileIds.join(", ")}. Deselect them to delete the rest, or switch to the DynamoDB backup to delete them there.`,
             true
         );
         return;
     }
-    const source = getBackupsPreviewSource();
     const scopeLabel = source === "dynamo" ? "DynamoDB backup" : "LOCAL data";
     const names = ids.join(", ");
     const confirmed = confirm(
         `This PERMANENTLY deletes the ${scopeLabel} for: ${names}\n\nThis cannot be undone. Continue?`
     );
     if (!confirmed) return;
-    setBackupsStatus(`Deleting ${scopeLabel}...`);
+    const results = [];
     try {
-        const res = await fetch(`${API}/api/backups/delete`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ files: ids, source }),
-        });
-        if (!res.ok) {
-            const text = await res.text().catch(() => "");
-            setBackupsStatus(`Delete failed - server returned ${res.status}${text ? `: ${text}` : ""}`, true);
-            return;
+        for (let i = 0; i < ids.length; i++) {
+            const id = ids[i];
+            const done = results.length ? " | " + summarizeBackupDeleteResults(results) : "";
+            setBackupsStatus(`Deleting ${scopeLabel} (${i + 1}/${ids.length}): ${id}...${done}`);
+            try {
+                const res = await fetch(`${API}/api/backups/delete`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ files: [id], source }),
+                });
+                if (!res.ok) {
+                    const text = await res.text().catch(() => "");
+                    results.push({ id, ok: false, error: `server returned ${res.status}${text ? ": " + text : ""}` });
+                    continue;
+                }
+                const data = await res.json();
+                const r = (data.results || [])[0];
+                results.push(r || { id, ok: false, error: "no result returned" });
+            } catch (e) {
+                console.error("Error deleting " + id + ":", e);
+                results.push({ id, ok: false, error: "request failed" });
+            }
         }
-        const data = await res.json();
-        const results = data.results || [];
         const allOk = results.length > 0 && results.every(r => r.ok);
         const prefix = allOk ? "Delete successful \u2014 " : "Delete finished with errors \u2014 ";
         const summary = prefix + summarizeBackupDeleteResults(results);
