@@ -4411,6 +4411,8 @@ function rigFilterGroupItemsHtml(k, list) {
     }).join("");
 }
 function rebuildTypeFilterMenus() {
+    const clearBtn = document.getElementById("btn-clear-filters");
+    if (clearBtn) clearBtn.disabled = !RIG_FILTER_KINDS.some((k) => rigTypeFilters[k].size);
     RIG_FILTER_KINDS.forEach((k) => {
         const root = document.getElementById("filter-" + k + "-type");
         if (!root) return;
@@ -4488,6 +4490,13 @@ function initTypeFilters() {
             rebuildTypeFilterMenus();
             scheduleRender();
         });
+    });
+    document.getElementById("btn-clear-filters")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        RIG_FILTER_KINDS.forEach((k) => rigTypeFilters[k].clear());
+        selectedRigs.clear();
+        rebuildTypeFilterMenus();
+        scheduleRender();
     });
     document.addEventListener("click", () => document.querySelectorAll(".rig-filter-menu").forEach((m) => m.classList.add("hidden")));
 }
