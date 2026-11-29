@@ -7843,3 +7843,44 @@ body.layout-left #overview-dialog {
 #overview-dialog .rig-row {
     padding: 4px 0;
 }
+
+.rig-main > div.column-merged,
+.rig-header-grid > div:nth-child(8) {
+    display: none !important;
+}
+
+#overview-dialog .rig-row .rig-name,
+#overview-dialog .rig-row .rig-name span {
+    font-size: inherit;
+    font-weight: normal;
+    line-height: inherit;
+}
+
+#overview-dialog .cmd-body,
+#gpus-modal .cmd-body,
+#cpus-modal .cmd-body {
+    padding: 6px;
+    gap: 6px;
+}
+
+#overview-dialog .rig-main > div:nth-child(2),
+#overview-dialog .rig-main > div:nth-child(3),
+#overview-dialog .rig-main > div:nth-child(7),
+#overview-dialog .rig-main > div:nth-child(9),
+#overview-dialog .rig-main > div:nth-child(11),
+#overview-dialog .rig-header-grid > div:nth-child(2),
+#overview-dialog .rig-header-grid > div:nth-child(3),
+#overview-dialog .rig-header-grid > div:nth-child(7),
+#overview-dialog .rig-header-grid > div:nth-child(9),
+#overview-dialog .rig-header-grid > div:nth-child(11),
+#gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(3),
+#gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(4),
+#cpus-tab-info .wd-grid-line > .wd-field:nth-child(2) {
+    text-align: right;
+}
+
+#overview-dialog .rig-header-grid > div,
+#gpus-tab-info .wd-field-label,
+#cpus-tab-info .wd-field-label {
+    text-align: left !important;
+}

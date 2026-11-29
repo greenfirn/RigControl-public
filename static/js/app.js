@@ -4389,7 +4389,7 @@ function render() {
         const gpuMemTempClass = gpuMemTempFormatted.class;
         const gpuUtil = gpuAgg.util;
         const gpuPower = gpuAgg.power > 0
-            ? (gpuAgg.powerLimit > 0 ? `${gpuAgg.power.toFixed(0)}/${gpuAgg.powerLimit.toFixed(0)}` : gpuAgg.power.toFixed(0))
+            ? (gpuAgg.powerLimit > 0 ? `${gpuAgg.power.toFixed(0)} / ${gpuAgg.powerLimit.toFixed(0)} W` : `${gpuAgg.power.toFixed(0)} W`)
             : "--";
         const gpuFan = gpuAgg.fan;
         const fanFormatted = DataHelper.getFormattedFan(gpuFan);
@@ -4742,20 +4742,20 @@ function render() {
         const gpuColumn = DataHelper.getGpuColumnContent(d);
         const auxColumn = DataHelper.getAuxColumnContent(d);
         const columnHTMLs = [
-            `<div class="metric"><span class="${cpuTempClass}">${cpuTempStr}</span></div>`,
-            `<div class="metric">${cpuUtil}</div>`,
+            `<div class="metric"><span class="${cpuTempClass}">${cpuTempStr === "--" ? "--" : cpuTempStr + "\u00b0C"}</span></div>`,
+            `<div class="metric">${(cpuUtil === "--" || cpuUtil === null || cpuUtil === undefined || cpuUtil === "") ? "--" : cpuUtil + "%"}</div>`,
             `<div class="metric">${load1} / ${load5} / ${load15}</div>`,
-            `<div class="metric">${ramStr}</div>`,
+            `<div class="metric">${(ramStr === "--" || !ramStr) ? "--" : ramStr + " GB"}</div>`,
             `<div class="metric"><span class="${uptimeClass}">${uptimeStr}</span></div>`,
-            `<div class="metric"><span class="${gpuTempClass}">${gpuTempStr}</span></div>`,
-            `<div class="metric"><span class="${gpuMemTempClass}">${gpuMemTempStr}</span></div>`,
-            `<div class="metric">${gpuUtil}</div>`,
+            `<div class="metric"><span class="${gpuTempClass}">${gpuTempStr === "--" ? "--" : gpuTempStr + "\u00b0C"}</span> / <span class="${gpuMemTempClass}">${gpuMemTempStr === "--" ? "--" : gpuMemTempStr + "\u00b0C"}</span></div>`,
+            `<div class="metric column-merged"></div>`,
+            `<div class="metric">${(gpuUtil === "--" || gpuUtil === null || gpuUtil === undefined) ? "--" : gpuUtil + "%"}</div>`,
             `<div class="metric">${gpuPower}</div>`,
-            `<div class="metric"><span class="${fanClass}">${gpuFan}</span></div>`,
-            `<div class="metric">${vramGB}</div>`,
-            `<div class="metric">${coreMHz}</div>`,
+            `<div class="metric"><span class="${fanClass}">${(gpuFan === "--" || gpuFan === null || gpuFan === undefined) ? "--" : gpuFan + "%"}</span></div>`,
+            `<div class="metric">${(vramGB === "--" || !vramGB) ? "--" : vramGB + " GB"}</div>`,
+            `<div class="metric">${(coreMHz === "--" || coreMHz === null || coreMHz === undefined || coreMHz === "") ? "--" : coreMHz + " MHz"}</div>`,
             `<div class="metric">${coreOff}</div>`,
-            `<div class="metric">${memMHz}</div>`,
+            `<div class="metric">${(memMHz === "--" || memMHz === null || memMHz === undefined || memMHz === "") ? "--" : memMHz + " MHz"}</div>`,
             `<div class="metric">${cpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${gpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${auxColumn.html}</div>`,
             `<div class="metric">${dockerList.length}</div>`,
             `<div class="metric metric-left">${finalMinerSummary}</div>`
@@ -4878,7 +4878,7 @@ function autoSizeRigColumns() {
     const rows = Array.from(document.querySelectorAll('.rig-main'));
     const visible = [];
     for (let i = RIG_AUTOSIZE_COL_START; i <= RIG_AUTOSIZE_COL_END; i++) {
-        if (headerGrid.children[i] && !hiddenColumns.has(i)) visible.push(i);
+        if (headerGrid.children[i] && !hiddenColumns.has(i) && i !== 7) visible.push(i);
     }
     if (visible.length === 0) return;
     setRigColsTemplate(`repeat(${visible.length}, max-content)`);
@@ -4899,9 +4899,10 @@ function autoSizeRigColumns() {
         });
         return Math.ceil(w) + RIG_AUTOSIZE_PADDING_PX;
     });
+    const lastIdx = visible[visible.length - 1];
     const tracks = visible.map((i, k) => {
-        const w = i === 0 ? Math.max(widths[k], 150) : widths[k];
-        return i === 0 ? `minmax(${w}px, 1fr)` : i === 17 ? `minmax(${w}px, 2fr)` : `${w}px`;
+        const w = widths[k];
+        return i === lastIdx ? `minmax(${w}px, 1fr)` : `${w}px`;
     });
     setRigColsTemplate(tracks.join(" "));
 }
@@ -5430,8 +5431,8 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         }
         const sharesStr = (typeof acc === "number" || typeof rej === "number") ? `${acc || 0} / ${rej || 0}` : "--";
         const drawW = DataHelper.getGpuPowerNumber(gpu);
-        const drawStr = (typeof drawW === "number" && drawW > 0) ? `${Math.round(drawW)}W` : "--";
-        const limStr = (typeof gpu.power_limit === "number" && gpu.power_limit > 0) ? `${Math.round(gpu.power_limit)}W` : "--";
+        const drawStr = (typeof drawW === "number" && drawW > 0) ? `${Math.round(drawW)}` : "--";
+        const limStr = (typeof gpu.power_limit === "number" && gpu.power_limit > 0) ? `${Math.round(gpu.power_limit)}` : "--";
         const pmin = gpu.power_limit_min;
         const pdef = gpu.power_limit_default;
         const pmax = gpu.power_limit_max;
@@ -5439,10 +5440,10 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const fName = wdFieldHtml(rigLabel || "Name", DataHelper.getGpuName(gpu));
         const fDriver = wdFieldHtml("Driver", gpu.driver_version || "--");
         const fRange = wdFieldHtml("Power limit range", pwr);
-        const fPower = wdFieldHtml("Power / limit", `${drawStr} / ${limStr}`);
-        const fTemp = wdFieldHtml("Core / Mem temp", `${tempStr(DataHelper.getGpuTemp(gpu))} / ${tempStr(DataHelper.getGpuMemTemp(gpu))}`);
-        const fUsage = wdFieldHtml("Usage / Fan speed", `${pctStr(DataHelper.getGpuUtil(gpu))} / ${pctStr(DataHelper.getGpuFan(gpu))}`);
-        const fCore = wdFieldHtml("Core clock / Core offset", `${mhzStr(DataHelper.getGpuCoreClock(gpu))} / ${DataHelper.formatCoreOffset(DataHelper.getGpuCoreOffset(gpu))}`);
+        const fPower = wdFieldHtml("Power / limit", (drawStr === "--" && limStr === "--") ? "--" : `${drawStr} / ${limStr} W`);
+        const fTemp = wdFieldHtml("Core / Mem", `${tempStr(DataHelper.getGpuTemp(gpu))} / ${tempStr(DataHelper.getGpuMemTemp(gpu))}`);
+        const fUsage = wdFieldHtml("Usage / Fan", `${pctStr(DataHelper.getGpuUtil(gpu))} / ${pctStr(DataHelper.getGpuFan(gpu))}`);
+        const fCore = wdFieldHtml("Core clock / Offset", `${mhzStr(DataHelper.getGpuCoreClock(gpu))} / ${DataHelper.formatCoreOffset(DataHelper.getGpuCoreOffset(gpu))}`);
         const fMem = wdFieldHtml("Mem clock", mhzStr(DataHelper.getGpuMemClock(gpu)));
         const fMiner = wdFieldHtml("Miner", miner ? miner.name : "--");
         const fPool = wdFieldHtml("Pool", pools || "--");
@@ -5465,8 +5466,8 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const tcCls = num(tC) ? "" : DataHelper.getFormattedTemp(Number(tC), "gpu").class;
             const tmCls = num(tM) ? "" : DataHelper.getFormattedTemp(Number(tM), "gpu_mem").class;
             const fnCls = num(fnv) ? "" : DataHelper.getFormattedFan(Number(fnv)).class;
-            const fTempH = wdRawField("Core / Mem temp", `${wdSpan(tempStr(tC), tcCls)} / ${wdSpan(tempStr(tM), tmCls)}`);
-            const fUsageH = wdRawField("Usage / Fan speed", `${wdEsc(pctStr(DataHelper.getGpuUtil(gpu)))} / ${wdSpan(pctStr(fnv), fnCls)}`);
+            const fTempH = wdRawField("Core / Mem", `${wdSpan(tempStr(tC), tcCls)} / ${wdSpan(tempStr(tM), tmCls)}`);
+            const fUsageH = wdRawField("Usage / Fan", `${wdEsc(pctStr(DataHelper.getGpuUtil(gpu)))} / ${wdSpan(pctStr(fnv), fnCls)}`);
             const fAlgoH = fAlgoHr;
             html += wdSection("", fName + fPower + fTempH + fUsageH + fCore + fMem + fMiner + fPool + fShares + fAlgoH, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
