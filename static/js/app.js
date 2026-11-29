@@ -4195,7 +4195,7 @@ function setupHeaderClickHandlers() {
     if (nameHeader) {
         const nameText = nameHeader.textContent.replace('⟳', '').trim();
         nameHeader.innerHTML = `
-            <span class="reset-btn" id="btn-reset" title="Hard reset workers">⟳</span>
+            <span class="reset-btn" id="btn-reset" title="Reset worker history - removes offline workers from the dashboard">⟳</span>
             <span class="name-header-text">${nameText}</span>
         `;
         const nameTextSpan = nameHeader.querySelector('.name-header-text');
