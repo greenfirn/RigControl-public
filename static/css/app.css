@@ -7501,3 +7501,345 @@ body.tabs-top .view-tabs .view-tab {
     padding-top: 0;
     border-top: none;
 }
+.wd-grid.wd-grid-line.wd-grid-line-gpu {
+    grid-template-columns: minmax(150px, 1.6fr) repeat(9, minmax(95px, 1fr));
+    min-width: 1100px;
+}
+
+/* GPU's and CPU's tabs: dark console scheme */
+#gpus-tab-info .wd-gpus-worker ,
+#cpus-tab-info .wd-gpus-worker {
+    background: #16191d;
+    border-top: 1px solid #2a2f36;
+    border-radius: 0;
+    color: #c9d1d9;
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
+#gpus-tab-info .wd-gpus-worker:nth-child(even) ,
+#cpus-tab-info .wd-gpus-worker:nth-child(even) {
+    background: #1c2128;
+}
+#gpus-tab-info .wd-gpus-worker + .wd-gpus-worker ,
+#cpus-tab-info .wd-gpus-worker + .wd-gpus-worker {
+    margin-top: 0;
+}
+#gpus-tab-info .wd-gpus-worker[data-rig-name]:hover ,
+#cpus-tab-info .wd-gpus-worker[data-rig-name]:hover {
+    outline: 1px solid #58a6ff;
+    outline-offset: -1px;
+}
+#gpus-tab-info .wd-field-label ,
+#cpus-tab-info .wd-field-label {
+    color: #7d8590;
+}
+#gpus-tab-info .wd-field-value ,
+#cpus-tab-info .wd-field-value {
+    color: #c9d1d9;
+}
+#gpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value ,
+#cpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value {
+    color: #58a6ff;
+}
+#gpus-tab-info .wd-grid-line > .wd-field:last-child .wd-field-value ,
+#cpus-tab-info .wd-grid-line > .wd-field:last-child .wd-field-value {
+    color: #3fb950;
+}
+#gpus-tab-info .status-good ,
+#cpus-tab-info .status-good { color: var(--text-success); }
+#gpus-tab-info .status-warm ,
+#cpus-tab-info .status-warm { color: var(--text-warning); }
+#gpus-tab-info .status-hot ,
+#cpus-tab-info .status-hot { color: var(--text-danger); }
+#cpus-tab-info .service-ok { color: var(--text-success); }
+#cpus-tab-info .service-bad { color: var(--text-danger); }
+
+.wd-grid.wd-grid-line.wd-grid-line-gpu {
+    grid-template-columns: minmax(120px, 1.2fr) minmax(90px, 0.8fr) minmax(110px, 0.9fr) minmax(100px, 0.9fr) minmax(130px, 1.1fr) minmax(80px, 0.7fr) minmax(90px, 1fr) minmax(110px, 1.3fr) minmax(90px, 0.8fr) minmax(130px, 1.4fr);
+    gap: 6px 10px;
+    min-width: 1000px;
+}
+
+/* Overview: dark console scheme */
+.rig-row {
+    background: #16191d;
+    border-top: 1px solid #2a2f36;
+    color: #c9d1d9;
+}
+.rig-row:nth-child(even) {
+    background: #1c2128;
+}
+.rig-row:not(.selected):hover {
+    outline: 1px solid #58a6ff;
+    outline-offset: -1px;
+}
+.rig-row .rig-name:not([class*="watchdog"]) {
+    color: #58a6ff;
+}
+.rig-header {
+    background: #16191d;
+    color: #7d8590;
+}
+.rig-header-grid > div:not(:first-child):not(:last-child):not(:nth-child(15)):hover {
+    color: #c9d1d9;
+}
+
+/* Overview: label row at top only, GPU's-tab layout */
+.rig-header {
+    position: static;
+    top: auto;
+    background: #16191d;
+    border: 1px solid transparent;
+    border-bottom: none;
+    padding: 8px 10px 0;
+    font-size: calc(var(--font-size-main-list) * 0.75);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #7d8590;
+}
+.rig-header-grid .metric,
+.rig-header-grid .title-left {
+    text-align: left;
+}
+.rig-row {
+    padding: 6px 10px;
+    border-top: none;
+}
+.rig-row .metric {
+    text-align: left;
+}
+.rig-row .metric-left {
+    text-align: left;
+}
+
+/* Overview: match GPU's tab styling exactly */
+.rig-row,
+.rig-header {
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
+.rig-row {
+    padding: 10px 12px;
+    margin-top: 0;
+    border-radius: 0;
+}
+.rig-header {
+    padding: 10px 12px 0;
+}
+.rig-row .metric,
+.rig-row .metric-left {
+    padding-right: 0;
+}
+.rig-row .metric,
+.rig-row .metric-left,
+.rig-row .rig-name {
+    color: #c9d1d9;
+}
+.rig-row .metric .status-good, .rig-row .metric .service-ok { color: var(--text-success); }
+.rig-row .metric .status-warm { color: var(--text-warning); }
+.rig-row .metric .status-hot, .rig-row .metric .service-bad { color: var(--text-danger); }
+.rig-row .rig-name:not([class*="watchdog"]) { color: #58a6ff; }
+
+/* Overview: GPU's-tab one-line grid */
+.rig-row,
+.rig-header {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.rig-header-grid,
+.rig-main {
+    display: grid;
+    grid-template-columns: var(--rig-cols, repeat(18, max-content));
+    gap: 6px 12px;
+    align-items: center;
+    justify-content: stretch;
+    white-space: nowrap;
+}
+.rig-row .rig-main > div,
+.rig-header .rig-header-grid > div {
+    width: auto;
+    min-width: 0;
+    flex: none;
+    text-align: left;
+    padding-right: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.rig-row .rig-main > div.column-hidden,
+.rig-header .rig-header-grid > div.column-hidden {
+    display: none !important;
+}
+.rig-row .rig-main > .rig-name {
+    overflow: visible;
+}
+.rig-header .rig-header-grid > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Popout: dark console scheme */
+.docker-popover {
+    background: #16191d;
+    border: 1px solid #2a2f36;
+    border-radius: 0;
+    color: #c9d1d9;
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
+.docker-popover .docker-header {
+    color: #7d8590;
+    border-bottom-color: #2a2f36;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.docker-popover .docker-container,
+.docker-popover .miner-row-horizontal {
+    border-bottom-color: #2a2f36;
+}
+.docker-popover .docker-details-grid,
+.docker-popover .miner-details-compact {
+    background: #1c2128;
+    border: 1px solid #2a2f36;
+    border-radius: 0;
+}
+.docker-popover .docker-name-row,
+.docker-popover .miner-name-row,
+.docker-popover .gpu-name-cell {
+    color: #58a6ff;
+}
+.docker-popover .docker-detail-label,
+.docker-popover .stat-label,
+.docker-popover .gpu-table th {
+    color: #7d8590;
+}
+.docker-popover .docker-detail-value,
+.docker-popover .stat-value,
+.docker-popover .gpu-table td {
+    color: #c9d1d9;
+}
+.docker-popover .docker-detail-value.uptime,
+.docker-popover .stat-value.shares {
+    color: #3fb950;
+}
+.docker-popover .gpu-table th {
+    border-bottom-color: #2a2f36;
+    background: #16191d;
+}
+.docker-popover .gpu-table td {
+    border-bottom-color: #2a2f36;
+}
+.docker-popover .status-good { color: var(--text-success); }
+.docker-popover .status-warm { color: var(--text-warning); }
+.docker-popover .status-hot { color: var(--text-danger); }
+
+/* Overview: border and tighter spacing */
+.rig-header {
+    border: 1px solid #2a2f36;
+    border-bottom: none;
+    padding: 6px 10px 0;
+}
+.rig-row {
+    border: 1px solid #2a2f36;
+    border-top: none;
+    padding: 4px 10px;
+}
+.rig-row.selected {
+    border-color: var(--text-accent);
+    border-top: 1px solid var(--text-accent);
+}
+.rig-header-grid,
+.rig-main {
+    gap: 4px 8px;
+}
+.rig-row .rig-main > div:not(:last-child),
+.rig-header .rig-header-grid > div:not(:last-child) {
+    overflow: visible;
+    text-overflow: clip;
+}
+.rig-header-grid,
+.rig-main {
+    column-gap: 16px;
+}
+
+/* Overview: GPU's-tab outline and right-edge sizer */
+.view-tab-panel.worker-detail-open #overview-dialog {
+    display: none;
+}
+#overview-dialog {
+    width: 85%;
+    max-width: 95vw;
+    min-width: 600px;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-modal);
+    border: 1px solid var(--border-modal);
+    border-radius: 5px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+    font-size: var(--font-size-main-list);
+}
+#overview-dialog .rig-header {
+    border: none;
+    margin: 0;
+    padding: 10px 12px 0;
+}
+#overview-dialog .rig-row {
+    border: 1px solid transparent;
+    border-top: 1px solid #2a2f36;
+    margin: 0;
+    padding: 4px 12px;
+}
+#overview-dialog .rig-row.selected {
+    border-color: var(--text-accent);
+}
+#overview-dialog .docker-popover {
+    border-radius: 0;
+    margin: 0;
+    width: 100%;
+}
+
+#overview-dialog,
+#gpus-modal .cmd-dialog,
+#cpus-modal .cmd-dialog {
+    border: 1px solid #30363d;
+    background: #16191d;
+}
+
+#overview-dialog {
+    width: fit-content;
+    min-width: 600px;
+    max-width: 95vw;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+body.layout-left #overview-dialog {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+#overview-dialog {
+    background: var(--surface-modal);
+    border: 1px solid var(--border-modal);
+    border-radius: 5px;
+}
+#overview-dialog .cmd-body {
+    padding: 12px;
+    gap: 12px;
+}
+#overview-dialog .wd-overview-info {
+    padding: 10px 12px;
+    background: #16191d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    min-height: 0;
+    overflow: auto;
+}
+#overview-dialog .rig-header {
+    padding: 0 0 4px;
+    background: transparent;
+}
+#overview-dialog .rig-row {
+    padding: 4px 0;
+}

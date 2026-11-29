@@ -4327,6 +4327,7 @@ function showColumn(columnIndex) {
             row.children[columnIndex].classList.remove('column-hidden');
         }
     });
+    autoSizeRigColumns();
 }
 function hideColumn(columnIndex) {
     const headerGrid = document.querySelector('.rig-header-grid');
@@ -4339,6 +4340,7 @@ function hideColumn(columnIndex) {
             row.children[columnIndex].classList.add('column-hidden');
         }
     });
+    autoSizeRigColumns();
 }
 function rigMatchesSearch(rigName) {
     if (!rigSearchQuery) return true;
@@ -4863,54 +4865,47 @@ function render() {
     }
     syncOpenModulesToSelection();
 }
-const RIG_AUTOSIZE_COL_START = 1;
+const RIG_AUTOSIZE_COL_START = 0;
 const RIG_AUTOSIZE_COL_END = 17;
-const RIG_AUTOSIZE_PADDING_PX = 6;
+const RIG_AUTOSIZE_PADDING_PX = 2;
+function setRigColsTemplate(value) {
+    document.documentElement.style.setProperty("--rig-cols", value);
+}
 function autoSizeRigColumns() {
     const headerGrid = document.querySelector('.rig-header-grid');
     if (!headerGrid) return;
     if (headerGrid.offsetParent === null) return;
-    const rows = document.querySelectorAll('.rig-main');
+    const rows = Array.from(document.querySelectorAll('.rig-main'));
+    const visible = [];
     for (let i = RIG_AUTOSIZE_COL_START; i <= RIG_AUTOSIZE_COL_END; i++) {
-        const headerCell = headerGrid.children[i];
-        if (headerCell) {
-            headerCell.style.flex = "0 1 auto";
-            headerCell.style.width = "auto";
-            headerCell.style.minWidth = "0";
-        }
-        rows.forEach(row => {
-            const cell = row.children[i];
-            if (cell) {
-                cell.style.flex = "0 1 auto";
-                cell.style.width = "auto";
-                cell.style.minWidth = "0";
-            }
-        });
+        if (headerGrid.children[i] && !hiddenColumns.has(i)) visible.push(i);
     }
-    for (let i = RIG_AUTOSIZE_COL_START; i <= RIG_AUTOSIZE_COL_END; i++) {
-        const headerCell = headerGrid.children[i];
-        if (!headerCell || hiddenColumns.has(i)) continue;
-        let maxWidth = headerCell.scrollWidth;
-        rows.forEach(row => {
+    if (visible.length === 0) return;
+    setRigColsTemplate(`repeat(${visible.length}, max-content)`);
+    const measure = (cell) => {
+        const prev = cell.style.cssText;
+        cell.style.width = "max-content";
+        cell.style.justifySelf = "start";
+        cell.style.overflow = "visible";
+        const w = cell.getBoundingClientRect().width;
+        cell.style.cssText = prev;
+        return w;
+    };
+    const widths = visible.map((i) => {
+        let w = measure(headerGrid.children[i]);
+        rows.forEach((row) => {
             const cell = row.children[i];
-            if (cell && !cell.classList.contains('column-hidden')) {
-                maxWidth = Math.max(maxWidth, cell.scrollWidth);
-            }
+            if (cell && !cell.classList.contains('column-hidden')) w = Math.max(w, measure(cell));
         });
-        const finalWidth = maxWidth + RIG_AUTOSIZE_PADDING_PX;
-        const flexValue = `0 0 ${finalWidth}px`;
-        headerCell.style.flex = flexValue;
-        headerCell.style.width = `${finalWidth}px`;
-        headerCell.style.minWidth = `${finalWidth}px`;
-        rows.forEach(row => {
-            const cell = row.children[i];
-            if (!cell) return;
-            cell.style.flex = flexValue;
-            cell.style.width = `${finalWidth}px`;
-            cell.style.minWidth = `${finalWidth}px`;
-        });
-    }
+        return Math.ceil(w) + RIG_AUTOSIZE_PADDING_PX;
+    });
+    const tracks = visible.map((i, k) => {
+        const w = i === 0 ? Math.max(widths[k], 150) : widths[k];
+        return i === 0 ? `minmax(${w}px, 1fr)` : i === 17 ? `minmax(${w}px, 2fr)` : `${w}px`;
+    });
+    setRigColsTemplate(tracks.join(" "));
 }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { autoSizeRigColumns(); } catch (e) {} });
 function expandAllOpenModules() {
     const pairs = [
         ["fs-modal", null],
@@ -4990,9 +4985,9 @@ function wdActiveFlightsheet(svc) {
     return { reported: true, id: activeId, fs };
 }
 function wdEsc(v) { return escapeHtml(v === undefined || v === null ? "" : String(v)); }
-function wdFieldHtml(label, value, wide) {
+function wdFieldHtml(label, value, wide, tip) {
     if (value === undefined || value === null || value === "") return "";
-    return `<div class="wd-field${wide ? " wd-field-wide" : ""}"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${wdEsc(value)}</div></div>`;
+    return `<div class="wd-field${wide ? " wd-field-wide" : ""}"${tip ? ` title="${wdEsc(tip)}"` : ""}><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${wdEsc(value)}</div></div>`;
 }
 function wdFlag(v) {
     return v === true || v === "true" || v === 1 || v === "1";
@@ -5374,14 +5369,15 @@ function renderCpusTab() {
             hr += DataHelper.getCpuHashrateHS(a) || (a.minerKey === "miner_xmrig" ? (DataHelper.getHashrateHS(a) || 0) : 0);
         });
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
+        const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
         html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}">`;
         html += wdSection("",
             wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--")
-            + wdFieldHtml("Usage / Temp", `${usage} / ${temp}`)
+            + wdRawField("Usage / Temp", `${wdEsc(usage)} / <span class="${num(d.cpu_temp) ? "" : DataHelper.getFormattedTemp(Number(d.cpu_temp), "cpu").class}">${wdEsc(temp)}</span>`)
             + wdFieldHtml("Load 1m / 5m / 15m", load)
             + wdFieldHtml("Memory", mem)
-            + wdFieldHtml("Uptime", d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")
-            + wdFieldHtml("CPU service", svcStr)
+            + wdRawField("Uptime", `<span class="${DataHelper.getFormattedSystemUptime(d.system_uptime_seconds).class}">${wdEsc(d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")}</span>`)
+            + wdRawField("CPU service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)
             + wdFieldHtml("Miner", minerNames || "--")
             + wdFieldHtml("Pool", pools || "--")
             + wdFieldHtml("Accepted / Rejected", haveShares ? `${acc} / ${rej}` : "--")
@@ -5463,7 +5459,16 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
                 + `<div class="wd-grid wd-grid-5 wd-grid-row">${fMiner}${fPool}${fShares}${fAlgo}${fHashrate}</div></div>`;
         } else {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
-            html += wdSection("", fName + fPower + fTemp + fUsage + fCore + fMem + fMiner + fPool + fShares + fAlgoHr, i === 0 ? "wd-grid-line" : "wd-grid-line wd-grid-nolabel");
+            const wdSpan = (txt, cls) => `<span class="${cls}">${wdEsc(txt)}</span>`;
+            const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
+            const tC = DataHelper.getGpuTemp(gpu), tM = DataHelper.getGpuMemTemp(gpu), fnv = DataHelper.getGpuFan(gpu);
+            const tcCls = num(tC) ? "" : DataHelper.getFormattedTemp(Number(tC), "gpu").class;
+            const tmCls = num(tM) ? "" : DataHelper.getFormattedTemp(Number(tM), "gpu_mem").class;
+            const fnCls = num(fnv) ? "" : DataHelper.getFormattedFan(Number(fnv)).class;
+            const fTempH = wdRawField("Core / Mem temp", `${wdSpan(tempStr(tC), tcCls)} / ${wdSpan(tempStr(tM), tmCls)}`);
+            const fUsageH = wdRawField("Usage / Fan speed", `${wdEsc(pctStr(DataHelper.getGpuUtil(gpu)))} / ${wdSpan(pctStr(fnv), fnCls)}`);
+            const fAlgoH = fAlgoHr;
+            html += wdSection("", fName + fPower + fTempH + fUsageH + fCore + fMem + fMiner + fPool + fShares + fAlgoH, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
     });
     return html;
