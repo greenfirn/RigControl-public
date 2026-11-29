@@ -4,9 +4,13 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 
 --> [Design](#design)
 
-Dashboard... Docker / miner details popout
+Dashboard... Overview - Docker / miner details popout, GPU's, CPU's
 
-![dashboard](images/Screenshot-dashboard-popout.png)
+![dashboard-overview](images/dashboard-overview.png)
+
+![dashboard-gpus](images/dashboard-gpus.png)
+
+![dashboard-cpus](images/dashboard-cpus.png)
 
 Flightsheets... Apply to
 
