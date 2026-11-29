@@ -2493,7 +2493,7 @@ function restoreResizableDialogWidth(containerId, storageKey) {
     if (!dialog) return;
     try {
         const saved = localStorage.getItem(storageKey);
-        if (saved) dialog.style.width = saved;
+        if (saved && parseFloat(saved) > 0) dialog.style.width = saved;
     } catch (err) {
         console.error(`Failed to restore saved width for #${containerId}, ignoring it`, err);
     }
@@ -2504,9 +2504,10 @@ function setupResizableDialogWidthSaving(containerId, storageKey) {
     if (!container || !dialog || typeof ResizeObserver === "undefined") return;
     let saveTimer = null;
     const observer = new ResizeObserver(() => {
-        if (container.classList.contains("hidden")) return;
+        if (container.classList.contains("hidden") || !dialog.offsetWidth) return;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
+            if (!dialog.offsetWidth) return;
             localStorage.setItem(storageKey, dialog.style.width || `${dialog.offsetWidth}px`);
         }, 300);
     });
@@ -15740,6 +15741,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["stats-modal", "rigcontrol_stats_modal_width"],
         ["wallet-modal", "rigcontrol_wallet_modal_width"],
         ["fs-modal", "rigcontrol_fs_modal_width"],
+        ["workers-modal", "rigcontrol_overview_modal_width"],
         ["worker-detail", "rigcontrol_worker_detail_width"],
         ["gpus-modal", "rigcontrol_gpus_modal_width"],
         ["cpus-modal", "rigcontrol_cpus_modal_width"],
