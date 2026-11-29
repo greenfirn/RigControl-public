@@ -262,14 +262,36 @@ def collect_lan_ip():
     except Exception:
         pass
     return None
-def collect_cpu_info():
-    model = ""
+def _windows_cpu_name():
     try:
-        model = platform.processor() or ""
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as k:
+            name = winreg.QueryValueEx(k, "ProcessorNameString")[0]
+            name = re.sub(r"\s+", " ", str(name)).strip()
+            if name:
+                return name
+    except Exception:
+        pass
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor | Select-Object -First 1).Name"],
+                           capture_output=True, text=True, timeout=15)
+        name = re.sub(r"\s+", " ", r.stdout or "").strip()
+        if name:
+            return name
+    except Exception:
+        pass
+    try:
         r = subprocess.run(["wmic", "cpu", "get", "name"], capture_output=True, text=True, timeout=10)
         lines = [l.strip() for l in r.stdout.splitlines() if l.strip() and l.strip().lower() != "name"]
         if lines:
-            model = lines[0]
+            return lines[0]
+    except Exception:
+        pass
+    return ""
+def collect_cpu_info():
+    model = ""
+    try:
+        model = _windows_cpu_name() or platform.processor() or ""
     except Exception:
         pass
     try:
