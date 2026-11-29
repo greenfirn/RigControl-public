@@ -8116,3 +8116,11 @@ body.layout-left #overview-dialog {
 body.layout-left #filter-bar { justify-content: flex-start; }
 .view-tab-panel.worker-detail-open #filter-bar { display: none; }
 .rig-filter-all { border-bottom: 1px solid #30363d; margin-bottom: 2px; }
+#action-bar, #filter-bar {
+    --button-bg: #2e2e2e;
+    --button-border: #444;
+    font-size: var(--font-size-input);
+}
+#filter-bar .action-btn, #filter-bar .rig-search-input, .rig-filter-menu { font-size: var(--font-size-worker-toolbar); }
+.rig-filter-menu .rig-filter-item { font-size: var(--font-size-worker-toolbar); }
+#filter-bar, body.layout-left #filter-bar { justify-content: center; }

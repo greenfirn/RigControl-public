@@ -4402,12 +4402,7 @@ function rebuildTypeFilterMenus() {
 }
 function syncFilterBarAlign() {
     const fb = document.getElementById("filter-bar");
-    if (!fb || !fb.parentElement) return;
-    const panel = fb.parentElement;
-    const dlg = panel.querySelector("#overview-dialog, .cmd-dialog");
-    if (!dlg || dlg.offsetParent === null) return;
-    const left = dlg.getBoundingClientRect().left - panel.getBoundingClientRect().left;
-    fb.style.marginLeft = `${Math.max(0, Math.round(left))}px`;
+    if (fb) fb.style.marginLeft = "";
 }
 function setupFilterBarAlign() {
     window.addEventListener("resize", syncFilterBarAlign);
