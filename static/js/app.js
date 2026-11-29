@@ -14476,26 +14476,45 @@ function summarizeBackupResults(results) {
         return `${r.id}: FAILED (${r.error || "unknown error"})`;
     }).join(" | ");
 }
+async function backupsRunEach(ids, opts) {
+    const results = [];
+    for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const done = results.length ? " | " + opts.summarize(results) : "";
+        setBackupsStatus(`${opts.verb} (${i + 1}/${ids.length}): ${id}...${done}`);
+        try {
+            const res = await fetch(`${API}${opts.url}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(opts.body(id)),
+            });
+            if (!res.ok) {
+                const text = await res.text().catch(() => "");
+                results.push({ id, ok: false, count: 0, error: `server returned ${res.status}${text ? ": " + text : ""}` });
+                continue;
+            }
+            const data = await res.json();
+            results.push((data.results || [])[0] || { id, ok: false, count: 0, error: "no result returned" });
+        } catch (e) {
+            console.error(`Error (${opts.verb}) ${id}:`, e);
+            results.push({ id, ok: false, count: 0, error: "request failed" });
+        }
+    }
+    return results;
+}
 async function runBackupsBackup() {
     const ids = getSelectedBackupFileIds();
     if (ids.length === 0) {
         setBackupsStatus("Select at least one file first", true);
         return;
     }
-    setBackupsStatus("Backing up to DynamoDB...");
     try {
-        const res = await fetch(`${API}/api/backups/backup`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ files: ids }),
+        const results = await backupsRunEach(ids, {
+            verb: "Backing up to DynamoDB",
+            url: "/api/backups/backup",
+            body: (id) => ({ files: [id] }),
+            summarize: summarizeBackupResults,
         });
-        if (!res.ok) {
-            const text = await res.text().catch(() => "");
-            setBackupsStatus(`Backup failed - server returned ${res.status}${text ? `: ${text}` : ""}`, true);
-            return;
-        }
-        const data = await res.json();
-        const results = data.results || [];
         const allOk = results.length > 0 && results.every(r => r.ok);
         const prefix = allOk ? "Backup successful \u2014 " : "Backup finished with errors \u2014 ";
         const summary = prefix + summarizeBackupResults(results);
@@ -14531,20 +14550,13 @@ async function runBackupsRestore() {
         );
         if (!confirmed) return;
     }
-    setBackupsStatus("Restoring from DynamoDB...");
     try {
-        const res = await fetch(`${API}/api/backups/restore`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ files: ids, missing_only: missingOnly }),
+        const results = await backupsRunEach(ids, {
+            verb: "Restoring from DynamoDB",
+            url: "/api/backups/restore",
+            body: (id) => ({ files: [id], missing_only: missingOnly }),
+            summarize: summarizeBackupResults,
         });
-        if (!res.ok) {
-            const text = await res.text().catch(() => "");
-            setBackupsStatus(`Restore failed - server returned ${res.status}${text ? `: ${text}` : ""}`, true);
-            return;
-        }
-        const data = await res.json();
-        const results = data.results || [];
         const allOk = results.length > 0 && results.every(r => r.ok);
         const prefix = allOk ? "Restore successful \u2014 " : "Restore finished with errors \u2014 ";
         const summary = prefix + summarizeBackupResults(results);
