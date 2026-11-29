@@ -2090,6 +2090,27 @@ def scan_dynamo_target(target: dict):
     except Exception as e:
         log(f"[Backups] DynamoDB scan error for {target['id']}: {e}")
         return False, [], str(e)
+def count_dynamo_target(target: dict):
+    """Read-only (exists, item_count, size_bytes, error) for the DynamoDB copy of a target.
+    Never creates the table (unlike scan_dynamo_target)."""
+    if not dynamodb:
+        return False, None, 0, "Not connected to AWS DynamoDB - check accessKeys.csv and test the connection first"
+    try:
+        table = dynamodb.Table(target["dynamo_table"])
+        table.load()
+        size = int(table.table_size_bytes or 0)
+        resp = table.scan(Select="COUNT")
+        count = resp.get("Count", 0)
+        while "LastEvaluatedKey" in resp:
+            resp = table.scan(Select="COUNT", ExclusiveStartKey=resp["LastEvaluatedKey"])
+            count += resp.get("Count", 0)
+        return True, count, size, None
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ResourceNotFoundException":
+            return False, 0, 0, None
+        return False, None, 0, str(e)
+    except Exception as e:
+        return False, None, 0, str(e)
 def check_backup_config():
     AWS_KEYS_CSV = os.getenv(
         "AWS_KEYS_CSV",
@@ -3934,8 +3955,27 @@ class BackupTargetsIn(BaseModel):
     missing_only: bool = False
     source: str = "local"                                                      
 @router.get("/api/backups/files")
-async def list_backup_files():
+async def list_backup_files(source: str = "local"):
     out = []
+    if source == "dynamo":
+        if not dynamodb:
+            await asyncio.to_thread(initialize_aws_dynamodb)
+        for t in BACKUP_TARGETS:
+            exists, count, size, err = await asyncio.to_thread(count_dynamo_target, t)
+            if err:
+                log(f"[Backups] Error counting DynamoDB {t['id']}: {err}")
+            out.append({
+                "id": t["id"],
+                "label": t["label"],
+                "file_name": t["dynamo_table"],
+                "exists": exists,
+                "size_bytes": size,
+                "item_count": count,
+                "dynamo_table": t["dynamo_table"],
+                "source": "dynamo",
+                "error": err,
+            })
+        return out
     for t in BACKUP_TARGETS:
         local_db = t["local_db"]()
         path = local_db.db_path
@@ -3956,6 +3996,7 @@ async def list_backup_files():
             "size_bytes": size,
             "item_count": count,
             "dynamo_table": t["dynamo_table"],
+            "source": "local",
         })
     return out
 @router.get("/api/backups/preview/{file_id}")

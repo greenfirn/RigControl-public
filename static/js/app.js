@@ -14418,7 +14418,15 @@ async function loadBackupFiles() {
         }
         const files = await res.json();
         renderBackupFilesList(files);
-        setBackupsStatus("");
+        const wantedDb = getBackupsPreviewSource() === "dynamo";
+        const firstErr = files.find(f => f.error);
+        if (wantedDb && !files.some(f => f.source === "dynamo")) {
+            setBackupsStatus("Server is running an old version - DynamoDB counts need the updated rigcontrol_dashboard_server.py (replace it and restart the server)", true);
+        } else if (firstErr) {
+            setBackupsStatus(`DynamoDB count failed for ${firstErr.label}: ${firstErr.error}`, true);
+        } else {
+            setBackupsStatus("");
+        }
     } catch (e) {
         console.error("Error loading backup files:", e);
         setBackupsStatus("Failed to load backup files", true);
@@ -16382,9 +16390,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-backups-restore")?.addEventListener("click", runBackupsRestore);
     document.getElementById("btn-backups-delete")?.addEventListener("click", runBackupsDelete);
     document.getElementById("btn-backups-preview")?.addEventListener("click", runBackupsPreview);
-    ["backups-preview-source-local", "backups-preview-source-dynamo"].forEach((id) => {
-        document.getElementById(id)?.addEventListener("change", () => { loadBackupFiles(); });
-    });
+    document.getElementById("btn-backups-refresh")?.addEventListener("click", () => { loadBackupFiles(); });
     document.getElementById("btn-backups-check-config")?.addEventListener("click", runBackupsCheckConfig);
     document.getElementById("btn-backups-test-connection")?.addEventListener("click", runBackupsTestConnection);
     document.getElementById("btn-backups-import-keys")?.addEventListener("click", () => {
