@@ -7884,3 +7884,51 @@ body.layout-left #overview-dialog {
 #cpus-tab-info .wd-field-label {
     text-align: left !important;
 }
+
+#gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(3) .wd-field-label,
+#gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(4) .wd-field-label,
+#cpus-tab-info .wd-grid-line > .wd-field:nth-child(2) .wd-field-label {
+    text-align: right !important;
+}
+
+.wd-grid.wd-grid-line.wd-grid-line-gpu {
+    grid-template-columns: 26ch 12ch 12ch 12ch 16ch 10ch 14ch 23ch 20ch minmax(24ch, 1fr);
+    column-gap: 16px;
+    min-width: 0;
+    width: max-content;
+    min-width: 100%;
+}
+
+#cpus-tab-info .wd-grid.wd-grid-line {
+    grid-template-columns: 36ch 12ch 18ch 19ch 10ch 17ch 8ch 20ch 20ch minmax(24ch, 1fr);
+    column-gap: 16px;
+    width: max-content;
+    min-width: 100%;
+}
+
+#gpus-tab-info .wd-gpus-worker,
+#cpus-tab-info .wd-gpus-worker {
+    position: relative;
+    padding-left: 34px;
+}
+.wd-tab-select {
+    position: absolute;
+    left: 10px;
+    top: 12px;
+    margin: 0;
+}
+#gpus-tab-info .wd-gpus-worker.selected,
+#cpus-tab-info .wd-gpus-worker.selected {
+    outline: 1px solid var(--text-accent);
+    outline-offset: -1px;
+}
+
+#gpus-tab-info .wd-field-label,
+#cpus-tab-info .wd-field-label {
+    white-space: nowrap;
+}
+
+#gpus-tab-info .wd-grid.wd-grid-line.wd-grid-line-gpu,
+#cpus-tab-info .wd-grid.wd-grid-line {
+    grid-template-columns: var(--tab-cols, repeat(10, max-content));
+}

@@ -5340,11 +5340,34 @@ function wdCpuInfo(d) {
     } : null;
     return cpuInfo;
 }
+function autoSizeTabGrid(el) {
+    if (!el || el.offsetParent === null) return;
+    const grids = Array.from(el.querySelectorAll(".wd-grid.wd-grid-line"));
+    if (!grids.length) return;
+    const n = grids[0].children.length;
+    el.style.setProperty("--tab-cols", `repeat(${n}, max-content)`);
+    const widths = new Array(n).fill(0);
+    grids.forEach((g) => {
+        Array.from(g.children).forEach((cell, i) => {
+            if (i >= n) return;
+            const prev = cell.style.cssText;
+            cell.style.width = "max-content";
+            cell.style.justifySelf = "start";
+            const lab = cell.querySelector(".wd-field-label");
+            const prevLab = lab ? lab.style.display : "";
+            if (lab) lab.style.display = "";
+            widths[i] = Math.max(widths[i], cell.getBoundingClientRect().width);
+            cell.style.cssText = prev;
+        });
+    });
+    const tracks = widths.map((w, i) => i === n - 1 ? `minmax(${Math.ceil(w) + 2}px, 1fr)` : `${Math.ceil(w) + 2}px`);
+    el.style.setProperty("--tab-cols", tracks.join(" "));
+}
 function renderCpusTab() {
     const el = document.getElementById("cpus-tab-info");
     if (!el) return;
     const num = (v) => (v === null || v === undefined || v === "--" || !Number.isFinite(Number(v)));
-    const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort((a, b) => naturalCompare(a, b));
+    const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs").filter(rigMatchesSearch).sort((a, b) => naturalCompare(a, b));
     let html = "";
     names.forEach((rigName) => {
         const d = rigsState[rigName]?.data;
@@ -5371,7 +5394,7 @@ function renderCpusTab() {
         });
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
         const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
-        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}">`;
+        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>`;
         html += wdSection("",
             wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--")
             + wdRawField("Usage / Temp", `${wdEsc(usage)} / <span class="${num(d.cpu_temp) ? "" : DataHelper.getFormattedTemp(Number(d.cpu_temp), "cpu").class}">${wdEsc(temp)}</span>`)
@@ -5386,6 +5409,7 @@ function renderCpusTab() {
         html += `</div>`;
     });
     el.innerHTML = html || `<div class="worker-detail-placeholder">No CPU data reported</div>`;
+    autoSizeTabGrid(el);
 }
 function buildGpuSectionsHtml(d, withDetails, rigLabel) {
     const watts = (v) => (typeof v === "number" ? `${v.toFixed(0)}W` : "--");
@@ -5477,16 +5501,17 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
 function renderGpusTab() {
     const el = document.getElementById("gpus-tab-info");
     if (!el) return;
-    const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort((a, b) => naturalCompare(a, b));
+    const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs").filter(rigMatchesSearch).sort((a, b) => naturalCompare(a, b));
     let html = "";
     names.forEach((rigName) => {
         const d = rigsState[rigName]?.data;
         if (!d) return;
         const sections = buildGpuSectionsHtml(d, false, rigName);
         if (!sections) return;
-        html += `<div class="wd-gpus-worker" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}">${sections}</div>`;
+        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>${sections}</div>`;
     });
     el.innerHTML = html || `<div class="worker-detail-placeholder">No GPUs reported</div>`;
+    autoSizeTabGrid(el);
 }
 function wdRenderGpus() {
     const el = document.getElementById("wd-gpus-info");
@@ -5880,6 +5905,16 @@ function initWorkerDetail() {
     wdBuildPanels();
     wdOcBuildPanel();
     document.getElementById("gpus-tab-info")?.addEventListener("click", (ev) => {
+        const wdCb = ev.target.closest(".wd-tab-select");
+        if (wdCb) {
+            ev.stopPropagation();
+            const nm = wdCb.dataset.rigName;
+            if (nm) {
+                if (selectedRigs.has(nm)) selectedRigs.delete(nm); else selectedRigs.add(nm);
+                scheduleRender();
+            }
+            return;
+        }
         const sec = ev.target.closest(".wd-gpus-worker");
         if (!sec || !sec.dataset.rigName) return;
         if (window.getSelection && String(window.getSelection())) return;
@@ -5887,6 +5922,16 @@ function initWorkerDetail() {
         openWorkerDetail(sec.dataset.rigName, "gpus");
     });
     document.getElementById("cpus-tab-info")?.addEventListener("click", (ev) => {
+        const wdCb = ev.target.closest(".wd-tab-select");
+        if (wdCb) {
+            ev.stopPropagation();
+            const nm = wdCb.dataset.rigName;
+            if (nm) {
+                if (selectedRigs.has(nm)) selectedRigs.delete(nm); else selectedRigs.add(nm);
+                scheduleRender();
+            }
+            return;
+        }
         const sec = ev.target.closest(".wd-gpus-worker");
         if (!sec || !sec.dataset.rigName) return;
         if (window.getSelection && String(window.getSelection())) return;
@@ -7122,6 +7167,11 @@ function switchViewTab(tabName) {
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
+    const wdBar = document.getElementById("action-bar");
+    if (wdBar && ["workers", "gpus", "cpus"].includes(tabName)) {
+        const wdPanel = document.querySelector(`.view-tab-panel[data-tab-panel="${tabName}"]`);
+        if (wdPanel && wdBar.parentElement !== wdPanel) wdPanel.insertBefore(wdBar, wdPanel.firstChild);
+    }
     if (tabName === "workers") {
         autoSizeRigColumns();
     }
