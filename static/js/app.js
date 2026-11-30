@@ -1327,6 +1327,28 @@ const CONF_EDIT_TYPES = {
 const DEFAULT_QUICK_ACTION_A = "# update miner version\nsudo tee /etc/rigcontrol/miner.conf > /dev/null <<'EOF'\nXMRIG_VERSION \"6.26.0\"\nBZMINER_VERSION \"v100.82\"\nWILDRIG_VERSION \"0.52.3\"\nSRBMINER_VERSION \"3.8.9\"\nSRBMINER-CPU_VERSION \"3.8.9\"\nRIGEL_VERSION \"1.23.2\"\nLOLMINER_VERSION \"1.98a\"\nONEZEROMINER_VERSION \"1.8.7\"\nGMINER_VERSION \"3.44\"\nTEAMREDMINER_VERSION \"0.10.21\"\nTREXMINER_VERSION \"0.26.8\"\nEOF";
 const DEFAULT_QUICK_ACTIONS = { a: DEFAULT_QUICK_ACTION_A, b: "", c: "" };
 let quickActionsConfig = { ...DEFAULT_QUICK_ACTIONS };
+const RANGE_DEFS = [
+    { id: "temp", label: "CPU / GPU core temp", unit: "\u00b0C", thresholds: [60, 75], bands: ["good", "warm", "hot"], min: 0 },
+    { id: "memtemp", label: "GPU memory temp", unit: "\u00b0C", thresholds: [95, 105], bands: ["good", "warm", "hot"], min: 0 },
+    { id: "fan", label: "Fan speed", unit: "%", thresholds: [50, 80], bands: ["good", "warm", "hot"], min: 0 },
+    { id: "power", label: "Power / limit (draw as % of limit)", unit: "%", thresholds: [51, 70], bands: ["good", "warm", "hot"], min: 0 },
+    { id: "reject", label: "Rejected shares (% of all shares)", unit: "%", thresholds: [1, 3], bands: ["good", "warm", "hot"], min: 0 },
+    { id: "uptime", label: "Uptime (hours)", unit: "h", thresholds: [4, 24, 168, 720], bands: ["uptime-fresh", "uptime-good", "uptime-stable", "uptime-long", "uptime-legacy"], min: 0 },
+];
+let rangeOverridesCache = null;
+function invalidateRangeCache() { rangeOverridesCache = null; }
+function rangeKey(id, i) { return `range-${id}-${i}`; }
+function getRangeThresholds(id) {
+    const def = RANGE_DEFS.find((d) => d.id === id);
+    if (!def) return [];
+    if (!rangeOverridesCache) {
+        try { rangeOverridesCache = JSON.parse(localStorage.getItem("rigcontrol_color_scheme") || "{}") || {}; } catch (e) { rangeOverridesCache = {}; }
+    }
+    return def.thresholds.map((dflt, i) => {
+        const v = Number(rangeOverridesCache[rangeKey(id, i)]);
+        return Number.isFinite(v) ? v : dflt;
+    });
+}
 const DataHelper = {
     getCpuTemp: (data) => {
         return data.cpu_temp !== null ? Number(data.cpu_temp) : null;
@@ -1382,10 +1404,11 @@ const DataHelper = {
         if (seconds > 0) {
             const hoursValue = seconds / 3600;
             const daysValue = seconds / 86400;
-            if (hoursValue < 4) className = "uptime-fresh";
-            else if (hoursValue < 24) className = "uptime-good";
-            else if (daysValue < 7) className = "uptime-stable";
-            else if (daysValue < 30) className = "uptime-long";
+            const ut = getRangeThresholds("uptime");
+            if (hoursValue < ut[0]) className = "uptime-fresh";
+            else if (hoursValue < ut[1]) className = "uptime-good";
+            else if (hoursValue < ut[2]) className = "uptime-stable";
+            else if (hoursValue < ut[3]) className = "uptime-long";
             else className = "uptime-legacy";
         }
         return {
@@ -2002,11 +2025,13 @@ const DataHelper = {
         const value = temp.toFixed(0);
         let className = "status-good";
         if (type === "cpu" || type === "gpu") {
-            if (temp >= 75) className = "status-hot";
-            else if (temp >= 60) className = "status-warm";
+            const [w, h] = getRangeThresholds("temp");
+            if (temp >= h) className = "status-hot";
+            else if (temp >= w) className = "status-warm";
         } else if (type === "gpu_mem") {
-            if (temp >= 105) className = "status-hot";
-            else if (temp >= 95) className = "status-warm";
+            const [w, h] = getRangeThresholds("memtemp");
+            if (temp >= h) className = "status-hot";
+            else if (temp >= w) className = "status-warm";
         }
         return { value, class: className };
     },
@@ -2015,8 +2040,9 @@ const DataHelper = {
             return { value: "--", class: "status-good" };
         }
         let className = "status-good";
-        if (fanPercent >= 80) className = "status-hot";
-        else if (fanPercent >= 50) className = "status-warm";
+        const [fw, fh] = getRangeThresholds("fan");
+        if (fanPercent >= fh) className = "status-hot";
+        else if (fanPercent >= fw) className = "status-warm";
         return { value: fanPercent, class: className };
     },
     getFormattedService: (serviceStatus, serviceType = "cpu") => {
@@ -2052,9 +2078,13 @@ const DataHelper = {
         const rejectionRate = (rejected + invalid) / total;
         let className = "shares-perfect";
         if (rejectionRate === 0) className = "shares-perfect";
-        else if (rejectionRate < 0.01) className = "shares-good";
-        else if (rejectionRate < 0.03) className = "shares-warning";
-        else className = "shares-bad";
+        else {
+            const [rw, rh] = getRangeThresholds("reject");
+            const pctRej = rejectionRate * 100;
+            if (pctRej < rw) className = "shares-good";
+            else if (pctRej < rh) className = "shares-warning";
+            else className = "shares-bad";
+        }
         return {
             value: `${fmtShareCount(accepted)}/${fmtShareCount(rejected)}/${fmtShareCount(invalid)}/${fmtShareCount(stale)}`,
             class: className,
@@ -2807,6 +2837,8 @@ function normalizeHexColor(value) {
     return `#${toHex(m[1])}${toHex(m[2])}${toHex(m[3])}`;
 }
 function refreshColorSchemeInputsFromOverrides() {
+    invalidateRangeCache();
+    if (document.getElementById("color-ranges-container")?.offsetParent) buildRangesTab();
     const overrides = loadColorSchemeOverrides();
     const computed = getComputedStyle(document.documentElement);
     Object.entries(COLOR_SCHEME_MAP).forEach(([id, cssVars]) => {
@@ -5024,7 +5056,7 @@ function render() {
             `<div class="metric"><span class="${gpuTempClass}">${gpuTempStr === "--" ? "--" : gpuTempStr + "\u00b0C"}</span> / <span class="${gpuMemTempClass}">${gpuMemTempStr === "--" ? "--" : gpuMemTempStr + "\u00b0C"}</span></div>`,
             `<div class="metric column-merged"></div>`,
             `<div class="metric">${(gpuUtil === "--" || gpuUtil === null || gpuUtil === undefined) ? "--" : gpuUtil + "%"}</div>`,
-            `<div class="metric">${gpuPower}</div>`,
+            `<div class="metric"><span class="${powerLoadClass(gpuAgg.power, gpuAgg.powerLimit)}">${gpuPower}</span></div>`,
             `<div class="metric"><span class="${fanClass}">${(gpuFan === "--" || gpuFan === null || gpuFan === undefined) ? "--" : gpuFan + "%"}</span></div>`,
             `<div class="metric">${(vramGB === "--" || !vramGB) ? "--" : vramGB + " GB"}</div>`,
             `<div class="metric">${(coreMHz === "--" || coreMHz === null || coreMHz === undefined || coreMHz === "") ? "--" : coreMHz + " MHz"}</div>`,
@@ -5614,6 +5646,14 @@ function wdCpuInfo(d) {
     } : null;
     return cpuInfo;
 }
+function powerLoadClass(draw, limit) {
+    if (!(typeof draw === "number" && draw > 0 && typeof limit === "number" && limit > 0)) return "";
+    const pct = (draw / limit) * 100;
+    const [pw, ph] = getRangeThresholds("power");
+    if (pct >= ph) return "status-hot";
+    if (pct > pw - 1) return "status-warm";
+    return "status-good";
+}
 function wdTabHeaderHtml(title) {
     const eligible = getSelectAllEligibleRigNames();
     const all = eligible.length > 0 && eligible.every((n) => selectedRigs.has(n));
@@ -5690,6 +5730,7 @@ function renderCpusTab() {
             + wdFieldHtml("Memory", mem)
             + wdRawField("Uptime", `<span class="${DataHelper.getFormattedSystemUptime(d.system_uptime_seconds).class}">${wdEsc(d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")}</span>`)
             + wdRawField("CPU service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)
+            + wdFieldHtml("Algo", algoNames || "--")
             + wdFieldHtml("Pool", pools || "--")
             + wdRawField("Accepted / Rejected", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)
             + wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim()), "wd-grid-line");
@@ -5752,7 +5793,9 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const fName = wdFieldHtml(rigLabel || "Name", DataHelper.getGpuName(gpu));
         const fDriver = wdFieldHtml("Driver", gpu.driver_version || "--");
         const fRange = wdFieldHtml("Power limit range", pwr);
+        const powerCls = powerLoadClass(drawW, gpu.power_limit);
         const fPower = wdFieldHtml("Power / limit", (drawStr === "--" && limStr === "--") ? "--" : `${drawStr} / ${limStr} W`);
+        const fPowerH = (drawStr === "--" && limStr === "--") ? fPower : `<div class="wd-field"><div class="wd-field-label">Power / limit</div><div class="wd-field-value"><span class="${powerCls}">${wdEsc(`${drawStr} / ${limStr} W`)}</span></div></div>`;
         const fTemp = wdFieldHtml("Core / Mem", `${tempStr(DataHelper.getGpuTemp(gpu))} / ${tempStr(DataHelper.getGpuMemTemp(gpu))}`);
         const fUsage = wdFieldHtml("Usage / Fan", `${pctStr(DataHelper.getGpuUtil(gpu))} / ${pctStr(DataHelper.getGpuFan(gpu))}`);
         const fCore = wdFieldHtml("Core clock / Offset", `${mhzStr(DataHelper.getGpuCoreClock(gpu))} / ${DataHelper.formatCoreOffset(DataHelper.getGpuCoreOffset(gpu))}`);
@@ -5783,7 +5826,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const fUsageH = wdRawField("Usage / Fan", `${wdEsc(pctStr(DataHelper.getGpuUtil(gpu)))} / ${wdSpan(pctStr(fnv), fnCls)}`);
             const minerName = miner ? miner.name : "";
             const fMinerHr = wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
-            html += wdSection("", fName + fPower + fTempH + fUsageH + fCore + fMem + fPool + fShares + fMinerHr, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
+            html += wdSection("", fName + fPowerH + fTempH + fUsageH + fCore + fMem + fAlgo + fPool + fShares + fMinerHr, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
     });
     return html;
@@ -7596,6 +7639,73 @@ function initColorSchemeTabs() {
         });
     });
 }
+function rangeBandClass(cls) {
+    return cls === "good" ? "status-good" : cls === "warm" ? "status-warm" : cls === "hot" ? "status-hot" : cls;
+}
+function buildRangesTab() {
+    const box = document.getElementById("color-ranges-container");
+    if (!box) return;
+    invalidateRangeCache();
+    box.innerHTML = RANGE_DEFS.map((def) => {
+        const t = getRangeThresholds(def.id);
+        const last = def.bands.length - 1;
+        const bands = def.bands.map((b, k) => {
+            const start = k === 0 ? def.min : t[k - 1];
+            const stop = k === last ? "" : t[k] - 1;
+            const startEl = k === 0
+                ? `<input type="number" class="range-input" value="${start}" disabled>`
+                : `<input type="number" class="range-input" step="1" value="${start}" data-range="${def.id}" data-edge="start" data-band="${k}">`;
+            const stopEl = k === last
+                ? `<span class="range-inf">and up</span>`
+                : `<input type="number" class="range-input" step="1" value="${stop}" data-range="${def.id}" data-edge="stop" data-band="${k}">`;
+            return `<span class="range-band"><span class="range-dot ${rangeBandClass(b)}">●</span>${startEl}<span class="range-dash">–</span>${stopEl}</span>`;
+        }).join("");
+        return `<div class="range-row" data-range-row="${def.id}"><div class="range-title"><span>${escapeHtml(def.label)} <span class="range-unit">(${escapeHtml(def.unit)})</span></span><button type="button" class="cmd-btn secondary range-reset" data-range-reset="${def.id}">Reset</button></div><div class="range-bands">${bands}</div></div>`;
+    }).join("");
+}
+function setRangeThreshold(id, idx, value) {
+    const def = RANGE_DEFS.find((d) => d.id === id);
+    if (!def) return;
+    const t = getRangeThresholds(id);
+    const lo = idx === 0 ? def.min + 1 : t[idx - 1] + 1;
+    const hi = idx === t.length - 1 ? 1000000 : t[idx + 1] - 1;
+    const num = Math.round(Number(value));
+    if (!Number.isFinite(num)) return;
+    const v = Math.max(lo, Math.min(hi, num));
+    const overrides = loadColorSchemeOverrides();
+    if (v === def.thresholds[idx]) delete overrides[rangeKey(id, idx)];
+    else overrides[rangeKey(id, idx)] = v;
+    saveColorSchemeOverrides(overrides);
+    invalidateRangeCache();
+}
+function resetRanges(id) {
+    const overrides = loadColorSchemeOverrides();
+    RANGE_DEFS.filter((d) => !id || d.id === id).forEach((d) => d.thresholds.forEach((_, i) => delete overrides[rangeKey(d.id, i)]));
+    saveColorSchemeOverrides(overrides);
+    invalidateRangeCache();
+    buildRangesTab();
+    scheduleRender();
+}
+function initRangesTab() {
+    const box = document.getElementById("color-ranges-container");
+    if (!box || box.dataset.wired) return;
+    box.dataset.wired = "1";
+    box.addEventListener("change", (e) => {
+        const inp = e.target.closest("input[data-range]");
+        if (!inp) return;
+        const k = Number(inp.dataset.band);
+        const idx = inp.dataset.edge === "start" ? k - 1 : k;
+        const val = inp.dataset.edge === "stop" ? Number(inp.value) + 1 : Number(inp.value);
+        setRangeThreshold(inp.dataset.range, idx, val);
+        buildRangesTab();
+        scheduleRender();
+    });
+    box.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-range-reset]");
+        if (b) resetRanges(b.dataset.rangeReset);
+    });
+    document.getElementById("btn-ranges-reset-all")?.addEventListener("click", () => resetRanges(null));
+}
 function switchColorSchemeTab(tabName) {
     document.querySelectorAll(".color-scheme-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
@@ -7603,6 +7713,7 @@ function switchColorSchemeTab(tabName) {
     document.querySelectorAll(".color-scheme-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
+    if (tabName === "ranges") { initRangesTab(); buildRangesTab(); }
 }
 function openColorSchemeModal() {
     const modal = document.getElementById("color-scheme-modal");

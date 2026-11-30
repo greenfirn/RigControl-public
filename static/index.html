@@ -630,6 +630,7 @@
                     <button type="button" class="color-scheme-tab-btn active" id="color-scheme-tab-btn-style" data-tab-panel="style" title="Panel shape and size, layout, tab icons and wallpaper">Style &amp; Icons</button>
                     <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-colors" data-tab-panel="colors" title="Colour scheme, status colours and text sizes for every list">Colors &amp; Text Sizes</button>
                     <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-buttons" data-tab-panel="buttons" title="Toolbar button icons, size and quick actions">Buttons</button>
+                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-ranges" data-tab-panel="ranges" title="Where each value turns green, yellow or red">Ranges</button>
                 </div>
                 <div class="color-scheme-tab-content">
                 <div class="color-scheme-tab-panel" data-tab-panel="style">
@@ -1117,6 +1118,13 @@
                 </div>
                 </div>
                 </div>
+                </div>
+                <div class="color-scheme-tab-panel hidden" data-tab-panel="ranges">
+                    <div class="color-ranges-head">
+                        <span class="input-help">Each range starts where the previous one stops. Use the arrows (or type) to move a start/stop by 1.</span>
+                        <button type="button" class="cmd-btn secondary" id="btn-ranges-reset-all" title="Put every range back to its default">Reset ranges</button>
+                    </div>
+                    <div id="color-ranges-container" class="color-ranges-container"></div>
                 </div>
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="buttons">
                 <div class="color-scheme-scroll-wrap">

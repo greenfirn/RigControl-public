@@ -8250,3 +8250,14 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 #cpus-modal .cmd-dialog {
     width: 100%;
 }
+.color-ranges-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.color-ranges-container { display: flex; flex-direction: column; gap: 12px; }
+.range-row { border: 1px solid var(--border-modal); border-radius: 6px; padding: 8px 10px; background: var(--surface-modal-panel); }
+.range-title { display: flex; align-items: center; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+.range-unit { font-weight: 400; color: var(--text-muted); }
+.range-bands { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.range-band { display: inline-flex; align-items: center; gap: 6px; }
+.range-dot { font-size: 1.1em; }
+.range-input { width: 64px; box-sizing: border-box; background: var(--input-bg); color: var(--text-primary); border: 1px solid var(--input-border); border-radius: 4px; padding: 3px 5px; }
+.range-input:disabled { opacity: .6; }
+.range-dash, .range-inf { color: var(--text-muted); }
