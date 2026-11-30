@@ -8161,3 +8161,51 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .advanced-settings-columns > .settings-section { flex: 1 1 auto; }
 .advanced-settings-columns > .advanced-browser-settings { flex: 0 0 auto; margin-left: auto; text-align: right; }
 .advanced-browser-settings .input-help { margin-top: 6px; }
+.wd-configs-panel { display: flex; flex-direction: column; gap: 8px; }
+.wd-configs-panel #agentconf-status { min-height: 1.2em; }
+.wd-configs-panel .wdconfig-raw-section { flex: 0 0 auto; }
+.wd-configs-panel #agentconf-raw {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    background: var(--editor-bg);
+    border: 1px solid var(--editor-border);
+    border-radius: 3px;
+    color: var(--text-primary);
+    font-family: monospace;
+    font-size: var(--font-size-input-compact);
+    line-height: 1.4;
+    margin: 0;
+    resize: vertical;
+    overflow: auto;
+    min-height: calc(1.4em + 12px);
+}
+.wd-configs-panel .cmd-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--border-modal);
+    gap: 12px;
+    flex-wrap: wrap;
+    background: transparent;
+}
+.wd-configs-panel .quick-actions-row,
+.wd-configs-panel .footer-buttons-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wd-configs-panel .quick-actions-row .cmd-btn,
+.wd-configs-panel .footer-buttons-right .cmd-btn { width: auto; padding-left: 14px; padding-right: 14px; }
+.wd-configs-panel .cmd-btn.secondary { min-width: auto; padding: 0 0.8em; font-size: var(--font-size-btn-secondary); opacity: 0.9; }
+.wd-configs-panel .cmd-btn.secondary:hover { opacity: 1; }
+.wd-configs-panel .cmd-btn.send-it {
+    border-color: var(--button-send-it-border);
+    color: var(--text-send-it);
+    background: var(--button-send-it-bg);
+}
+.wd-configs-panel .cmd-btn.send-it:hover {
+    background: var(--button-send-it-hover-bg);
+}
+.wd-configs-panel #agentconf-raw {
+    max-height: max(160px, calc(100vh - 320px));
+    overflow: auto;
+}

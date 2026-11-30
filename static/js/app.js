@@ -5277,7 +5277,6 @@ function wdBuildPanels() {
                 <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-${svc}" /><span class="checkbox-text">Confirm</span></label>
                 <button type="button" class="cmd-btn send-it" id="btn-wd-send-${svc}" data-wd="send" title="Send this flightsheet to this worker - opens Send Cmd for review when Confirm is checked, sends immediately otherwise.">Send it !</button>
                 <button type="button" class="cmd-btn" id="btn-wd-save-${svc}" data-wd="save" title="Save the shown settings back into the selected flightsheet">Save</button>
-                <button type="button" class="cmd-btn" id="btn-wd-settings-${svc}" data-wd="settings" title="Open Settings for this worker">&#9881; Settings</button>
             </div>
             <div class="wd-toolbar wd-toolbar-opts"><label class="checkbox-label send-confirm-label" title="Restart this service after applying"><input type="checkbox" data-wd-opt="restart" /><span class="checkbox-text">Restart</span></label><label class="checkbox-label send-confirm-label" title="Enable the service at boot"><input type="checkbox" data-wd-opt="enable" /><span class="checkbox-text">Enable</span></label><label class="checkbox-label send-confirm-label" title="Disable the service at boot"><input type="checkbox" data-wd-opt="disable" /><span class="checkbox-text">Disable</span></label><label class="checkbox-label send-confirm-label" title="Apply overclock settings"><input type="checkbox" data-wd-opt="apply_oc" /><span class="checkbox-text">Apply OC</span></label><label class="checkbox-label send-confirm-label" title="Reset overclock settings first"><input type="checkbox" data-wd-opt="reset_oc" /><span class="checkbox-text">Reset OC</span></label></div></div>`;
         const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
@@ -5291,15 +5290,6 @@ function wdBuildPanels() {
         });
         q("send").addEventListener("click", () => wdSend(svc));
         q("save").addEventListener("click", () => wdSave(svc));
-        q("settings").addEventListener("click", () => {
-            const rig = workerDetailRig;
-            if (!rig) return;
-            selectedRigs.clear();
-            selectedRigs.add(rig);
-            closeWorkerDetail("settings");
-            switchSettingsMainTab("agentconf");
-            scheduleRender();
-        });
         panel.querySelectorAll("[data-wd-opt]").forEach((cb) => {
             cb.addEventListener("change", () => {
                 const st = wdState[svc];
@@ -6059,6 +6049,16 @@ function wdOcSend() {
         submitCmd();
     }
 }
+function wdConfigsTargetRig(rig) {
+    agentconfApplyToRigs = new Set(rig ? [rig] : []);
+    updateAgentconfApplyToToggleLabel();
+    updateAgentconfApplyToWorkersOptionCheckedState();
+    const rawEl = document.getElementById("agentconf-raw");
+    if (rawEl) { rawEl.value = ""; resizeAgentConfRaw(); }
+    const st = document.getElementById("agentconf-status");
+    if (st) st.textContent = "";
+    pendingAgentConfFetchRig = null;
+}
 function switchWorkerDetailTab(tab) {
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.workerTab === tab);
@@ -6066,6 +6066,12 @@ function switchWorkerDetailTab(tab) {
     document.querySelectorAll("#worker-detail .worker-detail-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.workerTab !== tab);
     });
+    if (tab === "configs" && workerDetailRig) {
+        updateConfEditTypeUi();
+        const rawEl = document.getElementById("agentconf-raw");
+        if (rawEl && !rawEl.value.trim()) autoLoadConfForSelectedRig();
+        else resizeAgentConfRaw();
+    }
 }
 function updateWorkerDetailTabs() {
     if (!workerDetailRig) return;
@@ -6112,6 +6118,7 @@ function openWorkerDetail(rigName, fromTab) {
     [...WD_SERVICES, "oc"].forEach((svc) => { wdState[svc].targets = new Set([rigName]); wdUpdateApplyLabel(svc); });
     const title = document.getElementById("worker-detail-title");
     if (title) title.textContent = rigName;
+    wdConfigsTargetRig(rigName);
     switchWorkerDetailTab("gpu");
     wdRefreshAll(true);
     wdOcRefreshAll(true);
@@ -6205,14 +6212,9 @@ function setupRigEventDelegation() {
             ev.stopPropagation();
             const rigForSettings = settingsEl.dataset.rigName;
             if (!rigForSettings) return;
-            selectedRigs.clear();
-            selectedRigs.add(rigForSettings);
-            agentconfApplyToRigs.clear();
-            updateAgentconfApplyToToggleLabel();
-            statsApplyToRigs.clear();
-            updateStatsApplyToToggleLabel();
-            render();
-            openRefreshModal();
+            switchViewTab("workers");
+            openWorkerDetail(rigForSettings, "workers");
+            switchWorkerDetailTab("configs");
             return;
         }
         const cbEl = ev.target.closest(".rig-select-checkbox");
@@ -7585,7 +7587,7 @@ function openRefreshModal() {
     const confStatusEl = document.getElementById("agentconf-status");
     if (confStatusEl) confStatusEl.textContent = "";
     switchViewTab("settings");
-    switchSettingsMainTab("agentconf");
+    switchSettingsMainTab("general");
 }
 // Fixed-position placement for floating dropdown lists (flips up when there is no room below)
 function positionFloatingList(list, anchor, opts) {
@@ -15991,20 +15993,6 @@ function syncOpenModulesToSelection() {
             }
         } else {
             lastSyncedWdConfigRig = null;
-        }
-    }
-    const settingsModal = document.getElementById("refresh-modal");
-    const agentConfPanel = settingsModal?.querySelector('.settings-main-tab-panel[data-tab-panel="agentconf"]');
-    if (settingsModal && !settingsModal.classList.contains("hidden") &&
-        agentConfPanel && !agentConfPanel.classList.contains("hidden")) {
-        if (count === 1) {
-            const [onlyAc] = selectedRigs;
-            if (onlyAc !== lastSyncedAgentConfRig) {
-                lastSyncedAgentConfRig = onlyAc;
-                autoLoadConfForSelectedRig();
-            }
-        } else {
-            lastSyncedAgentConfRig = null;
         }
     }
     const statsModal = document.getElementById("stats-modal");

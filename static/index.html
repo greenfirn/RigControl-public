@@ -1544,8 +1544,9 @@
                     <button type="button" class="worker-detail-tab" data-worker-tab="cpu">CPU</button>
                     <button type="button" class="worker-detail-tab" data-worker-tab="aux">AUX</button>
                     <button type="button" class="worker-detail-tab" data-worker-tab="oc">Overclocking</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="system">System</button>
                     <button type="button" class="worker-detail-tab" data-worker-tab="gpus">GPU's</button>
+                    <button type="button" class="worker-detail-tab" data-worker-tab="system">System</button>
+                    <button type="button" class="worker-detail-tab" data-worker-tab="configs">Configs</button>
                 </div>
                 <div class="worker-detail-panels">
                     <div class="worker-detail-panel" data-worker-tab="gpu"><div class="worker-detail-placeholder">GPU service</div></div>
@@ -1554,6 +1555,63 @@
                     <div class="worker-detail-panel hidden" data-worker-tab="oc"></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="system"><div class="wd-info" id="wd-system-info"></div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="gpus"><div class="wd-info wd-oc-scroll" id="wd-gpus-info"></div></div>
+                    <div class="worker-detail-panel hidden" data-worker-tab="configs"><div class="wd-configs-panel">
+                <span id="agentconf-status" class="wdconfig-status"></span>
+                <div class="wdconfig-raw-section">
+                    <div class="conf-type-select-row">
+                        <label for="settings-conf-type-select">Conf</label>
+                        <select id="settings-conf-type-select" title="Which config file to load/edit/write">
+                            <option value="agent.conf" selected>Agent conf</option>
+                            <option value="cpu.conf">CPU rig conf</option>
+                            <option value="cpu.svc">CPU service file</option>
+                            <option value="gpu.conf">GPU rig conf</option>
+                            <option value="gpu.svc">GPU service file</option>
+                            <option value="aux.conf">AUX rig conf</option>
+                            <option value="aux.svc">AUX service file</option>
+                            <option value="watchdog.conf">Watchdog conf</option>
+                            <option value="fancurve.conf">Fan curve conf</option>
+                            <option value="oc.conf">Overclock script</option>
+                    <option value="gpureset.conf">GPU reset script</option>
+                        </select>
+                    </div>
+                    <label for="agentconf-raw" class="fs-raw-label" id="agentconf-raw-label">rigcontrol-agent.conf</label>
+                    <textarea
+                        id="agentconf-raw"
+                        class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                        spellcheck="false"
+                        placeholder="Click Reload from Worker to load a file."
+                    ></textarea>
+                </div>
+                <div class="cmd-footer">
+                    <div class="quick-actions-row">
+                        <button class="cmd-btn secondary" id="btn-agentconf-reload" title="Re-fetch the current file from selected worker">⟳ Reload from Worker</button>
+                        <button class="cmd-btn secondary" id="btn-agentconf-agent-restart" title="Manual restart agent, reset gpu stats read failure (clears a blocked/paused GPU tool guard)">↻ Agent Restart</button>
+                    </div>
+                    <div class="footer-buttons-right">
+                        <div class="field-group fs-apply-to-group" id="agentconf-apply-to-wrap">
+                            <button type="button" class="fs-apply-to-toggle" id="btn-agentconf-apply-to-toggle" title="Choose which worker(s) to write this file to. Defaults to whatever's selected in the main worker list.">Workers</button>
+                            <div class="fs-apply-to-list hidden" id="agentconf-apply-to-list">
+                                <div class="fs-apply-to-item fs-apply-to-special" id="agentconf-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                <div class="fs-apply-to-item fs-apply-to-special" id="agentconf-apply-to-select-all-btn" title="Select every worker">-Select All-</div>
+                                <div class="fs-apply-to-item fs-apply-to-special" id="agentconf-apply-to-clear-btn" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                <div class="fs-apply-to-sep"></div>
+                                <div class="fs-apply-to-workers" id="agentconf-apply-to-workers"></div>
+                            </div>
+                        </div>
+                        <label class="checkbox-label" title="Restart the relevant service on the worker after writing, so the change takes effect immediately.">
+                            <input type="checkbox" id="agentconf-restart-after-apply" checked>
+                            <span class="checkbox-text">Restart after apply</span>
+                        </label>
+                        <label class="checkbox-label send-confirm-label" title="Checked: copies the write command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area above.">
+                            <input type="checkbox" id="confirm-agentconf" checked>
+                            <span class="checkbox-text">Confirm</span>
+                        </label>
+                        <button class="cmd-btn send-it" id="btn-agentconf-apply" title="Write this content to the selected worker's config file">Send it !</button>
+                        <button class="cmd-btn secondary" id="btn-agentconf-clear" title="Replace the text below with a blank, commented example rigcontrol-agent.conf - useful for a rig that doesn't have one yet">Clear</button>
+                    </div>
+                </div>
+            
+                    </div></div>
                 </div>
             </div>
         </div>
@@ -2409,20 +2467,18 @@ nvidia-smi
                     (<span id="stats-settings-target-count">0</span> <span id="stats-settings-target-label">workers</span> selected)
                 </span>
                 <span id="general-settings-status" class="wdconfig-status"></span>
-                <span id="agentconf-status" class="wdconfig-status"></span>
                 <span id="templates-config-status" class="wdconfig-status"></span>
                 <span id="backups-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
             <div class="settings-main-tabs" id="settings-main-tabs">
-                <button type="button" class="settings-main-tab-btn active" id="settings-main-tab-btn-agentconf" data-tab-panel="agentconf">Configs</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-general" data-tab-panel="general">General</button>
+                <button type="button" class="settings-main-tab-btn active" id="settings-main-tab-btn-general" data-tab-panel="general">General</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-stats" data-tab-panel="stats">Stats</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-templates" data-tab-panel="templates">Templates</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-backups" data-tab-panel="backups">Backups</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-advanced" data-tab-panel="advanced">Advanced Settings</button>
             </div>
-            <div class="settings-main-tab-panel hidden" data-tab-panel="general">
+            <div class="settings-main-tab-panel" data-tab-panel="general">
             <div class="refresh-left-pane">
               <div class="settings-col">
                 <div class="settings-section">
@@ -2635,61 +2691,6 @@ nvidia-smi
                             </div>
                         </div>
                         <button class="cmd-btn secondary" id="btn-apply-stats-settings" title="Apply to selected workers">Apply Stats</button>
-                    </div>
-                </div>
-            </div>
-            <div class="settings-main-tab-panel" data-tab-panel="agentconf">
-                <div class="wdconfig-raw-section">
-                    <div class="conf-type-select-row">
-                        <label for="settings-conf-type-select">Conf</label>
-                        <select id="settings-conf-type-select" title="Which config file to load/edit/write">
-                            <option value="agent.conf" selected>Agent conf</option>
-                            <option value="cpu.conf">CPU rig conf</option>
-                            <option value="cpu.svc">CPU service file</option>
-                            <option value="gpu.conf">GPU rig conf</option>
-                            <option value="gpu.svc">GPU service file</option>
-                            <option value="aux.conf">AUX rig conf</option>
-                            <option value="aux.svc">AUX service file</option>
-                            <option value="watchdog.conf">Watchdog conf</option>
-                            <option value="fancurve.conf">Fan curve conf</option>
-                            <option value="oc.conf">Overclock script</option>
-                    <option value="gpureset.conf">GPU reset script</option>
-                        </select>
-                    </div>
-                    <label for="agentconf-raw" class="fs-raw-label" id="agentconf-raw-label">rigcontrol-agent.conf</label>
-                    <textarea
-                        id="agentconf-raw"
-                        class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
-                        spellcheck="false"
-                        placeholder="Click Reload from Worker to load a file."
-                    ></textarea>
-                </div>
-                <div class="cmd-footer">
-                    <div class="quick-actions-row">
-                        <button class="cmd-btn secondary" id="btn-agentconf-reload" title="Re-fetch the current file from selected worker">⟳ Reload from Worker</button>
-                        <button class="cmd-btn secondary" id="btn-agentconf-agent-restart" title="Manual restart agent, reset gpu stats read failure (clears a blocked/paused GPU tool guard)">↻ Agent Restart</button>
-                    </div>
-                    <div class="footer-buttons-right">
-                        <div class="field-group fs-apply-to-group" id="agentconf-apply-to-wrap">
-                            <button type="button" class="fs-apply-to-toggle" id="btn-agentconf-apply-to-toggle" title="Choose which worker(s) to write this file to. Defaults to whatever's selected in the main worker list.">Workers</button>
-                            <div class="fs-apply-to-list hidden" id="agentconf-apply-to-list">
-                                <div class="fs-apply-to-item fs-apply-to-special" id="agentconf-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
-                                <div class="fs-apply-to-item fs-apply-to-special" id="agentconf-apply-to-select-all-btn" title="Select every worker">-Select All-</div>
-                                <div class="fs-apply-to-item fs-apply-to-special" id="agentconf-apply-to-clear-btn" title="Uncheck all specific workers below">-Clear Selected-</div>
-                                <div class="fs-apply-to-sep"></div>
-                                <div class="fs-apply-to-workers" id="agentconf-apply-to-workers"></div>
-                            </div>
-                        </div>
-                        <label class="checkbox-label" title="Restart the relevant service on the worker after writing, so the change takes effect immediately.">
-                            <input type="checkbox" id="agentconf-restart-after-apply" checked>
-                            <span class="checkbox-text">Restart after apply</span>
-                        </label>
-                        <label class="checkbox-label send-confirm-label" title="Checked: copies the write command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area above.">
-                            <input type="checkbox" id="confirm-agentconf" checked>
-                            <span class="checkbox-text">Confirm</span>
-                        </label>
-                        <button class="cmd-btn send-it" id="btn-agentconf-apply" title="Write this content to the selected worker's config file">Send it !</button>
-                        <button class="cmd-btn secondary" id="btn-agentconf-clear" title="Replace the text below with a blank, commented example rigcontrol-agent.conf - useful for a rig that doesn't have one yet">Clear</button>
                     </div>
                 </div>
             </div>
