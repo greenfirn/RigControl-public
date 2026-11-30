@@ -11,6 +11,7 @@
     --text-accent-soft: #8FB5C9;
     --text-success: #90ee90;
     --text-warning: #ffcc00;
+    --text-orange: #ff8c1a;
     --text-danger: #ff5252;
     --text-docker-header: #81d4fa;
     --text-send-it: #ff9800;
@@ -4531,6 +4532,8 @@ h1 {
 }
 .status-hot  { color: var(--text-danger); }
 .status-warm { color: var(--text-warning); }
+.status-orange { color: var(--text-orange); }
+.shares-orange { color: var(--text-orange); }
 .status-good { color: var(--text-success); }
 .service-ok {
     color: var(--text-success);
@@ -7553,6 +7556,8 @@ body.tabs-top .view-tabs .view-tab {
 #cpus-tab-info .status-good { color: var(--text-success); }
 #gpus-tab-info .status-warm ,
 #cpus-tab-info .status-warm { color: var(--text-warning); }
+#gpus-tab-info .status-orange,
+#cpus-tab-info .status-orange { color: var(--text-orange); }
 #gpus-tab-info .status-hot ,
 #cpus-tab-info .status-hot { color: var(--text-danger); }
 #cpus-tab-info .service-ok { color: var(--text-success); }
@@ -7640,6 +7645,7 @@ body.tabs-top .view-tabs .view-tab {
 }
 .rig-row .metric .status-good, .rig-row .metric .service-ok { color: var(--text-success); }
 .rig-row .metric .status-warm { color: var(--text-warning); }
+.rig-row .metric .status-orange { color: var(--text-orange); }
 .rig-row .metric .status-hot, .rig-row .metric .service-bad { color: var(--text-danger); }
 .rig-row .rig-name:not([class*="watchdog"]) { color: #58a6ff; }
 
@@ -7734,6 +7740,7 @@ body.tabs-top .view-tabs .view-tab {
 }
 .docker-popover .status-good { color: var(--text-success); }
 .docker-popover .status-warm { color: var(--text-warning); }
+.docker-popover .status-orange { color: var(--text-orange); }
 .docker-popover .status-hot { color: var(--text-danger); }
 
 /* Overview: border and tighter spacing */
@@ -7942,6 +7949,9 @@ body.layout-left #overview-dialog {
 
 .docker-popover .gpu-table td.status-good { color: var(--text-success); }
 .docker-popover .gpu-table td.status-warm { color: var(--text-warning); }
+.docker-popover .gpu-table td.status-orange,
+.docker-popover .gpu-table td.shares-orange,
+.docker-popover .stat-value.shares.shares-orange { color: var(--text-orange); }
 .docker-popover .gpu-table td.status-hot { color: var(--text-danger); }
 .docker-popover .gpu-table td.status-unknown { color: var(--status-muted-text); }
 .docker-popover .gpu-table td.shares-perfect,

@@ -1328,16 +1328,23 @@ const DEFAULT_QUICK_ACTION_A = "# update miner version\nsudo tee /etc/rigcontrol
 const DEFAULT_QUICK_ACTIONS = { a: DEFAULT_QUICK_ACTION_A, b: "", c: "" };
 let quickActionsConfig = { ...DEFAULT_QUICK_ACTIONS };
 const RANGE_DEFS = [
-    { id: "temp", label: "CPU / GPU core temp", unit: "\u00b0C", thresholds: [60, 75], bands: ["good", "warm", "hot"], min: 0 },
-    { id: "memtemp", label: "GPU memory temp", unit: "\u00b0C", thresholds: [95, 105], bands: ["good", "warm", "hot"], min: 0 },
-    { id: "fan", label: "Fan speed", unit: "%", thresholds: [50, 80], bands: ["good", "warm", "hot"], min: 0 },
-    { id: "power", label: "Power / limit (draw as % of limit)", unit: "%", thresholds: [51, 70], bands: ["good", "warm", "hot"], min: 0 },
-    { id: "reject", label: "Rejected shares (% of all shares)", unit: "%", thresholds: [1, 3], bands: ["good", "warm", "hot"], min: 0 },
+    { id: "temp", label: "CPU / GPU core temp", unit: "\u00b0C", thresholds: [60, 65, 75], bands: ["good", "warm", "orange", "hot"], min: 0 },
+    { id: "memtemp", label: "GPU memory temp", unit: "\u00b0C", thresholds: [95, 100, 105], bands: ["good", "warm", "orange", "hot"], min: 0 },
+    { id: "fan", label: "Fan speed", unit: "%", thresholds: [50, 70, 80], bands: ["good", "warm", "orange", "hot"], min: 0 },
+    { id: "power", label: "Power / limit (draw as % of limit)", unit: "%", thresholds: [51, 55, 70], bands: ["good", "warm", "orange", "hot"], min: 0 },
+    { id: "reject", label: "Rejected shares (% of all shares)", unit: "%", thresholds: [1, 2, 3], bands: ["good", "warm", "orange", "hot"], min: 0 },
     { id: "uptime", label: "Uptime (hours)", unit: "h", thresholds: [4, 24, 168, 720], bands: ["uptime-fresh", "uptime-good", "uptime-stable", "uptime-long", "uptime-legacy"], min: 0 },
 ];
 let rangeOverridesCache = null;
 function invalidateRangeCache() { rangeOverridesCache = null; }
-function rangeKey(id, i) { return `range-${id}-${i}`; }
+function rangeKey(id, i) { return `rng-${id}-${i}`; }
+function rejectShareClass(pctRej) {
+    const [rw, ro, rh] = getRangeThresholds("reject");
+    if (pctRej < rw) return "shares-good";
+    if (pctRej < ro) return "shares-warning";
+    if (pctRej < rh) return "shares-orange";
+    return "shares-bad";
+}
 function getRangeThresholds(id) {
     const def = RANGE_DEFS.find((d) => d.id === id);
     if (!def) return [];
@@ -2025,12 +2032,14 @@ const DataHelper = {
         const value = temp.toFixed(0);
         let className = "status-good";
         if (type === "cpu" || type === "gpu") {
-            const [w, h] = getRangeThresholds("temp");
+            const [w, o, h] = getRangeThresholds("temp");
             if (temp >= h) className = "status-hot";
+            else if (temp >= o) className = "status-orange";
             else if (temp >= w) className = "status-warm";
         } else if (type === "gpu_mem") {
-            const [w, h] = getRangeThresholds("memtemp");
+            const [w, o, h] = getRangeThresholds("memtemp");
             if (temp >= h) className = "status-hot";
+            else if (temp >= o) className = "status-orange";
             else if (temp >= w) className = "status-warm";
         }
         return { value, class: className };
@@ -2040,8 +2049,9 @@ const DataHelper = {
             return { value: "--", class: "status-good" };
         }
         let className = "status-good";
-        const [fw, fh] = getRangeThresholds("fan");
+        const [fw, fo, fh] = getRangeThresholds("fan");
         if (fanPercent >= fh) className = "status-hot";
+        else if (fanPercent >= fo) className = "status-orange";
         else if (fanPercent >= fw) className = "status-warm";
         return { value: fanPercent, class: className };
     },
@@ -2079,11 +2089,7 @@ const DataHelper = {
         let className = "shares-perfect";
         if (rejectionRate === 0) className = "shares-perfect";
         else {
-            const [rw, rh] = getRangeThresholds("reject");
-            const pctRej = rejectionRate * 100;
-            if (pctRej < rw) className = "shares-good";
-            else if (pctRej < rh) className = "shares-warning";
-            else className = "shares-bad";
+            className = rejectShareClass(rejectionRate * 100);
         }
         return {
             value: `${fmtShareCount(accepted)}/${fmtShareCount(rejected)}/${fmtShareCount(invalid)}/${fmtShareCount(stale)}`,
@@ -2175,9 +2181,7 @@ DataHelper.getSharesClass = (sharesData) => {
     const rejectionRate = sharesData.rejected > 0 ?
         (sharesData.rejected / (sharesData.accepted + sharesData.rejected)) : 0;
     if (rejectionRate === 0) return "shares-perfect";
-    if (rejectionRate < 0.01) return "shares-good";
-    if (rejectionRate < 0.03) return "shares-warning";
-    return "shares-bad";
+    return rejectShareClass(rejectionRate * 100);
 };
 DataHelper.getFormattedSharesDisplay = (sharesData, type = "cpu") => {
     if (!sharesData || (sharesData.accepted === 0 && sharesData.rejected === 0 && sharesData.invalid === 0)) {
@@ -5649,8 +5653,9 @@ function wdCpuInfo(d) {
 function powerLoadClass(draw, limit) {
     if (!(typeof draw === "number" && draw > 0 && typeof limit === "number" && limit > 0)) return "";
     const pct = (draw / limit) * 100;
-    const [pw, ph] = getRangeThresholds("power");
+    const [pw, po, ph] = getRangeThresholds("power");
     if (pct >= ph) return "status-hot";
+    if (pct > po - 1) return "status-orange";
     if (pct > pw - 1) return "status-warm";
     return "status-good";
 }
@@ -7640,7 +7645,7 @@ function initColorSchemeTabs() {
     });
 }
 function rangeBandClass(cls) {
-    return cls === "good" ? "status-good" : cls === "warm" ? "status-warm" : cls === "hot" ? "status-hot" : cls;
+    return cls === "good" ? "status-good" : cls === "warm" ? "status-warm" : cls === "orange" ? "status-orange" : cls === "hot" ? "status-hot" : cls;
 }
 function buildRangesTab() {
     const box = document.getElementById("color-ranges-container");
