@@ -1331,7 +1331,7 @@ const RANGE_DEFS = [
     { id: "temp", label: "CPU / GPU core temp", unit: "\u00b0C", thresholds: [60, 65, 75], bands: ["good", "warm", "orange", "hot"], min: 0 },
     { id: "memtemp", label: "GPU memory temp", unit: "\u00b0C", thresholds: [95, 100, 105], bands: ["good", "warm", "orange", "hot"], min: 0 },
     { id: "fan", label: "Fan speed", unit: "%", thresholds: [50, 70, 80], bands: ["good", "warm", "orange", "hot"], min: 0 },
-    { id: "power", label: "Power / limit (draw as % of limit)", unit: "%", thresholds: [51, 55, 70], bands: ["good", "warm", "orange", "hot"], min: 0 },
+    { id: "power", label: "Power / limit (draw as % of limit)", unit: "%", thresholds: [60, 70, 85], bands: ["good", "warm", "orange", "hot"], min: 0 },
     { id: "reject", label: "Rejected shares (% of all shares)", unit: "%", thresholds: [1, 2, 3], bands: ["good", "warm", "orange", "hot"], min: 0 },
     { id: "uptime", label: "Uptime (hours)", unit: "h", thresholds: [4, 24, 168, 720], bands: ["uptime-fresh", "uptime-good", "uptime-stable", "uptime-long", "uptime-legacy"], min: 0 },
 ];
