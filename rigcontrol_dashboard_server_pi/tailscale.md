@@ -70,7 +70,13 @@ tailscale status              # devices on your tailnet
 - keep the dashboard login (Caddy basic auth) enabled, Tailscale only controls who can reach it.
 - view-only / emailed unlock behaviour ([2FA.md](2FA.md)) depends on how the request reaches the server, test it once from your phone after setup.
 - restrict which devices/users can reach the Pi with Tailscale ACLs if you share your tailnet.
-- you can remove the port 80/443 forwards on your router and stop the `duckdns` and `caddy` remote-access settings once this works.
+- once this works you can stop the DuckDNS container and remove the port 80/443 forwards on your router:
+
+  ```
+  sudo docker compose stop duckdns
+  ```
+
+  to keep it from starting again, run `sudo docker compose rm -f duckdns` and remove the `duckdns` service from `docker-compose.yml`. Caddy keeps serving the LAN address (`https://<pi-ip>:8081/dashboard/`), leave it running.
 
 ## Troubleshooting
 
