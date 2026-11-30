@@ -73,3 +73,28 @@
         respond "Forbidden" 403
     }
 }
+########################################
+# TAILSCALE — local plain HTTP behind `tailscale serve`, AUTH
+########################################
+http://127.0.0.1:8082 {
+    bind 127.0.0.1
+    redir / /dashboard/ 302
+    redir /dashboard /dashboard/ 302
+    handle /dashboard/* {
+        basic_auth {
+            {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
+        }
+        reverse_proxy 127.0.0.1:8765
+        header {
+            Cache-Control "no-cache, no-store, must-revalidate"
+            Pragma "no-cache"
+            Expires "0"
+        }
+    }
+    handle /favicon.ico {
+        reverse_proxy 127.0.0.1:8765
+    }
+    handle {
+        respond "Forbidden" 403
+    }
+}

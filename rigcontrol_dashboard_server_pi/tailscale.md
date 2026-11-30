@@ -23,10 +23,16 @@ in the admin console, [DNS page](https://login.tailscale.com/admin/dns): enable 
 
 ## 4. Publish the dashboard with `tailscale serve`
 
-point serve straight at the dashboard server (`API_PORT`, default `8765`, bound to `127.0.0.1`):
+point serve at Caddy's Tailscale listener `127.0.0.1:8082` (in `caddy/Caddyfile`, local only, asks for the dashboard login `CADDY_AUTH_USER` / `CADDY_AUTH_HASH` from `.env`). restart Caddy first so it picks up the listener:
 
 ```
-sudo tailscale serve --bg --https=443 http://127.0.0.1:8765
+cd ~/rigcontrol-server && sudo docker compose restart caddy
+```
+
+then:
+
+```
+sudo tailscale serve --bg --https=443 http://127.0.0.1:8082
 tailscale serve status
 ```
 
@@ -67,7 +73,7 @@ tailscale status              # devices on your tailnet
 ## Keep it private
 
 - use `tailscale serve`, **not** `tailscale funnel`. Funnel puts the dashboard on the public internet.
-- keep the dashboard login (Caddy basic auth) enabled, Tailscale only controls who can reach it.
+- the dashboard login (Caddy basic auth) is asked on the `:8082` listener. pointing serve straight at `8765` skips it, Tailscale then only controls who can reach it.
 - view-only / emailed unlock behaviour ([2FA.md](2FA.md)) depends on how the request reaches the server, test it once from your phone after setup.
 - restrict which devices/users can reach the Pi with Tailscale ACLs if you share your tailnet.
 - once this works you can stop the DuckDNS container and remove the port 80/443 forwards on your router:
@@ -82,6 +88,6 @@ tailscale status              # devices on your tailnet
 
 - `serve` says HTTPS is not enabled: finish step 3.
 - certificate not ready on first load: wait a few seconds and reload.
-- `Forbidden` (403): serve is pointed at Caddy :8081, use `http://127.0.0.1:8765` (step 4).
+- `Forbidden` (403): serve is pointed at Caddy :8081, use `http://127.0.0.1:8082` (step 4).
 - 502 / bad gateway: the dashboard server is not running, check `sudo docker ps` and `sudo docker logs --tail 30 rigcontrol-ws`, and that the port matches `API_PORT`.
 - name not resolving: MagicDNS off on the client, or the Tailscale app is not connected.
