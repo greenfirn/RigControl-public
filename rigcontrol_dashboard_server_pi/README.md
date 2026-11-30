@@ -10,7 +10,8 @@ optional Home Assistant setup (separate docker-compose): [ha-docker](ha-docker/R
 - [Basic TLS](#basic-tls)
 - [Advanced TLS](#advanced-tls)
 - [No TLS](#no-tls)
-- [Remote access ( recommended - only forward TCP ports 80 and 443 when remote access is needed )](#remote-access--recommended---only-forward-tcp-ports-80-and-443-when-remote-access-is-needed-)
+- [Remote access with Tailscale ( alternative to DuckDNS )](#remote-access-with-tailscale-alternative-to-duckdns)
+- [Remote access ( with Duckdns less secure )](#remote-access--with-duckdns-less-secure-)
 - [Web address](#web-address)
 - [Update server](#update-server)
 - [Check logs](#check-logs)
@@ -42,7 +43,7 @@ encrypted MQTT on port 8883 with the broker's own certificate. `10.10.0.10` belo
    ssh user@PI "cd ~/rigcontrol-server/rigcontrol-ws && cp accessKeys.csv.example accessKeys.csv"
    ```
 
-3. create `.env` from `.env.example` and set your values: `MQTT_HOST` (the dashboard ip), `MQTT_PASS` (the broker password from step 6), `CADDY_AUTH_HASH` (password hash for the web login, command in [remote access](#remote-access--recommended---only-forward-tcp-ports-80-and-443-when-remote-access-is-needed-) step 2). the other `CADDY_*` and the `DUCKDNS_*` values are only needed for [remote access](#remote-access--recommended---only-forward-tcp-ports-80-and-443-when-remote-access-is-needed-), the placeholders are fine for now. the TLS defaults (`MQTT_PORT=8883`, `MQTT_TLS=true`, `MQTT_TLS_INSECURE=true`) are already set.
+3. create `.env` from `.env.example` and set your values: `MQTT_HOST` (the dashboard ip), `MQTT_PASS` (the broker password from step 6), `CADDY_AUTH_HASH` (password hash for the web login, command in [remote access](#remote-access--with-duckdns-less-secure-) step 2). the other `CADDY_*` and the `DUCKDNS_*` values are only needed for [remote access](#remote-access--with-duckdns-less-secure-), the placeholders are fine for now. the TLS defaults (`MQTT_PORT=8883`, `MQTT_TLS=true`, `MQTT_TLS_INSECURE=true`) are already set.
 
    ```
    cd ~/rigcontrol-server && cp .env.example .env && nano .env
@@ -119,7 +120,7 @@ encrypted MQTT on port 8883 with the broker's own certificate. `10.10.0.10` belo
    sudo docker logs rigcontrol-ws 2>&1 | grep "Mode="
    ```
 
-   the caddy log may show certificate errors for the placeholder domain until [remote access](#remote-access--recommended---only-forward-tcp-ports-80-and-443-when-remote-access-is-needed-) is set up, the LAN address still works.
+   the caddy log may show certificate errors for the placeholder domain until [remote access](#remote-access--with-duckdns-less-secure-) is set up, the LAN address still works.
 
 8. open the [dashboard](#web-address) and connect the workers: [agent setup](../rigcontrol_agent/README.md#agent-setup--get-worker-connected-first-) (test mode is the default there too).
 
@@ -174,7 +175,11 @@ client certificates (mutual TLS): the broker only accepts clients that present a
 
 plain MQTT on port 1883, no certificates, only the user and password. everything is sent unencrypted, only use it on a network you trust. steps (broker listener, `.env` with `MQTT_TLS=false` and `MQTT_PORT=1883`, workers): [no TLS guide](mosquitto-no-tls-setup.md), workers: [agent no TLS](../rigcontrol_agent/README.md#no-tls)
 
-## Remote access ( recommended - only forward TCP ports 80 and 443 when remote access is needed )
+## Remote access with Tailscale (alternative to DuckDNS)
+
+no port forwarding or DuckDNS needed, free for personal use, private to your own devices: [Tailscale guide](tailscale.md)
+
+## Remote access ( with Duckdns less secure )
 
 optional: reach the dashboard from outside your network at `https://YOUR_DOMAIN/dashboard/` (Caddy, free Let's Encrypt certificate, basic auth login). remote browsers are in [view-only mode](2FA.md) until they unlock with an emailed code. only the dashboard is exposed, never the broker (8883) or the api (8765).
 
@@ -209,10 +214,6 @@ optional: reach the dashboard from outside your network at `https://YOUR_DOMAIN/
    ```
 
 6. test from outside your network: `https://yoursubdomain.duckdns.org/dashboard/` asks for the basic auth login, then shows the dashboard in view-only mode. to test caddy from the pi without the router: `curl -sI --resolve yoursubdomain.duckdns.org:443:127.0.0.1 https://yoursubdomain.duckdns.org/dashboard/ | head -3` (expect `401`).
-
-## Remote access with Tailscale (alternative to DuckDNS)
-
-no port forwarding or DuckDNS needed, free for personal use, private to your own devices: [Tailscale guide](tailscale.md)
 
 ## Web address
 
@@ -273,7 +274,7 @@ sudo docker logs --tail 30 duckdns
 
 - `mosquitto` (broker): expect `Opening ipv4 listen socket on port 8883` and `New client connected ... u'admin'` lines as workers connect. `Unable to open pwfile` = missing or unreadable `passwd`, `Unable to load server key file` = certificate file owner/permissions (`sudo chown 1883:1883` the certs), `peer did not return a certificate` = a client without a client certificate while `require_certificate true` is on, `certificate verify failed` / `Protocol error` = TLS mismatch (client set to 1883 or no TLS).
 - `rigcontrol-ws` (dashboard server): `docker logs rigcontrol-ws 2>&1 | grep "Mode="` shows where it connects, expect `Connecting to 10.10.0.10:8883` and `TLS enabled`. `Connection refused` = the broker is down or the wrong host/port in `.env` (run `docker compose` from `~/rigcontrol-server`, then `--force-recreate rigcontrol-ws`).
-- `caddy`: certificate and proxy errors. certificate errors for the placeholder domain are normal until [remote access](#remote-access--recommended---only-forward-tcp-ports-80-and-443-when-remote-access-is-needed-) is set up. `502` in the browser = the dashboard server is not running.
+- `caddy`: certificate and proxy errors. certificate errors for the placeholder domain are normal until [remote access](#remote-access--with-duckdns-less-secure-) is set up. `502` in the browser = the dashboard server is not running.
 - `duckdns`: expect `OK` lines, `KO` = wrong token or subdomain in `.env`.
 
 the agent on a worker logs through its service: `sudo journalctl -u rigcontrol-agent.service -n 30 --no-pager`
