@@ -7187,7 +7187,7 @@ body.tabs-top .view-tabs .view-tab {
 }
 .wd-active-yes {
     color: var(--text-success);
-    border-color: var(--text-success);
+    border-color: transparent;
 }
 .wd-active-other {
     color: #f0c040;
@@ -8139,3 +8139,25 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .rig-filter-group { }
 .rig-filter-clear-all { min-width: 2.3em; padding: 0 0.5em; }
 .rig-filter-clear-all:disabled { opacity: .4; cursor: default; }
+#overview-dialog,
+#gpus-modal .cmd-dialog,
+#cpus-modal .cmd-dialog {
+    border-width: 0.5px;
+    max-width: 100%;
+}
+#overview-dialog .cmd-body,
+#gpus-modal .cmd-body,
+#cpus-modal .cmd-body {
+    padding: 2px;
+    gap: 2px;
+}
+#workers-modal.view-tab-panel,
+#gpus-modal.view-tab-panel,
+#cpus-modal.view-tab-panel {
+    margin-left: -14px;
+    margin-right: -14px;
+}
+.advanced-settings-columns { display: flex; align-items: flex-start; gap: 24px; width: 100%; }
+.advanced-settings-columns > .settings-section { flex: 1 1 auto; }
+.advanced-settings-columns > .advanced-browser-settings { flex: 0 0 auto; margin-left: auto; text-align: right; }
+.advanced-browser-settings .input-help { margin-top: 6px; }

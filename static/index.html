@@ -2420,7 +2420,7 @@ nvidia-smi
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-stats" data-tab-panel="stats">Stats</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-templates" data-tab-panel="templates">Templates</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-backups" data-tab-panel="backups">Backups</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-advanced" data-tab-panel="advanced">Advanced Server Settings</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-advanced" data-tab-panel="advanced">Advanced Settings</button>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="general">
             <div class="refresh-left-pane">
@@ -2780,8 +2780,9 @@ nvidia-smi
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="advanced">
+            <div class="advanced-settings-columns">
             <div class="settings-section refresh-advanced-settings-full">
-                <div class="section-header">Advanced Server Settings</div>
+                <div class="section-header">Advanced Settings</div>
                 <div class="settings-row-horizontal settings-row-narrow">
                     <div class="field-group interval-field">
                         <label for="ws-push-min-interval">WS Push Min Interval (s)</label>
@@ -2814,6 +2815,12 @@ nvidia-smi
                         <div class="input-help">Misses before offline</div>
                     </div>
                 </div>
+            </div>
+            <div class="settings-section advanced-browser-settings">
+                <div class="section-header">Browser Settings</div>
+                <button type="button" class="cmd-btn secondary" id="btn-reset-browser-data" title="Clear everything this browser has saved for the dashboard (themes, column widths, filters, preferences) and reload">Reset browser data</button>
+                <div class="input-help">Clears saved themes, widths and preferences in this browser</div>
+            </div>
             </div>
             <div class="cmd-footer">
                 <span id="advanced-settings-status" class="stats-status"></span>

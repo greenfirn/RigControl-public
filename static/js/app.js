@@ -2517,7 +2517,7 @@ function setupResizableDialogWidthSaving(containerId, storageKey) {
         if (container.classList.contains("hidden") || !dialog.offsetWidth) return;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
-            if (!dialog.offsetWidth) return;
+            if (!dialog.offsetWidth || dialog.dataset.autoWidth) return;
             localStorage.setItem(storageKey, dialog.style.width || `${dialog.offsetWidth}px`);
         }, 300);
     });
@@ -2551,12 +2551,66 @@ function setupResizableDialogSizeSaving(containerId, storageKey) {
     });
     observer.observe(dialog);
 }
+const DEFAULT_WIDTH_TABS = [
+    ["workers-modal", "rigcontrol_overview_modal_width", true],
+    ["gpus-modal", "rigcontrol_gpus_modal_width", true],
+    ["cpus-modal", "rigcontrol_cpus_modal_width", true],
+    ["stats-modal", "rigcontrol_stats_modal_width", false],
+    ["wallet-modal", "rigcontrol_wallet_modal_width", false],
+    ["fs-modal", "rigcontrol_fs_modal_width", false],
+    ["oc-modal", "rigcontrol_oc_modal_width", false],
+    ["wdconfig-modal", "rigcontrol_wdconfig_modal_width", false],
+    ["refresh-modal", "rigcontrol_refresh_modal_width", false],
+    ["statuslog-modal", "rigcontrol_statuslog_modal_width", false],
+    ["worker-detail", "rigcontrol_worker_detail_width", false],
+];
+function resetSavedTabWidthsOnce() {
+    try {
+        if (!localStorage.getItem("rigcontrol_width_defaults_v2")) {
+            DEFAULT_WIDTH_TABS.forEach(([, key]) => localStorage.removeItem(key));
+            localStorage.setItem("rigcontrol_width_defaults_v2", "1");
+        }
+        if (!localStorage.getItem("rigcontrol_width_defaults_v2b")) {
+            localStorage.removeItem("rigcontrol_worker_detail_width");
+            localStorage.setItem("rigcontrol_width_defaults_v2b", "1");
+        }
+    } catch (e) {}
+}
+function mainTabsWidth() {
+    const tabs = Array.from(document.querySelectorAll("#view-tabs .view-tab")).filter((t) => t.offsetParent !== null);
+    if (!tabs.length) return 0;
+    const lefts = tabs.map((t) => t.getBoundingClientRect().left);
+    const rights = tabs.map((t) => t.getBoundingClientRect().right);
+    return Math.ceil(Math.max(...rights) - Math.min(...lefts));
+}
+function applyDefaultTabWidth(containerId) {
+    const entry = DEFAULT_WIDTH_TABS.find((x) => x[0] === containerId);
+    if (!entry) return;
+    const [, key, measureContent] = entry;
+    const container = document.getElementById(containerId);
+    const dialog = container && container.querySelector(".cmd-dialog");
+    if (!dialog || container.classList.contains("hidden")) return;
+    try { if (localStorage.getItem(key)) return; } catch (e) {}
+    const tabsW = mainTabsWidth();
+    if (!tabsW) return;
+    let w = tabsW + 20;
+    if (measureContent) {
+        const prev = dialog.style.width;
+        dialog.style.width = "max-content";
+        const natural = Math.ceil(dialog.getBoundingClientRect().width);
+        dialog.style.width = prev;
+        w = Math.max(w, natural + 20);
+    }
+    dialog.dataset.autoWidth = "1";
+    dialog.style.width = `${w}px`;
+}
 function initDialogResizeHandles() {
     document.querySelectorAll(".dialog-resize-handle-right").forEach(handle => {
         handle.addEventListener("mousedown", (e) => {
             e.preventDefault();
             const dialog = handle.parentElement;
             if (!dialog) return;
+            delete dialog.dataset.autoWidth;
             const startX = e.clientX;
             const startWidth = dialog.getBoundingClientRect().width;
             handle.classList.add("dragging");
@@ -2580,6 +2634,7 @@ function initDialogResizeHandles() {
             e.preventDefault();
             const dialog = handle.closest(".cmd-dialog");
             if (!dialog) return;
+            delete dialog.dataset.autoWidth;
             const startX = e.clientX;
             const startY = e.clientY;
             const rect = dialog.getBoundingClientRect();
@@ -4517,6 +4572,7 @@ function render() {
     if (resetInProgress) return;
     rebuildTypeFilterMenus();
     syncFilterBarAlign();
+    applyActiveTabDefaultWidth(false);
     const container = document.getElementById("rig-container");
     container.innerHTML = "";
     const rigNames = getVisibleRigNames().sort((a, b) => naturalCompare(a, b));
@@ -5221,6 +5277,7 @@ function wdBuildPanels() {
                 <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately."><input type="checkbox" id="wd-confirm-${svc}" /><span class="checkbox-text">Confirm</span></label>
                 <button type="button" class="cmd-btn send-it" id="btn-wd-send-${svc}" data-wd="send" title="Send this flightsheet to this worker - opens Send Cmd for review when Confirm is checked, sends immediately otherwise.">Send it !</button>
                 <button type="button" class="cmd-btn" id="btn-wd-save-${svc}" data-wd="save" title="Save the shown settings back into the selected flightsheet">Save</button>
+                <button type="button" class="cmd-btn" id="btn-wd-settings-${svc}" data-wd="settings" title="Open Settings for this worker">&#9881; Settings</button>
             </div>
             <div class="wd-toolbar wd-toolbar-opts"><label class="checkbox-label send-confirm-label" title="Restart this service after applying"><input type="checkbox" data-wd-opt="restart" /><span class="checkbox-text">Restart</span></label><label class="checkbox-label send-confirm-label" title="Enable the service at boot"><input type="checkbox" data-wd-opt="enable" /><span class="checkbox-text">Enable</span></label><label class="checkbox-label send-confirm-label" title="Disable the service at boot"><input type="checkbox" data-wd-opt="disable" /><span class="checkbox-text">Disable</span></label><label class="checkbox-label send-confirm-label" title="Apply overclock settings"><input type="checkbox" data-wd-opt="apply_oc" /><span class="checkbox-text">Apply OC</span></label><label class="checkbox-label send-confirm-label" title="Reset overclock settings first"><input type="checkbox" data-wd-opt="reset_oc" /><span class="checkbox-text">Reset OC</span></label></div></div>`;
         const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
@@ -5234,6 +5291,15 @@ function wdBuildPanels() {
         });
         q("send").addEventListener("click", () => wdSend(svc));
         q("save").addEventListener("click", () => wdSave(svc));
+        q("settings").addEventListener("click", () => {
+            const rig = workerDetailRig;
+            if (!rig) return;
+            selectedRigs.clear();
+            selectedRigs.add(rig);
+            closeWorkerDetail("settings");
+            switchSettingsMainTab("agentconf");
+            scheduleRender();
+        });
         panel.querySelectorAll("[data-wd-opt]").forEach((cb) => {
             cb.addEventListener("change", () => {
                 const st = wdState[svc];
@@ -6052,6 +6118,7 @@ function openWorkerDetail(rigName, fromTab) {
     updateWorkerDetailTabs();
     workerDetailPanelEl()?.classList.add("worker-detail-open");
     detail.classList.remove("hidden");
+    applyDefaultTabWidth("worker-detail");
     window.scrollTo(0, 0);
     if (!flightsheets.length && typeof loadFlightsheets === "function") {
         Promise.resolve(loadFlightsheets()).then(() => { if (workerDetailRig === rigName) wdRefreshAll(true); }).catch(() => {});
@@ -7378,6 +7445,18 @@ function switchViewTab(tabName) {
     }
     if (tabName === "gpus") renderGpusTab();
     if (tabName === "cpus") renderCpusTab();
+    applyActiveTabDefaultWidth(true);
+}
+let lastDefaultWidthAt = 0;
+function applyActiveTabDefaultWidth(force) {
+    const now = Date.now();
+    if (!force && now - lastDefaultWidthAt < 2000) return;
+    lastDefaultWidthAt = now;
+    const run = () => {
+        const panel = document.querySelector(".view-tab-panel:not(.hidden)");
+        if (panel && panel.id) applyDefaultTabWidth(panel.id);
+    };
+    if (force) run(); else requestAnimationFrame(() => requestAnimationFrame(run));
 }
 function initWdconfigMainTabs() {
     const tabBar = document.getElementById("wdconfig-main-tabs");
@@ -15993,6 +16072,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["refresh-modal", "rigcontrol_refresh_modal_width"],
         ["statuslog-modal", "rigcontrol_statuslog_modal_width"],
     ];
+    resetSavedTabWidthsOnce();
     for (const [containerId, storageKey] of RESIZABLE_TAB_MODALS) {
         restoreResizableDialogWidth(containerId, storageKey);
         setupResizableDialogWidthSaving(containerId, storageKey);
@@ -16010,6 +16090,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     initStatPanelStyleControls();
     initToolbarBtnStyleControls();
     initPageAlignControl();
+    document.getElementById("btn-reset-browser-data")?.addEventListener("click", () => {
+        if (!confirm("Reset all browser data for this dashboard?\n\nThis clears saved themes, colours, column widths, filters and other preferences stored in this browser, then reloads the page. Server data is not affected.")) return;
+        try { localStorage.clear(); } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
+        location.reload();
+    });
     initTabLayoutControl();
     document.querySelectorAll(".action-tab").forEach(btn => {
         btn.addEventListener("click", (e) => {
