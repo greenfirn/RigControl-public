@@ -93,6 +93,7 @@ services:
       # a remote one and view-only mode never actually engages. Caddy
       # already sets X-Forwarded-For correctly for both paths; this just
       # tells the server to trust it. See 2FA.md before changing this.
+      - VIEW_ONLY_MODE=${VIEW_ONLY_MODE:-true}
       - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS}
       - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS}
       - TRUST_CLOUDFLARE=${TRUST_CLOUDFLARE}

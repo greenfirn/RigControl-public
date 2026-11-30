@@ -210,6 +210,10 @@ optional: reach the dashboard from outside your network at `https://YOUR_DOMAIN/
 
 6. test from outside your network: `https://yoursubdomain.duckdns.org/dashboard/` asks for the basic auth login, then shows the dashboard in view-only mode. to test caddy from the pi without the router: `curl -sI --resolve yoursubdomain.duckdns.org:443:127.0.0.1 https://yoursubdomain.duckdns.org/dashboard/ | head -3` (expect `401`).
 
+## Remote access with Tailscale (alternative to DuckDNS)
+
+no port forwarding or DuckDNS needed, free for personal use, private to your own devices: [Tailscale guide](tailscale.md)
+
 ## Web address
 
 - LAN: `https://10.10.0.10:8081/dashboard/` (use the dashboard ip, a hostname shows a certificate warning)

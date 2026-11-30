@@ -124,6 +124,7 @@ MQTT_TOPIC_FILTER = os.getenv("MQTT_TOPIC_FILTER", "rigcontrol/+/+")
 BROADCAST_INTERVAL = float(os.getenv("BROADCAST_INTERVAL", "10"))
 OFFLINE_PING_INTERVAL = float(os.getenv("OFFLINE_PING_INTERVAL", "10"))
 OFFLINE_THRESHOLD = float(os.getenv("OFFLINE_THRESHOLD", "90"))
+VIEW_ONLY_MODE = os.getenv("VIEW_ONLY_MODE", "true").lower() != "false"
 TRUST_PROXY_HEADERS = os.getenv("TRUST_PROXY_HEADERS", "false").lower() == "true"
 TRUSTED_PROXY_HOPS = max(1, int(os.getenv("TRUSTED_PROXY_HOPS", "1")))
 TRUST_CLOUDFLARE = os.getenv("TRUST_CLOUDFLARE", "false").lower() == "true"
@@ -1376,6 +1377,8 @@ def is_unlocked_request(request: Request) -> bool:
         return False
     return True
 def has_dashboard_access(request: Request) -> bool:
+    if not VIEW_ONLY_MODE:
+        return True
     return is_local_request(request) or is_unlocked_request(request)
 def initialize_aws_dynamodb():
     global dynamodb, flightsheets_table
