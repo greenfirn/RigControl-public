@@ -8275,3 +8275,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 #worker-detail .status-warm { color: var(--text-warning); }
 #worker-detail .status-orange { color: var(--text-orange); }
 #worker-detail .status-hot { color: var(--text-danger); }
+
+.range-colors{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px}
+.range-color-pick{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.range-color-pick input[type=color]{width:34px;height:22px;padding:0;border:1px solid var(--border-color,#555);background:none}

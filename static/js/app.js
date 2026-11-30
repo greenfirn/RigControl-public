@@ -484,6 +484,11 @@ const COLOR_SCHEME_MAP = {
     "color-list-item-selected": ["--list-item-selected"],
     "color-docker-popover-bg": ["--surface-docker-popover"],
     "color-status-uptime": ["--status-uptime-text"],
+    "rngc-good": ["--text-success", "--status-shares-good-text"],
+    "rngc-warm": ["--text-warning", "--status-warning-text"],
+    "rngc-orange": ["--text-orange"],
+    "rngc-hot": ["--text-danger", "--status-error-text"],
+    "rngc-legacy": ["--uptime-legacy-text"],
     "color-status-shares-good": ["--status-shares-good-text", "--status-shares-perfect-text"],
     "color-status-warning": ["--status-warning-text"],
     "color-status-error": ["--status-error-text"],
@@ -7684,9 +7689,12 @@ function setRangeThreshold(id, idx, value) {
     invalidateRangeCache();
 }
 function resetRanges(id) {
-    const overrides = loadColorSchemeOverrides();
-    RANGE_DEFS.filter((d) => !id || d.id === id).forEach((d) => d.thresholds.forEach((_, i) => delete overrides[rangeKey(d.id, i)]));
-    saveColorSchemeOverrides(overrides);
+    RANGE_DEFS.filter((d) => !id || d.id === id).forEach((d) => {
+        const o = loadColorSchemeOverrides();
+        d.thresholds.forEach((_, i) => delete o[rangeKey(d.id, i)]);
+        saveColorSchemeOverrides(o);
+    });
+    if (!id) ["good", "warm", "orange", "hot", "legacy"].forEach((k) => clearColorSchemeOverride("rngc-" + k));
     invalidateRangeCache();
     buildRangesTab();
     scheduleRender();
