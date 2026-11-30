@@ -8271,3 +8271,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .range-input { width: 64px; box-sizing: border-box; background: var(--input-bg); color: var(--text-primary); border: 1px solid var(--input-border); border-radius: 4px; padding: 3px 5px; }
 .range-input:disabled { opacity: .6; }
 .range-dash, .range-inf { color: var(--text-muted); }
+#worker-detail .status-good { color: var(--text-success); }
+#worker-detail .status-warm { color: var(--text-warning); }
+#worker-detail .status-orange { color: var(--text-orange); }
+#worker-detail .status-hot { color: var(--text-danger); }

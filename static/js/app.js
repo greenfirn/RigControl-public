@@ -5812,23 +5812,23 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const fAlgo = wdFieldHtml("Algo", algoNames || "--");
         const fHashrate = wdFieldHtml("Hashrate", hrStr);
         const title = gpus.length > 1 ? `GPU ${gi}` : "";
+        const wdSpan = (txt, cls) => `<span class="${cls}">${wdEsc(txt)}</span>`;
+        const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
+        const tC = DataHelper.getGpuTemp(gpu), tM = DataHelper.getGpuMemTemp(gpu), fnv = DataHelper.getGpuFan(gpu);
+        const tcCls = num(tC) ? "" : DataHelper.getFormattedTemp(Number(tC), "gpu").class;
+        const tmCls = num(tM) ? "" : DataHelper.getFormattedTemp(Number(tM), "gpu_mem").class;
+        const fnCls = num(fnv) ? "" : DataHelper.getFormattedFan(Number(fnv)).class;
+        const fTempH = wdRawField("Core / Mem", `${wdSpan(tempStr(tC), tcCls)} / ${wdSpan(tempStr(tM), tmCls)}`);
+        const fUsageH = wdRawField("Usage / Fan", `${wdEsc(pctStr(DataHelper.getGpuUtil(gpu)))} / ${wdSpan(pctStr(fnv), fnCls)}`);
         if (withDetails) {
             const fArch = wdFieldHtml("Architecture", gpu.architecture || "Unknown");
             const fVbios = wdFieldHtml("VBIOS", gpu.vbios_version || "--");
             html += `<div class="wd-item">${title ? `<div class="wd-item-title">${wdEsc(title)}</div>` : ""}`
                 + `<div class="wd-grid wd-grid-5">${fName}${fDriver}${fArch}${fVbios}${fRange}</div>`
-                + `<div class="wd-grid wd-grid-5 wd-grid-row">${fPower}${fTemp}${fUsage}${fCore}${fMem}</div>`
+                + `<div class="wd-grid wd-grid-5 wd-grid-row">${fPowerH}${fTempH}${fUsageH}${fCore}${fMem}</div>`
                 + `<div class="wd-grid wd-grid-5 wd-grid-row">${fMiner}${fPool}${fShares}${fAlgo}${fHashrate}</div></div>`;
         } else {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
-            const wdSpan = (txt, cls) => `<span class="${cls}">${wdEsc(txt)}</span>`;
-            const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
-            const tC = DataHelper.getGpuTemp(gpu), tM = DataHelper.getGpuMemTemp(gpu), fnv = DataHelper.getGpuFan(gpu);
-            const tcCls = num(tC) ? "" : DataHelper.getFormattedTemp(Number(tC), "gpu").class;
-            const tmCls = num(tM) ? "" : DataHelper.getFormattedTemp(Number(tM), "gpu_mem").class;
-            const fnCls = num(fnv) ? "" : DataHelper.getFormattedFan(Number(fnv)).class;
-            const fTempH = wdRawField("Core / Mem", `${wdSpan(tempStr(tC), tcCls)} / ${wdSpan(tempStr(tM), tmCls)}`);
-            const fUsageH = wdRawField("Usage / Fan", `${wdEsc(pctStr(DataHelper.getGpuUtil(gpu)))} / ${wdSpan(pctStr(fnv), fnCls)}`);
             const minerName = miner ? miner.name : "";
             const fMinerHr = wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
             html += wdSection("", fName + fPowerH + fTempH + fUsageH + fCore + fMem + fAlgo + fPool + fShares + fMinerHr, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
