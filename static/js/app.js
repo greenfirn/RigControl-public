@@ -2547,7 +2547,7 @@ function setupResizableDialogWidthSaving(containerId, storageKey) {
         if (container.classList.contains("hidden") || !dialog.offsetWidth) return;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
-            if (!dialog.offsetWidth || dialog.dataset.autoWidth) return;
+            if (!dialog.offsetWidth || dialog.dataset.autoWidth || !dialog.dataset.userWidth) return;
             localStorage.setItem(storageKey, dialog.style.width || `${dialog.offsetWidth}px`);
         }, 300);
     });
@@ -2594,11 +2594,23 @@ const DEFAULT_WIDTH_TABS = [
     ["statuslog-modal", "rigcontrol_statuslog_modal_width", false],
     ["worker-detail", "rigcontrol_worker_detail_width", false],
 ];
+let defaultWidthFontsReady = !(typeof document !== "undefined" && document.fonts && document.fonts.ready);
+if (!defaultWidthFontsReady) {
+    document.fonts.ready.then(() => {
+        defaultWidthFontsReady = true;
+        try { autoSizeRigColumns(); } catch (e) {}
+        requestAnimationFrame(() => applyActiveTabDefaultWidth(true));
+    }).catch(() => { defaultWidthFontsReady = true; });
+}
 function resetSavedTabWidthsOnce() {
     try {
         if (!localStorage.getItem("rigcontrol_width_defaults_v2")) {
             DEFAULT_WIDTH_TABS.forEach(([, key]) => localStorage.removeItem(key));
             localStorage.setItem("rigcontrol_width_defaults_v2", "1");
+        }
+        if (!localStorage.getItem("rigcontrol_width_defaults_v3")) {
+            DEFAULT_WIDTH_TABS.forEach(([, key]) => localStorage.removeItem(key));
+            localStorage.setItem("rigcontrol_width_defaults_v3", "1");
         }
         if (!localStorage.getItem("rigcontrol_width_defaults_v2b")) {
             localStorage.removeItem("rigcontrol_worker_detail_width");
@@ -2629,7 +2641,7 @@ function applyDefaultTabWidth(containerId) {
     if (measureContent) {
         if (dialog.dataset.autoWidthLocked) return;
         const hasData = Object.keys(rigsState || {}).some((n) => n !== "rigs" && rigsState[n] && rigsState[n].data);
-        if (!hasData) {
+        if (!hasData || !defaultWidthFontsReady) {
             if (dialog.dataset.autoWidth) { dialog.style.width = ""; delete dialog.dataset.autoWidth; }
             return;
         }
@@ -2637,7 +2649,10 @@ function applyDefaultTabWidth(containerId) {
         dialog.style.width = "max-content";
         const natural = Math.ceil(dialog.getBoundingClientRect().width);
         dialog.style.width = prev;
-        w = Math.max(w, natural + 20);
+        let needed = natural;
+        const inner = dialog.querySelector(".wd-info");
+        if (inner && inner.scrollWidth > inner.clientWidth) needed = Math.max(needed, inner.scrollWidth + (dialog.clientWidth - inner.clientWidth));
+        w = Math.max(w, needed + 20);
         const datas = Object.keys(rigsState || {}).filter((n) => n !== "rigs").map((n) => rigsState[n] && rigsState[n].data).filter(Boolean);
         if (datas.length) {
             if (!dialog.dataset.firstRowAt) dialog.dataset.firstRowAt = String(Date.now());
@@ -5675,10 +5690,9 @@ function renderCpusTab() {
             + wdFieldHtml("Memory", mem)
             + wdRawField("Uptime", `<span class="${DataHelper.getFormattedSystemUptime(d.system_uptime_seconds).class}">${wdEsc(d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")}</span>`)
             + wdRawField("CPU service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)
-            + wdFieldHtml("Miner", minerNames || "--")
             + wdFieldHtml("Pool", pools || "--")
             + wdRawField("Accepted / Rejected", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)
-            + wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`), "wd-grid-line");
+            + wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim()), "wd-grid-line");
         html += `</div>`;
     });
     el.innerHTML = html ? wdTabHeaderHtml("CPU's") + html : `<div class="worker-detail-placeholder">No CPU data reported</div>`;
@@ -5767,8 +5781,9 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const fnCls = num(fnv) ? "" : DataHelper.getFormattedFan(Number(fnv)).class;
             const fTempH = wdRawField("Core / Mem", `${wdSpan(tempStr(tC), tcCls)} / ${wdSpan(tempStr(tM), tmCls)}`);
             const fUsageH = wdRawField("Usage / Fan", `${wdEsc(pctStr(DataHelper.getGpuUtil(gpu)))} / ${wdSpan(pctStr(fnv), fnCls)}`);
-            const fAlgoH = fAlgoHr;
-            html += wdSection("", fName + fPower + fTempH + fUsageH + fCore + fMem + fMiner + fPool + fShares + fAlgoH, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
+            const minerName = miner ? miner.name : "";
+            const fMinerHr = wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
+            html += wdSection("", fName + fPower + fTempH + fUsageH + fCore + fMem + fPool + fShares + fMinerHr, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
     });
     return html;
