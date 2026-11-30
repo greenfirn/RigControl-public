@@ -1203,7 +1203,7 @@ h1 {
 }
 #cmd-input {
     flex: 0 0 auto;
-    height: 269px;
+    height: calc(8.4em + 21px);
     min-height: 40px;
     max-height: 70vh;
     box-sizing: border-box;
@@ -1250,7 +1250,7 @@ h1 {
 }
 .cmd-output {
     flex: 0 0 auto;
-    height: 200px;
+    height: 150px;
     min-height: 60px;
     max-height: 80vh;
     box-sizing: border-box;
@@ -8209,4 +8209,44 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .wd-configs-panel #agentconf-raw {
     max-height: max(160px, calc(100vh - 320px));
     overflow: auto;
+}
+#cmd-modal.cmd-float-panel { min-width: 560px; }
+#cmd-modal .cmd-dialog { height: 100%; }
+#cmd-modal .cmd-dialog > .fs-list-panel { flex: 1 1 auto; min-height: 80px; overflow: auto; }
+#cmd-modal .cmd-dialog > .saved-cmd-toolbar { flex: 0 0 auto; }
+#cmd-modal .cmd-main-tab-panel[data-tab-panel="history"]:not(.hidden) { flex: 1 1 auto; min-height: 0; }
+#cmd-modal .cmd-history-panel { flex: 1 1 260px; }
+#cmd-modal .cmd-history-vsizer {
+    flex: 0 0 auto;
+    height: 6px;
+    margin: 0;
+    cursor: row-resize;
+    position: relative;
+    z-index: 3;
+    background: var(--cmd-resize-divider-bg, var(--surface-modal-panel));
+    border-top: 1px solid var(--input-border);
+    border-bottom: 1px solid var(--input-border);
+}
+#cmd-modal .cmd-history-vsizer::after {
+    left: 50%;
+    right: auto;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 32px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--text-muted);
+}
+#cmd-modal .cmd-main-tab-panel[data-tab-panel="history"]:not(.hidden) { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+#cmd-modal .cmd-history-panel { flex: 1 1 0; min-height: 60px; max-height: none; }
+#cmd-modal .cmd-history-list-wrap { min-height: 0; }
+#cmd-modal .cmd-history-textarea { min-height: 0; }
+#cmd-modal .cmd-main-tab-panel[data-tab-panel="history"]:not(.hidden) { flex: 0 0 auto; min-height: 0; overflow: visible; }
+#cmd-modal .cmd-history-panel { flex: 0 0 260px; min-height: 100px; max-height: 70vh; }
+#cmd-modal .cmd-history-textarea { min-height: 100px; }
+#cmd-modal .cmd-dialog > .fs-list-panel { flex: 1 1 0; min-height: 80px; overflow: auto; }
+#overview-dialog,
+#gpus-modal .cmd-dialog,
+#cpus-modal .cmd-dialog {
+    width: 100%;
 }

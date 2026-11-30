@@ -2462,9 +2462,9 @@ function applyCmdModalDefaultWidth() {
     const modal = document.getElementById("cmd-modal");
     if (!modal) return;
     try {
-        if (!localStorage.getItem("rigcontrol_cmd_default_v1")) {
+        if (!localStorage.getItem("rigcontrol_cmd_default_v2")) {
             localStorage.removeItem(CMD_MODAL_SIZE_KEY);
-            localStorage.setItem("rigcontrol_cmd_default_v1", "1");
+            localStorage.setItem("rigcontrol_cmd_default_v2", "1");
         }
         if (localStorage.getItem(CMD_MODAL_SIZE_KEY)) return;
     } catch (e) {}
@@ -2472,8 +2472,11 @@ function applyCmdModalDefaultWidth() {
     const tabsW = mainTabsWidth();
     if (!tabsW) return;
     const w = tabsW + 20;
+    const h = Math.round(window.innerHeight * 0.7);
     modal.style.width = `${w}px`;
+    modal.style.height = `${h}px`;
     modal.dataset.autoSize = String(w);
+    modal.dataset.autoSizeH = String(h);
 }
 function setupCmdModalSizeSaving() {
     const modal = document.getElementById("cmd-modal");
@@ -2482,7 +2485,8 @@ function setupCmdModalSizeSaving() {
     const observer = new ResizeObserver(() => {
         if (modal.classList.contains("hidden")) return;
         if (modal.dataset.autoSize) {
-            if (Math.abs(modal.offsetWidth - Number(modal.dataset.autoSize)) <= 2) return;
+            if (Math.abs(modal.offsetWidth - Number(modal.dataset.autoSize)) <= 2
+                && Math.abs(modal.offsetHeight - Number(modal.dataset.autoSizeH || modal.offsetHeight)) <= 2) return;
             delete modal.dataset.autoSize;
         }
         clearTimeout(saveTimer);
@@ -2624,6 +2628,11 @@ function applyDefaultTabWidth(containerId) {
     let lock = false;
     if (measureContent) {
         if (dialog.dataset.autoWidthLocked) return;
+        const hasData = Object.keys(rigsState || {}).some((n) => n !== "rigs" && rigsState[n] && rigsState[n].data);
+        if (!hasData) {
+            if (dialog.dataset.autoWidth) { dialog.style.width = ""; delete dialog.dataset.autoWidth; }
+            return;
+        }
         const prev = dialog.style.width;
         dialog.style.width = "max-content";
         const natural = Math.ceil(dialog.getBoundingClientRect().width);
@@ -6665,13 +6674,16 @@ function getCmdApplyToFromScript(scriptText) {
     return m[1].split(",").map(s => s.trim()).filter(Boolean);
 }
 function syncCmdRawAfterApplyToChange() {
-    const rawEl = document.getElementById("cmd-input");
-    if (!rawEl) return;
-    let text = rawEl.value.replace(/^# APPLY_TO=.*\n?/m, "");
-    if (cmdApplyToRigs.size > 0) {
-        text = `# APPLY_TO=${Array.from(cmdApplyToRigs).join(",")}\n${text}`;
-    }
-    rawEl.value = text;
+    ["cmd-input", "cmd-history-textarea"].forEach((id) => {
+        const rawEl = document.getElementById(id);
+        if (!rawEl) return;
+        if (id === "cmd-history-textarea" && !rawEl.value) return;
+        let text = rawEl.value.replace(/^# APPLY_TO=.*\n?/m, "");
+        if (cmdApplyToRigs.size > 0) {
+            text = `# APPLY_TO=${Array.from(cmdApplyToRigs).join(",")}\n${text}`;
+        }
+        rawEl.value = text;
+    });
 }
 function clearCmdApplyToSelection() {
     cmdApplyToRigs.clear();
@@ -7644,16 +7656,25 @@ function positionFloatingList(list, anchor, opts) {
     const width = Math.max(o.minWidth, r.width);
     list.classList.toggle("open-upward", up);
     list.style.maxHeight = avail + "px";
-    list.style.left = Math.max(margin, Math.min(r.left, window.innerWidth - width - margin)) + "px";
+    let cbLeft = 0, cbTop = 0, cbBottom = window.innerHeight;
+    for (let el = list.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+        const cs = getComputedStyle(el);
+        if ((cs.transform && cs.transform !== "none") || (cs.filter && cs.filter !== "none") || (cs.perspective && cs.perspective !== "none")) {
+            const br = el.getBoundingClientRect();
+            cbLeft = br.left; cbTop = br.top; cbBottom = br.bottom;
+            break;
+        }
+    }
+    list.style.left = (Math.max(margin, Math.min(r.left, window.innerWidth - width - margin)) - cbLeft) + "px";
     list.style.right = "auto";
     if (o.matchWidth) list.style.width = r.width + "px";
     else list.style.minWidth = width + "px";
     if (up) {
         list.style.top = "auto";
-        list.style.bottom = (window.innerHeight - r.top + gap) + "px";
+        list.style.bottom = (cbBottom - r.top + gap) + "px";
     } else {
         list.style.bottom = "auto";
-        list.style.top = (r.bottom + gap) + "px";
+        list.style.top = (r.bottom + gap - cbTop) + "px";
     }
 }
 function positionApplyToDropdown(toggleId, listId) {
