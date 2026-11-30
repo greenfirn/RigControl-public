@@ -3651,9 +3651,18 @@ async def get_offline_threshold():
         "threshold_seconds": OFFLINE_THRESHOLD,
         "threshold_human": f"{int(OFFLINE_THRESHOLD // 3600)}h {int((OFFLINE_THRESHOLD % 3600) // 60)}m"
     }
+def _mask_sms_numbers(settings: dict, request: Request) -> dict:
+    if has_dashboard_access(request):
+        return settings
+    masked = dict(settings)
+    for k in ("sms_primary_number", "sms_secondary_number"):
+        if masked.get(k):
+            masked[k] = ""
+    masked["sms_numbers_hidden"] = True
+    return masked
 @router.get("/api/notification-settings")
-async def get_notification_settings():
-    return notification_settings
+async def get_notification_settings(request: Request):
+    return _mask_sms_numbers(notification_settings, request)
 @router.post("/api/debug-notification-apply")
 async def debug_notification_apply(payload: dict):
     log(f"[Debug] Received notification settings payload: {json.dumps(payload, indent=2)}")
@@ -3707,9 +3716,9 @@ async def update_notification_settings(settings: NotificationSettings):
         "settings": notification_settings
     }
 @router.get("/api/notification-status")
-async def get_notification_status():
+async def get_notification_status(request: Request):
     status = {
-        "file_settings": notification_settings,
+        "file_settings": _mask_sms_numbers(notification_settings, request),
         "service_initialized": notification_service is not None,
         "twilio_configured": notification_service.twilio_client is not None if notification_service else False,
         "smtp_configured": bool(notification_service.smtp_username and notification_service.smtp_password) if notification_service else False,

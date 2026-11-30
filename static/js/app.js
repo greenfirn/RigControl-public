@@ -2231,6 +2231,11 @@ function applyViewOnlyMode() {
             delete el.dataset.viewOnlyTitle;
         }
     });
+    document.querySelectorAll("#sms-primary-number, #sms-secondary-number").forEach((inp) => {
+        const sec = inp.closest(".settings-section");
+        if (sec) sec.style.display = viewOnlyMode ? "none" : "";
+        if (viewOnlyMode) inp.value = "";
+    });
     updateRemoteLogoutVisibility();
 }
 function updateRemoteLogoutVisibility() {
@@ -8031,10 +8036,11 @@ function updateUIFromServerSettings(serverSettings) {
     if (secondarySmsCheckbox && serverSettings.sms_secondary_enabled !== undefined) {
         secondarySmsCheckbox.checked = serverSettings.sms_secondary_enabled;
     }
-    if (primaryInput && serverSettings.sms_primary_number !== undefined) {
+    if (viewOnlyMode) { /* numbers hidden in view-only mode */ }
+    else if (primaryInput && serverSettings.sms_primary_number !== undefined) {
         primaryInput.value = serverSettings.sms_primary_number || "";
     }
-    if (secondaryInput && serverSettings.sms_secondary_number !== undefined) {
+    if (!viewOnlyMode && secondaryInput && serverSettings.sms_secondary_number !== undefined) {
         secondaryInput.value = serverSettings.sms_secondary_number || "";
     }
     const dockerEmailCheckbox = document.getElementById("docker-email-enabled");
