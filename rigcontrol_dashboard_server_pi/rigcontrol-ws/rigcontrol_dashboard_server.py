@@ -2196,7 +2196,10 @@ def docker_notifications_enabled() -> bool:
         notification_settings.get("docker_sms_primary_enabled", False) or
         notification_settings.get("docker_sms_secondary_enabled", False)
     )
+TELEMETRY_VISIBLE_GROUPS_LIMIT = False
 def get_effective_visible_groups():
+    if not TELEMETRY_VISIBLE_GROUPS_LIMIT:
+        return None
     if telemetry_visible_groups is None:
         return None                                                 
     if docker_notifications_enabled() and "docker" not in telemetry_visible_groups:
