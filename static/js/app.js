@@ -8401,7 +8401,11 @@ async function openQuickActionsModal() {
     document.getElementById("qa-command-a").value = quickActionsConfig.a || "";
     document.getElementById("qa-command-b").value = quickActionsConfig.b || "";
     document.getElementById("qa-command-c").value = quickActionsConfig.c || "";
-    document.getElementById("quick-actions-modal")?.classList.remove("hidden");
+    const qaModal = document.getElementById("quick-actions-modal");
+    const qaTabsW = mainTabsWidth();
+    const qaDialog = qaModal && qaModal.querySelector(".cmd-dialog");
+    if (qaDialog) { if (qaTabsW) qaDialog.style.setProperty("--qa-default-w", `${qaTabsW + 20}px`); else qaDialog.style.removeProperty("--qa-default-w"); }
+    qaModal?.classList.remove("hidden");
 }
 function closeQuickActionsModal() {
     document.getElementById("quick-actions-modal")?.classList.add("hidden");

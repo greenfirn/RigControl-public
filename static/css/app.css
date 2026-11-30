@@ -1768,8 +1768,8 @@ h1 {
     justify-content: flex-end;
 }
 #quick-actions-modal .cmd-dialog {
-    width: 85vw !important;
-    max-width: 85vw !important;
+    width: var(--qa-default-w, 85vw) !important;
+    max-width: min(var(--qa-default-w, 85vw), 95vw) !important;
     height: auto !important;
     max-height: 90vh !important;
 }
