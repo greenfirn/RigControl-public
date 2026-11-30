@@ -5114,7 +5114,7 @@ function render() {
                         <td class="${gpuTempFmt.class}">${gpuTempFmt.value}</td>
                         <td class="${gpuMemTempFmt.class}">${gpuMemTempFmt.value}</td>
                         <td>${DataHelper.getGpuUtil(gpu)}</td>
-                        <td>${DataHelper.getGpuPower(gpu)}</td>
+                        <td class="${powerLoadClass(DataHelper.getGpuPowerNumber(gpu), gpu.power_limit)}">${DataHelper.getGpuPower(gpu)}</td>
                         <td class="${gpuFanFmt.class}">${gpuFanFmt.value}</td>
                         <td>${gpuVram.string || "--"}</td>
                         <td>${DataHelper.getGpuCoreClock(gpu)}</td>
