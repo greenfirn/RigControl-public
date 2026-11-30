@@ -4408,7 +4408,7 @@ h1 {
 .uptime-fresh { color: var(--text-danger); }
 .uptime-good { color: var(--text-warning); }
 .uptime-stable { color: var(--status-uptime-text); }
-.uptime-long { color: var(--text-success); }
+.uptime-long { color: var(--uptime-long-text, var(--text-success)); }
 .uptime-legacy { color: var(--uptime-legacy-text); }
 .uptime-unknown { color: var(--text-dim); }
 .rig-header-grid > div:first-child,
