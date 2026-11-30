@@ -2458,12 +2458,33 @@ function restoreCmdModalSize() {
         console.error("Failed to parse saved Send Cmd panel size, ignoring it", err);
     }
 }
+function applyCmdModalDefaultWidth() {
+    const modal = document.getElementById("cmd-modal");
+    if (!modal) return;
+    try {
+        if (!localStorage.getItem("rigcontrol_cmd_default_v1")) {
+            localStorage.removeItem(CMD_MODAL_SIZE_KEY);
+            localStorage.setItem("rigcontrol_cmd_default_v1", "1");
+        }
+        if (localStorage.getItem(CMD_MODAL_SIZE_KEY)) return;
+    } catch (e) {}
+    if (modal.dataset.userSized) return;
+    const tabsW = mainTabsWidth();
+    if (!tabsW) return;
+    const w = tabsW + 20;
+    modal.style.width = `${w}px`;
+    modal.dataset.autoSize = String(w);
+}
 function setupCmdModalSizeSaving() {
     const modal = document.getElementById("cmd-modal");
     if (!modal || typeof ResizeObserver === "undefined") return;
     let saveTimer = null;
     const observer = new ResizeObserver(() => {
         if (modal.classList.contains("hidden")) return;
+        if (modal.dataset.autoSize) {
+            if (Math.abs(modal.offsetWidth - Number(modal.dataset.autoSize)) <= 2) return;
+            delete modal.dataset.autoSize;
+        }
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
             localStorage.setItem(CMD_MODAL_SIZE_KEY, JSON.stringify({
@@ -6673,6 +6694,7 @@ function updateCmdTargetCount() {
     if (countEl) countEl.textContent = count;
 }
 function openCmdModal() {
+    applyCmdModalDefaultWidth();
     if (cmdModalRigOverride && cmdModalRigOverride.length) {
         cmdApplyToRigs = new Set(cmdModalRigOverride);
         cmdModalRigOverride = null;
