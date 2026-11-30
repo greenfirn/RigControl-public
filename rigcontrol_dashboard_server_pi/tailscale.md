@@ -23,14 +23,14 @@ in the admin console, [DNS page](https://login.tailscale.com/admin/dns): enable 
 
 ## 4. Publish the dashboard with `tailscale serve`
 
-the dashboard is behind Caddy on `https://127.0.0.1:8081` (self-signed internal certificate), so serve it with `https+insecure`:
+point serve straight at the dashboard server (`API_PORT`, default `8765`, bound to `127.0.0.1`):
 
 ```
-sudo tailscale serve --bg --https=443 https+insecure://127.0.0.1:8081
+sudo tailscale serve --bg --https=443 http://127.0.0.1:8765
 tailscale serve status
 ```
 
-Tailscale gets and renews a Let's Encrypt certificate for you. open:
+Tailscale gets and renews a Let's Encrypt certificate for you. no port is needed in the address, https uses 443. open:
 
 ```
 https://rigpi.tailXXXX.ts.net/dashboard/
@@ -38,22 +38,19 @@ https://rigpi.tailXXXX.ts.net/dashboard/
 
 (replace with the name from `tailscale serve status`). there is no certificate warning.
 
-if you don't use Caddy and run the dashboard server directly on `API_PORT` (default `8765`, bound to `127.0.0.1`), serve that instead:
+do **not** point serve at Caddy's `:8081`. that listener only allows the LAN subnets in `caddy/Caddyfile` and answers `Forbidden` (403) to anything else, including Tailscale's local proxy. (alternative: add `remote_ip 127.0.0.1/32` to `@lan_only` there and use `https+insecure://127.0.0.1:8081`.)
 
-```
-sudo tailscale serve --bg --https=443 http://127.0.0.1:8765
-```
+the server sees tailnet clients as remote, so they start in [view-only mode](2FA.md). set `VIEW_ONLY_MODE=false` in `.env` (then `sudo docker compose up -d --force-recreate rigcontrol-ws`) if you want full access over Tailscale.
 
 ## 5. Without HTTPS (optional)
 
 the connection between devices is already encrypted by WireGuard, so plain HTTP over the tailnet is also safe:
 
 ```
-http://rigpi:8081/dashboard/        (MagicDNS name)
-http://100.x.y.z:8081/dashboard/    (Tailscale IP, `tailscale ip -4`)
+(only if you add the tailnet to Caddy @lan_only, or publish 8765 on the Tailscale IP)
 ```
 
-browsers may warn about the self-signed Caddy certificate on `https://` here, use step 4 for a clean certificate.
+prefer step 4, it needs no Caddy changes.
 
 ## 6. Workers / agents
 
@@ -79,5 +76,6 @@ tailscale status              # devices on your tailnet
 
 - `serve` says HTTPS is not enabled: finish step 3.
 - certificate not ready on first load: wait a few seconds and reload.
-- 502 / bad gateway: Caddy not running, check `sudo docker ps` and `sudo docker logs --tail 30 caddy`, and that the port in step 4 matches your setup.
+- `Forbidden` (403): serve is pointed at Caddy :8081, use `http://127.0.0.1:8765` (step 4).
+- 502 / bad gateway: the dashboard server is not running, check `sudo docker ps` and `sudo docker logs --tail 30 rigcontrol-ws`, and that the port matches `API_PORT`.
 - name not resolving: MagicDNS off on the client, or the Tailscale app is not connected.
