@@ -16081,6 +16081,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["wdconfig-modal", "rigcontrol_wdconfig_modal_width"],
         ["refresh-modal", "rigcontrol_refresh_modal_width"],
         ["statuslog-modal", "rigcontrol_statuslog_modal_width"],
+        ["quick-actions-modal", "rigcontrol_quick_actions_modal_width"],
     ];
     resetSavedTabWidthsOnce();
     for (const [containerId, storageKey] of RESIZABLE_TAB_MODALS) {
