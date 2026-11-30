@@ -2503,7 +2503,7 @@ function restoreResizableDialogWidth(containerId, storageKey) {
     if (!dialog) return;
     try {
         const saved = localStorage.getItem(storageKey);
-        if (saved && parseFloat(saved) > 0) dialog.style.width = saved;
+        if (saved && parseFloat(saved) > 0) { dialog.style.width = saved; dialog.dataset.userWidth = "1"; }
     } catch (err) {
         console.error(`Failed to restore saved width for #${containerId}, ignoring it`, err);
     }
@@ -2590,19 +2590,29 @@ function applyDefaultTabWidth(containerId) {
     const container = document.getElementById(containerId);
     const dialog = container && container.querySelector(".cmd-dialog");
     if (!dialog || container.classList.contains("hidden")) return;
+    if (dialog.dataset.userWidth) return;
     try { if (localStorage.getItem(key)) return; } catch (e) {}
     const tabsW = mainTabsWidth();
     if (!tabsW) return;
     let w = tabsW + 20;
+    let lock = false;
     if (measureContent) {
+        if (dialog.dataset.autoWidthLocked) return;
         const prev = dialog.style.width;
         dialog.style.width = "max-content";
         const natural = Math.ceil(dialog.getBoundingClientRect().width);
         dialog.style.width = prev;
         w = Math.max(w, natural + 20);
+        const datas = Object.keys(rigsState || {}).filter((n) => n !== "rigs").map((n) => rigsState[n] && rigsState[n].data).filter(Boolean);
+        if (datas.length) {
+            if (!dialog.dataset.firstRowAt) dialog.dataset.firstRowAt = String(Date.now());
+            const haveMiner = datas.some((d) => { try { return DataHelper.getAllAlgorithms(d).length > 0; } catch (e) { return false; } });
+            lock = haveMiner || Date.now() - Number(dialog.dataset.firstRowAt) > 8000;
+        }
     }
     dialog.dataset.autoWidth = "1";
     dialog.style.width = `${w}px`;
+    if (lock) dialog.dataset.autoWidthLocked = "1";
 }
 function initDialogResizeHandles() {
     document.querySelectorAll(".dialog-resize-handle-right").forEach(handle => {
@@ -2611,6 +2621,7 @@ function initDialogResizeHandles() {
             const dialog = handle.parentElement;
             if (!dialog) return;
             delete dialog.dataset.autoWidth;
+            dialog.dataset.userWidth = "1";
             const startX = e.clientX;
             const startWidth = dialog.getBoundingClientRect().width;
             handle.classList.add("dragging");
@@ -2635,6 +2646,7 @@ function initDialogResizeHandles() {
             const dialog = handle.closest(".cmd-dialog");
             if (!dialog) return;
             delete dialog.dataset.autoWidth;
+            dialog.dataset.userWidth = "1";
             const startX = e.clientX;
             const startY = e.clientY;
             const rect = dialog.getBoundingClientRect();
