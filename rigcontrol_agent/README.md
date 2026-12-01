@@ -8,6 +8,8 @@ run the install script on a worker with your dashboard server ip, MQTT user and 
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
 ```
 
+* use single quotes around password to handle special characters
+
 ## Guides
 
 - [Server certificate](#server-certificate)
@@ -115,10 +117,10 @@ the broker needs its server certificate first, see [Server certificate](#server-
 
 2. download the needed files:
    - [rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)
+   - [rigcontrol_cmd.sh](ubuntu/rigcontrol_cmd.sh)
+   - [rigcontrol_telemetry.sh](ubuntu/rigcontrol_telemetry.sh)
    - [rigcontrol_agent.sh](ubuntu/rigcontrol_agent.sh)
    - [rigcontrol_agent-service.sh](ubuntu/rigcontrol_agent-service.sh)
-   - [rigcontrol_telemetry.sh](ubuntu/rigcontrol_telemetry.sh)
-   - [rigcontrol_cmd.sh](ubuntu/rigcontrol_cmd.sh)
    - [generate-copy-paste-update.bat](ubuntu/generate-copy-paste-update.bat)
 
 3. set the server details in [rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh): `BROKER_HOST`, `BROKER_USER`, `BROKER_PASS`
