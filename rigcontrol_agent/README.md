@@ -36,13 +36,21 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 ### Undo step 2 ( back to test mode )
 
-run this on a worker to undo step 2: it goes back to the step 1 test mode (user and password, certificate not checked) and keeps connecting. use it before the server certificates are replaced ([fresh certificates](../rigcontrol_dashboard_server_pi/certs-reset.md)), or on a worker that stopped connecting after a certificate change. run step 2 again afterwards to enroll it with the new certificates.
+turn off client certificates on the server first: if `require_certificate true` is active in `mosquitto/config/mosquitto.conf` on the dashboard server, put a `#` in front of it and restart the broker, otherwise a worker without a certificate is rejected and cannot connect:
 
-turn off client certificates on the server first: if `require_certificate true` is active in `mosquitto/config/mosquitto.conf` on the dashboard server, put a `#` in front of it and run `sudo docker compose restart mosquitto`, otherwise a worker without a certificate is rejected and cannot connect.
+```
+cd ~/rigcontrol-server
+sudo sed -i 's/^require_certificate true/#require_certificate true/' mosquitto/config/mosquitto.conf
+sudo docker compose restart mosquitto
+```
+
+then run this on each worker to undo step 2: it goes back to the step 1 test mode (user and password, certificate not checked) and keeps connecting:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
 ```
+
+use it before the server certificates are replaced ([fresh certificates](../rigcontrol_dashboard_server_pi/certs-reset.md)), or on a worker that stopped connecting after a certificate change. run step 2 again afterwards to enroll it with the new certificates.
 
 ## Guides
 
