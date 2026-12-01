@@ -10,6 +10,8 @@ optional Home Assistant setup (separate docker-compose): [ha-docker](ha-docker/R
 - [Basic TLS](#basic-tls)
 - [Advanced TLS](#advanced-tls)
 - [No TLS](#no-tls)
+- [Worker enrollment ( one-time code )](#worker-enrollment--one-time-code-)
+- [Fresh certificates ( start over )](#fresh-certificates--start-over-)
 - [Remote access with Tailscale](#remote-access-with-tailscale)
 - [Remote access with DuckDNS ( optional, less secure )](#remote-access-with-duckdns--optional-less-secure-)
 - [Web address](#web-address)
@@ -86,11 +88,11 @@ encrypted MQTT on port 8883 with the broker's own certificate. `10.10.0.10` belo
    openssl version > /dev/null 2>&1 || (apt update && apt install -y openssl)
    mkdir -p "$CERT_DIR" && cd "$CERT_DIR"
    openssl genrsa -out ca.key 4096
-   openssl req -x509 -new -nodes -key ca.key -sha256 -days 3650 -subj "/CN=RigControl MQTT CA" -out ca.crt
+   openssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA" -out ca.crt
    openssl genrsa -out server.key 2048
    openssl req -new -key server.key -subj "/CN=$IP" -out server.csr
    printf "subjectAltName=$SAN" > san.ext
-   openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 825 -sha256 -extfile san.ext
+   openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 36500 -sha256 -extfile san.ext
    chown 1883:1883 server.key server.crt ca.crt 2>/dev/null || echo "note: chown 1883:1883 failed, run it manually on server.key server.crt ca.crt"
    chmod 640 server.key
    echo "created certificates for $SAN in $CERT_DIR (keep ca.key private, only ca.crt goes to workers)"
@@ -173,6 +175,14 @@ client certificates (mutual TLS): the broker only accepts clients that present a
 ## No TLS
 
 plain MQTT on port 1883, no certificates, only the user and password. everything is sent unencrypted, only use it on a network you trust. steps (broker listener, `.env` with `MQTT_TLS=false` and `MQTT_PORT=1883`, workers): [no TLS guide](mosquitto-no-tls-setup.md), workers: [agent no TLS](../rigcontrol_agent/README.md#no-tls)
+
+## Worker enrollment ( one-time code )
+
+workers create their own certificates and the server signs them with a one-time code: [enrollment guide](enroll.md)
+
+## Fresh certificates ( start over )
+
+new CA and server certificate, workers stay connected: [fresh certificates guide](certs-reset.md)
 
 ## Remote access with Tailscale
 

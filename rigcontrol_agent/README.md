@@ -2,6 +2,8 @@
 
 ## Agent install script ( ubuntu server )
 
+### Step 1 - install, test connection without certificates
+
 run the install script on a worker with your dashboard server ip, MQTT user and password:
 
 * use single quotes around password to handle special characters
@@ -10,6 +12,32 @@ run the install script on a worker with your dashboard server ip, MQTT user and 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
 ```
+
+the agent connects with user and password, encrypted, certificate not checked (test mode). check the worker shows up on the dashboard before step 2.
+
+### Step 2 - advanced certificates ( optional )
+
+full client-certificate TLS. the worker creates its own key, the server signs it with a one-time code, and the broker login is taken from the server. on the dashboard server start the enrollment service and read the code and command ([enrollment guide](../rigcontrol_dashboard_server_pi/enroll.md)):
+
+```
+sudo systemctl start rigcontrol-enroll
+sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
+```
+
+then run the command it prints on the worker (code and fingerprint come from the server log):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT
+```
+
+* add `-y` to skip the confirmation questions, `--name NAME` to use another certificate name than the hostname
+* the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (a backup of existing files is kept), sets `MQTT_TLS_INSECURE=0` and the certificate paths in `rigcontrol-agent.conf`, then restarts the agent
+* when every worker has its certificate, set `require_certificate true` in the broker config ([advanced TLS](#advanced-tls))
+* back to test mode (encrypted, certificate not checked), for example before the server certificates are replaced ([fresh certificates](../rigcontrol_dashboard_server_pi/certs-reset.md)):
+
+  ```
+  curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
+  ```
 
 ## Guides
 
@@ -85,11 +113,11 @@ Value meaning on the dashboard: `0` = intentionally not read (passthrough / `BLO
    openssl version > /dev/null 2>&1 || (apt update && apt install -y openssl)
    mkdir -p "$CERT_DIR" && cd "$CERT_DIR"
    openssl genrsa -out ca.key 4096
-   openssl req -x509 -new -nodes -key ca.key -sha256 -days 3650 -subj "/CN=RigControl MQTT CA" -out ca.crt
+   openssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA" -out ca.crt
    openssl genrsa -out server.key 2048
    openssl req -new -key server.key -subj "/CN=$IP" -out server.csr
    printf "subjectAltName=$SAN" > san.ext
-   openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 825 -sha256 -extfile san.ext
+   openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 36500 -sha256 -extfile san.ext
    chown 1883:1883 server.key server.crt ca.crt 2>/dev/null || echo "note: chown 1883:1883 failed, run it manually on server.key server.crt ca.crt"
    chmod 640 server.key
    echo "created certificates for $SAN in $CERT_DIR (keep ca.key private, only ca.crt goes to workers)"

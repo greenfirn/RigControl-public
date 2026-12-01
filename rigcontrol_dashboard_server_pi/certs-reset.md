@@ -1,0 +1,76 @@
+# Fresh certificates ( start over, workers stay connected )
+
+creates a new CA and a new broker (server) certificate, valid 100 years, and sets the workers up again. workers in test mode (`MQTT_TLS_INSECURE=1`, encrypted, certificate not checked) do not look at the server certificate, so they stay connected while it is replaced. workers that verify the server or use client certificates would stop, so they go back to test mode first and are enrolled again afterwards.
+
+## 1. put everything in test mode
+
+1. broker: if `require_certificate true` is active in `mosquitto/config/mosquitto.conf`, put a `#` in front of it and restart (workers with certificates keep connecting, the broker just stops requiring them):
+
+   ```
+   cd ~/rigcontrol-server && sudo docker compose restart mosquitto
+   ```
+
+2. every worker, including the agent on the dashboard pi itself. the agent restarts, it is back in a few seconds:
+
+   ```
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
+   ```
+
+   it sets `MQTT_TLS_INSECURE=1`, comments out `MQTT_CA_FILE`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY` in `/etc/rigcontrol/rigcontrol-agent.conf` (a backup is kept) and keeps user and password. workers that were never given certificates are already in test mode, skip them.
+
+3. the dashboard server itself (`~/rigcontrol-server/.env`):
+
+   ```
+   MQTT_TLS_INSECURE=true
+   #MQTT_CA_FILE=/mqtt-certs/ca.crt
+   #MQTT_CLIENT_CERT=/mqtt-certs/clients/rigcontrol-dashboard.crt
+   #MQTT_CLIENT_KEY=/mqtt-certs/clients/rigcontrol-dashboard.key
+   ```
+
+   ```
+   cd ~/rigcontrol-server && sudo docker compose up -d --force-recreate rigcontrol-ws
+   ```
+
+   other clients that use certificates (for example zigbee2mqtt) need the same, set them to skip verification for now.
+
+4. open the dashboard and check that every worker shows as online before going on.
+
+## 2. create the fresh certificates
+
+run from `~/rigcontrol-server` with your dashboard ip (add more addresses or hostnames after it if clients use them):
+
+```
+sudo bash mosquitto-certs-reset.sh 10.10.0.10
+```
+
+it asks first, moves the old files to `mosquitto/config/certs.backup-<date>` (old CA, server certificate and `clients/`), creates the new CA and server certificate, checks them, and restarts `mosquitto`, `caddy` and `rigcontrol-ws`. add `--no-restart` to restart yourself, `-y` to skip the question. it prints the new CA fingerprint.
+
+check, workers in test mode stay online and the broker uses the new certificate:
+
+```
+openssl s_client -connect 10.10.0.10:8883 -CAfile ~/rigcontrol-server/mosquitto/config/certs/ca.crt -verify_ip 10.10.0.10 </dev/null | grep "Verify return code"
+```
+
+expect `Verify return code: 0 (ok)`. the old CA key is in the backup folder: delete the folder when you no longer need it (`sudo rm -r ~/rigcontrol-server/mosquitto/config/certs.backup-*`).
+
+## 3. verify the workers again ( optional )
+
+on the pi start the [enrollment service](enroll.md) and run step 2 on each worker ([agent install](../rigcontrol_agent/README.md#agent-install-script--ubuntu-server-)). each worker then verifies the server and presents its own certificate. when all are done:
+
+- dashboard server `.env`: `MQTT_TLS_INSECURE=false`, uncomment `MQTT_CA_FILE`, and for client certificates create its pair with `sudo bash mosquitto-client-cert.sh rigcontrol-dashboard` and uncomment `MQTT_CLIENT_CERT` / `MQTT_CLIENT_KEY`, then `sudo docker compose up -d --force-recreate rigcontrol-ws`
+- remove the `#` from `require_certificate true` in `mosquitto.conf` and `sudo docker compose restart mosquitto`
+
+## Go back to the old certificates
+
+```
+cd ~/rigcontrol-server/mosquitto/config
+sudo mv certs certs.new
+sudo mv certs.backup-<date> certs
+cd ~/rigcontrol-server && sudo docker compose restart mosquitto caddy rigcontrol-ws
+```
+
+workers enrolled under the new CA need `certs-unverified.sh` (step 1) and then enrolling again.
+
+## Workers that already lost the connection
+
+a worker that verifies the old CA and stopped connecting is fixed with the same command, run it on that worker (ssh): `certs-unverified.sh` puts it in test mode and it connects again, then enroll it.
