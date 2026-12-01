@@ -33,11 +33,14 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 * add `-y` to skip the confirmation questions, `--name NAME` to use another certificate name than the hostname
 * the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (a backup of existing files is kept), sets `MQTT_TLS_INSECURE=0` and the certificate paths in `rigcontrol-agent.conf`, then restarts the agent
 * when every worker has its certificate, set `require_certificate true` in the broker config ([advanced TLS](manual-setup.md#advanced-tls))
-* back to test mode (encrypted, certificate not checked), for example before the server certificates are replaced ([fresh certificates](../rigcontrol_dashboard_server_pi/certs-reset.md)):
 
-  ```
-  curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
-  ```
+### Undo step 2 ( back to test mode )
+
+run this on a worker to undo step 2: it goes back to the step 1 test mode (user and password, certificate not checked) and keeps connecting. use it before the server certificates are replaced ([fresh certificates](../rigcontrol_dashboard_server_pi/certs-reset.md)), or on a worker that stopped connecting after a certificate change. run step 2 again afterwards to enroll it with the new certificates.
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
+```
 
 ## Guides
 
