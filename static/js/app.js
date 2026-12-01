@@ -319,7 +319,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-refresh-now", "btn-offline-ping-now", "btn-test-notification", "btn-refresh-save",
     "btn-save-advanced-server-settings",
     "btn-apply-stats-settings",
-    "btn-agentconf-apply", "btn-agentconf-clear",
+    "btn-agentconf-apply", "btn-agentconf-clear", "btn-agentconf-agent-restart",
     "btn-templates-config-apply",
     "btn-save-color-scheme", "btn-open-color-scheme-json", "btn-import-color-scheme-json",
     "btn-export-color-scheme-json",
@@ -6188,6 +6188,7 @@ function switchWorkerDetailTab(tab) {
         if (rawEl && !rawEl.value.trim()) autoLoadConfForSelectedRig();
         else resizeAgentConfRaw();
     }
+    applyViewOnlyMode();
 }
 function updateWorkerDetailTabs() {
     if (!workerDetailRig) return;
@@ -6219,6 +6220,7 @@ function updateWorkerDetailTabs() {
         }
         wdRefreshActive(svc);
     });
+    applyViewOnlyMode();
 }
 const WD_RETURN_LABELS = { workers: "Overview", gpus: "GPU's", cpus: "CPU's" };
 let wdReturnTab = "workers";
@@ -6269,6 +6271,7 @@ function initWorkerDetail() {
     });
     wdBuildPanels();
     wdOcBuildPanel();
+    applyViewOnlyMode();
     document.getElementById("gpus-tab-info")?.addEventListener("click", (ev) => {
         if (ev.target.closest(".wd-tab-select-all")) {
             ev.stopPropagation();

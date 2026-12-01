@@ -1352,6 +1352,8 @@ def is_local_ip(ip: str) -> bool:
         return False
     return any(addr in net for net in _PRIVATE_NETWORKS)
 def is_local_request(request: Request) -> bool:
+    if TRUST_PROXY_HEADERS and request.headers.get("x-rigcontrol-remote", "").strip() == "1":
+        return False
     return is_local_ip(_client_ip(request))
 def _check_and_record_ip_attempt(ip: str) -> Optional[str]:
     now = time.time()

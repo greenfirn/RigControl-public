@@ -46,7 +46,7 @@ https://rigpi.tailXXXX.ts.net/dashboard/
 
 do **not** point serve at Caddy's `:8081`. that listener only allows the LAN subnets in `caddy/Caddyfile` and answers `Forbidden` (403) to anything else, including Tailscale's local proxy. (alternative: add `remote_ip 127.0.0.1/32` to `@lan_only` there and use `https+insecure://127.0.0.1:8081`.)
 
-the server sees tailnet clients as remote, so they start in [view-only mode](2FA.md). set `VIEW_ONLY_MODE=false` in `.env` (then `sudo docker compose up -d --force-recreate rigcontrol-ws`) if you want full access over Tailscale.
+the `:8082` listener marks every request it forwards as remote (`X-RigControl-Remote: 1`), so Tailscale browsers always start in [view-only mode](2FA.md) after the Caddy login, until they unlock with the emailed code. this needs `TRUST_PROXY_HEADERS=true` (the default in `.env.example`). set `VIEW_ONLY_MODE=false` in `.env` (then `sudo docker compose up -d --force-recreate rigcontrol-ws`) for full access over Tailscale instead. the LAN (`:8081`) and DuckDNS listeners are unchanged and strip that header.
 
 ## 5. Without HTTPS (optional)
 

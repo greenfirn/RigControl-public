@@ -15,7 +15,9 @@
         basic_auth {
             {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
         }
-        reverse_proxy 127.0.0.1:8765
+        reverse_proxy 127.0.0.1:8765 {
+            header_up -X-RigControl-Remote
+        }
 
         # Belt-and-suspenders on top of the no-cache headers
         # rigcontrol_dashboard_server.py already sends (NoCacheStaticFiles /
@@ -32,7 +34,9 @@
     }
 
     handle /favicon.ico {
-        reverse_proxy 127.0.0.1:8765
+        reverse_proxy 127.0.0.1:8765 {
+            header_up -X-RigControl-Remote
+        }
     }
 
     handle {
@@ -64,7 +68,9 @@
     ####################################
     handle @lan_only {
         #uri strip_prefix /dashboard
-        reverse_proxy 127.0.0.1:8765
+        reverse_proxy 127.0.0.1:8765 {
+            header_up -X-RigControl-Remote
+        }
     }
     ####################################
     # Drop everything else
@@ -84,7 +90,9 @@ http://:8082 {
         basic_auth {
             {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
         }
-        reverse_proxy 127.0.0.1:8765
+        reverse_proxy 127.0.0.1:8765 {
+            header_up X-RigControl-Remote 1
+        }
         header {
             Cache-Control "no-cache, no-store, must-revalidate"
             Pragma "no-cache"
@@ -92,7 +100,9 @@ http://:8082 {
         }
     }
     handle /favicon.ico {
-        reverse_proxy 127.0.0.1:8765
+        reverse_proxy 127.0.0.1:8765 {
+            header_up X-RigControl-Remote 1
+        }
     }
     handle {
         respond "Forbidden" 403
