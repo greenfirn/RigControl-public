@@ -1,6 +1,6 @@
 [Get started](../README.md#get-started)
 
-## Agent install script
+## Agent install script ( ubuntu server )
 
 run the install script on a worker with your dashboard server ip, MQTT user and password:
 
