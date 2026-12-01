@@ -22,6 +22,7 @@ basic TLS: the clients verify the broker (`ca.crt`). advanced: the broker also r
 2. copy each worker's pair to it (the private key stays root-only on the worker)
 
    ```
+   cd ~/rigcontrol-server
    curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-client-cert-copy.sh | bash
    bash mosquitto-client-cert-copy.sh WORKER_NAME user@WORKER
    ```

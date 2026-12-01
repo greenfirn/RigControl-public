@@ -4,9 +4,10 @@ optional extra on top of [mosquitto-tls-setup.md](mosquitto-tls-setup.md) (basic
 
 basic TLS: the clients verify the broker (`ca.crt`). advanced: the broker also requires every client to present a certificate signed by your CA, on top of `BROKER_USER` / `BROKER_PASS`. one certificate per worker, plus one for the dashboard server. the agent, server and watchdog already send `MQTT_CLIENT_CERT` / `MQTT_CLIENT_KEY` when they are set. until step 5 the broker accepts the certificates but does not require them, so nothing disconnects.
 
-1. create the certificates in Git Bash (download [`mosquitto-client-cert.sh`](../rigcontrol_dashboard_server_pi/mosquitto-client-cert.sh) once on this pc, it saves only the script text between the `EOF` lines)
+1. create the certificates in Git Bash (in Git Bash, download [`mosquitto-client-cert.sh`](../rigcontrol_dashboard_server_pi/mosquitto-client-cert.sh) once on this pc, it saves only the script text between the `EOF` lines)
 
    ```
+   cd ~
    curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-client-cert.sh | sed '1d;/^EOF$/,$d' > mosquitto-client-cert.sh
    CERT_DIR=/c/mosquitto-certs bash mosquitto-client-cert.sh rigcontrol-dashboard
    CERT_DIR=/c/mosquitto-certs bash mosquitto-client-cert.sh WORKER_NAME
