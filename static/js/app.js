@@ -319,7 +319,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-refresh-now", "btn-offline-ping-now", "btn-test-notification", "btn-refresh-save",
     "btn-save-advanced-server-settings",
     "btn-apply-stats-settings",
-    "btn-agentconf-apply", "btn-agentconf-clear", "btn-agentconf-agent-restart",
+    "btn-agentconf-apply", "btn-agentconf-clear", "btn-agentconf-agent-restart", "btn-agentconf-reload",
     "btn-templates-config-apply",
     "btn-save-color-scheme", "btn-open-color-scheme-json", "btn-import-color-scheme-json",
     "btn-export-color-scheme-json",
