@@ -152,6 +152,7 @@ private remote access, free for personal use, no router ports: [Tailscale guide]
 the LAN address is encrypted either way, the browser only shows "not secure" because it does not know your CA. to remove the warning (and let the browser verify it is your server) install the broker's `ca.crt` (public) as a trusted root CA for any browser accessing the dashboard (windows commands below, chrome and edge use the windows certificate store). run in cmd on the pc (copies the file from the pi, adds it for your user only, no admin needed, then deletes the file: windows keeps its own copy in the certificate store), then restart the browser:
 
 ```
+certutil -user -store Root | findstr /i "RigControl"
 scp user@10.10.0.10:~/rigcontrol-server/mosquitto/config/certs/ca.crt %USERPROFILE%\ca.crt
 certutil -user -addstore Root %USERPROFILE%\ca.crt
 certutil -user -store Root | findstr /i "RigControl"
@@ -161,6 +162,8 @@ del %USERPROFILE%\ca.crt
 the `findstr` line should print `RigControl MQTT CA` (imported ok). to check the file is yours before importing compare `certutil -hashfile %USERPROFILE%\ca.crt SHA256` with `openssl x509 -in ~/rigcontrol-server/mosquitto/config/certs/ca.crt -noout -fingerprint -sha256` on the pi. for all users on the pc use an administrator cmd and `certutil -addstore -f "Root"` instead of the `-user` one.
 
 (firefox has its own store: Settings, Privacy & Security, Certificates, View Certificates, Authorities, Import)
+
+if an older RigControl CA is already listed by the first command (after fresh certificates), delete it first or the browser keeps failing: list it with `certutil -user -store Root "RigControl MQTT CA"`, copy its `Cert Hash(sha1)` and run `certutil -user -delstore Root OLD_CERT_HASH` before the `-addstore` line, then close the browser completely and reopen the dashboard.
 
 ## Update server
 
