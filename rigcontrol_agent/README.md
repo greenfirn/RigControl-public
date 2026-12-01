@@ -1,5 +1,13 @@
 [Get started](../README.md#get-started)
 
+## Agent install script
+
+download and run the install script on the worker, replace the dashboard server ip, MQTT user and password:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
+```
+
 ## Guides
 
 - [Server certificate](#server-certificate)
