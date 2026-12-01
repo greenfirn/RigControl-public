@@ -45,7 +45,11 @@ the agent connects with user and password, encrypted, certificate not checked (t
 
 ## Step 2 - advanced certificates ( optional )
 
-full client-certificate TLS. the worker creates its own key, the server signs it with a one-time code, and the broker login is taken from the server. on the dashboard server start the enrollment service and read the code and command (the service is installed once with the server setup, it is off until you start it, and stops by itself after the worker enrolls, after 10 minutes, or after 5 wrong codes):
+each worker creates its own key and the server signs it with a one-time code. the broker login is taken from the server. the enrollment service on the server is off until you start it, and stops by itself after the worker enrolls, after 10 minutes, or after 5 wrong codes.
+
+### 1. test on one worker ( ssh )
+
+on the dashboard server start the service and read the code and the command:
 
 ```
 sudo systemctl start rigcontrol-enroll
@@ -53,22 +57,72 @@ sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
-then run the command it prints on the worker (code and fingerprint come from the server log). the easiest way is the dashboard Send Cmd box, no ssh to the worker needed. from the dashboard `-y` is required (add it to the end of the command), there is no terminal to answer the questions:
+ssh to the worker and run the command it prints, answer `y` to the questions:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT
+```
+
+check the worker shows online in the dashboard.
+
+### 2. remaining workers ( dashboard Send Cmd )
+
+on the server start the service again for the number of workers left (here 5) and read the new code:
+
+```
+sudo systemctl set-environment ENROLL_COUNT=5
+sudo systemctl restart rigcontrol-enroll
+sleep 5
+sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
+sudo systemctl unset-environment ENROLL_COUNT
+```
+
+in the dashboard select those workers, open Send Cmd and send the printed command with `-y` added to the end (there is no terminal to answer the questions):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT -y
 ```
 
-* from the dashboard the agent restarts a few seconds after the reply, the worker is offline briefly
-* in an ssh session `-y` is optional, it skips the confirmation questions, `--name NAME` to use another certificate name than the hostname
-* the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (a backup of existing files is kept), sets `MQTT_TLS_INSECURE=0` and the certificate paths in `rigcontrol-agent.conf`, then restarts the agent
-* when every worker has its certificate, require client certificates on the dashboard server (comment the line out again to roll back):
+each worker restarts its agent a few seconds after the reply and is offline briefly.
+
+### 3. require certificates
+
+when every worker has its certificate and shows online, on the dashboard server (comment the line out again to roll back):
 
 ```
 cd ~/rigcontrol-server
 sudo sed -i 's/^#require_certificate true/require_certificate true/' mosquitto/config/mosquitto.conf
 sudo docker compose restart mosquitto
 ```
+
+### 4. verify
+
+on an ubuntu worker, the log must say `verify=on` and the config must have the certificate files:
+
+```
+sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
+grep -E "^(MQTT_TLS_INSECURE|MQTT_CA_FILE|MQTT_CLIENT_CERT|MQTT_CLIENT_KEY)=" /etc/rigcontrol/rigcontrol-agent.conf
+```
+
+expected: `MQTT TLS = ON (ca=/etc/rigcontrol/ca.crt, verify=on)` and `MQTT_TLS_INSECURE=0`. on a windows worker (PowerShell) the same lines are in the agent window, and:
+
+```
+Get-Content C:\rigcontrol\rigcontrol_agent.conf | Select-String "^(MQTT_TLS_INSECURE|MQTT_CA_FILE|MQTT_CLIENT_CERT|MQTT_CLIENT_KEY)="
+```
+
+on the dashboard server, the dashboard and the broker (after step 3 the broker refuses clients without a certificate):
+
+```
+cd ~/rigcontrol-server
+sudo docker logs rigcontrol-ws 2>&1 | grep -E "\[MQTT\] (Mode|TLS enabled)" | tail -2
+sudo docker logs --tail 30 mosquitto
+openssl s_client -connect 10.10.0.10:8883 -CAfile mosquitto/config/certs/ca.crt </dev/null 2>&1 | grep -E "Verify return code|alert"
+```
+
+expected: `TLS enabled (ca=..., verify=on)` for the dashboard, and for the last command `Verify return code: 0 (ok)`. with `require_certificate true` active it also prints an `alert certificate required` line, because that test sends no client certificate: workers and the dashboard server connect fine because they send theirs.
+
+* `--name NAME` uses another certificate name than the worker hostname
+* the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (old files are backed up) and sets the certificate paths, `MQTT_TLS_INSECURE=0` and the broker login in `rigcontrol-agent.conf`
 
 ## Windows worker - advanced certificates
 
