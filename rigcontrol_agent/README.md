@@ -1,6 +1,10 @@
 [Get started](../README.md#get-started)
 
-## Agent install script ( ubuntu server )
+## Agent install ( ubuntu server )
+
+- [Step 1 - install, test connection without certificates](#step-1---install-test-connection-without-certificates)
+- [Step 2 - advanced certificates ( optional )](#step-2---advanced-certificates--optional-)
+- [Back to test mode ( create new certs )](#back-to-test-mode--create-new-certs-)
 
 ### Step 1 - install, test connection without certificates
 
@@ -34,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 * the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (a backup of existing files is kept), sets `MQTT_TLS_INSECURE=0` and the certificate paths in `rigcontrol-agent.conf`, then restarts the agent
 * when every worker has its certificate, set `require_certificate true` in the broker config ([advanced TLS](manual-setup.md#advanced-tls))
 
-### Undo step 2 ( back to test mode )
+### Back to test mode ( create new certs )
 
 turn off client certificates on the server first: if `require_certificate true` is active in `mosquitto/config/mosquitto.conf` on the dashboard server, put a `#` in front of it and restart the broker, otherwise a worker without a certificate is rejected and cannot connect:
 

@@ -2,7 +2,7 @@
 
 # Manual setup ( ubuntu worker )
 
-the one-line [agent install script](README.md#agent-install-script--ubuntu-server-) does these steps for you, this page is the manual way.
+the one-line [agent install script](README.md#agent-install--ubuntu-server-) does these steps for you, this page is the manual way.
 
 ## Guides
 

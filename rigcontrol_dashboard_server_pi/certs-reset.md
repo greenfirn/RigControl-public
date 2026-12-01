@@ -55,7 +55,7 @@ expect `Verify return code: 0 (ok)`. the old CA key is in the backup folder: del
 
 ## 3. verify the workers again ( optional )
 
-on the pi start the [enrollment service](enroll.md) and run step 2 on each worker ([agent install](../rigcontrol_agent/README.md#agent-install-script--ubuntu-server-)). each worker then verifies the server and presents its own certificate. when all are done:
+on the pi start the [enrollment service](enroll.md) and run step 2 on each worker ([agent install](../rigcontrol_agent/README.md#agent-install--ubuntu-server-)). each worker then verifies the server and presents its own certificate. when all are done:
 
 - dashboard server `.env`: `MQTT_TLS_INSECURE=false`, uncomment `MQTT_CA_FILE`, and for client certificates create its pair with `sudo bash mosquitto-client-cert.sh rigcontrol-dashboard` and uncomment `MQTT_CLIENT_CERT` / `MQTT_CLIENT_KEY`, then `sudo docker compose up -d --force-recreate rigcontrol-ws`
 - remove the `#` from `require_certificate true` in `mosquitto.conf` and `sudo docker compose restart mosquitto`
