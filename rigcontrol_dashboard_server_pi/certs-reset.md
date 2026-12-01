@@ -4,10 +4,12 @@ creates a new CA and a new broker (server) certificate, valid 100 years, and set
 
 ## 1. put everything in test mode
 
-1. broker: if `require_certificate true` is active in `mosquitto/config/mosquitto.conf`, put a `#` in front of it and restart (workers with certificates keep connecting, the broker just stops requiring them):
+1. broker: comment out `require_certificate true` in `mosquitto/config/mosquitto.conf` and restart (workers with certificates keep connecting, the broker just stops requiring them):
 
    ```
-   cd ~/rigcontrol-server && sudo docker compose restart mosquitto
+   cd ~/rigcontrol-server
+   sudo sed -i 's/^require_certificate true/#require_certificate true/' mosquitto/config/mosquitto.conf
+   sudo docker compose restart mosquitto
    ```
 
 2. every worker, including the agent on the dashboard pi itself. the agent restarts, it is back in a few seconds:
@@ -18,17 +20,12 @@ creates a new CA and a new broker (server) certificate, valid 100 years, and set
 
    it sets `MQTT_TLS_INSECURE=1`, comments out `MQTT_CA_FILE`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY` in `/etc/rigcontrol/rigcontrol-agent.conf` (a backup is kept) and keeps user and password. workers that were never given certificates are already in test mode, skip them.
 
-3. the dashboard server itself (`~/rigcontrol-server/.env`):
+3. the dashboard server itself: skip the certificate check and comment out its certificate lines in `.env`, then recreate it:
 
    ```
-   MQTT_TLS_INSECURE=true
-   #MQTT_CA_FILE=/mqtt-certs/ca.crt
-   #MQTT_CLIENT_CERT=/mqtt-certs/clients/rigcontrol-dashboard.crt
-   #MQTT_CLIENT_KEY=/mqtt-certs/clients/rigcontrol-dashboard.key
-   ```
-
-   ```
-   cd ~/rigcontrol-server && sudo docker compose up -d --force-recreate rigcontrol-ws
+   cd ~/rigcontrol-server
+   sudo sed -i 's/^MQTT_TLS_INSECURE=.*/MQTT_TLS_INSECURE=true/; s/^MQTT_CA_FILE=/#MQTT_CA_FILE=/; s/^MQTT_CLIENT_CERT=/#MQTT_CLIENT_CERT=/; s/^MQTT_CLIENT_KEY=/#MQTT_CLIENT_KEY=/' .env
+   sudo docker compose up -d --force-recreate rigcontrol-ws
    ```
 
    other clients that use certificates (for example zigbee2mqtt) need the same, set them to skip verification for now.
@@ -57,8 +54,21 @@ expect `Verify return code: 0 (ok)`. the old CA key is in the backup folder: del
 
 on the pi start the [enrollment service](enroll.md) and run step 2 on each worker ([agent install](../rigcontrol_agent/README.md#agent-install--ubuntu-server-)). each worker then verifies the server and presents its own certificate. when all are done:
 
-- dashboard server `.env`: `MQTT_TLS_INSECURE=false`, uncomment `MQTT_CA_FILE`, and for client certificates create its pair with `sudo bash mosquitto-client-cert.sh rigcontrol-dashboard` and uncomment `MQTT_CLIENT_CERT` / `MQTT_CLIENT_KEY`, then `sudo docker compose up -d --force-recreate rigcontrol-ws`
-- remove the `#` from `require_certificate true` in `mosquitto.conf` and `sudo docker compose restart mosquitto`
+- dashboard server: create its client certificate pair (`sudo bash mosquitto-client-cert.sh rigcontrol-dashboard`), then turn verification and the certificate lines back on in `.env` and recreate it:
+
+  ```
+  cd ~/rigcontrol-server
+  sudo sed -i 's/^MQTT_TLS_INSECURE=.*/MQTT_TLS_INSECURE=false/; s/^#MQTT_CA_FILE=/MQTT_CA_FILE=/; s/^#MQTT_CLIENT_CERT=/MQTT_CLIENT_CERT=/; s/^#MQTT_CLIENT_KEY=/MQTT_CLIENT_KEY=/' .env
+  sudo docker compose up -d --force-recreate rigcontrol-ws
+  ```
+
+- broker: require certificates again and restart:
+
+  ```
+  cd ~/rigcontrol-server
+  sudo sed -i 's/^#require_certificate true/require_certificate true/' mosquitto/config/mosquitto.conf
+  sudo docker compose restart mosquitto
+  ```
 
 ## Go back to the old certificates
 
