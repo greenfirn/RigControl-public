@@ -2261,6 +2261,8 @@ if (typeof module !== 'undefined' && module.exports) {
 function applyViewOnlyMode() {
     const banner = document.getElementById("view-only-banner");
     if (banner) banner.style.display = viewOnlyMode ? "flex" : "none";
+    const actionStatus = document.querySelector("#header-bar .action-status");
+    if (actionStatus) actionStatus.style.display = viewOnlyMode ? "none" : "";
     VIEW_ONLY_DISABLED_IDS.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
