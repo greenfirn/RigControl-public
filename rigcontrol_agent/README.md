@@ -2,20 +2,22 @@
 
 ## Agent install ( ubuntu server )
 
-- [Step 1 - install, test connection without certificates](#step-1---install-test-connection-without-certificates)
+- [Step 1 - install / update, test connection without certificates](#step-1---install--update-test-connection-without-certificates)
 - [Step 2 - advanced certificates ( optional )](#step-2---advanced-certificates--optional-)
 - [Back to test mode ( create new certs )](#back-to-test-mode--create-new-certs-)
 
 ## Guides
 
-- [Updates](#updates)
 - [Manual setup](manual-setup.md) ( certificates, agent setup, TLS, no TLS )
 - [Recommended](#recommended)
 - [Custom api / logs](#custom-api--logs)
+- [Updates](#updates)
 
-## Step 1 - install, test connection without certificates
+## Step 1 - install / update, test connection without certificates
 
-run the install script on a worker with your dashboard server ip, MQTT user and password:
+run the install script on a worker. when an install already exists it asks: **new install** (writes a new config, test mode without certificates, the old config is backed up) or **update** (downloads the new files and applies your current settings to them).
+
+new install, with your dashboard server ip, MQTT user and password:
 
 * use single quotes around password to handle special characters
 * add `-y` to skip the confirmation questions
@@ -23,6 +25,21 @@ run the install script on a worker with your dashboard server ip, MQTT user and 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
 ```
+
+update an existing install (new files from github, your current settings and certificates are kept, no server, user or password needed):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
+```
+
+* an update asks: replace (a) all agent files, or (f) ask y / n for each file (config, cmd, telemetry, agent, service). files you skip stay as they are, and if the service file is skipped the agent is not re-started (`sudo systemctl restart rigcontrol-agent.service` uses the new files). `-y` replaces all
+* your current settings never change: every setting in `/etc/rigcontrol/rigcontrol-agent.conf` (server, user, password, certificates, service names, custom keys) and your changed flags in `rigcontrol_telemetry.py` (for example `EXCLUDE_FROM_TOTALS = True`) are written onto the new files line by line
+* the connection settings stay exactly the same: server, port, user, password, TLS, certificate check and certificates. a connection setting your config never set keeps the way the agent behaved before, not the new default, and the script checks the connection is identical afterwards
+* new options added in the new files appear in the new config with their defaults, the script lists them so you can set them later
+* the old config is backed up (`rigcontrol-agent.conf.bak-<date>`) and the script checks that every old setting is in the new config
+
+* `--new` / `--update` choose the mode without the question, `-y` needs one of them when an install exists
+* a new install on a worker that has certificates turns them off (test mode), use `--update` to keep them
 
 the agent connects with user and password, encrypted, certificate not checked (test mode). check the worker shows up on the dashboard before step 2.
 
