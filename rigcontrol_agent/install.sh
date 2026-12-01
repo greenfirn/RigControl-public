@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 #!/usr/bin/env bash
 # RigControl agent master install script (ubuntu workers)
 #
@@ -105,3 +106,6 @@ fi
 
 echo "== all ${#FILES[@]} files downloaded to $WORK_DIR =="
 echo "(download test only, the install steps are not added yet)"
+=======
+# test
+>>>>>>> c52396c8c575db6d5dcc8bf221ae9d0dc4977b58
