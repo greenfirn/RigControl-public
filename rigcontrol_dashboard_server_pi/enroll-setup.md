@@ -4,7 +4,7 @@ do this once on the dashboard server pi. afterwards adding a worker is two comma
 
 ## Before you start
 
-- TLS certificates exist ( `ca.crt` and `ca.key` in `~/rigcontrol-server/mosquitto/config/certs` ), see [mosquitto-tls-setup.md](mosquitto-tls-setup.md) step 1 or [certs-reset.md](certs-reset.md)
+- TLS certificates exist ( `ca.crt` and `ca.key` in `~/rigcontrol-server/mosquitto/config/certs` ), see initial setup step 5 in the [server README](README.md) or [certs-reset.md](certs-reset.md)
 - `MQTT_USER` and `MQTT_PASS` are set in `~/rigcontrol-server/.env`
 
 ## 1. download the enrollment files
@@ -57,7 +57,7 @@ sudo systemctl stop rigcontrol-enroll
 
 ## 7. turn on client certificates ( last, once all workers are enrolled )
 
-see [mosquitto-tls-advanced.md](mosquitto-tls-advanced.md), the step that sets `require_certificate true`.
+see the last steps of the enrollment section in the [server README](README.md) ( the dashboard server's own certificate, then `require_certificate true` ).
 
 ## Check
 

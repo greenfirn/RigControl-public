@@ -236,7 +236,7 @@ echo "== checking the broker TLS connection =="
 if command -v timeout >/dev/null 2>&1 && timeout 10 openssl s_client -connect "$SERVER:$B_PORT" -CAfile "$ETC_DIR/ca.crt" -cert "$ETC_DIR/client.crt" -key "$ETC_DIR/client.key" -verify_ip "$SERVER" -verify_return_error </dev/null 2>&1 | grep -q "Verify return code: 0"; then
     echo "  broker certificate verified against the CA"
 else
-    echo "  WARNING: could not verify the broker certificate on $SERVER:$B_PORT (server certificate must contain IP $SERVER, see mosquitto-tls-setup.md), continuing" >&2
+    echo "  WARNING: could not verify the broker certificate on $SERVER:$B_PORT (server certificate must contain IP $SERVER, see the server README), continuing" >&2
 fi
 
 if ask "restart the agent now (rigcontrol-agent.service) ?"; then
@@ -257,4 +257,4 @@ else
     echo "not restarted, apply later with: sudo systemctl restart rigcontrol-agent.service"
 fi
 echo "== certificates installed =="
-echo "next on the server: set 'require_certificate true' in mosquitto.conf when all workers have a certificate (mosquitto-tls-advanced.md)"
+echo "next on the server: set 'require_certificate true' in mosquitto.conf when all workers have a certificate (see the server README)"

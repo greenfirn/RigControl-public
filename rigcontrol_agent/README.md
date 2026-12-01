@@ -8,7 +8,6 @@
 
 ## Guides
 
-- [Manual setup](manual-setup.md) ( certificates, agent setup, TLS, no TLS )
 - [Recommended](#recommended)
 - [Custom api / logs](#custom-api--logs)
 - [Update notes](#update-notes)
@@ -62,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 * from the dashboard the agent restarts a few seconds after the reply, the worker is offline briefly
 * in an ssh session `-y` is optional, it skips the confirmation questions, `--name NAME` to use another certificate name than the hostname
 * the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (a backup of existing files is kept), sets `MQTT_TLS_INSECURE=0` and the certificate paths in `rigcontrol-agent.conf`, then restarts the agent
-* when every worker has its certificate, set `require_certificate true` in the broker config ([advanced TLS](manual-setup.md#advanced-tls))
+* when every worker has its certificate, set `require_certificate true` in the broker config (last steps of the enrollment section in the [server README](../rigcontrol_dashboard_server_pi/README.md))
 
 ## Back to test mode ( create new certs )
 

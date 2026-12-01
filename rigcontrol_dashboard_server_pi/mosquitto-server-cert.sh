@@ -1,6 +1,6 @@
 sudo tee mosquitto-server-cert.sh > /dev/null <<'EOF'
 #!/bin/bash
-# TLS, see mosquitto-tls-setup.md
+# server certificate, see the server README (initial setup step 5)
 # Creates the CA and the broker (server) certificate: sudo bash mosquitto-server-cert.sh <dashboard-server-ip> [more ips or hostnames]
 # run it from the parent folder of mosquitto, certificates go to ./mosquitto/config/certs
 # <dashboard-server-ip> = the dashboard server ip (the broker runs on it). Output: ca.crt ca.key server.crt server.key

@@ -10,7 +10,6 @@ optional Home Assistant setup (separate docker-compose): [ha-docker](ha-docker/R
 - [Worker enrollment setup](#worker-enrollment-setup)
 - [Fresh certificates ( start over )](#fresh-certificates--start-over-)
 - [Remote access with Tailscale](#remote-access-with-tailscale)
-- [Manual setup ( basic TLS, advanced TLS, no TLS, DuckDNS )](manual-setup.md)
 - [Web address](#web-address)
 - [Update server](#update-server)
 - [Check logs](#check-logs)
@@ -56,7 +55,7 @@ encrypted MQTT on port 8883 with the broker's own certificate. `10.10.0.10` belo
    sudo chown user:user *.db
    ```
 
-5. create the server certificate (the broker's identity, valid 100 years). download the helper script once in `~/rigcontrol-server`, then run it with the dashboard ip (details: [basic TLS guide](mosquitto-tls-setup.md)):
+5. create the server certificate (the broker's identity, valid 100 years). download the helper script once in `~/rigcontrol-server`, then run it with the dashboard ip:
 
    ```
    cd ~/rigcontrol-server
@@ -108,9 +107,25 @@ each worker creates its own certificate and the server signs it with a one-time 
 
 3. run the command from the log on the worker (`install-certs.sh`, step 2 of the agent install). the easiest way is the dashboard Send Cmd box, and from there `-y` must be added to the end of the command, there is no terminal to answer the questions. repeat 2 and 3 for the next worker. the service stops by itself after the worker enrolls, after 10 minutes, or after 5 wrong codes.
 
-4. when every worker is enrolled, turn on client certificates: uncomment `require_certificate true` in `mosquitto/config/mosquitto.conf` and restart the broker (see [advanced TLS](mosquitto-tls-advanced.md)).
+4. the dashboard server itself: create its certificate and turn on verified mode in `.env`:
 
-other ways ( basic TLS, advanced TLS by hand, no TLS, DuckDNS ): [manual setup](manual-setup.md)
+   ```
+   cd ~/rigcontrol-server
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-client-cert.sh | bash
+   sudo bash mosquitto-client-cert.sh rigcontrol-dashboard
+   sudo sed -i 's/^MQTT_TLS_INSECURE=.*/MQTT_TLS_INSECURE=false/; s/^#\(MQTT_CA_FILE=\)/\1/; s/^#\(MQTT_CLIENT_CERT=\)/\1/; s/^#\(MQTT_CLIENT_KEY=\)/\1/' .env
+   sudo docker compose up -d --force-recreate rigcontrol-ws
+   sudo docker logs rigcontrol-ws 2>&1 | grep "Mode="
+   ```
+
+5. when every worker is enrolled and the dashboard shows them online, require client certificates (clients without a certificate are refused, comment the line out again to roll back):
+
+   ```
+   cd ~/rigcontrol-server
+   sudo sed -i 's/^#require_certificate true/require_certificate true/' mosquitto/config/mosquitto.conf
+   sudo docker compose restart mosquitto
+   sudo docker logs --tail 30 mosquitto
+   ```
 
 ## Fresh certificates ( start over )
 
@@ -124,7 +139,6 @@ private remote access, free for personal use, no router ports: [Tailscale guide]
 
 - LAN: `https://10.10.0.10:8081/dashboard/` (use the dashboard ip, a hostname shows a certificate warning)
 - remote, Tailscale: `https://YOUR_PI_NAME.YOUR_TAILNET.ts.net/dashboard/` (Tailscale certificate, Caddy basic auth login, no router ports, see [Tailscale guide](tailscale.md))
-- remote, DuckDNS (optional, less secure): `https://YOUR_DOMAIN/dashboard/` (see [DuckDNS](manual-setup.md#remote-access-with-duckdns--optional-less-secure-))
 - everything between the browser and the pi is encrypted (https / wss through Caddy, or through Tailscale for remote access). Caddy passes requests on to the dashboard app (`8765`) inside the pi (`127.0.0.1`, set by `API_BIND=127.0.0.1` in `.env`), so nothing travels unencrypted on the network. `API_PORT` must match `reverse_proxy 127.0.0.1:8765` in `caddy/Caddyfile`. keep `API_BIND=127.0.0.1`, `0.0.0.0` would also open that port on the LAN as plain http
 
 the LAN address is encrypted either way, the browser only shows "not secure" because it does not know your CA. to remove the warning (and let the browser verify it is your server) install the broker's `ca.crt` (public) as a trusted root CA for any browser accessing the dashboard (windows commands below, chrome and edge use the windows certificate store). run in cmd on the pc (copies the file from the pi, adds it for your user only, no admin needed, then deletes the file: windows keeps its own copy in the certificate store), then restart the browser:

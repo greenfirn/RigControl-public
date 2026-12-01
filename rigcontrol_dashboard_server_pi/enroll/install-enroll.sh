@@ -8,7 +8,7 @@ CERT_DIR="${CERT_DIR:-$PWD/mosquitto/config/certs}"
 ENV_FILE="${ENV_FILE:-$PWD/.env}"
 if [ "$(id -u)" -ne 0 ]; then echo "run with sudo: sudo bash enroll/install-enroll.sh"; exit 1; fi
 if [ ! -f "$CERT_DIR/ca.crt" ] || [ ! -f "$CERT_DIR/ca.key" ]; then
-    echo "ca.crt / ca.key not found in $CERT_DIR (see mosquitto-tls-setup.md step 1), run this from the parent folder of mosquitto"
+    echo "ca.crt / ca.key not found in $CERT_DIR (see the server README, initial setup step 5), run this from the parent folder of mosquitto"
     exit 1
 fi
 if [ ! -f "$ENV_FILE" ]; then echo "$ENV_FILE not found (the server .env, MQTT_USER / MQTT_PASS are handed to enrolled workers)"; exit 1; fi
