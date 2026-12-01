@@ -13,18 +13,25 @@ install openssl if missing (skip if `openssl version` works):
 openssl version || (sudo apt update && sudo apt install -y openssl)
 ```
 
-1. create the certificates in `mosquitto/config/certs` (shortcut: the helper script [`mosquitto-server-cert.sh`](mosquitto-server-cert.sh), paste it once in the parent folder of mosquitto and run it from there with `sudo bash mosquitto-server-cert.sh 10.10.0.10`. or run the commands below by hand)
+1. create the certificates in `mosquitto/config/certs` (shortcut: the helper script [`mosquitto-server-cert.sh`](mosquitto-server-cert.sh). download it once in the parent folder of mosquitto:
+
+   ```
+   cd ~/rigcontrol-server
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-server-cert.sh | bash
+   ```
+
+   and run it from there with `sudo bash mosquitto-server-cert.sh 10.10.0.10`. or run the commands below by hand)
 
    (`san.ext` lists every address a client may use: the broker ip (use it everywhere, also for the server on the same pi) and a hostname if you use one: add ,DNS:yourhost)
 
    ```
    sudo mkdir -p ~/rigcontrol-server/mosquitto/config/certs && cd ~/rigcontrol-server/mosquitto/config/certs
    sudo openssl genrsa -out ca.key 4096
-   sudo openssl req -x509 -new -nodes -key ca.key -sha256 -days 3650 -subj "/CN=RigControl MQTT CA" -out ca.crt
+   sudo openssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA" -out ca.crt
    sudo openssl genrsa -out server.key 2048
    sudo openssl req -new -key server.key -subj "/CN=10.10.0.10" -out server.csr
    printf "subjectAltName=IP:10.10.0.10" | sudo tee san.ext > /dev/null
-   sudo openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 825 -sha256 -extfile san.ext
+   sudo openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 36500 -sha256 -extfile san.ext
    sudo chown 1883:1883 server.key server.crt ca.crt
    sudo chmod 640 server.key
    ```

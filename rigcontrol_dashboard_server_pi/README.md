@@ -145,9 +145,11 @@ the dashboard server and the workers verify the broker certificate with `ca.crt`
 
 client certificates (mutual TLS): the broker only accepts clients that present a certificate signed by your CA. each worker, the agent on this pi, the dashboard server and other clients of the broker (zigbee2mqtt) need their own. full steps: [advanced TLS guide](mosquitto-tls-advanced.md)
 
-1. create a certificate for the dashboard server and one per client (helper script [mosquitto-client-cert.sh](mosquitto-client-cert.sh), paste it once in `~/rigcontrol-server` like the server certificate script):
+1. create a certificate for the dashboard server and one per client (helper script [mosquitto-client-cert.sh](mosquitto-client-cert.sh), download it once in `~/rigcontrol-server` like the server certificate script):
 
    ```
+   cd ~/rigcontrol-server
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-client-cert.sh | bash
    sudo bash mosquitto-client-cert.sh rigcontrol-dashboard
    sudo bash mosquitto-client-cert.sh WORKER_NAME
    ```

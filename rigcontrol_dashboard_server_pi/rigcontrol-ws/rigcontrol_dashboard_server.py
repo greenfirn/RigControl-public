@@ -2936,6 +2936,7 @@ async def reset_known_rigs():
         }
     )
     log("[Reset] Cleared known rigs, telemetry, and online status (user request)")
+    await broadcast_snapshot()
     return {"status": "reset complete"}
 @router.post("/command")
 async def send_command(payload: dict):

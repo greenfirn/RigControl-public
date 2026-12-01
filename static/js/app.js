@@ -8853,10 +8853,12 @@ async function hardReset(ev) {
         return;
     }
     try {
-        await fetch(`${API}/reset`, { method: "POST" });
+        const r = await fetch(`${API}/reset`, { method: "POST" });
+        if (r.ok) rigsState = {};
     } finally {
         resetInProgress = false;
         setResetButtonDisabled(false);
+        render();
     }
 }
 function getFlightsheetName() {

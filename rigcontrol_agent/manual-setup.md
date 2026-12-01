@@ -102,9 +102,10 @@ the broker needs its server certificate first, see [Server certificate](#server-
 
 ## Basic TLS
 
-1. copy the broker's `ca.crt` (public) to `/etc/rigcontrol/ca.crt` on each worker. paste [mosquitto-ca-copy.sh](../rigcontrol_dashboard_server_pi/mosquitto-ca-copy.sh) once in the parent folder of mosquitto, it writes `mosquitto-ca-copy.sh` in the current folder, then run it from there as your normal user (no sudo), with one or more worker logins:
+1. copy the broker's `ca.crt` (public) to `/etc/rigcontrol/ca.crt` on each worker. download [mosquitto-ca-copy.sh](../rigcontrol_dashboard_server_pi/mosquitto-ca-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-ca-copy.sh` in the current folder), then run it from there as your normal user (no sudo), with one or more worker logins:
 
    ```
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-ca-copy.sh | bash
    bash mosquitto-ca-copy.sh user@WORKER [user@WORKER2 ...]
    ```
 
@@ -126,9 +127,10 @@ the broker needs its server certificate first, see [Server certificate](#server-
    sudo bash mosquitto-client-cert.sh WORKER_NAME
    ```
 
-2. copy the worker's `client.crt` and `client.key` to `/etc/rigcontrol/` on that worker. paste [mosquitto-client-cert-copy.sh](../rigcontrol_dashboard_server_pi/mosquitto-client-cert-copy.sh) once in the parent folder of mosquitto, it writes `mosquitto-client-cert-copy.sh` in the current folder, then run it from there as your normal user (no sudo), replace `WORKER_NAME` with the certificate name and `user@WORKER` with the worker login:
+2. copy the worker's `client.crt` and `client.key` to `/etc/rigcontrol/` on that worker. download [mosquitto-client-cert-copy.sh](../rigcontrol_dashboard_server_pi/mosquitto-client-cert-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-client-cert-copy.sh` in the current folder), then run it from there as your normal user (no sudo), replace `WORKER_NAME` with the certificate name and `user@WORKER` with the worker login:
 
    ```
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-client-cert-copy.sh | bash
    bash mosquitto-client-cert-copy.sh WORKER_NAME user@WORKER
    ```
 
