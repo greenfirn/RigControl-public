@@ -53,13 +53,14 @@ sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
-then run the command it prints on the worker (code and fingerprint come from the server log):
+then run the command it prints on the worker (code and fingerprint come from the server log). the easiest way is the dashboard Send Cmd box, no ssh to the worker needed. from the dashboard `-y` is required (add it to the end of the command), there is no terminal to answer the questions:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT -y
 ```
 
-* add `-y` to skip the confirmation questions, `--name NAME` to use another certificate name than the hostname
+* from the dashboard the agent restarts a few seconds after the reply, the worker is offline briefly
+* in an ssh session `-y` is optional, it skips the confirmation questions, `--name NAME` to use another certificate name than the hostname
 * the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (a backup of existing files is kept), sets `MQTT_TLS_INSECURE=0` and the certificate paths in `rigcontrol-agent.conf`, then restarts the agent
 * when every worker has its certificate, set `require_certificate true` in the broker config ([advanced TLS](manual-setup.md#advanced-tls))
 

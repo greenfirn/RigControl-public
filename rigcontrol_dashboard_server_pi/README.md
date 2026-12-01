@@ -106,7 +106,7 @@ each worker creates its own certificate and the server signs it with a one-time 
    sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
    ```
 
-3. run the command from the log on the worker (`install-certs.sh`, step 2 of the agent install). repeat 2 and 3 for the next worker. the service stops by itself after the worker enrolls, after 10 minutes, or after 5 wrong codes.
+3. run the command from the log on the worker (`install-certs.sh`, step 2 of the agent install). the easiest way is the dashboard Send Cmd box, and from there `-y` must be added to the end of the command, there is no terminal to answer the questions. repeat 2 and 3 for the next worker. the service stops by itself after the worker enrolls, after 10 minutes, or after 5 wrong codes.
 
 4. when every worker is enrolled, turn on client certificates: uncomment `require_certificate true` in `mosquitto/config/mosquitto.conf` and restart the broker (see [advanced TLS](mosquitto-tls-advanced.md)).
 

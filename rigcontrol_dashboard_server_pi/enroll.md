@@ -33,7 +33,7 @@ sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
-the log shows a one-time code and the command to run on the worker (`install-certs.sh`, step 2 of the [agent install](../rigcontrol_agent/README.md#agent-install--ubuntu-server-), after the test install `install.sh` works). start it again for the next worker (or run it for several: `ENROLL_COUNT=3`, set with `sudo systemctl edit rigcontrol-enroll`). to stop early:
+the log shows a one-time code and the command to run on the worker (`install-certs.sh`, step 2 of the [agent install](../rigcontrol_agent/README.md#agent-install--ubuntu-server-), after the test install `install.sh` works). the easiest way is to paste it in the dashboard Send Cmd box, from there `-y` must be added to the end of the command (no terminal to answer the questions). start it again for the next worker (or run it for several: `ENROLL_COUNT=3`, set with `sudo systemctl edit rigcontrol-enroll`). to stop early:
 
 ```
 sudo systemctl stop rigcontrol-enroll
