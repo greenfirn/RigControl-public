@@ -1,8 +1,0 @@
-aiomqtt>=2.4,<3.0
-psutil
-python-dotenv
-fastapi
-uvicorn[standard]
-boto3
-twilio>=7.0.0
-python-multipart
