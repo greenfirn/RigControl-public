@@ -11,7 +11,7 @@
 - [Manual setup](manual-setup.md) ( certificates, agent setup, TLS, no TLS )
 - [Recommended](#recommended)
 - [Custom api / logs](#custom-api--logs)
-- [Updates](#updates)
+- [Update notes](#update-notes)
 
 ## Step 1 - install / update, test connection without certificates
 
@@ -158,7 +158,7 @@ KERYX_MINER_SUPR_API_HOST=127.0.0.1
 KERYX_MINER_SUPR_API_PORT=3338
 ```
 
-## Updates
+## Update notes
 
 ** update.. 'OSN_PRIMARY=0' (default): local GPU/CPU/memory stats. Set 'OSN_PRIMARY=1' to use OctaSpace node (osn) metrics instead. **
 
