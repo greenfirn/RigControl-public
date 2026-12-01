@@ -300,7 +300,7 @@ let originalIntervalValue = currentInterval;
 let viewOnlyMode = false;
 let isLocalConnection = true;
 const VIEW_ONLY_DISABLED_IDS = [
-    "btn-cmd-send", "btn-cmd-clear-send",
+    "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
