@@ -34,18 +34,11 @@ creates a new CA and a new broker (server) certificate, valid 100 years, and set
 
 ## 2. create the fresh certificates
 
-run from `~/rigcontrol-server` with your dashboard ip (add more addresses or hostnames after it if clients use them):
-
-download the script ( [mosquitto-certs-reset.sh](mosquitto-certs-reset.sh) ):
+replace `10.10.0.10` with your dashboard ip (add more addresses or hostnames after it if clients use them):
 
 ```
 cd ~/rigcontrol-server
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-certs-reset.sh | sudo tee mosquitto-certs-reset.sh >/dev/null
-```
-
-then run it:
-
-```
 sudo bash mosquitto-certs-reset.sh 10.10.0.10
 ```
 
