@@ -1162,14 +1162,13 @@ class NotificationService:
         self.twilio_account_sid = os.getenv("TWILIO_ACCOUNT_SID")
         self.twilio_auth_token = os.getenv("TWILIO_AUTH_TOKEN")
         self.twilio_phone_number = os.getenv("TWILIO_PHONE_NUMBER")
-        self.smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-        if not self.smtp_server or self.smtp_server.strip() == "":
-            self.smtp_server = "smtp.gmail.com"
-            log(f"[Notifications] WARNING: SMTP_SERVER was empty, using default: {self.smtp_server}")
+        self.smtp_server = (os.getenv("SMTP_SERVER") or "").strip() or None
         try:
-            self.smtp_port = int(os.getenv("SMTP_PORT", "587"))
+            self.smtp_port = int(os.getenv("SMTP_PORT") or "")
         except (ValueError, TypeError):
-            self.smtp_port = 587
+            self.smtp_port = None
+        if not self.smtp_server or not self.smtp_port:
+            log("[Notifications] WARNING: SMTP_SERVER / SMTP_PORT not set in .env, email notifications disabled")
         self.smtp_username = os.getenv("GMAIL_USERNAME")
         self.smtp_password = os.getenv("GMAIL_PASSWORD")
         log(f"[Notifications] Loaded settings:")
@@ -1196,7 +1195,7 @@ class NotificationService:
             if not bypass_enabled_check and not notification_settings.get("email_enabled", True):
                 log("Email notifications are disabled in settings")
                 return False
-            if not all([self.smtp_username, self.smtp_password]):
+            if not all([self.smtp_username, self.smtp_password, self.smtp_server, self.smtp_port]):
                 log(f"Email configuration incomplete - missing SMTP credentials. Username: {bool(self.smtp_username)}, Password: {bool(self.smtp_password)}")
                 return False
             if not self.email_recipient:
