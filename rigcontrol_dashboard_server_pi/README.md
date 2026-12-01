@@ -102,6 +102,7 @@ each worker creates its own certificate and the server signs it with a one-time 
 
    ```
    sudo systemctl start rigcontrol-enroll
+   sleep 5
    sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
    ```
 

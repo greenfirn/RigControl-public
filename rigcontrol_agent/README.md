@@ -49,6 +49,7 @@ full client-certificate TLS. the worker creates its own key, the server signs it
 
 ```
 sudo systemctl start rigcontrol-enroll
+sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 

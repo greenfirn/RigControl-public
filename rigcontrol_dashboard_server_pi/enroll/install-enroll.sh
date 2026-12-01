@@ -36,5 +36,5 @@ UNIT
 systemctl daemon-reload
 systemctl disable rigcontrol-enroll.service >/dev/null 2>&1 || true
 echo "installed /usr/local/bin/rigcontrol_enroll.py and rigcontrol-enroll.service (not started, not enabled at boot)"
-echo "add a worker:  sudo systemctl start rigcontrol-enroll && sudo journalctl -u rigcontrol-enroll -n 12 --no-pager"
+echo "add a worker:  sudo systemctl start rigcontrol-enroll && sleep 5 && sudo journalctl -u rigcontrol-enroll -n 12 --no-pager"
 echo "stop early:    sudo systemctl stop rigcontrol-enroll"

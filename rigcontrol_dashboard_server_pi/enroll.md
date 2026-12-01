@@ -29,6 +29,7 @@ the enrollment service runs only while you add workers: it is off by default, ne
 
 ```
 sudo systemctl start rigcontrol-enroll
+sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 

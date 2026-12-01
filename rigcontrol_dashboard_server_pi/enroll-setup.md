@@ -37,6 +37,7 @@ sudo docker compose up -d --force-recreate caddy
 
 ```
 sudo systemctl start rigcontrol-enroll
+sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
