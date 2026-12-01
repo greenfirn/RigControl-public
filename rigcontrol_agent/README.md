@@ -72,9 +72,21 @@ sudo docker compose restart mosquitto
 
 ## Windows worker - advanced certificates
 
-same enrollment as step 2, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows).
+same enrollment as step 2, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows, step 1).
 
-1. on the dashboard server start the enrollment service and read the code and CA fingerprint from the log:
+1. once per worker, install Git for Windows (it provides `openssl`). in PowerShell:
+
+```
+winget install --id Git.Git -e
+```
+
+or download the installer from git-scm.com and accept the defaults. open a new PowerShell window afterwards and check that this prints a version:
+
+```
+& "C:\Program Files\Git\usr\bin\openssl.exe" version
+```
+
+2. on the dashboard server start the enrollment service and read the code and CA fingerprint from the log:
 
 ```
 sudo systemctl start rigcontrol-enroll
@@ -82,7 +94,7 @@ sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
-2. on the worker, open PowerShell, set your values from the log (the code works once, for 10 minutes) and run the block:
+3. on the worker, open PowerShell, set your values from the log (the code works once, for 10 minutes) and run the block:
 
 ```
 $Server = "10.10.0.10"
@@ -127,7 +139,7 @@ foreach ($k in $set.Keys) {
 [IO.File]::WriteAllText("$Dir\rigcontrol_agent.conf", $conf, $utf8)
 ```
 
-3. stop and start the agent. it should connect with `verify=on` in its log.
+4. stop and start the agent. it should connect with `verify=on` in its log.
 
 * the block checks the CA fingerprint first, writes `ca.crt`, `client.crt`, `client.key` in `C:\rigcontrol\certs`, backs up `rigcontrol_agent.conf` and sets `MQTT_CA_FILE`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY`, `MQTT_TLS_INSECURE=0`, `BROKER_USER`, `BROKER_PASS`, `BROKER_PORT`
 * to go back to test mode set `MQTT_TLS_INSECURE=1` and put a `#` in front of the three certificate lines in `rigcontrol_agent.conf`
