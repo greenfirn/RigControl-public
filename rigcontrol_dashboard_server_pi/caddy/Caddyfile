@@ -76,7 +76,7 @@
 ########################################
 # TAILSCALE — local plain HTTP behind `tailscale serve`, AUTH
 ########################################
-http://127.0.0.1:8082 {
+http://:8082 {
     bind 127.0.0.1
     redir / /dashboard/ 302
     redir /dashboard /dashboard/ 302
