@@ -125,6 +125,7 @@ BROADCAST_INTERVAL = float(os.getenv("BROADCAST_INTERVAL", "10"))
 OFFLINE_PING_INTERVAL = float(os.getenv("OFFLINE_PING_INTERVAL", "10"))
 OFFLINE_THRESHOLD = float(os.getenv("OFFLINE_THRESHOLD", "90"))
 VIEW_ONLY_MODE = os.getenv("VIEW_ONLY_MODE", "true").lower() != "false"
+PROXY_SECRET = os.getenv("RIGCONTROL_PROXY_SECRET", "")
 TRUST_PROXY_HEADERS = os.getenv("TRUST_PROXY_HEADERS", "false").lower() == "true"
 TRUSTED_PROXY_HOPS = max(1, int(os.getenv("TRUSTED_PROXY_HOPS", "1")))
 TRUST_CLOUDFLARE = os.getenv("TRUST_CLOUDFLARE", "false").lower() == "true"
@@ -1352,8 +1353,13 @@ def is_local_ip(ip: str) -> bool:
         return False
     return any(addr in net for net in _PRIVATE_NETWORKS)
 def is_local_request(request: Request) -> bool:
-    if TRUST_PROXY_HEADERS and request.headers.get("x-rigcontrol-remote", "").strip() == "1":
-        return False
+    if TRUST_PROXY_HEADERS:
+        peer = request.client.host if request.client else ""
+        if peer not in ("127.0.0.1", "::1"):
+            return False
+        if not PROXY_SECRET or not secrets.compare_digest(request.headers.get("x-rigcontrol-secret", ""), PROXY_SECRET):
+            return False
+        return request.headers.get("x-rigcontrol-access", "").strip().lower() == "local"
     return is_local_ip(_client_ip(request))
 def _check_and_record_ip_attempt(ip: str) -> Optional[str]:
     now = time.time()

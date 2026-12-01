@@ -1,19 +1,4 @@
 services:
-  duckdns:
-    image: linuxserver/duckdns:latest
-    container_name: duckdns
-    restart: unless-stopped
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=${TZ}
-      - SUBDOMAINS=${DUCKDNS_SUBDOMAINS}
-      - TOKEN=${DUCKDNS_TOKEN}
-      - INTERVAL=${DUCKDNS_INTERVAL}
-    volumes:
-      - ./duckdns:/config
-    network_mode: host
-
   caddy:
     image: caddy:2
     container_name: caddy
@@ -94,6 +79,7 @@ services:
       # already sets X-Forwarded-For correctly for both paths; this just
       # tells the server to trust it. See 2FA.md before changing this.
       - VIEW_ONLY_MODE=${VIEW_ONLY_MODE:-true}
+      - RIGCONTROL_PROXY_SECRET=${RIGCONTROL_PROXY_SECRET}
       - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS}
       - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS}
       - TRUST_CLOUDFLARE=${TRUST_CLOUDFLARE}

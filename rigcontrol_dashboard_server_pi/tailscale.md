@@ -1,4 +1,4 @@
-# Remote access with Tailscale (instead of DuckDNS + port forwarding)
+# Remote access with Tailscale (no DuckDNS, no port forwarding)
 
 reach the dashboard from your phone or laptop over a private Tailscale network with a real HTTPS certificate. no router ports, no DuckDNS, works behind CGNAT. Tailscale is free for personal, non-commercial use (up to 6 users, unlimited personal devices).
 
@@ -46,7 +46,7 @@ https://rigpi.tailXXXX.ts.net/dashboard/
 
 do **not** point serve at Caddy's `:8081`. that listener only allows the LAN subnets in `caddy/Caddyfile` and answers `Forbidden` (403) to anything else, including Tailscale's local proxy. (alternative: add `remote_ip 127.0.0.1/32` to `@lan_only` there and use `https+insecure://127.0.0.1:8081`.)
 
-the `:8082` listener marks every request it forwards as remote (`X-RigControl-Remote: 1`), so Tailscale browsers always start in [view-only mode](2FA.md) after the Caddy login, until they unlock with the emailed code. this needs `TRUST_PROXY_HEADERS=true` (the default in `.env.example`). set `VIEW_ONLY_MODE=false` in `.env` (then `sudo docker compose up -d --force-recreate rigcontrol-ws`) for full access over Tailscale instead. the LAN (`:8081`) and DuckDNS listeners are unchanged and strip that header.
+the `:8082` listener marks every request it forwards as remote (`X-RigControl-Access: remote`), so Tailscale browsers always start in [view-only mode](2FA.md) after the Caddy login, until they unlock with the emailed code. this needs `TRUST_PROXY_HEADERS=true` (the default in `.env.example`). set `VIEW_ONLY_MODE=false` in `.env` (then `sudo docker compose up -d --force-recreate rigcontrol-ws`) for full access over Tailscale instead. each listener sets its own access level (`:8081` LAN = `local`, `:8082` = `remote`) together with a secret (`RIGCONTROL_PROXY_SECRET` in `.env`) that only Caddy and the server know, the server no longer works it out from IP addresses.
 
 ## 5. Without HTTPS (optional)
 
@@ -76,13 +76,8 @@ tailscale status              # devices on your tailnet
 - the dashboard login (Caddy basic auth) is asked on the `:8082` listener. pointing serve straight at `8765` skips it, Tailscale then only controls who can reach it.
 - view-only / emailed unlock behaviour ([2FA.md](2FA.md)) depends on how the request reaches the server, test it once from your phone after setup.
 - restrict which devices/users can reach the Pi with Tailscale ACLs if you share your tailnet.
-- once this works you can stop the DuckDNS container and remove the port 80/443 forwards on your router:
-
-  ```
-  sudo docker compose stop duckdns
-  ```
-
-  to keep it from starting again, run `sudo docker compose rm -f duckdns` and remove the `duckdns` service from `docker-compose.yml`. Caddy keeps serving the LAN address (`https://<pi-ip>:8081/dashboard/`), leave it running.
+- DuckDNS is no longer part of this setup. if you used it before, stop and remove the `duckdns` container (`sudo docker compose rm -sf duckdns`) and remove the router forwards for ports 80 and 443.
+- the LAN address (`https://<pi-ip>:8081/dashboard/`) keeps working, leave Caddy running.
 
 ## Troubleshooting
 

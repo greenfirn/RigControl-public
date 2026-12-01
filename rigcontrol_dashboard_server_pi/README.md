@@ -1,6 +1,6 @@
 [Get started](../README.md#get-started)
 
-# Dashboard server (mosquitto broker, websocket, caddy, duckdns)
+# Dashboard server (mosquitto broker, websocket, caddy)
 
 optional Home Assistant setup (separate docker-compose): [ha-docker](ha-docker/README.md)
 
@@ -10,8 +10,8 @@ optional Home Assistant setup (separate docker-compose): [ha-docker](ha-docker/R
 - [Basic TLS](#basic-tls)
 - [Advanced TLS](#advanced-tls)
 - [No TLS](#no-tls)
-- [Remote access with Tailscale ( alternative to DuckDNS )](#remote-access-with-tailscale-alternative-to-duckdns)
-- [Remote access ( with Duckdns less secure )](#remote-access--with-duckdns-less-secure-)
+- [Remote access with Tailscale](#remote-access-with-tailscale)
+- [Remote access with DuckDNS ( optional, less secure )](#remote-access-with-duckdns--optional-less-secure-)
 - [Web address](#web-address)
 - [Update server](#update-server)
 - [Check logs](#check-logs)
@@ -43,7 +43,7 @@ encrypted MQTT on port 8883 with the broker's own certificate. `10.10.0.10` belo
    ssh user@PI "cd ~/rigcontrol-server/rigcontrol-ws && cp accessKeys.csv.example accessKeys.csv"
    ```
 
-3. create `.env` from `.env.example` and set your values: `MQTT_HOST` (the dashboard ip), `MQTT_PASS` (the broker password from step 6), `CADDY_AUTH_HASH` (password hash for the web login, command in [remote access](#remote-access--with-duckdns-less-secure-) step 2). the other `CADDY_*` and the `DUCKDNS_*` values are only needed for [remote access](#remote-access--with-duckdns-less-secure-), the placeholders are fine for now. the TLS defaults (`MQTT_PORT=8883`, `MQTT_TLS=true`, `MQTT_TLS_INSECURE=true`) are already set.
+3. create `.env` from `.env.example` and set your values: `MQTT_HOST` (the dashboard ip), `MQTT_PASS` (the broker password from step 6), `CADDY_AUTH_HASH` (password hash for the web login, create it with `docker run --rm -it caddy caddy hash-password`, write every `$` of the hash as `$$` in `.env`) and `RIGCONTROL_PROXY_SECRET` (a random secret shared by Caddy and the dashboard server, create it with `openssl rand -hex 32`, without it every browser counts as remote / view-only). the TLS defaults (`MQTT_PORT=8883`, `MQTT_TLS=true`, `MQTT_TLS_INSECURE=true`) are already set.
 
    ```
    cd ~/rigcontrol-server && cp .env.example .env && nano .env
@@ -120,7 +120,6 @@ encrypted MQTT on port 8883 with the broker's own certificate. `10.10.0.10` belo
    sudo docker logs rigcontrol-ws 2>&1 | grep "Mode="
    ```
 
-   the caddy log may show certificate errors for the placeholder domain until [remote access](#remote-access--with-duckdns-less-secure-) is set up, the LAN address still works.
 
 8. open the [dashboard](#web-address) and connect the workers: [agent setup](../rigcontrol_agent/README.md#agent-setup--get-worker-connected-first-) (test mode is the default there too).
 
@@ -175,51 +174,93 @@ client certificates (mutual TLS): the broker only accepts clients that present a
 
 plain MQTT on port 1883, no certificates, only the user and password. everything is sent unencrypted, only use it on a network you trust. steps (broker listener, `.env` with `MQTT_TLS=false` and `MQTT_PORT=1883`, workers): [no TLS guide](mosquitto-no-tls-setup.md), workers: [agent no TLS](../rigcontrol_agent/README.md#no-tls)
 
-## Remote access with Tailscale (alternative to DuckDNS)
+## Remote access with Tailscale
 
-no port forwarding or DuckDNS needed, free for personal use, private to your own devices: [Tailscale guide](tailscale.md)
+private remote access, free for personal use, no router ports: [Tailscale guide](tailscale.md)
 
-## Remote access ( with Duckdns less secure )
+## Remote access with DuckDNS ( optional, less secure )
 
-optional: reach the dashboard from outside your network at `https://YOUR_DOMAIN/dashboard/` (Caddy, free Let's Encrypt certificate, basic auth login). remote browsers are in [view-only mode](2FA.md) until they unlock with an emailed code. only the dashboard is exposed, never the broker (8883) or the api (8765).
+not part of the default setup, nothing for it is in `.env.example`, `docker-compose.yml` or `caddy/Caddyfile`. prefer [Tailscale](tailscale.md): this opens ports 80 and 443 to the internet, anyone can reach the login page. remote browsers are in [view-only mode](2FA.md) until they unlock with an emailed code (set `GMAIL_USERNAME`, `GMAIL_PASSWORD` and `EMAIL_RECIPIENTS` in `.env`). only the dashboard is exposed, never the broker (8883) or the api (8765).
 
 1. duckdns: sign in at duckdns.org, create a subdomain, copy your token.
 
-2. in `~/rigcontrol-server/.env` set:
+2. add to `~/rigcontrol-server/.env`:
 
    ```
    CADDY_DOMAIN=yoursubdomain.duckdns.org
    CADDY_TLS_EMAIL=your-email@example.com
-   CADDY_AUTH_USER=admin
-   CADDY_AUTH_HASH=HASH_FROM_THE_COMMAND_BELOW
    DUCKDNS_TOKEN=YOUR_TOKEN
    DUCKDNS_SUBDOMAINS=yoursubdomain
    ```
 
-   create the password hash and paste it as `CADDY_AUTH_HASH`, in `.env` write every `$` of the hash as `$$`:
+3. add this service to `docker-compose.yml` (under `services:`):
 
    ```
-   docker run --rm -it caddy caddy hash-password
+     duckdns:
+       image: linuxserver/duckdns:latest
+       container_name: duckdns
+       restart: unless-stopped
+       environment:
+         - PUID=1000
+         - PGID=1000
+         - TZ=${TZ}
+         - SUBDOMAINS=${DUCKDNS_SUBDOMAINS}
+         - TOKEN=${DUCKDNS_TOKEN}
+         - INTERVAL=300
+       volumes:
+         - ./duckdns:/config
+       network_mode: host
    ```
 
-3. for the emailed unlock code set `GMAIL_USERNAME`, `GMAIL_PASSWORD` (a gmail app password, https://myaccount.google.com/apppasswords) and `EMAIL_RECIPIENTS` in `.env` ([2FA.md](2FA.md)).
-
-4. router: forward TCP ports 80 and 443 to the dashboard ip (Let's Encrypt needs both, see [caddy/Screenshot lets-encrypt-ports.png](caddy/Screenshot%20lets-encrypt-ports.png)). do not forward anything else.
-
-5. start duckdns, restart caddy and the dashboard server with the new values, then check the caddy log for the certificate:
+4. add this block to the end of `caddy/Caddyfile`. it marks everything coming in here as remote (view-only) and uses the same login (`CADDY_AUTH_USER` / `CADDY_AUTH_HASH`) and secret as the other listeners:
 
    ```
-   cd ~/rigcontrol-server && sudo docker compose up -d --force-recreate duckdns caddy rigcontrol-ws
+   {$CADDY_DOMAIN} {
+       redir /dashboard /dashboard/ 302
+       handle /dashboard/* {
+           basic_auth {
+               {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
+           }
+           reverse_proxy 127.0.0.1:8765 {
+               header_up X-RigControl-Access remote
+               header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}
+           }
+           header {
+               Cache-Control "no-cache, no-store, must-revalidate"
+               Pragma "no-cache"
+               Expires "0"
+           }
+       }
+       handle /favicon.ico {
+           reverse_proxy 127.0.0.1:8765 {
+               header_up X-RigControl-Access remote
+               header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}
+           }
+       }
+       handle {
+           respond "Forbidden" 403
+       }
+       tls {$CADDY_TLS_EMAIL}
+   }
+   ```
+
+5. router: forward TCP ports 80 and 443 to the dashboard ip (Let's Encrypt needs both, see [caddy/Screenshot lets-encrypt-ports.png](caddy/Screenshot%20lets-encrypt-ports.png)). do not forward anything else.
+
+6. start duckdns, restart caddy, then check the caddy log for the certificate:
+
+   ```
+   cd ~/rigcontrol-server && sudo docker compose up -d --force-recreate duckdns caddy
    sudo docker logs --tail 20 caddy
+   sudo docker logs --tail 30 duckdns
    ```
 
-6. test from outside your network: `https://yoursubdomain.duckdns.org/dashboard/` asks for the basic auth login, then shows the dashboard in view-only mode. to test caddy from the pi without the router: `curl -sI --resolve yoursubdomain.duckdns.org:443:127.0.0.1 https://yoursubdomain.duckdns.org/dashboard/ | head -3` (expect `401`).
+7. test from outside your network: `https://yoursubdomain.duckdns.org/dashboard/` asks for the login, then shows the dashboard in view-only mode.
 
 ## Web address
 
 - LAN: `https://10.10.0.10:8081/dashboard/` (use the dashboard ip, a hostname shows a certificate warning)
-- remote, Tailscale (recommended): `https://YOUR_PI_NAME.YOUR_TAILNET.ts.net/dashboard/` (Tailscale certificate, Caddy basic auth login, no router ports, see [Tailscale guide](tailscale.md))
-- remote, DuckDNS (less secure): `https://YOUR_DOMAIN/dashboard/` (Caddy, Let's Encrypt, basic auth, forward router ports 80 and 443 to the pi)
+- remote, Tailscale: `https://YOUR_PI_NAME.YOUR_TAILNET.ts.net/dashboard/` (Tailscale certificate, Caddy basic auth login, no router ports, see [Tailscale guide](tailscale.md))
+- remote, DuckDNS (optional, less secure): `https://YOUR_DOMAIN/dashboard/` (see [DuckDNS](#remote-access-with-duckdns--optional-less-secure-))
 - everything between the browser and the pi is encrypted (https / wss through Caddy, or through Tailscale for remote access). Caddy passes requests on to the dashboard app (`8765`) inside the pi (`127.0.0.1`, set by `API_BIND=127.0.0.1` in `.env`), so nothing travels unencrypted on the network. `API_PORT` must match `reverse_proxy 127.0.0.1:8765` in `caddy/Caddyfile`. keep `API_BIND=127.0.0.1`, `0.0.0.0` would also open that port on the LAN as plain http
 
 the LAN address is encrypted either way, the browser only shows "not secure" because it does not know your CA. to remove the warning (and let the browser verify it is your server) install the broker's `ca.crt` (public) as a trusted root CA for any browser accessing the dashboard (windows commands below, chrome and edge use the windows certificate store). run in cmd on the pc (copies the file from the pi, adds it for your user only, no admin needed, then deletes the file: windows keeps its own copy in the certificate store), then restart the browser:
@@ -270,13 +311,11 @@ sudo docker ps --format '{{.Names}}  {{.Status}}'
 sudo docker logs --tail 30 mosquitto
 sudo docker logs --tail 30 rigcontrol-ws
 sudo docker logs --tail 30 caddy
-sudo docker logs --tail 30 duckdns
 ```
 
 - `mosquitto` (broker): expect `Opening ipv4 listen socket on port 8883` and `New client connected ... u'admin'` lines as workers connect. `Unable to open pwfile` = missing or unreadable `passwd`, `Unable to load server key file` = certificate file owner/permissions (`sudo chown 1883:1883` the certs), `peer did not return a certificate` = a client without a client certificate while `require_certificate true` is on, `certificate verify failed` / `Protocol error` = TLS mismatch (client set to 1883 or no TLS).
 - `rigcontrol-ws` (dashboard server): `docker logs rigcontrol-ws 2>&1 | grep "Mode="` shows where it connects, expect `Connecting to 10.10.0.10:8883` and `TLS enabled`. `Connection refused` = the broker is down or the wrong host/port in `.env` (run `docker compose` from `~/rigcontrol-server`, then `--force-recreate rigcontrol-ws`).
-- `caddy`: certificate and proxy errors. certificate errors for the placeholder domain are normal until [remote access](#remote-access--with-duckdns-less-secure-) is set up. `502` in the browser = the dashboard server is not running.
-- `duckdns`: expect `OK` lines, `KO` = wrong token or subdomain in `.env`.
+- `caddy`: certificate and proxy errors. `502` in the browser = the dashboard server is not running.
 
 the agent on a worker logs through its service: `sudo journalctl -u rigcontrol-agent.service -n 30 --no-pager`
 
