@@ -24,6 +24,10 @@
     # RigControl (LOCAL, STRIP)
     ####################################
     handle @lan_only {
+        # worker enrollment (enroll/enroll.md), only answers while rigcontrol-enroll is running
+        handle /enroll/* {
+            reverse_proxy 127.0.0.1:8766
+        }
         #uri strip_prefix /dashboard
         reverse_proxy 127.0.0.1:8765 {
             header_up X-RigControl-Access local

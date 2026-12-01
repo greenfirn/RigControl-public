@@ -23,7 +23,7 @@ openssl genrsa -out "$OUT/$NAME.key" 2048
 openssl req -new -key "$OUT/$NAME.key" -subj "/CN=$NAME" -out "$OUT/$NAME.csr"
 printf "keyUsage=digitalSignature\nextendedKeyUsage=clientAuth\n" > "$OUT/$NAME.ext"
 openssl x509 -req -in "$OUT/$NAME.csr" -CA "$CERT_DIR/ca.crt" -CAkey "$CERT_DIR/ca.key" -CAcreateserial \
-    -out "$OUT/$NAME.crt" -days 825 -sha256 -extfile "$OUT/$NAME.ext"
+    -out "$OUT/$NAME.crt" -days 36500 -sha256 -extfile "$OUT/$NAME.ext"
 rm -f "$OUT/$NAME.csr" "$OUT/$NAME.ext"
 chown "$OWNER" "$OUT/$NAME.key" "$OUT/$NAME.crt" 2>/dev/null || true
 chmod 600 "$OUT/$NAME.key"

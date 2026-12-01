@@ -2,6 +2,8 @@
 
 a worker creates its own private key and the server signs it with the broker CA, no copying of key files. the private key never leaves the worker. the same one-time code also hands the worker the broker login (`MQTT_USER` / `MQTT_PASS` / `MQTT_PORT` from the server `.env`), so the worker install command needs no user or password. only for client certificates (advanced TLS, [mosquitto-tls-advanced.md](mosquitto-tls-advanced.md)), basic TLS only needs the public `ca.crt`.
 
+first time? follow the [step-by-step setup](enroll-setup.md).
+
 the enrollment service runs only while you add workers: it is off by default, never starts at boot, and stops by itself after the worker enrolls, after 10 minutes, or after 5 wrong codes.
 
 ## Setup ( once )

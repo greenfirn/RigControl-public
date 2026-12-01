@@ -24,11 +24,11 @@ fi
 openssl version > /dev/null 2>&1 || (apt update && apt install -y openssl)
 mkdir -p "$CERT_DIR" && cd "$CERT_DIR"
 openssl genrsa -out ca.key 4096
-openssl req -x509 -new -nodes -key ca.key -sha256 -days 3650 -subj "/CN=RigControl MQTT CA" -out ca.crt
+openssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA" -out ca.crt
 openssl genrsa -out server.key 2048
 openssl req -new -key server.key -subj "/CN=$IP" -out server.csr
 printf "subjectAltName=$SAN" > san.ext
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 825 -sha256 -extfile san.ext
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 36500 -sha256 -extfile san.ext
 chown 1883:1883 server.key server.crt ca.crt 2>/dev/null || echo "note: chown 1883:1883 failed, run it manually on server.key server.crt ca.crt"
 chmod 640 server.key
 echo "created certificates for $SAN in $CERT_DIR (keep ca.key private, only ca.crt goes to workers)"

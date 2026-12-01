@@ -2,10 +2,7 @@
   "Red Ferrari": {
     "color-surface-app": "transparent",
     "color-surface-header": "transparent",
-    "color-surface-tabs": "transparent",
-    "color-nav-tab-text": "#b8a8a0",
-    "color-nav-tab-text-hover": "#f2e9e4",
-    "color-nav-tab-text-active": "#fff5f0",
+    "color-surface-tabs": "#161010",
     "color-wallpaper-backdrop": "#0f0b0b",
     "color-action-output-bg": "transparent",
     "color-surface-panel": "#161010",

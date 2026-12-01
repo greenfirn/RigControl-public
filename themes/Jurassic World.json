@@ -2,10 +2,7 @@
   "Jurassic World": {
     "color-surface-app": "transparent",
     "color-surface-header": "transparent",
-    "color-surface-tabs": "transparent",
-    "color-nav-tab-text": "#7fa8ac",
-    "color-nav-tab-text-hover": "#e0f2f4",
-    "color-nav-tab-text-active": "#f0fafb",
+    "color-surface-tabs": "#0a1416",
     "color-wallpaper-backdrop": "#060d0f",
     "color-action-output-bg": "transparent",
     "color-surface-panel": "#0a1416",
