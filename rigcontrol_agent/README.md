@@ -4,6 +4,7 @@
 
 - [Step 1 - install / update, test connection without certificates](#step-1---install--update-test-connection-without-certificates)
 - [Step 2 - advanced certificates ( optional )](#step-2---advanced-certificates--optional-)
+- [Windows worker - advanced certificates](#windows-worker---advanced-certificates)
 - [Back to test mode ( create new certs )](#back-to-test-mode--create-new-certs-)
 
 ## Guides
@@ -68,6 +69,69 @@ cd ~/rigcontrol-server
 sudo sed -i 's/^#require_certificate true/require_certificate true/' mosquitto/config/mosquitto.conf
 sudo docker compose restart mosquitto
 ```
+
+## Windows worker - advanced certificates
+
+same enrollment as step 2, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows).
+
+1. on the dashboard server start the enrollment service and read the code and CA fingerprint from the log:
+
+```
+sudo systemctl start rigcontrol-enroll
+sleep 5
+sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
+```
+
+2. on the worker, open PowerShell, set your values from the log (the code works once, for 10 minutes) and run the block:
+
+```
+$Server = "10.10.0.10"
+$Code   = "ABCD-EFGH-JKLM"
+$Sha    = "CA_FINGERPRINT"
+$Name   = $env:COMPUTERNAME.ToLower()
+
+cd C:\rigcontrol
+
+$env:Path += ";C:\Program Files\Git\usr\bin"
+$Dir  = (Get-Location).Path
+$Cert = "$Dir\certs"
+New-Item -ItemType Directory -Force $Cert | Out-Null
+$Base = "https://${Server}:8081"
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+
+curl.exe -fsSk --ssl-no-revoke -o "$Cert\ca.crt" "$Base/enroll/ca"
+$got = (((& openssl x509 -in "$Cert\ca.crt" -noout -fingerprint -sha256) -split "=")[1] -replace ":", "").ToLower()
+if ($got -ne $Sha.ToLower()) { throw "CA fingerprint does not match: $got" }
+
+openssl genrsa -out "$Cert\client.key" 2048
+openssl req -new -key "$Cert\client.key" -subj "/CN=$Name" -out "$Cert\client.csr"
+$body = @{ code = $Code; name = $Name; csr = (Get-Content "$Cert\client.csr" -Raw) } | ConvertTo-Json
+[IO.File]::WriteAllText("$Cert\req.json", $body, $utf8)
+$r = curl.exe -sS --ssl-no-revoke --cacert "$Cert\ca.crt" -X POST --data-binary "@$Cert\req.json" "$Base/enroll/sign" | ConvertFrom-Json
+if (-not $r.client_crt) { throw "the server refused: $($r | ConvertTo-Json)" }
+[IO.File]::WriteAllText("$Cert\client.crt", $r.client_crt, $utf8)
+openssl verify -CAfile "$Cert\ca.crt" -purpose sslclient "$Cert\client.crt"
+Remove-Item "$Cert\req.json", "$Cert\client.csr"
+
+Copy-Item rigcontrol_agent.conf "rigcontrol_agent.conf.bak-$(Get-Date -Format yyyyMMdd-HHmmss)"
+$conf = [IO.File]::ReadAllText("$Dir\rigcontrol_agent.conf")
+$set = [ordered]@{
+  MQTT_CA_FILE = "$Cert\ca.crt"; MQTT_CLIENT_CERT = "$Cert\client.crt"; MQTT_CLIENT_KEY = "$Cert\client.key"
+  MQTT_TLS_INSECURE = "0"; BROKER_USER = $r.mqtt_user; BROKER_PASS = $r.mqtt_pass; BROKER_PORT = "$($r.mqtt_port)"
+}
+foreach ($k in $set.Keys) {
+  $line = "$k=$($set[$k])"
+  if ($conf -match "(?m)^#?$k=") { $conf = [regex]::Replace($conf, "(?m)^#?$k=[^\r\n]*", { param($m) $line }) }
+  else { $conf += "`r`n$line" }
+}
+[IO.File]::WriteAllText("$Dir\rigcontrol_agent.conf", $conf, $utf8)
+```
+
+3. stop and start the agent. it should connect with `verify=on` in its log.
+
+* the block checks the CA fingerprint first, writes `ca.crt`, `client.crt`, `client.key` in `C:\rigcontrol\certs`, backs up `rigcontrol_agent.conf` and sets `MQTT_CA_FILE`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY`, `MQTT_TLS_INSECURE=0`, `BROKER_USER`, `BROKER_PASS`, `BROKER_PORT`
+* to go back to test mode set `MQTT_TLS_INSECURE=1` and put a `#` in front of the three certificate lines in `rigcontrol_agent.conf`
+* only the server and the worker's own `client.key` matter: keep `client.key` on the worker
 
 ## Back to test mode ( create new certs )
 
