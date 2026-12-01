@@ -123,13 +123,13 @@ encrypted MQTT on port 8883 with the broker's own certificate. `10.10.0.10` belo
    ```
 
 
-8. open the [dashboard](#web-address) and connect the workers: [agent setup](../rigcontrol_agent/README.md#agent-setup--get-worker-connected-first-) (test mode is the default there too).
+8. open the [dashboard](#web-address) and connect the workers: [agent setup](../rigcontrol_agent/manual-setup.md#agent-setup--get-worker-connected-first-) (test mode is the default there too).
 
 ## Basic TLS
 
 the dashboard server and the workers verify the broker certificate with `ca.crt`.
 
-1. workers first: copy `ca.crt` to each worker and switch its conf to verified TLS ([agent basic TLS](../rigcontrol_agent/README.md#basic-tls))
+1. workers first: copy `ca.crt` to each worker and switch its conf to verified TLS ([agent basic TLS](../rigcontrol_agent/manual-setup.md#basic-tls))
 
    note: if unsure, or on a first-time setup, make the worker changes from a ssh session on the worker (not from the dashboard), a wrong setting can easily lose its connection to the dashboard.
 
@@ -163,7 +163,7 @@ client certificates (mutual TLS): the broker only accepts clients that present a
    cd ~/rigcontrol-server && sudo docker compose up -d --force-recreate rigcontrol-ws
    ```
 
-3. workers: [agent advanced TLS](../rigcontrol_agent/README.md#advanced-tls). zigbee2mqtt and other clients: [ha-docker](ha-docker/README.md)
+3. workers: [agent advanced TLS](../rigcontrol_agent/manual-setup.md#advanced-tls). zigbee2mqtt and other clients: [ha-docker](ha-docker/README.md)
 
 4. when everything is connected with its certificate, uncomment `require_certificate true` in the 8883 listener of `mosquitto/config/mosquitto.conf` and restart the broker (clients without a certificate are refused, remove the line to roll back):
 
@@ -174,7 +174,7 @@ client certificates (mutual TLS): the broker only accepts clients that present a
 
 ## No TLS
 
-plain MQTT on port 1883, no certificates, only the user and password. everything is sent unencrypted, only use it on a network you trust. steps (broker listener, `.env` with `MQTT_TLS=false` and `MQTT_PORT=1883`, workers): [no TLS guide](mosquitto-no-tls-setup.md), workers: [agent no TLS](../rigcontrol_agent/README.md#no-tls)
+plain MQTT on port 1883, no certificates, only the user and password. everything is sent unencrypted, only use it on a network you trust. steps (broker listener, `.env` with `MQTT_TLS=false` and `MQTT_PORT=1883`, workers): [no TLS guide](mosquitto-no-tls-setup.md), workers: [agent no TLS](../rigcontrol_agent/manual-setup.md#no-tls)
 
 ## Worker enrollment ( one-time code )
 
