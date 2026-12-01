@@ -1352,14 +1352,28 @@ def is_local_ip(ip: str) -> bool:
     except ValueError:
         return False
     return any(addr in net for net in _PRIVATE_NETWORKS)
+_access_warned = set()
+def _access_warn(reason: str) -> None:
+    if reason not in _access_warned:
+        _access_warned.add(reason)
+        log(f"[ViewOnly] request counted as remote: {reason}")
 def is_local_request(request: Request) -> bool:
     if TRUST_PROXY_HEADERS:
         peer = request.client.host if request.client else ""
         if peer not in ("127.0.0.1", "::1"):
+            _access_warn(f"connection did not come from Caddy on 127.0.0.1 (peer {peer or 'unknown'})")
             return False
-        if not PROXY_SECRET or not secrets.compare_digest(request.headers.get("x-rigcontrol-secret", ""), PROXY_SECRET):
+        if not PROXY_SECRET:
+            _access_warn("RIGCONTROL_PROXY_SECRET is empty in the dashboard server (set it in .env and recreate rigcontrol-ws)")
             return False
-        return request.headers.get("x-rigcontrol-access", "").strip().lower() == "local"
+        if not secrets.compare_digest(request.headers.get("x-rigcontrol-secret", ""), PROXY_SECRET):
+            _access_warn("X-RigControl-Secret from Caddy is missing or does not match RIGCONTROL_PROXY_SECRET (recreate caddy and rigcontrol-ws)")
+            return False
+        acc = request.headers.get("x-rigcontrol-access", "").strip().lower()
+        if acc != "local":
+            _access_warn(f"Caddy sent X-RigControl-Access={acc or 'nothing'} (only the :8081 LAN listener sends local, check caddy/Caddyfile is updated and caddy was recreated)")
+            return False
+        return True
     return is_local_ip(_client_ip(request))
 def _check_and_record_ip_attempt(ip: str) -> Optional[str]:
     now = time.time()
@@ -4436,4 +4450,4 @@ else:
         name="static"
     )
 if __name__ == "__main__":
-    uvicorn.run(app, host=API_BIND, port=API_PORT, log_level="info")
+    uvicorn.run(app, host=API_BIND, port=API_PORT, log_level="info", proxy_headers=False)
