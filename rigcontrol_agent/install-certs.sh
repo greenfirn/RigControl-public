@@ -240,14 +240,18 @@ else
 fi
 
 if ask "restart the agent now (rigcontrol-agent.service) ?"; then
-    echo "== restarting rigcontrol-agent.service =="
-    systemctl restart rigcontrol-agent.service
-    sleep 3
-    if systemctl is-active --quiet rigcontrol-agent.service; then
-        echo "rigcontrol-agent.service is active"
+    if [ ! -t 1 ] && command -v systemd-run >/dev/null 2>&1 && systemd-run --quiet --on-active=15 --unit="rigcontrol-agent-restart-$$" systemctl restart rigcontrol-agent.service; then
+        echo "== agent restart scheduled in 15 seconds (run from the dashboard: the reply is sent first, the worker is offline for a few seconds) =="
     else
-        echo "WARNING: rigcontrol-agent.service is NOT active - check 'sudo journalctl -u rigcontrol-agent.service -n 30'" >&2
-        exit 1
+        echo "== restarting rigcontrol-agent.service =="
+        systemctl restart rigcontrol-agent.service
+        sleep 3
+        if systemctl is-active --quiet rigcontrol-agent.service; then
+            echo "rigcontrol-agent.service is active"
+        else
+            echo "WARNING: rigcontrol-agent.service is NOT active - check 'sudo journalctl -u rigcontrol-agent.service -n 30'" >&2
+            exit 1
+        fi
     fi
 else
     echo "not restarted, apply later with: sudo systemctl restart rigcontrol-agent.service"
