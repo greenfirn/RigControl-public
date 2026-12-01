@@ -137,6 +137,8 @@ each worker creates its own certificate and the server signs it with a one-time 
 
 new CA and server certificate, workers stay connected: [fresh certificates guide](guides/certs-reset.md)
 
+after a fresh CA the windows browser also needs the new `ca.crt` as a trusted root (the dashboard on `:8081` uses the server certificate), commands are in the guide.
+
 ## Remote access with Tailscale
 
 private remote access, free for personal use, no router ports: [Tailscale guide](guides/tailscale.md)

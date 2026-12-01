@@ -52,6 +52,25 @@ openssl s_client -connect 10.10.0.10:8883 -CAfile ~/rigcontrol-server/mosquitto/
 
 expect `Verify return code: 0 (ok)`. the old CA key is in the backup folder: delete the folder when you no longer need it (`sudo rm -r ~/rigcontrol-server/mosquitto/config/certs.backup-*`).
 
+### windows browser needs the new CA
+
+the dashboard on `https://10.10.0.10:8081/` uses the server certificate too, so a browser that trusted the old CA shows a certificate warning until the new `ca.crt` is installed as a trusted root. on the windows pc, in PowerShell as administrator:
+
+```
+scp user@10.10.0.10:~/rigcontrol-server/mosquitto/config/certs/ca.crt $HOME\Downloads\rigcontrol-ca.crt
+certutil -store Root "RigControl MQTT CA"
+```
+
+the second command lists the old CA. note its `Serial Number`, remove it and add the new one, then restart the browser (Firefox has its own certificate store: Settings, Privacy & Security, Certificates, View Certificates, Authorities, Import):
+
+```
+certutil -delstore Root OLD_SERIAL_NUMBER
+certutil -addstore -f Root $HOME\Downloads\rigcontrol-ca.crt
+certutil -store Root "RigControl MQTT CA"
+```
+
+the last command should now list one CA, with the new fingerprint.
+
 ## 3. verify the workers again ( optional )
 
 on the pi start the [enrollment service](enroll.md) and run step 2 on each worker ([agent install](../../rigcontrol_agent/README.md#agent-install--ubuntu-server-)). each worker then verifies the server and presents its own certificate. when all are done:
