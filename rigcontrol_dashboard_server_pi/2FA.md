@@ -1,30 +1,36 @@
 # View-Only Mode & Email Unlock
 
-RigControl's dashboard drops into a read-only "view-only mode" for any client that isn't on the local network. Sending commands, changing settings, editing flightsheets/overclocks/wallets, and every other state-changing action is blocked. A locked-out remote user can request a one-time code by email and unlock full access for that browser.
+RigControl's dashboard drops into a read-only "view-only mode" for any client that doesn't come in through the local (LAN) listener. Sending commands, changing settings, editing flightsheets/overclocks/wallets, and every other state-changing action is blocked. A locked-out remote user can request a one-time code by email and unlock full access for that browser.
 
 This doc explains what actually controls that decision, and where the real security boundary is versus what's just UI polish. Everything below reflects the implementation in `rigcontrol_dashboard_server.py` and `app.js`/`index.html`.
 
 ## What decides "local" vs "remote"
 
-The server looks at the request's source IP and checks it against the standard private/loopback ranges:
+With the Pi setup (`TRUST_PROXY_HEADERS=true`) the decision is made by **which Caddy listener the request came in on**, not by the browser's IP address. Each listener in `caddy/Caddyfile` tags what it forwards to the dashboard server:
 
-- `127.0.0.0/8`, `::1/128` — loopback
-- `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` — RFC1918 private
-- `169.254.0.0/16`, `fe80::/10` — link-local
-- `fc00::/7` — IPv6 unique local
+| Listener | Who can reach it | `X-RigControl-Access` |
+|---|---|---|
+| `:8081` | LAN subnets listed in `@lan_only` (everything else gets `403`) | `local` (full access, no login) |
+| `:8082` | `tailscale serve` only (bound to `127.0.0.1`), Caddy basic-auth login | `remote` (view-only until unlocked) |
+| optional DuckDNS block ([README](README.md)) | the internet, Caddy login | `remote` |
 
-This lives in `is_local_ip()` / `is_local_request()`. Anything outside those ranges is remote.
+Caddy overwrites that header on every request, so a client can't set it. The server also checks:
 
-**Where the IP comes from matters.** By default the server uses `request.client.host` — the IP of whatever actually opened the TCP connection to it. If the dashboard sits behind a reverse proxy (Caddy, nginx, etc.), that's the *proxy's* IP, not the real client's — every request looks local, and view-only mode never engages for anyone. Setting `TRUST_PROXY_HEADERS=true` switches the server to reading the first address in `X-Forwarded-For` instead, which a proxy sets to the real client IP.
+- **The connection must come from `127.0.0.1` / `::1`** (Caddy on the same host). The server only listens on `127.0.0.1:8765` (`API_BIND`), and uvicorn's own proxy-header rewriting is switched off so the real peer address is seen.
+- **A shared secret.** Caddy adds `X-RigControl-Secret: <RIGCONTROL_PROXY_SECRET>` and the server only believes `X-RigControl-Access` when the secret matches (`secrets.compare_digest`). Set the same random value in `.env` for Caddy and the server (`openssl rand -hex 32`). This stops another process on the Pi from claiming to be a local client.
 
-**This setting is a trust decision, not just a config toggle.** `X-Forwarded-For` is just an HTTP header — any client can send one, and a remote attacker could set `X-Forwarded-For: 127.0.0.1` themselves before their request ever reaches your proxy. Proxies (Caddy included) don't strip that — they *append* their own observed peer address, so the header ends up as `X-Forwarded-For: 127.0.0.1, <attacker's real IP>`. `_client_ip()` deliberately reads from the **right end** of that list, not the left, since entries near the end are the ones your own trusted proxies actually appended from real TCP connections — the part of the header a client can't fake. Anything a client sends just pads the front.
+If anything is missing or wrong (no secret configured, wrong secret, a direct connection, any value other than `local`) the request counts as **remote**, so it fails safe to view-only. The server logs the reason once: `docker logs rigcontrol-ws 2>&1 | grep "counted as remote"`.
 
-**How far in from the right depends on how many trusted hops are in front of you — this is now configurable, not hardcoded.** A single Caddy instance appends exactly one entry, so the real client IP is the *last* one. Add a tunnel or CDN in front of Caddy — Cloudflare, ngrok, another reverse proxy — and *that* hop appends its own entry too, pushing the real client IP to the *second-to-last* position, and so on for each additional trusted hop. Two env vars control this instead of requiring a code change:
+The dashboard server's `view_only` state is visible at `/dashboard/api/config`.
 
-- **`TRUSTED_PROXY_HOPS`** (default `1`) — the number of trusted reverse proxies between the client and this server. Caddy alone: leave at `1`. Add one more hop in front (Cloudflare, another proxy, a tunnel): set to `2`. `_client_ip()` walks in from the end of `X-Forwarded-For` by exactly this many positions. Get the count wrong and it either trusts a client-spoofable entry (too low) or misreads a real client as something else (too high) — set it to the actual number of hops, not a guess.
-- **`TRUST_CLOUDFLARE`** (default `false`) — if the dashboard is *only* reachable through Cloudflare (origin firewalled to Cloudflare's IP ranges, or a Cloudflare Tunnel with no other ingress), turn this on instead of counting hops. Cloudflare's edge sets `CF-Connecting-IP` from its own view of the real client and unconditionally overwrites any client-supplied value with that name before it reaches your origin, so it's trustworthy on its own without needing `TRUSTED_PROXY_HOPS` to track Cloudflare's internal topology. This only holds if "Cloudflare is the only way in" is actually true for your setup — if the origin is still reachable directly (unfirewalled port, no-Cloudflare fallback DNS, etc.), an attacker can skip Cloudflare entirely and set `CF-Connecting-IP` themselves, and this protection is void.
+**Without a proxy** (`TRUST_PROXY_HEADERS=false`, the Windows server) the old behaviour applies: the connection's source IP is checked against the loopback / private ranges below (`is_local_ip()`), and anything else is remote.
 
-If both are enabled, `CF-Connecting-IP` is checked first and used when present; `X-Forwarded-For` with hop-counting is the fallback. Only enable either when you know exactly what sits in front of this server — a wrong assumption here doesn't just misbehave, it silently disables the local/remote distinction that view-only mode depends on.
+- `127.0.0.0/8`, `::1/128` - loopback
+- `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` - RFC1918 private
+- `169.254.0.0/16`, `fe80::/10` - link-local
+- `fc00::/7` - IPv6 unique local
+
+`VIEW_ONLY_MODE=false` turns view-only off completely (every route gets full access), only use it on a private network.
 
 ## What's actually enforced vs. what's just UI
 
@@ -61,16 +67,16 @@ A few things worth knowing rather than assuming away:
 - **The email check is a match against a known value, not proof of inbox access — until step 3.** Guessing the right address gets a code sent, but the code itself only ever reaches the real inbox. So the *code* remains the actual second factor; the email field mainly narrows who can cause a code to be sent, and doubles as the second thing an attacker has to get right (address *and* inbox access) rather than just inbox access alone.
 - **The rate limit is global, not per-client** - by design, see above - **but there's now a second, per-IP layer on top of it.** In addition to the global 60-second cooldown, `UNLOCK_MAX_ATTEMPTS_PER_IP` (default 3) caps how many unlock attempts a single IP can make within `UNLOCK_ATTEMPTS_WINDOW_SECONDS` (default 24h), counting both `request-code` and `verify-code` calls, success or failure. This doesn't replace the global cooldown's protection (see the "why is the cooldown global" reasoning above) and has the identical honest limitation: it's keyed on IP, so an attacker rotating addresses via VPN is no more stopped by this than by a per-IP cooldown would be. What it does add is a cheap floor on a single-source attacker - one script hammering from one address - without weakening the global cooldown's defense against distributed attempts.
 - **No CSRF token.** `SameSite=Lax` on the unlock cookie blocks it from being sent on cross-site `POST` requests from other sites, which covers the most common CSRF pattern, but there's no explicit CSRF token on top of that.
-- **LAN access has no authentication at all beyond IP.** Any device on the private network ranges above gets full control with zero login. If your LAN isn't trusted (shared housing, guest Wi-Fi on the same subnet, etc.), the private-IP check alone isn't a real access control.
+- **LAN access has no authentication at all beyond the `:8081` subnet list.** Any device in the `@lan_only` subnets gets full control with zero login. If your LAN isn't trusted (shared housing, guest Wi-Fi on the same subnet, etc.), narrow that list.
 - **Unlock state doesn't sync across browsers/devices.** It's a cookie, not an account — unlocking on your phone doesn't unlock your laptop.
 
 ## Configuration
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `TRUST_PROXY_HEADERS` | `false` | Trust `X-Forwarded-For` for client IP instead of the raw socket IP. Only enable behind a proxy you control. |
-| `TRUSTED_PROXY_HOPS` | `1` | How many trusted reverse proxies sit in front (Caddy alone = 1; add a tunnel/CDN in front of Caddy = 2, etc). Only used when `TRUST_PROXY_HEADERS=true`. |
-| `TRUST_CLOUDFLARE` | `false` | Prefer Cloudflare's `CF-Connecting-IP` over `X-Forwarded-For` hop-counting. Only enable if Cloudflare is the sole ingress path. |
+| `VIEW_ONLY_MODE` | `true` | `false` disables view-only mode for every route. |
+| `TRUST_PROXY_HEADERS` | `false` (`true` in the Pi `.env.example`) | Behind Caddy: decide local/remote from `X-RigControl-Access` (needs the secret below). `false`: use the connection's source IP. |
+| `RIGCONTROL_PROXY_SECRET` | empty | Shared secret Caddy sends as `X-RigControl-Secret`. Required with `TRUST_PROXY_HEADERS=true`, empty means everything is remote. |
 | `UNLOCK_CODE_TTL_SECONDS` | `600` | How long a requested code stays valid before it expires. |
 | `UNLOCK_CODE_COOLDOWN_SECONDS` | `60` | Minimum seconds between unlock code requests — global, not per-client, and applies to wrong-email guesses too. |
 | `UNLOCK_TOKEN_TTL_SECONDS` | `43200` | How long a successful unlock lasts on that browser (12h) before it has to unlock again. |
