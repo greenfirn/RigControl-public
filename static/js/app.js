@@ -299,8 +299,11 @@ let currentInterval = 10;
 let originalIntervalValue = currentInterval;
 let viewOnlyMode = false;
 let isLocalConnection = true;
+const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
+function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
+    "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-stat-panel-image-opacity-up", "btn-stat-panel-image-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
@@ -2276,6 +2279,21 @@ function applyViewOnlyMode() {
         if (sec) sec.style.display = viewOnlyMode ? "none" : "";
         if (viewOnlyMode) inp.value = "";
     });
+    document.querySelectorAll(".view-tab").forEach((tab) => {
+        if (!viewOnlyTabDisabled(tab.dataset.tabPanel)) return;
+        tab.classList.toggle("view-only-disabled", viewOnlyMode);
+        if (viewOnlyMode) {
+            tab.dataset.viewOnlyTitle = tab.title || "";
+            tab.title = "View-only mode - remote connection, this tab is disabled";
+        } else if (tab.dataset.viewOnlyTitle !== undefined) {
+            tab.title = tab.dataset.viewOnlyTitle;
+            delete tab.dataset.viewOnlyTitle;
+        }
+    });
+    if (viewOnlyMode) {
+        const active = document.querySelector(".view-tab.active")?.dataset.tabPanel;
+        if (active && viewOnlyTabDisabled(active)) switchViewTab("workers");
+    }
     updateRemoteLogoutVisibility();
 }
 function updateRemoteLogoutVisibility() {
@@ -7538,6 +7556,7 @@ function initViewTabs() {
     });
 }
 function switchViewTab(tabName) {
+    if (viewOnlyMode && viewOnlyTabDisabled(tabName)) tabName = "workers";
     if (workerDetailRig && tabName !== "workers") closeWorkerDetail("workers");
     const wdPrevTab = document.querySelector(".view-tab.active")?.dataset.tabPanel;
     if ((tabName === "gpus" || tabName === "cpus") && wdPrevTab !== tabName && selectedRigs.size > 0) {
