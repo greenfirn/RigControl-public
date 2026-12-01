@@ -8,6 +8,7 @@
 
 ## Guides
 
+- [Updates](#updates)
 - [Manual setup](manual-setup.md) ( certificates, agent setup, TLS, no TLS )
 - [Recommended](#recommended)
 - [Custom api / logs](#custom-api--logs)
@@ -61,24 +62,6 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 ```
 
 use it before the server certificates are replaced ([fresh certificates](../rigcontrol_dashboard_server_pi/certs-reset.md)), or on a worker that stopped connecting after a certificate change. run step 2 again afterwards to enroll it with the new certificates.
-
-## Updates
-
-** update.. 'OSN_PRIMARY=0' (default): local GPU/CPU/memory stats. Set 'OSN_PRIMARY=1' to use OctaSpace node (osn) metrics instead. **
-
-** updated agent to use .venv virtual environment, uninstall not needed requirements from system **
-
-Ubuntu 24.04:
-
-```
-sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt --break-system-packages
-```
-
-Ubuntu 22.04:
-
-```
-sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt
-```
 
 ## Telemetry flow (each poll)
 
@@ -156,4 +139,22 @@ KERYX_MINER_API_HOST=127.0.0.1
 KERYX_MINER_API_PORT=3338
 KERYX_MINER_SUPR_API_HOST=127.0.0.1
 KERYX_MINER_SUPR_API_PORT=3338
+```
+
+## Updates
+
+** update.. 'OSN_PRIMARY=0' (default): local GPU/CPU/memory stats. Set 'OSN_PRIMARY=1' to use OctaSpace node (osn) metrics instead. **
+
+** updated agent to use .venv virtual environment, uninstall not needed requirements from system **
+
+Ubuntu 24.04:
+
+```
+sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt --break-system-packages
+```
+
+Ubuntu 22.04:
+
+```
+sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt
 ```
