@@ -117,7 +117,7 @@ if ($got -ne $Sha.ToLower()) { throw "CA fingerprint does not match: $got" }
 
 openssl genrsa -out "$Cert\client.key" 2048
 openssl req -new -key "$Cert\client.key" -subj "/CN=$Name" -out "$Cert\client.csr"
-$body = @{ code = $Code; name = $Name; csr = (Get-Content "$Cert\client.csr" -Raw) } | ConvertTo-Json
+$body = @{ code = $Code; name = $Name; csr = [IO.File]::ReadAllText("$Cert\client.csr") } | ConvertTo-Json
 [IO.File]::WriteAllText("$Cert\req.json", $body, $utf8)
 $r = curl.exe -sS --ssl-no-revoke --cacert "$Cert\ca.crt" -X POST --data-binary "@$Cert\req.json" "$Base/enroll/sign" | ConvertFrom-Json
 if (-not $r.client_crt) { throw "the server refused: $($r | ConvertTo-Json)" }
