@@ -142,7 +142,7 @@ def passthrough_gpus(base="/sys/bus/pci/devices"):
         if drv == "vfio-pci":
             bound.append(e)
     return bound
-def start_nvml(index_arg):
+def start_nvml(index_arg, ignored=()):
     """nvmlInit + handles for the GPUs to control. Raises on failure, NVML is shut down again."""
     nv.nvmlInit()
     try:
@@ -151,6 +151,9 @@ def start_nvml(index_arg):
             raise RuntimeError("no GPUs found")
         handles = {}
         for idx in indices:
+            if idx in ignored:
+                print(f"[FAN] GPU {idx}: ignored after too many failures, not controlled")
+                continue
             handles[idx] = nv.nvmlDeviceGetHandleByIndex(idx)
             print(f"[FAN] Controlling GPU {idx}: {nv.nvmlDeviceGetName(handles[idx])}")
         return handles
@@ -184,12 +187,14 @@ class FailureTracker:
         self.fails = {}
         self.next_try = {}
         self.last_log = {}
+        self.streak = {}   # consecutive failures per key, kept over NVML restarts (reset only by a success)
     def ready(self, key):
         return time.monotonic() >= self.next_try.get(key, 0.0)
     def failure(self, key, message):
         """Record a failure, log it (first one, then about once a minute), return the wait before the next try."""
         n = self.fails.get(key, 0) + 1
         self.fails[key] = n
+        self.streak[key] = self.streak.get(key, 0) + 1
         delay = min(self.max_backoff, BACKOFF_STEPS[min(n - 1, len(BACKOFF_STEPS) - 1)])
         now = time.monotonic()
         self.next_try[key] = now + delay
@@ -203,6 +208,7 @@ class FailureTracker:
         return delay
     def success(self, key):
         n = self.fails.pop(key, 0)
+        self.streak.pop(key, None)
         self.next_try.pop(key, None)
         self.last_log.pop(key, None)
         if n:
@@ -210,10 +216,18 @@ class FailureTracker:
             print(f"[FAN] {label}: OK again after {n} failure(s)")
     def max_streak(self, kind):
         return max([n for k, n in self.fails.items() if k[0] == kind] or [0])
-    def reset(self):
+    def streak_of(self, key):
+        return self.streak.get(key, 0)
+    def forget(self, idx):
+        for d in (self.fails, self.streak, self.next_try, self.last_log):
+            for k in [k for k in d if k[1] == idx]:
+                d.pop(k, None)
+    def reset(self, full=False):
         self.fails.clear()
         self.next_try.clear()
         self.last_log.clear()
+        if full:
+            self.streak.clear()
 def watchdog_sleep(seconds, step):
     """Wait up to `seconds` but keep pinging the systemd watchdog every `step` seconds."""
     end = time.monotonic() + seconds
@@ -249,6 +263,10 @@ def main():
     parser.add_argument("--reinit-after", type=int, default=5,
                          help="Restart NVML after this many failed temperature reads in a "
                               "row on a GPU, to drop stale handles (default: 5, 0 disables)")
+    parser.add_argument("--ignore-after", type=int, default=10,
+                         help="After this many failures in a row (temperature read or fan "
+                              "write) on a GPU: reset its fans to AUTO and stop controlling "
+                              "it until the service is restarted (default: 10, 0 disables)")
     parser.add_argument("--nvtool", type=str,
                          default=os.environ.get("NVTOOL_PATH", DEFAULT_NVTOOL_PATH),
                          help="Path to upstream py-nvtool "
@@ -274,6 +292,7 @@ def main():
     clear_since = None
     tracker = FailureTracker(args.max_backoff)
     last_reinit = None
+    ignored = set()
     try:
         while not _shutdown_requested:
             # --- GPU passthrough safety: GPUs bound to vfio-pci belong to a VM ---
@@ -289,7 +308,8 @@ def main():
                     last_pct.clear()
                     peak_temp.clear()
                     hold_since.clear()
-                    tracker.reset()
+                    tracker.reset(full=True)
+                    ignored.clear()
                     nvml_up = False
                 elif not paused:
                     print(f"[FAN] GPU passthrough detected ({', '.join(pt)} bound to vfio-pci): "
@@ -316,7 +336,7 @@ def main():
                     continue
             if not nvml_up:
                 try:
-                    handles = start_nvml(args.index)
+                    handles = start_nvml(args.index, ignored)
                 except Exception as error:
                     if not ready_sent and not paused:
                         print(f"[FAN] FATAL: could not start NVML fan control: {error}")
@@ -338,6 +358,7 @@ def main():
                     ready_sent = True
                 else:
                     sd_notify("STATUS=Controlling {} GPU(s)".format(len(handles)))
+            to_ignore = []
             for idx, handle in handles.items():
                 if not tracker.ready(("temp", idx)):
                     continue
@@ -345,6 +366,8 @@ def main():
                     temp = nv.nvmlDeviceGetTemperature(handle, nv.NVML_TEMPERATURE_GPU)
                 except nv.NVMLError as error:
                     tracker.failure(("temp", idx), f"temp read failed ({error})")
+                    if args.ignore_after > 0 and tracker.streak_of(("temp", idx)) >= args.ignore_after:
+                        to_ignore.append((idx, "temperature reads"))
                     continue
                 tracker.success(("temp", idx))
                 target_pct = round(temp_to_pct(temp, curve))
@@ -382,6 +405,25 @@ def main():
                         tracker.success(("fan", idx))
                     except nv.NVMLError as error:
                         tracker.failure(("fan", idx), f"fan-set failed ({error})")
+                        if args.ignore_after > 0 and tracker.streak_of(("fan", idx)) >= args.ignore_after:
+                            to_ignore.append((idx, "fan writes"))
+            for idx, why in to_ignore:
+                if idx not in handles:
+                    continue
+                print(f"[FAN] GPU {idx}: {args.ignore_after} {why} failed in a row, resetting its fans to AUTO "
+                      f"and ignoring this GPU (restart the service to control it again)")
+                try:
+                    reset_to_auto({idx: handles[idx]})
+                except Exception as error:
+                    print(f"[FAN] GPU {idx}: WARN could not reset to auto ({error})")
+                handles.pop(idx, None)
+                last_pct.pop(idx, None)
+                peak_temp.pop(idx, None)
+                hold_since.pop(idx, None)
+                tracker.forget(idx)
+                ignored.add(idx)
+                if not handles:
+                    print("[FAN] all GPUs are ignored, fan control is idle")
             if (args.reinit_after > 0 and tracker.max_streak("temp") >= args.reinit_after
                     and (last_reinit is None or time.monotonic() - last_reinit >= REINIT_MIN_INTERVAL)):
                 print(f"[FAN] GPU temperature reads failed {args.reinit_after} times in a row, restarting NVML")

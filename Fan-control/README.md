@@ -70,13 +70,14 @@ sudo python3 fan_curve.py --curve "30:30,40:55,50:65,55:90,65:100"
 | `--resume-delay` | `10` | Seconds the GPUs must stay out of passthrough before fan control resumes, in case they go straight back to the VM |
 | `--max-backoff` | `60` | Longest wait (seconds) between retries of a failing GPU read, fan write or NVML start. The waits grow 2, 5, 15, 30, 60s and reset when it works again |
 | `--reinit-after` | `5` | Restart NVML after this many failed temperature reads in a row on a GPU, to drop stale handles. `0` disables it |
+| `--ignore-after` | `10` | After this many failures in a row (temperature read or fan write) on a GPU, reset its fans to AUTO and stop controlling that GPU until the service is restarted. `0` disables it |
 | `--nvtool` | `/usr/sbin/py-nvtool` | Path to upstream py-nvtool (or `NVTOOL_PATH`) |
 
 The cooldown hold only delays fan *decreases*: after a temp dip of `--cooldown-delta` the fan keeps its speed for `--cooldown-seconds`, and the hold is cancelled if the temp climbs again. Increases are always instant.
 
 ### Service
 
-The curve and the other flags (`--interval`, `--hysteresis`, `--cooldown-*`, `--resume-delay`, `--max-backoff`, `--reinit-after`) live in the `ExecStart` line of [fan-curve.service.sh](py-nvtool/fan-curve.service.sh). Edit it, then:
+The curve and the other flags (`--interval`, `--hysteresis`, `--cooldown-*`, `--resume-delay`, `--max-backoff`, `--reinit-after`, `--ignore-after`) live in the `ExecStart` line of [fan-curve.service.sh](py-nvtool/fan-curve.service.sh). Edit it, then:
 
 ```bash
 sudo bash fan-curve.service.sh
@@ -221,6 +222,8 @@ the dashboard's Fan field has an example button that fills in `30:30,40:45,50:65
 ### Failures and back-off
 
 a GPU that keeps failing is not hammered every tick. after a failed temperature read, fan write or NVML start the daemon waits 2s, then 5s, 15s, 30s and up to `--max-backoff` (60s) before trying that GPU again, the other GPUs keep running. the first failure is logged, then about once a minute (`still failing (N in a row)`), and `OK again after N failure(s)` when it works again. after `--reinit-after` failed temperature reads in a row the daemon restarts NVML (at most once every 5 minutes) to drop stale handles, for example after a GPU fell off the bus and came back. the systemd watchdog keeps being pinged during all waits.
+
+after `--ignore-after` failures in a row on one GPU (a temperature read or a fan write, counted over NVML restarts) the daemon gives up on that GPU: it resets its fans to AUTO (best effort), logs `ignoring this GPU` and stops touching it, the other GPUs keep running. the GPU is controlled again after a service restart, or after a GPU passthrough pause (the hardware changed). use `--ignore-after 0` to keep retrying forever.
 
 ## Troubleshooting
 
