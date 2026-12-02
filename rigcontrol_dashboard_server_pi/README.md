@@ -4,23 +4,7 @@
 
 > **important - flightsheets:** using known miners and the built in options will try and place all your options in the proper format for each miner. multi algo needs the second algo details added to the args. if you have issues, use a custom miner with a download link and the properly spelled extracted miner name, and write the args like you would for a windows cmd line or an ubuntu console, without the miner name.
 
-> **miner api settings:** known miners get these api flags added automatically (default ports shown). when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats.
-
-```
-bzminer       --http_port 4014 --http_address 127.0.0.1  (works as is, no flags needed)
-rigel         --api-bind 127.0.0.1:5000
-srbminer gpu  --api-enable --api-port 21550
-srbminer cpu  --api-enable --api-port 21551
-wildrig       --api-port 4000
-lolminer      --apiport 8020 --apihost 127.0.0.1
-onezerominer  --api-port 3001
-gminer        --api 10050
-xmrig cpu     --http-host=127.0.0.1 --http-port=18080
-xmrig gpu     --http-host=127.0.0.1 --http-port=18081
-t-rex         --api-bind 127.0.0.1:4067
-```
-
-the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor--LATEST-log.sh](../Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh), [idle-image-docker_events_monitor.sh](../Miner-scripts/Docker-Events/idle-image-docker_events_monitor.sh) and [no-docker_launcher.sh](../Miner-scripts/no-docker_launcher.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). the api host and port for each miner are written by [write - api.conf](<../Miner-scripts/write - api.conf>).
+> **miner api settings:** known miners get api flags added automatically. when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats. see [miner api settings](#miner-api-settings).
 
 the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). one install command sets all of it up.
 
@@ -28,6 +12,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 ## Contents
 
+* [miner api settings ( api flags for each miner, custom miners )](#miner-api-settings)
 * [manual setup ( the same steps by hand, without the install script )](manual-setup.md)
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)
@@ -151,3 +136,23 @@ sudo docker logs --tail 20 mosquitto
 ```
 
 the log should show `Connecting bridge win-mqtt`. to turn it off, delete `bridge-windows.conf` and restart the broker.
+
+## Miner API settings
+
+known miners get these api flags added automatically (default ports shown). when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats.
+
+```
+bzminer       --http_port 4014 --http_address 127.0.0.1  (works as is, no flags needed)
+rigel         --api-bind 127.0.0.1:5000
+srbminer gpu  --api-enable --api-port 21550
+srbminer cpu  --api-enable --api-port 21551
+wildrig       --api-port 4000
+lolminer      --apiport 8020 --apihost 127.0.0.1
+onezerominer  --api-port 3001
+gminer        --api 10050
+xmrig cpu     --http-host=127.0.0.1 --http-port=18080
+xmrig gpu     --http-host=127.0.0.1 --http-port=18081
+t-rex         --api-bind 127.0.0.1:4067
+```
+
+the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor--LATEST-log.sh](../Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh), [idle-image-docker_events_monitor.sh](../Miner-scripts/Docker-Events/idle-image-docker_events_monitor.sh) and [no-docker_launcher.sh](../Miner-scripts/no-docker_launcher.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). the api host and port for each miner are written by [write - api.conf](../Miner-scripts/write%20-%20api.conf).
