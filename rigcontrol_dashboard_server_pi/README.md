@@ -87,7 +87,7 @@ this prints a long random text. it is a secret shared by the web server and the 
 nano .env
 ```
 
-find these four lines and replace the values (save in nano with ctrl+o, enter, then exit with ctrl+x):
+update these four values in `.env` (save in nano with ctrl+o, enter, then exit with ctrl+x):
 
 * `MQTT_HOST` = the Pi's IP
 * `MQTT_PASS` = the broker password from step 3
