@@ -183,13 +183,6 @@ install_custom_miner() {
         echo ""
         echo "CUSTOM_MINER already installed (found $bin_name), skipping."
     fi
-    local reported_version
-    reported_version="$("$miner_dir/$bin_name" --version 2>&1 | head -n1 || true)"
-    if [ -n "$reported_version" ]; then
-        echo "  Binary reports: $reported_version"
-    else
-        echo "  WARNING: '$bin_name --version' produced no output"
-    fi
     echo "  Installed at: $miner_dir"
 }
 should_install() {

@@ -4875,15 +4875,14 @@ function render() {
                 let cpuHashrateTotal = 0;
                 let gpuHashrateTotal = 0;
                 let totalThreads = 0;
-                minerInfo.algorithms.forEach(algo => {
-                    const minerData = DataHelper.getMiner(d, "miner_srbminer");
-                    const algorithms = DataHelper.getMinerAlgorithms(d, "miner_srbminer");
-                    algorithms.forEach(srbAlgo => {
-                        cpuHashrateTotal += DataHelper.getCpuHashrateHS(srbAlgo);
-                        gpuHashrateTotal += DataHelper.getGpuHashrateHS(srbAlgo);
-                        const threadHashrates = DataHelper.getThreadHashrates(srbAlgo);
-                        totalThreads += Object.keys(threadHashrates).length;
-                    });
+                let gpuAlgoCount = 0;
+                DataHelper.getMinerAlgorithms(d, "miner_srbminer").forEach(srbAlgo => {
+                    cpuHashrateTotal += DataHelper.getCpuHashrateHS(srbAlgo);
+                    const gAlgoHs = DataHelper.getGpuHashrateHS(srbAlgo);
+                    gpuHashrateTotal += gAlgoHs;
+                    if (gAlgoHs > 0) gpuAlgoCount++;
+                    const threadHashrates = DataHelper.getThreadHashrates(srbAlgo);
+                    totalThreads += Object.keys(threadHashrates).length;
                 });
                 if (cpuHashrateTotal > 0) {
                     specialSections += `<div class="miner-stat-item">
@@ -4891,7 +4890,7 @@ function render() {
                         <div class="stat-value">${fmtRateHs(cpuHashrateTotal, "")}</div>
                     </div>`;
                 }
-                if (gpuHashrateTotal > 0) {
+                if (gpuHashrateTotal > 0 && gpuAlgoCount <= 1) {
                     specialSections += `<div class="miner-stat-item">
                         <div class="stat-label">GPU HASHRATE</div>
                         <div class="stat-value">${fmtRateHs(gpuHashrateTotal, "")}</div>
@@ -4991,14 +4990,26 @@ function render() {
                         cpuHashrateTotal += DataHelper.getCpuHashrateHS(algo);
                         gpuHashrateTotal += DataHelper.getGpuHashrateHS(algo);
                     });
+                    const srbGpuAlgos = srbAlgorithms.filter(algo => DataHelper.getGpuHashrateHS(algo) > 0);
                     const parts = [];
-                    if (cpuHashrateTotal > 0) {
-                        parts.push({ rate: cpuHashrateTotal, tag: "CPU" });
+                    if (srbGpuAlgos.length > 1) {
+                        rowMinerSummary.push(srbGpuAlgos.map(algo =>
+                            `${fmtRateHs(DataHelper.getGpuHashrateHS(algo), "")} ${DataHelper.getAlgorithmName(algo)}`
+                        ).join(" | ") + " SRBMiner");
+                        if (cpuHashrateTotal > 0) {
+                            parts.push({ rate: cpuHashrateTotal, tag: "CPU" });
+                        }
+                    } else {
+                        if (cpuHashrateTotal > 0) {
+                            parts.push({ rate: cpuHashrateTotal, tag: "CPU" });
+                        }
+                        if (gpuHashrateTotal > 0) {
+                            parts.push({ rate: gpuHashrateTotal, tag: "GPU" });
+                        }
                     }
-                    if (gpuHashrateTotal > 0) {
-                        parts.push({ rate: gpuHashrateTotal, tag: "GPU" });
-                    }
-                    if (parts.length === 1) {
+                    if (srbGpuAlgos.length > 1) {
+                        parts.forEach(p => rowMinerSummary.push(`${fmtRateHs(p.rate, "")} SRBMiner ${p.tag}`));
+                    } else if (parts.length === 1) {
                         rowMinerSummary.push(`${fmtRateHs(parts[0].rate, "")} SRBMiner`);
                     } else if (parts.length > 1) {
                         parts.forEach(p => rowMinerSummary.push(`${fmtRateHs(p.rate, "")} SRBMiner ${p.tag}`));

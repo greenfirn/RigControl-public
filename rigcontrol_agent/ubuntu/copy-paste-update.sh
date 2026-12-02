@@ -1507,6 +1507,21 @@ def collect_srbminer_stats():
             hs = float(block.get("total") or 0)
         except (TypeError, ValueError):
             hs = 0.0
+        if hs < _MIN_HS and mining_type == "GPU":
+            cpu_blk = hr.get("cpu", {}) if isinstance(hr.get("cpu"), dict) else {}
+            try:
+                cpu_hs = float(cpu_blk.get("total") or 0)
+            except (TypeError, ValueError):
+                cpu_hs = 0.0
+            if cpu_hs < _MIN_HS:
+                for k in ("1min", "15min", "1hr", "6hr"):
+                    try:
+                        v = float(hr.get(k) or 0)
+                    except (TypeError, ValueError):
+                        v = 0.0
+                    if v >= _MIN_HS:
+                        hs = v
+                        break
         if hs < _MIN_HS:
             return
         pool_info = algo_data.get("pool") or {}
@@ -1564,14 +1579,16 @@ def collect_srbminer_stats():
     total_rejected_shares = (sum(a["rejected_shares"] for a in gpu_algos)
                              or sum(a["rejected_shares"] for a in algorithms))
     gpus = []
-    for a in gpu_algos:
-        gh = a.get("gpu_hashrates")
-        if gh:
-            for k, v in gh.items():
-                m = re.search(r"(\d+)", k)
-                idx = int(m.group(1)) if m else len(gpus)
-                gpus.append(_build_gpu_entry(idx, hashrate_hs=v))
-            break
+    def _has_gpu_rate(a):
+        gh = a.get("gpu_hashrates") or {}
+        return any(isinstance(v, (int, float)) and v > 0 for v in gh.values())
+    gpu_pick = (next((a for a in gpu_algos if _has_gpu_rate(a)), None)
+                or next((a for a in gpu_algos if a.get("gpu_hashrates")), None))
+    if gpu_pick:
+        for k, v in gpu_pick["gpu_hashrates"].items():
+            m = re.search(r"(\d+)", k)
+            idx = int(m.group(1)) if m else len(gpus)
+            gpus.append(_build_gpu_entry(idx, hashrate_hs=v))
     return _build_miner_result(
         "ok" if algorithms else "offline", "srbminer",
         miner_version=source.get("miner_version", "unknown"),
