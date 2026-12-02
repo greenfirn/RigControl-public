@@ -20,7 +20,7 @@ xmrig gpu     --http-host=127.0.0.1 --http-port=18081
 t-rex         --api-bind 127.0.0.1:4067
 ```
 
-the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor--LATEST-log.sh](../Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh) and [idle-image-docker_events_monitor.sh](../Miner-scripts/Docker-Events/idle-image-docker_events_monitor.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). the api host and port for each miner are written by [write - api.conf](<../Miner-scripts/write - api.conf>).
+the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor--LATEST-log.sh](../Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh), [idle-image-docker_events_monitor.sh](../Miner-scripts/Docker-Events/idle-image-docker_events_monitor.sh) and [no-docker_launcher.sh](../Miner-scripts/no-docker_launcher.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). the api host and port for each miner are written by [write - api.conf](<../Miner-scripts/write - api.conf>).
 
 the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). one install command sets all of it up.
 
