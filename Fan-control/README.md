@@ -23,7 +23,8 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool
 # check it works
 sudo py-nvtool
 
-# 2. write fan_curve.py + fan-curve.service, enable and start
+# 2. write fan_curve.py + fan-curve.service, enable and (re)start it. safe to run again to update,
+#    but it rewrites the unit, so a changed --curve goes back to the default (see the fan_curve.sh update below)
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash
 ```
 

@@ -482,7 +482,8 @@ WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
 sudo systemctl enable fan-curve.service
-sudo systemctl start fan-curve.service
+# restart, not start: on a re-run the service is already running and must pick up the new daemon and unit
+sudo systemctl restart fan-curve.service
 # should show "Status: Controlling N GPU(s)" once ready
 sleep 2
 sudo systemctl status fan-curve.service --no-pager -n 5
