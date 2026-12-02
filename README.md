@@ -91,7 +91,7 @@ Worker Statistics -- saves to worker local db, skip gpu stats with override rule
 
 ![Dashboard Screenshot](images/Screenshot-rig-stats2.png)
 
-Remote access view only mode... with email unlock [2FA.md](rigcontrol_dashboard_server_pi/2FA.md)
+Remote access view only mode... with email unlock [2FA.md](rigcontrol_dashboard_server_pi/guides/2FA.md)
 
 ![unlock](images/Screenshot-view-only.png)
 
