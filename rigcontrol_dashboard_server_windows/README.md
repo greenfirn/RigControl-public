@@ -2,7 +2,7 @@
 
 # Dashboard server setup ( Windows )
 
-> **important - flightsheets:** using known miners and the built in options will try and place all your options in the proper format for each miner. multi algo needs the second algo details added to the args. if you have issues, use a custom miner with a download link and write the args like you would for a windows cmd line or an ubuntu console. the miner name must be spelled exactly as the miner name is when extracted.
+> **important - flightsheets:** using known miners and the built in options will try and place all your options in the proper format for each miner. multi algo needs the second algo details added to the args. if you have issues, use a custom miner with a download link and the properly spelled extracted miner name, and write the args like you would for a windows cmd line or an ubuntu console, without the miner name.
 
 > **miner api settings:** known miners get these api flags added automatically (default ports shown). when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats.
 
