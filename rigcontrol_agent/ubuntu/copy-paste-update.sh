@@ -4098,6 +4098,7 @@ if [ ! -x "$AGENT_VENV/bin/pip" ]; then
 else
     echo "rigcontrol-agent virtual environment already exists at $AGENT_VENV - skipping dependency install."
 fi
+AGENT_VENV="${AGENT_VENV:-/usr/local/lib/rigcontrol-agent/.venv}"
 sudo tee /etc/systemd/system/rigcontrol-agent.service > /dev/null <<EOF
 [Unit]
 Description=RigControl MQTT Agent

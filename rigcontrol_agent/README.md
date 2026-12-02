@@ -26,6 +26,21 @@ to update an installed agent later (keeps all your settings):
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
 ```
 
+files the install creates on the worker:
+
+```
+/etc/rigcontrol/rigcontrol-agent.conf                settings (server, user, password, certificates, flags)
+/usr/local/bin/rigcontrol_agent.py                   the agent
+/usr/local/bin/rigcontrol_telemetry.py               collects the stats (your flags are kept on update)
+/usr/local/bin/rigcontrol_cmd.sh                     runs the dashboard commands
+/etc/systemd/system/rigcontrol-agent.service         the service
+/usr/local/lib/rigcontrol-agent/.venv                python environment with the agent's packages
+/var/lib/rigcontrol/rigcontrol_stats.db              local stats history
+/run/rigcontrol/                                     logs and pid files (cleared at reboot)
+/etc/rigcontrol/rigcontrol-agent.conf.bak-<date>     backup of the old settings (new install / update)
+/etc/rigcontrol/ca.crt, client.crt, client.key       added by step 2 (certificates)
+```
+
 ## 2. Certificates: test on one worker
 
 each worker makes its own key and the server signs it with a one-time code. this needs the enrollment service from the server setup (server step 10). try it on one worker first, over ssh.

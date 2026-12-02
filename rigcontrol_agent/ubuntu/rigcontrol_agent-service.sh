@@ -1,3 +1,4 @@
+AGENT_VENV="${AGENT_VENV:-/usr/local/lib/rigcontrol-agent/.venv}"
 sudo tee /etc/systemd/system/rigcontrol-agent.service > /dev/null <<EOF
 [Unit]
 Description=RigControl MQTT Agent
