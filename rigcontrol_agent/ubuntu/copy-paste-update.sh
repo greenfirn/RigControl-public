@@ -50,15 +50,10 @@ STATS_DB_INTERVAL_SECONDS=10
 #CUSTOM_MINER_BIN_GPU=/opt/miners/my-custom-miner/current/my-custom-miner
 #CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner
 #CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner
-#KERYX_MINER_BIN=/opt/miners/keryx-miner/current/keryx-miner
 KERYX_MINER_API_HOST=127.0.0.1
 KERYX_MINER_API_PORT=3338
-#KERYX_MINER_SUPR_BIN=/opt/miners/custom/keryx-miner-supr/current/keryx-miner-supr
 KERYX_MINER_SUPR_API_HOST=127.0.0.1
 KERYX_MINER_SUPR_API_PORT=3338
-#KERYXD_BIN=/opt/miners/keryx-node/keryxd
-#KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log
-#KERYXD_LOG_STYLE=blocks
 EOF
 sudo tee /usr/local/bin/rigcontrol_telemetry.py > /dev/null <<'EOF'
 import os
