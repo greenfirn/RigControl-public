@@ -28,6 +28,12 @@ sudo py-nvtool
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash
 ```
 
+To install with your own fan curve (`temp(°C):fan(%)` points), add `--curve`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash -s -- --curve "30:30,45:55,55:65,60:85,65:100"
+```
+
 If the upstream download is ever unavailable, this repo keeps a backup copy of py-nvtool ([py-nvtool/py-nvtool.py](../py-nvtool/py-nvtool.py)), install it instead of the download in step 1:
 
 ```bash
