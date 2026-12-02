@@ -8,12 +8,12 @@ OC scripts for NVIDIA (py-nvtool, needs [py-nvtool](../py-nvtool/py-nvtool-insta
 
 ![octaspace-stop-script](../images/octaspace-stop-script.png)
 
-[gpu_reset - Nvidia(py-nvtool).sh](<gpu_reset - Nvidia(py-nvtool).sh>) can be used as the **Stop script** of a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) (mining between rentals), to put the GPUs back to their default clocks and power limit when the job stops. the stop script runs on the host after the job stops, a renter then gets the cards without the mining overclock.
+[gpu_reset-Nvidia(py-nvtool).sh](gpu_reset-Nvidia(py-nvtool).sh) can be used as the **Stop script** of a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) (mining between rentals), to put the GPUs back to their default clocks and power limit when the job stops. the stop script runs on the host after the job stops, a renter then gets the cards without the mining overclock.
 
 1. write the script on the node once (it writes `/usr/local/bin/gpu_reset_poststop.sh`, py-nvtool must be installed):
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Overclocks/gpu_reset%20-%20Nvidia(py-nvtool).sh" | bash
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Overclocks/gpu_reset-Nvidia(py-nvtool).sh" | bash
 ```
 
 2. in CUBE, **Hosting → Idle Jobs**, open the custom job and set the **Stop script** field to the command, it must start with `sudo` (the script needs root to change clocks):
