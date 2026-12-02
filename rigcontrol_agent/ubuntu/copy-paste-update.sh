@@ -4076,7 +4076,7 @@ async def main():
 if __name__ == "__main__":
     asyncio.run(main())
 EOF
-AGENT_VENV="/usr/local/lib/rigcontrol-agent/.venv"
+AGENT_VENV="${AGENT_VENV:-/usr/local/lib/rigcontrol-agent/.venv}"
 if [ ! -x "$AGENT_VENV/bin/pip" ]; then
     echo "Creating rigcontrol-agent virtual environment at $AGENT_VENV ..."
     sudo mkdir -p "$(dirname "$AGENT_VENV")"
@@ -4084,7 +4084,7 @@ if [ ! -x "$AGENT_VENV/bin/pip" ]; then
     sudo apt-get install -y python3-venv
     sudo python3 -m venv --clear "$AGENT_VENV"
     if [ ! -x "$AGENT_VENV/bin/pip" ]; then
-        echo "ERROR: $AGENT_VENV/bin/pip still doesn't exist after venv creation - see any ensurepip/apt-get error above. Not starting the agent under a broken interpreter; fix the venv (apt-get install python3-venv) and re-run this script."
+        echo "ERROR: $AGENT_VENV/bin/pip still doesn't exist after venv creation - see any ensurepip/apt-get error above. Not starting the agent under a broken interpreter; fix the venv (apt-get install python3-venv) and re-run the agent install."
         exit 1
     fi
     sudo "$AGENT_VENV/bin/pip" install --upgrade pip
@@ -4093,7 +4093,6 @@ if [ ! -x "$AGENT_VENV/bin/pip" ]; then
 else
     echo "rigcontrol-agent virtual environment already exists at $AGENT_VENV - skipping dependency install."
 fi
-AGENT_VENV="${AGENT_VENV:-/usr/local/lib/rigcontrol-agent/.venv}"
 sudo tee /etc/systemd/system/rigcontrol-agent.service > /dev/null <<EOF
 [Unit]
 Description=RigControl MQTT Agent
