@@ -36,7 +36,7 @@ what it does, in order:
 * creates the broker user `admin` with your MQTT password, this is the password the workers and the dashboard use, write it down
 * creates the server certificate for your IP (valid 100 years), keep `ca.key` on the Pi
 * writes the settings file `.env`: your IP, passwords, a random secret and the login password hash (the login is for remote access through Tailscale only, the dashboard on your local network has no login)
-* allows your local network on the dashboard (the /24 of your IP, or `--lan 192.168.1.0/24`)
+* allows your local network on the dashboard (the /24 of your IP, or the networks you give with `--lan`)
 * creates the database files and starts the three containers
 
 options:
@@ -44,7 +44,7 @@ options:
 * `--ip` the server's static IP (required)
 * `--pass` MQTT password, `--web-pass` login password for remote access: at least 8 characters, letters, digits and `. _ - + = : , @ % ^ * ! ~ ? /` (no spaces, quotes, `$` or `#`)
 * `--tz` time zone, for example `America/Toronto` (find yours with `timedatectl list-timezones`, default is the current one)
-* `--lan` your local network, for example `192.168.1.0/24`
+* `--lan` your local network, for example `192.168.1.0/24`. for several networks (vlans) separate them with commas or repeat the option: `--lan 192.168.1.0/24,192.168.20.0/24`. the default is the /24 of `--ip`, so include the server's own network when you set your own
 * `--gmail-user`, `--gmail-pass`, `--email-to` email notifications and the emailed unlock code (2FA for remote view-only mode). `--gmail-pass` is a Gmail App Password, not your normal password, create one at `https://myaccount.google.com/apppasswords` (needs 2-step verification turned on in your Google account). skip them if you do not need email
 * `--view-only true|false` (default `true`): browsers coming from outside the local network (Tailscale) are view-only until unlocked with the emailed code. the local network is never view-only. set `false` only on a fully private network
 * `--dir` install folder (default `~/rigcontrol-server`), `-y` do not ask questions
@@ -59,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. there is no login on the local network. the browser warns about the certificate (it does not know your CA yet): click Advanced and continue. to remove the warning install the CA, see the [browser certificate guide](guides/browser-certificate.md).
 
-if the page says `Forbidden`, your PC's network is not allowed yet (the install allows the /24 of the server's IP, or the network you gave with `--lan`). open `caddy/Caddyfile`, add a `remote_ip` line under `@lan_only` with your network (for example `192.168.1.0/24`), then restart caddy:
+if the page says `Forbidden`, your PC's network is not allowed yet (the install allows the /24 of the server's IP, or the networks you gave with `--lan`). open `caddy/Caddyfile`, add a `remote_ip` line under `@lan_only` with your network (for example `192.168.1.0/24`), then restart caddy:
 
 ```
 cd ~/rigcontrol-server

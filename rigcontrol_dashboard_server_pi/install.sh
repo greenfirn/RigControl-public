@@ -12,7 +12,7 @@
 # --pass        MQTT password for the workers and the dashboard
 # --web-pass    login password for remote access through Tailscale (the local network has no login)
 # --tz          time zone, for example America/Toronto (default: keep the current one)
-# --lan         your local network, for example 192.168.1.0/24 (default: the /24 of --ip)
+# --lan         your local network(s), for example 192.168.1.0/24, several with commas or repeated: --lan 192.168.1.0/24,192.168.20.0/24 (default: the /24 of --ip)
 # --gmail-user  Gmail address that sends the emails      (optional, all three for email)
 # --gmail-pass  Gmail App Password (not your normal one) (optional)
 # --email-to    address(es) that receive the emails      (optional)
@@ -38,7 +38,8 @@ usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt passwor
   --pass        MQTT password (asked if missing)
   --web-pass    login password for remote access through Tailscale (asked if missing)
   --tz          time zone, e.g. America/Toronto (default: keep the current one)
-  --lan         local network allowed on the dashboard, e.g. 192.168.1.0/24 (default: the /24 of --ip)
+  --lan         local network(s) allowed on the dashboard, e.g. 192.168.1.0/24, several (vlans) with commas or repeated:
+                --lan 192.168.1.0/24,192.168.20.0/24 (default: the /24 of --ip, include it when you set your own)
   --gmail-user  Gmail address that sends the emails (optional)
   --gmail-pass  Gmail App Password (optional)
   --email-to    address(es) that receive the emails (optional)
@@ -59,7 +60,7 @@ set_opt() {
         --pass) MQTT_PASS="$2" ;;
         --web-pass) WEB_PASS="$2" ;;
         --tz) TZ_WANT="$2" ;;
-        --lan) LAN_CIDR="$2" ;;
+        --lan) LAN_CIDR="${LAN_CIDR:+$LAN_CIDR,}$2" ;;
         --gmail-user) GMAIL_USER="$2" ;;
         --gmail-pass) GMAIL_PASS="$2" ;;
         --email-to) EMAIL_TO="$2" ;;
@@ -94,7 +95,11 @@ valid_pass() { [ "${#1}" -ge 8 ] && [[ "$1" =~ ^[A-Za-z0-9._+=:,@%^*!~?/-]+$ ]];
 PASS_RULE="at least 8 characters: letters, digits and . _ - + = : , @ % ^ * ! ~ ? / (no spaces, quotes, \$ or #)"
 
 [ -n "$IP" ] && ! valid_ipv4 "$IP" && errors+=("--ip '$IP' is not a valid IPv4 address")
-[ -n "$LAN_CIDR" ] && ! valid_cidr "$LAN_CIDR" && errors+=("--lan '$LAN_CIDR' is not a network like 192.168.1.0/24")
+LAN_CIDR="${LAN_CIDR// /}"
+if [ -n "$LAN_CIDR" ]; then
+    IFS=',' read -r -a LAN_LIST <<< "$LAN_CIDR"
+    for c in "${LAN_LIST[@]}"; do valid_cidr "$c" || errors+=("--lan '$c' is not a network like 192.168.1.0/24"); done
+fi
 [ -n "$MQTT_PASS" ] && ! valid_pass "$MQTT_PASS" && errors+=("--pass must be $PASS_RULE")
 [ -n "$WEB_PASS" ] && ! valid_pass "$WEB_PASS" && errors+=("--web-pass must be $PASS_RULE")
 [ -n "$VIEW_ONLY" ] && [ "$VIEW_ONLY" != "true" ] && [ "$VIEW_ONLY" != "false" ] && errors+=("--view-only must be true or false")
@@ -363,10 +368,13 @@ fi
 chmod 600 "$ENVFILE"
 [ -n "$RUN_USER" ] && chown "$RUN_USER:$RUN_USER" "$ENVFILE"
 echo "  .env written"
-if ! grep -q "remote_ip $LAN_CIDR" "$DIR/caddy/Caddyfile"; then
-    sed -i "0,/@lan_only {/ s|@lan_only {|@lan_only {\n        remote_ip $LAN_CIDR|" "$DIR/caddy/Caddyfile"
-    echo "  local network $LAN_CIDR allowed in caddy/Caddyfile"
-fi
+IFS=',' read -r -a LAN_LIST <<< "$LAN_CIDR"
+for c in "${LAN_LIST[@]}"; do
+    if ! grep -q "remote_ip $c\$" "$DIR/caddy/Caddyfile"; then
+        sed -i "0,/@lan_only {/ s|@lan_only {|@lan_only {\n        remote_ip $c|" "$DIR/caddy/Caddyfile"
+        echo "  local network $c allowed in caddy/Caddyfile"
+    fi
+done
 
 step "6/7 database files"
 cd "$DIR/rigcontrol-ws" || die "missing $DIR/rigcontrol-ws"
