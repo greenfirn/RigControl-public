@@ -12,8 +12,23 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 ## Contents
 
+**server install ( start here )**
+
+1. **[install the server](#1-install-the-server)**
+2. [open the dashboard](#2-open-the-dashboard)
+3. [connect the workers](#3-connect-the-workers)
+4. [verified certificates ( recommended )](#4-verified-certificates--recommended-)
+5. [verified mode for the dashboard server](#5-verified-mode-for-the-dashboard-server)
+6. [require certificates](#6-require-certificates)
+7. [share the data with a Windows dashboard server ( optional )](#7-share-the-data-with-a-windows-dashboard-server--optional-)
+
+**flightsheets and miner api**
+
 * [miner api settings ( api flags for each miner, custom miners )](#miner-api-settings)
 * [srbminer multi algo, raw flightsheet code example](#srbminer-multi-algo-raw-flightsheet-code-example)
+
+**guides**
+
 * [manual setup ( the same steps by hand, without the install script )](manual-setup.md)
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)
