@@ -8,7 +8,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 * [recommended ( pin the network adapter, reserve rental ports )](#recommended)
 * [overclocking / extras ( py-nvtool, fan control, overclock scripts )](#overclocking--extras)
-* [1. install the agent](#1-install-the-agent)
+* [install the agent](#1-install-the-agent)
 * [update notes](#update-notes)
 * [telemetry flow (each poll)](#telemetry-flow-each-poll)
 * [custom api / logs](#custom-api--logs)
