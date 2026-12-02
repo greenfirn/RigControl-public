@@ -303,7 +303,7 @@ the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-mine
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
 ```
 
-the miner api ports are written by [write-api.conf](../Miner-scripts/write-api.conf) to `/etc/rigcontrol/api.conf`. it is not written by the agent install, the agent only reads it. run this to write it, note it overwrites the file, so any port you changed there is lost:
+the miner api ports are written by [write-api.conf](../Miner-scripts/write-api.conf) to `/etc/rigcontrol/api.conf`. run this to write it, note it overwrites the file, so any port you changed there is lost:
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
