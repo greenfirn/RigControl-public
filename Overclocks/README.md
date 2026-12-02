@@ -61,3 +61,9 @@ sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320
 ```
 
 the script waits up to 10 seconds for the nvidia driver to come back before resetting, and prints `[GPU-RESET]` lines for each GPU, so you can check what was applied in the job's log.
+
+## nvidia-smi version
+
+[gpu_reset-Nvidia(nvidia-smi).sh](gpu_reset-Nvidia(nvidia-smi).sh) does the same reset without py-nvtool. `-rgc` resets the locked core clock and `-rmc` resets the locked memory clock, with a 2 second gap between them. that is the full set of clock resets `nvidia-smi` can do.
+
+the offsets are reset too, but only as part of those clock resets. `nvidia-smi` has no option to set or reset core or memory **offsets** on their own (offsets are only set through NVML, which py-nvtool uses, or `nvidia-settings`), so you can't clear an offset without also resetting that clock.
