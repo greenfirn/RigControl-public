@@ -11,7 +11,8 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 * [install the agent](#1-install-the-agent)
 * [update notes](#update-notes)
 * [telemetry flow (each poll)](#telemetry-flow-each-poll)
-* [miner api ports](#miner-api-ports)
+* [miner api ports ( api.conf )](#6-miner-api-ports--apiconf-)
+* [miner api port table ( api flags for each miner )](#miner-api-port-table)
 * [miner scripts ( install the miner launcher scripts )](#miner-scripts)
 * [update miner versions on workers](#update-miner-versions-on-workers)
 * [custom api / logs](#custom-api--logs)
@@ -163,6 +164,14 @@ grep -E "^#?OSN_" /etc/rigcontrol/rigcontrol-agent.conf
 
 the last line shows the two flags as set. to go back to reading the worker itself, set `OSN_PRIMARY=0` the same way.
 
+## 6. Miner API ports ( api.conf )
+
+the agent and the miner launchers read each miner's api host and port from `/etc/rigcontrol/api.conf`, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` overrides it. without either the agent shows no stats for a miner. on the worker, write `api.conf` with the default ports (see the [miner api port table](#miner-api-port-table)), note it overwrites the file, so any port you changed there is lost:
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
+```
+
 ## Windows worker - certificates
 
 same enrollment as steps 2 and 3, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows, step 1).
@@ -256,9 +265,9 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 use it before the server certificates are replaced (fresh certificates, in the server README), or on a worker that stopped connecting after a certificate change. run steps 2 and 3 again afterwards to enroll it with the new certificates.
 
-## Miner API ports
+## Miner API port table
 
-the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. `api.conf` is part of the miner scripts, not the agent install, run write-api.conf (see miner scripts below) on workers that use them. a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
+the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. write `api.conf` with the curl command in [step 6](#6-miner-api-ports--apiconf-). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
 
 | miner | default port | api flags added |
 |---|---|---|
@@ -303,19 +312,13 @@ the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-mine
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
 ```
 
-the miner api ports are written by [write-api.conf](../Miner-scripts/write-api.conf) to `/etc/rigcontrol/api.conf`. run this to write it, note it overwrites the file, so any port you changed there is lost:
-
-```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
-```
-
 the miner versions are written by [write-miner_conf.sh](../Miner-scripts/write-miner_conf.sh) to `/etc/rigcontrol/miner.conf`. it writes fixed versions that may be out of date, it does not check GitHub. to get the latest versions use [update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) instead (see [update miner versions on workers](#update-miner-versions-on-workers)).
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-miner_conf.sh" | bash
 ```
 
-see [Miner-scripts](../Miner-scripts) for the launchers, `api.conf` and `miner.conf`. those scripts are for testing / experimental use, read the warning in the Miner-scripts README first.
+see [Miner-scripts](../Miner-scripts) for the launchers. the launchers are for testing / experimental use, read the warning in the Miner-scripts README first.
 
 ## Update miner versions on workers
 
