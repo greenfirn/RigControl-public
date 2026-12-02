@@ -7,7 +7,7 @@
 # https://docs.octa.space/idle-jobs  (section: Do not run workloads outside idle jobs)
 # Use at your own risk.
 ################################################################################
-sudo apt update
+sudo apt update -qq
 sudo apt install -y jq
 sudo tee /usr/local/bin/update_miner_versions.sh > /dev/null <<'EOF'
 #!/bin/bash
@@ -74,11 +74,23 @@ declare -A NAME_TO_KEY=(
     [trex]="TREXMINER_VERSION"
     [trexminer]="TREXMINER_VERSION"
 )
+OUTPUT_ONLY=false
+POS_ARGS=()
+for arg in "$@"; do
+    if [[ "$arg" == "--output" ]]; then
+        OUTPUT_ONLY=true
+    else
+        POS_ARGS+=("$arg")
+    fi
+done
+set -- ${POS_ARGS[@]+"${POS_ARGS[@]}"}
 usage() {
-    echo "Usage: $(basename "$0") [miner_name ...]"
+    echo "Usage: $(basename "$0") [--output] [miner_name ...]"
     echo ""
     echo "  No arguments      - check/update ALL known miners"
     echo "  miner_name ...    - check/update only the named miner(s), leaving all others untouched"
+    echo "  --output          - only show the copy/paste miner.conf command, never write $MINER_CONF (no question asked)"
+    echo "                      without --output, when versions changed, you are asked: update miner.conf or just show the output"
     echo ""
     echo "Valid miner names: xmrig, bzminer, wildrig, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, t-rex (aliases: trex, trexminer)"
 }
@@ -154,6 +166,15 @@ get_current_version() {
     done < "$MINER_CONF"
     echo ""
 }
+print_tee_cmd() {
+    echo "sudo mkdir -p /etc/rigcontrol"
+    echo "sudo tee $MINER_CONF > /dev/null <<'EOF'"
+    local k
+    for k in "${KEY_ORDER[@]}"; do
+        echo "$k \"${NEW_VERSION[$k]}\""
+    done
+    echo "EOF"
+}
 echo "========================================"
 echo "MINER VERSION UPDATE (from GitHub releases)"
 echo "========================================"
@@ -199,6 +220,24 @@ if [[ $FAILED -gt 0 ]]; then
 fi
 if [[ $CHANGED -eq 0 ]]; then
     echo "$(date): No version changes - $MINER_CONF left untouched."
+    echo "$(date): Current versions as a copy/paste command:"
+    echo "----------------------------------------"
+    print_tee_cmd
+    echo "----------------------------------------"
+    exit 0
+fi
+if [[ "$OUTPUT_ONLY" != true && -t 0 ]]; then
+    echo "$(date): $CHANGED version(s) changed."
+    read -r -p "Update $MINER_CONF now, or just show the output? [U]pdate / [s]how output: " ANSWER
+    case "${ANSWER:-u}" in
+        s|S|show|output) OUTPUT_ONLY=true ;;
+    esac
+fi
+if [[ "$OUTPUT_ONLY" == true ]]; then
+    echo "$(date): $CHANGED version(s) changed - $MINER_CONF NOT written, copy/paste command with the new versions:"
+    echo "----------------------------------------"
+    print_tee_cmd
+    echo "----------------------------------------"
     exit 0
 fi
 echo "$(date): Writing updated $MINER_CONF ($CHANGED version(s) changed)..."
@@ -219,8 +258,12 @@ CONF
 echo "========================================"
 echo "MINER VERSIONS UPDATED"
 echo "========================================"
+echo "$(date): Complete command with the new versions (copy/paste to update miner.conf on other rigs):"
+echo "----------------------------------------"
+print_tee_cmd
+echo "----------------------------------------"
 echo "$(date): Services NOT restarted automatically - restart docker_events_cpu/gpu manually to pick up the new version(s)."
 echo "$(date): Done."
 EOF
 sudo chmod +x /usr/local/bin/update_miner_versions.sh
-sudo /usr/local/bin/update_miner_versions.sh
+sudo /usr/local/bin/update_miner_versions.sh --output
