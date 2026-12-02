@@ -92,6 +92,54 @@ When a GPU goes to a VM the log shows (and `systemctl status` shows `GPU passthr
 [FAN] GPU passthrough ended, fan control resumed
 ```
 
+### Fan curve per algo ( dashboard overclocking )
+
+the fan curve does not have to be the same for every algo. in the dashboard's Overclock module every algo row has a Fan field, and the overclock script it generates (`/usr/local/bin/gpu_apply_ocs.sh <algo>`, run when the miner starts) applies that row's fan setting together with the clocks and power limit:
+
+* a curve, `temp:percent` points like `30:30,40:45,50:65,55:90,65:100`: the script writes it as `--curve` into `/etc/systemd/system/fan-curve.service` and restarts the fan daemon, only when the curve actually changed
+* a single number, like `70`: a fixed fan percent. the script stops `fan-curve.service` (it would override the fixed speed) and sets the percent with py-nvtool
+* empty: the fans are left as they are
+
+an example with three algo rows (the generated `case` blocks), one with its own curve, one sharing a row with a second miner name (`keryxhash,keryx-miner`), and one with a fixed fan:
+
+```bash
+case "$ALGO_LOWER" in
+
+    pearlhash)
+        CORE=0
+        CORE_OFFSET=150
+        MEM=0
+        MEM_OFFSET=1000
+        POWER_LIMIT=250
+        FAN_MODE="curve"
+        FAN_VALUE="30:30,40:45,50:65,55:90,65:100"
+        ;;
+
+    keryxhash|keryx-miner)
+        CORE=0
+        CORE_OFFSET=200
+        MEM=0
+        MEM_OFFSET=1500
+        POWER_LIMIT=200
+        FAN_MODE="curve"
+        FAN_VALUE="30:40,40:55,50:75,60:100"
+        ;;
+
+    neb_tess)
+        CORE=0
+        CORE_OFFSET=100
+        MEM=0
+        MEM_OFFSET=800
+        POWER_LIMIT=
+        FAN_MODE="percent"
+        FAN_VALUE="70"
+        ;;
+
+esac
+```
+
+the dashboard's Fan field has an example button that fills in `30:30,40:45,50:65,55:90,65:100`. these scripts need py-nvtool and the fan service installed (see Install), the fan curve is only applied when the fan service exists. fans of a GPU passed through to a VM are not touched.
+
 ## Troubleshooting
 
 | Symptom | Likely cause |
