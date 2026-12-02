@@ -1,3 +1,4 @@
+# update miner versions - latest releases, prints the miner.conf command
 sudo apt update -qq
 sudo apt install -y jq
 sudo tee /usr/local/bin/update_miner_versions.sh > /dev/null <<'EOF'
