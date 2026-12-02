@@ -84,6 +84,23 @@ cat /proc/sys/net/ipv4/ip_local_reserved_ports
 
 the last line should print your range.
 
+## 6. OctaSpace node stats ( optional )
+
+skip this unless the worker runs the OctaSpace node (osn). by default the agent reads GPU, CPU and memory stats from the worker itself. to use the osn metrics instead, turn on both flags together:
+
+* `OSN_PRIMARY=1`: GPU, CPU and memory stats come from osn only, the agent does not read the GPU itself (default `0`, off)
+* `OSN_ALLOW_MISSING_GPU_STATS=1`: osn leaves out a few values such as the memory temperature, so the agent also fetches those in a light way (`lspci` / `/proc`, without `nvidia-smi`) (default `1`, on, only used when `OSN_PRIMARY=1`)
+
+on the worker:
+
+```
+sudo sed -i 's/^OSN_PRIMARY=.*/OSN_PRIMARY=1/; s/^#\?OSN_ALLOW_MISSING_GPU_STATS=.*/OSN_ALLOW_MISSING_GPU_STATS=1/' /etc/rigcontrol/rigcontrol-agent.conf
+sudo systemctl restart rigcontrol-agent.service
+grep -E "^#?OSN_" /etc/rigcontrol/rigcontrol-agent.conf
+```
+
+the last line shows the two flags as set. to go back to reading the worker itself, set `OSN_PRIMARY=0` the same way.
+
 ## Windows worker - certificates
 
 same enrollment as steps 2 and 3, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows, step 1).
