@@ -3,11 +3,14 @@
 -- service status, log -- developed with help from and description by claude.ai
 
 ```
-Dec 02 13:00:12 7950x-1-3090 systemd[1]: Starting fan-curve.service - NVIDIA Fan Curve Controller (NVML, no Xorg/Coolbits required)...
-Dec 02 13:00:15 7950x-1-3090 python3[2701589]: [FAN] Using py-nvtool: /usr/sbin/py-nvtool
-Dec 02 13:00:15 7950x-1-3090 python3[2701589]: [FAN] Controlling GPU 0: NVIDIA GeForce RTX 3090
-Dec 02 13:00:15 7950x-1-3090 python3[2701589]: [FAN] Curve: [(30.0, 30.0), (45.0, 55.0), (55.0, 65.0), (60.0, 85.0), (65.0, 100.0)]
-Dec 02 13:00:15 7950x-1-3090 python3[2701589]: [FAN] Interval=2.0s Hysteresis=2.0%
+7950x-1-3090 systemd[1]: Starting fan-curve.service - NVIDIA Fan Curve Controller (NVML, no Xorg/Coolbits required)...
+7950x-1-3090 python3[2701589]: [FAN] Using py-nvtool: /usr/sbin/py-nvtool
+7950x-1-3090 python3[2701589]: [FAN] Controlling GPU 0: NVIDIA GeForce RTX 3090
+7950x-1-3090 python3[2701589]: [FAN] Curve: [(30.0, 30.0), (45.0, 55.0), (55.0, 65.0), (60.0, 85.0), (65.0, 100.0)]
+7950x-1-3090 python3[2701589]: [FAN] Interval=2.0s Hysteresis=2.0%
+7950x-1-3090 systemd[1]: Started fan-curve.service - NVIDIA Fan Curve Controller (NVML, no Xorg/Coolbits required).
+7950x-1-3090 python3[2701589]: [FAN] GPU 0: 60C -> 85% (2 fan(s))
+7950x-1-3090 python3[2701589]: [FAN] GPU 0: 59C -> 81% (2 fan(s))
 ```
 
 -- credit to https://github.com/Akisoft41/py-nvtool for py-nvtool fan control --
