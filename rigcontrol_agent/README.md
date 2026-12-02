@@ -6,10 +6,43 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 ## Extra Guides / Notes
 
+* [recommended ( pin the network adapter, reserve rental ports )](#recommended)
 * [update notes](#update-notes)
 * [telemetry flow (each poll)](#telemetry-flow-each-poll)
 * [custom api / logs](#custom-api--logs)
 * [updating, useful commands](reference.md)
+
+## Recommended
+
+on each worker, before the install.
+
+### 1. Pin the network adapter name
+
+linux can rename the network adapter (for example `enp3s0` to `enp4s0`) when you change hardware, add or remove a GPU or another PCIe card, or update the kernel. the network settings (static IP, netplan) then no longer match and the worker drops off the network. [setup-fixed-link.sh](setup-fixed-link.sh) pins the adapter's current name to its MAC address so the name stays the same. it finds the first wired adapter and writes `/etc/systemd/network/10-fixed.link`:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/setup-fixed-link.sh | bash
+sudo bash ~/setup-fixed-link.sh
+```
+
+check the file it wrote, the name applies after the next reboot:
+
+```
+cat /etc/systemd/network/10-fixed.link
+ip -br link
+```
+
+### 2. Reserve rental ports
+
+if the worker rents out services on a port range, reserve that range so the agent's own outgoing connections never use one of those ports. services can still bind them. on the worker, replace `51000-52000` with your range:
+
+```
+echo "net.ipv4.ip_local_reserved_ports = 51000-52000" | sudo tee /etc/sysctl.d/99-rental-ports.conf
+sudo sysctl --system
+cat /proc/sys/net/ipv4/ip_local_reserved_ports
+```
+
+the last line should print your range.
 
 ## 1. Install the agent
 
@@ -92,19 +125,7 @@ sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TL
 
 when every worker shows online, finish on the dashboard server with its steps 5 and 6 (verified mode for the dashboard server, require certificates).
 
-## 5. Reserve rental ports ( recommended )
-
-if the worker rents out services on a port range, reserve that range so the agent's own outgoing connections never use one of those ports. services can still bind them. on the worker, replace `51000-52000` with your range:
-
-```
-echo "net.ipv4.ip_local_reserved_ports = 51000-52000" | sudo tee /etc/sysctl.d/99-rental-ports.conf
-sudo sysctl --system
-cat /proc/sys/net/ipv4/ip_local_reserved_ports
-```
-
-the last line should print your range.
-
-## 6. OctaSpace node stats ( optional )
+## 5. OctaSpace node stats ( optional )
 
 skip this unless the worker runs the OctaSpace node (osn). by default the agent reads GPU, CPU and memory stats from the worker itself. to use the osn metrics instead, turn on both flags together:
 

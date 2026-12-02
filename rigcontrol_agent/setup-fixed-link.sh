@@ -1,4 +1,4 @@
-sudo tee /home/user/setup-fixed-link.sh > /dev/null <<'EOF'
+sudo tee "$HOME/setup-fixed-link.sh" > /dev/null <<'EOF'
 #!/usr/bin/env bash
 # setup-fixed-link.sh
 # Detects the first physical LAN adapter (name + MAC) and writes
@@ -69,6 +69,6 @@ echo "Done. The adapter will be named '${ADAPTER}' after next reboot"
 echo "(or run: sudo udevadm trigger --action=add)"
 EOF
 
-sudo chmod +x /home/user/setup-fixed-link.sh
+sudo chmod +x "$HOME/setup-fixed-link.sh"
 echo "Script written to setup-fixed-link.sh — run it with: sudo ./setup-fixed-link.sh"
-#sudo /home/user/setup-fixed-link.sh
+#sudo "$HOME/setup-fixed-link.sh"
