@@ -10,6 +10,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)
+* [browser certificate ( install the CA, remove the old one )](guides/browser-certificate.md)
 * [remote access with Tailscale](guides/tailscale.md)
 * [Home Assistant](ha-docker/README.md)
 
@@ -132,7 +133,7 @@ the first log should show `Opening ipv4 listen socket on port 8883`, the second 
 
 ## 8. Open the dashboard
 
-in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. there is no login on the local network. the browser warns about the certificate (it does not know your CA yet): click Advanced and continue. to remove the warning see [browser certificate](guides/server-reference.md#web-address).
+in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. there is no login on the local network. the browser warns about the certificate (it does not know your CA yet): click Advanced and continue. to remove the warning install the CA, see the [browser certificate guide](guides/browser-certificate.md).
 
 if the page says `Forbidden`, your PC's network is not allowed yet: open `caddy/Caddyfile`, change the `remote_ip` lines under `@lan_only` to your network (for example `192.168.1.0/24`), then restart caddy:
 
