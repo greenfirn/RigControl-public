@@ -30,7 +30,7 @@ on the worker.
    ls
    ```
 
-3. open `rigcontrol-agent-local.sh` and set your server details: `BROKER_HOST` (the dashboard server IP), `BROKER_USER` (`admin`) and `BROKER_PASS` (the MQTT password you made on the server, server step 3). custom service names can be set here too, for example `AUX_SERVICE_NAME=keryxd.service`.
+3. open `rigcontrol-agent-local.sh` and set your server details: `BROKER_HOST` (the dashboard server IP), `BROKER_USER` (`admin`) and `BROKER_PASS` (the MQTT password you set in the server install). custom service names can be set here too, for example `AUX_SERVICE_NAME=keryxd.service`.
 
    ```
    nano rigcontrol-agent-local.sh
@@ -54,7 +54,7 @@ to update later, download the files again (step 2), copy your values into `rigco
 
 ## 2. Certificates: test on one worker
 
-each worker makes its own key and the server signs it with a one-time code. this needs the enrollment service from the server setup (server step 10). try it on one worker first, over ssh.
+each worker makes its own key and the server signs it with a one-time code. this needs the enrollment service from the server setup (server README step 4). try it on one worker first, over ssh.
 
 on the dashboard server, start the service and read the code and the CA fingerprint from the log:
 
@@ -147,9 +147,9 @@ on a worker, the log must say `verify=on`:
 sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
 ```
 
-when every worker shows online, finish on the dashboard server with its steps 11 and 12 (verified mode for the dashboard server, require certificates).
+when every worker shows online, finish on the dashboard server with its steps 5 and 6 (verified mode for the dashboard server, require certificates).
 
-to go back to test mode and start over with new certificates, see [back to test mode](README.md#back-to-test-mode--start-over-with-new-certificates).
+to go back to test mode and start over with new certificates, see [back to test mode](README.md#back-to-test-mode--start-over-with-new-certificates-).
 
 ## Basic TLS ( verify the server only )
 

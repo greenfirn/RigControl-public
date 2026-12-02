@@ -10,7 +10,7 @@ the enrollment service runs only while you add workers: it is off by default, ne
 
 1. set `MQTT_USER` and `MQTT_PASS` in `~/rigcontrol-server/.env` (the service refuses to start without them, they are only read, never logged).
 
-2. the CA must already exist (initial setup step 5 in the [server README](../README.md), or [certs-reset.md](certs-reset.md)). certificates the service issues are valid for 100 years, but never longer than the CA itself: a CA made with the older `-days 3650` expires after 10 years and so do the worker certificates, new CAs now use `-days 36500`.
+2. the CA must already exist (created by the [server install](../README.md), or [certs-reset.md](certs-reset.md)). certificates the service issues are valid for 100 years, but never longer than the CA itself: a CA made with the older `-days 3650` expires after 10 years and so do the worker certificates, new CAs now use `-days 36500`.
 
 3. copy the folder `scripts/enroll` to `~/rigcontrol-server/enroll` and install the service (from the parent folder of mosquitto):
 
@@ -33,7 +33,7 @@ sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
-the log shows a one-time code and the command to run on the worker (`install-certs.sh`, step 2 of the [agent install](../../rigcontrol_agent/README.md#agent-install--ubuntu-server-), after the test install `install.sh` works). the easiest way is to paste it in the dashboard Send Cmd box, from there `-y` must be added to the end of the command (no terminal to answer the questions). start it again for the next worker (or run it for several: `ENROLL_COUNT=3`, set with `sudo systemctl edit rigcontrol-enroll`). to stop early:
+the log shows a one-time code and the command to run on the worker (`install-certs.sh`, step 2 of the [agent install](../../rigcontrol_agent/README.md#agent-install--ubuntu-worker-), after the test install `install.sh` works). the easiest way is to paste it in the dashboard Send Cmd box, from there `-y` must be added to the end of the command (no terminal to answer the questions). start it again for the next worker (or run it for several: `ENROLL_COUNT=3`, set with `sudo systemctl edit rigcontrol-enroll`). to stop early:
 
 ```
 sudo systemctl stop rigcontrol-enroll

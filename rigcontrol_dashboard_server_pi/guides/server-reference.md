@@ -28,6 +28,14 @@ run the `scp` line on its own (it asks for the password and swallows any lines p
 
 ## Update server
 
+one command downloads the new files, keeps your settings (`.env`, new settings are added), Caddyfile, certificates, passwords and databases, then rebuilds and restarts the containers. on the Pi:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
+```
+
+### Update by hand
+
 the web page files are copied into the container image when it is built, so after downloading new ones rebuild the container (`themes` is mounted into the container, no rebuild needed). on the Pi:
 
 ```

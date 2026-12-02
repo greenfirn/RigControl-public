@@ -13,7 +13,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 ## 1. Install the agent
 
-on the worker. use your dashboard server's IP, the user `admin` and the MQTT password you made on the server (server step 3). put single quotes around the password:
+on the worker. use your dashboard server's IP, the user `admin` and the MQTT password you set in the server install. put single quotes around the password:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
@@ -44,7 +44,7 @@ files the install creates on the worker:
 
 ## 2. Certificates: test on one worker
 
-each worker makes its own key and the server signs it with a one-time code. this needs the enrollment service from the server setup (server step 10). try it on one worker first, over ssh.
+each worker makes its own key and the server signs it with a one-time code. this needs the enrollment service from the server setup (server README step 4). try it on one worker first, over ssh.
 
 on the dashboard server, start the service and read the code (the log ends with the command to run on the worker):
 
@@ -90,7 +90,7 @@ on a worker, the log must say `verify=on`:
 sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
 ```
 
-when every worker shows online, finish on the dashboard server with its steps 11 and 12 (verified mode for the dashboard server, require certificates).
+when every worker shows online, finish on the dashboard server with its steps 5 and 6 (verified mode for the dashboard server, require certificates).
 
 ## 5. Reserve rental ports ( recommended )
 

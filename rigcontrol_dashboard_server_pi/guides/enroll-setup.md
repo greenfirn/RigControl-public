@@ -4,7 +4,7 @@ do this once on the dashboard server pi. afterwards adding a worker is two comma
 
 ## Before you start
 
-- TLS certificates exist ( `ca.crt` and `ca.key` in `~/rigcontrol-server/mosquitto/config/certs` ), see initial setup step 5 in the [server README](../README.md) or [certs-reset.md](certs-reset.md)
+- TLS certificates exist ( `ca.crt` and `ca.key` in `~/rigcontrol-server/mosquitto/config/certs` ), created by the [server install](../README.md) or [certs-reset.md](certs-reset.md)
 - `MQTT_USER` and `MQTT_PASS` are set in `~/rigcontrol-server/.env`
 
 ## 1. download the enrollment files
@@ -45,7 +45,7 @@ the log shows a one-time code and the command to run on the worker.
 
 ## 5. run it on the worker
 
-first run the test install ( `install.sh` step 1 ) on the worker, then paste the command from the log ( `install-certs.sh`, step 2 of the [agent install](../../rigcontrol_agent/README.md#agent-install--ubuntu-server-) ).
+first run the test install ( `install.sh` step 1 ) on the worker, then paste the command from the log ( `install-certs.sh`, step 2 of the [agent install](../../rigcontrol_agent/README.md#agent-install--ubuntu-worker-) ).
 
 ## 6. next workers
 

@@ -1,0 +1,389 @@
+#!/usr/bin/env bash
+# RigControl dashboard server install / update (Raspberry Pi / Ubuntu)
+#
+# new install (docker, files, broker password, server certificate, settings, start):
+#   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --ip 10.10.0.10
+# update an existing install (new files, keeps your settings, passwords, certificates and databases):
+#   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
+#
+# anything not given as an option is asked (passwords are typed hidden), the manual steps are in manual-setup.md
+#
+# --ip          the server's static IPv4 address (the certificate is made for it)
+# --pass        MQTT password for the workers and the dashboard
+# --web-pass    login password for remote access through Tailscale (the local network has no login)
+# --tz          time zone, for example America/Toronto (default: keep the current one)
+# --lan         your local network, for example 192.168.1.0/24 (default: the /24 of --ip)
+# --gmail-user  Gmail address that sends the emails      (optional, all three for email)
+# --gmail-pass  Gmail App Password (not your normal one) (optional)
+# --email-to    address(es) that receive the emails      (optional)
+# --view-only   true (default) / false, see guides/2FA.md
+# --dir         install folder (default: ~/rigcontrol-server of the user running sudo)
+# --new         new install, replaces the settings and passwords
+# --update      update the files, keep everything else
+# -y            do not ask for confirmation
+set -uo pipefail
+
+ZIP_URL="${RIGCONTROL_ZIP_URL:-https://github.com/greenfirn/RigControl-public/archive/refs/heads/main.zip}"
+
+IP=""; MQTT_PASS=""; WEB_PASS=""; TZ_WANT=""; LAN_CIDR=""
+GMAIL_USER=""; GMAIL_PASS=""; EMAIL_TO=""; VIEW_ONLY=""; DIR=""
+MODE=""; ASSUME_YES=0
+
+usage() {
+    cat <<USAGE
+usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt password>] [--web-pass <login password>]
+       update:       sudo bash install.sh --update
+
+  --ip          the server's static IPv4 address, e.g. 10.10.0.10
+  --pass        MQTT password (asked if missing)
+  --web-pass    login password for remote access through Tailscale (asked if missing)
+  --tz          time zone, e.g. America/Toronto (default: keep the current one)
+  --lan         local network allowed on the dashboard, e.g. 192.168.1.0/24 (default: the /24 of --ip)
+  --gmail-user  Gmail address that sends the emails (optional)
+  --gmail-pass  Gmail App Password (optional)
+  --email-to    address(es) that receive the emails (optional)
+  --view-only   true (default) or false
+  --dir         install folder (default: ~/rigcontrol-server)
+  --new         new install, replaces the settings and passwords
+  --update      update the files, keeps your settings, passwords, certificates and databases
+  -y, --yes     do not ask for confirmation
+  -h, --help    this help
+USAGE
+}
+
+errors=()
+
+set_opt() {
+    case "$1" in
+        --ip) IP="$2" ;;
+        --pass) MQTT_PASS="$2" ;;
+        --web-pass) WEB_PASS="$2" ;;
+        --tz) TZ_WANT="$2" ;;
+        --lan) LAN_CIDR="$2" ;;
+        --gmail-user) GMAIL_USER="$2" ;;
+        --gmail-pass) GMAIL_PASS="$2" ;;
+        --email-to) EMAIL_TO="$2" ;;
+        --view-only) VIEW_ONLY="$2" ;;
+        --dir) DIR="$2" ;;
+        *) errors+=("unknown option: $1") ;;
+    esac
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --new)    if [ "$MODE" = "update" ]; then errors+=("--new and --update can't be used together"); fi; MODE="new"; shift ;;
+        --update) if [ "$MODE" = "new" ]; then errors+=("--new and --update can't be used together"); fi; MODE="update"; shift ;;
+        -y|--yes) ASSUME_YES=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        --*=*) set_opt "${1%%=*}" "${1#*=}"; shift ;;
+        --ip|--pass|--web-pass|--tz|--lan|--gmail-user|--gmail-pass|--email-to|--view-only|--dir)
+            if [ $# -ge 2 ]; then set_opt "$1" "$2"; shift 2; else errors+=("$1 needs a value"); shift; fi ;;
+        *) errors+=("unknown option: $1"); shift ;;
+    esac
+done
+
+valid_ipv4() {
+    local ip="$1" o
+    [[ "$ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || return 1
+    local IFS=.
+    for o in $ip; do [ "$((10#$o))" -le 255 ] || return 1; done
+    return 0
+}
+valid_cidr() { [[ "$1" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$ ]] && valid_ipv4 "${1%/*}" && [ "${1#*/}" -le 32 ]; }
+valid_pass() { [ "${#1}" -ge 8 ] && [[ "$1" =~ ^[A-Za-z0-9._+=:,@%^*!~?/-]+$ ]]; }
+PASS_RULE="at least 8 characters: letters, digits and . _ - + = : , @ % ^ * ! ~ ? / (no spaces, quotes, \$ or #)"
+
+[ -n "$IP" ] && ! valid_ipv4 "$IP" && errors+=("--ip '$IP' is not a valid IPv4 address")
+[ -n "$LAN_CIDR" ] && ! valid_cidr "$LAN_CIDR" && errors+=("--lan '$LAN_CIDR' is not a network like 192.168.1.0/24")
+[ -n "$MQTT_PASS" ] && ! valid_pass "$MQTT_PASS" && errors+=("--pass must be $PASS_RULE")
+[ -n "$WEB_PASS" ] && ! valid_pass "$WEB_PASS" && errors+=("--web-pass must be $PASS_RULE")
+[ -n "$VIEW_ONLY" ] && [ "$VIEW_ONLY" != "true" ] && [ "$VIEW_ONLY" != "false" ] && errors+=("--view-only must be true or false")
+GMAIL_PASS="${GMAIL_PASS// /}"
+if [ ${#errors[@]} -gt 0 ]; then
+    echo "error:" >&2
+    for e in "${errors[@]}"; do echo "  - $e" >&2; done
+    echo >&2; usage >&2; exit 1
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ -z "${RIGCONTROL_SKIP_ROOT_CHECK:-}" ]; then
+    echo "error: run as root, e.g. ... | sudo bash -s -- --ip 10.10.0.10   (or --update)" >&2
+    exit 1
+fi
+
+RUN_USER="${SUDO_USER:-}"
+[ "$RUN_USER" = "root" ] && RUN_USER=""
+if [ -z "$DIR" ]; then
+    if [ -n "$RUN_USER" ]; then HOME_DIR="$(getent passwd "$RUN_USER" | cut -d: -f6)"; else HOME_DIR="${HOME:-/root}"; fi
+    DIR="$HOME_DIR/rigcontrol-server"
+fi
+ENVFILE="$DIR/.env"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+
+TTY_FD_OPEN=0
+open_tty() {
+    if [ "$TTY_FD_OPEN" -eq 0 ]; then
+        if ! { exec 3< "${RIGCONTROL_TTY:-/dev/tty}"; } 2>/dev/null; then
+            echo "error: no terminal to ask questions, give all values as options and add --yes" >&2
+            exit 1
+        fi
+        TTY_FD_OPEN=1
+    fi
+}
+ask() {   # ask "<question>" -> 0 yes, 1 no. --yes skips the question
+    [ "$ASSUME_YES" -eq 1 ] && return 0
+    open_tty
+    local a
+    while true; do
+        read -r -p "$1 (y / n) " a <&3 || a="n"
+        case "$a" in y|Y|yes|YES) return 0 ;; n|N|no|NO) return 1 ;; *) echo "please answer y or n" ;; esac
+    done
+}
+ask_optional() {   # like ask, but --yes means no
+    [ "$ASSUME_YES" -eq 1 ] && return 1
+    ask "$1"
+}
+read_secret() {   # read_secret "<label>" -> prints the password, asked twice
+    open_tty
+    local a b
+    while true; do
+        read -rs -p "$1: " a <&3; echo >&2
+        if ! valid_pass "$a"; then echo "  must be $PASS_RULE" >&2; continue; fi
+        read -rs -p "$1 again: " b <&3; echo >&2
+        [ "$a" = "$b" ] && { printf '%s' "$a"; return; }
+        echo "  they do not match, try again" >&2
+    done
+}
+read_line() {   # read_line "<question>" "<default>"
+    open_tty
+    local a
+    read -r -p "$1 " a <&3 || a=""
+    printf '%s' "${a:-$2}"
+}
+die() { echo "error: $*" >&2; exit 1; }
+step() { echo; echo "== $* =="; }
+
+# existing install ?
+EXISTING=0
+[ -f "$ENVFILE" ] && EXISTING=1
+if [ -z "$MODE" ]; then
+    if [ "$EXISTING" -eq 1 ]; then
+        echo "an install already exists in $DIR"
+        echo "  u = update the files, keep your settings, passwords, certificates and databases"
+        echo "  n = new install, replaces the settings and passwords (certificates and databases are kept)"
+        open_tty
+        while true; do
+            read -r -p "update or new install ? (u / n / q to quit) " a <&3 || a="q"
+            case "$a" in u|U) MODE="update"; break ;; n|N) MODE="new"; break ;; q|Q) echo "cancelled"; exit 0 ;; esac
+        done
+    else
+        MODE="new"
+    fi
+fi
+if [ "$MODE" = "update" ] && [ "$EXISTING" -eq 0 ]; then die "no existing install found in $DIR (looked for .env), run a new install with --ip"; fi
+if [ "$MODE" = "new" ] && [ "$EXISTING" -eq 1 ]; then
+    echo "WARNING: this replaces the settings in $DIR/.env (a backup is kept) and the MQTT and login passwords, the workers must be given the new MQTT password"
+    ask "continue ?" || { echo "cancelled, nothing was changed"; exit 0; }
+fi
+
+# ---------- values for a new install ----------
+if [ "$MODE" = "new" ]; then
+    if [ -z "$IP" ]; then
+        open_tty
+        while true; do
+            IP="$(read_line "server static IP address (for example 10.10.0.10):" "")"
+            valid_ipv4 "$IP" && break
+            echo "  not a valid IPv4 address"
+        done
+    fi
+    [ -z "$MQTT_PASS" ] && { echo "MQTT password (the workers and the dashboard use it, write it down):"; MQTT_PASS="$(read_secret "MQTT password")"; }
+    [ -z "$WEB_PASS" ] && { echo "login password for remote access through Tailscale (the local network has no login):"; WEB_PASS="$(read_secret "login password")"; }
+    [ -z "$LAN_CIDR" ] && LAN_CIDR="${IP%.*}.0/24"
+    if [ -z "$GMAIL_USER$GMAIL_PASS$EMAIL_TO" ] && ask_optional "set up email notifications and the emailed unlock code (Gmail) now ?"; then
+        GMAIL_USER="$(read_line "Gmail address that sends the emails:" "")"
+        echo "Gmail App Password (not your normal password, create one at https://myaccount.google.com/apppasswords):"
+        open_tty; read -rs -p "App Password: " GMAIL_PASS <&3; echo; GMAIL_PASS="${GMAIL_PASS// /}"
+        EMAIL_TO="$(read_line "address(es) that receive the emails [$GMAIL_USER]:" "$GMAIL_USER")"
+    fi
+    if [ -n "$GMAIL_USER$GMAIL_PASS$EMAIL_TO" ]; then
+        [ -z "$GMAIL_USER" ] && die "email needs --gmail-user"
+        [ -z "$GMAIL_PASS" ] && die "email needs --gmail-pass"
+        [ -z "$EMAIL_TO" ] && EMAIL_TO="$GMAIL_USER"
+    fi
+fi
+
+# ---------- tools ----------
+need=()
+for c in curl unzip openssl python3; do command -v "$c" >/dev/null 2>&1 || need+=("$c"); done
+if [ ${#need[@]} -gt 0 ]; then
+    step "installing ${need[*]}"
+    apt-get update -y && apt-get install -y "${need[@]}" ca-certificates || die "could not install ${need[*]}"
+fi
+
+# ---------- time zone and docker (new install) ----------
+if [ "$MODE" = "new" ]; then
+    step "1/7 time zone and docker"
+    CUR_TZ="$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || echo UTC)"
+    if [ -z "$TZ_WANT" ]; then
+        if [ "$ASSUME_YES" -eq 1 ]; then TZ_WANT="$CUR_TZ"
+        else TZ_WANT="$(read_line "time zone [$CUR_TZ] (enter keeps it, list: timedatectl list-timezones):" "$CUR_TZ")"; fi
+    fi
+    if [ "$TZ_WANT" != "$CUR_TZ" ]; then
+        timedatectl list-timezones 2>/dev/null | grep -qx "$TZ_WANT" || die "unknown time zone '$TZ_WANT' (list: timedatectl list-timezones)"
+        timedatectl set-timezone "$TZ_WANT" || die "could not set the time zone"
+    fi
+    echo "  time zone: $TZ_WANT"
+    if docker compose version >/dev/null 2>&1; then
+        echo "  docker compose already installed"
+    else
+        curl -fsSL https://get.docker.com | sh || die "docker install failed"
+        docker compose version >/dev/null 2>&1 || die "docker compose is not available after the install"
+    fi
+fi
+docker compose version >/dev/null 2>&1 || die "docker compose is not installed (run a new install first)"
+
+# ---------- download ----------
+if [ "$MODE" = "new" ]; then step "2/7 downloading the files"; else step "downloading the new files"; fi
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+curl -fsSL "$ZIP_URL" -o "$TMP/rc.zip" || die "download failed: $ZIP_URL"
+unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || die "could not unpack the download"
+TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
+SRV="$TOP/rigcontrol_dashboard_server_pi"
+[ -d "$SRV" ] && [ -d "$TOP/static" ] || die "the download does not contain the server files"
+
+copy_code() {   # program, web page files, themes, compose file, scripts and guides. never your settings, certificates or databases
+    mkdir -p "$DIR/rigcontrol-ws"
+    cp -r "$TOP/static" "$TOP/themes" "$DIR/rigcontrol-ws/"
+    local f b
+    for f in "$SRV"/rigcontrol-ws/* "$SRV"/rigcontrol-ws/.[!.]*; do
+        [ -e "$f" ] || continue
+        b="$(basename "$f")"
+        case "$b" in rigcontrol_config.json|accessKeys.csv|accessKeys.csv.example|*.db) continue ;; esac
+        cp -r "$f" "$DIR/rigcontrol-ws/"
+    done
+    if [ -f "$DIR/docker-compose.yml" ] && ! cmp -s "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"; then
+        cp -p "$DIR/docker-compose.yml" "$DIR/docker-compose.yml.bak-$STAMP"
+        echo "  docker-compose.yml replaced (old one kept as docker-compose.yml.bak-$STAMP)"
+    fi
+    cp "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"
+    cp -r "$SRV/scripts" "$SRV/guides" "$DIR/"
+    for f in install.sh manual-setup.md README.md .env.example; do [ -f "$SRV/$f" ] && cp "$SRV/$f" "$DIR/$f"; done
+}
+
+mkdir -p "$DIR"
+cp -rn "$SRV/." "$DIR/" 2>/dev/null     # first install: everything. existing files are not overwritten
+copy_code
+[ -f "$DIR/rigcontrol-ws/accessKeys.csv" ] || cp "$DIR/rigcontrol-ws/accessKeys.csv.example" "$DIR/rigcontrol-ws/accessKeys.csv" 2>/dev/null
+if [ -n "$RUN_USER" ]; then
+    find "$DIR" \( -path "$DIR/mosquitto/config" -o -path "$DIR/mosquitto/data" -o -path "$DIR/mosquitto/log" -o -path "$DIR/caddy/data" -o -path "$DIR/caddy/config" \) -prune -o -exec chown "$RUN_USER:$RUN_USER" {} +
+fi
+echo "  files in $DIR"
+
+# ---------- .env helpers ----------
+set_env() {   # set_env KEY VALUE   ($ is written as $$ for docker compose)
+    KEY="$1" VAL="$2" python3 - "$ENVFILE" <<'PY'
+import os, re, sys
+p = sys.argv[1]; k = os.environ["KEY"]; v = os.environ["VAL"].replace("$", "$$")
+lines = open(p).read().split("\n"); done = False
+for i, l in enumerate(lines):
+    if re.match(r"^" + re.escape(k) + r"=", l):
+        lines[i] = k + "=" + v; done = True; break
+if not done:
+    lines.append(k + "=" + v)
+open(p, "w").write("\n".join(lines))
+PY
+}
+
+# ================= update =================
+if [ "$MODE" = "update" ]; then
+    step "adding settings the new version needs to .env"
+    cp -p "$ENVFILE" "$ENVFILE.bak-$STAMP"
+    ADDED="$(python3 - "$ENVFILE" "$DIR/.env.example" <<'PY'
+import re, sys
+env, ex = sys.argv[1], sys.argv[2]
+have = {m.group(1) for l in open(env).read().split("\n") for m in [re.match(r"^#?\s*([A-Z][A-Z0-9_]*)=", l)] if m}
+add = []
+for l in open(ex).read().split("\n"):
+    m = re.match(r"^([A-Z][A-Z0-9_]*)=", l)
+    if m and m.group(1) not in have:
+        add.append(l)
+if add:
+    t = open(env).read().rstrip("\n") + "\n" + "\n".join(add) + "\n"
+    open(env, "w").write(t)
+print(" ".join(l.split("=")[0] for l in add))
+PY
+)"
+    if [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: .env.bak-$STAMP)"; else echo "  nothing to add"; rm -f "$ENVFILE.bak-$STAMP"; fi
+    step "rebuilding and restarting"
+    ( cd "$DIR" && docker compose up -d --build mosquitto rigcontrol-ws caddy ) || die "docker compose failed, see the output above"
+    sleep 8
+    ( cd "$DIR" && docker ps --format '{{.Names}}  {{.Status}}' )
+    docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled" | tail -n 2
+    echo; echo "== updated =="
+    echo "your settings (.env), Caddyfile, mosquitto.conf, certificates, passwords and databases were not touched"
+    exit 0
+fi
+
+# ================= new install =================
+step "3/7 broker password"
+mkdir -p "$DIR/mosquitto/config"
+docker run --rm -v "$DIR/mosquitto/config:/mosquitto/config" eclipse-mosquitto:2 mosquitto_passwd -b -c /mosquitto/config/passwd admin "$MQTT_PASS" >/dev/null 2>&1 \
+    || die "could not create the broker password file"
+chown 1883:1883 "$DIR/mosquitto/config/passwd" 2>/dev/null || echo "  note: chown 1883:1883 failed on mosquitto/config/passwd, run it manually"
+chmod 600 "$DIR/mosquitto/config/passwd"
+echo "  user admin created"
+
+step "4/7 server certificate"
+CERTS="$DIR/mosquitto/config/certs"
+if [ -f "$CERTS/ca.key" ] && [ -f "$CERTS/server.crt" ]; then
+    echo "  certificates already exist, keeping them"
+    if ! openssl x509 -in "$CERTS/server.crt" -noout -ext subjectAltName 2>/dev/null | grep -q "IP Address:$IP"; then
+        echo "  WARNING: the existing server certificate is not made for $IP, the workers will not trust it. to start over see guides/certs-reset.md" >&2
+    fi
+else
+    ( cd "$DIR" && bash scripts/mosquitto-server-cert.sh >/dev/null 2>&1 && bash mosquitto-server-cert.sh "$IP" ) || die "could not create the server certificate"
+    rm -f "$DIR/mosquitto-server-cert.sh"
+fi
+
+step "5/7 settings (.env)"
+[ -f "$ENVFILE" ] && cp -p "$ENVFILE" "$ENVFILE.bak-$STAMP" && echo "  old .env kept as .env.bak-$STAMP"
+cp "$DIR/.env.example" "$ENVFILE"
+HASH="$(docker run --rm caddy:2 caddy hash-password --plaintext "$WEB_PASS" 2>/dev/null | tail -n1)"
+[[ "$HASH" == \$2* ]] || die "could not make the login password hash (docker run caddy:2 caddy hash-password)"
+set_env TZ "$TZ_WANT"
+set_env MQTT_HOST "$IP"
+set_env MQTT_PASS "$MQTT_PASS"
+set_env CADDY_AUTH_HASH "$HASH"
+set_env RIGCONTROL_PROXY_SECRET "$(openssl rand -hex 32)"
+if [ -n "$GMAIL_USER" ]; then
+    set_env GMAIL_USERNAME "$GMAIL_USER"
+    set_env GMAIL_PASSWORD "$GMAIL_PASS"
+    set_env EMAIL_RECIPIENTS "$EMAIL_TO"
+fi
+[ -n "$VIEW_ONLY" ] && set_env VIEW_ONLY_MODE "$VIEW_ONLY"
+chmod 600 "$ENVFILE"
+[ -n "$RUN_USER" ] && chown "$RUN_USER:$RUN_USER" "$ENVFILE"
+echo "  .env written"
+if ! grep -q "remote_ip $LAN_CIDR" "$DIR/caddy/Caddyfile"; then
+    sed -i "0,/@lan_only {/ s|@lan_only {|@lan_only {\n        remote_ip $LAN_CIDR|" "$DIR/caddy/Caddyfile"
+    echo "  local network $LAN_CIDR allowed in caddy/Caddyfile"
+fi
+
+step "6/7 database files"
+cd "$DIR/rigcontrol-ws" || die "missing $DIR/rigcontrol-ws"
+touch rigcontrol_config.json rigcontrol_saved_commands.db rigcontrol_flightsheets.db rigcontrol_wallets.db rigcontrol_overclocks.db rigcontrol_watchdog_profiles.db rigcontrol_status_log.db rigcontrol_cmd_history.db
+[ -n "$RUN_USER" ] && chown "$RUN_USER:$RUN_USER" ./*.db rigcontrol_config.json
+echo "  created"
+
+step "7/7 starting the server"
+cd "$DIR" || die "missing $DIR"
+docker compose up -d --build mosquitto rigcontrol-ws caddy || die "docker compose failed, see the output above"
+sleep 8
+docker ps --format '{{.Names}}  {{.Status}}'
+echo "-- mosquitto:";    docker logs --tail 20 mosquitto 2>&1 | grep -E "listen socket on port 8883" | tail -n 1
+echo "-- rigcontrol-ws:"; docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|Connecting to" | tail -n 2
+
+echo
+echo "== server installed =="
+echo "dashboard:  https://$IP:8081/dashboard/   (no login on the local network, the browser warns until the CA is installed: guides/browser-certificate.md)"
+echo "next:       install the agent on every worker, with server $IP, user admin and the MQTT password you set"
+echo "            https://github.com/greenfirn/RigControl-public/blob/main/rigcontrol_agent/README.md"

@@ -2,147 +2,64 @@
 
 # Dashboard server setup ( Raspberry Pi / Ubuntu )
 
-the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). follow the steps in order, copy and paste each block.
+the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). one install command sets all of it up.
 
-what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). every step runs on the Pi, a PC on the same network is only used to open the dashboard in a browser. `user` is your login on the Pi.
+what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). set the static IP first (in your router, reserve an address for the Pi, or set it on the Pi itself): the server certificate is tied to this IP, so if the IP changes later the workers and the dashboard stop trusting the server and you have to make new certificates. every step runs on the Pi, a PC on the same network is only used to open the dashboard in a browser.
 
 ## Extra Guides / Notes
 
+* [manual setup ( the same steps by hand, without the install script )](manual-setup.md)
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)
 * [browser certificate ( install the CA, remove the old one )](guides/browser-certificate.md)
 * [remote access with Tailscale](guides/tailscale.md)
 * [Home Assistant](ha-docker/README.md)
 
-## 1. Set the time zone and install docker
+## 1. Install the server
 
-on the Pi. set your time zone first so the logs and alerts show your local time (`America/Toronto` is an example, find yours with `timedatectl list-timezones`):
-
-```
-sudo timedatectl set-timezone America/Toronto
-timedatectl
-```
-
-then install docker (skip if `docker compose version` already works):
+on the Pi. use the Pi's static IP:
 
 ```
-curl -fsSL https://get.docker.com | sudo sh
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --ip 10.10.0.10
 ```
 
-## 2. Download the files
-
-on the Pi. this downloads the repo and copies the server files, the web page files and the color themes into `~/rigcontrol-server`:
+it asks for your time zone, the MQTT password and the login password (typed hidden), and whether to set up email. everything can also be given as options, put single quotes around passwords:
 
 ```
-sudo apt install -y unzip
-curl -fsSL https://github.com/greenfirn/RigControl-public/archive/refs/heads/main.zip -o /tmp/rc.zip
-unzip -q -o /tmp/rc.zip -d /tmp/rc
-mkdir -p ~/rigcontrol-server
-cp -r /tmp/rc/RigControl-public-main/rigcontrol_dashboard_server_pi/. ~/rigcontrol-server/
-cp -r /tmp/rc/RigControl-public-main/static /tmp/rc/RigControl-public-main/themes ~/rigcontrol-server/rigcontrol-ws/
-cp ~/rigcontrol-server/rigcontrol-ws/accessKeys.csv.example ~/rigcontrol-server/rigcontrol-ws/accessKeys.csv
-rm -rf /tmp/rc /tmp/rc.zip
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --ip 10.10.0.10 --pass 'YOUR_MQTT_PASSWORD' --web-pass 'YOUR_LOGIN_PASSWORD' --tz America/Toronto
 ```
 
-## 3. Create the broker password
+what it does, in order:
 
-on the Pi. it asks for a new password: this is the MQTT password the workers and the dashboard use, write it down:
+* sets the time zone and installs docker (skipped if `docker compose` already works)
+* downloads the server files into `~/rigcontrol-server`
+* creates the broker user `admin` with your MQTT password, this is the password the workers and the dashboard use, write it down
+* creates the server certificate for your IP (valid 100 years), keep `ca.key` on the Pi
+* writes the settings file `.env`: your IP, passwords, a random secret and the login password hash (the login is for remote access through Tailscale only, the dashboard on your local network has no login)
+* allows your local network on the dashboard (the /24 of your IP, or `--lan 192.168.1.0/24`)
+* creates the database files and starts the three containers
 
-```
-cd ~/rigcontrol-server
-sudo docker run --rm -it -v ~/rigcontrol-server/mosquitto/config:/mosquitto/config eclipse-mosquitto:2 mosquitto_passwd -c /mosquitto/config/passwd admin
-sudo chown 1883:1883 mosquitto/config/passwd
-sudo chmod 600 mosquitto/config/passwd
-```
+options:
 
-## 4. Create the server certificate
+* `--ip` the server's static IP (required)
+* `--pass` MQTT password, `--web-pass` login password for remote access: at least 8 characters, letters, digits and `. _ - + = : , @ % ^ * ! ~ ? /` (no spaces, quotes, `$` or `#`)
+* `--tz` time zone, for example `America/Toronto` (find yours with `timedatectl list-timezones`, default is the current one)
+* `--lan` your local network, for example `192.168.1.0/24`
+* `--gmail-user`, `--gmail-pass`, `--email-to` email notifications and the emailed unlock code (2FA for remote view-only mode). `--gmail-pass` is a Gmail App Password, not your normal password, create one at `https://myaccount.google.com/apppasswords` (needs 2-step verification turned on in your Google account). skip them if you do not need email
+* `--view-only true|false` (default `true`): browsers coming from outside the local network (Tailscale) are view-only until unlocked with the emailed code. the local network is never view-only. set `false` only on a fully private network
+* `--dir` install folder (default `~/rigcontrol-server`), `-y` do not ask questions
 
-first set a static IP for the server (in your router, reserve an address for the Pi, or set it on the Pi itself). the certificate is tied to this IP, so if the IP changes later the workers and the dashboard stop trusting the server and you have to make new certificates.
-
-this makes the broker's identity (valid 100 years). use your Pi's static IP:
-
-```
-cd ~/rigcontrol-server
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-server-cert.sh | bash
-sudo bash mosquitto-server-cert.sh 10.10.0.10
-```
-
-always use this IP to connect (workers, dashboard, browser). keep `ca.key` on the Pi.
-
-## 5. Settings
-
-all settings live in one file called `.env`. you copy a template, make two values the file needs, then type your values into it.
-
-### A. copy the template
+to update later (new files, keeps your settings, passwords, certificates and databases):
 
 ```
-cd ~/rigcontrol-server
-cp .env.example .env
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
 ```
 
-### B. make the two values
-
-the file needs a password hash and a random secret. run these two commands and copy each value into your notes for later, you paste both into the file in the next part:
-
-```
-docker run --rm -it caddy caddy hash-password
-```
-
-it asks for a password twice, then prints a long line starting with `$2a$`. that line is the hash of the password. it is the login for remote access through Tailscale only, the dashboard on your local network has no login. it still has to be set, the server will not start with the placeholder.
-
-```
-openssl rand -hex 32
-```
-
-this prints a long random text. it is a secret shared by the web server and the dashboard so they trust each other, you never type it anywhere else.
-
-### C. fill in the file
-
-```
-nano .env
-```
-
-update these four values in `.env` (save in nano with ctrl+o, enter, then exit with ctrl+x):
-
-* `MQTT_HOST` = the Pi's IP
-* `MQTT_PASS` = the broker password from step 3
-* `CADDY_AUTH_HASH` = the hash from B, but write every `$` in it as `$$` (for example `$2a$14$abc` becomes `$$2a$$14$$abc`)
-* `RIGCONTROL_PROXY_SECRET` = the random secret from B
-
-for email notifications and the emailed unlock code (2FA for remote view-only mode), also set your Gmail details in the same file. skip them if you do not need email:
-
-* `GMAIL_USERNAME` = your Gmail address that sends the emails
-* `GMAIL_PASSWORD` = a Gmail App Password, not your normal password. create one at `https://myaccount.google.com/apppasswords` (needs 2-step verification turned on in your Google account)
-* `EMAIL_RECIPIENTS` = the address(es) that receive the notifications and unlock codes
-* `SMTP_SERVER=smtp.gmail.com` and `SMTP_PORT=587` ( standard universal settings, already in `.env`, keep them )
-* `VIEW_ONLY_MODE=true` (the default): browsers coming from outside the local network (Tailscale) are view-only until unlocked with the emailed code. the local network is never view-only. set `false` only on a fully private network
-
-## 6. Create the database files
-
-docker turns a missing file into a folder, so create them first:
-
-```
-cd ~/rigcontrol-server/rigcontrol-ws
-touch rigcontrol_config.json rigcontrol_saved_commands.db rigcontrol_flightsheets.db rigcontrol_wallets.db rigcontrol_overclocks.db rigcontrol_watchdog_profiles.db rigcontrol_status_log.db rigcontrol_cmd_history.db
-sudo chown user:user *.db
-```
-
-## 7. Start the server
-
-```
-cd ~/rigcontrol-server
-sudo docker compose up -d --build mosquitto rigcontrol-ws caddy
-sudo docker logs --tail 20 mosquitto
-sudo docker logs rigcontrol-ws 2>&1 | grep "Mode="
-```
-
-the first log should show `Opening ipv4 listen socket on port 8883`, the second `Connecting to 10.10.0.10:8883`.
-
-## 8. Open the dashboard
+## 2. Open the dashboard
 
 in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. there is no login on the local network. the browser warns about the certificate (it does not know your CA yet): click Advanced and continue. to remove the warning install the CA, see the [browser certificate guide](guides/browser-certificate.md).
 
-if the page says `Forbidden`, your PC's network is not allowed yet: open `caddy/Caddyfile`, change the `remote_ip` lines under `@lan_only` to your network (for example `192.168.1.0/24`), then restart caddy:
+if the page says `Forbidden`, your PC's network is not allowed yet (the install allows the /24 of the server's IP, or the network you gave with `--lan`). open `caddy/Caddyfile`, add a `remote_ip` line under `@lan_only` with your network (for example `192.168.1.0/24`), then restart caddy:
 
 ```
 cd ~/rigcontrol-server
@@ -150,11 +67,11 @@ nano caddy/Caddyfile
 sudo docker compose restart caddy
 ```
 
-## 9. Connect the workers
+## 3. Connect the workers
 
 on every worker (and on the Pi's own agent) run the agent install, see the [agent README](../rigcontrol_agent/README.md). when the workers show on the dashboard, go on.
 
-## 10. Verified certificates ( recommended )
+## 4. Verified certificates ( recommended )
 
 so far everything is encrypted but the workers do not check who they talk to. this gives each worker its own certificate. one time on the server, install the enrollment service:
 
@@ -168,7 +85,7 @@ sudo docker compose up -d --force-recreate caddy
 
 then enroll the workers: steps 2 and 3 of the [agent README](../rigcontrol_agent/README.md#2-certificates-test-on-one-worker) (one test worker over ssh, then the rest from the dashboard).
 
-## 11. Verified mode for the dashboard server
+## 5. Verified mode for the dashboard server
 
 when the workers are enrolled, give the dashboard server its own certificate and turn verified mode on:
 
@@ -183,7 +100,7 @@ sudo docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled"
 
 the log should say `TLS enabled (... verify=on)`. if your `.env` has no `MQTT_CA_FILE`, `MQTT_CLIENT_CERT` or `MQTT_CLIENT_KEY` line, add them from `.env.example`.
 
-## 12. Require certificates
+## 6. Require certificates
 
 when every worker shows online, make the broker refuse clients without a certificate (comment the line out again to roll back):
 

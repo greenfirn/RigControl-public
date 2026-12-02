@@ -58,7 +58,7 @@ every windows pc that trusted the old CA shows a certificate error until the old
 
 ## 3. verify the workers again ( optional )
 
-on the pi start the [enrollment service](enroll.md) and run step 2 on each worker ([agent install](../../rigcontrol_agent/README.md#agent-install--ubuntu-server-)). each worker then verifies the server and presents its own certificate. when all are done:
+on the pi start the [enrollment service](enroll.md) and run step 2 on each worker ([agent install](../../rigcontrol_agent/README.md#agent-install--ubuntu-worker-)). each worker then verifies the server and presents its own certificate. when all are done:
 
 - dashboard server: create its client certificate pair (`sudo bash mosquitto-client-cert.sh rigcontrol-dashboard`), then turn verification and the certificate lines back on in `.env` and recreate it:
 
