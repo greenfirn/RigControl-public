@@ -14,9 +14,16 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 * [remote access with Tailscale](guides/tailscale.md)
 * [Home Assistant](ha-docker/README.md)
 
-## 1. Install docker
+## 1. Set the time zone and install docker
 
-on the Pi (skip if `docker compose version` already works):
+on the Pi. set your time zone first so the logs and alerts show your local time (`America/Toronto` is an example, find yours with `timedatectl list-timezones`):
+
+```
+sudo timedatectl set-timezone America/Toronto
+timedatectl
+```
+
+then install docker (skip if `docker compose version` already works):
 
 ```
 curl -fsSL https://get.docker.com | sudo sh
