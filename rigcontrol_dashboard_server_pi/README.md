@@ -151,7 +151,7 @@ sudo bash enroll/install-enroll.sh
 sudo docker compose up -d --force-recreate caddy
 ```
 
-then enroll the workers: step 2 of the [agent README](../rigcontrol_agent/README.md#step-2---certificates--recommended-) (one test worker over ssh, then the rest from the dashboard).
+then enroll the workers: steps 2 and 3 of the [agent README](../rigcontrol_agent/README.md#2-certificates-test-on-one-worker) (one test worker over ssh, then the rest from the dashboard).
 
 ## 11. Verified mode for the dashboard server
 

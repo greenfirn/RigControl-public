@@ -1,55 +1,30 @@
 [Get started](../README.md#get-started)
 
-## Agent install ( ubuntu server )
+# Agent install ( ubuntu worker )
 
-- [Step 1 - install / update, test connection without certificates](#step-1---install--update-test-connection-without-certificates)
-- [Step 2 - advanced certificates ( optional )](#step-2---advanced-certificates--optional-)
-- [Windows worker - advanced certificates](#windows-worker---advanced-certificates)
-- [Back to test mode ( create new certs )](#back-to-test-mode--create-new-certs-)
+the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
-## Guides
+## 1. Install the agent
 
-- [Recommended](#recommended)
-- [Custom api / logs](#custom-api--logs)
-- [Update notes](#update-notes)
-
-## Step 1 - install / update, test connection without certificates
-
-run the install script on a worker. when an install already exists it asks: **new install** (writes a new config, test mode without certificates, the old config is backed up) or **update** (downloads the new files and applies your current settings to them).
-
-new install, with your dashboard server ip, MQTT user and password:
-
-* use single quotes around password to handle special characters
-* add `-y` to skip the confirmation questions
+on the worker. use your dashboard server's IP, the user `admin` and the MQTT password you made on the server (server step 3). put single quotes around the password:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
 ```
 
-update an existing install (new files from github, your current settings and certificates are kept, no server, user or password needed):
+it asks a few questions (answer `y`), installs python, downloads the agent and starts it. after a minute the worker shows on the dashboard. this connection is encrypted but the worker does not check the server yet, steps 2 to 4 add that.
+
+to update an installed agent later (keeps all your settings):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
 ```
 
-* an update asks: replace (a) all agent files, or (f) ask y / n for each file (config, cmd, telemetry, agent, service). files you skip stay as they are, and if the service file is skipped the agent is not re-started (`sudo systemctl restart rigcontrol-agent.service` uses the new files). `-y` replaces all
-* your current settings never change: every setting in `/etc/rigcontrol/rigcontrol-agent.conf` (server, user, password, certificates, service names, custom keys) and your changed flags in `rigcontrol_telemetry.py` (for example `EXCLUDE_FROM_TOTALS = True`) are written onto the new files line by line
-* the connection settings stay exactly the same: server, port, user, password, TLS, certificate check and certificates. a connection setting your config never set keeps the way the agent behaved before, not the new default, and the script checks the connection is identical afterwards
-* new options added in the new files appear in the new config with their defaults, the script lists them so you can set them later
-* the old config is backed up (`rigcontrol-agent.conf.bak-<date>`) and the script checks that every old setting is in the new config
+## 2. Certificates: test on one worker
 
-* `--new` / `--update` choose the mode without the question, `-y` needs one of them when an install exists
-* a new install on a worker that has certificates turns them off (test mode), use `--update` to keep them
+each worker makes its own key and the server signs it with a one-time code. this needs the enrollment service from the server setup (server step 10). try it on one worker first, over ssh.
 
-the agent connects with user and password, encrypted, certificate not checked (test mode). check the worker shows up on the dashboard before step 2.
-
-## Step 2 - advanced certificates ( optional )
-
-each worker creates its own key and the server signs it with a one-time code. the broker login is taken from the server. the enrollment service on the server is off until you start it, and stops by itself after the worker enrolls, after 10 minutes, or after 5 wrong codes.
-
-### 1. test on one worker ( ssh )
-
-on the dashboard server start the service and read the code and the command:
+on the dashboard server, start the service and read the code (the log ends with the command to run on the worker):
 
 ```
 sudo systemctl start rigcontrol-enroll
@@ -57,17 +32,17 @@ sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
-ssh to the worker and run the command it prints, answer `y` to the questions:
+ssh to the worker, paste that command and answer `y`. it looks like this:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT
 ```
 
-check the worker shows online in the dashboard.
+check the worker is still online in the dashboard.
 
-### 2. remaining workers ( dashboard Send Cmd )
+## 3. Certificates: the rest of the workers
 
-on the server start the service again for the number of workers left (here 5) and read the new code:
+on the dashboard server, start the service again for the number of workers left (here 5) and read the new code:
 
 ```
 sudo systemctl set-environment ENROLL_COUNT=5
@@ -77,56 +52,27 @@ sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 sudo systemctl unset-environment ENROLL_COUNT
 ```
 
-in the dashboard select those workers, open Send Cmd and send the printed command with `-y` added to the end (there is no terminal to answer the questions):
+in the dashboard select those workers, open Send Cmd and send the printed command with `-y` added at the end (from the dashboard there is no terminal to answer questions):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT -y
 ```
 
-each worker restarts its agent a few seconds after the reply and is offline briefly.
+each worker restarts its agent a few seconds after the reply and is offline for a moment.
 
-### 3. require certificates
+## 4. Check the certificates
 
-when every worker has its certificate and shows online, on the dashboard server (comment the line out again to roll back):
-
-```
-cd ~/rigcontrol-server
-sudo sed -i 's/^#require_certificate true/require_certificate true/' mosquitto/config/mosquitto.conf
-sudo docker compose restart mosquitto
-```
-
-### 4. verify
-
-on an ubuntu worker, the log must say `verify=on` and the config must have the certificate files:
+on a worker, the log must say `verify=on`:
 
 ```
 sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
-grep -E "^(MQTT_TLS_INSECURE|MQTT_CA_FILE|MQTT_CLIENT_CERT|MQTT_CLIENT_KEY)=" /etc/rigcontrol/rigcontrol-agent.conf
 ```
 
-expected: `MQTT TLS = ON (ca=/etc/rigcontrol/ca.crt, verify=on)` and `MQTT_TLS_INSECURE=0`. on a windows worker (PowerShell) the same lines are in the agent window, and:
+when every worker shows online, finish on the dashboard server with its steps 11 and 12 (verified mode for the dashboard server, require certificates).
 
-```
-Get-Content C:\rigcontrol\rigcontrol_agent.conf | Select-String "^(MQTT_TLS_INSECURE|MQTT_CA_FILE|MQTT_CLIENT_CERT|MQTT_CLIENT_KEY)="
-```
+## Windows worker - certificates
 
-on the dashboard server, the dashboard and the broker (after step 3 the broker refuses clients without a certificate):
-
-```
-cd ~/rigcontrol-server
-sudo docker logs rigcontrol-ws 2>&1 | grep -E "\[MQTT\] (Mode|TLS enabled)" | tail -2
-sudo docker logs --tail 30 mosquitto
-openssl s_client -connect 10.10.0.10:8883 -CAfile mosquitto/config/certs/ca.crt </dev/null 2>&1 | grep -E "Verify return code|alert"
-```
-
-expected: `TLS enabled (ca=..., verify=on)` for the dashboard, and for the last command `Verify return code: 0 (ok)`. with `require_certificate true` active it also prints an `alert certificate required` line, because that test sends no client certificate: workers and the dashboard server connect fine because they send theirs.
-
-* `--name NAME` uses another certificate name than the worker hostname
-* the script checks the CA fingerprint first, writes `/etc/rigcontrol/ca.crt`, `client.crt`, `client.key` (old files are backed up) and sets the certificate paths, `MQTT_TLS_INSECURE=0` and the broker login in `rigcontrol-agent.conf`
-
-## Windows worker - advanced certificates
-
-same enrollment as step 2, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows, step 1).
+same enrollment as steps 2 and 3, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows, step 1).
 
 1. once per worker, install Git for Windows (it provides `openssl`). in PowerShell:
 
@@ -199,7 +145,7 @@ foreach ($k in $set.Keys) {
 * to go back to test mode set `MQTT_TLS_INSECURE=1` and put a `#` in front of the three certificate lines in `rigcontrol_agent.conf`
 * only the server and the worker's own `client.key` matter: keep `client.key` on the worker
 
-## Back to test mode ( create new certs )
+## Back to test mode ( start over with new certificates )
 
 turn off client certificates on the server first: if `require_certificate true` is active in `mosquitto/config/mosquitto.conf` on the dashboard server, put a `#` in front of it and restart the broker, otherwise a worker without a certificate is rejected and cannot connect:
 
@@ -209,106 +155,14 @@ sudo sed -i 's/^require_certificate true/#require_certificate true/' mosquitto/c
 sudo docker compose restart mosquitto
 ```
 
-then run this on each worker to undo step 2: it goes back to the step 1 test mode (user and password, certificate not checked) and keeps connecting:
+then run this on each worker to undo the certificates: it goes back to the test mode of step 1 (user and password, certificate not checked) and keeps connecting:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
 ```
 
-use it before the server certificates are replaced (fresh certificates, in the server README), or on a worker that stopped connecting after a certificate change. run step 2 again afterwards to enroll it with the new certificates.
+use it before the server certificates are replaced (fresh certificates, in the server README), or on a worker that stopped connecting after a certificate change. run steps 2 and 3 again afterwards to enroll it with the new certificates.
 
-## Telemetry flow (each poll)
+## More
 
-- **Agent start:** one full local GPU read (unless the GPUs are in passthrough / blocked), cached: power limits (min/default/max), vbios, board partner, architecture, PCI slot, VRAM total. Reused on every poll; never repeated on refresh.
-- **1. Local passthrough check:** GPUs bound to `vfio-pci` (sysfs) belong to a VM. Runs first, before osn is asked, and cannot be overridden. GPU values are reported as `0`, no GPU tool is called.
-- **2. osn is asked** (always, if installed): `osn_gpu_passthrough_active=1` gives the same result as step 1.
-- **3. Docker rules:** a running container matching `BLOCK_LIST` always skips GPU stats (values `0`). Optional `DOCKER_SKIP_GPU_STATS=1` also skips while any non-miner container runs (empty GPU list).
-- **4. GPU stats source:**
-  - `OSN_PRIMARY=0` (default): local `nvidia-smi` / `rocm-smi` / gputemps through the GPU tool guard.
-  - `OSN_PRIMARY=1`: GPU, CPU and memory come from osn only, no local GPU fallback. Static values are filled from the start-up cache; osn unreachable gives `-1` values.
-- **GPU tool guard:** every local GPU call has a 5s timeout. A timeout blocks the tool until the agent restarts; any other failure pauses it 30s, and a second failure in a row blocks it. Paused or blocked tools report `-1` values (`stats_failed` / `stats_error` say why).
-- **5. Miner stats** always come from the miner APIs / logs. Load, network, uptime, docker and service status are collected locally.
-- **6. Reply:** one universal payload (`gpus[]` with temp, util, `power_watts` + `power_limit`, clocks, `coreoffset`, VRAM, ...). The dashboard combines used/limit watts for display. The log's "Stats source" line shows where each part came from.
-
-Value meaning on the dashboard: `0` = intentionally not read (passthrough / `BLOCK_LIST`), `-1` = read failed, `--` = not reported.
-
-## Recommended
-
-reserve the port range used for rental services (replace 51000-52000 with yours), so outgoing connections like the agent's mqtt never use a rental port. services can still bind these ports.
-
-```
-echo "net.ipv4.ip_local_reserved_ports = 51000-52000" | sudo tee /etc/sysctl.d/99-rental-ports.conf
-sudo sysctl --system
-cat /proc/sys/net/ipv4/ip_local_reserved_ports
-```
-
-Useful commands:
-
-```bash
-# show service status
-systemctl status rigcontrol-agent.service --no-pager
-
-# follow the agent log: ctrl+c to break/exit
-journalctl -u rigcontrol-agent.service -f
-
-# show the last 100 log lines
-journalctl -u rigcontrol-agent.service -n 100 --no-pager
-
-# reload systemd after editing the service file
-sudo systemctl daemon-reload
-
-# enable start on boot
-sudo systemctl enable rigcontrol-agent.service
-
-# disable start on boot
-sudo systemctl disable rigcontrol-agent.service
-
-# start the agent
-sudo systemctl start rigcontrol-agent.service
-
-# stop the agent
-sudo systemctl stop rigcontrol-agent.service
-
-# restart the agent
-sudo systemctl restart rigcontrol-agent.service
-```
-
-![test-windows](../images/Screenshot-test-windows.png)
-
-## Custom api / logs
-
-[rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)... keryxd node: aux service name,binary location,log,log type
-
-```
-AUX_SERVICE_NAME=keryxd.service
-CUSTOM_MINER_BIN_AUX=/opt/miners/keryx-node/keryxd
-KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log
-KERYXD_LOG_STYLE=blocks
-```
-
-[rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)... KERYX_MINER_API
-
-```
-KERYX_MINER_API_HOST=127.0.0.1
-KERYX_MINER_API_PORT=3338
-KERYX_MINER_SUPR_API_HOST=127.0.0.1
-KERYX_MINER_SUPR_API_PORT=3338
-```
-
-## Update notes
-
-** update.. 'OSN_PRIMARY=0' (default): local GPU/CPU/memory stats. Set 'OSN_PRIMARY=1' to use OctaSpace node (osn) metrics instead. **
-
-** updated agent to use .venv virtual environment, uninstall not needed requirements from system **
-
-Ubuntu 24.04:
-
-```
-sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt --break-system-packages
-```
-
-Ubuntu 22.04:
-
-```
-sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt
-```
+[updating, telemetry details, useful commands, custom miners](reference.md)
