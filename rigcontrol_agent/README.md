@@ -7,6 +7,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 ## Extra Guides / Notes
 
 * [recommended ( pin the network adapter, reserve rental ports )](#recommended)
+* [overclocking / extras ( py-nvtool, fan control, overclock scripts )](#overclocking--extras)
 * [update notes](#update-notes)
 * [telemetry flow (each poll)](#telemetry-flow-each-poll)
 * [custom api / logs](#custom-api--logs)
@@ -43,6 +44,22 @@ cat /proc/sys/net/ipv4/ip_local_reserved_ports
 ```
 
 the last line should print your range.
+
+## Overclocking / Extras
+
+optional, for NVIDIA workers. both use [py-nvtool](../py-nvtool/py-nvtool-install-usage.txt) (Akisoft41), a small command line tool for clocks, offsets, power limit and fans. install it on the worker once:
+
+```
+wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
+chmod +x py-nvtool.py
+sudo cp py-nvtool.py /usr/sbin/py-nvtool
+sudo py-nvtool
+```
+
+the last line should print the GPU info. if the download is not available, this repo keeps a backup copy, see the [py-nvtool folder](../py-nvtool/py-nvtool-install-usage.txt).
+
+* **fan control** needs py-nvtool: the [fan curve daemon](../Fan-control/README.md) loads it to set the fan speed from the GPU temperature. install py-nvtool first, then follow the Fan-control README. fans can not be controlled while a GPU is passed through to a VM
+* **overclocking scripts** are optional: the scripts in [Overclocks](../Overclocks) use py-nvtool to apply and reset core and memory offsets, locked clocks and power limits per GPU model (`gpu_apply_ocs(py-nvtool) - ...` and `gpu_reset - Nvidia(py-nvtool).sh`). pick the one for your card, or copy one and edit the values
 
 ## 1. Install the agent
 
