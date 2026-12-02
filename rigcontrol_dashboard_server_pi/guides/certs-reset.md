@@ -52,24 +52,44 @@ openssl s_client -connect 10.10.0.10:8883 -CAfile ~/rigcontrol-server/mosquitto/
 
 expect `Verify return code: 0 (ok)`. the old CA key is in the backup folder: delete the folder when you no longer need it (`sudo rm -r ~/rigcontrol-server/mosquitto/config/certs.backup-*`).
 
-### windows browser needs the new CA
+### windows pc browser: replace the old CA
 
-the dashboard on `https://10.10.0.10:8081/` uses the server certificate too, so a browser that trusted the old CA shows a certificate warning until the new `ca.crt` is installed as a trusted root. on the windows pc, in PowerShell as administrator:
+the dashboard on `https://10.10.0.10:8081/` uses the server certificate too, so after a fresh CA every windows pc that trusted the old CA shows a certificate error until the old CA is removed and the new one installed. on each pc:
 
-```
-scp user@10.10.0.10:~/rigcontrol-server/mosquitto/config/certs/ca.crt $HOME\Downloads\rigcontrol-ca.crt
-certutil -store Root "RigControl MQTT CA"
-```
+1. open cmd as administrator (Start, type cmd, right click, Run as administrator).
 
-the second command lists the old CA. note its `Serial Number`, remove it and add the new one, then restart the browser (Firefox has its own certificate store: Settings, Privacy & Security, Certificates, View Certificates, Authorities, Import):
+2. find the old CA. it can be in the machine store, your user store, or both (a store without it prints "not found", that is fine). the old one is the one that does not expire in 2126:
 
 ```
-certutil -delstore Root OLD_SERIAL_NUMBER
-certutil -addstore -f Root $HOME\Downloads\rigcontrol-ca.crt
-certutil -store Root "RigControl MQTT CA"
+certutil -store Root "RigControl MQTT CA" | findstr /i "Hash NotAfter"
+certutil -user -store Root "RigControl MQTT CA" | findstr /i "Hash NotAfter"
 ```
 
-the last command should now list one CA, with the new fingerprint.
+3. delete each old one by its `Cert Hash(sha1)` (use `-user` for one found by the second command):
+
+```
+certutil -delstore Root OLD_CERT_HASH
+certutil -user -delstore Root OLD_CERT_HASH
+```
+
+4. download the new CA. run this line on its own, it asks for the password and swallows any lines pasted after it:
+
+```
+scp user@10.10.0.10:~/rigcontrol-server/mosquitto/config/certs/ca.crt %USERPROFILE%\ca.crt
+```
+
+5. install it and check (the check must print `2126`, `curl` prints nothing when trusted):
+
+```
+certutil -addstore -f Root %USERPROFILE%\ca.crt
+del %USERPROFILE%\ca.crt
+certutil -store Root "RigControl MQTT CA" | findstr /i "NotAfter"
+curl.exe -sS --ssl-no-revoke -o NUL https://10.10.0.10:8081/
+```
+
+6. close the browser completely (all windows) and open the dashboard again. if it still shows an error, clear the SSL state (Windows Internet Options, Content, Clear SSL state). if the address bar says you turned off security warnings for the site, click Turn on warnings. Firefox has its own store: Settings, Privacy & Security, Certificates, View Certificates, Authorities, delete the old RigControl CA and import the new `ca.crt`.
+
+new CAs made by the reset script carry the date in their name (`RigControl MQTT CA 2026-12-01`), so old and new are easy to tell apart.
 
 ## 3. verify the workers again ( optional )
 
