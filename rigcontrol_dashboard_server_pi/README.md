@@ -63,7 +63,7 @@ docker run --rm -it caddy caddy hash-password
 openssl rand -hex 32
 ```
 
-the first command asks for the password you will log in to the dashboard with and prints a hash. the second prints a random secret. open the file and set these four lines:
+the first command asks for a password and prints a hash. this is the login for remote access through Tailscale only, the dashboard on your local network has no login. you must still set it, the server will not start with the placeholder. the second prints a random secret. open the file and set these four lines:
 
 ```
 nano .env
@@ -71,8 +71,16 @@ nano .env
 
 * `MQTT_HOST` = the Pi's IP
 * `MQTT_PASS` = the broker password from step 3
-* `CADDY_AUTH_HASH` = the hash, write every `$` in it as `$$`
+* `CADDY_AUTH_HASH` = the hash, write every `$` in it as `$$` (remote login)
 * `RIGCONTROL_PROXY_SECRET` = the random secret
+
+for email notifications and the emailed unlock code (2FA for remote view-only mode), also set your Gmail details in the same file. skip them if you do not need email:
+
+* `GMAIL_USERNAME` = your Gmail address that sends the emails
+* `GMAIL_PASSWORD` = a Gmail App Password, not your normal password. create one at `https://myaccount.google.com/apppasswords` (needs 2-step verification turned on in your Google account)
+* `EMAIL_RECIPIENTS` = the address(es) that receive the notifications and unlock codes
+* `SMTP_SERVER=smtp.gmail.com` and `SMTP_PORT=587` (already in `.env.example`, keep them)
+* `VIEW_ONLY_MODE=true` (the default): browsers coming from outside the local network (Tailscale) are view-only until unlocked with the emailed code. the local network is never view-only. set `false` only on a fully private network
 
 ## 6. Create the database files
 
@@ -97,7 +105,15 @@ the first log should show `Opening ipv4 listen socket on port 8883`, the second 
 
 ## 8. Open the dashboard
 
-in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. the browser warns about the certificate (it does not know your CA yet): click Advanced and continue, then log in with the dashboard password from step 5. to remove the warning see [browser certificate](guides/server-reference.md#web-address).
+in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. there is no login on the local network. the browser warns about the certificate (it does not know your CA yet): click Advanced and continue. to remove the warning see [browser certificate](guides/server-reference.md#web-address).
+
+if the page says `Forbidden`, your PC's network is not allowed yet: open `caddy/Caddyfile`, change the `remote_ip` lines under `@lan_only` to your network (for example `192.168.1.0/24`), then restart caddy:
+
+```
+cd ~/rigcontrol-server
+nano caddy/Caddyfile
+sudo docker compose restart caddy
+```
 
 ## 9. Connect the workers
 
