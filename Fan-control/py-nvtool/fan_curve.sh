@@ -173,6 +173,53 @@ def interruptible_sleep(seconds):
     while slept < seconds and not _shutdown_requested:
         time.sleep(min(0.5, seconds - slept))
         slept += 0.5
+BACKOFF_STEPS = [2, 5, 15, 30, 60]
+REINIT_MIN_INTERVAL = 300.0   # at most one NVML restart per GPU-read failure streak every 5 minutes
+class FailureTracker:
+    """Per-key (GPU read / GPU fan write / NVML start) failure back-off, so a GPU that keeps failing is
+    retried less and less often instead of every tick, and the log is not flooded."""
+    LOG_EVERY = 60.0
+    def __init__(self, max_backoff):
+        self.max_backoff = max_backoff
+        self.fails = {}
+        self.next_try = {}
+        self.last_log = {}
+    def ready(self, key):
+        return time.monotonic() >= self.next_try.get(key, 0.0)
+    def failure(self, key, message):
+        """Record a failure, log it (first one, then about once a minute), return the wait before the next try."""
+        n = self.fails.get(key, 0) + 1
+        self.fails[key] = n
+        delay = min(self.max_backoff, BACKOFF_STEPS[min(n - 1, len(BACKOFF_STEPS) - 1)])
+        now = time.monotonic()
+        self.next_try[key] = now + delay
+        label = "NVML" if key[0] == "nvml" else f"GPU {key[1]}"
+        if n == 1:
+            print(f"[FAN] {label}: WARN {message}, retrying in {delay:g}s")
+            self.last_log[key] = now
+        elif now - self.last_log.get(key, 0.0) >= self.LOG_EVERY:
+            print(f"[FAN] {label}: WARN {message}, still failing ({n} in a row), retrying every {delay:g}s")
+            self.last_log[key] = now
+        return delay
+    def success(self, key):
+        n = self.fails.pop(key, 0)
+        self.next_try.pop(key, None)
+        self.last_log.pop(key, None)
+        if n:
+            label = "NVML" if key[0] == "nvml" else f"GPU {key[1]}"
+            print(f"[FAN] {label}: OK again after {n} failure(s)")
+    def max_streak(self, kind):
+        return max([n for k, n in self.fails.items() if k[0] == kind] or [0])
+    def reset(self):
+        self.fails.clear()
+        self.next_try.clear()
+        self.last_log.clear()
+def watchdog_sleep(seconds, step):
+    """Wait up to `seconds` but keep pinging the systemd watchdog every `step` seconds."""
+    end = time.monotonic() + seconds
+    while not _shutdown_requested and time.monotonic() < end:
+        sd_notify("WATCHDOG=1")
+        interruptible_sleep(min(step, max(0.0, end - time.monotonic())))
 def main():
     parser = argparse.ArgumentParser(description="NVML fan curve daemon")
     parser.add_argument("--index", type=int, default=-1,
@@ -195,6 +242,13 @@ def main():
     parser.add_argument("--resume-delay", type=float, default=10.0,
                          help="Seconds the GPUs must stay out of passthrough before fan "
                               "control resumes, in case they go straight back (default: 10)")
+    parser.add_argument("--max-backoff", type=float, default=60.0,
+                         help="Longest wait in seconds between retries of a failing GPU "
+                              "read / fan write / NVML start; waits grow 2, 5, 15, 30, 60s "
+                              "(default: 60)")
+    parser.add_argument("--reinit-after", type=int, default=5,
+                         help="Restart NVML after this many failed temperature reads in a "
+                              "row on a GPU, to drop stale handles (default: 5, 0 disables)")
     parser.add_argument("--nvtool", type=str,
                          default=os.environ.get("NVTOOL_PATH", DEFAULT_NVTOOL_PATH),
                          help="Path to upstream py-nvtool "
@@ -218,6 +272,8 @@ def main():
     ready_sent = False
     paused = False
     clear_since = None
+    tracker = FailureTracker(args.max_backoff)
+    last_reinit = None
     try:
         while not _shutdown_requested:
             # --- GPU passthrough safety: GPUs bound to vfio-pci belong to a VM ---
@@ -233,6 +289,7 @@ def main():
                     last_pct.clear()
                     peak_temp.clear()
                     hold_since.clear()
+                    tracker.reset()
                     nvml_up = False
                 elif not paused:
                     print(f"[FAN] GPU passthrough detected ({', '.join(pt)} bound to vfio-pci): "
@@ -264,10 +321,10 @@ def main():
                     if not ready_sent and not paused:
                         print(f"[FAN] FATAL: could not start NVML fan control: {error}")
                         sys.exit(1)
-                    print(f"[FAN] WARN could not restart NVML fan control ({error}), retrying")
-                    sd_notify("WATCHDOG=1")
-                    interruptible_sleep(args.interval)
+                    delay = tracker.failure(("nvml", 0), f"could not restart NVML fan control ({error})")
+                    watchdog_sleep(max(args.interval, delay), args.interval)
                     continue
+                tracker.success(("nvml", 0))
                 nvml_up = True
                 if paused:
                     print("[FAN] GPU passthrough ended, fan control resumed")
@@ -282,11 +339,14 @@ def main():
                 else:
                     sd_notify("STATUS=Controlling {} GPU(s)".format(len(handles)))
             for idx, handle in handles.items():
+                if not tracker.ready(("temp", idx)):
+                    continue
                 try:
                     temp = nv.nvmlDeviceGetTemperature(handle, nv.NVML_TEMPERATURE_GPU)
                 except nv.NVMLError as error:
-                    print(f"[FAN] GPU {idx}: WARN temp read failed ({error}), skipping this tick")
+                    tracker.failure(("temp", idx), f"temp read failed ({error})")
                     continue
+                tracker.success(("temp", idx))
                 target_pct = round(temp_to_pct(temp, curve))
                 prev_pct = last_pct.get(idx)
                 # --- cooldown hold: debounce downward moves against temp spikes ---
@@ -311,7 +371,7 @@ def main():
                     else:
                         hold_since[idx] = None
                 # --- end cooldown hold ---
-                if prev_pct is None or abs(target_pct - prev_pct) >= args.hysteresis:
+                if (prev_pct is None or abs(target_pct - prev_pct) >= args.hysteresis) and tracker.ready(("fan", idx)):
                     try:
                         num_fans = nv.nvmlDeviceGetNumFans(handle)
                         for fan in range(num_fans):
@@ -319,8 +379,20 @@ def main():
                         print(f"[FAN] GPU {idx}: {temp}C -> {target_pct}% "
                               f"({num_fans} fan(s))")
                         last_pct[idx] = target_pct
+                        tracker.success(("fan", idx))
                     except nv.NVMLError as error:
-                        print(f"[FAN] GPU {idx}: WARN fan-set failed ({error})")
+                        tracker.failure(("fan", idx), f"fan-set failed ({error})")
+            if (args.reinit_after > 0 and tracker.max_streak("temp") >= args.reinit_after
+                    and (last_reinit is None or time.monotonic() - last_reinit >= REINIT_MIN_INTERVAL)):
+                print(f"[FAN] GPU temperature reads failed {args.reinit_after} times in a row, restarting NVML")
+                last_reinit = time.monotonic()
+                release_nvml()
+                handles.clear()
+                last_pct.clear()
+                peak_temp.clear()
+                hold_since.clear()
+                tracker.reset()
+                nvml_up = False
             sd_notify("WATCHDOG=1")
             interruptible_sleep(args.interval)
         print("[FAN] Shutdown requested, resetting fans to AUTO...")
