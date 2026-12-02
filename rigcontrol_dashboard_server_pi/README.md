@@ -156,3 +156,39 @@ t-rex         --api-bind 127.0.0.1:4067
 ```
 
 the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor--LATEST-log.sh](../Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh), [idle-image-docker_events_monitor.sh](../Miner-scripts/Docker-Events/idle-image-docker_events_monitor.sh) and [no-docker_launcher.sh](../Miner-scripts/no-docker_launcher.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). on ubuntu workers the api host and port for each miner come from only two files. `/etc/rigcontrol/api.conf` (written by [write - api.conf](../Miner-scripts/write%20-%20api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the launchers and the agent both read them this way, environment variables are not used. there are no api values built into the scripts. the agent install writes `api.conf` with the default ports above if it is missing. if a miner is in neither file, the launcher adds no api flags and the agent shows no stats for it.
+
+### srbminer multi algo, raw flightsheet code example
+
+```
+# APPLY_TO=5950x-1-5070ti,5950x-2-5070ti,5950x-6-5070ti,5950x-7-5070ti
+tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
+{
+  "flightsheetID": "5070ti-nebpearl-0-7001-2960-169592",
+  "items": [
+    {
+      "pool_ssl": false,
+      "miner": "custom",
+      "miner_alt": "SRBMiner-MULTI",
+      "reset_oc": "true",
+      "apply_oc": "false",
+      "disable": "false",
+      "enable": "false",
+      "restart": "true",
+      "pool_urls": [],
+      "miner_config": {
+        "url": "%URL%",
+        "algo": "neb",
+        "pass": "x",
+        "template": "%WAL%.%WORKER_NAME%",
+        "wallet_address": "neb1q...WALLET",
+        "miner": "SRBMiner-MULTI",
+        "install_url": "https://github.com/doktor83/SRBMiner-Multi/releases/download/3.9.2/SRBMiner-Multi-3-9-2-Linux.tar.gz",
+        "user_config": "--disable-cpu --algorithm-gpu neb_tess --algorithm-gpu pearlhash --pool stratum+ssl://stratum-ca.suprnova.cc:7806 --pool stratum+ssl://prl-us.kryptex.network:8048 --wallet %WAL%.%WORKER_NAME% --wallet prl1p...WALLET.%WORKER_NAME% --gpu-id 0,1 --oc-coffset-delayed --gpu-cclock0 2960 --gpu-coffset0 450 --gpu-mclock0 7001 --gpu-cclock1 2960 --gpu-coffset1 450 --gpu-mclock1 7001 --api-enable"
+      }
+    }
+  ]
+}
+EOF
+sudo systemctl restart docker_events_gpu
+```
+
