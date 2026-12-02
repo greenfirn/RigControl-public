@@ -55,6 +55,8 @@ KERYX_MINER_API_PORT=3338
 KERYX_MINER_SUPR_API_HOST=127.0.0.1
 KERYX_MINER_SUPR_API_PORT=3338
 EOF
+sudo chown root:root /etc/rigcontrol/rigcontrol-agent.conf
+sudo chmod 600 /etc/rigcontrol/rigcontrol-agent.conf
 sudo tee /usr/local/bin/rigcontrol_telemetry.py > /dev/null <<'EOF'
 import os
 import subprocess
