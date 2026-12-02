@@ -4,6 +4,8 @@
 
 the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
+quick links: [custom api / logs](#custom-api--logs), [update notes](#update-notes), both at the bottom.
+
 ## 1. Install the agent
 
 on the worker. use your dashboard server's IP, the user `admin` and the MQTT password you made on the server (server step 3). put single quotes around the password:
@@ -69,6 +71,18 @@ sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TL
 ```
 
 when every worker shows online, finish on the dashboard server with its steps 11 and 12 (verified mode for the dashboard server, require certificates).
+
+## 5. Reserve rental ports ( recommended )
+
+if the worker rents out services on a port range, reserve that range so the agent's own outgoing connections never use one of those ports. services can still bind them. on the worker, replace `51000-52000` with your range:
+
+```
+echo "net.ipv4.ip_local_reserved_ports = 51000-52000" | sudo tee /etc/sysctl.d/99-rental-ports.conf
+sudo sysctl --system
+cat /proc/sys/net/ipv4/ip_local_reserved_ports
+```
+
+the last line should print your range.
 
 ## Windows worker - certificates
 
@@ -165,4 +179,42 @@ use it before the server certificates are replaced (fresh certificates, in the s
 
 ## More
 
-[updating, telemetry details, useful commands, custom miners](reference.md)
+[updating, telemetry details, useful commands](reference.md)
+
+## Custom api / logs
+
+[rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)... keryxd node: aux service name,binary location,log,log type
+
+```
+AUX_SERVICE_NAME=keryxd.service
+CUSTOM_MINER_BIN_AUX=/opt/miners/keryx-node/keryxd
+KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log
+KERYXD_LOG_STYLE=blocks
+```
+
+[rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)... KERYX_MINER_API
+
+```
+KERYX_MINER_API_HOST=127.0.0.1
+KERYX_MINER_API_PORT=3338
+KERYX_MINER_SUPR_API_HOST=127.0.0.1
+KERYX_MINER_SUPR_API_PORT=3338
+```
+
+## Update notes
+
+** update.. 'OSN_PRIMARY=0' (default): local GPU/CPU/memory stats. Set 'OSN_PRIMARY=1' to use OctaSpace node (osn) metrics instead. **
+
+** updated agent to use .venv virtual environment, uninstall not needed requirements from system **
+
+Ubuntu 24.04:
+
+```
+sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt --break-system-packages
+```
+
+Ubuntu 22.04:
+
+```
+sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt
+```
