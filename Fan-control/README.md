@@ -33,7 +33,7 @@ If the upstream download is ever unavailable, this repo keeps a backup copy of p
 sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
 ```
 
-Needs the NVIDIA driver (`libnvidia-ml.so.1`), Python 3 (stdlib only) and root. NVIDIA persistence mode (`nvidia-persistenced`) is recommended. Upgrading py-nvtool is replacing `/usr/sbin/py-nvtool` and restarting the service. For another location pass `--nvtool /path/to/py-nvtool` in the unit's `ExecStart` (or set `NVTOOL_PATH`).
+Needs the NVIDIA driver (`libnvidia-ml.so.1`), Python 3 (stdlib only) and root. NVIDIA persistence mode (`nvidia-persistenced`) is recommended. To upgrade py-nvtool, replace `/usr/sbin/py-nvtool` and restart the fan service (`sudo systemctl restart fan-curve.service`), the daemon loads py-nvtool only when it starts. The overclock scripts run py-nvtool fresh each time and need no restart. For another location pass `--nvtool /path/to/py-nvtool` in the unit's `ExecStart` (or set `NVTOOL_PATH`).
 
 ## Files - py-nvtool/
 
