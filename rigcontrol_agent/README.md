@@ -143,7 +143,7 @@ foreach ($k in $set.Keys) {
 
 * the block checks the CA fingerprint first, writes `ca.crt`, `client.crt`, `client.key` in `C:\rigcontrol\certs`, backs up `rigcontrol_agent.conf` and sets `MQTT_CA_FILE`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY`, `MQTT_TLS_INSECURE=0`, `BROKER_USER`, `BROKER_PASS`, `BROKER_PORT`
 * to go back to test mode set `MQTT_TLS_INSECURE=1` and put a `#` in front of the three certificate lines in `rigcontrol_agent.conf`
-* only the server and the worker's own `client.key` matter: keep `client.key` on the worker
+* the worker keeps all three files in `C:\rigcontrol\certs`: `ca.crt` (to check the server), `client.crt` and `client.key` (to prove who it is). `client.key` is private and never leaves the worker, the server only keeps a copy of `client.crt`
 
 ## Back to test mode ( start over with new certificates )
 
