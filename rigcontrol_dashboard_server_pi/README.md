@@ -6,6 +6,13 @@ the dashboard server runs three docker containers: the MQTT broker (mosquitto), 
 
 what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). every step runs on the Pi, a PC on the same network is only used to open the dashboard in a browser. `user` is your login on the Pi.
 
+## Quick links
+
+* [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
+* [fresh certificates ( start over )](guides/certs-reset.md)
+* [remote access with Tailscale](guides/tailscale.md)
+* [Home Assistant](ha-docker/README.md)
+
 ## 1. Install docker
 
 on the Pi (skip if `docker compose version` already works):
@@ -180,10 +187,3 @@ sudo docker logs --tail 30 mosquitto
 ```
 
 done. the dashboard and every worker now check each other.
-
-## More
-
-* [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
-* [fresh certificates ( start over )](guides/certs-reset.md)
-* [remote access with Tailscale](guides/tailscale.md)
-* [Home Assistant](ha-docker/README.md)
