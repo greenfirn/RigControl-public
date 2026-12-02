@@ -6,16 +6,36 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 ## Contents
 
+**before you install**
+
 * [recommended ( pin the network adapter, reserve rental ports )](#recommended)
 * [overclocking / extras ( py-nvtool, fan control, overclock scripts )](#overclocking--extras)
-* [install the agent](#1-install-the-agent)
-* [update notes](#update-notes)
-* [telemetry flow (each poll)](#telemetry-flow-each-poll)
-* [miner api ports ( api.conf )](#6-miner-api-ports--apiconf-)
+
+**agent install ( start here )**
+
+1. **[install the agent](#1-install-the-agent)**
+2. [certificates: test on one worker](#2-certificates-test-on-one-worker)
+3. [certificates: the rest of the workers](#3-certificates-the-rest-of-the-workers)
+4. [check the certificates](#4-check-the-certificates)
+5. [OctaSpace node stats ( optional )](#5-octaspace-node-stats--optional-)
+6. [miner api ports ( api.conf )](#6-miner-api-ports--apiconf-)
+
+**other workers and certificates**
+
+* [Windows worker - certificates](#windows-worker---certificates)
+* [back to test mode ( start over with new certificates )](#back-to-test-mode--start-over-with-new-certificates-)
+
+**miner scripts and api**
+
 * [miner api port table ( api flags for each miner )](#miner-api-port-table)
 * [miner scripts ( install the miner launcher scripts )](#miner-scripts)
 * [update miner versions on workers](#update-miner-versions-on-workers)
 * [custom api / logs](#custom-api--logs)
+
+**reference**
+
+* [update notes](#update-notes)
+* [telemetry flow (each poll)](#telemetry-flow-each-poll)
 * [updating, useful commands](reference.md)
 
 ## Recommended
