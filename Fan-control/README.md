@@ -263,7 +263,15 @@ after `--ignore-after` failures in a row on one GPU (a temperature read or a fan
 | `WARN fan-set failed (Not Supported)` | This GPU/driver does not allow manual fan control through NVML |
 | `WARN could not reset to auto` | `nvmlDeviceSetDefaultFanSpeed_v2` is not supported on that card |
 | No log output | `PYTHONUNBUFFERED=1` is missing in the unit file |
-| Fans "hunt" up and down | Raise `--hysteresis` above the % per °C of the curve at that temperature, or soften the steep part of the curve. on an installed worker: `sudo sed -i 's/--hysteresis [0-9.]*/--hysteresis 5/' /etc/systemd/system/fan-curve.service && sudo systemctl daemon-reload && sudo systemctl restart fan-curve.service` |
+| Fans "hunt" up and down | Raise `--hysteresis` above the % per °C of the curve at that temperature, or soften the steep part of the curve (command below) |
+
+Change the hysteresis on an installed worker, then check the log (the log should show `Hysteresis=5.0%`):
+
+```bash
+sudo sed -i 's/--hysteresis [0-9.]*/--hysteresis 5/' /etc/systemd/system/fan-curve.service
+sudo systemctl daemon-reload && sudo systemctl restart fan-curve.service
+journalctl -u fan-curve.service -n 20 --no-pager
+```
 
 ## License / attribution
 
