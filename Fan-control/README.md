@@ -100,11 +100,30 @@ the fan curve does not have to be the same for every algo. in the dashboard's Ov
 * a single number, like `70`: a fixed fan percent. the script stops `fan-curve.service` (it would override the fixed speed) and sets the percent with py-nvtool
 * empty: the fans are left as they are
 
-an example with three algo rows (the generated `case` blocks), one with its own curve, one sharing a row with a second miner name (`keryxhash,keryx-miner`), and one with a fixed fan:
+fan settings stay as they are until a new setting is applied: a curve stays in `fan-curve.service` and a fixed percent stays set, also after the miner stops or the algo changes to a row with an empty Fan field. only the next overclock script run with a curve or a percent changes them.
+
+where the algo comes from: the algo name is the `ALGO` field of the flightsheet (the dashboard's Flightsheets module), or the `CUSTOM_MINER` name when a flightsheet has no algo. when a flightsheet is applied to a rig it is written to `/etc/rigcontrol/rig-gpu.json`, and when the miner starts the launcher reads `ALGO` from it. if the flightsheet has the Apply OC option on, the launcher then runs `/usr/local/bin/gpu_apply_ocs.sh <ALGO>`. the script lowercases the name and picks the matching `case` block, so the name in an Overclock row must match the flightsheet's algo (several names can share a row, separated by commas in the dashboard). a name without a row stops with `No OC profile defined for algo ...`, nothing is changed. the Overclock module can also run the script for one algo by hand, from its "apply" dropdown.
+
+an example with three algo rows, the complete script the dashboard generates (`sudo tee` writes it to `/usr/local/bin/gpu_apply_ocs.sh`): `pearlhash` with its own curve, `keryxhash` and `keryx-miner` sharing one row (and one curve), and `neb_tess` with a fixed fan percent. the clock and power numbers are only an example:
 
 ```bash
-case "$ALGO_LOWER" in
+sudo tee /usr/local/bin/gpu_apply_ocs.sh > /dev/null <<'EOF'
+#!/bin/bash
+# gpu_apply_ocs.sh <algo_name> / <custom miner name>
+# Generated from the dashboard's Overclock module - edit there, not by hand.
+# Note: a row's Algorithm field can list multiple comma-separated algo names
+# (e.g. keryxhash,keryx-miner,keryx-minerx) - they're combined into one case
+# pattern below, joined by '|', so they all share this row's OC settings.
 
+ALGO="${1:-}"
+if [[ -z "$ALGO" ]]; then
+    echo "Usage: $0 <algo_name>"
+    exit 1
+fi
+
+ALGO_LOWER=$(echo "$ALGO" | tr '[:upper:]' '[:lower:]')
+
+case "$ALGO_LOWER" in
     pearlhash)
         CORE=0
         CORE_OFFSET=150
@@ -114,7 +133,6 @@ case "$ALGO_LOWER" in
         FAN_MODE="curve"
         FAN_VALUE="30:30,40:45,50:65,55:90,65:100"
         ;;
-
     keryxhash|keryx-miner)
         CORE=0
         CORE_OFFSET=200
@@ -124,7 +142,6 @@ case "$ALGO_LOWER" in
         FAN_MODE="curve"
         FAN_VALUE="30:40,40:55,50:75,60:100"
         ;;
-
     neb_tess)
         CORE=0
         CORE_OFFSET=100
@@ -134,8 +151,63 @@ case "$ALGO_LOWER" in
         FAN_MODE="percent"
         FAN_VALUE="70"
         ;;
-
+    *)
+        echo "No OC profile defined for algo '$ALGO' - add a row for it in the dashboard's Overclock module"
+        exit 1
+        ;;
 esac
+
+echo "Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE"
+py-nvtool --setmem "$MEM"
+py-nvtool --setmemoffset "$MEM_OFFSET"
+py-nvtool --setcore "$CORE"
+py-nvtool --setcoreoffset "$CORE_OFFSET"
+if [[ -n "$POWER_LIMIT" ]]; then
+    py-nvtool --setpl "$POWER_LIMIT"
+fi
+if [[ "$FAN_MODE" == "percent" ]]; then
+    # fan-curve.service polls temps and re-asserts its OWN fan speed on its own
+    # schedule - left running, it fights (and eventually overrides) the static
+    # percent we're about to set, so stop it first whenever this algo wants a
+    # fixed percent instead of the curve. Waits (up to 5s, checking every 0.25s)
+    # for systemd to actually report it inactive before running py-nvtool below -
+    # `systemctl stop` returns as soon as the stop is REQUESTED, not once the
+    # daemon has actually exited, so running --setfan immediately after could still
+    # race a curve poll that's already in flight and get overwritten right after.
+    if systemctl is-active --quiet fan-curve.service 2>/dev/null; then
+        echo "Fan mode is 'percent' - stopping fan-curve.service so it doesn't override the fan percent..."
+        systemctl stop fan-curve.service
+        for _ in $(seq 1 20); do
+            systemctl is-active --quiet fan-curve.service 2>/dev/null || break
+            sleep 0.25
+        done
+    fi
+fi
+if [[ "$FAN_MODE" == "percent" ]]; then
+    py-nvtool --setfan "$FAN_VALUE"
+fi
+
+
+# fan-curve.service is installed ONCE, separately (Fan-control/py-nvtool/install_fan-curve.sh) -
+# this only ever updates its --curve value in place, and only restarts the already-running daemon
+# when that value actually changed, instead of rewriting/bouncing the whole service on every single
+# miner (re)start regardless of whether the curve differs from before.
+if [[ "$FAN_MODE" == "curve" ]]; then
+    FAN_SVC=/etc/systemd/system/fan-curve.service
+    if [[ -f "$FAN_SVC" ]]; then
+        CURRENT_CURVE=$(sed -n 's/.*--curve "\([^"]*\)".*/\1/p' "$FAN_SVC")
+        if [[ "$CURRENT_CURVE" != "$FAN_VALUE" ]]; then
+            echo "Fan curve changed - updating fan-curve.service and restarting it..."
+            sed -i "s|--curve \"[^\"]*\"|--curve \"$FAN_VALUE\"|" "$FAN_SVC"
+            systemctl daemon-reload
+            systemctl restart fan-curve.service
+        fi
+    else
+        echo "WARNING: fan-curve.service is not installed - run Fan-control/py-nvtool/install_fan-curve.sh once to set it up, then re-apply OC"
+    fi
+fi
+EOF
+sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh
 ```
 
 the dashboard's Fan field has an example button that fills in `30:30,40:45,50:65,55:90,65:100`. these scripts need py-nvtool and the fan service installed (see Install), the fan curve is only applied when the fan service exists. fans of a GPU passed through to a VM are not touched.
