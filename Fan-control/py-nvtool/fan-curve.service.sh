@@ -35,7 +35,7 @@ ExecStartPre=/bin/bash -c 'sleep 3'
 # per-rig curve — edit this line for each machine, then:
 #   sudo systemctl daemon-reload && sudo systemctl restart fan-curve.service
 ExecStart=/usr/bin/python3 /usr/local/bin/fan_curve.py \
-    --interval 2 --hysteresis 2 \
+    --interval 2 --hysteresis 5 \
     --cooldown-delta 10 --cooldown-seconds 15 \
     --resume-delay 10 --max-backoff 60 --reinit-after 5 --ignore-after 10 \
     --curve "30:30,40:45,50:65,55:90,65:100"

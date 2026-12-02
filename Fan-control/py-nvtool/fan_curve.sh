@@ -240,9 +240,9 @@ def main():
                          help="GPU index to control (-1 = all GPUs, default)")
     parser.add_argument("--interval", type=float, default=2.0,
                          help="Poll interval in seconds (default: 2)")
-    parser.add_argument("--hysteresis", type=float, default=2.0,
+    parser.add_argument("--hysteresis", type=float, default=5.0,
                          help="Minimum %% change before re-issuing a fan-speed "
-                              "write (default: 2)")
+                              "write (default: 5)")
     parser.add_argument("--curve", type=str, default=None,
                          help="Custom curve as 'temp:pct,temp:pct,...' "
                               "e.g. '30:30,50:40,65:55,75:75,83:100'")

@@ -79,7 +79,7 @@ sudo python3 fan_curve.py --curve "30:30,40:55,50:65,55:90,65:100"
 |---|---|---|
 | `--index` | `-1` (all GPUs) | GPU index to control, or `-1` for all |
 | `--interval` | `2` | Seconds between temperature checks |
-| `--hysteresis` | `2` | Minimum fan % change before a new fan-speed write, stops fan "hunting" on small temp noise |
+| `--hysteresis` | `5` | Minimum fan % change before a new fan-speed write, stops fan "hunting" when the temperature flickers by 1°C. keep it above the % a curve gains per °C (a curve climbing 4%/°C with a hysteresis of 2 flips the fan up and down on every degree) |
 | `--curve` | `30:30,45:35,55:45,65:55,75:75,83:100` | Temp(°C):Fan(%) points, linearly interpolated. The service unit overrides it with `30:30,40:45,50:65,55:90,65:100` |
 | `--cooldown-delta` | `10` | Temp drop (°C) below the recent peak that triggers a hold before the fan is lowered. `0` disables the hold |
 | `--cooldown-seconds` | `15` | How long a drop must persist before the fan is lowered |
@@ -263,7 +263,7 @@ after `--ignore-after` failures in a row on one GPU (a temperature read or a fan
 | `WARN fan-set failed (Not Supported)` | This GPU/driver does not allow manual fan control through NVML |
 | `WARN could not reset to auto` | `nvmlDeviceSetDefaultFanSpeed_v2` is not supported on that card |
 | No log output | `PYTHONUNBUFFERED=1` is missing in the unit file |
-| Fans "hunt" up and down | Increase `--hysteresis` |
+| Fans "hunt" up and down | Raise `--hysteresis` above the % per °C of the curve at that temperature, or soften the steep part of the curve. on an installed worker: `sudo sed -i 's/--hysteresis [0-9.]*/--hysteresis 5/' /etc/systemd/system/fan-curve.service && sudo systemctl daemon-reload && sudo systemctl restart fan-curve.service` |
 
 ## License / attribution
 
