@@ -1,45 +1,178 @@
 [Get started](../README.md#get-started)
 
-1. best compadability install python v3.11.x ... [python-3.11.9-amd64.exe](https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe), check add to path...
+# Dashboard server setup ( Windows )
 
-![python-install.png](../images/Screenshot-python-install.png)
+the dashboard server runs the MQTT broker (mosquitto) and the dashboard itself on a Windows PC. a fresh PC is fine, the install adds what is missing. this server is for testing, the [Pi / Ubuntu server](../rigcontrol_dashboard_server_pi/README.md) is the main one. to test with real workers without moving them, the Pi can share their data with this PC, see [step 8 ( bridge )](#8-test-with-real-workers--bridge-from-the-pi-optional-). follow the steps in order, copy and paste each block into an administrator PowerShell (right click PowerShell, Run as administrator).
 
-2. install x64 version of mqtt broker from https://mosquitto.org/download/
+what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). the certificate is tied to this IP, so if the IP changes later the workers stop trusting the server and you have to make new certificates.
 
-3. setup password,config, and data folder see [mosquitto-setup.txt](mosquitto-setup.txt)
+## Extra Guides / Notes
 
-![mqtt-install](../images/Screenshot-mqtt-install.png)
+* [test with real workers ( bridge from the Pi )](#8-test-with-real-workers--bridge-from-the-pi-optional-)
+* [manual setup ( the older step-by-step, one program and file at a time )](manual-setup.md)
+* [encrypted MQTT ( TLS ), verified TLS with `ca.crt`](mosquitto-tls-setup.md)
+* [client certificates ( advanced )](mosquitto-tls-advanced.md)
+* [plain MQTT, no encryption](mosquitto-no-tls-setup.md)
 
-![mqtt-test](../images/Screenshot-mqtt-test.png)
+## 1. Install the server
 
-4. create a folder to download and keep your server files
+download the install script and run it. use this PC's static IP:
 
-5. download extract [static.zip](../static) to create static folder layout
+```
+curl.exe -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_windows/install.ps1 -o install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Ip 10.10.0.10
+```
 
-![static-zip](../images/Screenshot-static-zip.png)
+it asks for the MQTT password (typed hidden): this is the password the workers and the dashboard use, write it down. everything can also be given as options, put single quotes around passwords:
 
-6. download/replace latest [index.html](../static/index.html), [landing.html](../static/landing.html), [app.js](../static/js/app.js), [app.css](../static/css/app.css) from static locations
+```
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Ip 10.10.0.10 -Pass 'YOUR_MQTT_PASSWORD'
+```
 
-7. download the other needed files: [.env.example](.env.example), [requirements.txt](requirements.txt), [rigcontrol_dashboard_server.py](rigcontrol_dashboard_server.py), [rigcontrol_config.json](rigcontrol_config.json), [run.bat](run.bat)
+what it does, in order:
 
-(.env.example rename back to .env once downloaded)
+* installs Python 3.11, Mosquitto and Git for Windows (it provides `openssl` for the certificates), skipping what is already installed. the Mosquitto windows service is removed, the dashboard server starts the broker itself
+* downloads the server files into `C:\rigcontrol-server`
+* writes the settings file `.env` with your IP and password
+* creates the python environment and installs the packages
 
-8. set server settings in the .env file, 'MQTT_USER, MQTT_PASS', gmail, gmail app password for email offline notifications, sms
+options:
 
-[google app password](https://myaccount.google.com/apppasswords)
+* `-Ip` this PC's static IP (required), `-Pass` MQTT password: at least 8 characters, letters, digits and `. _ - + = : , @ % ^ * ! ~ ? /` (no spaces, quotes, `$` or `#`)
+* `-GmailUser`, `-GmailPass`, `-EmailTo` email notifications and the emailed unlock code (2FA for remote view-only mode). `-GmailPass` is a Gmail App Password, not your normal password, create one at `https://myaccount.google.com/apppasswords` (needs 2-step verification turned on in your Google account). skip them if you do not need email
+* `-ViewOnly true|false` (default `true`): browsers coming from outside the local network are view-only until unlocked with the emailed code. set `false` only on a fully private network
+* `-Dir` install folder (default `C:\rigcontrol-server`)
 
-9. [run.bat](run.bat) create and activate virtual environment with requirements and start server
+the script is new and has not been tested on every Windows version, if it stops, the [manual setup](manual-setup.md) does the same by hand.
 
-![run-bat](../images/Screenshot-run-bat.png)
+## 2. Create the broker password
 
--- to start on boot create a basic task in windows task scheduler to start [run.bat](run.bat) when user logs on with highest privelage checked --
+use the same password as in step 1:
 
--- [accessKeys.csv.example](accessKeys.csv.example) (rename to accessKeys.csv) is only if you plan on using a amazon connection
+```
+New-Item -ItemType Directory -Force C:\mosquitto\data | Out-Null
+& "$env:ProgramFiles\mosquitto\mosquitto_passwd.exe" -c -b C:\mosquitto\pwfile admin 'YOUR_MQTT_PASSWORD'
+```
 
--- if not running on windows or dont want mosquitto to start with the server:
+## 3. Create the server certificate
 
-remove the mosquitto start functions section near the top and if statement near bottom of .py
+this makes the broker's identity (valid 100 years) for your IP. keep `ca.key` on this PC, only `ca.crt` is ever copied to workers:
 
-## Encrypted MQTT (TLS)
+```
+$ip  = "10.10.0.10"
+$ssl = "$env:ProgramFiles\Git\usr\bin\openssl.exe"
+New-Item -ItemType Directory -Force C:\mosquitto-certs | Out-Null
+Set-Location C:\mosquitto-certs
+& $ssl genrsa -out ca.key 4096
+& $ssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA" -out ca.crt
+& $ssl genrsa -out server.key 2048
+& $ssl req -new -key server.key -subj "/CN=$ip" -out server.csr
+[IO.File]::WriteAllText("$PWD\san.ext", "subjectAltName=IP:$ip")
+& $ssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 36500 -sha256 -extfile san.ext
+```
 
-MQTT is encrypted (TLS) by default: the broker listens on 8883 with your own certificate. quickest start: create the server certificate and run the workers in test mode (`MQTT_TLS_INSECURE`, no file to copy to the workers), see [mosquitto-tls-setup.md](mosquitto-tls-setup.md) (then verified TLS with `ca.crt`), optionally [mosquitto-tls-advanced.md](mosquitto-tls-advanced.md) (client certificates). plain MQTT, no TLS: [mosquitto-no-tls-setup.md](mosquitto-no-tls-setup.md)
+always use this IP to connect (workers, dashboard, browser).
+
+## 4. Set up the broker and the firewall
+
+writes the broker settings (the old `mosquitto.conf` is kept as `mosquitto.conf.bak`) and opens the two ports, 8883 for the workers and 8765 for the dashboard page:
+
+```
+$m = "$env:ProgramFiles\mosquitto"
+Copy-Item "$m\mosquitto.conf" "$m\mosquitto.conf.bak" -ErrorAction SilentlyContinue
+@"
+listener 8883
+protocol mqtt
+cafile C:\mosquitto-certs\ca.crt
+certfile C:\mosquitto-certs\server.crt
+keyfile C:\mosquitto-certs\server.key
+tls_version tlsv1.2
+allow_anonymous false
+
+password_file C:\mosquitto\pwfile
+
+persistence true
+persistence_location C:\mosquitto\data\
+
+log_dest file C:\mosquitto\mosquitto.log
+log_type all
+"@ | Set-Content "$m\mosquitto.conf" -Encoding ascii
+
+New-NetFirewallRule -DisplayName "RigControl MQTT 8883" -Direction Inbound -Protocol TCP -LocalPort 8883 -Action Allow
+New-NetFirewallRule -DisplayName "RigControl dashboard 8765" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow
+```
+
+## 5. Start the server
+
+```
+Set-Location C:\rigcontrol-server
+.\run.bat
+```
+
+the window shows the server log, it starts the broker itself. check the broker is up:
+
+```
+Get-Process mosquitto
+netstat -an | findstr 8883
+```
+
+then open the dashboard in a browser on any PC on the network: `http://10.10.0.10:8765/`. there is no login, keep this server on a network you trust.
+
+## 6. Start at logon
+
+so the server starts by itself after a reboot (the PC must log on, for a server enable automatic sign-in). this adds a task that runs the server hidden with the highest privileges:
+
+```
+$a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument '-NoProfile -WindowStyle Hidden -Command "Set-Location C:\rigcontrol-server; & .\.venv\Scripts\python.exe rigcontrol_dashboard_server.py"'
+$t = New-ScheduledTaskTrigger -AtLogOn
+$p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -RunLevel Highest
+Register-ScheduledTask -TaskName "RigControl Dashboard Server" -Action $a -Trigger $t -Principal $p -Force
+```
+
+close the server window from step 5 first, so it does not run twice.
+
+## 7. Connect the workers
+
+on every worker run the agent install, see the [agent README](../rigcontrol_agent/README.md). use this PC's IP, the user `admin` and your MQTT password. the one-time-code enrollment (steps 2 and 3 of the agent README) needs the Linux server, on this Windows server give each worker `ca.crt` instead: the verified TLS steps are in [mosquitto-tls-setup.md](mosquitto-tls-setup.md) (step 6).
+
+## 8. Test with real workers ( bridge from the Pi, optional )
+
+the easiest way to test this server with real workers: leave the workers connected to the Pi and let the Pi's broker pass all their data on to this PC (a mosquitto bridge). both dashboards then show the same workers, nothing changes on the workers.
+
+1. on this PC: add a plain 1883 listener for the bridge and open that port for the Pi only (replace `10.10.0.20` with the Pi's IP). the bridge is not encrypted, use it on a network you trust:
+
+```
+$pi = "10.10.0.20"
+Add-Content "$env:ProgramFiles\mosquitto\mosquitto.conf" @"
+
+listener 1883
+protocol mqtt
+"@
+New-NetFirewallRule -DisplayName "RigControl MQTT bridge 1883" -Direction Inbound -Protocol TCP -LocalPort 1883 -RemoteAddress $pi -Action Allow
+```
+
+2. restart the broker so it reads the new listener, close the server window and start it again (it starts the broker itself):
+
+```
+Stop-Process -Name mosquitto -Force -ErrorAction SilentlyContinue
+Set-Location C:\rigcontrol-server
+.\run.bat
+```
+
+3. on the Pi: turn the bridge on, [step 7 of the Pi server README](../rigcontrol_dashboard_server_pi/README.md#7-share-the-data-with-a-windows-dashboard-server--optional-). use this PC's IP with port `1883` as the address and this PC's MQTT password (step 1) as the remote password.
+
+the workers appear on this dashboard within a few seconds. the bridge shares both ways by default, so commands sent from this dashboard also reach the workers, change `both` to `out` in the Pi's `bridge-windows.conf` for a view only copy. to stop, delete `bridge-windows.conf` on the Pi and restart its broker.
+
+## Update
+
+downloads the new files, keeps your `.env`, `rigcontrol_config.json`, certificates, password and databases. close the server window (or end the python process) first, then run it and start the server again:
+
+```
+curl.exe -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_windows/install.ps1 -o install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Update
+```
+
+## Notes
+
+* `accessKeys.csv` (copied from `accessKeys.csv.example`) is only used with an Amazon connection
+* to run without the built-in broker start (not on Windows, or mosquitto started another way) remove the mosquitto start function near the top of `rigcontrol_dashboard_server.py` and the `if` statement near the bottom

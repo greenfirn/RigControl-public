@@ -195,3 +195,22 @@ sudo docker logs --tail 30 mosquitto
 ```
 
 done. the dashboard and every worker now check each other.
+
+## 13. Share the data with a Windows dashboard server ( optional )
+
+the broker can pass all worker data on to a second dashboard server, for example a Windows PC used for testing, so both show the same workers. this is a mosquitto bridge. skip it if you only run one dashboard server. on the Pi:
+
+```
+cd ~/rigcontrol-server/mosquitto/config/conf.d
+cp bridge-windows.conf.example bridge-windows.conf
+nano bridge-windows.conf
+```
+
+set `address` to the Windows PC's IP and port `1883` (the Windows broker needs a plain 1883 listener, see [mosquitto-no-tls-setup.md](../rigcontrol_dashboard_server_windows/mosquitto-no-tls-setup.md)) and `remote_password` to the Windows broker's `admin` password. `topic rigcontrol/# both 0` shares in both directions, so the Windows dashboard also receives the commands you send, use `out` instead of `both` to only send the data. then restart the broker and check it connected:
+
+```
+sudo docker restart mosquitto
+sudo docker logs --tail 20 mosquitto
+```
+
+the log should show `Connecting bridge win-mqtt`. to turn it off, delete `bridge-windows.conf` and restart the broker.
