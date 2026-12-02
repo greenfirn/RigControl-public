@@ -2,6 +2,8 @@
 
 # Dashboard server setup ( Raspberry Pi / Ubuntu )
 
+> **important - flightsheets:** using known miners and the built in options will try and place all your options in the proper format for each miner. multi algo needs the second algo details added to the args. if you have issues, use a custom miner with a download link and write the args like you would for a windows cmd line or an ubuntu console. the miner name must be spelled exactly as the miner name is when extracted.
+
 the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). one install command sets all of it up.
 
 what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). set the static IP first (in your router, reserve an address for the Pi, or set it on the Pi itself): the server certificate is tied to this IP, so if the IP changes later the workers and the dashboard stop trusting the server and you have to make new certificates. every step runs on the Pi, a PC on the same network is only used to open the dashboard in a browser.

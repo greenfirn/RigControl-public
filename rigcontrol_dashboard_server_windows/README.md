@@ -2,6 +2,8 @@
 
 # Dashboard server setup ( Windows )
 
+> **important - flightsheets:** using known miners and the built in options will try and place all your options in the proper format for each miner. multi algo needs the second algo details added to the args. if you have issues, use a custom miner with a download link and write the args like you would for a windows cmd line or an ubuntu console. the miner name must be spelled exactly as the miner name is when extracted.
+
 the dashboard server runs the MQTT broker (mosquitto) and the dashboard itself on a Windows PC. a fresh PC is fine, the install adds what is missing. this server is for testing, the [Pi / Ubuntu server](../rigcontrol_dashboard_server_pi/README.md) is the main one. to test with real workers without moving them, the Pi can share their data with this PC, see [step 8 ( bridge )](#8-test-with-real-workers--bridge-from-the-pi-optional-). follow the steps in order, copy and paste each block into an administrator PowerShell (right click PowerShell, Run as administrator).
 
 what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). the certificate is tied to this IP, so if the IP changes later the workers stop trusting the server and you have to make new certificates.
