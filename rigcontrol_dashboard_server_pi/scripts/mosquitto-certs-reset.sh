@@ -62,7 +62,7 @@ fi
 
 cd "$CERT_DIR" || exit 1
 openssl genrsa -out ca.key 4096 2>/dev/null || { echo "error: CA key generation failed" >&2; exit 1; }
-openssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA" -out ca.crt || { echo "error: CA creation failed" >&2; exit 1; }
+openssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA $(date +%Y-%m-%d)" -out ca.crt || { echo "error: CA creation failed" >&2; exit 1; }
 openssl genrsa -out server.key 2048 2>/dev/null || { echo "error: server key generation failed" >&2; exit 1; }
 openssl req -new -key server.key -subj "/CN=$IP" -out server.csr || exit 1
 printf "subjectAltName=%s" "$SAN" > san.ext

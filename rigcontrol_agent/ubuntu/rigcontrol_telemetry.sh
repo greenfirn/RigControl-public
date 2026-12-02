@@ -1523,10 +1523,19 @@ def collect_srbminer_stats():
     gpu_pick = (next((a for a in gpu_algos if _has_gpu_rate(a)), None)
                 or next((a for a in gpu_algos if a.get("gpu_hashrates")), None))
     if gpu_pick:
+        acc_by_idx, rej_by_idx = {}, {}
+        for a in gpu_algos:
+            for src, dst in ((a.get("gpu_accepted_shares"), acc_by_idx), (a.get("gpu_rejected_shares"), rej_by_idx)):
+                for k, v in (src or {}).items():
+                    m = re.search(r"(\d+)", k)
+                    if m and isinstance(v, (int, float)):
+                        dst[int(m.group(1))] = dst.get(int(m.group(1)), 0) + v
         for k, v in gpu_pick["gpu_hashrates"].items():
             m = re.search(r"(\d+)", k)
             idx = int(m.group(1)) if m else len(gpus)
-            gpus.append(_build_gpu_entry(idx, hashrate_hs=v))
+            gpus.append(_build_gpu_entry(idx, hashrate_hs=v,
+                                         accepted_shares=acc_by_idx.get(idx),
+                                         rejected_shares=rej_by_idx.get(idx)))
     return _build_miner_result(
         "ok" if algorithms else "offline", "srbminer",
         miner_version=source.get("miner_version", "unknown"),

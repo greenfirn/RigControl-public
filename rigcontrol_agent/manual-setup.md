@@ -14,7 +14,7 @@ the one-line [agent install script](README.md#agent-install--ubuntu-server-) doe
 
 ## Server certificate
 
-1. create the server certificate on the server (skip if already done during the server setup, details: [basic TLS guide](../rigcontrol_dashboard_server_pi/mosquitto-tls-setup.md), steps 1-2). server certs are the broker's identity, workers use them to check they are talking to the right broker. paste this once in the parent folder of mosquitto, it writes `mosquitto-server-cert.sh` in the current folder:
+1. create the server certificate on the server (skip if already done during the server setup, details: [basic TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-setup.md), steps 1-2). server certs are the broker's identity, workers use them to check they are talking to the right broker. paste this once in the parent folder of mosquitto, it writes `mosquitto-server-cert.sh` in the current folder:
 
    ```
    sudo tee mosquitto-server-cert.sh > /dev/null <<'EOF'
@@ -102,11 +102,11 @@ the broker needs its server certificate first, see [Server certificate](#server-
 
 ## Basic TLS
 
-1. copy the broker's `ca.crt` (public) to `/etc/rigcontrol/ca.crt` on each worker. download [mosquitto-ca-copy.sh](../rigcontrol_dashboard_server_pi/mosquitto-ca-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-ca-copy.sh` in the current folder), then run it from there as your normal user (no sudo), with one or more worker logins:
+1. copy the broker's `ca.crt` (public) to `/etc/rigcontrol/ca.crt` on each worker. download [mosquitto-ca-copy.sh](../rigcontrol_dashboard_server_pi/scripts/mosquitto-ca-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-ca-copy.sh` in the current folder), then run it from there as your normal user (no sudo), with one or more worker logins:
 
    ```
    cd ~/rigcontrol-server
-   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-ca-copy.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-ca-copy.sh | bash
    bash mosquitto-ca-copy.sh user@WORKER [user@WORKER2 ...]
    ```
 
@@ -122,17 +122,17 @@ the broker needs its server certificate first, see [Server certificate](#server-
 
 ## Advanced TLS
 
-1. client certs are separate from the server certs, they let the broker check who is connecting. each worker gets one, the dashboard server also connects to the broker so it needs one too (`rigcontrol-dashboard`, [advanced TLS guide](../rigcontrol_dashboard_server_pi/mosquitto-tls-advanced.md), step 4). paste [mosquitto-client-cert.sh](../rigcontrol_dashboard_server_pi/mosquitto-client-cert.sh) once in the parent folder of mosquitto, it writes `mosquitto-client-cert.sh` in the current folder ([advanced TLS guide](../rigcontrol_dashboard_server_pi/mosquitto-tls-advanced.md), step 1), then create the worker's client certificate from there, replace `WORKER_NAME` with the worker's hostname, one certificate per worker:
+1. client certs are separate from the server certs, they let the broker check who is connecting. each worker gets one, the dashboard server also connects to the broker so it needs one too (`rigcontrol-dashboard`, [advanced TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-advanced.md), step 4). paste [mosquitto-client-cert.sh](../rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh) once in the parent folder of mosquitto, it writes `mosquitto-client-cert.sh` in the current folder ([advanced TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-advanced.md), step 1), then create the worker's client certificate from there, replace `WORKER_NAME` with the worker's hostname, one certificate per worker:
 
    ```
    sudo bash mosquitto-client-cert.sh WORKER_NAME
    ```
 
-2. copy the worker's `client.crt` and `client.key` to `/etc/rigcontrol/` on that worker. download [mosquitto-client-cert-copy.sh](../rigcontrol_dashboard_server_pi/mosquitto-client-cert-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-client-cert-copy.sh` in the current folder), then run it from there as your normal user (no sudo), replace `WORKER_NAME` with the certificate name and `user@WORKER` with the worker login:
+2. copy the worker's `client.crt` and `client.key` to `/etc/rigcontrol/` on that worker. download [mosquitto-client-cert-copy.sh](../rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-client-cert-copy.sh` in the current folder), then run it from there as your normal user (no sudo), replace `WORKER_NAME` with the certificate name and `user@WORKER` with the worker login:
 
    ```
    cd ~/rigcontrol-server
-   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/mosquitto-client-cert-copy.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert-copy.sh | bash
    bash mosquitto-client-cert-copy.sh WORKER_NAME user@WORKER
    ```
 
@@ -163,7 +163,7 @@ the broker needs its server certificate first, see [Server certificate](#server-
    sudo systemctl restart rigcontrol-agent.service
    ```
 
-5. when every worker is connected with its certificate, enable `require_certificate true` on the broker ([advanced TLS guide](../rigcontrol_dashboard_server_pi/mosquitto-tls-advanced.md), step 5). the dashboard server's own client certificate is step 4 of that guide, do it before this
+5. when every worker is connected with its certificate, enable `require_certificate true` on the broker ([advanced TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-advanced.md), step 5). the dashboard server's own client certificate is step 4 of that guide, do it before this
 
 ## No TLS
 
@@ -174,4 +174,4 @@ the broker needs its server certificate first, see [Server certificate](#server-
    sudo systemctl restart rigcontrol-agent.service
    ```
 
-3. the broker needs a plain 1883 listener: [no TLS guide](../rigcontrol_dashboard_server_pi/mosquitto-no-tls-setup.md)
+3. the broker needs a plain 1883 listener: [no TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-no-tls-setup.md)

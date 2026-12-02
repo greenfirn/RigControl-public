@@ -5,7 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 <fingerprint>
 #
 # the server prints the code and the fingerprint when you start the enrollment service
-# (sudo systemctl start rigcontrol-enroll, see rigcontrol_dashboard_server_pi/enroll.md)
+# (sudo systemctl start rigcontrol-enroll, see rigcontrol_dashboard_server_pi/guides/enroll.md)
 #
 # --server     dashboard server IPv4 address
 # --code       one-time code from the server
