@@ -85,7 +85,7 @@ Search workers multi term coma seperated
 
 ![search](images/Screenshot-search-multi.png)
 
-Worker Statistics -- saves to worker local db, skip gpu stats with override rules still apply
+Worker Statistics -- saves to worker local db, skip gpu stats rules still apply
 
 ![Dashboard Screenshot](images/Screenshot-rig-stats.png)
 
