@@ -12,7 +12,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 * [update notes](#update-notes)
 * [telemetry flow (each poll)](#telemetry-flow-each-poll)
 * [miner api ports](#miner-api-ports)
-* [update miner versions on all workers](#update-miner-versions-on-all-workers)
+* [update miner versions on workers](#update-miner-versions-on-workers)
 * [custom api / logs](#custom-api--logs)
 * [updating, useful commands](reference.md)
 
@@ -294,7 +294,7 @@ KERYX_MINER_SUPR_API_HOST=127.0.0.1
 KERYX_MINER_SUPR_API_PORT=3338
 ```
 
-## Update miner versions on all workers
+## Update miner versions on workers
 
 [update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. suggestion: save the entire script in one of the dashboard quick action buttons (A, B or C), run it on one worker to get the latest versions, then send the printed command to all workers.
 
