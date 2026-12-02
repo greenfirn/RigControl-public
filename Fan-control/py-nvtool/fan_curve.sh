@@ -117,6 +117,62 @@ def reset_to_auto(handles):
             print(f"[FAN] GPU {idx}: reset {num_fans} fan(s) to AUTO")
         except nv.NVMLError as error:
             print(f"[FAN] GPU {idx}: WARN could not reset to auto ({error})")
+def passthrough_gpus(base="/sys/bus/pci/devices"):
+    """GPU-passthrough check (same rule as the RigControl agent): PCI addresses of every NVIDIA
+    GPU bound to vfio-pci. Those GPUs belong to a VM (OctaSpace VM mode / KVM passthrough):
+    the host cannot see them through NVML and the renter controls their fans."""
+    try:
+        entries = os.listdir(base)
+    except OSError:
+        return []
+    bound = []
+    for e in sorted(entries):
+        d = os.path.join(base, e)
+        try:
+            with open(os.path.join(d, "class")) as f:
+                if not f.read().strip().startswith("0x03"):
+                    continue
+            with open(os.path.join(d, "vendor")) as f:
+                if f.read().strip() != "0x10de":
+                    continue
+            link = os.path.join(d, "driver")
+            drv = os.path.basename(os.path.realpath(link)) if os.path.exists(link) else ""
+        except OSError:
+            continue
+        if drv == "vfio-pci":
+            bound.append(e)
+    return bound
+def start_nvml(index_arg):
+    """nvmlInit + handles for the GPUs to control. Raises on failure, NVML is shut down again."""
+    nv.nvmlInit()
+    try:
+        indices = get_gpu_indices(index_arg)
+        if not indices:
+            raise RuntimeError("no GPUs found")
+        handles = {}
+        for idx in indices:
+            handles[idx] = nv.nvmlDeviceGetHandleByIndex(idx)
+            print(f"[FAN] Controlling GPU {idx}: {nv.nvmlDeviceGetName(handles[idx])}")
+        return handles
+    except Exception:
+        try:
+            nv.nvmlShutdown()
+        except Exception:
+            pass
+        raise
+def release_nvml():
+    """Shut NVML down so nothing on the host keeps the GPUs open. Nothing is written to the GPUs:
+    they are being handed to a VM (reset by the hand-over itself), a reset here would only fail or hang."""
+    try:
+        nv.nvmlShutdown()
+    except Exception as error:
+        print(f"[FAN] WARN nvmlShutdown failed ({error})")
+def interruptible_sleep(seconds):
+    # Sleep in small chunks so SIGTERM/SIGINT is handled promptly
+    slept = 0.0
+    while slept < seconds and not _shutdown_requested:
+        time.sleep(min(0.5, seconds - slept))
+        slept += 0.5
 def main():
     parser = argparse.ArgumentParser(description="NVML fan curve daemon")
     parser.add_argument("--index", type=int, default=-1,
@@ -136,6 +192,9 @@ def main():
     parser.add_argument("--cooldown-seconds", type=float, default=15.0,
                          help="How long a drop must hold before the fan is "
                               "actually lowered (default: 15)")
+    parser.add_argument("--resume-delay", type=float, default=10.0,
+                         help="Seconds the GPUs must stay out of passthrough before fan "
+                              "control resumes, in case they go straight back (default: 10)")
     parser.add_argument("--nvtool", type=str,
                          default=os.environ.get("NVTOOL_PATH", DEFAULT_NVTOOL_PATH),
                          help="Path to upstream py-nvtool "
@@ -151,28 +210,77 @@ def main():
     print(f"[FAN] Using py-nvtool: {args.nvtool}")
     signal.signal(signal.SIGINT, _handle_signal)
     signal.signal(signal.SIGTERM, _handle_signal)
-    try:
-        nv.nvmlInit()
-    except nv.NVMLError as error:
-        print(f"[FAN] FATAL: nvmlInit failed: {error}")
-        sys.exit(1)
     handles = {}
     last_pct = {}
     peak_temp = {}
     hold_since = {}
+    nvml_up = False
+    ready_sent = False
+    paused = False
+    clear_since = None
     try:
-        indices = get_gpu_indices(args.index)
-        if not indices:
-            print("[FAN] FATAL: no GPUs found.")
-            sys.exit(1)
-        for idx in indices:
-            handles[idx] = nv.nvmlDeviceGetHandleByIndex(idx)
-            name = nv.nvmlDeviceGetName(handles[idx])
-            print(f"[FAN] Controlling GPU {idx}: {name}")
-        print(f"[FAN] Curve: {curve}")
-        print(f"[FAN] Interval={args.interval}s Hysteresis={args.hysteresis}%")
-        sd_notify("READY=1\nSTATUS=Controlling {} GPU(s)".format(len(handles)))
         while not _shutdown_requested:
+            # --- GPU passthrough safety: GPUs bound to vfio-pci belong to a VM ---
+            # fan control is paused and NVML released (the host must not touch or hold
+            # those GPUs, the renter controls their fans), and resumes when they come back.
+            pt = passthrough_gpus()
+            if pt:
+                if nvml_up:
+                    print(f"[FAN] GPU passthrough detected ({', '.join(pt)} bound to vfio-pci): "
+                          f"fan control paused, NVML released (no reset is attempted)")
+                    release_nvml()
+                    handles.clear()
+                    last_pct.clear()
+                    peak_temp.clear()
+                    hold_since.clear()
+                    nvml_up = False
+                elif not paused:
+                    print(f"[FAN] GPU passthrough detected ({', '.join(pt)} bound to vfio-pci): "
+                          f"fan control paused")
+                if clear_since is not None:
+                    print("[FAN] GPU passthrough is back, resume wait cancelled")
+                clear_since = None
+                paused = True
+                if not ready_sent:
+                    sd_notify("READY=1\nSTATUS=GPU passthrough (VM), fan control paused")
+                    ready_sent = True
+                sd_notify("WATCHDOG=1\nSTATUS=GPU passthrough (VM), fan control paused")
+                interruptible_sleep(args.interval)
+                continue
+            if paused:
+                # passthrough ended: wait --resume-delay seconds without it coming back before touching the GPUs
+                if clear_since is None:
+                    clear_since = time.monotonic()
+                    print(f"[FAN] GPU passthrough ended, waiting {args.resume_delay:.0f}s before resuming "
+                          f"(in case it comes back)")
+                if time.monotonic() - clear_since < args.resume_delay:
+                    sd_notify("WATCHDOG=1\nSTATUS=GPU passthrough ended, waiting to resume")
+                    interruptible_sleep(min(args.interval, 1.0))
+                    continue
+            if not nvml_up:
+                try:
+                    handles = start_nvml(args.index)
+                except Exception as error:
+                    if not ready_sent and not paused:
+                        print(f"[FAN] FATAL: could not start NVML fan control: {error}")
+                        sys.exit(1)
+                    print(f"[FAN] WARN could not restart NVML fan control ({error}), retrying")
+                    sd_notify("WATCHDOG=1")
+                    interruptible_sleep(args.interval)
+                    continue
+                nvml_up = True
+                if paused:
+                    print("[FAN] GPU passthrough ended, fan control resumed")
+                    paused = False
+                    clear_since = None
+                else:
+                    print(f"[FAN] Curve: {curve}")
+                    print(f"[FAN] Interval={args.interval}s Hysteresis={args.hysteresis}%")
+                if not ready_sent:
+                    sd_notify("READY=1\nSTATUS=Controlling {} GPU(s)".format(len(handles)))
+                    ready_sent = True
+                else:
+                    sd_notify("STATUS=Controlling {} GPU(s)".format(len(handles)))
             for idx, handle in handles.items():
                 try:
                     temp = nv.nvmlDeviceGetTemperature(handle, nv.NVML_TEMPERATURE_GPU)
@@ -214,18 +322,22 @@ def main():
                     except nv.NVMLError as error:
                         print(f"[FAN] GPU {idx}: WARN fan-set failed ({error})")
             sd_notify("WATCHDOG=1")
-            # Sleep in small chunks so SIGTERM/SIGINT is handled promptly
-            slept = 0.0
-            while slept < args.interval and not _shutdown_requested:
-                time.sleep(min(0.5, args.interval - slept))
-                slept += 0.5
+            interruptible_sleep(args.interval)
         print("[FAN] Shutdown requested, resetting fans to AUTO...")
         sd_notify("STOPPING=1")
     finally:
-        reset_to_auto(handles)
-        nv.nvmlShutdown()
+        if nvml_up:
+            reset_to_auto(handles)
+            nv.nvmlShutdown()
         print("[FAN] Clean exit.")
 if __name__ == "__main__":
     main()
+
 EOF
 sudo chmod +x /usr/local/bin/fan_curve.py
+# restart the service if it is installed, so the new daemon is used
+if systemctl cat fan-curve.service >/dev/null 2>&1; then
+    sudo systemctl restart fan-curve.service
+    sleep 2
+    sudo systemctl status fan-curve.service --no-pager -n 5
+fi
