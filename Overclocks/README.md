@@ -16,10 +16,10 @@ OC scripts for NVIDIA (py-nvtool, needs [py-nvtool](../py-nvtool/py-nvtool-insta
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Overclocks/gpu_reset%20-%20Nvidia(py-nvtool).sh" | bash
 ```
 
-2. in CUBE, **Hosting → Idle Jobs**, open the custom job and set the **Stop script** field to the absolute path:
+2. in CUBE, **Hosting → Idle Jobs**, open the custom job and set the **Stop script** field to the command, it must start with `sudo` (the script needs root to change clocks):
 
 ```
-/usr/local/bin/gpu_reset_poststop.sh
+sudo /usr/local/bin/gpu_reset_poststop.sh
 ```
 
 3. to check it, run it by hand, it resets the core and memory clocks and offsets of every GPU and sets the power limit back to the card's default:
@@ -31,7 +31,7 @@ sudo /usr/local/bin/gpu_reset_poststop.sh
 the stop script can also set a power limit, add it after the path in the **Stop script** field, for example 200 W for every GPU:
 
 ```
-/usr/local/bin/gpu_reset_poststop.sh 200
+sudo /usr/local/bin/gpu_reset_poststop.sh 200
 ```
 
 keep the power limit consistent between rentals and idle mining (the same value in the node's rental GPU profile and here), so the node shows properly on the marketplace.
