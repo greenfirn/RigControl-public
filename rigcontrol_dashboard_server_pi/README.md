@@ -42,7 +42,9 @@ sudo chmod 600 mosquitto/config/passwd
 
 ## 4. Create the server certificate
 
-this makes the broker's identity (valid 100 years). use your Pi's IP:
+first set a static IP for the server (in your router, reserve an address for the Pi, or set it on the Pi itself). the certificate is tied to this IP, so if the IP changes later the workers and the dashboard stop trusting the server and you have to make new certificates.
+
+this makes the broker's identity (valid 100 years). use your Pi's static IP:
 
 ```
 cd ~/rigcontrol-server
