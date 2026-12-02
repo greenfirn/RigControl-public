@@ -67,7 +67,7 @@ cp .env.example .env
 
 ### B. make the two values
 
-the file needs a password hash and a random secret. run these two commands and keep the output visible, you paste both into the file in the next part:
+the file needs a password hash and a random secret. run these two commands and copy each value into your notes for later, you paste both into the file in the next part:
 
 ```
 docker run --rm -it caddy caddy hash-password
