@@ -13,6 +13,7 @@ what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10
 ## Contents
 
 * [miner api settings ( api flags for each miner, custom miners )](#miner-api-settings)
+* [srbminer multi algo, raw flightsheet code example](#srbminer-multi-algo-raw-flightsheet-code-example)
 * [test with real workers ( bridge from the Pi )](#8-test-with-real-workers--bridge-from-the-pi-optional-)
 * [manual setup ( the older step-by-step, one program and file at a time )](manual-setup.md)
 * [encrypted MQTT ( TLS ), verified TLS with `ca.crt`](mosquitto-tls-setup.md)

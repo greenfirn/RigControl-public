@@ -13,6 +13,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 ## Contents
 
 * [miner api settings ( api flags for each miner, custom miners )](#miner-api-settings)
+* [srbminer multi algo, raw flightsheet code example](#srbminer-multi-algo-raw-flightsheet-code-example)
 * [manual setup ( the same steps by hand, without the install script )](manual-setup.md)
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)
