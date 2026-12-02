@@ -7,7 +7,7 @@
 > **miner api settings:** known miners get these api flags added automatically (default ports shown). when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats.
 
 ```
-bzminer       --http_port 4014 --http_address 127.0.0.1
+bzminer       --http_port 4014 --http_address 127.0.0.1  (works as is, no flags needed)
 rigel         --api-bind 127.0.0.1:5000
 srbminer gpu  --api-enable --api-port 21550
 srbminer cpu  --api-enable --api-port 21551
@@ -19,6 +19,8 @@ xmrig cpu     --http-host=127.0.0.1 --http-port=18080
 xmrig gpu     --http-host=127.0.0.1 --http-port=18081
 t-rex         --api-bind 127.0.0.1:4067
 ```
+
+the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor--LATEST-log.sh](../Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh) and [idle-image-docker_events_monitor.sh](../Miner-scripts/Docker-Events/idle-image-docker_events_monitor.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). the api host and port for each miner are written by [write - api.conf](<../Miner-scripts/write - api.conf>).
 
 the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). one install command sets all of it up.
 
