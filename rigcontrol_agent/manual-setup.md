@@ -2,107 +2,160 @@
 
 # Manual setup ( ubuntu worker )
 
-the one-line [agent install script](README.md#agent-install--ubuntu-server-) does these steps for you, this page is the manual way.
+the same setup as the [agent install](README.md), done by hand step by step instead of with the install script. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section of the [agent install](README.md#windows-worker---certificates).
 
-## Guides
+## Extra Guides / Notes
 
-- [Server certificate](#server-certificate)
-- [Agent setup ( Get worker connected first )](#agent-setup--get-worker-connected-first-)
-- [Basic TLS](#basic-tls)
-- [Advanced TLS](#advanced-tls)
-- [No TLS](#no-tls)
+* [basic TLS ( verify the server only )](#basic-tls--verify-the-server-only-)
+* [no TLS ( plain MQTT )](#no-tls--plain-mqtt-)
 
-## Server certificate
+## 1. Install the agent
 
-1. create the server certificate on the server (skip if already done during the server setup, details: [basic TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-setup.md), steps 1-2). server certs are the broker's identity, workers use them to check they are talking to the right broker. paste this once in the parent folder of mosquitto, it writes `mosquitto-server-cert.sh` in the current folder:
+on the worker.
+
+1. install python:
 
    ```
-   sudo tee mosquitto-server-cert.sh > /dev/null <<'EOF'
-   #!/bin/bash
-   # TLS, see mosquitto-tls-setup.md
-   # Creates the CA and the broker (server) certificate: sudo bash mosquitto-server-cert.sh <dashboard-server-ip> [more ips or hostnames]
-   # run it from the parent folder of mosquitto, certificates go to ./mosquitto/config/certs
-   # <dashboard-server-ip> = the dashboard server ip (the broker runs on it). Output: ca.crt ca.key server.crt server.key
-   # CERT_DIR=/path/to/certs overrides the certificate folder (windows git bash: CERT_DIR=/c/mosquitto-certs bash mosquitto-server-cert.sh <ip>)
-   set -e
-   if [ $# -lt 1 ]; then
-       echo "usage: sudo $0 <dashboard-server-ip> [more ips or hostnames]   (run from the parent folder of mosquitto)"
-       exit 1
-   fi
-   IP="$1"
-   SAN="IP:$IP"
-   shift
-   for A in "$@"; do
-       if [[ "$A" =~ ^[0-9.]+$ ]]; then SAN="$SAN,IP:$A"; else SAN="$SAN,DNS:$A"; fi
+   sudo apt update; sudo apt install -y python3 python3-venv ca-certificates curl
+   ```
+
+2. download the agent files into a folder:
+
+   ```
+   mkdir -p ~/rigcontrol-agent && cd ~/rigcontrol-agent
+   BASE=https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/ubuntu
+   for f in rigcontrol-agent-local.sh rigcontrol_cmd.sh rigcontrol_telemetry.sh rigcontrol_agent.sh rigcontrol_agent-service.sh; do
+       curl -fsSLO "$BASE/$f" || echo "download failed: $f"
    done
-   CERT_DIR="${CERT_DIR:-$PWD/mosquitto/config/certs}"
-   if [ -f "$CERT_DIR/ca.key" ] || [ -f "$CERT_DIR/server.crt" ]; then
-       echo "certificates already exist in $CERT_DIR, not overwriting (workers would need the new ca.crt). remove the files first to recreate them"
-       exit 1
-   fi
-   openssl version > /dev/null 2>&1 || (apt update && apt install -y openssl)
-   mkdir -p "$CERT_DIR" && cd "$CERT_DIR"
-   openssl genrsa -out ca.key 4096
-   openssl req -x509 -new -nodes -key ca.key -sha256 -days 36500 -subj "/CN=RigControl MQTT CA" -out ca.crt
-   openssl genrsa -out server.key 2048
-   openssl req -new -key server.key -subj "/CN=$IP" -out server.csr
-   printf "subjectAltName=$SAN" > san.ext
-   openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 36500 -sha256 -extfile san.ext
-   chown 1883:1883 server.key server.crt ca.crt 2>/dev/null || echo "note: chown 1883:1883 failed, run it manually on server.key server.crt ca.crt"
-   chmod 640 server.key
-   echo "created certificates for $SAN in $CERT_DIR (keep ca.key private, only ca.crt goes to workers)"
-   EOF
-   sudo chmod +x mosquitto-server-cert.sh
+   ls
    ```
 
-   then run it from there with the ip of your dashboard server (extra ips or hostnames can follow), and restart the broker:
+3. open `rigcontrol-agent-local.sh` and set your server details: `BROKER_HOST` (the dashboard server IP), `BROKER_USER` (`admin`) and `BROKER_PASS` (the MQTT password you made on the server, server step 3). custom service names can be set here too, for example `AUX_SERVICE_NAME=keryxd.service`.
 
    ```
-   sudo bash mosquitto-server-cert.sh 10.10.0.10
-   sudo docker compose up -d mosquitto
+   nano rigcontrol-agent-local.sh
    ```
 
-   (windows server: [Windows basic TLS guide](../rigcontrol_dashboard_server_windows/mosquitto-tls-setup.md))
+   `EXCLUDE_FROM_TOTALS = True` in `rigcontrol_telemetry.sh` keeps the dashboard server itself out of the status totals, set it before running that file.
 
-## Agent setup ( Get worker connected first )
-
-the broker needs its server certificate first, see [Server certificate](#server-certificate) (or [No TLS](#no-tls) for plain mqtt).
-
-1. install python on a client worker...
+4. run the files in this order. each one writes its part, the last one starts the agent:
 
    ```
-   sudo apt update; sudo apt install -y python3 python3-venv ca-certificates
+   bash rigcontrol-agent-local.sh
+   bash rigcontrol_cmd.sh
+   bash rigcontrol_telemetry.sh
+   bash rigcontrol_agent.sh
+   bash rigcontrol_agent-service.sh
    ```
 
-2. download the needed files:
-   - [rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)
-   - [rigcontrol_cmd.sh](ubuntu/rigcontrol_cmd.sh)
-   - [rigcontrol_telemetry.sh](ubuntu/rigcontrol_telemetry.sh)
-   - [rigcontrol_agent.sh](ubuntu/rigcontrol_agent.sh)
-   - [rigcontrol_agent-service.sh](ubuntu/rigcontrol_agent-service.sh)
-   - [generate-copy-paste-update.bat](ubuntu/generate-copy-paste-update.bat)
+after a minute the worker shows on the dashboard. this connection is encrypted but the worker does not check the server yet, steps 2 to 4 add that.
 
-3. set the server details in [rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh): `BROKER_HOST`, `BROKER_USER`, `BROKER_PASS`
+to update later, download the files again (step 2), copy your values into `rigcontrol-agent-local.sh` (step 3) and run them again (step 4), the new `rigcontrol-agent-local.sh` replaces `/etc/rigcontrol/rigcontrol-agent.conf`. the [install script](README.md#1-install-the-agent) keeps your settings for you.
 
-4. for custom service names set them in [rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh) -- 'AUX_SERVICE_NAME=keryxd.service'
+## 2. Certificates: test on one worker
 
-5. install / update (the agent connects with user and password, encrypted, certificate not checked yet)
-   - run 'generate-copy-paste-update.bat' to create/update 'copy-paste-update.sh'
-   - open a ssh session on a worker (on a windows machine use putty or similar ssh client)
-   - copy/paste the contents of 'copy-paste-update.sh' into a worker ssh session and press enter to write the files and start/restart the agent
+each worker makes its own key and the server signs it with a one-time code. this needs the enrollment service from the server setup (server step 10). try it on one worker first, over ssh.
 
-   if copy/paste into the console fails (the file is about 4000 lines and a terminal can drop or corrupt lines, giving a SyntaxError or IndentationError in the agent log), copy the file to the worker and run it instead:
+on the dashboard server, start the service and read the code and the CA fingerprint from the log:
 
-   ```
-   scp copy-paste-update.sh user@WORKER:~/
-   ssh -t user@WORKER "bash ~/copy-paste-update.sh"
-   ```
+```
+sudo systemctl start rigcontrol-enroll
+sleep 5
+sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
+```
 
-   'EXCLUDE_FROM_TOTALS = True' in [rigcontrol_telemetry.sh](ubuntu/rigcontrol_telemetry.sh) for dashboard host to not be included in status totals, select
+on the worker, set your values from the log (the code works once, for 10 minutes), download the server's CA and check its fingerprint. it must print `CA fingerprint ok`, if not, stop:
 
-## Basic TLS
+```
+SERVER=10.10.0.10
+CODE=ABCD-EFGH-JKLM
+SHA=CA_FINGERPRINT
+NAME=$(hostname)
+W=$(mktemp -d)
 
-1. copy the broker's `ca.crt` (public) to `/etc/rigcontrol/ca.crt` on each worker. download [mosquitto-ca-copy.sh](../rigcontrol_dashboard_server_pi/scripts/mosquitto-ca-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-ca-copy.sh` in the current folder), then run it from there as your normal user (no sudo), with one or more worker logins:
+curl -fsSk -o $W/ca.crt https://$SERVER:8081/enroll/ca
+GOT=$(openssl x509 -in $W/ca.crt -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
+[ "$GOT" = "${SHA,,}" ] && echo "CA fingerprint ok" || echo "CA fingerprint DOES NOT MATCH, stop here"
+```
+
+make the worker's private key and ask the server to sign it. it must print `server answered 200`:
+
+```
+openssl genrsa -out $W/client.key 2048
+openssl req -new -key $W/client.key -subj "/CN=$NAME" -out $W/client.csr
+
+CODE="$CODE" NAME="$NAME" CSR=$W/client.csr python3 -c 'import json,os;print(json.dumps({"code":os.environ["CODE"],"name":os.environ["NAME"],"csr":open(os.environ["CSR"]).read()}))' \
+  | curl -sS --cacert $W/ca.crt -X POST --data-binary @- -o $W/resp.json -w 'server answered %{http_code}\n' https://$SERVER:8081/enroll/sign
+```
+
+install the files and update the settings (a backup of the old settings is kept):
+
+```
+sudo cp -p /etc/rigcontrol/rigcontrol-agent.conf /etc/rigcontrol/rigcontrol-agent.conf.bak-$(date +%Y%m%d-%H%M%S)
+sudo install -m 644 $W/ca.crt /etc/rigcontrol/ca.crt
+sudo install -m 600 $W/client.key /etc/rigcontrol/client.key
+sudo env W="$W" python3 - <<'PY'
+import json, os, re
+w = os.environ["W"]; etc = "/etc/rigcontrol"; conf = etc + "/rigcontrol-agent.conf"
+r = json.load(open(w + "/resp.json"))
+open(etc + "/client.crt", "w").write(r["client_crt"])
+want = {"BROKER_USER": r["mqtt_user"], "BROKER_PASS": r["mqtt_pass"], "BROKER_PORT": str(r.get("mqtt_port", 8883)),
+        "MQTT_TLS": "1", "MQTT_TLS_INSECURE": "0", "MQTT_CA_FILE": etc + "/ca.crt",
+        "MQTT_CLIENT_CERT": etc + "/client.crt", "MQTT_CLIENT_KEY": etc + "/client.key"}
+seen, out = set(), []
+for ln in open(conf).read().split("\n"):
+    m = re.match(r"^#?\s*([A-Z_]+)=", ln)
+    if m and m.group(1) in want and m.group(1) not in seen:
+        out.append(m.group(1) + "=" + want[m.group(1)]); seen.add(m.group(1))
+    else:
+        out.append(ln)
+open(conf, "w").write("\n".join(out))
+print("settings not found in the config:", sorted(set(want) - seen) or "none")
+PY
+sudo chmod 644 /etc/rigcontrol/client.crt
+openssl verify -CAfile /etc/rigcontrol/ca.crt -purpose sslclient /etc/rigcontrol/client.crt
+rm -rf $W
+```
+
+the last `openssl verify` must print `OK`. restart the agent:
+
+```
+sudo systemctl restart rigcontrol-agent.service
+```
+
+check the worker is still online in the dashboard.
+
+## 3. Certificates: the rest of the workers
+
+on the dashboard server, start the service for the number of workers left (here 5) and read the new code:
+
+```
+sudo systemctl set-environment ENROLL_COUNT=5
+sudo systemctl restart rigcontrol-enroll
+sleep 5
+sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
+sudo systemctl unset-environment ENROLL_COUNT
+```
+
+then repeat step 2 on each worker, the same code works once per worker until the count is used up. (the quicker way, one command sent from the dashboard to many workers at once, is in the [agent install](README.md#3-certificates-the-rest-of-the-workers).)
+
+## 4. Check the certificates
+
+on a worker, the log must say `verify=on`:
+
+```
+sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
+```
+
+when every worker shows online, finish on the dashboard server with its steps 11 and 12 (verified mode for the dashboard server, require certificates).
+
+to go back to test mode and start over with new certificates, see [back to test mode](README.md#back-to-test-mode--start-over-with-new-certificates).
+
+## Basic TLS ( verify the server only )
+
+the worker checks the server's certificate but has no certificate of its own (no `require_certificate` on the server). only the public `ca.crt` goes to the worker.
+
+1. on the dashboard server, copy `ca.crt` to each worker:
 
    ```
    cd ~/rigcontrol-server
@@ -110,9 +163,7 @@ the broker needs its server certificate first, see [Server certificate](#server-
    bash mosquitto-ca-copy.sh user@WORKER [user@WORKER2 ...]
    ```
 
-   (windows server: there is no mosquitto folder to run from, the certificates are in `C:\mosquitto-certs\`. in Git Bash run `CERT_DIR=/c/mosquitto-certs bash mosquitto-ca-copy.sh user@WORKER`. a windows worker uses `C:\rigcontrol\ca.crt`)
-
-2. in `/etc/rigcontrol/rigcontrol-agent.conf` on the worker set `MQTT_TLS_INSECURE=0` and uncomment `#MQTT_CA_FILE=/etc/rigcontrol/ca.crt` (or `#MQTT_CA_FILE=C:\rigcontrol\ca.crt` in `C:\rigcontrol\rigcontrol_agent.conf` on a windows worker)
+2. in `/etc/rigcontrol/rigcontrol-agent.conf` on the worker set `MQTT_TLS_INSECURE=0` and uncomment `#MQTT_CA_FILE=/etc/rigcontrol/ca.crt` (windows worker: `#MQTT_CA_FILE=C:\rigcontrol\ca.crt` in `C:\rigcontrol\rigcontrol_agent.conf`).
 
 3. restart the agent, it now verifies the broker certificate:
 
@@ -120,58 +171,16 @@ the broker needs its server certificate first, see [Server certificate](#server-
    sudo systemctl restart rigcontrol-agent.service
    ```
 
-## Advanced TLS
+## No TLS ( plain MQTT )
 
-1. client certs are separate from the server certs, they let the broker check who is connecting. each worker gets one, the dashboard server also connects to the broker so it needs one too (`rigcontrol-dashboard`, [advanced TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-advanced.md), step 4). paste [mosquitto-client-cert.sh](../rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh) once in the parent folder of mosquitto, it writes `mosquitto-client-cert.sh` in the current folder ([advanced TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-advanced.md), step 1), then create the worker's client certificate from there, replace `WORKER_NAME` with the worker's hostname, one certificate per worker:
+everything is sent unencrypted, only the user and password protect it.
 
-   ```
-   sudo bash mosquitto-client-cert.sh WORKER_NAME
-   ```
+1. the broker needs a plain 1883 listener: [no TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-no-tls-setup.md)
 
-2. copy the worker's `client.crt` and `client.key` to `/etc/rigcontrol/` on that worker. download [mosquitto-client-cert-copy.sh](../rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert-copy.sh) once in the parent folder of mosquitto (the first line writes `mosquitto-client-cert-copy.sh` in the current folder), then run it from there as your normal user (no sudo), replace `WORKER_NAME` with the certificate name and `user@WORKER` with the worker login:
+2. in `/etc/rigcontrol/rigcontrol-agent.conf` on the worker set `BROKER_PORT=1883` and `MQTT_TLS=0`
 
-   ```
-   cd ~/rigcontrol-server
-   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert-copy.sh | bash
-   bash mosquitto-client-cert-copy.sh WORKER_NAME user@WORKER
-   ```
-
-   for a windows worker run [get-client-cert.bat](windows/get-client-cert.bat) in cmd on that pc to copy its certificate from the server, replace `WORKER_NAME` with the certificate name, `user@SERVER` with the server login and `PARENT_FOLDER` with the parent folder of mosquitto on the server (an optional 4th argument sets the destination folder, default `C:\rigcontrol`):
-
-   ```
-   get-client-cert.bat WORKER_NAME user@SERVER PARENT_FOLDER
-   ```
-
-   to push certificates from a windows pc to a linux worker, run [copy-client-cert.bat](ubuntu/copy-client-cert.bat) from the folder with the certificate files:
-
-   ```
-   copy-client-cert.bat WORKER_NAME user@WORKER
-   ```
-
-3. in `/etc/rigcontrol/rigcontrol-agent.conf` on the worker uncomment:
-
-   ```
-   #MQTT_CLIENT_CERT=/etc/rigcontrol/client.crt
-   #MQTT_CLIENT_KEY=/etc/rigcontrol/client.key
-   ```
-
-   (windows worker: in `C:\rigcontrol\rigcontrol_agent.conf` uncomment `#MQTT_CLIENT_CERT=C:\rigcontrol\client.crt` and `#MQTT_CLIENT_KEY=C:\rigcontrol\client.key`)
-
-4. restart the agent:
+3. restart the agent:
 
    ```
    sudo systemctl restart rigcontrol-agent.service
    ```
-
-5. when every worker is connected with its certificate, enable `require_certificate true` on the broker ([advanced TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-tls-advanced.md), step 5). the dashboard server's own client certificate is step 4 of that guide, do it before this
-
-## No TLS
-
-1. in `/etc/rigcontrol/rigcontrol-agent.conf` on the worker set `BROKER_PORT=1883` and `MQTT_TLS=0`
-2. restart the agent:
-
-   ```
-   sudo systemctl restart rigcontrol-agent.service
-   ```
-
-3. the broker needs a plain 1883 listener: [no TLS guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-no-tls-setup.md)
