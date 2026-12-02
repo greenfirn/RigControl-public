@@ -35,6 +35,10 @@ sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/ma
 
 Needs the NVIDIA driver (`libnvidia-ml.so.1`), Python 3 (stdlib only) and root. NVIDIA persistence mode (`nvidia-persistenced`) is recommended. To upgrade py-nvtool, replace `/usr/sbin/py-nvtool` and restart the fan service (`sudo systemctl restart fan-curve.service`), the daemon loads py-nvtool only when it starts. The overclock scripts run py-nvtool fresh each time and need no restart. For another location pass `--nvtool /path/to/py-nvtool` in the unit's `ExecStart` (or set `NVTOOL_PATH`).
 
+## Recommended
+
+use one well planned fan curve at all times, for every algo. the fan speed is linearly interpolated between the curve points, so the gaps between points are averaged out: with `40:45,50:65` a GPU at 45°C runs the fans at 55%. a curve with a few well spaced points ends in smooth fan changes, no fixed speed per algo is needed, and the fans follow the temperature whatever is mining. per algo curves and fixed percents ([below](#fan-curve-per-algo--dashboard-overclocking-)) are optional extras.
+
 ## Files - py-nvtool/
 
 | File | Purpose |
