@@ -7,8 +7,9 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 ## Extra Guides / Notes
 
 * [update notes](#update-notes)
+* [telemetry flow (each poll)](#telemetry-flow-each-poll)
 * [custom api / logs](#custom-api--logs)
-* [updating, telemetry details, useful commands](reference.md)
+* [updating, useful commands](reference.md)
 
 ## 1. Install the agent
 
@@ -250,3 +251,18 @@ Ubuntu 22.04:
 ```
 sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt
 ```
+
+## Telemetry flow (each poll)
+
+- **Agent start:** one full local GPU read (unless the GPUs are in passthrough / blocked), cached: power limits (min/default/max), vbios, board partner, architecture, PCI slot, VRAM total. Reused on every poll; never repeated on refresh.
+- **1. Local passthrough check:** GPUs bound to `vfio-pci` (sysfs) belong to a VM. Runs first, before osn is asked, and cannot be overridden. GPU values are reported as `0`, no GPU tool is called.
+- **2. osn is asked** (always, if installed): `osn_gpu_passthrough_active=1` gives the same result as step 1.
+- **3. Docker rules:** a running container matching `BLOCK_LIST` always skips GPU stats (values `0`). Optional `DOCKER_SKIP_GPU_STATS=1` also skips while any non-miner container runs (empty GPU list).
+- **4. GPU stats source:**
+  - `OSN_PRIMARY=0` (default): local `nvidia-smi` / `rocm-smi` / gputemps through the GPU tool guard.
+  - `OSN_PRIMARY=1`: GPU, CPU and memory come from osn only, no local GPU fallback. Static values are filled from the start-up cache; osn unreachable gives `-1` values.
+- **GPU tool guard:** every local GPU call has a 5s timeout. A timeout blocks the tool until the agent restarts; any other failure pauses it 30s, and a second failure in a row blocks it. Paused or blocked tools report `-1` values (`stats_failed` / `stats_error` say why).
+- **5. Miner stats** always come from the miner APIs / logs. Load, network, uptime, docker and service status are collected locally.
+- **6. Reply:** one universal payload (`gpus[]` with temp, util, `power_watts` + `power_limit`, clocks, `coreoffset`, VRAM, ...). The dashboard combines used/limit watts for display. The log's "Stats source" line shows where each part came from.
+
+Value meaning on the dashboard: `0` = intentionally not read (passthrough / `BLOCK_LIST`), `-1` = read failed, `--` = not reported.
