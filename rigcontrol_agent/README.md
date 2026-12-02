@@ -258,7 +258,7 @@ use it before the server certificates are replaced (fresh certificates, in the s
 
 ## Miner API ports
 
-the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. the agent install writes `api.conf` with the ports below if it does not exist yet (an existing one is kept). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
+the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. `api.conf` is part of the miner scripts, not the agent install, run write-api.conf (see miner scripts below) on workers that use them. a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
 
 | miner | default port | api flags added |
 |---|---|---|
@@ -303,7 +303,7 @@ the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-mine
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
 ```
 
-the miner api ports are written by [write-api.conf](../Miner-scripts/write-api.conf) to `/etc/rigcontrol/api.conf`. the agent install already writes it when it is missing, run this to (re)write it, note it overwrites the file, so any port you changed there is lost:
+the miner api ports are written by [write-api.conf](../Miner-scripts/write-api.conf) to `/etc/rigcontrol/api.conf`. it is not written by the agent install, the agent only reads it. run this to write it, note it overwrites the file, so any port you changed there is lost:
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
