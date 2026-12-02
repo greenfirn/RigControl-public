@@ -36,4 +36,26 @@ sudo /usr/local/bin/gpu_reset_poststop.sh 200
 
 keep the power limit consistent between rentals and idle mining (the same value in the node's rental GPU profile and here), so the node shows properly on the marketplace.
 
-the argument is one value for all GPUs (`200`), or one per GPU in `nvidia-smi` order (`150 200 180`, `0` = the card's default power limit, `1` = leave that GPU's power limit alone). without an argument the power limit goes back to each card's default.
+power limit argument(s), one value or one per GPU:
+
+- one value is applied to every GPU
+- several values are applied per GPU, in `nvidia-smi` GPU index order (0, 1, 2 ...), the same order nvtop lists the GPUs and the miner binds them
+- `0` in place of a value sets that GPU to its own default power limit
+- `1` in place of a value skips that GPU (its power limit is left untouched)
+- no argument sets every GPU back to its default power limit
+- values must be whole numbers in watts, anything else is skipped with a warning
+
+examples (in the **Stop script** field, or run by hand to test):
+
+```
+# 150 W on every GPU
+sudo /usr/local/bin/gpu_reset_poststop.sh 150
+
+# GPU0 150 W, GPU1 200 W, GPU2 180 W
+sudo /usr/local/bin/gpu_reset_poststop.sh 150 200 180
+
+# GPU0 150 W, GPU1 default, GPU2 100 W, GPU3 skipped, GPU4 320 W
+sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320
+```
+
+the script waits up to 10 seconds for the nvidia driver to come back before resetting, and prints `[GPU-RESET]` lines for each GPU, so you can check what was applied in the job's log.
