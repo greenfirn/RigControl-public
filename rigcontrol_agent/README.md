@@ -12,6 +12,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 * [update notes](#update-notes)
 * [telemetry flow (each poll)](#telemetry-flow-each-poll)
 * [miner api ports](#miner-api-ports)
+* [miner scripts ( install the miner launcher scripts )](#miner-scripts)
 * [update miner versions on workers](#update-miner-versions-on-workers)
 * [custom api / logs](#custom-api--logs)
 * [updating, useful commands](reference.md)
@@ -257,7 +258,7 @@ use it before the server certificates are replaced (fresh certificates, in the s
 
 ## Miner API ports
 
-the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write - api.conf](../Miner-scripts/write%20-%20api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. the agent install writes `api.conf` with the ports below if it does not exist yet (an existing one is kept). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
+the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. the agent install writes `api.conf` with the ports below if it does not exist yet (an existing one is kept). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
 
 | miner | default port | api flags added |
 |---|---|---|
@@ -293,6 +294,28 @@ KERYX_MINER_API_PORT=3338
 KERYX_MINER_SUPR_API_HOST=127.0.0.1
 KERYX_MINER_SUPR_API_PORT=3338
 ```
+
+## Miner scripts
+
+the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-miner_install.sh`, `02-load_configs.sh`, `03-cpu_threads.sh`, `04-algo_config.sh`) is written by [write-script-files-LATEST.sh](../Miner-scripts/write-script-files-LATEST.sh). to install or refresh it on a worker, curl and run:
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
+```
+
+the miner api ports are written by [write-api.conf](../Miner-scripts/write-api.conf) to `/etc/rigcontrol/api.conf`. the agent install already writes it when it is missing, run this to (re)write it, note it overwrites the file, so any port you changed there is lost:
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
+```
+
+the miner versions are written by [write-miner_conf.sh](../Miner-scripts/write-miner_conf.sh) to `/etc/rigcontrol/miner.conf`. it writes fixed versions that may be out of date, it does not check GitHub. to get the latest versions use [update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) instead (see [update miner versions on workers](#update-miner-versions-on-workers)).
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-miner_conf.sh" | bash
+```
+
+see [Miner-scripts](../Miner-scripts) for the launchers, `api.conf` and `miner.conf`. those scripts are for testing / experimental use, read the warning in the Miner-scripts README first.
 
 ## Update miner versions on workers
 

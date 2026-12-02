@@ -35,9 +35,9 @@ sudo systemctl start docker_events_gpu.service
 - most recent updated, others may not work as is
 - naming/layout may have changed for clore, nosana, etc
 
-1. 'write - script files--LATEST...' (see [lib](../lib/) to explore original seperate files)
-2. 'write - api.conf' -- miner api settings
-3. 'write - miner_conf.sh' -- miner versions
+1. [write-script-files-LATEST.sh](../write-script-files-LATEST.sh) (see [lib](../lib/) to explore original seperate files)
+2. [write-api.conf](../write-api.conf) -- miner api settings
+3. [write-miner_conf.sh](../write-miner_conf.sh) -- miner versions
 4. miner start/stop scripts:
    - [keryx-miner.service.sh](../keryx-miner.service.sh)
    - using flightsheets:
