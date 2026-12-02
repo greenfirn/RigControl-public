@@ -1249,8 +1249,10 @@ def _build_miner_result(status, miner, miner_version=None, uptime_s=None, algori
     result.update(extra)
     return result
 def collect_bzminer_stats():
-    host = os.environ.get("BZMINER_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("BZMINER_API_PORT", "4014"))
+    host = _api_setting("BZMINER_API_HOST")
+    port = _api_port("BZMINER_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "bzminer", error="BZMINER_API_HOST / BZMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(
             f"http://{host}:{port}/status", timeout=2.0
@@ -1341,8 +1343,10 @@ def collect_bzminer_stats():
         watchdog_enabled=data.get("watchdog_enabled", False),
     )
 def collect_rigel_stats():
-    host = os.environ.get("RIGEL_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("RIGEL_API_PORT", "5000"))
+    host = _api_setting("RIGEL_API_HOST")
+    port = _api_port("RIGEL_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "rigel", error="RIGEL_API_HOST / RIGEL_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(
             f"http://{host}:{port}", timeout=2.0
@@ -1409,14 +1413,10 @@ def collect_rigel_stats():
         total_pool_hashrate_hs=pool_hashrate_hs,
     )
 def collect_srbminer_stats():
-    gpu_host = os.environ.get("SRBMINER_MULTI_API_HOST",
-               os.environ.get("SRBMINER_API_HOST",
-               os.environ.get("SRBMINER_GPU_API_HOST", "127.0.0.1")))
-    gpu_port = int(os.environ.get("SRBMINER_MULTI_API_PORT",
-               os.environ.get("SRBMINER_API_PORT",
-               os.environ.get("SRBMINER_GPU_API_PORT", "21550"))))
-    cpu_host = os.environ.get("SRBMINER_CPU_API_HOST", "127.0.0.1")
-    cpu_port = int(os.environ.get("SRBMINER_CPU_API_PORT", "21551"))
+    gpu_host = _api_setting("SRBMINER_MULTI_API_HOST", "SRBMINER_API_HOST", "SRBMINER_GPU_API_HOST")
+    gpu_port = _api_port("SRBMINER_MULTI_API_PORT", "SRBMINER_API_PORT", "SRBMINER_GPU_API_PORT")
+    cpu_host = _api_setting("SRBMINER_CPU_API_HOST")
+    cpu_port = _api_port("SRBMINER_CPU_API_PORT")
     gpu_data, cpu_data = {}, {}
     gpu_status = cpu_status = "offline"
     try:
@@ -1549,8 +1549,10 @@ def collect_srbminer_stats():
         total_cpu_workers=source.get("total_cpu_workers", 0),
     )
 def collect_wildrig_stats():
-    host = os.environ.get("WILDRIG_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("WILDRIG_API_PORT", "4000"))
+    host = _api_setting("WILDRIG_API_HOST")
+    port = _api_port("WILDRIG_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "wildrig", error="WILDRIG_API_HOST / WILDRIG_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1618,8 +1620,10 @@ def collect_wildrig_stats():
         connection_failures=connection.get("failures", 0),
     )
 def collect_lolminer_stats():
-    host = os.environ.get("LOLMINER_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("LOLMINER_API_PORT", "8020"))
+    host = _api_setting("LOLMINER_API_HOST")
+    port = _api_port("LOLMINER_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "lolminer", error="LOLMINER_API_HOST / LOLMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1683,8 +1687,10 @@ def collect_lolminer_stats():
         num_algorithms=data.get("Num_Algorithms", 0),
     )
 def collect_onezerominer_stats():
-    host = os.environ.get("ONEZEROMINER_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("ONEZEROMINER_API_PORT", "3001"))
+    host = _api_setting("ONEZEROMINER_API_HOST")
+    port = _api_port("ONEZEROMINER_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "onezerominer", error="ONEZEROMINER_API_HOST / ONEZEROMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1748,8 +1754,10 @@ def collect_onezerominer_stats():
         last_update=data.get("last_update", 0),
     )
 def collect_gminer_stats():
-    host = os.environ.get("GMINER_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("GMINER_API_PORT", "10050"))
+    host = _api_setting("GMINER_API_HOST")
+    port = _api_port("GMINER_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "gminer", error="GMINER_API_HOST / GMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}/stat", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1818,12 +1826,10 @@ def collect_gminer_stats():
     )
 def collect_xmrig_stats():
     """Collect XMRig stats from CPU and/or GPU instances"""
-    cpu_host = os.environ.get("XMRIG_CPU_API_HOST",
-               os.environ.get("XMRIG_API_HOST", "127.0.0.1"))
-    cpu_port = int(os.environ.get("XMRIG_CPU_API_PORT",
-               os.environ.get("XMRIG_API_PORT", "18080")))
-    gpu_host = os.environ.get("XMRIG_GPU_API_HOST", "127.0.0.1")
-    gpu_port = int(os.environ.get("XMRIG_GPU_API_PORT", "18081"))
+    cpu_host = _api_setting("XMRIG_CPU_API_HOST", "XMRIG_API_HOST")
+    cpu_port = _api_port("XMRIG_CPU_API_PORT", "XMRIG_API_PORT")
+    gpu_host = _api_setting("XMRIG_GPU_API_HOST")
+    gpu_port = _api_port("XMRIG_GPU_API_PORT")
     cpu_data, gpu_data = {}, {}
     cpu_status = gpu_status = "offline"
     try:
@@ -1923,10 +1929,14 @@ def collect_teamredminer_stats():
                     pool_name = parts[-2] if len(parts) >= 2 else parts[0]
     except Exception:
         pass
+    trm_host = _api_setting("TEAMREDMINER_API_HOST")
+    trm_port = _api_port("TEAMREDMINER_API_PORT")
+    if not (trm_host and trm_port):
+        return _build_miner_result("offline", "teamredminer", error="TEAMREDMINER_API_HOST / TEAMREDMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(2)
-        s.connect(("127.0.0.1", 4028))
+        s.connect((trm_host, trm_port))
         s.sendall(b"summary\n")
         response = b""
         try:
@@ -1981,8 +1991,10 @@ def collect_teamredminer_stats():
         )],
     )
 def collect_trex_stats():
-    host = os.environ.get("TREX_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("TREX_API_PORT", "4067"))
+    host = _api_setting("TREX_API_HOST")
+    port = _api_port("TREX_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "t-rex", error="TREX_API_HOST / TREX_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     response = requests.get(f"http://{host}:{port}/summary", timeout=5)
     data     = response.json()
     algo         = data.get("algorithm", "").lower()
@@ -2031,8 +2043,10 @@ def collect_trex_stats():
     )
 def collect_peakminer_stats():
     """Reads PeakMiner's /summary HTTP endpoint; reports invalid_shares as its own field since PeakMiner"""
-    host = os.environ.get("PEAKMINER_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("PEAKMINER_API_PORT", "4068"))
+    host = _api_setting("PEAKMINER_API_HOST")
+    port = _api_port("PEAKMINER_API_PORT")
+    if not (host and port):
+        return _build_miner_result("offline", "peakminer", error="PEAKMINER_API_HOST / PEAKMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}/summary", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -2177,6 +2191,42 @@ def _read_agent_conf_val(key):
         _agent_conf_cache["mtime"] = mtime
         _agent_conf_cache["data"] = data
     return _agent_conf_cache["data"].get(key, "")
+API_CONF_PATH = "/etc/rigcontrol/api.conf"
+_api_conf_cache = {"mtime": None, "data": {}}
+def _read_api_conf_val(key):
+    """Reads KEY="value" from /etc/rigcontrol/api.conf (the file the miner launchers use), re-parsed only when its mtime changes"""
+    try:
+        mtime = os.path.getmtime(API_CONF_PATH)
+    except OSError:
+        return ""
+    if _api_conf_cache["mtime"] != mtime:
+        data = {}
+        try:
+            with open(API_CONF_PATH) as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    data[k.strip()] = v.strip().strip('"').strip("'")
+        except Exception:
+            data = {}
+        _api_conf_cache["mtime"] = mtime
+        _api_conf_cache["data"] = data
+    return _api_conf_cache["data"].get(key, "")
+def _api_setting(*keys):
+    """Miner API host/port lookup, the only sources are rigcontrol-agent.conf (overrides) and /etc/rigcontrol/api.conf (defaults), first key with a value wins, empty string if none"""
+    for key in keys:
+        v = _read_agent_conf_val(key).strip()
+        if v:
+            return v
+        v = _read_api_conf_val(key).strip()
+        if v:
+            return v
+    return ""
+def _api_port(*keys):
+    v = _api_setting(*keys)
+    return int(v) if v.isdigit() else 0
 def _find_slot_miner_pid(slot):
     """Finds the PID/cmdline of the miner process running inside the detached `screen -S <slot>` session"""
     try:
@@ -2227,55 +2277,45 @@ def resolve_active_miner_api(slot):
         return {"method": "none", "reason": f"no active miner process found under the '{slot}' screen session"}
     bin_name = os.path.basename(cmdline.split(" ", 1)[0])
     lc = cmdline.lower()
-    def _port(*keys, default=None):
-        for k in keys:
-            v = os.environ.get(k, "").strip()
-            if v:
-                return v
-        return str(default)
+    def _ep(hosts, ports, path, miner):
+        host = _api_setting(*hosts)
+        port = _api_setting(*ports)
+        if not (host and port):
+            return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf"}
+        return {"method": "http", "url": f"http://{host}:{port}{path}", "miner": miner}
     if "xmrig" in lc:
         if slot == "cpu":
-            host = os.environ.get("XMRIG_CPU_API_HOST", "").strip() or os.environ.get("XMRIG_API_HOST", "127.0.0.1")
-            port = _port("XMRIG_CPU_API_PORT", "XMRIG_API_PORT", default=18080)
-        else:
-            host = os.environ.get("XMRIG_GPU_API_HOST", "127.0.0.1")
-            port = _port("XMRIG_GPU_API_PORT", default=18081)
-        return {"method": "http", "url": f"http://{host}:{port}/2/summary", "miner": "xmrig"}
+            return _ep(["XMRIG_CPU_API_HOST", "XMRIG_API_HOST"], ["XMRIG_CPU_API_PORT", "XMRIG_API_PORT"], "/2/summary", "xmrig")
+        return _ep(["XMRIG_GPU_API_HOST"], ["XMRIG_GPU_API_PORT"], "/2/summary", "xmrig")
     if "lolminer" in lc:
-        port = _port("LOLMINER_API_PORT", default=8020)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/", "miner": "lolminer"}
+        return _ep(["LOLMINER_API_HOST"], ["LOLMINER_API_PORT"], "/", "lolminer")
     if "bzminer" in lc:
-        port = _port("BZMINER_API_PORT", default=4014)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/", "miner": "bzminer"}
+        return _ep(["BZMINER_API_HOST"], ["BZMINER_API_PORT"], "/", "bzminer")
     if "rigel" in lc:
-        port = _port("RIGEL_API_PORT", default=5000)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/", "miner": "rigel"}
+        return _ep(["RIGEL_API_HOST"], ["RIGEL_API_PORT"], "/", "rigel")
     if "srbminer" in lc:
         if slot == "cpu":
-            port = _port("SRBMINER_CPU_API_PORT", default=21551)
-        else:
-            port = _port("SRBMINER_MULTI_API_PORT", "SRBMINER_API_PORT", "SRBMINER_GPU_API_PORT", default=21550)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/", "miner": "srbminer"}
+            return _ep(["SRBMINER_CPU_API_HOST"], ["SRBMINER_CPU_API_PORT"], "/", "srbminer")
+        return _ep(["SRBMINER_MULTI_API_HOST", "SRBMINER_API_HOST", "SRBMINER_GPU_API_HOST"], ["SRBMINER_MULTI_API_PORT", "SRBMINER_API_PORT", "SRBMINER_GPU_API_PORT"], "/", "srbminer")
     if "wildrig" in lc:
-        port = _port("WILDRIG_API_PORT", default=4000)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/", "miner": "wildrig"}
+        return _ep(["WILDRIG_API_HOST"], ["WILDRIG_API_PORT"], "/", "wildrig")
     if "onezerominer" in lc:
-        port = _port("ONEZEROMINER_API_PORT", default=3001)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/", "miner": "onezerominer"}
+        return _ep(["ONEZEROMINER_API_HOST"], ["ONEZEROMINER_API_PORT"], "/", "onezerominer")
     if "gminer" in lc:
-        port = _port("GMINER_API_PORT", default=10050)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/stat", "miner": "gminer"}
+        return _ep(["GMINER_API_HOST"], ["GMINER_API_PORT"], "/stat", "gminer")
     if "t-rex" in lc or re.search(r"\btrex\b", lc):
-        port = _port("TREX_API_PORT", default=4067)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/summary", "miner": "t-rex"}
+        return _ep(["TREX_API_HOST"], ["TREX_API_PORT"], "/summary", "t-rex")
     if "peakminer" in lc:
-        port = _port("PEAKMINER_API_PORT", default=4068)
-        return {"method": "http", "url": f"http://127.0.0.1:{port}/summary", "miner": "peakminer"}
+        return _ep(["PEAKMINER_API_HOST"], ["PEAKMINER_API_PORT"], "/summary", "peakminer")
     if "teamredminer" in lc:
-        return {"method": "tcp", "host": "127.0.0.1", "port": 4028, "payload": "summary\n", "miner": "teamredminer"}
+        host = _api_setting("TEAMREDMINER_API_HOST")
+        port = _api_setting("TEAMREDMINER_API_PORT")
+        if not (host and port):
+            return {"method": "none", "reason": "teamredminer: TEAMREDMINER_API_PORT / TEAMREDMINER_API_HOST not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf"}
+        return {"method": "tcp", "host": host, "port": int(port), "payload": "summary\n", "miner": "teamredminer"}
     key = _sanitize_miner_key(bin_name)
-    api_host = _read_agent_conf_val(f"{key}_API_HOST") or os.environ.get(f"{key}_API_HOST", "").strip()
-    api_port = _read_agent_conf_val(f"{key}_API_PORT") or os.environ.get(f"{key}_API_PORT", "").strip()
+    api_host = _api_setting(f"{key}_API_HOST")
+    api_port = _api_setting(f"{key}_API_PORT")
     if api_host and api_port:
         return {
             "method": "http",
@@ -2295,8 +2335,8 @@ def collect_named_custom_miner_stats(slot):
         return _build_miner_result("error", f"custom_{slot}", error=f"no custom miner registered for slot '{slot}'")
     key = _sanitize_miner_key(name)
     mining_type = {"cpu": "CPU", "gpu": "GPU"}.get((slot or "").lower(), "AUX")
-    api_host = _read_agent_conf_val(f"{key}_API_HOST") or os.environ.get(f"{key}_API_HOST", "").strip()
-    api_port = _read_agent_conf_val(f"{key}_API_PORT") or os.environ.get(f"{key}_API_PORT", "").strip()
+    api_host = _api_setting(f"{key}_API_HOST")
+    api_port = _api_setting(f"{key}_API_PORT")
     if api_host and api_port:
         return _collect_named_miner_api_stats(name, api_host, int(api_port), mining_type)
     log_path = _read_agent_conf_val(f"{key}_LOG_PATH") or os.environ.get(f"{key}_LOG_PATH", "").strip()

@@ -1,5 +1,8 @@
 https://github.com/Akisoft41/py-nvtool/releases
 
+# if the upstream download is unavailable, use the backup copy kept in this repo:
+sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
+
 sudo wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
 sudo chmod +x py-nvtool.py
 sudo cp -v py-nvtool.py /usr/sbin/py-nvtool

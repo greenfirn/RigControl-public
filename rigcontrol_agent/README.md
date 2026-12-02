@@ -11,6 +11,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 * [install the agent](#1-install-the-agent)
 * [update notes](#update-notes)
 * [telemetry flow (each poll)](#telemetry-flow-each-poll)
+* [miner api ports](#miner-api-ports)
 * [custom api / logs](#custom-api--logs)
 * [updating, useful commands](reference.md)
 
@@ -252,6 +253,25 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 ```
 
 use it before the server certificates are replaced (fresh certificates, in the server README), or on a worker that stopped connecting after a certificate change. run steps 2 and 3 again afterwards to enroll it with the new certificates.
+
+## Miner API ports
+
+the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write - api.conf](../Miner-scripts/write%20-%20api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. the agent install writes `api.conf` with the ports below if it does not exist yet (an existing one is kept). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
+
+| miner | default port | api flags added |
+|---|---|---|
+| BzMiner | 4014 | `--http_port 4014 --http_address 127.0.0.1` (works as is, no flags needed) |
+| Rigel | 5000 | `--api-bind 127.0.0.1:5000` |
+| SRBMiner GPU | 21550 | `--api-enable --api-port 21550` |
+| SRBMiner CPU | 21551 | `--api-enable --api-port 21551` |
+| WildRig | 4000 | `--api-port 4000` |
+| lolMiner | 8020 | `--apiport 8020 --apihost 127.0.0.1` |
+| OneZeroMiner | 3001 | `--api-port 3001` |
+| GMiner | 10050 | `--api 10050` |
+| XMRig CPU | 18080 | `--http-host=127.0.0.1 --http-port=18080` |
+| XMRig GPU | 18081 | `--http-host=127.0.0.1 --http-port=18081` |
+| T-Rex | 4067 | `--api-bind 127.0.0.1:4067` |
+| Keryx miner / Keryx supr | 3338 | set in the conf, see below |
 
 ## Custom api / logs
 

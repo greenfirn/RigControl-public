@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent reads miner API host/port from api.conf
+
+**What:** `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and the embedded copy in `copy-paste-update.sh` now look up every miner `<MINER>_API_HOST` / `<MINER>_API_PORT` through `_api_setting()`: `rigcontrol-agent.conf` (always overrides), then `/etc/rigcontrol/api.conf` (the defaults file), then the built-in default. Environment variables are no longer used for API settings, so those two files are the only source and there is nothing else to conflict with them.
+
+**Why:** the launchers (`add_api_flags`) took the port from `api.conf` and only used `rigcontrol-agent.conf` as a fallback, but the agent's known-miner collectors only read environment variables, so changing a port in `api.conf` started the miner on the new port while the agent kept polling the default and showed no stats. Only custom/unknown miners read `rigcontrol-agent.conf`.
+
+**Verified:** py_compile on the extracted telemetry script; helper and the launchers' override block tested for precedence (agent conf > api.conf > default, environment ignored). Not tested on a live rig.
+
+**Launchers:** the 14 launcher scripts under `Miner-scripts` now apply the `rigcontrol-agent.conf` value over whatever `api.conf` set, before the existing lookup runs, so the launcher and the agent resolve the same port.
+
+**No built-in API values:** the hardcoded fallback hosts/ports are gone from the agent collectors, `resolve_active_miner_api()` (now a single `_ep()` helper, teamredminer included) and the 14 launchers (no `127.0.0.1` host fallback; a port without a host disables the API). `_api_setting()` / `_api_port()` only read `rigcontrol-agent.conf` then `api.conf`, and a collector with no value returns an `offline` result saying which key is missing. To avoid losing stats on workers without `api.conf`, `rigcontrol-agent-local.sh` (and the mirrored `copy-paste-update.sh`) write `/etc/rigcontrol/api.conf` with the default ports only when it does not exist. `write - api.conf` gained PeakMiner (4068). Windows agent unchanged. Not tested on a live rig.
+
+**Log source:** the `[api] Found specific API_PORT/API_HOST` lines now name the file the value came from (`api.conf` or `rigcontrol-agent.conf`) instead of listing both.
+
+**Name mismatch fix:** a flightsheet miner `t-rex` was looked up as `T_REX_API_PORT` (hyphen becomes `_`) while `api.conf` and the agent use `TREX_*`, and `srbminer-gpu` / `srbminer-multi` had no `api.conf` entries, so the launcher found no port and added no API flags for them. The launchers now map `T_REX` to `TREX`, and `api.conf` (and the installer copy) gained `SRBMINER_GPU_*` / `SRBMINER_MULTI_*` (21550). Existing workers keep their current `api.conf` (the installer only writes it when missing), so add those lines there by hand or rerun `write - api.conf`.
+
 ## Miner install: overwrite in place, never delete
 
 **What:** `install_miner()` / `install_custom_miner()` in `Miner-scripts/Docker-Events/lib/01-miner_install.sh` (and the embedded copy in `write - script files-LATEST.sh`, which is what actually deploys it to `/usr/local/bin/lib/01-miner_install.sh` - see the deploy note below).

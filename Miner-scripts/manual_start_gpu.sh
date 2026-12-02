@@ -79,6 +79,7 @@ _read_agent_conf_val() {
 }
 MINER_LOOKUP_BASE=$(echo "$API_LOOKUP_NAME" | sed -E 's/-linux-x86_64$//I; s/-[0-9][0-9A-Za-z_.]*$//')
 MINER_UPPER=$(printf '%s' "$MINER_LOOKUP_BASE" | tr '[:lower:]' '[:upper:]' | tr -c '[:alnum:]' '_')
+[[ "$MINER_UPPER" == "T_REX" ]] && MINER_UPPER="TREX"
 MINER_API_PORT_VAR="${MINER_UPPER}_API_PORT"
 MINER_API_HOST_VAR="${MINER_UPPER}_API_HOST"
 if [[ ! -f "$API_CONF" ]]; then
@@ -87,9 +88,23 @@ else
     echo "[api] Loading API settings from $API_CONF"
     source "$API_CONF"
 fi
+_API_PORT_SRC="$API_CONF"
+_API_HOST_SRC="$API_CONF"
+_AGENT_OVERRIDE_PORT="$(_read_agent_conf_val "$MINER_API_PORT_VAR")"
+if [[ -n "$_AGENT_OVERRIDE_PORT" ]]; then
+    printf -v "$MINER_API_PORT_VAR" '%s' "$_AGENT_OVERRIDE_PORT"
+    _API_PORT_SRC="$AGENT_CONF"
+    echo "[api] $MINER_API_PORT_VAR=$_AGENT_OVERRIDE_PORT (from $AGENT_CONF, overrides $API_CONF)"
+fi
+_AGENT_OVERRIDE_HOST="$(_read_agent_conf_val "$MINER_API_HOST_VAR")"
+if [[ -n "$_AGENT_OVERRIDE_HOST" ]]; then
+    printf -v "$MINER_API_HOST_VAR" '%s' "$_AGENT_OVERRIDE_HOST"
+    _API_HOST_SRC="$AGENT_CONF"
+    echo "[api] $MINER_API_HOST_VAR=$_AGENT_OVERRIDE_HOST (from $AGENT_CONF, overrides $API_CONF)"
+fi
 if [[ -n "${!MINER_API_PORT_VAR:-}" ]]; then
     API_PORT="${!MINER_API_PORT_VAR}"
-    echo "[api] Found specific API_PORT: $MINER_API_PORT_VAR=$API_PORT (from $API_CONF)"
+    echo "[api] Found specific API_PORT: $MINER_API_PORT_VAR=$API_PORT (from $_API_PORT_SRC)"
 else
     AGENT_CONF_PORT="$(_read_agent_conf_val "$MINER_API_PORT_VAR")"
     if [[ -n "$AGENT_CONF_PORT" ]]; then
@@ -102,16 +117,20 @@ else
 fi
 if [[ -n "${!MINER_API_HOST_VAR:-}" ]]; then
     API_HOST="${!MINER_API_HOST_VAR}"
-    echo "[api] Found specific API_HOST: $MINER_API_HOST_VAR=$API_HOST (from $API_CONF)"
+    echo "[api] Found specific API_HOST: $MINER_API_HOST_VAR=$API_HOST (from $_API_HOST_SRC)"
 else
     AGENT_CONF_HOST="$(_read_agent_conf_val "$MINER_API_HOST_VAR")"
     if [[ -n "$AGENT_CONF_HOST" ]]; then
         API_HOST="$AGENT_CONF_HOST"
         echo "[api] Found specific API_HOST: $MINER_API_HOST_VAR=$API_HOST (from $AGENT_CONF, not in $API_CONF)"
     else
-        : "${API_HOST:=127.0.0.1}"
-        echo "[api] Using generic API_HOST: $API_HOST"
+        API_HOST="${API_HOST:-}"
+        echo "[api] Using generic API_HOST: ${API_HOST:-none}"
     fi
+fi
+if [[ "$API_PORT" -ne 0 && -z "$API_HOST" ]]; then
+    echo "[api] WARNING: no API host for $API_LOOKUP_NAME in $API_CONF or $AGENT_CONF, API disabled"
+    API_PORT=0
 fi
 echo "[api] Final API settings for $API_LOOKUP_NAME:"
 echo "[api]   API_HOST=$API_HOST"
