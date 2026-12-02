@@ -54,32 +54,50 @@ always use this IP to connect (workers, dashboard, browser). keep `ca.key` on th
 
 ## 5. Settings
 
-create the settings file and make two values to put in it:
+all settings live in one file called `.env`. you copy a template, make two values the file needs, then type your values into it.
+
+### A. copy the template
 
 ```
 cd ~/rigcontrol-server
 cp .env.example .env
+```
+
+### B. make the two values
+
+the file needs a password hash and a random secret. run these two commands and keep the output visible, you paste both into the file in the next part:
+
+```
 docker run --rm -it caddy caddy hash-password
+```
+
+it asks for a password twice, then prints a long line starting with `$2a$`. that line is the hash of the password. it is the login for remote access through Tailscale only, the dashboard on your local network has no login. it still has to be set, the server will not start with the placeholder.
+
+```
 openssl rand -hex 32
 ```
 
-the first command asks for a password and prints a hash. this is the login for remote access through Tailscale only, the dashboard on your local network has no login. you must still set it, the server will not start with the placeholder. the second prints a random secret. open the file and set these four lines:
+this prints a long random text. it is a secret shared by the web server and the dashboard so they trust each other, you never type it anywhere else.
+
+### C. fill in the file
 
 ```
 nano .env
 ```
 
+find these four lines and replace the values (save in nano with ctrl+o, enter, then exit with ctrl+x):
+
 * `MQTT_HOST` = the Pi's IP
 * `MQTT_PASS` = the broker password from step 3
-* `CADDY_AUTH_HASH` = the hash, write every `$` in it as `$$` (remote login)
-* `RIGCONTROL_PROXY_SECRET` = the random secret
+* `CADDY_AUTH_HASH` = the hash from B, but write every `$` in it as `$$` (for example `$2a$14$abc` becomes `$$2a$$14$$abc`)
+* `RIGCONTROL_PROXY_SECRET` = the random secret from B
 
 for email notifications and the emailed unlock code (2FA for remote view-only mode), also set your Gmail details in the same file. skip them if you do not need email:
 
 * `GMAIL_USERNAME` = your Gmail address that sends the emails
 * `GMAIL_PASSWORD` = a Gmail App Password, not your normal password. create one at `https://myaccount.google.com/apppasswords` (needs 2-step verification turned on in your Google account)
 * `EMAIL_RECIPIENTS` = the address(es) that receive the notifications and unlock codes
-* `SMTP_SERVER=smtp.gmail.com` and `SMTP_PORT=587` (already in `.env.example`, keep them)
+* `SMTP_SERVER=smtp.gmail.com` and `SMTP_PORT=587` ( standard universal settings, already in `.env`, keep them )
 * `VIEW_ONLY_MODE=true` (the default): browsers coming from outside the local network (Tailscale) are view-only until unlocked with the emailed code. the local network is never view-only. set `false` only on a fully private network
 
 ## 6. Create the database files
