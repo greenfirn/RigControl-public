@@ -294,7 +294,7 @@ sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt
 ## Telemetry flow (each poll)
 
 - **Agent start:** one full local GPU read (unless the GPUs are in passthrough / blocked), cached: power limits (min/default/max), vbios, board partner, architecture, PCI slot, VRAM total. Reused on every poll; never repeated on refresh.
-- **1. Local passthrough check:** GPUs bound to `vfio-pci` (sysfs) belong to a VM. Runs first, before osn is asked, and cannot be overridden. GPU values are reported as `0`, no GPU tool is called. See [OctaSpace VM mode: GPU passthrough](https://docs.octa.space/vm-mode-gpu-passthrough).
+- **1. Local passthrough check:** GPUs bound to `vfio-pci` (sysfs) belong to a VM. Runs first, before osn is asked, and cannot be overridden. GPU values are reported as `0`, no GPU tool is called. See [OctaSpace VM mode: GPU passthrough](https://docs.octa.space/vm-mode-gpu-passthrough). Not tested yet on a real OctaSpace VM rental.
 - **2. osn is asked** (always, if installed): `osn_gpu_passthrough_active=1` gives the same result as step 1.
 - **3. Docker rules:** a running container matching `BLOCK_LIST` always skips GPU stats (values `0`). Optional `DOCKER_SKIP_GPU_STATS=1` also skips while any non-miner container runs (empty GPU list).
 - **4. GPU stats source:**
