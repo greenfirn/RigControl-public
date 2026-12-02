@@ -4,7 +4,11 @@
 
 the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
-quick links: [update notes](#update-notes), [custom api / logs](#custom-api--logs), [updating, telemetry details, useful commands](reference.md)
+## Extra Guides / Notes
+
+* [update notes](#update-notes)
+* [custom api / logs](#custom-api--logs)
+* [updating, telemetry details, useful commands](reference.md)
 
 ## 1. Install the agent
 
