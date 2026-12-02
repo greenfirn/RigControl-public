@@ -1,3 +1,18 @@
+# options: --curve "temp:percent,temp:percent,..."  sets the fan curve, for example
+#   curl -fsSL URL | sudo bash -s -- --curve "30:30,40:45,50:65,55:90,65:100"
+CURVE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --curve) CURVE="${2:-}"; shift; [ $# -gt 0 ] && shift ;;
+        --curve=*) CURVE="${1#*=}"; shift ;;
+        -h|--help) echo "usage: sudo bash $0 [--curve \"30:30,40:45,50:65,55:90,65:100\"]"; exit 0 ;;
+        *) echo "unknown option: $1 (usage: --curve \"temp:percent,temp:percent,...\")" >&2; exit 1 ;;
+    esac
+done
+if [ -n "$CURVE" ] && ! [[ "$CURVE" =~ ^[0-9]+:[0-9]+(,[0-9]+:[0-9]+)+$ ]]; then
+    echo "error: --curve must be at least two temp:percent points like 30:30,65:100 (got '$CURVE')" >&2
+    exit 1
+fi
 # --- write fan-curve.service ---
 sudo tee /etc/systemd/system/fan-curve.service > /dev/null << 'EOF'
 [Unit]
@@ -29,6 +44,10 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
+# put the chosen curve into the unit (the built-in default stays if there is none)
+if [ -n "$CURVE" ]; then
+    sudo sed -i "s|--curve \"[^\"]*\"|--curve \"$CURVE\"|" /etc/systemd/system/fan-curve.service
+fi
 sudo systemctl daemon-reload
 sudo systemctl restart fan-curve.service
 # should show "Status: Controlling N GPU(s)" once ready

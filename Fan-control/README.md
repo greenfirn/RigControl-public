@@ -24,7 +24,7 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool
 sudo py-nvtool
 
 # 2. write fan_curve.py + fan-curve.service, enable and (re)start it. safe to run again to update,
-#    but it rewrites the unit, so a changed --curve goes back to the default (see the fan_curve.sh update below)
+#    it keeps the installed curve, or set one: ... | sudo bash -s -- --curve "30:30,40:45,50:65,55:90,65:100"
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash
 ```
 
@@ -78,9 +78,17 @@ The cooldown hold only delays fan *decreases*: after a temp dip of `--cooldown-d
 
 ### Service
 
+To change only the curve, one command on the worker, the points are `temp(°C):fan(%)`. the service is updated and restarted, the other flags stay as they are:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan-curve.service.sh | sudo bash -s -- --curve "30:30,40:45,50:65,55:90,65:100"
+```
+
+the same `--curve` option works for the install script. when it is left out, an install keeps the curve of the installed service.
+
 The curve and the other flags (`--interval`, `--hysteresis`, `--cooldown-*`, `--resume-delay`, `--max-backoff`, `--reinit-after`, `--ignore-after`) live in the `ExecStart` line of [fan-curve.service.sh](py-nvtool/fan-curve.service.sh). Edit it, then:
 
-download it, edit the flags, run it:
+to change other flags, download the script, edit them, run it:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan-curve.service.sh -o fan-curve.service.sh
