@@ -6,7 +6,7 @@ the dashboard server runs the MQTT broker (mosquitto) and the dashboard itself o
 
 what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). the certificate is tied to this IP, so if the IP changes later the workers stop trusting the server and you have to make new certificates.
 
-## Extra Guides / Notes
+## Contents
 
 * [test with real workers ( bridge from the Pi )](#8-test-with-real-workers--bridge-from-the-pi-optional-)
 * [manual setup ( the older step-by-step, one program and file at a time )](manual-setup.md)

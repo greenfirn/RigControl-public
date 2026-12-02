@@ -6,7 +6,7 @@ the same setup as the [install script](README.md#1-install-the-server), done by 
 
 what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). every step runs on the Pi, a PC on the same network is only used to open the dashboard in a browser. `user` is your login on the Pi.
 
-## Extra Guides / Notes
+## Contents
 
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)

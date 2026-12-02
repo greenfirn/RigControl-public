@@ -6,7 +6,7 @@ the dashboard server runs three docker containers: the MQTT broker (mosquitto), 
 
 what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). set the static IP first (in your router, reserve an address for the Pi, or set it on the Pi itself): the server certificate is tied to this IP, so if the IP changes later the workers and the dashboard stop trusting the server and you have to make new certificates. every step runs on the Pi, a PC on the same network is only used to open the dashboard in a browser.
 
-## Extra Guides / Notes
+## Contents
 
 * [manual setup ( the same steps by hand, without the install script )](manual-setup.md)
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)

@@ -4,7 +4,7 @@
 
 the same setup as the [agent install](README.md), done by hand step by step instead of with the install script. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section of the [agent install](README.md#windows-worker---certificates).
 
-## Extra Guides / Notes
+## Contents
 
 * [basic TLS ( verify the server only )](#basic-tls--verify-the-server-only-)
 * [no TLS ( plain MQTT )](#no-tls--plain-mqtt-)

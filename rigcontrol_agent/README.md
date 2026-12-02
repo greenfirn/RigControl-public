@@ -4,7 +4,7 @@
 
 the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
-## Extra Guides / Notes
+## Contents
 
 * [recommended ( pin the network adapter, reserve rental ports )](#recommended)
 * [overclocking / extras ( py-nvtool, fan control, overclock scripts )](#overclocking--extras)
