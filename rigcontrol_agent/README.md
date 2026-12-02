@@ -4,7 +4,7 @@
 
 the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
-quick links: [custom api / logs](#custom-api--logs), [update notes](#update-notes), both at the bottom.
+quick links: [update notes](#update-notes), [custom api / logs](#custom-api--logs), [updating, telemetry details, useful commands](reference.md)
 
 ## 1. Install the agent
 
@@ -193,10 +193,6 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 ```
 
 use it before the server certificates are replaced (fresh certificates, in the server README), or on a worker that stopped connecting after a certificate change. run steps 2 and 3 again afterwards to enroll it with the new certificates.
-
-## More
-
-[updating, telemetry details, useful commands](reference.md)
 
 ## Custom api / logs
 
