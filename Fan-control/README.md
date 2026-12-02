@@ -24,7 +24,7 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool
 sudo py-nvtool
 
 # 2. write fan_curve.py + fan-curve.service, enable and start
-sudo bash install_fan-curve.sh
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash
 ```
 
 If the upstream download is ever unavailable, this repo keeps a backup copy of py-nvtool ([py-nvtool/py-nvtool.py](../py-nvtool/py-nvtool.py)), install it instead of the download in step 1:
@@ -44,7 +44,7 @@ use one well planned fan curve at all times, for every algo. the fan speed is li
 | File | Purpose |
 |---|---|
 | [install_fan-curve.sh](py-nvtool/install_fan-curve.sh) | One-time setup for a new worker: writes `fan_curve.py` and `fan-curve.service`, enables and starts the service |
-| [fan_curve.sh](py-nvtool/fan_curve.sh) | Rewrites only `/usr/local/bin/fan_curve.py` (the daemon) and restarts the service if it is installed. Re-run it to update the daemon without touching the service settings |
+| [fan_curve.sh](py-nvtool/fan_curve.sh) | Rewrites only `/usr/local/bin/fan_curve.py` (the daemon) and restarts the service if it is installed. Update the daemon without touching the service settings: `curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan_curve.sh \| sudo bash` |
 | [fan-curve.service.sh](py-nvtool/fan-curve.service.sh) | Rewrites only the systemd unit, then reloads and restarts it. Edit the `--curve` and other flags in this script, then run it |
 | [gpu-burn-test.txt](py-nvtool/gpu-burn-test.txt), [render-stress-test.txt](py-nvtool/render-stress-test.txt) | Commands to load the GPUs (gpu-burn, a Blender render) while you watch the fan curve work |
 | `/usr/sbin/py-nvtool` | **Upstream** [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool), a backup copy is kept in [py-nvtool/](../py-nvtool/py-nvtool.py). NVML bindings plus a command line tool (clocks, offsets, power limit, fans), also used by `gpu_reset_poststop.sh` (written by [gpu_reset - Nvidia(py-nvtool).sh](<../Overclocks/gpu_reset - Nvidia(py-nvtool).sh>)) |
@@ -79,7 +79,11 @@ The cooldown hold only delays fan *decreases*: after a temp dip of `--cooldown-d
 
 The curve and the other flags (`--interval`, `--hysteresis`, `--cooldown-*`, `--resume-delay`, `--max-backoff`, `--reinit-after`, `--ignore-after`) live in the `ExecStart` line of [fan-curve.service.sh](py-nvtool/fan-curve.service.sh). Edit it, then:
 
+download it, edit the flags, run it:
+
 ```bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan-curve.service.sh -o fan-curve.service.sh
+nano fan-curve.service.sh
 sudo bash fan-curve.service.sh
 ```
 

@@ -485,5 +485,6 @@ sudo systemctl enable fan-curve.service
 sudo systemctl start fan-curve.service
 # should show "Status: Controlling N GPU(s)" once ready
 sleep 2
-sudo systemctl status fan-curve.service
-journalctl -u fan-curve.service -f
+sudo systemctl status fan-curve.service --no-pager -n 5
+journalctl -u fan-curve.service -n 20 --no-pager
+# follow the log live: journalctl -u fan-curve.service -f
