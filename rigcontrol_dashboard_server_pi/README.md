@@ -108,6 +108,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-telemetry.sh | bash
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_agent.sh | bash
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_cmd.sh | bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/ubuntu/rigcontrol_agent-service.sh | bash
 ```
 
 ## 4. Verified certificates ( recommended )
