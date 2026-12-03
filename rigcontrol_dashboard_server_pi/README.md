@@ -25,7 +25,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 **flightsheets and miner api**
 
 * [miner api settings ( api flags for each miner, custom miners )](#miner-api-settings)
-* [srbminer multi algo, raw flightsheet code example](#srbminer-multi-algo-raw-flightsheet-code-example)
+* [srbminer as custom miner, multi algo raw flightsheet code example](#srbminer-as-custom-miner-multi-algo-raw-flightsheet-code-example)
 * [srbminer multi algo, known miner raw flightsheet code example](#srbminer-multi-algo-known-miner-raw-flightsheet-code-example)
 
 **guides**
@@ -174,7 +174,7 @@ t-rex         --api-bind 127.0.0.1:4067
 
 the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor--LATEST-log.sh](../Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh), [idle-image-docker_events_monitor.sh](../Miner-scripts/Docker-Events/idle-image-docker_events_monitor.sh) and [no-docker_launcher.sh](../Miner-scripts/no-docker_launcher.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). on ubuntu workers the api host and port for each miner come from only two files. `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the launchers and the agent both read them this way, environment variables are not used. there are no api values built into the scripts. `api.conf` is written on the worker with write-api.conf (step 6 in the agent readme). if a miner is in neither file, the launcher adds no api flags and the agent shows no stats for it.
 
-### srbminer multi algo, raw flightsheet code example
+### srbminer as custom miner, multi algo raw flightsheet code example
 
 ```
 # APPLY_TO=5950x-1-5070ti,5950x-2-5070ti,5950x-6-5070ti,5950x-7-5070ti

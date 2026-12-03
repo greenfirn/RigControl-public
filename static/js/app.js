@@ -9959,7 +9959,10 @@ function collectFsFieldValues() {
 function fillKnownMinerPoolToken(tpl, poolValue) {
     return (tpl || "").split("%POOL%").join(poolValue);
 }
-function buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText) {
+function stripKnownMinerPassFlag(tpl) {
+    return (tpl || "").replace(/\s*\S+\s+%PASS%/g, "");
+}
+function buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, passEmpty) {
     const miner = (minerName || "").trim().toLowerCase();
     const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[miner];
     if (!def) return "";
@@ -9967,15 +9970,16 @@ function buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText) 
     const bareList = urls.map((u) => bareFsPoolUrl(u));
     const useUrls = def.url_mode === "bare" ? bareList : urls;
     const args = argsText || "";
+    const poolTemplate = passEmpty ? stripKnownMinerPassFlag(def.pool_template) : def.pool_template;
     let poolPart;
     if (def.pool_join === "comma" || def.pool_join === "space") {
         const joined = useUrls.join(def.pool_join === "comma" ? "," : " ");
-        poolPart = fillKnownMinerPoolToken(def.pool_template, joined);
+        poolPart = fillKnownMinerPoolToken(poolTemplate, joined);
     } else {
-        poolPart = useUrls.map((u) => fillKnownMinerPoolToken(def.pool_template, u)).join(" ");
+        poolPart = useUrls.map((u) => fillKnownMinerPoolToken(poolTemplate, u)).join(" ");
     }
     if (def.suffix_template) {
-        poolPart += def.suffix_template;
+        poolPart += passEmpty ? stripKnownMinerPassFlag(def.suffix_template) : def.suffix_template;
     }
     return poolPart.trim();
 }
@@ -9996,11 +10000,12 @@ function resolveKnownMinerArgs(minerLower, argsText, cpuConfigText) {
     }
     return (argsText || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
 }
-function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText) {
+function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText) {
     const miner = (minerName || "").trim().toLowerCase();
     const algoFlag = knownMinerAlgoFlag(miner);
     if (!algoFlag) return "";
-    const poolArgs = buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText);
+    const passEmpty = passText !== undefined && String(passText || "").trim() === "";
+    const poolArgs = buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, passEmpty);
     const resolvedArgs = resolveKnownMinerArgs(miner, argsText, cpuConfigText);
     const cmd = `${algoFlag} ${algoText || ""} ${poolArgs} ${resolvedArgs}`;
     return cmd.replace(/\s+/g, " ").trim();
@@ -10070,7 +10075,7 @@ function buildRigGpuItemObject(values, stash) {
     }
     if ("miner_command" in minerConfig) delete minerConfig.miner_command;
     const minerCommand = !isCustom
-        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "")
+        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "")
         : "";
     if (!isCustom && minerLowerForStash === "xmrig") {
         if (stash.fsXmrigCpuConfigJson) {
@@ -10933,7 +10938,7 @@ function addMinerCommandForClipboard(items) {
             const poolUrls = Array.isArray(item.pool_urls) ? item.pool_urls : [];
             const poolSsl = item.pool_ssl === true;
             const tlsOn = mc.tls === 1 || mc.tls === "1" || mc.tls === true;
-            computed = buildKnownMinerCommand(item.miner || "", mc.algo || "", poolUrls, poolSsl, tlsOn, mc.user_config || "", mc.cpu_config || "");
+            computed = buildKnownMinerCommand(item.miner || "", mc.algo || "", poolUrls, poolSsl, tlsOn, mc.user_config || "", mc.cpu_config || "", mc.pass || "");
         }
         if (!computed) {
             if (!("miner_command" in item)) return item;

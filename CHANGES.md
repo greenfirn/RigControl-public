@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## No password flag when the pass is empty
+
+**What:** `buildKnownMinerCommand()` in `static/js/app.js` takes the pass and, when it is empty, drops the password flag and its `%PASS%` from the known-miner command (`--password` for srbminer, `-p` for xmrig, rigel, t-rex and teamredminer, `--pass` for gminer, lolminer and onezerominer, `--pool_password` for bzminer). A new `stripKnownMinerPassFlag()` removes the `<flag> %PASS%` pair from the pool template and the suffix template; both call sites pass `values.PASS` / `mc.pass`.
+
+**Why:** an empty pass left a bare `--password ` in the command, so the miner read the next flag as the value or rejected the command.
+
+**Verified:** `node --check`, and `buildKnownMinerCommand()` run on the real templates for eight known miners with an empty pass (no flag), `x` (flag kept) and no pass argument (unchanged). Custom miner args are not touched. Not tested in the browser.
+
 ## No TLS / SSL command modifiers
 
 **What:** the dashboard no longer changes pool URLs or adds TLS/SSL flags for any known miner. In `static/config/templates.json` and the default copy in `static/js/app.js` every known miner now uses `url_mode: "full"` and no `conditional_flag` (this removes `--tls` for xmrig and srbminer, `--tls true/false` for the srbminer family and `--ssl 1/0` for gminer). Also removed from `app.js`: the conditional-flag prefix in `buildKnownMinerPoolArgs()`, `injectMinerTlsFlag()` and its call when a flightsheet loads, the `--tls` appended from `miner_config.tls` when the args are rebuilt, writing `miner_config.tls` on save, and adding `stratum+ssl://` to a pool without a scheme when `pool_ssl` is true on import.
