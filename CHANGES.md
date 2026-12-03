@@ -14,7 +14,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **What:** a `Miner view` dropdown after `Columns` with checkboxes for `All`, `CPU`, `GPU` and each active miner. Tick any combination, nothing ticked (`All`) shows everything. It only changes what the overview Miner column shows. Every worker stays listed and the worker details are unchanged. The choice is saved in the browser (`minerDisplaySel`).
 
-**Verified:** `node --check` on `app.js`. Not tested in the browser. The GPUs and CPUs tabs are not filtered.
+**Verified:** `node --check` on `app.js`. Not tested in the browser. The GPUs and CPUs tabs are not filtered. The dropdown is only shown on the overview tab.
 
 ## Columns dropdown after the worker search box
 

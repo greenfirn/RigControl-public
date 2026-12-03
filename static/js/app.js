@@ -5801,6 +5801,13 @@ function renderColPickerMenu() {
     }
     menu.innerHTML = `<button type="button" class="rig-filter-clear" data-showall="1">Show all</button>` + items.map((it) => `<label class="rig-filter-item"><input type="checkbox" data-col="${wdEsc(it.id)}"${it.on ? " checked" : ""}><span>${wdEsc(it.label)}</span></label>`).join("");
 }
+function syncMinerViewVisibility() {
+    const root = document.getElementById("filter-miner-display");
+    if (!root) return;
+    const onOverview = colPickerTab() === "workers";
+    root.style.display = onOverview ? "" : "none";
+    if (!onOverview) root.querySelector(".rig-filter-menu")?.classList.add("hidden");
+}
 function minerFilterNames() {
     const names = new Set();
     Object.keys(rigsState || {}).filter((n) => n !== "rigs").forEach((rig) => {
@@ -5841,6 +5848,7 @@ function initMinerDisplayFilter() {
         scheduleRender();
     });
     syncBtn();
+    syncMinerViewVisibility();
 }
 function initColumnPicker() {
     const root = document.getElementById("filter-columns");
@@ -7741,6 +7749,7 @@ function switchViewTab(tabName) {
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
+    syncMinerViewVisibility();
     const wdBar = document.getElementById("action-bar");
     if (wdBar && ["workers", "gpus", "cpus"].includes(tabName)) {
         const wdPanel = document.querySelector(`.view-tab-panel[data-tab-panel="${tabName}"]`);
