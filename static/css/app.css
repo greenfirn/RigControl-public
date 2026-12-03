@@ -1744,6 +1744,30 @@ h1 {
 #raw-content-modal .raw-content-slot .dialog-resize-handle-corner {
     right: 12px;
     bottom: 12px;
+    width: 22px;
+    height: 22px;
+    background: var(--surface-modal-panel);
+    border: 1px solid var(--border-modal);
+    border-radius: 3px;
+    opacity: 1;
+}
+#raw-content-modal .raw-content-slot .dialog-resize-handle-corner::after {
+    right: 4px;
+    bottom: 4px;
+    width: 10px;
+    height: 10px;
+    border-right: 3px solid var(--text-accent);
+    border-bottom: 3px solid var(--text-accent);
+    opacity: 1;
+}
+#raw-content-modal .raw-content-slot .dialog-resize-handle-corner:hover,
+#raw-content-modal .raw-content-slot .dialog-resize-handle-corner.dragging {
+    background: var(--text-accent);
+    opacity: 1;
+}
+#raw-content-modal .raw-content-slot .dialog-resize-handle-corner:hover::after,
+#raw-content-modal .raw-content-slot .dialog-resize-handle-corner.dragging::after {
+    border-color: var(--surface-modal-panel);
 }
 #raw-content-modal .raw-content-slot textarea {
     flex: 1 1 auto;
