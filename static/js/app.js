@@ -268,6 +268,14 @@ let lastUpdateTs = 0;
 let resetInProgress = false;
 let selectedRigs = new Set();
 let rigSearchQuery = "";
+let minerDisplayFilter = localStorage.getItem("minerDisplayFilter") || "all";
+function minerEntryMatchesFilter(e) {
+    if (!e || typeof e !== "object") return !!e;
+    if (minerDisplayFilter === "all") return true;
+    if (minerDisplayFilter === "cpu" || minerDisplayFilter === "gpu") return e.kind === minerDisplayFilter;
+    if (minerDisplayFilter.startsWith("m:")) return e.miner === minerDisplayFilter.slice(2);
+    return true;
+}
 let currentActionMode = localStorage.getItem("actionMode") || "all";
 let wdEnabled = false;
 let isSavingFlightsheet = false;
@@ -4981,6 +4989,7 @@ function render() {
                </div>`;
         });
         const rowMinerSummary = [];
+        const minerKind = (mi) => (mi.algorithms.length > 0 && mi.algorithms.every(isCpuAlgo) ? "cpu" : "gpu");
         sortedMinersByType.forEach(minerInfo => {
             if (minerInfo.totalHashrate > 0) {
                 if (minerInfo.name === "SRBMiner") {
@@ -4994,9 +5003,9 @@ function render() {
                     const srbGpuAlgos = srbAlgorithms.filter(algo => DataHelper.getGpuHashrateHS(algo) > 0);
                     const parts = [];
                     if (srbGpuAlgos.length > 1) {
-                        rowMinerSummary.push(srbGpuAlgos.map(algo =>
+                        rowMinerSummary.push({ miner: "SRBMiner", kind: "gpu", text: srbGpuAlgos.map(algo =>
                             `${fmtRateHs(DataHelper.getGpuHashrateHS(algo), "")} ${DataHelper.getAlgorithmName(algo)}`
-                        ).join(" | ") + " SRBMiner");
+                        ).join(" | ") + " SRBMiner" });
                         if (cpuHashrateTotal > 0) {
                             parts.push({ rate: cpuHashrateTotal, tag: "CPU" });
                         }
@@ -5009,22 +5018,22 @@ function render() {
                         }
                     }
                     if (srbGpuAlgos.length > 1) {
-                        parts.forEach(p => rowMinerSummary.push(`${fmtRateHs(p.rate, "")} SRBMiner ${p.tag}`));
+                        parts.forEach(p => rowMinerSummary.push({ miner: "SRBMiner", kind: p.tag.toLowerCase(), text: `${fmtRateHs(p.rate, "")} SRBMiner ${p.tag}` }));
                     } else if (parts.length === 1) {
-                        rowMinerSummary.push(`${fmtRateHs(parts[0].rate, "")} SRBMiner`);
+                        rowMinerSummary.push({ miner: "SRBMiner", kind: parts[0].tag.toLowerCase(), text: `${fmtRateHs(parts[0].rate, "")} SRBMiner` });
                     } else if (parts.length > 1) {
-                        parts.forEach(p => rowMinerSummary.push(`${fmtRateHs(p.rate, "")} SRBMiner ${p.tag}`));
+                        parts.forEach(p => rowMinerSummary.push({ miner: "SRBMiner", kind: p.tag.toLowerCase(), text: `${fmtRateHs(p.rate, "")} SRBMiner ${p.tag}` }));
                     } else {
-                        rowMinerSummary.push(`${fmtRateHs(minerInfo.totalHashrate, "")} SRBMiner`);
+                        rowMinerSummary.push({ miner: "SRBMiner", kind: minerKind(minerInfo), text: `${fmtRateHs(minerInfo.totalHashrate, "")} SRBMiner` });
                     }
                 } else if (minerInfo.name === "XMRig") {
-                    rowMinerSummary.push(`${fmtXmrig(minerInfo.totalHashrate)} XMRig`);
+                    rowMinerSummary.push({ miner: "XMRig", kind: minerKind(minerInfo), text: `${fmtXmrig(minerInfo.totalHashrate)} XMRig` });
                 } else {
-                    rowMinerSummary.push(`${fmtRateHs(minerInfo.totalHashrate, "")} ${minerInfo.name}`);
+                    rowMinerSummary.push({ miner: minerInfo.name, kind: minerKind(minerInfo), text: `${fmtRateHs(minerInfo.totalHashrate, "")} ${minerInfo.name}` });
                 }
             }
         });
-        const finalMinerSummary = rowMinerSummary.filter(Boolean).join(" | ");
+        const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         const nvidiaDriver = DataHelper.getNvidiaDriverVersion(d);
         if (nvidiaDriver && nvidiaDriver !== "--") {
             if (minerRight !== "") {
@@ -5767,6 +5776,43 @@ function renderColPickerMenu() {
         }
     }
     menu.innerHTML = `<button type="button" class="rig-filter-clear" data-showall="1">Show all</button>` + items.map((it) => `<label class="rig-filter-item"><input type="checkbox" data-col="${wdEsc(it.id)}"${it.on ? " checked" : ""}><span>${wdEsc(it.label)}</span></label>`).join("");
+}
+function minerFilterNames() {
+    const names = new Set();
+    Object.keys(rigsState || {}).filter((n) => n !== "rigs").forEach((rig) => {
+        const d = rigsState[rig]?.data;
+        if (!d) return;
+        DataHelper.getMinerSummary(d).forEach((m) => { if (m.miner && m.hashrate > 0) names.add(m.miner); });
+    });
+    return [...names].sort((a, b) => a.localeCompare(b));
+}
+function initMinerDisplayFilter() {
+    const root = document.getElementById("filter-miner-display");
+    if (!root || root.dataset.wired) return;
+    root.dataset.wired = "1";
+    const menu = root.querySelector(".rig-filter-menu");
+    const btn = root.querySelector(".rig-filter-btn");
+    const syncBtn = () => btn.classList.toggle("active", minerDisplayFilter !== "all");
+    const build = () => {
+        const opts = [["all", "All"], ["cpu", "CPU"], ["gpu", "GPU"]].concat(minerFilterNames().map((n) => ["m:" + n, n]));
+        menu.innerHTML = opts.map(([v, l]) => `<label class="rig-filter-item"><input type="radio" name="miner-display" value="${wdEsc(v)}"${v === minerDisplayFilter ? " checked" : ""}><span>${wdEsc(l)}</span></label>`).join("");
+    };
+    btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".rig-filter-menu").forEach((m) => { if (m !== menu) m.classList.add("hidden"); });
+        build();
+        menu.classList.toggle("hidden");
+    });
+    menu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const r = e.target.closest("input[type=radio]");
+        if (!r) return;
+        minerDisplayFilter = r.value;
+        localStorage.setItem("minerDisplayFilter", minerDisplayFilter);
+        syncBtn();
+        scheduleRender();
+    });
+    syncBtn();
 }
 function initColumnPicker() {
     const root = document.getElementById("filter-columns");
@@ -16497,6 +16543,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     restoreLogsPrefs();
     initTypeFilters();
     initColumnPicker();
+    initMinerDisplayFilter();
     document.getElementById("rig-search")?.addEventListener("input", (e) => {
         rigSearchQuery = (e.target.value || "").trim().toLowerCase();
         scheduleRender();

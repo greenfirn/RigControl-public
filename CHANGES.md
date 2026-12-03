@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner view dropdown
+
+**What:** a `Miner view` dropdown after `Columns` with `All`, `CPU`, `GPU` and one entry per active miner. It only changes what the overview Miner column shows. Every worker stays listed and the worker details are unchanged. The choice is saved in the browser (`minerDisplayFilter`).
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser. The GPUs and CPUs tabs are not filtered.
+
 ## Columns dropdown after the worker search box
 
 **What:** a `Columns` dropdown after the search box lists the columns of the tab being shown (overview, GPUs or CPUs) as checkboxes, plus `Show all`. Each tab keeps its own choices: the overview uses the existing hidden column setting (same as clicking a header), the GPUs and CPUs tabs save theirs in the browser (`hiddenGpuCols`, `hiddenCpuCols`). A hidden GPUs or CPUs tab column is left out of every worker line, and the line widths adjust.

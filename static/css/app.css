@@ -8345,3 +8345,4 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .range-color-pick{display:inline-flex;align-items:center;gap:6px;font-size:12px}
 .range-color-pick input[type=color]{width:34px;height:22px;padding:0;border:1px solid var(--border-color,#555);background:none}
 #filter-columns .rig-filter-menu { left: auto; right: 0; }
+#filter-miner-display .rig-filter-menu { left: auto; right: 0; }
