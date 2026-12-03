@@ -10005,6 +10005,7 @@ function fsMinerTemplateText(minerName) {
         joinText + ", " + urlText,
         "empty PASS drops the pass flag"
     ];
+    if (lower.startsWith("srbminer")) lines.push("ALGO: separate multiple algos with ;");
     return lines.join("\n");
 }
 function knownMinerAlgoFlag(minerLower) {

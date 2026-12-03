@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Miner template info button
 
-**What:** an `i` in a circle after the MINER box in the flightsheet editor. Hovering shows the template of the miner currently typed (algo flag, pool template, how pools are joined), updated as the miner changes. Clicking shows the same text in a small popup, click again or elsewhere to close it.
+**What:** an `i` in a circle after the MINER box in the flightsheet editor. Hovering shows the template of the miner currently typed (algo flag, pool template, how pools are joined), updated as the miner changes. Clicking shows the same text in a small popup, click again or elsewhere to close it. The srbminer miners add a line that multiple algos are separated with `;`.
 
 **Verified:** `node --check` on `app.js`, the template text function run in node for known, custom, empty and unknown miners. Not tested in the browser.
 
