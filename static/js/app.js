@@ -1005,7 +1005,7 @@ const FS_FIELD_DEFAULTS = {
     "fs-field-pool": "",
     "fs-field-wallet": "",
     "fs-field-template": "",
-    "fs-field-pass": "x",
+    "fs-field-pass": "",
     "fs-field-args": "",
     "fs-field-miner-version": ""
 };
