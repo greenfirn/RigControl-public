@@ -97,7 +97,7 @@ sudo docker compose restart caddy
 
 ## 3. Connect the workers
 
-on every worker (and on the Pi's own agent) run the agent install, see the [agent README](../rigcontrol_agent/README.md). when the workers show on the dashboard, go on.
+on every worker run the agent install, see the [agent README](../rigcontrol_agent/README.md). for the Pi itself see below. when the workers show on the dashboard, go on.
 
 ### the Pi's own agent ( limited, no GPU telemetry )
 
