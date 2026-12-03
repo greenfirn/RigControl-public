@@ -8,42 +8,15 @@
 
 # Important
 
-- keryx-miner: version change overwrites any files in miner folder '/opt/miners/keryx-miner/current'
-
-save escrow file/models/etc outside of current:
-
-```
---models-dir /opt/miners/models --escrow-cert-file /opt/miners/escrow.cert --escrow-key-file /opt/miners/escrow.key --escrow-state-file /opt/miners/escrow_state.json
-```
-
-copy/move models before updating
-
-```
-sudo systemctl stop docker_events_gpu.service
-sudo mv -v /opt/miners/keryx-miner/current/models /opt/miners/
-sudo systemctl start docker_events_gpu.service
-```
+keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx.md)
 
 ## Notes
 
-keryxd logs:
-
-Sums the "via submit block" numbers:
-
-```
-grep -oP '\d+(?=\s+via\s+submit\s+blocks?)' /run/rigcontrol/aux_miner.log | awk '{s+=$1} END {print s+0}'
-```
-
-all accepted blocks including relayed:
-
-```
-grep -oP '(?<=Accepted\s)\d+(?=\s+blocks?)' /run/rigcontrol/aux_miner.log | awk '{s+=$1} END {print s+0}'
-```
-
-best for keryx-miner with screen session and logs:
+with screen session:
 
 - [no-docker_launcher.sh](no-docker_launcher.sh)
 - [no-container-docker_events_monitor--LATEST-log.sh](Docker-Events/no-container-docker_events_monitor--LATEST-log.sh)
+- best for keryx-miner, see [keryx.md](keryx.md)
 
 no screen versions: logs in service
 

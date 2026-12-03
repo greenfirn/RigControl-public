@@ -8,27 +8,13 @@
 
 # Important
 
-- keryx-miner: version change overwrites any files in miner folder '/opt/miners/keryx-miner/current'
-
-save escrow file/models/etc outside of current:
-
-```
---models-dir /opt/miners/models --escrow-cert-file /opt/miners/escrow.cert --escrow-key-file /opt/miners/escrow.key --escrow-state-file /opt/miners/escrow_state.json
-```
-
-copy/move models before updating
-
-```
-sudo systemctl stop docker_events_gpu.service
-sudo mv -v /opt/miners/keryx-miner/current/models /opt/miners/
-sudo systemctl start docker_events_gpu.service
-```
+keryx-miner notes ( escrow files, updating ): [keryx.md](../keryx.md)
 
 [update_miner_versions.sh](../update_miner_versions.sh) miner-name miner-name -- no options for all -- do not spam run this script uses github api, you will get rate limited
 
 ## Setup
 
--- [no-container-docker_events_monitor--LATEST-log.sh](no-container-docker_events_monitor--LATEST-log.sh) is best for keryx-miner with screen session and logs --
+-- [no-container-docker_events_monitor--LATEST-log.sh](no-container-docker_events_monitor--LATEST-log.sh) -- with screen session --
 
 -- [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh) --
 

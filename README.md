@@ -20,10 +20,7 @@ Flightsheets... Apply to
 
 > redesigned install paths... use binary short names etc
 
-```
-sudo mkdir -p /opt/miners/custom
-sudo cp -a /opt/miners/keryx-miner /opt/miners/custom/keryx-miner
-```
+keryx-miner: see [keryx.md](Miner-scripts/keryx.md)
 
 > updated Stats:
 >

@@ -302,27 +302,11 @@ the agent reads each miner's stats from its local API. the launcher adds the api
 | XMRig CPU | 18080 | `--http-host=127.0.0.1 --http-port=18080` |
 | XMRig GPU | 18081 | `--http-host=127.0.0.1 --http-port=18081` |
 | T-Rex | 4067 | `--api-bind 127.0.0.1:4067` |
-| Keryx miner / Keryx supr | 3338 | set in the conf, see below |
+| Keryx miner / Keryx supr | 3338 | set in the conf, see [keryx.md](../Miner-scripts/keryx.md) |
 
 ## Custom api / logs
 
-[rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)... keryxd node: aux service name,binary location,log,log type
-
-```
-AUX_SERVICE_NAME=keryxd.service
-CUSTOM_MINER_BIN_AUX=/opt/miners/keryx-node/keryxd
-KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log
-KERYXD_LOG_STYLE=blocks
-```
-
-[rigcontrol-agent-local.sh](ubuntu/rigcontrol-agent-local.sh)... KERYX_MINER_API
-
-```
-KERYX_MINER_API_HOST=127.0.0.1
-KERYX_MINER_API_PORT=3338
-KERYX_MINER_SUPR_API_HOST=127.0.0.1
-KERYX_MINER_SUPR_API_PORT=3338
-```
+keryx miner and keryxd node settings ( aux service, log, api ): [keryx.md](../Miner-scripts/keryx.md)
 
 ## Miner scripts
 

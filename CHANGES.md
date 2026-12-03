@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## More keryx notes moved into keryx.md
+
+**What:** the keryxd node and keryx miner api settings (`rigcontrol-agent-local.sh`) from the agent README `Custom api / logs` section, and the `cp -a` keryx-miner to `/opt/miners/custom` note from the main README, are now in `Miner-scripts/keryx.md`, with a link left in their place. `keryx.md` also lists the keryx files in `Miner-scripts/`. The Docker-Events README no longer calls the monitor script `best for keryx-miner`.
+
+**Verified:** read through the changed files. Links not clicked.
+
+## keryx-miner.service.txt renamed to .sh
+
+**What:** `Miner-scripts/keryx-miner.service.txt` is now `keryx-miner.service.sh`. It holds the install and service file commands (`sudo tee`, `systemctl`), so it is a script. The link in `Docker-Events/README.md` already pointed to the `.sh` name.
+
+**Verified:** `bash -n`.
+
+## keryx.md
+
+**What:** new `Miner-scripts/keryx.md` holds the keryx notes: the keryx-miner update / escrow file notes, the escrow `--escrow-key-file` arg note from `rig-confs/README.md`, the keryxd log commands, and the `with screen session and logs` launcher list. Those notes are removed from `Miner-scripts/README.md`, `Docker-Events/README.md` and `rig-confs/README.md` and replaced with a link. The screen session list stays in `Miner-scripts/README.md` under the title `with screen session:`.
+
+**Verified:** read through the changed files. Links not clicked.
+
 ## Docker Events service files as separate scripts
 
 **What:** `Miner-scripts/Docker-Events/service-files/` has `docker_events_gpu-service.sh`, `docker_events_cpu-service.sh` and `docker_events_aux-service.sh`. Each writes its systemd unit with `sudo tee` and runs `daemon-reload` only, enable and restart are left to you. The three unit blocks (and the enable / restart / journalctl lines after them) are removed from all 10 monitor scripts in `Docker-Events/` and `platform-specific/`, which now end after writing `docker_events_universal.sh` and the `chmod`.
