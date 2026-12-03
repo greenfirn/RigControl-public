@@ -90,38 +90,28 @@
     "known_miners": {
         "xmrig": {
             "algo_flag": "-a",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "repeat",
-            "pool_template": "-o %POOL% -u %WALLET% -p %PASS%",
-            "conditional_flag": {
-                "detect": "--tls",
-                "when_true": "--tls ",
-                "when_false": ""
-            }
+            "pool_template": "-o %POOL% -u %WALLET% -p %PASS%"
         },
         "wildrig-multi": {
             "algo_flag": "--algo",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "repeat",
             "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%"
         },
         "wildrig": {
             "algo_flag": "--algo",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "repeat",
             "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%"
         },
         "gminer": {
             "algo_flag": "--algo",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "repeat",
             "pool_template": "--server %POOL% --user %WALLET%",
-            "suffix_template": " --pass %PASS%",
-            "conditional_flag": {
-                "detect": "--ssl ",
-                "when_true": "--ssl 1 ",
-                "when_false": "--ssl 0 "
-            }
+            "suffix_template": " --pass %PASS%"
         },
         "trex": {
             "algo_flag": "-a",
@@ -156,58 +146,33 @@
         },
         "srbminer": {
             "algo_flag": "--algorithm",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "comma",
-            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            "conditional_flag": {
-                "detect": "--tls ",
-                "when_true": "--tls true ",
-                "when_false": "--tls false "
-            }
+            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%"
         },
         "srbminer-multi": {
             "algo_flag": "--algorithm",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "comma",
-            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            "conditional_flag": {
-                "detect": "--tls ",
-                "when_true": "--tls true ",
-                "when_false": "--tls false "
-            }
+            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%"
         },
         "srbminer-cpu": {
             "algo_flag": "--algorithm-cpu",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "comma",
-            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            "conditional_flag": {
-                "detect": "--tls ",
-                "when_true": "--tls true ",
-                "when_false": "--tls false "
-            }
+            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%"
         },
         "srbminer-multi-cpu": {
             "algo_flag": "--algorithm-cpu",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "comma",
-            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            "conditional_flag": {
-                "detect": "--tls ",
-                "when_true": "--tls true ",
-                "when_false": "--tls false "
-            }
+            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%"
         },
         "srbminer-gpu": {
             "algo_flag": "--algorithm-gpu",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "comma",
-            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            "conditional_flag": {
-                "detect": "--tls ",
-                "when_true": "--tls true ",
-                "when_false": "--tls false "
-            }
+            "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%"
         },
         "bzminer": {
             "algo_flag": "-a",

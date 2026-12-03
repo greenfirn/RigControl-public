@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## No TLS / SSL command modifiers
+
+**What:** the dashboard no longer changes pool URLs or adds TLS/SSL flags for any known miner. In `static/config/templates.json` and the default copy in `static/js/app.js` every known miner now uses `url_mode: "full"` and no `conditional_flag` (this removes `--tls` for xmrig and srbminer, `--tls true/false` for the srbminer family and `--ssl 1/0` for gminer). Also removed from `app.js`: the conditional-flag prefix in `buildKnownMinerPoolArgs()`, `injectMinerTlsFlag()` and its call when a flightsheet loads, the `--tls` appended from `miner_config.tls` when the args are rebuilt, writing `miner_config.tls` on save, and adding `stratum+ssl://` to a pool without a scheme when `pool_ssl` is true on import.
+
+**Why:** the builder stripped `stratum+ssl://` / `stratum+tcp://` from the pools of xmrig, wildrig and gminer and the srbminer family and put a flag in its place. Pools now stay exactly as typed and any flag is only what you put in the args.
+
+**Kept:** `pool_ssl` is still saved as information (set from the URL scheme), the pool SSL / TLS checkboxes still exist, and a `"tls"` key you write yourself in an xmrig user config is still turned into `--tls`, because that is what you typed.
+
+**Verified:** `node --check` on `app.js`, and `buildKnownMinerCommand()` run on the real templates for xmrig, wildrig-multi, gminer, srbminer, t-rex, rigel, lolminer and bzminer: `stratum+ssl://` and `stratum+tcp://` pools come out as typed with no TLS/SSL flag. Flightsheets already saved with `--tls` or `--ssl` in their args keep it until you edit them. Not tested in the browser.
+
 ## Agent reads miner API host/port from api.conf
 
 **What:** `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and the embedded copy in `copy-paste-update.sh` now look up every miner `<MINER>_API_HOST` / `<MINER>_API_PORT` through `_api_setting()`: `rigcontrol-agent.conf` (always overrides), then `/etc/rigcontrol/api.conf` (the defaults file), then the built-in default. Environment variables are no longer used for API settings, so those two files are the only source and there is nothing else to conflict with them.
@@ -10,7 +20,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Launchers:** the 14 launcher scripts under `Miner-scripts` now apply the `rigcontrol-agent.conf` value over whatever `api.conf` set, before the existing lookup runs, so the launcher and the agent resolve the same port.
 
-**No built-in API values:** the hardcoded fallback hosts/ports are gone from the agent collectors, `resolve_active_miner_api()` (now a single `_ep()` helper, teamredminer included) and the 14 launchers (no `127.0.0.1` host fallback; a port without a host disables the API). `_api_setting()` / `_api_port()` only read `rigcontrol-agent.conf` then `api.conf`, and a collector with no value returns an `offline` result saying which key is missing. `api.conf` is written by `write-api.conf` as its own step (agent readme step 6), not by the agent installer scripts; a worker without it needs that step or the `<MINER>_API_*` keys in `rigcontrol-agent.conf`. `write-api.conf` gained PeakMiner (4068). Windows agent unchanged. Not tested on a live rig.
+**No built-in API values:** the hardcoded fallback hosts/ports are gone from the agent collectors, `resolve_active_miner_api()` (now a single `_ep()` helper, teamredminer included) and the 14 launchers (no `127.0.0.1` host fallback; a port without a host disables the API). `_api_setting()` / `_api_port()` only read `rigcontrol-agent.conf` then `api.conf`, and a collector with no value returns an `offline` result saying which key is missing. `api.conf` is written by `write-api.conf`, a separate step in the agent readme (step 6); a worker without it needs that step or the `<MINER>_API_*` keys in `rigcontrol-agent.conf`. `write-api.conf` gained PeakMiner (4068). Windows agent unchanged. Not tested on a live rig.
 
 **Log source:** the `[api] Found specific API_PORT/API_HOST` lines now name the file the value came from (`api.conf` or `rigcontrol-agent.conf`) instead of listing both.
 

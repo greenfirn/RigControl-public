@@ -149,30 +149,28 @@ const TEMPLATES_CONFIG = {
     known_miners: {
         xmrig: {
             algo_flag: "-a",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "repeat",
             pool_template: "-o %POOL% -u %WALLET% -p %PASS%",
-            conditional_flag: { detect: "--tls", when_true: "--tls ", when_false: "" },
         },
         "wildrig-multi": {
             algo_flag: "--algo",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "repeat",
             pool_template: "--url %POOL% --user %WALLET% --pass %PASS%",
         },
         wildrig: {
             algo_flag: "--algo",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "repeat",
             pool_template: "--url %POOL% --user %WALLET% --pass %PASS%",
         },
         gminer: {
             algo_flag: "--algo",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "repeat",
             pool_template: "--server %POOL% --user %WALLET%",
             suffix_template: " --pass %PASS%",
-            conditional_flag: { detect: "--ssl ", when_true: "--ssl 1 ", when_false: "--ssl 0 " },
         },
         trex: {
             algo_flag: "-a",
@@ -207,38 +205,33 @@ const TEMPLATES_CONFIG = {
         },
         srbminer: {
             algo_flag: "--algorithm",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "comma",
             pool_template: "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            conditional_flag: { detect: "--tls ", when_true: "--tls true ", when_false: "--tls false " },
         },
         "srbminer-multi": {
             algo_flag: "--algorithm",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "comma",
             pool_template: "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            conditional_flag: { detect: "--tls ", when_true: "--tls true ", when_false: "--tls false " },
         },
         "srbminer-cpu": {
             algo_flag: "--algorithm-cpu",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "comma",
             pool_template: "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            conditional_flag: { detect: "--tls ", when_true: "--tls true ", when_false: "--tls false " },
         },
         "srbminer-multi-cpu": {
             algo_flag: "--algorithm-cpu",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "comma",
             pool_template: "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            conditional_flag: { detect: "--tls ", when_true: "--tls true ", when_false: "--tls false " },
         },
         "srbminer-gpu": {
             algo_flag: "--algorithm-gpu",
-            url_mode: "bare",
+            url_mode: "full",
             pool_join: "comma",
             pool_template: "--pool %POOL% --wallet %WALLET% --password %PASS%",
-            conditional_flag: { detect: "--tls ", when_true: "--tls true ", when_false: "--tls false " },
         },
         bzminer: {
             algo_flag: "-a",
@@ -9984,11 +9977,7 @@ function buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText) 
     if (def.suffix_template) {
         poolPart += def.suffix_template;
     }
-    let prefix = "";
-    if (def.conditional_flag && !args.includes(def.conditional_flag.detect)) {
-        prefix = (poolSsl || tlsOn) ? (def.conditional_flag.when_true || "") : (def.conditional_flag.when_false || "");
-    }
-    return (prefix + poolPart).trim();
+    return poolPart.trim();
 }
 function knownMinerAlgoFlag(minerLower) {
     const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLower];
@@ -10092,13 +10081,6 @@ function buildRigGpuItemObject(values, stash) {
     }
     if (!isCustom && minerLowerForStash === "xmrig" && stash.fsXmrigHugepages) {
         minerConfig.hugepages = Number(stash.fsXmrigHugepages);
-    }
-    if (!isCustom && (minerLowerForStash === "xmrig" || isSrbminerFamily(minerLowerForStash))) {
-        if (values.TLS === "true") {
-            minerConfig.tls = 1;
-        } else if ("tls" in minerConfig) {
-            delete minerConfig.tls;
-        }
     }
     if (!isCustom && stash.fsMinerConfigFork) {
         minerConfig.fork = stash.fsMinerConfigFork;
@@ -10690,8 +10672,7 @@ function fsFieldsFromRigGpuJsonItem(item) {
             resolvedUrl = resolveHiveosServerPortTokens(mc.server || "", mc.port || "", item.pool_urls);
         }
         if (resolvedUrl) {
-            const hasScheme = /^stratum\+(ssl|tcp):\/\//i.test(resolvedUrl);
-            pool = (!hasScheme && item.pool_ssl === true) ? "stratum+ssl://" + resolvedUrl : resolvedUrl;
+            pool = resolvedUrl;
         }
     }
     return {
@@ -10720,10 +10701,6 @@ function fsFieldsFromRigGpuJsonItem(item) {
             }
             if (resolvedMinerLower === "xmrig") {
                 let args = buildXmrigArgsFromConfig(mc.user_config || "", mc.cpu_config || "");
-                const tlsRequested = mc.tls === 1 || mc.tls === true || mc.tls === "1" || mc.tls === "true";
-                if (tlsRequested && !/(^|\s)--tls(\s|$)/.test(args)) {
-                    args = (args ? args + " " : "") + "--tls";
-                }
                 const cpuDisabled = mc.cpu === 0 || mc.cpu === false || mc.cpu === "0" || mc.cpu === "false";
                 if (cpuDisabled && !/(^|\s)--no-cpu(\s|$)/.test(args)) {
                     args = (args ? args + " " : "") + "--no-cpu";
@@ -10732,10 +10709,6 @@ function fsFieldsFromRigGpuJsonItem(item) {
             }
             if (isSrbminerFamily(resolvedMinerLower)) {
                 let args = (mc.user_config || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
-                const tlsRequested = mc.tls === 1 || mc.tls === true || mc.tls === "1" || mc.tls === "true";
-                if (tlsRequested && !/(^|\s)--tls(\s|$)/.test(args)) {
-                    args = (args ? args + " " : "") + "--tls true";
-                }
                 return args;
             }
             return (mc.user_config || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
@@ -11307,28 +11280,6 @@ function fsMcSwitchTab(service) {
     updateFsMinerConfigTitle();
     updateFsMinerConfigCustomVisibility();
 }
-function injectMinerTlsFlag(minerName, poolSsl, args) {
-    const a = args || "";
-    if (isSrbminerFamily(minerName)) {
-        if (/--tls\s+(true|false)/.test(a)) return a;
-        const val = poolSsl ? "true" : "false";
-        return (a ? a + " " : "") + `--tls ${val}`;
-    }
-    switch (minerName) {
-        case "xmrig":
-            if (poolSsl && !/(^|\s)--tls(\s|$)/.test(a)) {
-                return (a ? a + " " : "") + "--tls";
-            }
-            return a;
-        case "gminer": {
-            if (/--ssl\s+[01]/.test(a)) return a;
-            const val = poolSsl ? "1" : "0";
-            return (a ? a + " " : "") + `--ssl ${val}`;
-        }
-        default:
-            return a;
-    }
-}
 function applyFsItemToFields(jsonItem, hiveosName, rawTextHint) {
     const values = fsFieldsFromRigGpuJsonItem(jsonItem);
     values.SERVICE_TYPE = classifyFsItemService(jsonItem, rawTextHint);
@@ -11425,9 +11376,6 @@ function applyFsItemToFields(jsonItem, hiveosName, rawTextHint) {
         }
     }
     updateManagePoolsBtnLabel();
-    if (jsonItem.miner !== "custom") {
-        values.ARGS = injectMinerTlsFlag(values.MINER, jsonItem.pool_ssl === true, values.ARGS);
-    }
     const nameEl = document.getElementById("fs-name");
     if (hiveosName && nameEl && !nameEl.value.trim()) {
         nameEl.value = hiveosName;
