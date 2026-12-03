@@ -268,13 +268,13 @@ let lastUpdateTs = 0;
 let resetInProgress = false;
 let selectedRigs = new Set();
 let rigSearchQuery = "";
-let minerDisplayFilter = localStorage.getItem("minerDisplayFilter") || "all";
+let minerDisplaySel = (() => {
+    try { return new Set(JSON.parse(localStorage.getItem("minerDisplaySel") || "[]")); } catch (e) { return new Set(); }
+})();
 function minerEntryMatchesFilter(e) {
     if (!e || typeof e !== "object") return !!e;
-    if (minerDisplayFilter === "all") return true;
-    if (minerDisplayFilter === "cpu" || minerDisplayFilter === "gpu") return e.kind === minerDisplayFilter;
-    if (minerDisplayFilter.startsWith("m:")) return e.miner === minerDisplayFilter.slice(2);
-    return true;
+    if (minerDisplaySel.size === 0) return true;
+    return minerDisplaySel.has(e.kind) || minerDisplaySel.has("m:" + e.miner);
 }
 let currentActionMode = localStorage.getItem("actionMode") || "all";
 let wdEnabled = false;
@@ -5792,10 +5792,11 @@ function initMinerDisplayFilter() {
     root.dataset.wired = "1";
     const menu = root.querySelector(".rig-filter-menu");
     const btn = root.querySelector(".rig-filter-btn");
-    const syncBtn = () => btn.classList.toggle("active", minerDisplayFilter !== "all");
+    const syncBtn = () => btn.classList.toggle("active", minerDisplaySel.size > 0);
     const build = () => {
-        const opts = [["all", "All"], ["cpu", "CPU"], ["gpu", "GPU"]].concat(minerFilterNames().map((n) => ["m:" + n, n]));
-        menu.innerHTML = opts.map(([v, l]) => `<label class="rig-filter-item"><input type="radio" name="miner-display" value="${wdEsc(v)}"${v === minerDisplayFilter ? " checked" : ""}><span>${wdEsc(l)}</span></label>`).join("");
+        const opts = [["cpu", "CPU"], ["gpu", "GPU"]].concat(minerFilterNames().map((n) => ["m:" + n, n]));
+        menu.innerHTML = `<label class="rig-filter-item rig-filter-all"><input type="checkbox" data-all="1"${minerDisplaySel.size === 0 ? " checked" : ""}><span>All</span></label>`
+            + opts.map(([v, l]) => `<label class="rig-filter-item"><input type="checkbox" data-sel="${wdEsc(v)}"${minerDisplaySel.has(v) ? " checked" : ""}><span>${wdEsc(l)}</span></label>`).join("");
     };
     btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -5805,10 +5806,13 @@ function initMinerDisplayFilter() {
     });
     menu.addEventListener("click", (e) => {
         e.stopPropagation();
-        const r = e.target.closest("input[type=radio]");
-        if (!r) return;
-        minerDisplayFilter = r.value;
-        localStorage.setItem("minerDisplayFilter", minerDisplayFilter);
+        const cb = e.target.closest("input[type=checkbox]");
+        if (!cb) return;
+        if (cb.dataset.all) minerDisplaySel.clear();
+        else if (cb.checked) minerDisplaySel.add(cb.dataset.sel);
+        else minerDisplaySel.delete(cb.dataset.sel);
+        localStorage.setItem("minerDisplaySel", JSON.stringify(Array.from(minerDisplaySel)));
+        build();
         syncBtn();
         scheduleRender();
     });
