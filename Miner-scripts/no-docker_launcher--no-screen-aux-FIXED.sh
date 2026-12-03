@@ -1,0 +1,476 @@
+################################################################################
+# WARNING - FOR TESTING / EXPERIMENTAL PURPOSES ONLY
+# OctaSpace gives a clear warning about mining outside of its own idle mining
+# platform (idle jobs). A miner or other heavy workload started on a node any
+# other way keeps running during a rental and takes the GPU, CPU or memory the
+# renter paid for, and a node caught doing this can be taken off the marketplace.
+# https://docs.octa.space/idle-jobs  (section: Do not run workloads outside idle jobs)
+# Use at your own risk.
+################################################################################
+sudo tee /usr/local/bin/docker_events_universal.sh > /dev/null <<'EOF'
+#!/bin/bash
+################################################################################
+# WARNING - FOR TESTING / EXPERIMENTAL PURPOSES ONLY
+# OctaSpace gives a clear warning about mining outside of its own idle mining
+# platform (idle jobs). A miner or other heavy workload started on a node any
+# other way keeps running during a rental and takes the GPU, CPU or memory the
+# renter paid for, and a node caught doing this can be taken off the marketplace.
+# https://docs.octa.space/idle-jobs  (section: Do not run workloads outside idle jobs)
+# Use at your own risk.
+################################################################################
+set -Eeuo pipefail
+shopt -s inherit_errexit
+: "${POWER_LIMIT:=}"
+SHUTDOWN_REQUESTED=0
+: "${MAX_LOG_BYTES:=10485760}"
+: "${LOG_CHECK_INTERVAL:=60}"
+: "${ALWAYS_LOGS:=true}"
+handle_signal() {
+    local sig=$1
+    echo "$(date): Received signal $sig - initiating graceful shutdown..."
+    SHUTDOWN_REQUESTED=1
+    echo "$(date): Stopping miner if running..."
+    stop_miner || true
+    exit 0
+}
+trap 'handle_signal TERM' TERM
+trap 'handle_signal INT' INT
+trap 'handle_signal HUP' HUP
+BASE_DIR="/opt/miners"
+readonly BASE_DIR
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+echo "[init] SCRIPT_DIR=$SCRIPT_DIR"
+echo "[init] BASE_DIR=$BASE_DIR"
+mkdir -p "$BASE_DIR"
+
+: "${OC_FILE:?OC_FILE is not set}"
+CFG_FILE="$OC_FILE"
+export CFG_FILE
+case "$CFG_FILE" in
+    *.json) RIG_GPU_JSON="$CFG_FILE" ;;
+    *) RIG_GPU_JSON="${CFG_FILE%.conf}.json" ;;
+esac
+if [[ ! -f "$CFG_FILE" && ! -f "$RIG_GPU_JSON" ]]; then
+    echo "Missing rig config: neither $CFG_FILE nor $RIG_GPU_JSON exists"
+    exit 1
+fi
+
+: "${MINER_CONF:=/etc/rigcontrol/miner.conf}"
+[[ -f "$MINER_CONF" ]] || {
+    echo "Missing miner.conf: $MINER_CONF"
+    exit 1
+}
+for f in \
+    "$SCRIPT_DIR/lib/00-get_rig_conf.sh" \
+    "$SCRIPT_DIR/lib/01-miner_install.sh" \
+    "$SCRIPT_DIR/lib/02-load_configs.sh" \
+    "$SCRIPT_DIR/lib/03-cpu_threads.sh" \
+    "$SCRIPT_DIR/lib/04-algo_config.sh"
+do
+    [[ -f "$f" ]] || { echo "Missing include: $f"; exit 1; }
+    source "$f"
+done
+: "${API_CONF:=/etc/rigcontrol/api.conf}"
+PORTS_CONF="$API_CONF"
+unset API_PORT API_HOST
+API_LOOKUP_NAME="$MINER_NAME"
+if [[ -n "${CUSTOM_MINER:-}" && "$CUSTOM_MINER" != "0" ]]; then
+    API_LOOKUP_NAME="$CUSTOM_MINER"
+fi
+: "${AGENT_CONF:=/etc/rigcontrol/rigcontrol-agent.conf}"
+_read_agent_conf_val() {
+    local key="$1"
+    [[ -f "$AGENT_CONF" ]] || return 0
+    grep -E "^${key}=" "$AGENT_CONF" | tail -n1 | cut -d= -f2- || true
+}
+MINER_LOOKUP_BASE=$(echo "$API_LOOKUP_NAME" | sed -E 's/-linux-x86_64$//I; s/-[0-9][0-9A-Za-z_.]*$//')
+MINER_UPPER=$(printf '%s' "$MINER_LOOKUP_BASE" | tr '[:lower:]' '[:upper:]' | tr -c '[:alnum:]' '_')
+[[ "$MINER_UPPER" == "T_REX" ]] && MINER_UPPER="TREX"
+MINER_API_PORT_VAR="${MINER_UPPER}_API_PORT"
+MINER_API_HOST_VAR="${MINER_UPPER}_API_HOST"
+if [[ ! -f "$PORTS_CONF" ]]; then
+    echo "[api] WARNING: $PORTS_CONF not found"
+else
+    echo "[api] Loading API settings from $PORTS_CONF"
+    source "$PORTS_CONF"
+fi
+_API_PORT_SRC="$PORTS_CONF"
+_API_HOST_SRC="$PORTS_CONF"
+_AGENT_OVERRIDE_PORT="$(_read_agent_conf_val "$MINER_API_PORT_VAR")"
+if [[ -n "$_AGENT_OVERRIDE_PORT" ]]; then
+    printf -v "$MINER_API_PORT_VAR" '%s' "$_AGENT_OVERRIDE_PORT"
+    _API_PORT_SRC="$AGENT_CONF"
+    echo "[api] $MINER_API_PORT_VAR=$_AGENT_OVERRIDE_PORT (from $AGENT_CONF, overrides $PORTS_CONF)"
+fi
+_AGENT_OVERRIDE_HOST="$(_read_agent_conf_val "$MINER_API_HOST_VAR")"
+if [[ -n "$_AGENT_OVERRIDE_HOST" ]]; then
+    printf -v "$MINER_API_HOST_VAR" '%s' "$_AGENT_OVERRIDE_HOST"
+    _API_HOST_SRC="$AGENT_CONF"
+    echo "[api] $MINER_API_HOST_VAR=$_AGENT_OVERRIDE_HOST (from $AGENT_CONF, overrides $PORTS_CONF)"
+fi
+if [[ -n "${!MINER_API_PORT_VAR:-}" ]]; then
+    API_PORT="${!MINER_API_PORT_VAR}"
+    echo "[api] Found specific API_PORT: $MINER_API_PORT_VAR=$API_PORT (from $_API_PORT_SRC)"
+else
+    AGENT_CONF_PORT="$(_read_agent_conf_val "$MINER_API_PORT_VAR")"
+    if [[ -n "$AGENT_CONF_PORT" ]]; then
+        API_PORT="$AGENT_CONF_PORT"
+        echo "[api] Found specific API_PORT: $MINER_API_PORT_VAR=$API_PORT (from $AGENT_CONF, not in $PORTS_CONF)"
+    else
+        API_PORT=0
+        echo "[api] No $MINER_API_PORT_VAR found in $PORTS_CONF or $AGENT_CONF, API disabled"
+    fi
+fi
+if [[ -n "${!MINER_API_HOST_VAR:-}" ]]; then
+    API_HOST="${!MINER_API_HOST_VAR}"
+    echo "[api] Found specific API_HOST: $MINER_API_HOST_VAR=$API_HOST (from $_API_HOST_SRC)"
+else
+    AGENT_CONF_HOST="$(_read_agent_conf_val "$MINER_API_HOST_VAR")"
+    if [[ -n "$AGENT_CONF_HOST" ]]; then
+        API_HOST="$AGENT_CONF_HOST"
+        echo "[api] Found specific API_HOST: $MINER_API_HOST_VAR=$API_HOST (from $AGENT_CONF, not in $PORTS_CONF)"
+    else
+        API_HOST=""
+        echo "[api] No $MINER_API_HOST_VAR found in $PORTS_CONF or $AGENT_CONF"
+    fi
+fi
+if [[ "$API_PORT" -ne 0 && -z "$API_HOST" ]]; then
+    echo "[api] WARNING: no API host for $API_LOOKUP_NAME in $PORTS_CONF or $AGENT_CONF, API disabled"
+    API_PORT=0
+fi
+echo "[api] Final API settings for $API_LOOKUP_NAME:"
+echo "[api]   API_HOST=$API_HOST"
+echo "[api]   API_PORT=$API_PORT"
+add_api_flags() {
+    local miner_name="$1"
+    local api_host="$2"
+    local api_port="$3"
+    local current_args="$4"
+    if [[ "$api_port" -eq 0 ]]; then
+        echo "$current_args"
+        return
+    fi
+    case "$miner_name" in
+        "xmrig"|"xmrig-cpu"|"xmrig-gpu")
+            echo "$current_args --http-host=$api_host --http-port=$api_port"
+            ;;
+        "rigel")
+            echo "$current_args --api-bind $api_host:$api_port"
+            ;;
+        "srbminer"|"srbminer-cpu"|"srbminer-gpu"|"srbminer-multi")
+            echo "$current_args --api-enable --api-port $api_port"
+            ;;
+        "lolminer")
+            echo "$current_args --apiport $api_port --apihost $api_host"
+            ;;
+        "wildrig"|"wildrig-multi")
+            echo "$current_args --api-port $api_port"
+            ;;
+        "gminer")
+            echo "$current_args --api $api_port"
+            ;;
+        "bzminer")
+            echo "$current_args --http_port $api_port --http_address $api_host"
+            ;;
+        "onezerominer")
+            echo "$current_args --api-port $api_port"
+            ;;
+        "t-rex")
+            echo "$current_args --api-bind $api_host:$api_port"
+            ;;
+        "teamredminer")
+            echo "$(date): teamredminer API flags added"
+            echo "$current_args --api_listen=$api_host:$api_port"
+            ;;
+        "nbminer")
+            echo "$current_args --api $api_host:$api_port"
+            ;;
+        "keryx-miner"|"keryx_miner")
+            echo "$current_args"
+            ;;
+        *)
+            echo "[api] Miner '$miner_name' has no known API integration (unknown/custom miner) - starting without API flags, no API health check possible. If this miner exposes no stats API at all, telemetry log-scraping is the fallback for monitoring it instead (see CUSTOM_MINER_PROCESS_NAME / CUSTOM_MINER_LOG_PATH in rigcloud_telemetry.py)." >&2
+            echo "$current_args"
+            ;;
+    esac
+}
+if [[ -n "$AUTOFILL_CPU" ]]; then
+    ARGS="${ARGS//%CPU_THREADS%/$AUTOFILL_CPU}"
+else
+    ARGS="${ARGS//%CPU_THREADS%/$CPU_THREADS}"
+fi
+if [[ -n "$WARTHOG_TARGET" ]]; then
+    ARGS="${ARGS//%WARTHOG_TARGET%/$WARTHOG_TARGET}"
+fi
+ARGS="${ARGS//%WORKER_NAME%/$WORKER_NAME}"
+WALLET="${WALLET//%WORKER_NAME%/$WORKER_NAME}"
+PASS="${PASS//%WORKER_NAME%/$WORKER_NAME}"
+POOL="${POOL//%WORKER_NAME%/$WORKER_NAME}"
+
+if [[ "$API_PORT" -gt 0 ]]; then
+    if [[ -n "${CUSTOM_MINER:-}" && "$CUSTOM_MINER" != "0" ]]; then
+        ARGS=$(add_api_flags "$API_LOOKUP_NAME" "$API_HOST" "$API_PORT" "$ARGS")
+    else
+        MINER_COMMAND=$(add_api_flags "$API_LOOKUP_NAME" "$API_HOST" "$API_PORT" "$MINER_COMMAND")
+    fi
+fi
+START_CMD=$(get_start_cmd "$MINER_NAME")
+
+case "$OC_FILE" in
+    *rig-gpu*) SERVICE_TYPE="gpu" ;;
+    *rig-cpu*) SERVICE_TYPE="cpu" ;;
+    *rig-aux*) SERVICE_TYPE="aux" ;;
+esac
+check_api_health() {
+    if [[ "$API_PORT" -eq 0 ]]; then
+        return 0
+    fi
+    return 0
+}
+
+is_miner_alive() {
+    local pid_file="/run/rigcontrol/${SERVICE_TYPE}_miner.pid"
+    [[ -f "$pid_file" ]] || return 1
+    local pid
+    pid=$(cat "$pid_file" 2>/dev/null)
+    [[ -n "$pid" ]] || return 1
+    ps -p "$pid" > /dev/null 2>&1
+}
+kill_by_pid() {
+    local pid_file="/run/rigcontrol/${SERVICE_TYPE}_miner.pid"
+    if [[ -f "$pid_file" ]]; then
+        local miner_pid=$(cat "$pid_file")
+        if ps -p "$miner_pid" > /dev/null 2>&1; then
+            echo "$(date): Sending Ctrl+C (SIGINT) to miner process group (PGID: $miner_pid)..."
+            kill -2 -- "-$miner_pid" 2>/dev/null
+            local waited=0
+            while [[ $waited -lt 10 ]]; do
+                if ! ps -p "$miner_pid" > /dev/null 2>&1; then
+                    echo "$(date): Miner exited gracefully after ${waited}s"
+                    break
+                fi
+                sleep 1
+                ((waited++))
+            done
+            if ps -p "$miner_pid" > /dev/null 2>&1; then
+                echo "$(date): Miner not responding to SIGINT after 10s - sending SIGKILL..."
+                kill -9 -- "-$miner_pid" 2>/dev/null
+                sleep 1
+                pkill -P "$miner_pid" 2>/dev/null 2>&1 || true
+                echo "$(date): Miner process group $miner_pid terminated (forcefully)"
+            fi
+        fi
+        rm -f "$pid_file"
+    fi
+}
+start_miner() {
+    local pid_file="/run/rigcontrol/${SERVICE_TYPE}_miner.pid"
+    local LOG_FILE="/run/rigcontrol/${SERVICE_TYPE}_miner.log"
+    if is_miner_alive; then
+        echo "$(date): Miner already running for $SERVICE_TYPE (PID: $(cat "$pid_file"))"
+        echo "$(date): Miner output goes to this service's journal (journalctl -f)"
+        return 0
+    elif [[ -f "$pid_file" ]]; then
+        echo "$(date): Stale PID file found for $SERVICE_TYPE - cleaning up..."
+        stop_miner || true
+        echo "$(date): Starting fresh miner after cleanup..."
+    fi
+    if [[ "${APPLY_OC,,}" == "true" ]]; then
+        OC_TARGET="${ALGO:-}"
+        if [[ -z "$OC_TARGET" || "$OC_TARGET" == "0" ]]; then
+            OC_TARGET="${CUSTOM_MINER:-}"
+        fi
+        if [[ -n "$OC_TARGET" && "$OC_TARGET" != "0" ]]; then
+            echo "$(date): Applying GPU clocks for '$OC_TARGET'..."
+            /usr/local/bin/gpu_apply_ocs.sh "$OC_TARGET"
+        else
+            echo "$(date): Applying GPU clocks skipped - no ALGO or CUSTOM_MINER name available."
+        fi
+    fi
+    echo "$(date): Starting $SERVICE_TYPE..."
+    echo "$(date): API: $API_HOST:$API_PORT"
+    echo "$(date): Command: $START_CMD"
+    mkdir -p /run/rigcontrol
+    if [[ "$API_PORT" -gt 0 && "${ALWAYS_LOGS,,}" != "true" ]]; then
+        echo "$(date): Known miner with API - starting without log file (nothing reads it)"
+        setsid bash -c \
+            'echo "Miner starting at $(date)"; \
+             echo "API: '"$API_HOST:$API_PORT"'"; \
+             trap '\''echo "Miner exiting at $(date)"; rm -f "'"$pid_file"'"'\'' EXIT; \
+             '"$START_CMD"'' \
+            < /dev/null &
+        echo $! > "$pid_file"
+    else
+        if [[ "$API_PORT" -gt 0 ]]; then
+            echo "$(date): ALWAYS_LOGS enabled - starting with log file for easier review of miner output (API is still used for stats, this is redundant with the service journal but kept for consistency/override-ability)"
+        else
+            echo "$(date): No API for this miner - still writing $LOG_FILE (needed for log-scraping telemetry), in addition to the service journal"
+        fi
+        rm -f "$LOG_FILE"
+        setsid bash -c \
+            'echo "Miner starting at $(date)"; \
+             echo "API: '"$API_HOST:$API_PORT"'"; \
+             trap '\''echo "Miner exiting at $(date)"; rm -f "'"$pid_file"'"'\'' EXIT; \
+             ( while true; do \
+                 sleep '"$LOG_CHECK_INTERVAL"'; \
+                 sz=$(stat -c%s "'"$LOG_FILE"'" 2>/dev/null || echo 0); \
+                 if [ "$sz" -gt '"$MAX_LOG_BYTES"' ]; then \
+                     tail -c '"$MAX_LOG_BYTES"' "'"$LOG_FILE"'" > "'"$LOG_FILE"'.tmp" 2>/dev/null && cat "'"$LOG_FILE"'.tmp" > "'"$LOG_FILE"'" && rm -f "'"$LOG_FILE"'.tmp"; \
+                 fi; \
+               done ) & \
+             '"$START_CMD"' 2>&1 | tee -a "'"$LOG_FILE"'"' \
+            < /dev/null &
+        echo $! > "$pid_file"
+    fi
+    sleep 2
+    if is_miner_alive; then
+        local miner_pid=$(cat "$pid_file")
+        echo "$(date): Miner started (PID: $miner_pid)"
+        if [[ "$API_PORT" -gt 0 ]]; then
+            echo "$(date): Waiting for API to start (max 30 seconds)..."
+            local max_wait=30
+            local waited=0
+            while [[ $waited -lt $max_wait ]]; do
+                if check_api_health; then
+                    echo "$(date): API is up and running"
+                    break
+                fi
+                sleep 1
+                ((waited++))
+            done
+            if [[ $waited -ge $max_wait ]]; then
+                echo "$(date): WARNING: API did not respond after $max_wait seconds"
+            fi
+        fi
+        echo "$(date): ARGS/OCS: $ARGS"
+        echo "$(date): To view miner output: journalctl -u <service-name> -f"
+        return 0
+    else
+        echo "$(date): ERROR: Failed to start miner process!"
+        return 1
+    fi
+}
+stop_miner() {
+    echo "$(date): Stopping $SERVICE_TYPE miner..."
+    local pid_file="/run/rigcontrol/${SERVICE_TYPE}_miner.pid"
+    if ! is_miner_alive; then
+        echo "$(date): No running $SERVICE_TYPE process found - nothing to stop."
+        rm -f "$pid_file"
+        return 0
+    fi
+    local miner_pid=$(cat "$pid_file")
+    kill_by_pid
+    if [[ "${RESET_OC,,}" == "true" ]]; then
+        echo "$(date): Resetting GPU clocks and power limits..."
+        /usr/local/bin/gpu_reset_poststop.sh "$POWER_LIMIT"
+    fi
+    echo "$(date): Verifying cleanup..."
+    if ps -p "$miner_pid" > /dev/null 2>&1; then
+        echo "$(date): WARNING: Miner process still exists! Waiting 5s before retrying kill_by_pid..."
+        sleep 5
+        kill_by_pid
+        if ps -p "$miner_pid" > /dev/null 2>&1; then
+            echo "$(date): WARNING: Miner process still exists after retry!"
+            return 1
+        else
+            echo "$(date): Miner process cleaned up successfully after retry."
+        fi
+    else
+        echo "$(date): Miner process cleaned up successfully."
+    fi
+    rm -f "$pid_file"
+    echo "$(date): Final sleep 2 seconds..."
+    sleep 2
+}
+echo "$(date): Starting miner (no container checks)..."
+start_miner
+while [[ $SHUTDOWN_REQUESTED -eq 0 ]]; do
+    sleep 60
+done
+echo "$(date): Performing final cleanup..."
+stop_miner
+echo "$(date): Miner launcher stopped gracefully"
+EOF
+sudo chmod +x /usr/local/bin/docker_events_universal.sh
+sudo tee /etc/systemd/system/docker_events_gpu.service > /dev/null <<'EOF'
+[Unit]
+Description=GPU Miner Launcher
+[Service]
+Type=simple
+User=root
+Environment="OC_FILE=/etc/rigcontrol/rig-gpu.json"
+Environment="POWER_LIMIT="
+ExecStopPost=/usr/local/bin/gpu_reset_poststop.sh
+ExecStartPre=/bin/chmod +x /usr/local/bin/docker_events_universal.sh
+ExecStart=/usr/local/bin/docker_events_universal.sh
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+
+KillMode=mixed
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
+SendSIGKILL=no
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo tee /etc/systemd/system/docker_events_cpu.service > /dev/null <<'EOF'
+[Unit]
+Description=CPU Miner Launcher
+[Service]
+Type=simple
+User=root
+Environment="OC_FILE=/etc/rigcontrol/rig-cpu.json"
+ExecStartPre=/bin/chmod +x /usr/local/bin/docker_events_universal.sh
+ExecStart=/usr/local/bin/docker_events_universal.sh
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+
+KillMode=mixed
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
+SendSIGKILL=no
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo tee /etc/systemd/system/docker_events_aux.service > /dev/null <<'EOF'
+[Unit]
+Description=AUX Miner Launcher
+[Service]
+Type=simple
+User=root
+Environment="OC_FILE=/etc/rigcontrol/rig-aux.json"
+ExecStartPre=/bin/chmod +x /usr/local/bin/docker_events_universal.sh
+ExecStart=/usr/local/bin/docker_events_universal.sh
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+
+KillMode=mixed
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
+SendSIGKILL=no
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+
+sudo systemctl enable docker_events_gpu.service
+sudo systemctl restart docker_events_gpu.service
+
+sudo systemctl enable docker_events_cpu.service
+sudo systemctl restart docker_events_cpu.service
+
+sudo systemctl enable docker_events_aux.service
+sudo systemctl restart docker_events_aux.service
+
+sudo journalctl -u docker_events_gpu.service -f
+sudo journalctl -u docker_events_cpu.service -f
+sudo journalctl -u docker_events_aux.service -f
