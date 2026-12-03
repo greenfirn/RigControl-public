@@ -3895,6 +3895,22 @@ function fmtRateHs(totalHs, label) {
     }
     return `${totalHs.toFixed(0)} H/s ${label}`;
 }
+function fmtEfficiency(hsPerW, algoName) {
+    if (!(hsPerW > 0)) return "--";
+    const rate = hsPerW >= 1 ? fmtRateHs(hsPerW, "").trim() : `${hsPerW.toFixed(2)} H/s`;
+    return `${rate}/W ${algoName || ""}`.trim();
+}
+function singleGpuAlgoOf(d) {
+    const algos = DataHelper.getAllAlgorithms(d).filter((a) => {
+        if (a.minerKey === "miner_xmrig" || a.mining_type === "CPU") return false;
+        if (a.minerKey && a.minerKey.startsWith("miner_custom_log_") && a.minerKey !== "miner_custom_log_gpu") return false;
+        return true;
+    });
+    const names = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))];
+    if (names.length !== 1) return null;
+    const hs = algos.reduce((s, a) => s + (DataHelper.getGpuHashrateHS(a) || DataHelper.getHashrateHS(a) || 0), 0);
+    return { name: names[0], hs };
+}
 function stripAnsi(str) {
     if (!str) return str;
     return str.replace(
@@ -5083,6 +5099,10 @@ function render() {
         const cpuColumn = DataHelper.getCpuColumnContent(d);
         const gpuColumn = DataHelper.getGpuColumnContent(d);
         const auxColumn = DataHelper.getAuxColumnContent(d);
+        const rigSingleAlgo = singleGpuAlgoOf(d);
+        const rigEffStr = (rigSingleAlgo && rigSingleAlgo.hs > 0 && gpuAgg.power > 0)
+            ? fmtEfficiency(rigSingleAlgo.hs / gpuAgg.power, rigSingleAlgo.name)
+            : "--";
         const columnHTMLs = [
             `<div class="metric"><span class="${cpuTempClass}">${cpuTempStr === "--" ? "--" : cpuTempStr + "\u00b0C"}</span></div>`,
             `<div class="metric">${(cpuUtil === "--" || cpuUtil === null || cpuUtil === undefined || cpuUtil === "") ? "--" : cpuUtil + "%"}</div>`,
@@ -5100,6 +5120,7 @@ function render() {
             `<div class="metric">${(memMHz === "--" || memMHz === null || memMHz === undefined || memMHz === "") ? "--" : memMHz + " MHz"}</div>`,
             `<div class="metric">${cpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${gpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${auxColumn.html}</div>`,
             `<div class="metric">${dockerList.length}</div>`,
+            `<div class="metric">${rigEffStr}</div>`,
             `<div class="metric metric-left">${finalMinerSummary}</div>`
         ];
         main.insertAdjacentHTML("beforeend", columnHTMLs.join(''));
@@ -5208,7 +5229,7 @@ function render() {
     syncOpenModulesToSelection();
 }
 const RIG_AUTOSIZE_COL_START = 0;
-const RIG_AUTOSIZE_COL_END = 17;
+const RIG_AUTOSIZE_COL_END = 18;
 const RIG_AUTOSIZE_PADDING_PX = 2;
 function setRigColsTemplate(value) {
     document.documentElement.style.setProperty("--rig-cols", value);
@@ -5843,6 +5864,9 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const fShares = `<div class="wd-field"><div class="wd-field-label">Accepted / Rejected</div><div class="wd-field-value"><span class="${sharesCls}">${wdEsc(sharesStr)}</span></div></div>`;
         const fAlgo = wdFieldHtml("Algo", algoNames || "--");
         const fHashrate = wdFieldHtml("Hashrate", hrStr);
+        const effAlgo = singleGpuAlgoOf(d);
+        const effStr = (effAlgo && typeof hr === "number" && hr > 0 && drawW > 0) ? fmtEfficiency(hr / drawW, effAlgo.name) : "--";
+        const fEff = wdFieldHtml("Efficiency", effStr);
         const title = gpus.length > 1 ? `GPU ${gi}` : "";
         const wdSpan = (txt, cls) => `<span class="${cls}">${wdEsc(txt)}</span>`;
         const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
@@ -5863,7 +5887,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
             const minerName = miner ? miner.name : "";
             const fMinerHr = wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
-            html += wdSection("", fName + fPowerH + fTempH + fUsageH + fCore + fMem + fAlgo + fPool + fShares + fMinerHr, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
+            html += wdSection("", fName + fPowerH + fTempH + fUsageH + fCore + fMem + fAlgo + fPool + fShares + fEff + fMinerHr, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
     });
     return html;

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Efficiency column in the overview and the GPUs tab
+
+**What:** a new `Efficiency` column before `Miner` in the overview, and a field before `Miner` on each GPU line of the GPUs tab. It shows hashrate per watt scaled to the unit, then the algo, e.g. `1.25 GH/s/W pearlhash`. It is only filled when one GPU algo is being mined, otherwise `--`. Overview uses the rig's GPU hashrate and total GPU power, the GPUs tab uses each GPU's own hashrate and power draw.
+
+**Why:** pearl is read in GH/s per W, and the raw `hashrate_hs` and watts are already in the data. Multi algo rigs need a per GPU, per algo split, which is not done yet.
+
+**Verified:** `node --check` on `app.js`, the helper functions run in node (single algo, two algos, cpu only, small values). Not tested in the browser. The overview column index shifted: Miner is now column 18, the Efficiency column 17 can be hidden by clicking its header.
+
 ## keryx files in Miner-scripts/keryx/
 
 **What:** the keryx scripts and files moved from `Miner-scripts/` into `Miner-scripts/keryx/`: `keryx.md`, `keryx-miner.service.sh`, `keryx-miner-update.sh`, `keryx-miner-update.txt`, `keryx-miner --help.txt`, `keryx-node-update.sh`, `keryxd.service.txt` and `keryxd.service-log-output.txt`. Links in the main, agent, Miner-scripts and Docker-Events READMEs and inside `keryx.md` are updated. The keryx flightsheets in `rig-confs/` stay there.

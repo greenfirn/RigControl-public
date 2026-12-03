@@ -4561,6 +4561,11 @@ h1 {
 .rig-header-grid > div:nth-child(17),
 .rig-main > div:nth-child(17) {
     min-width: 60px;
+    flex: 0 1 140px;
+}
+.rig-header-grid > div:nth-child(18),
+.rig-main > div:nth-child(18) {
+    min-width: 60px;
     flex: 0 1 220px;
 }
 .column-hidden {
@@ -7726,7 +7731,7 @@ body.tabs-top .view-tabs .view-tab {
 .rig-header-grid,
 .rig-main {
     display: grid;
-    grid-template-columns: var(--rig-cols, repeat(18, max-content));
+    grid-template-columns: var(--rig-cols, repeat(19, max-content));
     gap: 6px 12px;
     align-items: center;
     justify-content: stretch;
@@ -7973,7 +7978,7 @@ body.layout-left #overview-dialog {
 }
 
 .wd-grid.wd-grid-line.wd-grid-line-gpu {
-    grid-template-columns: 26ch 12ch 12ch 12ch 16ch 10ch 14ch 23ch 20ch minmax(24ch, 1fr);
+    grid-template-columns: 26ch 12ch 12ch 12ch 16ch 10ch 14ch 23ch 20ch 26ch minmax(24ch, 1fr);
     column-gap: 16px;
     min-width: 0;
     width: max-content;
