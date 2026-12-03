@@ -1474,6 +1474,27 @@ const DataHelper = {
         });
         return map;
     },
+    getGpuAlgoHashrateMap: (data) => {
+        const map = {};
+        DataHelper.getActiveMiners(data).forEach(miner => {
+            const minerGpus = miner.data && miner.data.gpus;
+            if (Array.isArray(minerGpus)) {
+                minerGpus.forEach((gpu, i) => {
+                    const idx = gpu.index ?? gpu.id ?? gpu.gpu_id ?? i;
+                    const ah = gpu.algo_hashrates;
+                    if (ah && typeof ah === "object") {
+                        Object.entries(ah).forEach(([algo, hs]) => {
+                            if (typeof hs === "number" && hs > 0) {
+                                if (!map[idx]) map[idx] = {};
+                                map[idx][algo] = (map[idx][algo] || 0) + hs;
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        return map;
+    },
     getGpuPowerMap: (data) => {
         const map = {};
         DataHelper.getActiveMiners(data).forEach(miner => {
@@ -5136,6 +5157,7 @@ function render() {
         } else if (gpus.length > 1) {
             gpuPaneHtml = `<div class="docker-header">GPUs (${gpus.length})</div>`;
             const gpuHashrateMap = DataHelper.getGpuHashrateMap(d);
+            const gpuAlgoHashrateMap = DataHelper.getGpuAlgoHashrateMap(d);
             const gpuAcceptedMap = DataHelper.getGpuAcceptedSharesMap(d);
             const gpuRejectedMap = DataHelper.getGpuRejectedSharesMap(d);
             gpuPaneHtml += `<table class="gpu-table"><thead><tr>
@@ -5148,9 +5170,11 @@ function render() {
                 const gpuFanFmt = DataHelper.getFormattedFan(DataHelper.getGpuFan(gpu));
                 const gpuVram = DataHelper.getGpuVram(gpu);
                 const gpuHr = gpuHashrateMap[gpuIndex];
-                const gpuHrStr = (typeof gpuHr === "number" && gpuHr > 0)
+                let gpuHrStr = (typeof gpuHr === "number" && gpuHr > 0)
                     ? fmtRateHs(gpuHr, "").trim()
                     : "--";
+                const gpuAlgoHr = Object.entries(gpuAlgoHashrateMap[gpuIndex] || {});
+                if (gpuAlgoHr.length > 1) gpuHrStr = gpuAlgoHr.map(([an, hs]) => `${fmtRateHs(hs, "").trim()} ${an}`).join(" | ");
                 const gpuAccepted = gpuAcceptedMap[gpuIndex];
                 const gpuRejected = gpuRejectedMap[gpuIndex];
                 const gpuSharesStr = fmtShares(gpuAccepted, gpuRejected);
@@ -5915,6 +5939,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
     if (gpus.length === 0) gpus = DataHelper.getAllGpus(d);
     if (gpus.length === 0) return "";
     const hrMap = DataHelper.getGpuHashrateMap(d);
+    const algoHrMap = DataHelper.getGpuAlgoHashrateMap(d);
     const accMap = DataHelper.getGpuAcceptedSharesMap(d);
     const rejMap = DataHelper.getGpuRejectedSharesMap(d);
     const miners = DataHelper.getActiveMiners(d);
@@ -5939,7 +5964,9 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         if (!(typeof hr === "number" && hr > 0) && singleGpu && gpuAlgos.length > 0) {
             hr = gpuAlgos.reduce((s, a) => s + (DataHelper.getGpuHashrateHS(a) || DataHelper.getHashrateHS(a) || 0), 0);
         }
-        const hrStr = (typeof hr === "number" && hr > 0) ? fmtRateHs(hr, "").trim() : "--";
+        let hrStr = (typeof hr === "number" && hr > 0) ? fmtRateHs(hr, "").trim() : "--";
+        const algoHr = Object.entries(algoHrMap[gi] || {});
+        if (algoHr.length > 1) hrStr = algoHr.map(([an, hs]) => `${fmtRateHs(hs, "").trim()} ${an}`).join(" | ");
         let acc = accMap[gi];
         let rej = rejMap[gi];
         if (acc === undefined && rej === undefined && singleGpu && gpuAlgos.length > 0) {

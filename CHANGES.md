@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Per GPU, per algo hashrate from the agent
+
+**What:** the SRBMiner and lolMiner collectors add `algo_hashrates` to each GPU entry, a map of algo name to that GPU's hashrate in H/s, e.g. `{"ethash": 30000000, "kaspa": 5000000}`. Added to `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and the Windows `rigcontrol_telemetry.py`. The existing `hashrate_hs` on the GPU entry is unchanged.
+
+**Why:** on multi algo / dual runs `hashrate_hs` only held one algo (SRBMiner: the first algo, lolMiner: the last one overwrote the others), so a per GPU per algo split was not possible. SRBMiner already sent it inside each algo (`gpu_hashrates`), lolMiner had it in `thread_hashrates`.
+
+**Dashboard:** the GPUs tab and the overview GPU popover table show a GPU's hashrate as `1.00 GH/s neb_tess | 3.00 GH/s pearlhash` when `algo_hashrates` has more than one algo for that GPU. With one algo nothing changes.
+
+**Verified:** python syntax of all four files, and both collectors run against fake dual algo API responses. Not run against real miners. GMiner and the other miners report a single algo here, so nothing was added for them.
+
 ## Miner view dropdown
 
 **What:** a `Miner view` dropdown after `Columns` with checkboxes for `All`, `CPU`, `GPU` and each active miner. Tick any combination, nothing ticked (`All`) shows everything. It only changes what the overview Miner column shows. Every worker stays listed and the worker details are unchanged. The choice is saved in the browser (`minerDisplaySel`).

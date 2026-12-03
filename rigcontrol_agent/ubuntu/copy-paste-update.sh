@@ -1589,12 +1589,19 @@ def collect_srbminer_stats():
                     m = re.search(r"(\d+)", k)
                     if m and isinstance(v, (int, float)):
                         dst[int(m.group(1))] = dst.get(int(m.group(1)), 0) + v
+        algo_hr_by_idx = {}
+        for a in gpu_algos:
+            for k, v in (a.get("gpu_hashrates") or {}).items():
+                m = re.search(r"(\d+)", k)
+                if m and isinstance(v, (int, float)):
+                    algo_hr_by_idx.setdefault(int(m.group(1)), {})[a.get("algorithm")] = v
         for k, v in gpu_pick["gpu_hashrates"].items():
             m = re.search(r"(\d+)", k)
             idx = int(m.group(1)) if m else len(gpus)
             gpus.append(_build_gpu_entry(idx, hashrate_hs=v,
                                          accepted_shares=acc_by_idx.get(idx),
-                                         rejected_shares=rej_by_idx.get(idx)))
+                                         rejected_shares=rej_by_idx.get(idx),
+                                         algo_hashrates=algo_hr_by_idx.get(idx) or None))
     return _build_miner_result(
         "ok" if algorithms else "offline", "srbminer",
         miner_version=source.get("miner_version", "unknown"),
@@ -1690,6 +1697,7 @@ def collect_lolminer_stats():
         return _build_miner_result("offline", "lolminer", error=str(e))
     algorithms = []
     combined_gpu_hr = {}
+    algo_gpu_hr = {}
     for algo_data in data.get("Algorithms", []):
         name   = algo_data.get("Algorithm", "unknown")
         appendix = algo_data.get("Algorithm_Appendix", "")
@@ -1705,6 +1713,7 @@ def collect_lolminer_stats():
             if isinstance(p, (int, float))
         }
         combined_gpu_hr.update(thread_hr)
+        algo_gpu_hr[name.lower()] = thread_hr
         algorithms.append(_build_algo_entry(
             name.lower(),
             hashrate_hs=hr_hs,
@@ -1723,6 +1732,7 @@ def collect_lolminer_stats():
         _build_gpu_entry(
             w.get("Index", 0), name=w.get("Name", "Unknown GPU"),
             hashrate_hs=combined_gpu_hr.get(f"gpu_{w.get('Index', 0)}", 0),
+            algo_hashrates={an: m[f"gpu_{w.get('Index', 0)}"] for an, m in algo_gpu_hr.items() if f"gpu_{w.get('Index', 0)}" in m} or None,
             power=w.get("Power", 0), core_clock=w.get("CCLK", 0), mem_clock=w.get("MCLK", 0),
             temperature=w.get("Core_Temp", 0), mem_temp=w.get("Mem_Temp", 0), fan_speed=w.get("Fan_Speed", 0),
             junction_temp=w.get("Juc_Temp", 0), lhr_unlock=w.get("LHR_Unlock_Pct", 0),
