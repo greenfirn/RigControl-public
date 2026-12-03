@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner list always shows every miner
+
+**What:** the MINER suggestion list no longer filters by what is typed in the box.
+
+**Why:** with a miner already filled in, the list showed only that match, so picking a different miner meant clearing the box first.
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser.
+
 ## Miner template info button
 
 **What:** an `i` in a circle after the MINER box in the flightsheet editor. Hovering shows the template of the miner currently typed (algo flag, pool template, how pools are joined), updated as the miner changes. Clicking shows the same text in a small popup, click again or elsewhere to close it. The srbminer miners add a line that multiple algos are separated with `;`.

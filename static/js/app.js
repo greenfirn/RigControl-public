@@ -11988,7 +11988,7 @@ function renderFsSimpleSuggestions(list, boxId, itemClass, inputId, query) {
     box.classList.remove("hidden");
 }
 function renderFsMinerSuggestions(query) {
-    renderFsSimpleSuggestions(FS_MINER_LIST, "fs-miner-suggestions", "fs-miner-suggestion-item", "fs-field-miner", query);
+    renderFsSimpleSuggestions(FS_MINER_LIST, "fs-miner-suggestions", "fs-miner-suggestion-item", "fs-field-miner", "");
 }
 function renderFsAlgoSuggestions(query) {
     const coins = [...new Set(wallets.map(w => w.Coin).filter(Boolean))].sort((a, b) => a.localeCompare(b));
