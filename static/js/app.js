@@ -1051,7 +1051,7 @@ const NOTES_URL_REGEX = /(https?:\/\/[^\s<]+)/g;
 const FS_WALLET_SUGGESTIONS_MAX = 8;
 const FS_MINER_LIST = [
     "custom",
-    "xmrig", "wildrig-multi", "bzminer", "SRBMiner-MULTI", "SRBMiner-MULTI-cpu", "rigel",
+    "xmrig", "wildrig-multi", "bzminer", "srbminer", "srbminer-gpu", "srbminer-cpu", "rigel",
     "lolMiner", "onezerominer", "gminer", "teamredminer", "t-rex"
 ];
 const FS_PASS_LIST = ["x", "%WORKER_NAME%"];
@@ -9988,6 +9988,25 @@ function buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, 
     }
     return poolPart.trim();
 }
+function fsMinerTemplateText(minerName) {
+    const raw = (minerName || "").trim();
+    const lower = raw.toLowerCase();
+    if (!raw) return "type or pick a miner to see its template";
+    if (lower === "custom") return "custom: no template, ARGS is the whole command line after the miner name";
+    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[lower];
+    if (!def) return raw + ": no known miner template, use custom with a download link";
+    const joinText = def.pool_join === "comma" ? "pools joined with commas"
+        : def.pool_join === "space" ? "pools joined with spaces"
+        : "pool part repeated for each pool";
+    const urlText = def.url_mode === "bare" ? "pool urls without stratum+tcp://" : "pool urls as typed";
+    const lines = [
+        raw + " template:",
+        [def.algo_flag, "ALGO", def.pool_template + (def.suffix_template || ""), "ARGS"].filter(Boolean).join(" "),
+        joinText + ", " + urlText,
+        "empty PASS drops the pass flag"
+    ];
+    return lines.join("\n");
+}
 function knownMinerAlgoFlag(minerLower) {
     const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLower];
     return def ? (def.algo_flag || "") : "";
@@ -10178,7 +10197,7 @@ function parseNativeRigGpuItemsFromRaw(rawText) {
 const FS_KNOWN_MINER_NAMES = [
     "xmrig", "wildrig-multi", "wildrig", "t-rex", "trex", "rigel", "bzminer", "gminer",
     "lolminer", "teamredminer", "onezerominer",
-    "srbminer-multi-cpu", "srbminer-cpu", "srbminer-multi", "srbminer",
+    "srbminer-multi-cpu", "srbminer-cpu", "srbminer-gpu", "srbminer-multi", "srbminer",
     "nbminer", "keryx",
 ];
 const FS_MINER_NAME_CANONICAL = {
@@ -16445,6 +16464,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         autoResizeFsRaw();
         populateFsFieldsFromRaw(e.target.value);
     });
+    {
+        const infoBtn = document.getElementById("btn-fs-miner-info");
+        const minerInput = document.getElementById("fs-field-miner");
+        const refreshInfoTip = () => { if (infoBtn) infoBtn.title = fsMinerTemplateText(minerInput?.value); };
+        const closeInfoPop = () => document.getElementById("fs-miner-info-pop")?.remove();
+        infoBtn?.addEventListener("mouseenter", refreshInfoTip);
+        infoBtn?.addEventListener("focus", refreshInfoTip);
+        minerInput?.addEventListener("input", refreshInfoTip);
+        infoBtn?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (document.getElementById("fs-miner-info-pop")) { closeInfoPop(); return; }
+            const pop = document.createElement("div");
+            pop.id = "fs-miner-info-pop";
+            pop.className = "fs-miner-info-pop";
+            pop.textContent = fsMinerTemplateText(minerInput?.value);
+            infoBtn.parentNode.appendChild(pop);
+        });
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("#fs-miner-info-pop")) closeInfoPop();
+        });
+        refreshInfoTip();
+    }
     document.getElementById("btn-fs-open-miner-config")?.addEventListener("click", () => {
         openFsMinerConfigModal();
     });

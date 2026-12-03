@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner template info button
+
+**What:** an `i` in a circle after the MINER box in the flightsheet editor. Hovering shows the template of the miner currently typed (algo flag, pool template, how pools are joined), updated as the miner changes. Clicking shows the same text in a small popup, click again or elsewhere to close it.
+
+**Verified:** `node --check` on `app.js`, the template text function run in node for known, custom, empty and unknown miners. Not tested in the browser.
+
+## srbminer, srbminer-gpu, srbminer-cpu flightsheet miners
+
+**What:** the flightsheet miner suggestions list `srbminer`, `srbminer-gpu` and `srbminer-cpu` (replacing `SRBMiner-MULTI` / `SRBMiner-MULTI-cpu`). The command uses the matching algo flag: `--algorithm`, `--algorithm-gpu`, `--algorithm-cpu`. Importing a flightsheet that names `srbminer-gpu` is recognised. The worker scripts already handle these three names.
+
+**Verified:** `node --check` on `app.js`, `templates.json` parses. Not tested in the browser.
+
 ## use args only checkbox, Pi agent server/user/pass options
 
 **What:** the miner configuration has a `use args only, ignore other fields` checkbox under ARGS (saved as `miner_config.args_only`). For known miners the `miner_command` is then just the ARGS text, and the worker still substitutes `%URL%`, `%URL%[n]`, `%WAL%` etc. PASS now defaults to empty. `rasp-rigcontrol-agent-local.sh` takes `--server`, `--user` and `--pass` (defaults 127.0.0.1 / admin / CHANGE_ME), and the Pi server README has the Pi agent curl block, ending with `rigcontrol_agent-service.sh` (the same one the Ubuntu agent uses: venv, service file, enable and restart).

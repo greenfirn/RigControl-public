@@ -3467,6 +3467,35 @@ h1 {
 #fs-modal .fs-pool-add-btn:hover {
     background: var(--button-hover-bg);
 }
+#fs-modal .fs-miner-info-btn {
+    width: 20px;
+    height: 20px;
+    align-self: center;
+    border-radius: 50%;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: bold;
+    font-size: 13px;
+}
+#fs-modal .fs-miner-info-pop {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 60;
+    margin-top: 4px;
+    max-width: 520px;
+    padding: 8px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--button-border);
+    background: var(--button-bg);
+    color: var(--text-primary);
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
 #fs-modal .fs-pool-multi-preview {
     font-family: Consolas, monospace;
     font-size: 12px;
