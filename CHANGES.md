@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docker Events service files as separate scripts
+
+**What:** `Miner-scripts/Docker-Events/service-files/` has `docker_events_gpu-service.sh`, `docker_events_cpu-service.sh` and `docker_events_aux-service.sh`. Each writes its systemd unit with `sudo tee` and runs `daemon-reload` only, enable and restart are left to you. The three unit blocks (and the enable / restart / journalctl lines after them) are removed from all 10 monitor scripts in `Docker-Events/` and `platform-specific/`, which now end after writing `docker_events_universal.sh` and the `chmod`.
+
+**Why:** the same three unit blocks were at the end of every monitor script (cpu and aux identical in all 10, gpu in two variants). The leftover `150` argument on `ExecStopPost=gpu_reset_poststop.sh` in the idle-image and vast scripts is dropped, so there is one gpu block, in `docker_events_gpu-service.sh`.
+
+**Verified:** `bash -n` on every changed script, and each service script run with a stub sudo (unit written, daemon-reload). Not run with systemd.
+
 ## Miner list always shows every miner
 
 **What:** the MINER suggestion list no longer filters by what is typed in the box.
