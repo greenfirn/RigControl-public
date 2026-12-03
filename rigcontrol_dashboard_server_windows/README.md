@@ -32,6 +32,7 @@ what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10
 
 * [miner api settings ( api flags for each miner, custom miners )](#miner-api-settings)
 * [srbminer multi algo, raw flightsheet code example](#srbminer-multi-algo-raw-flightsheet-code-example)
+* [srbminer multi algo, known miner raw flightsheet code example](#srbminer-multi-algo-known-miner-raw-flightsheet-code-example)
 
 **guides**
 
@@ -252,6 +253,44 @@ tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
 EOF
 sudo systemctl restart docker_events_gpu
 ```
+
+### srbminer multi algo, known miner raw flightsheet code example
+
+```
+# APPLY_TO=5950x-1-5070ti
+tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
+{
+  "flightsheetID": "5070ti-neb-pearl-srbminer-184597",
+  "items": [
+    {
+      "coin": "SPRNV",
+      "pool_ssl": true,
+      "miner": "SRBMiner-MULTI",
+      "pool": "suprnova",
+      "reset_oc": "true",
+      "apply_oc": "false",
+      "disable": "false",
+      "enable": "false",
+      "restart": "true",
+      "pool_urls": [
+        "stratum+ssl://stratum-ca.suprnova.cc:7806 --pool stratum+ssl://prl-us.kryptex.network:8048"
+      ],
+      "miner_config": {
+        "url": "%URL%",
+        "algo": "neb_tess --algorithm pearlhash",
+        "pass": "x",
+        "template": "%WAL%.%WORKER_NAME%",
+        "wallet_address": "neb1q...WALLET.5950X-1-5070Ti --wallet prl1p...WALLET",
+        "user_config": "--disable-cpu --gpu-id 0,1 --oc-coffset-delayed --gpu-cclock0 2960 --gpu-coffset0 450 --gpu-mclock0 7001 --gpu-cclock1 2960 --gpu-coffset1 450 --gpu-mclock1 7001 --api-enable"
+      },
+      "miner_command": "--algorithm neb_tess --algorithm pearlhash --pool stratum+ssl://stratum-ca.suprnova.cc:7806 --pool stratum+ssl://prl-us.kryptex.network:8048 --wallet %WALLET% --password %PASS% --disable-cpu --gpu-id 0,1 --oc-coffset-delayed --gpu-cclock0 2960 --gpu-coffset0 450 --gpu-mclock0 7001 --gpu-cclock1 2960 --gpu-coffset1 450 --gpu-mclock1 7001 --api-enable"
+    }
+  ]
+}
+EOF
+sudo systemctl restart docker_events_gpu
+```
+
 
 ## Notes
 
