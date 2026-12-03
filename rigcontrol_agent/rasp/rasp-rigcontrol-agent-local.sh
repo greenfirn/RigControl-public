@@ -1,9 +1,20 @@
+# usage: curl -fsSL <url> | bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
+# no options: 127.0.0.1 / admin / CHANGE_ME
+BROKER_HOST_VALUE=127.0.0.1
+BROKER_USER_VALUE=admin
+BROKER_PASS_VALUE=CHANGE_ME
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --server) BROKER_HOST_VALUE="$2"; shift 2 ;;
+        --user)   BROKER_USER_VALUE="$2"; shift 2 ;;
+        --pass)   BROKER_PASS_VALUE="$2"; shift 2 ;;
+        *) echo "unknown option: $1"; exit 1 ;;
+    esac
+done
 sudo mkdir -p /etc/rigcontrol
-sudo tee /etc/rigcontrol/rigcontrol-agent.conf > /dev/null <<'EOF'
-BROKER_HOST=127.0.0.1
-BROKER_PORT=8883
-BROKER_USER=admin
-BROKER_PASS=CHANGE_ME
+{
+printf 'BROKER_HOST=%s\nBROKER_PORT=8883\nBROKER_USER=%s\nBROKER_PASS=%s\n' "$BROKER_HOST_VALUE" "$BROKER_USER_VALUE" "$BROKER_PASS_VALUE"
+cat <<'EOF'
 # MQTT_TLS (default 1): 1 = encrypted connection to the broker (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883)
 # --- BASIC TLS: encrypted connection on the broker's TLS port. for verified TLS copy ca.crt to the worker and uncomment MQTT_CA_FILE (mosquitto-tls-setup.md) ---
 MQTT_TLS=1
@@ -19,3 +30,4 @@ MQTT_TLS_INSECURE=1
 # Minimum seconds between telemetry pulls, prevents overlapping collection calls
 MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
 EOF
+} | sudo tee /etc/rigcontrol/rigcontrol-agent.conf > /dev/null

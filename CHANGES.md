@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## use args only checkbox, Pi agent server/user/pass options
+
+**What:** the miner configuration has a `use args only, ignore other fields` checkbox under ARGS (saved as `miner_config.args_only`). For known miners the `miner_command` is then just the ARGS text, and the worker still substitutes `%URL%`, `%URL%[n]`, `%WAL%` etc. PASS now defaults to empty. `rasp-rigcontrol-agent-local.sh` takes `--server`, `--user` and `--pass` (defaults 127.0.0.1 / admin / CHANGE_ME), and the Pi server README has the Pi agent curl block.
+
+**Why:** the built in formatting can get a known miner's command wrong, and the Pi agent had no way to set the broker details without editing the config by hand.
+
+**Verified:** `node --check` on `app.js`, the rasp script run with a stub sudo (with and without options, special characters in the password). Not tested in the browser or on a Pi.
+
 ## Click-to-insert %WORKER_NAME% on the WALLET field
 
 **What:** a blue `%WORKER_NAME%` chip (the same `worker-name-token` style as the miner configuration chips) sits after the WALLET label in the flightsheet editor. Clicking it inserts `%WORKER_NAME%` at the cursor of the WALLET field (`wireUpFsFieldToken()` in `static/js/app.js`) and refreshes the raw content. Like the other chips it only works while the cursor is in that field, it does not focus the field. The chip has a fixed 11px font in `static/css/app.css` (`#wallet-field-worker-name-token`): the shared 70% of the label's 10px was about 7px, much smaller than the 70% of 16px the miner configuration chips get.
