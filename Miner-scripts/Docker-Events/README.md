@@ -45,6 +45,10 @@ sudo systemctl start docker_events_gpu.service
    - [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh) -- no screen, logs in service
    - [no-container-docker_events_monitor--LATEST-log.sh](no-container-docker_events_monitor--LATEST-log.sh) -- with miner screen session
    - clore, etc
+   - service files, run after the monitor script ( the monitor scripts only write the script ):
+   - [docker_events_gpu-service.sh](service-files/docker_events_gpu-service.sh)
+   - [docker_events_cpu-service.sh](service-files/docker_events_cpu-service.sh)
+   - [docker_events_aux-service.sh](service-files/docker_events_aux-service.sh)
 5. [rig-confs](../rig-confs/) -- "flightsheets"
 6. [py-nvtool-install-usage.txt](../../py-nvtool/py-nvtool-install-usage.txt) -- 'overclocks' Reset / Apply
 7. [update_miner_versions.sh](../update_miner_versions.sh) -- see warning in # Important above
