@@ -11216,6 +11216,7 @@ function openFsMinerConfigModal() {
     fsMcMoveIntoSlot(fsMcFieldGroup("fs-field-template"), "fs-mc-slot-wallet");
     fsMcMoveIntoSlot(fsMcFieldGroup("fs-field-pass"), "fs-mc-slot-pass");
     fsMcMoveIntoSlot(fsMcFieldGroup("fs-field-args"), "fs-mc-slot-args");
+    fsMcMoveIntoSlot(document.getElementById("fs-field-args-only")?.closest("label.checkbox-label"), "fs-mc-slot-args-only");
     fsMcMoveIntoSlot(document.getElementById("fs-custom-miner-row"), "fs-mc-slot-custom");
     fsMcMoveIntoSlot(document.querySelector(".fs-click-to-fill-group"), "fs-mc-slot-tokens");
     for (const id of ["fs-field-ssl", "fs-field-tls", "fs-field-apply-oc", "fs-field-reset-oc"]) {
