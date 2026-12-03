@@ -1014,6 +1014,7 @@ const FS_CHECKBOX_FIELD_DEFAULTS = {
     "fs-field-apply-oc": false,
     "fs-field-ssl": false,
     "fs-field-tls": false,
+    "fs-field-args-only": false,
     "fs-field-disable": false,
     "fs-field-enable": false,
     "fs-field-restart": false
@@ -9555,6 +9556,8 @@ function applyFsFieldValuesToForm(values) {
     if (sslEl) sslEl.checked = values.SSL === "true";
     const tlsEl = document.getElementById("fs-field-tls");
     if (tlsEl) tlsEl.checked = values.TLS === "true";
+    const argsOnlyEl = document.getElementById("fs-field-args-only");
+    if (argsOnlyEl) argsOnlyEl.checked = values.ARGS_ONLY === "true";
     if ("SERVICE_TYPE" in values) setFsCurrentServiceType(values.SERVICE_TYPE);
     fsUpdateRestartCheckboxDisabled();
 }
@@ -9952,6 +9955,7 @@ function collectFsFieldValues() {
         WALLET: val("fs-field-wallet"),
         TEMPLATE: val("fs-field-template"),
         TLS: boolVal("fs-field-tls"),
+        ARGS_ONLY: boolVal("fs-field-args-only"),
         ARGS: val("fs-field-args"),
         CUSTOM_MINER: val("fs-field-custom-miner"),
         CUSTOM_MINER_URL: val("fs-field-custom-miner-url"),
@@ -10001,10 +10005,11 @@ function resolveKnownMinerArgs(minerLower, argsText, cpuConfigText) {
     }
     return (argsText || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
 }
-function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText) {
+function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText, argsOnly) {
     const miner = (minerName || "").trim().toLowerCase();
     const algoFlag = knownMinerAlgoFlag(miner);
     if (!algoFlag) return "";
+    if (argsOnly) return resolveKnownMinerArgs(miner, argsText, cpuConfigText).replace(/\s+/g, " ").trim();
     const passEmpty = passText !== undefined && String(passText || "").trim() === "";
     const poolArgs = buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, passEmpty);
     const resolvedArgs = resolveKnownMinerArgs(miner, argsText, cpuConfigText);
@@ -10057,6 +10062,11 @@ function buildRigGpuItemObject(values, stash) {
         pass: values.PASS || "",
         template: values.TEMPLATE || "",
     };
+    if (values.ARGS_ONLY === "true") {
+        minerConfig.args_only = 1;
+    } else {
+        delete minerConfig.args_only;
+    }
     if (values.WALLET) {
         minerConfig.wallet_address = values.WALLET;
     } else {
@@ -10079,7 +10089,7 @@ function buildRigGpuItemObject(values, stash) {
     }
     if ("miner_command" in minerConfig) delete minerConfig.miner_command;
     const minerCommand = !isCustom
-        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "")
+        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true")
         : "";
     if (!isCustom && minerLowerForStash === "xmrig") {
         if (stash.fsXmrigCpuConfigJson) {
@@ -10694,6 +10704,7 @@ function fsFieldsFromRigGpuJsonItem(item) {
         ENABLE: item.enable || "",
         RESTART: item.restart || "",
         VERSION: item.version || "",
+        ARGS_ONLY: (mc.args_only === 1 || mc.args_only === "1" || mc.args_only === true) ? "true" : "false",
         MINER: isCustom ? "custom" : (item.miner_alt || mc.fork || item.miner || ""),
         ALGO: mc.algo || "",
         POOL: pool,
@@ -10942,7 +10953,7 @@ function addMinerCommandForClipboard(items) {
             const poolUrls = Array.isArray(item.pool_urls) ? item.pool_urls : [];
             const poolSsl = item.pool_ssl === true;
             const tlsOn = mc.tls === 1 || mc.tls === "1" || mc.tls === true;
-            computed = buildKnownMinerCommand(item.miner || "", mc.algo || "", poolUrls, poolSsl, tlsOn, mc.user_config || "", mc.cpu_config || "", mc.pass || "");
+            computed = buildKnownMinerCommand(item.miner || "", mc.algo || "", poolUrls, poolSsl, tlsOn, mc.user_config || "", mc.cpu_config || "", mc.pass || "", mc.args_only === 1 || mc.args_only === "1" || mc.args_only === true);
         }
         if (!computed) {
             if (!("miner_command" in item)) return item;
@@ -11403,6 +11414,8 @@ function applyFsItemToFields(jsonItem, hiveosName, rawTextHint) {
     if (sslEl) sslEl.checked = jsonItem.pool_ssl === true;
     const tlsEl = document.getElementById("fs-field-tls");
     if (tlsEl) tlsEl.checked = tlsFromArgsPreview;
+    const argsOnlyEl = document.getElementById("fs-field-args-only");
+    if (argsOnlyEl) argsOnlyEl.checked = values.ARGS_ONLY === "true";
     refreshFsPoolFieldDisplay();
     if ("SERVICE_TYPE" in values) setFsCurrentServiceType(values.SERVICE_TYPE);
     fsUpdateRestartCheckboxDisabled();

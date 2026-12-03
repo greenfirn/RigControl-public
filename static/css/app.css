@@ -2737,6 +2737,10 @@ h1 {
     background: var(--surface-worker-token-hover-bg);
     border-color: var(--text-accent);
 }
+#wallet-field-worker-name-token {
+    font-size: 11px;
+    margin-left: 4px;
+}
 .input-help-sub {
     display: block;
     margin-top: 2px;

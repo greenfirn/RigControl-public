@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Click-to-insert %WORKER_NAME% on the WALLET field
 
-**What:** a blue `%WORKER_NAME%` chip (the same `worker-name-token` style as the miner configuration chips) sits after the WALLET label in the flightsheet editor. Clicking it inserts `%WORKER_NAME%` at the cursor of the WALLET field (`wireUpFsFieldToken()` in `static/js/app.js`) and refreshes the raw content. Like the other chips it only works while the cursor is in that field, it does not focus the field.
+**What:** a blue `%WORKER_NAME%` chip (the same `worker-name-token` style as the miner configuration chips) sits after the WALLET label in the flightsheet editor. Clicking it inserts `%WORKER_NAME%` at the cursor of the WALLET field (`wireUpFsFieldToken()` in `static/js/app.js`) and refreshes the raw content. Like the other chips it only works while the cursor is in that field, it does not focus the field. The chip has a fixed 11px font in `static/css/app.css` (`#wallet-field-worker-name-token`): the shared 70% of the label's 10px was about 7px, much smaller than the 70% of 16px the miner configuration chips get.
 
 **Why:** the multi algo `wallet_address` needs `%WORKER_NAME%` typed after each wallet, and a chip next to the label saves typing it.
 
