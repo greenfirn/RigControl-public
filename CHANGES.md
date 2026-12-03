@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Placeholders in ARGS / MINER_COMMAND resolved in a loop
+
+**What:** `resolve_tokens()` (new, in `Miner-scripts/lib/00-get_rig_conf.sh` and the mirrored copy in `write-script-files-LATEST.sh`) replaces the fixed list of seven `resolve_*` lines for `ARGS` and `MINER_COMMAND` in `02-load_configs.sh`. For each placeholder (`%WORKER_NAME%`, `%WALLET%`, `%WAL%`, `%PASS%`, `%URL%[n]`, `%URL%`, `%ALGO%`) it checks if the value contains it and only then substitutes, then repeats (at most 5 passes) until a pass changes nothing.
+
+**Why:** the single pass ran `%WORKER_NAME%` first and `%WALLET%` / `%WAL%` after it, so a `%WORKER_NAME%` inside the inserted wallet text (for example a `wallet_address` holding two wallets, each followed by `.%WORKER_NAME%`, for multi algo) was never replaced and reached the miner literally.
+
+**Verified:** `bash -n` on the three files, and a test with a two-wallet `wallet_address`: the old order left `neb1q.%WORKER_NAME% --wallet prl1p.%WORKER_NAME%` in the command, `resolve_tokens` gives `neb1q.5950X-1 --wallet prl1p.5950X-1`. The first pass runs the same order as before, so commands without nested placeholders come out the same. Not run on a worker.
+
 ## No password flag when the pass is empty
 
 **What:** `buildKnownMinerCommand()` in `static/js/app.js` takes the pass and, when it is empty, drops the password flag and its `%PASS%` from the known-miner command (`--password` for srbminer, `-p` for xmrig, rigel, t-rex and teamredminer, `--pass` for gminer, lolminer and onezerominer, `--pool_password` for bzminer). A new `stripKnownMinerPassFlag()` removes the `<flag> %PASS%` pair from the pool template and the suffix template; both call sites pass `values.PASS` / `mc.pass`.

@@ -229,3 +229,19 @@ resolve_url_indexed() {
     done
     echo "$value"
 }
+resolve_tokens() {
+    local value="$1"
+    local before pass
+    for pass in 1 2 3 4 5; do
+        before="$value"
+        if [[ "$value" == *"%WORKER_NAME%"* ]]; then value=$(resolve_worker_name "$value"); fi
+        if [[ "$value" == *"%WALLET%"* ]]; then value=$(resolve_wallet "$value"); fi
+        if [[ "$value" == *"%WAL%"* ]]; then value=$(resolve_wallet_addr "$value"); fi
+        if [[ "$value" == *"%PASS%"* ]]; then value=$(resolve_pass "$value"); fi
+        if [[ "$value" == *"%URL%["* ]]; then value=$(resolve_url_indexed "$value"); fi
+        if [[ "$value" == *"%URL%"* ]]; then value=$(resolve_url "$value"); fi
+        if [[ "$value" == *"%ALGO%"* ]]; then value=$(resolve_algo "$value"); fi
+        if [[ "$value" == "$before" ]]; then break; fi
+    done
+    echo "$value"
+}
