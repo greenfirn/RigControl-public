@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## New quick action defaults
 
-**What:** quick action A is now the miner versions updater (the `update_miner_versions.sh` writer, ending with `--output` so it only prints the latest `miner.conf` command), B ("# update server from github") is the Pi server web page and server program update (curl the `static` files and `rigcontrol_dashboard_server.py`, rebuild `rigcontrol-ws`, show the last 30 log lines) and C is empty. Changed in `DEFAULT_QUICK_ACTION_A` / new `DEFAULT_QUICK_ACTION_B` in both `rigcontrol_dashboard_server.py` files (Pi and Windows) and `static/js/app.js`, and in the `quick_actions` of both `rigcontrol_config.json` files.
+**What:** quick action A is now the miner versions updater (the `update_miner_versions.sh` writer, ending with `--output` so it only prints the latest `miner.conf` command), B ("# update server from github") is the Pi server web page and server program update (finds the rigcontrol-server folder under /home or /root because send cmd runs as root, stops on the first error, then curl the `static` files and `rigcontrol_dashboard_server.py`, rebuild `rigcontrol-ws`, show the last 30 log lines) and C is empty. Changed in `DEFAULT_QUICK_ACTION_A` / new `DEFAULT_QUICK_ACTION_B` in both `rigcontrol_dashboard_server.py` files (Pi and Windows) and `static/js/app.js`, and in the `quick_actions` of both `rigcontrol_config.json` files.
 
 **Why:** the old defaults wrote a fixed `miner.conf` with old versions, and the shipped config held personal copy commands for B and C.
 
