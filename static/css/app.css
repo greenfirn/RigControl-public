@@ -3347,6 +3347,16 @@ h1 {
     font-size: var(--font-size-input);
     transition: border-color 0.2s ease;
 }
+#fs-modal .fs-field-args-multiline,
+#fs-miner-config-modal .fs-field-args-multiline {
+    display: block;
+    min-height: 36px;
+    resize: vertical;
+    font-family: Consolas, monospace;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
 #fs-modal .fs-field-input:focus,
 #fs-miner-config-modal .fs-field-input:focus {
     outline: none;

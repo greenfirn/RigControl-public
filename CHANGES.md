@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New quick action defaults
+
+**What:** quick action A is now the miner versions updater (the `update_miner_versions.sh` writer, ending with `--output` so it only prints the latest `miner.conf` command), B ("# update server from github") is the Pi server web page and server program update (curl the `static` files and `rigcontrol_dashboard_server.py`, rebuild `rigcontrol-ws`, show the last 30 log lines) and C is empty. Changed in `DEFAULT_QUICK_ACTION_A` / new `DEFAULT_QUICK_ACTION_B` in both `rigcontrol_dashboard_server.py` files (Pi and Windows) and `static/js/app.js`, and in the `quick_actions` of both `rigcontrol_config.json` files.
+
+**Why:** the old defaults wrote a fixed `miner.conf` with old versions, and the shipped config held personal copy commands for B and C.
+
+**Verified:** `python3 -m py_compile` and `node --check`; the defaults in both servers, `app.js` and both config files compared equal to the supplied JSON. B is written for the Pi server paths (`~/rigcontrol-server`). Existing installs keep their saved quick actions until reset.
+
+## ARGS is a multi-line stretchable text area
+
+**What:** the ARGS field in the miner configuration (`#fs-field-args`) is now a `<textarea>` (resizable vertically, monospace) instead of a single-line input, so long args can be written one option group per line. `joinArgLines()` in `static/js/app.js` turns the lines (and any run of spaces) into single spaces for custom miners when `user_config` is saved. For known miners the command builder (`resolveKnownMinerArgs()`) already collapsed line breaks into single spaces, so `miner_command` is one long command line.
+
+**Why:** long args such as multi-GPU overclock options were hard to read and edit on one line, and a line break reaching the worker would break the command.
+
+**Verified:** `node --check`, and `joinArgLines()` / `buildKnownMinerCommand()` run on a multi-line args sample (CRLF, indentation, blank line): one single-spaced line out for custom and known miners. The click-to-insert tokens work on a textarea (they use `selectionStart` on any `.fs-field-input`). Not tested in the browser.
+
 ## Placeholders in ARGS / MINER_COMMAND resolved in a loop
 
 **What:** `resolve_tokens()` (new, in `Miner-scripts/lib/00-get_rig_conf.sh` and the mirrored copy in `write-script-files-LATEST.sh`) replaces the fixed list of seven `resolve_*` lines for `ARGS` and `MINER_COMMAND` in `02-load_configs.sh`. For each placeholder (`%WORKER_NAME%`, `%WALLET%`, `%WAL%`, `%PASS%`, `%URL%[n]`, `%URL%`, `%ALGO%`) it checks if the value contains it and only then substitutes, then repeats (at most 5 passes) until a pass changes nothing.

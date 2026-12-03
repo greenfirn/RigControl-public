@@ -41,13 +41,9 @@ the web page files are copied into the container image when it is built, so afte
 ```
 cd ~/rigcontrol-server/rigcontrol-ws
 mkdir -p static/js static/css static/config
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/index.html -o static/index.html
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/landing.html -o static/landing.html
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/favicon.ico -o static/favicon.ico
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/js/app.js -o static/js/app.js
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/css/app.css -o static/css/app.css
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/config/templates.json -o static/config/templates.json
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/rigcontrol-ws/rigcontrol_dashboard_server.py -o rigcontrol_dashboard_server.py
+B=https://raw.githubusercontent.com/greenfirn/RigControl-public/main
+for f in index.html landing.html favicon.ico js/app.js css/app.css config/templates.json; do curl -fsSL "$B/static/$f" -o "static/$f"; done
+curl -fsSL "$B/rigcontrol_dashboard_server_pi/rigcontrol-ws/rigcontrol_dashboard_server.py" -o rigcontrol_dashboard_server.py
 ```
 
 the last line is the dashboard server program itself, skip it if only the web page changed. then rebuild and restart. run docker compose from `~/rigcontrol-server`, not from `rigcontrol-ws` (inside that folder it reads the wrong `.env`):
@@ -58,8 +54,11 @@ docker stop rigcontrol-ws
 docker rm rigcontrol-ws
 docker compose build rigcontrol-ws
 docker compose up -d rigcontrol-ws
-docker logs -f rigcontrol-ws
+sleep 5
+docker logs --tail 30 rigcontrol-ws
 ```
+
+the dashboard's quick action **B** ("update server from github") does all of this in one go when sent to the Pi with send cmd. it runs as root, so it looks for the `rigcontrol-server` folder under `/home` and `/root`. the dashboard restarts while it runs, so the response may not come back, check with `docker logs --tail 30 rigcontrol-ws` on the Pi. an existing install keeps its saved quick actions, paste the commands into B yourself.
 
 ## Check logs
 
