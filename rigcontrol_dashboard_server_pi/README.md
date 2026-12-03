@@ -101,16 +101,14 @@ on every worker run the agent install, see the [agent README](../rigcontrol_agen
 
 ### the Pi's own agent ( limited, no GPU telemetry )
 
-to show the Pi itself on the dashboard, install the agent, then replace its telemetry, agent and command scripts with the limited Pi versions:
+to show the Pi itself on the dashboard, install the limited Pi agent ( no GPU telemetry ):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 127.0.0.1 --user admin --pass 'YOUR_MQTT_PASSWORD'
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol-agent-local.sh | bash
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-telemetry.sh | bash
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_agent.sh | bash
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_cmd.sh | bash
 ```
-
-do not run the agent `--update` on the Pi, it puts the standard files back. run the three `rasp-` lines again instead.
 
 ## 4. Verified certificates ( recommended )
 
