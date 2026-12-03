@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Columns dropdown after the worker search box
+
+**What:** a `Columns` dropdown after the search box lists the columns of the tab being shown (overview, GPUs or CPUs) as checkboxes, plus `Show all`. Each tab keeps its own choices: the overview uses the existing hidden column setting (same as clicking a header), the GPUs and CPUs tabs save theirs in the browser (`hiddenGpuCols`, `hiddenCpuCols`). A hidden GPUs or CPUs tab column is left out of every worker line, and the line widths adjust.
+
+The overview now hides the `Load 1m / 5m / 15m` column by default when the browser has no saved column choice. `Show all` saves an empty choice so it stays shown after a reload.
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser. The first field of each GPUs / CPUs line (name) is always shown, and some right-aligned column styles in those tabs are by position, so alignment can shift when columns before them are hidden.
+
 ## Efficiency column in the overview and the GPUs tab
 
 **What:** a new `Efficiency` column before `Miner` in the overview, and a field before `Miner` on each GPU line of the GPUs tab. It shows hashrate per watt scaled to the unit, then the algo, e.g. `1.25 GH/s/W pearlhash`. It is only filled when one GPU algo is being mined, otherwise `--`. Overview uses the rig's GPU hashrate and total GPU power, the GPUs tab uses each GPU's own hashrate and power draw.

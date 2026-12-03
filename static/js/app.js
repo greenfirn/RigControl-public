@@ -4436,7 +4436,7 @@ function resetAllHiddenColumns() {
             cell.classList.remove('column-hidden');
         });
     });
-    localStorage.removeItem('hiddenColumns');
+    localStorage.setItem('hiddenColumns', '[]');
     syncTelemetryColumnsToServer();
     triggerManualRefresh();
     console.log('All columns reset');
@@ -4460,6 +4460,10 @@ function saveColumnState() {
 function loadColumnState() {
     const saved = localStorage.getItem('hiddenColumns');
     if (!saved) localStorage.setItem('hiddenColumnsLayout', '2');
+    if (!saved) {
+        hiddenColumns.add(3);
+        localStorage.setItem('hiddenColumns', JSON.stringify([3]));
+    }
     if (saved) {
         try {
             let state = JSON.parse(saved);
@@ -5748,6 +5752,72 @@ function autoSizeTabGrid(el) {
     const tracks = widths.map((w, i) => i === n - 1 ? `minmax(${Math.ceil(w) + 2}px, 1fr)` : `${Math.ceil(w) + 2}px`);
     el.style.setProperty("--tab-cols", tracks.join(" "));
 }
+const TAB_COLS_GPU = ["Power / limit", "Core / Mem", "Usage / Fan", "Core clock / Offset", "Mem clock", "Algo", "Pool", "Accepted / Rejected", "Efficiency", "Miner"];
+const TAB_COLS_CPU = ["Cores / Threads", "Usage / Temp", "Load 1m / 5m / 15m", "Memory", "Uptime", "CPU service", "Algo", "Pool", "Accepted / Rejected", "Miner"];
+function loadTabColSet(key) {
+    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (e) { return new Set(); }
+}
+const hiddenGpuCols = loadTabColSet("hiddenGpuCols");
+const hiddenCpuCols = loadTabColSet("hiddenCpuCols");
+function colPickerTab() {
+    return document.querySelector(".view-tab.active")?.dataset.tabPanel || "workers";
+}
+function renderColPickerMenu() {
+    const menu = document.querySelector("#filter-columns .rig-filter-menu");
+    if (!menu) return;
+    const tab = colPickerTab();
+    let items = [];
+    if (tab === "gpus") {
+        items = TAB_COLS_GPU.map((l) => ({ id: l, label: l, on: !hiddenGpuCols.has(l) }));
+    } else if (tab === "cpus") {
+        items = TAB_COLS_CPU.map((l) => ({ id: l, label: l, on: !hiddenCpuCols.has(l) }));
+    } else {
+        const headerGrid = document.querySelector(".rig-header-grid");
+        if (headerGrid) {
+            Array.from(headerGrid.children).forEach((cell, i) => {
+                if (i === 0 || i === 7 || i === headerGrid.children.length - 1) return;
+                items.push({ id: String(i), label: cell.textContent.replace("\u27f3", "").trim(), on: !hiddenColumns.has(i) });
+            });
+        }
+    }
+    menu.innerHTML = `<button type="button" class="rig-filter-clear" data-showall="1">Show all</button>` + items.map((it) => `<label class="rig-filter-item"><input type="checkbox" data-col="${wdEsc(it.id)}"${it.on ? " checked" : ""}><span>${wdEsc(it.label)}</span></label>`).join("");
+}
+function initColumnPicker() {
+    const root = document.getElementById("filter-columns");
+    if (!root || root.dataset.wired) return;
+    root.dataset.wired = "1";
+    const menu = root.querySelector(".rig-filter-menu");
+    root.querySelector(".rig-filter-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".rig-filter-menu").forEach((m) => { if (m !== menu) m.classList.add("hidden"); });
+        renderColPickerMenu();
+        menu.classList.toggle("hidden");
+    });
+    menu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const tab = colPickerTab();
+        const refresh = () => { if (tab === "gpus") renderGpusTab(); else if (tab === "cpus") renderCpusTab(); };
+        if (e.target.closest("[data-showall]")) {
+            if (tab === "gpus") { hiddenGpuCols.clear(); localStorage.setItem("hiddenGpuCols", "[]"); refresh(); }
+            else if (tab === "cpus") { hiddenCpuCols.clear(); localStorage.setItem("hiddenCpuCols", "[]"); refresh(); }
+            else resetAllHiddenColumns();
+            renderColPickerMenu();
+            return;
+        }
+        const cb = e.target.closest("input[type=checkbox][data-col]");
+        if (!cb) return;
+        const id = cb.dataset.col;
+        if (tab === "gpus" || tab === "cpus") {
+            const set = tab === "gpus" ? hiddenGpuCols : hiddenCpuCols;
+            if (cb.checked) set.delete(id); else set.add(id);
+            localStorage.setItem(tab === "gpus" ? "hiddenGpuCols" : "hiddenCpuCols", JSON.stringify(Array.from(set)));
+            refresh();
+        } else {
+            const idx = Number(id);
+            if (hiddenColumns.has(idx) === cb.checked) toggleColumnVisibility(idx);
+        }
+    });
+}
 function renderCpusTab() {
     const el = document.getElementById("cpus-tab-info");
     if (!el) return;
@@ -5780,18 +5850,19 @@ function renderCpusTab() {
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
         const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
         html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>`;
-        html += wdSection("",
-            wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--")
-            + wdFieldHtml("Cores / Threads", cpuInfo && (cpuInfo.cores || cpuInfo.threads) ? `${cpuInfo.cores || "--"} / ${cpuInfo.threads || "--"}` : "--")
-            + wdRawField("Usage / Temp", `${wdEsc(usage)} / <span class="${num(d.cpu_temp) ? "" : DataHelper.getFormattedTemp(Number(d.cpu_temp), "cpu").class}">${wdEsc(temp)}</span>`)
-            + wdFieldHtml("Load 1m / 5m / 15m", load)
-            + wdFieldHtml("Memory", mem)
-            + wdRawField("Uptime", `<span class="${DataHelper.getFormattedSystemUptime(d.system_uptime_seconds).class}">${wdEsc(d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")}</span>`)
-            + wdRawField("CPU service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)
-            + wdFieldHtml("Algo", algoNames || "--")
-            + wdFieldHtml("Pool", pools || "--")
-            + wdRawField("Accepted / Rejected", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)
-            + wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim()), "wd-grid-line");
+        const cpuLineCols = [
+            ["Cores / Threads", wdFieldHtml("Cores / Threads", cpuInfo && (cpuInfo.cores || cpuInfo.threads) ? `${cpuInfo.cores || "--"} / ${cpuInfo.threads || "--"}` : "--")],
+            ["Usage / Temp", wdRawField("Usage / Temp", `${wdEsc(usage)} / <span class="${num(d.cpu_temp) ? "" : DataHelper.getFormattedTemp(Number(d.cpu_temp), "cpu").class}">${wdEsc(temp)}</span>`)],
+            ["Load 1m / 5m / 15m", wdFieldHtml("Load 1m / 5m / 15m", load)],
+            ["Memory", wdFieldHtml("Memory", mem)],
+            ["Uptime", wdRawField("Uptime", `<span class="${DataHelper.getFormattedSystemUptime(d.system_uptime_seconds).class}">${wdEsc(d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")}</span>`)],
+            ["CPU service", wdRawField("CPU service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)],
+            ["Algo", wdFieldHtml("Algo", algoNames || "--")],
+            ["Pool", wdFieldHtml("Pool", pools || "--")],
+            ["Accepted / Rejected", wdRawField("Accepted / Rejected", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)],
+            ["Miner", wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim())],
+        ];
+        html += wdSection("", wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--") + cpuLineCols.filter(([l]) => !hiddenCpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line");
         html += `</div>`;
     });
     el.innerHTML = html ? wdTabHeaderHtml("CPU's") + html : `<div class="worker-detail-placeholder">No CPU data reported</div>`;
@@ -5887,7 +5958,8 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
             const minerName = miner ? miner.name : "";
             const fMinerHr = wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
-            html += wdSection("", fName + fPowerH + fTempH + fUsageH + fCore + fMem + fAlgo + fPool + fShares + fEff + fMinerHr, i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
+            const gpuLineCols = [["Power / limit", fPowerH], ["Core / Mem", fTempH], ["Usage / Fan", fUsageH], ["Core clock / Offset", fCore], ["Mem clock", fMem], ["Algo", fAlgo], ["Pool", fPool], ["Accepted / Rejected", fShares], ["Efficiency", fEff], ["Miner", fMinerHr]];
+            html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
     });
     return html;
@@ -16438,6 +16510,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-logs-interval-down")?.addEventListener("click", () => adjustLogsInterval(-1));
     restoreLogsPrefs();
     initTypeFilters();
+    initColumnPicker();
     document.getElementById("rig-search")?.addEventListener("input", (e) => {
         rigSearchQuery = (e.target.value || "").trim().toLowerCase();
         scheduleRender();
