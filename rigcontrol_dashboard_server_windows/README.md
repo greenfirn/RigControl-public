@@ -4,7 +4,7 @@
 
 > **important - flightsheets:**
 >
-> * for troubleshooting a flightsheet, look at the raw content `miner_command`, it is the final command the miner uses before the worker name etc. are substituted
+> * for troubleshooting a flightsheet, click `> Raw Content <` and look at `miner_command`, it is the final command the miner uses before the worker name etc. are substituted
 > * using known miners and the built in options will try and place all your options in the proper format for each miner. multi algo needs the second algo details added to the args. if you have issues, use a custom miner with a download link and the properly spelled extracted miner name, and write the args like you would for a windows cmd line or an ubuntu console, without the miner name.
 
 > **miner api settings:** known miners get api flags added automatically. when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats. see [miner api settings](#miner-api-settings).
