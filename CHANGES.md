@@ -6,6 +6,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 The overview now hides the `Load 1m / 5m / 15m` column by default when the browser has no saved column choice. `Show all` saves an empty choice so it stays shown after a reload.
 
+Clicking an overview header to hide a column, and clicking `Name` to show all, are removed - the dropdown is the only way now (`Show all` is in the dropdown).
+
 **Verified:** `node --check` on `app.js`. Not tested in the browser. The first field of each GPUs / CPUs line (name) is always shown, and some right-aligned column styles in those tabs are by position, so alignment can shift when columns before them are hidden.
 
 ## Efficiency column in the overview and the GPUs tab

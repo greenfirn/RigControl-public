@@ -4581,12 +4581,8 @@ h1 {
     overflow: hidden !important;
     opacity: 0 !important;
 }
-.rig-header-grid > div:not(:first-child):not(:last-child):not(:nth-child(15)) {
-    cursor: pointer;
+.rig-header-grid > div {
     user-select: none;
-}
-.rig-header-grid > div:not(:first-child):not(:last-child):not(:nth-child(15)):hover {
-    color: var(--text-muted);
 }
 .metric {
     text-align: right;
@@ -7660,9 +7656,6 @@ body.tabs-top .view-tabs .view-tab {
 .rig-header {
     background: #16191d;
     color: #7d8590;
-}
-.rig-header-grid > div:not(:first-child):not(:last-child):not(:nth-child(15)):hover {
-    color: #c9d1d9;
 }
 
 /* Overview: label row at top only, GPU's-tab layout */

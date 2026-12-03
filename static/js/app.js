@@ -4394,29 +4394,15 @@ function setupHeaderClickHandlers() {
     if (!headerGrid) return;
     const nameHeader = headerGrid.children[0];
     if (nameHeader) {
-        const nameText = nameHeader.textContent.replace('⟳', '').trim();
+        const nameText = nameHeader.textContent.replace('\u27f3', '').trim();
         nameHeader.innerHTML = `
             <span class="name-header-text">${nameText}</span>
         `;
-        const nameTextSpan = nameHeader.querySelector('.name-header-text');
-        if (nameTextSpan) {
-            nameTextSpan.style.cursor = 'pointer';
-            nameTextSpan.title = 'Click to show all hidden columns';
-            nameTextSpan.addEventListener('click', (e) => {
-                e.stopPropagation();
-                resetAllHiddenColumns();
-            });
-        }
     }
     Array.from(headerGrid.children).forEach((cell, index) => {
-        if (index > 0 && index < headerGrid.children.length - 1) {
-            cell.style.cursor = 'pointer';
-            cell.title = 'Click to hide/show column';
-            cell.addEventListener('click', () => toggleColumnVisibility(index));
-            if (hiddenColumns.has(index)) {
-                cell.classList.add('column-hidden');
-                cell.style.opacity = '0.5';
-            }
+        if (index > 0 && hiddenColumns.has(index)) {
+            cell.classList.add('column-hidden');
+            cell.style.opacity = '0.5';
         }
     });
 }
