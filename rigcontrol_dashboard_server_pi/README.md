@@ -238,7 +238,7 @@ tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
         "algo": "neb_tess --algorithm pearlhash",
         "pass": "x",
         "template": "%WAL%.%WORKER_NAME%",
-        "wallet_address": "neb1q...WALLET.5950X-1-5070Ti --wallet prl1p...WALLET",
+        "wallet_address": "neb1q...WALLET.%WORKER_NAME% --wallet prl1p...WALLET",
         "user_config": "--disable-cpu --gpu-id 0,1 --oc-coffset-delayed --gpu-cclock0 2960 --gpu-coffset0 450 --gpu-mclock0 7001 --gpu-cclock1 2960 --gpu-coffset1 450 --gpu-mclock1 7001 --api-enable"
       },
       "miner_command": "--algorithm neb_tess --algorithm pearlhash --pool stratum+ssl://stratum-ca.suprnova.cc:7806 --pool stratum+ssl://prl-us.kryptex.network:8048 --wallet %WALLET% --password %PASS% --disable-cpu --gpu-id 0,1 --oc-coffset-delayed --gpu-cclock0 2960 --gpu-coffset0 450 --gpu-mclock0 7001 --gpu-cclock1 2960 --gpu-coffset1 450 --gpu-mclock1 7001 --api-enable"
