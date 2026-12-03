@@ -22,6 +22,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 1. **[install the server](#1-install-the-server)**
 2. [open the dashboard](#2-open-the-dashboard)
 3. [connect the workers](#3-connect-the-workers)
+   * [the Pi's own agent ( limited, no GPU telemetry )](#the-pis-own-agent--limited-no-gpu-telemetry-)
 4. [verified certificates ( recommended )](#4-verified-certificates--recommended-)
 5. [verified mode for the dashboard server](#5-verified-mode-for-the-dashboard-server)
 6. [require certificates](#6-require-certificates)
@@ -97,6 +98,19 @@ sudo docker compose restart caddy
 ## 3. Connect the workers
 
 on every worker (and on the Pi's own agent) run the agent install, see the [agent README](../rigcontrol_agent/README.md). when the workers show on the dashboard, go on.
+
+### the Pi's own agent ( limited, no GPU telemetry )
+
+to show the Pi itself on the dashboard, install the agent, then replace its telemetry, agent and command scripts with the limited Pi versions:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 127.0.0.1 --user admin --pass 'YOUR_MQTT_PASSWORD'
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-telemetry.sh | bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_agent.sh | bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_cmd.sh | bash
+```
+
+do not run the agent `--update` on the Pi, it puts the standard files back. run the three `rasp-` lines again instead.
 
 ## 4. Verified certificates ( recommended )
 
