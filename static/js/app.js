@@ -11607,6 +11607,25 @@ function wireUpFsTemplateToken(tokenId, tokenText) {
         e.stopPropagation();
     });
 }
+function wireUpFsFieldToken(tokenId, fieldId, tokenText) {
+    const el = document.getElementById(tokenId);
+    if (!el) return;
+    el.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const field = document.getElementById(fieldId);
+        if (!field || document.activeElement !== field) return;
+        const start = field.selectionStart ?? field.value.length;
+        const end = field.selectionEnd ?? field.value.length;
+        field.value = field.value.slice(0, start) + tokenText + field.value.slice(end);
+        const caretPos = start + tokenText.length;
+        field.setSelectionRange(caretPos, caretPos);
+        updateRawFromFieldChange(field);
+    });
+    el.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+    });
+}
 function wireUpFsPoolsSchemeToken(tokenId, tokenText) {
     const el = document.getElementById(tokenId);
     const ta = document.getElementById("fs-pools-textarea");
@@ -16717,6 +16736,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
     wireUpFsTemplateToken("worker-name-token", "%WORKER_NAME%");
+    wireUpFsFieldToken("wallet-field-worker-name-token", "fs-field-wallet", "%WORKER_NAME%");
     wireUpFsTemplateToken("cpu-threads-token", "%CPU_THREADS%");
     wireUpFsTemplateToken("warthog-target-token", "--warthog_verus_hr_target %WARTHOG_TARGET%");
     wireUpFsTemplateToken("url-value-token", "%URL%");

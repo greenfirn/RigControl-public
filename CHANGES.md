@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Click-to-insert %WORKER_NAME% on the WALLET field
+
+**What:** a blue `%WORKER_NAME%` chip (the same `worker-name-token` style as the miner configuration chips) sits after the WALLET label in the flightsheet editor. Clicking it inserts `%WORKER_NAME%` at the cursor of the WALLET field (`wireUpFsFieldToken()` in `static/js/app.js`) and refreshes the raw content. Like the other chips it only works while the cursor is in that field, it does not focus the field.
+
+**Why:** the multi algo `wallet_address` needs `%WORKER_NAME%` typed after each wallet, and a chip next to the label saves typing it.
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser.
+
 ## New quick action defaults
 
 **What:** quick action A is now the miner versions updater (the `update_miner_versions.sh` writer, ending with `--output` so it only prints the latest `miner.conf` command), B ("# update server from github") is the Pi server web page and server program update (finds the rigcontrol-server folder under /home or /root because send cmd runs as root, stops on the first error, then curl the `static` files and `rigcontrol_dashboard_server.py`, rebuild `rigcontrol-ws`, show the last 30 log lines) and C is empty. Changed in `DEFAULT_QUICK_ACTION_A` / new `DEFAULT_QUICK_ACTION_B` in both `rigcontrol_dashboard_server.py` files (Pi and Windows) and `static/js/app.js`, and in the `quick_actions` of both `rigcontrol_config.json` files.
