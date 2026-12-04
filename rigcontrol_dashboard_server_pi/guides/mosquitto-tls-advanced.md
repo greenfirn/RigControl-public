@@ -94,3 +94,5 @@ basic TLS: the clients verify the broker (`ca.crt`). advanced: the broker also r
    clients without a certificate are now refused (`peer did not return a certificate` in the log: that client still needs step 3 to 6). to roll back remove that line and restart mosquitto.
 
 9. keep `ca.key` on the broker only, and keep each `client.key` readable by root only (chmod 600).
+
+next step: [signed commands](command-signing.md), the dashboard server signs every command and the workers only run signed ones.

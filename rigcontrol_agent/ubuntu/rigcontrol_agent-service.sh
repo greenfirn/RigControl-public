@@ -15,6 +15,10 @@ if [ ! -x "$AGENT_VENV/bin/pip" ]; then
 else
     echo "rigcontrol-agent virtual environment already exists at $AGENT_VENV - skipping dependency install."
 fi
+if ! "$AGENT_VENV/bin/python3" -c "import cryptography" >/dev/null 2>&1; then
+    echo "installing cryptography (checks the signature of signed commands) ..."
+    sudo "$AGENT_VENV/bin/pip" install cryptography || echo "WARNING: could not install cryptography, signed commands cannot be checked on this worker (keep COMMAND_SIGN_REQUIRE off)"
+fi
 sudo tee /etc/systemd/system/rigcontrol-agent.service > /dev/null <<EOF
 [Unit]
 Description=RigControl MQTT Agent

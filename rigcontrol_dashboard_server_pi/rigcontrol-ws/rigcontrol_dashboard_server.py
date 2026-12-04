@@ -169,6 +169,56 @@ CMD_ALL_TOPIC = "rigcontrol/all/cmd"
 _cmd_seq = itertools.count(1)
 def new_cmd_id(prefix):
     return f"{prefix}-{int(time.time() * 1000)}-{next(_cmd_seq)}"
+COMMAND_SIGN_KEY_FILE = os.getenv("COMMAND_SIGN_KEY_FILE", "/mqtt-certs/command-signing.key")
+_cmd_sign_cache = {"mtime": None, "key": None}
+def _cmd_sign_key():
+    if not COMMAND_SIGN_KEY_FILE:
+        return None
+    try:
+        mtime = os.stat(COMMAND_SIGN_KEY_FILE).st_mtime
+    except OSError:
+        if _cmd_sign_cache["mtime"] is not None:
+            _cmd_sign_cache.update(mtime=None, key=None)
+            log("[Sign] signing key removed, commands are sent unsigned")
+        return None
+    if _cmd_sign_cache["mtime"] == mtime:
+        return _cmd_sign_cache["key"]
+    key = None
+    try:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        with open(COMMAND_SIGN_KEY_FILE, "rb") as f:
+            loaded = serialization.load_pem_private_key(f.read(), password=None)
+        if isinstance(loaded, Ed25519PrivateKey):
+            key = loaded
+            log(f"[Sign] command signing is ON ({COMMAND_SIGN_KEY_FILE})")
+        else:
+            log(f"[Sign] {COMMAND_SIGN_KEY_FILE} is not an Ed25519 key, commands are sent unsigned")
+    except Exception as e:
+        log(f"[Sign] could not load {COMMAND_SIGN_KEY_FILE}: {e}, commands are sent unsigned")
+    _cmd_sign_cache.update(mtime=mtime, key=key)
+    return key
+def sign_cmd_msg(rig, msg):
+    """Adds the target rig and an Ed25519 signature over rig, id and command when a signing key is present"""
+    key = _cmd_sign_key()
+    if key is None:
+        return msg
+    import base64
+    signed = dict(msg)
+    signed["rig"] = rig
+    signed["sig"] = base64.b64encode(key.sign(f"{rig}\n{msg['id']}\n{msg['command']}".encode())).decode()
+    return signed
+def sign_server_msg(rig, mtype, settings):
+    """The server topic carries everything that is not a command: id, type, settings, and when a key is present the rig and signature"""
+    msg = {"id": new_cmd_id("srv"), "type": mtype, "settings": settings}
+    key = _cmd_sign_key()
+    if key is None:
+        return msg
+    import base64
+    body = f"{mtype}\n" + json.dumps(settings, sort_keys=True, separators=(",", ":"))
+    msg["rig"] = rig
+    msg["sig"] = base64.b64encode(key.sign(f"{rig}\n{msg['id']}\n{body}".encode())).decode()
+    return msg
 CHECK_ALL_TOPIC = "rigcontrol/all/check"
 _mqtt_client_ref: "aiomqtt.Client | None" = None
 mqtt_stop: asyncio.Event | None = None
@@ -2333,7 +2383,7 @@ async def resend_pending_cmd(rig_name: str):
         del pending_cmds[rig_name]
         log(f"[CMD] {rig_name} has not acknowledged its last command ({pending['id']}) and it is {int(age)}s old, not re-sent")
         return
-    await mqtt_publish(f"rigcontrol/{rig_name}/cmd", {"id": pending["id"], "command": pending["command"]})
+    await mqtt_publish(f"rigcontrol/{rig_name}/cmd", sign_cmd_msg(rig_name, {"id": pending["id"], "command": pending["command"]}))
     log(f"[CMD] {rig_name} is reporting in but never acknowledged {pending['id']}, re-sent the command ({int(age)}s old)")
 async def handle_mqtt_message(topic: str, payload: bytes):
     """Handles an incoming MQTT message on the main asyncio event loop, offloading the blocking SQLite"""
@@ -2987,7 +3037,7 @@ async def send_command(payload: dict):
     for rig in rigs_list:
         topic = f"rigcontrol/{rig}/cmd"
         pending_cmds[rig] = {"id": cmd_id, "command": command, "sent_at": time.time(), "last_try": time.time()}
-        await mqtt_publish(topic, msg)
+        await mqtt_publish(topic, sign_cmd_msg(rig, msg))
         log(f"[CMD] Sent command to {rig}: {command!r}")
     return {
         "status": "sent",
@@ -3049,8 +3099,9 @@ async def stats_control_for_rigs(payload: dict):
     if not msg:
         raise HTTPException(status_code=400, detail="no valid settings provided")
     for rig in rigs_list:
-        topic = f"rigcontrol/{rig}/stats_control"
-        await mqtt_publish(topic, msg)
+        smsg = sign_server_msg(rig, "stats_control", msg)
+        await mqtt_publish(f"rigcontrol/{rig}/server", smsg)
+        await mqtt_publish(f"rigcontrol/{rig}/stats_control", {**msg, "id": smsg["id"]})
     log(f"[STATS_CONTROL] Sent to {len(rigs_list)} rig(s) {rigs_list}: {msg}")
     return {"status": "sent", "rigs": rigs_list, "settings": msg}
 @router.get("/api/flightsheets")

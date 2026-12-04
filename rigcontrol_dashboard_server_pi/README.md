@@ -45,7 +45,8 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 4. [verified certificates ( recommended )](#4-verified-certificates--recommended-)
 5. [verified mode for the dashboard server](#5-verified-mode-for-the-dashboard-server)
 6. [require certificates](#6-require-certificates)
-7. [share the data with a Windows dashboard server ( optional )](#7-share-the-data-with-a-windows-dashboard-server--optional-)
+7. [signed commands ( optional )](#7-signed-commands--optional-)
+8. [share the data with a Windows dashboard server ( optional )](#8-share-the-data-with-a-windows-dashboard-server--optional-)
 
 **flightsheets and miner api**
 
@@ -59,6 +60,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)
 * [browser certificate ( install the CA, remove the old one )](guides/browser-certificate.md)
+* [signed commands ( the next step after the advanced TLS guide )](guides/command-signing.md)
 * [remote access with Tailscale](guides/tailscale.md)
 * [Home Assistant](ha-docker/README.md)
 
@@ -241,7 +243,11 @@ sudo docker logs --tail 30 mosquitto
 
 done. the dashboard and every worker now check each other.
 
-## 7. Share the data with a Windows dashboard server ( optional )
+## 7. Signed commands ( optional )
+
+the next step after the certificates. the dashboard server signs every command with a key only it holds, and the workers only run commands that carry a valid signature, so a stolen MQTT login can no longer make a worker run a command. update the workers first, then the server with `--update --all`, create the key with `sudo bash scripts/command-signing-keys.sh`, give the workers the public key (`COMMAND_SIGN_PUBKEY` in `rigcontrol-agent.conf`), test, then turn on `COMMAND_SIGN_REQUIRE=1`. the steps are in the [signed commands guide](guides/command-signing.md).
+
+## 8. Share the data with a Windows dashboard server ( optional )
 
 the broker can pass all worker data on to a second dashboard server, for example a Windows PC used for testing, so both show the same workers. this is a mosquitto bridge. skip it if you only run one dashboard server. on the Pi:
 

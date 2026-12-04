@@ -244,9 +244,8 @@ CMD_TOPIC_ALL = f"{TOPIC_PREFIX}/all/cmd"
 CHECK_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/check"
 CHECK_TOPIC_ALL = f"{TOPIC_PREFIX}/all/check"
 STATS_CONTROL_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_control"
-STATS_CONTROL_TOPIC_ALL = f"{TOPIC_PREFIX}/all/stats_control"
+SERVER_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/server"
 STATS_REQUEST_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_request"
-STATS_REQUEST_TOPIC_ALL = f"{TOPIC_PREFIX}/all/stats_request"
 STATS_RESPONSE_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_response"
 RESP_TOPIC   = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_response"
 ACK_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_ack"
@@ -463,6 +462,99 @@ def _save_last_cmd_id(value):
     except OSError as e:
         log(f"Could not save the last command id: {e}")
 _last_cmd_id = _load_last_cmd_id()
+def _cmd_id_parts(cmd_id):
+    parts = str(cmd_id).split("-")
+    if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+        return (int(parts[1]), int(parts[2]))
+    return None
+def check_signature(data, msg_id, body, last_id, reset_hint):
+    """Returns (ok, reason). With COMMAND_SIGN_PUBKEY set a signed message must verify; unsigned ones are refused only when COMMAND_SIGN_REQUIRE is on"""
+    settings = load_broker_config()
+    pub = (settings.get("COMMAND_SIGN_PUBKEY") or "").strip()
+    require = (settings.get("COMMAND_SIGN_REQUIRE") or "0").strip().lower() in ("1", "true", "yes", "on")
+    sig = data.get("sig")
+    if not sig:
+        if require:
+            return False, "unsigned message, COMMAND_SIGN_REQUIRE is on"
+        return True, ""
+    if not pub:
+        if require:
+            return False, "COMMAND_SIGN_REQUIRE is on but COMMAND_SIGN_PUBKEY is not set in rigcontrol-agent.conf"
+        return True, ""
+    try:
+        import base64
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError:
+        if require:
+            return False, "the python package cryptography is not installed on this worker (run the agent update)"
+        log("Signature not checked: the python package cryptography is not installed (run the agent update)")
+        return True, ""
+    rig = data.get("rig")
+    if rig != RIG_NAME:
+        return False, f"signed for {rig!r}, not for this worker"
+    try:
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(pub)).verify(base64.b64decode(sig), f"{rig}\n{msg_id}\n{body}".encode())
+    except (InvalidSignature, ValueError):
+        return False, "bad signature"
+    new_parts, last_parts = _cmd_id_parts(msg_id), _cmd_id_parts(last_id)
+    if msg_id != last_id and new_parts and last_parts and new_parts <= last_parts:
+        return False, f"older than the last one ({last_id}), a replay or the server clock went back{reset_hint}"
+    return True, ""
+def check_command_signature(data, cmd_id, command):
+    return check_signature(data, cmd_id, command, _last_cmd_id, " (delete /var/lib/rigcontrol/last_cmd_id to reset)")
+_last_server_msg_id = None
+def _server_msg_body(mtype, settings):
+    return f"{mtype}\n" + json.dumps(settings, sort_keys=True, separators=(",", ":"))
+async def handle_server_msg(raw, mqtt):
+    """Signed messages from the server on the server topic, one topic for everything that is not a command"""
+    global _last_server_msg_id
+    log(f"Server message received RAW: {raw}")
+    try:
+        data = json.loads(raw)
+    except Exception:
+        log("Invalid JSON received on server topic")
+        return
+    sid, mtype, settings = data.get("id"), data.get("type"), data.get("settings")
+    if not sid or not mtype or not isinstance(settings, dict):
+        log("Server message ignored: needs id, type and settings")
+        return
+    ok, reason = check_signature(data, sid, _server_msg_body(mtype, settings), _last_server_msg_id, " (restart the agent to reset)")
+    if not ok:
+        log(f"Server message REJECTED ({sid}, {mtype}): {reason}")
+        return
+    if sid == _last_server_msg_id:
+        log(f"Server message ignored: repeat of {sid}")
+        return
+    _last_server_msg_id = sid
+    if mtype == "stats_control":
+        await handle_stats_control(json.dumps(settings), mqtt)
+    else:
+        log(f"Server message ignored: unknown type {mtype!r}")
+async def handle_legacy_stats_control(raw, mqtt):
+    """The old unsigned stats_control topic: kept for dashboards that have not been updated, refused when COMMAND_SIGN_REQUIRE is on"""
+    global _last_server_msg_id
+    if (load_broker_config().get("COMMAND_SIGN_REQUIRE") or "0").strip().lower() in ("1", "true", "yes", "on"):
+        log("stats_control on the old topic ignored: COMMAND_SIGN_REQUIRE is on, only signed server messages are applied")
+        return
+    try:
+        data = json.loads(raw)
+    except Exception:
+        data = {}
+    sid = data.get("id") if isinstance(data, dict) else None
+    if sid and sid == _last_server_msg_id:
+        log(f"stats_control on the old topic ignored: {sid} was already applied from the server topic")
+        return
+    if sid:
+        _last_server_msg_id = sid
+    await handle_stats_control(raw, mqtt)
+def all_topic_cmd_allowed(raw):
+    """The all topic is only for the refresh message, a command on it is never run"""
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return False
+    return isinstance(data, dict) and str(data.get("command", "")).strip() == "refresh"
 async def handle_command(raw, mqtt):
     global _last_cmd_id
     log(f"Command received RAW: {raw}")
@@ -482,6 +574,13 @@ async def handle_command(raw, mqtt):
     if command.strip() == "refresh":
         visible_groups = data.get("visible_groups")
         await publish_status(mqtt, "refresh-request", visible_groups=visible_groups)
+        return
+    sig_ok, sig_reason = check_command_signature(data, cmd_id, command)
+    if not sig_ok:
+        log(f"Command REJECTED ({cmd_id}): {sig_reason}")
+        await mqtt_publish_resilient(mqtt, ACK_TOPIC, json.dumps({"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time())}), f"cmd ack ({cmd_id})")
+        rejected = {"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time()), "returncode": 126, "stdout": "", "stderr": f"command rejected: {sig_reason}"}
+        await mqtt_publish_resilient(mqtt, RESP_TOPIC, json.dumps(rejected), f"cmd response ({cmd_id})")
         return
     if cmd_id == _last_cmd_id:
         log(f"Command ignored: repeat of the last command id ({cmd_id})")
@@ -754,17 +853,15 @@ async def mqtt_loop():
                 await mqtt.subscribe(CMD_TOPIC_DIRECT)
                 await mqtt.subscribe(CHECK_TOPIC_ALL)
                 await mqtt.subscribe(CHECK_TOPIC_DIRECT)
-                await mqtt.subscribe(STATS_CONTROL_TOPIC_ALL)
                 await mqtt.subscribe(STATS_CONTROL_TOPIC_DIRECT)
-                await mqtt.subscribe(STATS_REQUEST_TOPIC_ALL)
+                await mqtt.subscribe(SERVER_TOPIC_DIRECT)
                 await mqtt.subscribe(STATS_REQUEST_TOPIC_DIRECT)
                 log(f"Subscribed → {CMD_TOPIC_ALL}")
                 log(f"Subscribed → {CMD_TOPIC_DIRECT}")
                 log(f"Subscribed → {CHECK_TOPIC_ALL}")
                 log(f"Subscribed → {CHECK_TOPIC_DIRECT}")
-                log(f"Subscribed → {STATS_CONTROL_TOPIC_ALL}")
                 log(f"Subscribed → {STATS_CONTROL_TOPIC_DIRECT}")
-                log(f"Subscribed → {STATS_REQUEST_TOPIC_ALL}")
+                log(f"Subscribed → {SERVER_TOPIC_DIRECT}")
                 log(f"Subscribed → {STATS_REQUEST_TOPIC_DIRECT}")
                 try:
                     await publish_check(mqtt, announce=True)
@@ -785,13 +882,19 @@ async def mqtt_loop():
                         want_docker = bool(check_data.get("want_docker", False))
                         asyncio.create_task(publish_check(mqtt, want_docker))
                         continue
+                    if topic.endswith("/server"):
+                        asyncio.create_task(handle_server_msg(payload, mqtt))
+                        continue
                     if topic.endswith("/stats_control"):
-                        asyncio.create_task(handle_stats_control(payload, mqtt))
+                        asyncio.create_task(handle_legacy_stats_control(payload, mqtt))
                         continue
                     if topic.endswith("/stats_request"):
                         asyncio.create_task(handle_stats_request(payload, mqtt))
                         continue
                     if topic.endswith("/cmd"):
+                        if topic == CMD_TOPIC_ALL and not all_topic_cmd_allowed(payload):
+                            log(f"Ignored a message on {topic}: only refresh is accepted there, commands go to this worker's own topic")
+                            continue
                         cmd_task = asyncio.create_task(handle_command(payload, mqtt))
                         if window["open"]:
                             cmd_task.add_done_callback(lambda _t: ready_evt.set())

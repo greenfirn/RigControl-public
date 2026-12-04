@@ -26,6 +26,8 @@ MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
 # MQTT_TLS_INSECURE (default 0): 1 = skip certificate/hostname verification (testing only)
 # MQTT_READY_WAIT_SECONDS (default 30, max 90): seconds after connecting on boot that the agent waits for a missed command re-send to finish before the miner services start, 0 = no wait
 # MQTT_CONNECT_WAIT_SECONDS (default 300, max 600): most seconds after the agent starts on boot that the miner services wait for the MQTT connection and the re-send wait, after that they start anyway, 0 = no wait
+# COMMAND_SIGN_PUBKEY: public key (base64) of the dashboard server's command signing key, see rigcontrol_dashboard_server_pi/guides/command-signing.md. signed commands must then verify
+# COMMAND_SIGN_REQUIRE (default 0): 1 = only run commands that carry a valid signature (refresh excepted), unsigned ones are refused. turn it on after every worker has the public key
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
@@ -44,6 +46,8 @@ OVERRIDE_LIST=""
 BLOCK_LIST=""
 MQTT_READY_WAIT_SECONDS=30
 MQTT_CONNECT_WAIT_SECONDS=300
+#COMMAND_SIGN_PUBKEY=
+COMMAND_SIGN_REQUIRE=0
 STATS_DB_ENABLED=true
 STATS_DB_MAX_HISTORY_DAYS=7
 STATS_DB_INTERVAL_SECONDS=10
