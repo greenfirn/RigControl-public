@@ -22,9 +22,10 @@ After=network-online.target
 Wants=network-online.target
 [Service]
 Type=simple
+TimeoutStartSec=700
 ExecStartPre=-/bin/rm -f /run/rigcontrol-agent.connected
 ExecStart=$AGENT_VENV/bin/python3 /usr/local/bin/rigcontrol_agent.py
-ExecStartPost=-/bin/bash -c 'timeout 60 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
+ExecStartPost=-/bin/bash -c 'timeout 650 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
 Restart=always
 RestartSec=5
 User=root

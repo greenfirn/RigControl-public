@@ -24,6 +24,8 @@ MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
 # MQTT_CA_FILE: CA certificate that signed the broker certificate (copy the broker's ca.crt to this path once; empty = /etc/rigcontrol/ca.crt if present, else system CAs)
 # MQTT_CLIENT_CERT / MQTT_CLIENT_KEY: client certificate and key, only if the broker requires them
 # MQTT_TLS_INSECURE (default 0): 1 = skip certificate/hostname verification (testing only)
+# MQTT_READY_WAIT_SECONDS (default 30, max 90): seconds after connecting on boot that the agent waits for a missed command re-send to finish before the miner services start, 0 = no wait
+# MQTT_CONNECT_WAIT_SECONDS (default 300, max 600): most seconds after the agent starts on boot that the miner services wait for the MQTT connection and the re-send wait, after that they start anyway, 0 = no wait
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
@@ -40,6 +42,8 @@ OSN_PRIMARY=0
 #DOCKER_SKIP_GPU_STATS=0
 OVERRIDE_LIST=""
 BLOCK_LIST=""
+MQTT_READY_WAIT_SECONDS=30
+MQTT_CONNECT_WAIT_SECONDS=300
 STATS_DB_ENABLED=true
 STATS_DB_MAX_HISTORY_DAYS=7
 STATS_DB_INTERVAL_SECONDS=10
@@ -4103,17 +4107,35 @@ async def stats_db_periodic_loop():
         except Exception as e:
             log(f"[StatsDB] Periodic collection error: {e}")
 MQTT_READY_FILE = "/run/rigcontrol-agent.connected"
+_boot_ready = {"done": False}
+try:
+    MQTT_CONNECT_WAIT_SECONDS = max(0, min(600, int(float(cfg.get("MQTT_CONNECT_WAIT_SECONDS", "300")))))
+except Exception:
+    MQTT_CONNECT_WAIT_SECONDS = 300
 def set_mqtt_ready(ok):
     try:
         if ok:
             with open(MQTT_READY_FILE, "w") as f:
                 f.write(str(int(time.time())))
-        elif os.path.exists(MQTT_READY_FILE):
+            _boot_ready["done"] = True
+        elif not _boot_ready["done"] and os.path.exists(MQTT_READY_FILE):
             os.remove(MQTT_READY_FILE)
     except Exception:
         pass
-MQTT_READY_WAIT_SECONDS = 30
+async def mqtt_connect_giveup():
+    await asyncio.sleep(MQTT_CONNECT_WAIT_SECONDS)
+    if not _boot_ready["done"]:
+        log(f"No MQTT connection and re-send wait finished within {MQTT_CONNECT_WAIT_SECONDS}s - starting miner services anyway")
+        set_mqtt_ready(True)
+try:
+    MQTT_READY_WAIT_SECONDS = max(0, min(90, int(float(cfg.get("MQTT_READY_WAIT_SECONDS", "30")))))
+except Exception:
+    MQTT_READY_WAIT_SECONDS = 30
 async def mqtt_ready_gate(ready_evt, window):
+    if MQTT_READY_WAIT_SECONDS <= 0:
+        window["open"] = False
+        set_mqtt_ready(True)
+        return
     try:
         await asyncio.wait_for(ready_evt.wait(), MQTT_READY_WAIT_SECONDS)
         log("Re-sent command finished - starting miner services")
@@ -4206,6 +4228,7 @@ async def mqtt_loop():
 async def main():
     await asyncio.gather(
         mqtt_loop(),
+        mqtt_connect_giveup(),
         stats_db_periodic_loop(),
     )
 if __name__ == "__main__":
@@ -4235,9 +4258,10 @@ After=network-online.target
 Wants=network-online.target
 [Service]
 Type=simple
+TimeoutStartSec=700
 ExecStartPre=-/bin/rm -f /run/rigcontrol-agent.connected
 ExecStart=$AGENT_VENV/bin/python3 /usr/local/bin/rigcontrol_agent.py
-ExecStartPost=-/bin/bash -c 'timeout 60 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
+ExecStartPost=-/bin/bash -c 'timeout 650 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
 Restart=always
 RestartSec=5
 User=root

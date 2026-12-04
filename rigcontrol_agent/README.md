@@ -207,6 +207,13 @@ sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TL
 
 when every worker shows online, finish on the dashboard server with its steps 5 and 6 (verified mode for the dashboard server, require certificates).
 
+on boot the agent waits for a missed command re-send to finish before the miner services start. the wait is `MQTT_READY_WAIT_SECONDS` in `/etc/rigcontrol/rigcontrol-agent.conf` (default `30`, max `90`, `0` = no wait). the miner services wait at most `MQTT_CONNECT_WAIT_SECONDS` in total (default `300`, max `600`, `0` = no wait, long enough to log in locally and fix a boot crash) for the agent to connect to MQTT and finish this wait, then start anyway (for example when the dashboard server is down), read when the agent starts:
+
+```
+sudo sed -i 's/^MQTT_READY_WAIT_SECONDS=.*/MQTT_READY_WAIT_SECONDS=15/' /etc/rigcontrol/rigcontrol-agent.conf
+sudo systemctl restart rigcontrol-agent.service
+```
+
 ## 5. OctaSpace node stats ( optional )
 
 skip this unless the worker runs the OctaSpace node (osn). by default the agent reads GPU, CPU and memory stats from the worker itself. to use the osn metrics instead, turn on both flags together:

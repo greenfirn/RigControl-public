@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## MQTT_CONNECT_WAIT_SECONDS: how long the miner services wait for the agent (agent conf)
+
+**What:** `MQTT_CONNECT_WAIT_SECONDS` in `/etc/rigcontrol/rigcontrol-agent.conf` (default 300, clamped 0-600, 0 = no wait) is the most time after the agent starts that the cpu, gpu and aux services wait for the MQTT connection plus the re-send wait. When it runs out, the agent itself writes `/run/rigcontrol-agent.connected` ("starting miner services anyway"). After the file has been written once, later disconnects do not remove it. The unit hold in `rigcontrol-agent.service` is now `timeout 650` with `TimeoutStartSec=700`, a fixed safety cap above the largest setting, so the conf is the only place the timing is set.
+
+**Why:** a worker booting before the network or the dashboard server is ready can take longer than 30s to connect, and the right wait differs per rig. The default is 300s so there is time to log in locally and make a change (for example disable a crashing miner service) before the miners start. The old fixed 60s hold lived in the unit file, which cannot read the conf.
+
+**Verified:** `bash -n`, python bodies parse, the clamp expressions. Not run on a rig. Cost: if the dashboard server is unreachable, the miner services start `MQTT_CONNECT_WAIT_SECONDS` (300s by default) after the agent starts, and `systemctl restart rigcontrol-agent` takes that long to return. Needs the agent unit rewritten (an agent update does this) and `daemon-reload`. `MQTT_READY_WAIT_SECONDS` max is 90.
+
+## MQTT_READY_WAIT_SECONDS in the agent conf
+
+**What:** `MQTT_READY_WAIT_SECONDS` in `/etc/rigcontrol/rigcontrol-agent.conf` sets the agent's boot wait for a missed command re-send (default 30, clamped to 0-90, 0 = no wait). Read when the agent starts, a bad value falls back to 30. Added to the conf template and flag description in `copy-paste-update.sh` and `rigcontrol-agent-local.sh`, and to the agent README.
+
+**Why:** the 30s was fixed in the script. The agent unit hold is now 120s (`timeout 120`, `TimeoutStartSec=150`), so the max is 90 to leave room for the MQTT connect.
+
+**Verified:** `bash -n`, python bodies parse, the clamp expression checked with a few values. Not run on a rig. Existing conf files without the key use 30.
+
 ## The agent unit waits for the ready file, the miner services only use After=
 
 **What:** `rigcontrol-agent.service` (in `rigcontrol_agent-service.sh` and `copy-paste-update.sh`) now has `ExecStartPre=-/bin/rm -f /run/rigcontrol-agent.connected` and `ExecStartPost=-/bin/bash -c 'timeout 60 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'`. The `ExecStartPre` wait lines in the cpu, gpu and aux service files (`service-files/` and the manual install scripts) are removed; they keep `After=docker.service rigcontrol-agent.service`.

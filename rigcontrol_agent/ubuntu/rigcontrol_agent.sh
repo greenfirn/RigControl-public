@@ -682,17 +682,35 @@ async def stats_db_periodic_loop():
         except Exception as e:
             log(f"[StatsDB] Periodic collection error: {e}")
 MQTT_READY_FILE = "/run/rigcontrol-agent.connected"
+_boot_ready = {"done": False}
+try:
+    MQTT_CONNECT_WAIT_SECONDS = max(0, min(600, int(float(cfg.get("MQTT_CONNECT_WAIT_SECONDS", "300")))))
+except Exception:
+    MQTT_CONNECT_WAIT_SECONDS = 300
 def set_mqtt_ready(ok):
     try:
         if ok:
             with open(MQTT_READY_FILE, "w") as f:
                 f.write(str(int(time.time())))
-        elif os.path.exists(MQTT_READY_FILE):
+            _boot_ready["done"] = True
+        elif not _boot_ready["done"] and os.path.exists(MQTT_READY_FILE):
             os.remove(MQTT_READY_FILE)
     except Exception:
         pass
-MQTT_READY_WAIT_SECONDS = 30
+async def mqtt_connect_giveup():
+    await asyncio.sleep(MQTT_CONNECT_WAIT_SECONDS)
+    if not _boot_ready["done"]:
+        log(f"No MQTT connection and re-send wait finished within {MQTT_CONNECT_WAIT_SECONDS}s - starting miner services anyway")
+        set_mqtt_ready(True)
+try:
+    MQTT_READY_WAIT_SECONDS = max(0, min(90, int(float(cfg.get("MQTT_READY_WAIT_SECONDS", "30")))))
+except Exception:
+    MQTT_READY_WAIT_SECONDS = 30
 async def mqtt_ready_gate(ready_evt, window):
+    if MQTT_READY_WAIT_SECONDS <= 0:
+        window["open"] = False
+        set_mqtt_ready(True)
+        return
     try:
         await asyncio.wait_for(ready_evt.wait(), MQTT_READY_WAIT_SECONDS)
         log("Re-sent command finished - starting miner services")
@@ -785,6 +803,7 @@ async def mqtt_loop():
 async def main():
     await asyncio.gather(
         mqtt_loop(),
+        mqtt_connect_giveup(),
         stats_db_periodic_loop(),
     )
 if __name__ == "__main__":
