@@ -245,7 +245,7 @@ done. the dashboard and every worker now check each other.
 
 ## 7. Signed commands ( optional )
 
-the next step after the certificates. the dashboard server signs every command with a key only it holds, and the workers only run commands that carry a valid signature, so a stolen MQTT login can no longer make a worker run a command. update the workers first, then the server with `--update --all`, create the key with `sudo bash scripts/command-signing-keys.sh`, give the workers the public key (`COMMAND_SIGN_PUBKEY` in `rigcontrol-agent.conf`), test, then turn on `COMMAND_SIGN_REQUIRE=1`. the steps are in the [signed commands guide](guides/command-signing.md).
+the next step after the certificates. the dashboard server signs every command with a key only it holds, and the workers only run commands that carry a valid signature, so a stolen MQTT login can no longer make a worker run a command. update the workers first, then the server with `--update --all`, create the key with the curl command in the guide, give the workers the public key (`COMMAND_SIGN_PUBKEY` in `rigcontrol-agent.conf`), test, then turn on `COMMAND_SIGN_REQUIRE=1`. the steps are in the [signed commands guide](guides/command-signing.md).
 
 ## 8. Share the data with a Windows dashboard server ( optional )
 

@@ -3672,7 +3672,6 @@ CMD_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd"
 CMD_TOPIC_ALL = f"{TOPIC_PREFIX}/all/cmd"
 CHECK_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/check"
 CHECK_TOPIC_ALL = f"{TOPIC_PREFIX}/all/check"
-STATS_CONTROL_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_control"
 SERVER_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/server"
 STATS_REQUEST_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_request"
 STATS_RESPONSE_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_response"
@@ -3960,23 +3959,6 @@ async def handle_server_msg(raw, mqtt):
         await handle_stats_control(json.dumps(settings), mqtt)
     else:
         log(f"Server message ignored: unknown type {mtype!r}")
-async def handle_legacy_stats_control(raw, mqtt):
-    """The old unsigned stats_control topic: kept for dashboards that have not been updated, refused when COMMAND_SIGN_REQUIRE is on"""
-    global _last_server_msg_id
-    if (load_broker_config().get("COMMAND_SIGN_REQUIRE") or "0").strip().lower() in ("1", "true", "yes", "on"):
-        log("stats_control on the old topic ignored: COMMAND_SIGN_REQUIRE is on, only signed server messages are applied")
-        return
-    try:
-        data = json.loads(raw)
-    except Exception:
-        data = {}
-    sid = data.get("id") if isinstance(data, dict) else None
-    if sid and sid == _last_server_msg_id:
-        log(f"stats_control on the old topic ignored: {sid} was already applied from the server topic")
-        return
-    if sid:
-        _last_server_msg_id = sid
-    await handle_stats_control(raw, mqtt)
 def all_topic_cmd_allowed(raw):
     """The all topic is only for the refresh message, a command on it is never run"""
     try:
@@ -4073,7 +4055,7 @@ async def handle_stats_control(raw, mqtt):
     try:
         data = json.loads(raw)
     except Exception:
-        log("Invalid JSON received on stats_control topic")
+        log("Invalid JSON in the stats_control settings")
         return
     if not any(k in data for k in ("enabled", "max_history_days", "interval_seconds")):
         log("stats_control message missing 'enabled', 'max_history_days', and 'interval_seconds' - ignoring")
@@ -4282,14 +4264,12 @@ async def mqtt_loop():
                 await mqtt.subscribe(CMD_TOPIC_DIRECT)
                 await mqtt.subscribe(CHECK_TOPIC_ALL)
                 await mqtt.subscribe(CHECK_TOPIC_DIRECT)
-                await mqtt.subscribe(STATS_CONTROL_TOPIC_DIRECT)
                 await mqtt.subscribe(SERVER_TOPIC_DIRECT)
                 await mqtt.subscribe(STATS_REQUEST_TOPIC_DIRECT)
                 log(f"Subscribed → {CMD_TOPIC_ALL}")
                 log(f"Subscribed → {CMD_TOPIC_DIRECT}")
                 log(f"Subscribed → {CHECK_TOPIC_ALL}")
                 log(f"Subscribed → {CHECK_TOPIC_DIRECT}")
-                log(f"Subscribed → {STATS_CONTROL_TOPIC_DIRECT}")
                 log(f"Subscribed → {SERVER_TOPIC_DIRECT}")
                 log(f"Subscribed → {STATS_REQUEST_TOPIC_DIRECT}")
                 try:
@@ -4313,9 +4293,6 @@ async def mqtt_loop():
                         continue
                     if topic.endswith("/server"):
                         asyncio.create_task(handle_server_msg(payload, mqtt))
-                        continue
-                    if topic.endswith("/stats_control"):
-                        asyncio.create_task(handle_legacy_stats_control(payload, mqtt))
                         continue
                     if topic.endswith("/stats_request"):
                         asyncio.create_task(handle_stats_request(payload, mqtt))

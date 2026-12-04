@@ -3101,7 +3101,6 @@ async def stats_control_for_rigs(payload: dict):
     for rig in rigs_list:
         smsg = sign_server_msg(rig, "stats_control", msg)
         await mqtt_publish(f"rigcontrol/{rig}/server", smsg)
-        await mqtt_publish(f"rigcontrol/{rig}/stats_control", {**msg, "id": smsg["id"]})
     log(f"[STATS_CONTROL] Sent to {len(rigs_list)} rig(s) {rigs_list}: {msg}")
     return {"status": "sent", "rigs": rigs_list, "settings": msg}
 @router.get("/api/flightsheets")
