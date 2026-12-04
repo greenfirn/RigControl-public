@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## NVIDIA stats: an unreported field no longer drops the GPU
+
+**What:** in `collect_nvidia_gpu_stats()` the numeric fields (temp, util, mem util, power, fan, clocks, vram) are read with `_smi_int` / `_smi_float`, which return `-1` for `[N/A]` / `[Not Supported]` instead of raising. Before, one such field made the whole GPU line get skipped. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
+
+**Why:** a worker with an RTX 5070 Ti where `nvidia-smi` works by hand but the agent logged `[0 gpus]` and `GPU tool guard: nvidia-smi call failed (no GPU data returned)`.
+
+**Verified:** python syntax of the three files, and the collector run against a fake `nvidia-smi` line with `[N/A]` in util, mem util and fan (before: 0 GPUs, after: 1 GPU with those as -1). Not run on the affected rig, and the exact field that is `[N/A]` there is not confirmed.
+
+## Agent retries GPU detection
+
+**What:** `detect_gpu_once()` no longer keeps a failed detection forever. When no GPU is found it checks again every 60 seconds (and logs `GPU detection: nvidia-smi / rocm-smi found no GPU, checking again in 60s`), and a plain failed `nvidia-smi -L` / `rocm-smi` call during detection no longer counts toward the GPU tool guard. Timeouts still block as before. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
+
+**Why:** a worker showing `[0 gpus]` in the telemetry log while `nvidia-smi` works by hand. If the first `nvidia-smi -L` after the agent started failed (driver not ready yet), the agent cached `no GPU` until it was restarted, and a second failed call would have blocked the tool for good.
+
+**Verified:** python syntax of the three files, and the detection run against a fake `nvidia-smi` that fails first and works later (found on the next check after 60s). Not run on the affected rig.
+
 ## Per GPU, per algo hashrate from the agent
 
 **What:** the SRBMiner and lolMiner collectors add `algo_hashrates` to each GPU entry, a map of algo name to that GPU's hashrate in H/s, e.g. `{"ethash": 30000000, "kaspa": 5000000}`. Added to `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and the Windows `rigcontrol_telemetry.py`. The existing `hashrate_hs` on the GPU entry is unchanged.

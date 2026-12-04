@@ -113,6 +113,7 @@ OSN_UNIT = os.environ.get("OSN_SERVICE_NAME", "osn")
 gpu_present  = False
 gpu_type     = "None"
 _gpu_detected = False
+_gpu_detect_retry_at = 0.0
 _last_gpu_count = 0
 def _read_miner_paths_env(key):
     """Reads <key>='...' from CUSTOM_MINER_BASE_DIR/miner_paths.env (written by 01-miner_install.sh for"""
@@ -230,16 +231,19 @@ def _gpu_passthrough_zeros(reason, pci_list=()):
     return out
 def detect_gpu_once():
     """Detect GPU vendor once; cache result in module globals"""
-    global gpu_present, gpu_type, _gpu_detected
+    global gpu_present, gpu_type, _gpu_detected, _gpu_detect_retry_at
     if _gpu_detected:
-        return gpu_present, gpu_type
+        if gpu_type in ("NVIDIA", "AMD") or time.time() < _gpu_detect_retry_at:
+            return gpu_present, gpu_type
+        _gpu_detected = False
     try:
         if _gpu_tool_allowed("nvidia-smi"):
             rc = subprocess.run(
                 ["nvidia-smi", "-L"],
                 capture_output=True, text=True, timeout=1.0
             )
-            _gpu_tool_record("nvidia-smi", rc.returncode == 0, f"nvidia-smi -L rc={rc.returncode}")
+            if rc.returncode == 0:
+                _gpu_tool_record("nvidia-smi", True)
             if rc.returncode == 0 and "GPU" in rc.stdout:
                 gpu_present, gpu_type, _gpu_detected = True, "NVIDIA", True
                 return gpu_present, gpu_type
@@ -251,7 +255,8 @@ def detect_gpu_once():
                 ["rocm-smi", "--showuniqueid"],
                 capture_output=True, text=True, timeout=1.0
             )
-            _gpu_tool_record("rocm-smi", rc.returncode == 0, f"rocm-smi --showuniqueid rc={rc.returncode}")
+            if rc.returncode == 0:
+                _gpu_tool_record("rocm-smi", True)
             if rc.returncode == 0:
                 gpu_present, gpu_type, _gpu_detected = True, "AMD", True
                 return gpu_present, gpu_type
@@ -271,6 +276,9 @@ def detect_gpu_once():
     except Exception:
         pass
     _gpu_detected = True
+    _gpu_detect_retry_at = time.time() + 60
+    if gpu_type not in ("NVIDIA", "AMD"):
+        print("[Telemetry] GPU detection: nvidia-smi / rocm-smi found no GPU, checking again in 60s")
     return gpu_present, gpu_type
 def collect_gpu_stats(skip=False):
     """Top-level dispatcher; returns list of GPU dicts"""
@@ -346,6 +354,17 @@ def _parse_float_or_none(raw):
         return float(raw)
     except ValueError:
         return None
+def _smi_int(raw, default=-1):
+    """nvidia-smi prints [N/A] / [Not Supported] for fields a card or driver does not report; a missing field must not drop the whole GPU"""
+    try:
+        return int(float(raw))
+    except (ValueError, TypeError):
+        return default
+def _smi_float(raw, default=-1.0):
+    try:
+        return float(raw)
+    except (ValueError, TypeError):
+        return default
 def _gpu_architecture_from_name(name):
     """Best-effort NVIDIA architecture guess from the GPU name string"""
     n = name.upper()
@@ -503,11 +522,11 @@ def collect_nvidia_gpu_stats():
                 "index": int(idx), "uuid": uuid,
                 "name": name, "board_partner": board_partner,
                 "vendor": "NVIDIA", "architecture": _gpu_architecture_from_name(name),
-                "temp": int(temp), "mem_temp": mem_temp_val, "util": int(util),
-                "mem_util": int(memutil), "power_watts": float(watts),
-                "fan_percent": int(fan),
-                "sm_clock": int(smclk), "mem_clock": int(memclk),
-                "vram_used": int(memused), "vram_total": int(memtotal),
+                "temp": _smi_int(temp), "mem_temp": mem_temp_val, "util": _smi_int(util),
+                "mem_util": _smi_int(memutil), "power_watts": _smi_float(watts),
+                "fan_percent": _smi_int(fan),
+                "sm_clock": _smi_int(smclk), "mem_clock": _smi_int(memclk),
+                "vram_used": _smi_int(memused), "vram_total": _smi_int(memtotal),
                 "driver_version": driver_version, "vbios_version": vbios_version,
                 "power_limit_min": power_limit_min,
                 "power_limit_default": power_limit_default,
