@@ -6,7 +6,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** systemd treats a unit as started only after its `ExecStartPost` finishes, and units ordered `After=` it wait for that. So the wait lives in one place (the agent) and any service with `After=rigcontrol-agent.service` waits for the agent's connect and re-sent command, with no per-service script. The `rm` stops a stale file from an earlier run releasing the wait at once.
 
-**Verified:** `bash -n`; the wait command tested earlier (times out at rc 124, returns at once when the file exists). Not run on a rig. Existing rigs need the agent unit rewritten (an agent update does this) and the old `ExecStartPre` line removed from the miner unit files, then `sudo systemctl daemon-reload`. Note: `systemctl restart rigcontrol-agent` now takes up to 30s to return (60s cap).
+**Verified:** `bash -n`; the wait command tested earlier (times out at rc 124, returns at once when the file exists). Not run on a rig. Existing rigs need the agent unit rewritten (an agent update does this) and the old `ExecStartPre` line removed from the miner unit files, then `sudo systemctl daemon-reload`. Note: `systemctl restart rigcontrol-agent` now takes up to 30s to return (60s cap). The Important Update Notes in the three READMEs have a bullet about the 30s wait.
 
 ## Agent holds the ready file until a re-sent command has finished (max 30s)
 
