@@ -70,6 +70,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** updating the workers and then the server no longer needs the Send Cmd window or pasting commands; the commands come from the Templates tab so they can be edited in one place.
 
+**Tooltip:** the `--all` checkbox says it merges the options and updates the scripts and saves the guides to the server (the guides are markdown files copied to the server's `guides/` folder).
+
 **Verified:** `node --check app.js`; the icon rendered in both colours. Not clicked in a browser. The command is `updates.server_update` plus the ticked flags, so the other `server_update_*` entries are not used by the button.
 
 ## templates.json is part of --update --all, not a plain --update

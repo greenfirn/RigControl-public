@@ -631,7 +631,7 @@
                 <select id="update-server-select" class="cmd-select update-server-select" title="The worker that runs the dashboard server"></select>
                 <div class="input-help">Also update (a plain update is only the web files and the server program):</div>
                 <div class="update-server-options">
-                    <label class="update-server-row" title="Merge the new options into .env, docker-compose.yml, templates.json and rigcontrol_config.json, and update the scripts and guides"><input type="checkbox" class="update-server-opt" value="--all"><span>--all</span></label>
+                    <label class="update-server-row" title="Merge any new options into .env, docker-compose.yml, templates.json and rigcontrol_config.json, update the scripts and save the guides to the server"><input type="checkbox" class="update-server-opt" value="--all"><span>--all</span></label>
                     <label class="update-server-row" title="Copy the themes folder (a lot of files)"><input type="checkbox" class="update-server-opt" value="--themes"><span>--themes</span></label>
                     <label class="update-server-row" title="Replace the Caddyfile (your allowed networks are kept) and recreate caddy"><input type="checkbox" class="update-server-opt" value="--caddy"><span>--caddy</span></label>
                     <label class="update-server-row" title="Replace mosquitto.conf (your require_certificate setting is kept) and recreate mosquitto, workers reconnect"><input type="checkbox" class="update-server-opt" value="--mos"><span>--mos</span></label>
