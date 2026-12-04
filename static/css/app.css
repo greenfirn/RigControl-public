@@ -8236,7 +8236,8 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .advanced-settings-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; width: 100%; }
 .advanced-settings-columns > .settings-section { flex: 1 1 auto; }
 .advanced-settings-columns > .advanced-browser-settings { flex: 1 1 100%; order: 2; text-align: left; }
-.advanced-browser-settings #btn-reset-browser-data { width: auto; }
+.advanced-browser-settings #btn-reset-browser-data { display: block; width: fit-content; min-width: 0; padding-left: 16px; padding-right: 16px; }
+.advanced-pending-cmds .field-group { flex: 0 0 auto; }
 .advanced-browser-settings .input-help { margin-top: 6px; }
 .advanced-settings-columns > .advanced-pending-cmds { flex: 1 1 100%; order: 1; }
 .advanced-pending-cmds .settings-row-horizontal { justify-content: flex-start; align-items: flex-end; gap: 12px; }
