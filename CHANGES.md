@@ -14,11 +14,11 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## NVIDIA stats: an unreported field no longer drops the GPU
 
-**What:** in `collect_nvidia_gpu_stats()` the numeric fields (temp, util, mem util, power, fan, clocks, vram) are read with `_smi_int` / `_smi_float`, which return `-1` for `[N/A]` / `[Not Supported]` instead of raising. Before, one such field made the whole GPU line get skipped. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
+**What:** in `collect_nvidia_gpu_stats()` the numeric fields (temp, util, mem util, power, fan, clocks, vram) are read with `_smi_int` / `_smi_float`, which return `None` for `N/A` / `[N/A]` / `[Not Supported]` instead of raising. The dashboard shows those as `--`; `getGpuTemp` and `getGpuVram` in `app.js` treat `null` as missing (before, `null` temp read as 0°C). Before, one such field made the whole GPU line get skipped. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
 
-**Why:** a worker with an RTX 5070 Ti where `nvidia-smi` works by hand but the agent logged `[0 gpus]` and `GPU tool guard: nvidia-smi call failed (no GPU data returned)`.
+**Why:** a worker with an RTX 5070 Ti (driver 620.70.06) where `nvidia-smi` works by hand but the agent logged `[0 gpus]` and `GPU tool guard: nvidia-smi call failed (no GPU data returned)`. The cause was `temperature.gpu` now reporting a decimal (`33.93`), which `int()` rejected, so the whole GPU line was skipped. `temperature.memory` reports `N/A` on this card.
 
-**Verified:** python syntax of the three files, and the collector run against a fake `nvidia-smi` line with `[N/A]` in util, mem util and fan (before: 0 GPUs, after: 1 GPU with those as -1). Not run on the affected rig, and the exact field that is `[N/A]` there is not confirmed.
+**Verified:** python syntax of the three files, and the collector run against a fake `nvidia-smi` line with `[N/A]` in util, mem util and fan (before: 0 GPUs, after: 1 GPU with those as None). The fix was installed on the affected rig and the agent then reported `[1 gpus]`.
 
 ## Agent retries GPU detection
 

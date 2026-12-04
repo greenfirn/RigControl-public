@@ -1548,7 +1548,7 @@ const DataHelper = {
         return gpus[0] || {};
     },
     getGpuTemp: (gpu) => {
-        return gpu.temp !== undefined ? Number(gpu.temp) : gpu.temperature || null;
+        return (gpu.temp !== undefined && gpu.temp !== null) ? Number(gpu.temp) : gpu.temperature || null;
     },
     getGpuMemTemp: (gpu) => {
         if (gpu.mem_temp !== undefined && gpu.mem_temp !== null) return Number(gpu.mem_temp);
@@ -1578,7 +1578,7 @@ const DataHelper = {
         if (gpu.vram_used === -1 || gpu.vram_total === -1) {
             return { used_gb: -1, total_gb: -1, percent: 0, string: "-1" };
         }
-        if (gpu.vram_used !== undefined && gpu.vram_total !== undefined) {
+        if (gpu.vram_used != null && gpu.vram_total != null) {
             return {
                 used_gb: (gpu.vram_used / 1024).toFixed(1),
                 total_gb: (gpu.vram_total / 1024).toFixed(1),

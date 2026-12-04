@@ -295,13 +295,13 @@ def _parse_float_or_none(raw):
         return float(raw)
     except ValueError:
         return None
-def _smi_int(raw, default=-1):
+def _smi_int(raw, default=None):
     """nvidia-smi prints [N/A] / [Not Supported] for fields a card or driver does not report; a missing field must not drop the whole GPU"""
     try:
         return int(float(raw))
     except (ValueError, TypeError):
         return default
-def _smi_float(raw, default=-1.0):
+def _smi_float(raw, default=None):
     try:
         return float(raw)
     except (ValueError, TypeError):
