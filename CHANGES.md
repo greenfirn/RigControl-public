@@ -64,6 +64,30 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Agent README: signed commands shows every step
+
+**What:** `rigcontrol_agent/README.md` step 5 (signed commands) now lists all the steps as short instructions with code blocks, same style as the install steps: update agents, update server `--update --all`, create the key, give the workers the public key, test and enforce, check refused commands.
+
+**Why:** the step only pointed at the guide.
+
+**Verified:** read through, commands copied from the guide.
+
+## The old stats_control topic is removed
+
+**What:** the dashboard server (Pi and Windows) no longer publishes the old unsigned `rigcontrol/<rig>/stats_control` message next to the signed one on the `server` topic, and the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) no longer subscribes to it. The compatibility handler `handle_legacy_stats_control` is gone; stats settings arrive only as a `stats_control` message on `rigcontrol/<rig>/server`. `guides/command-signing.md` is updated.
+
+**Why:** no leftovers once the agents are updated. It also means an unsigned message can no longer change the stats settings, whatever `COMMAND_SIGN_REQUIRE` is.
+
+**Verified:** `py_compile` of both servers, `bash -n`, the agent python parses, no references left to the removed names. Not run on real workers. Notes: the Windows agent only listens on `stats_control`, so stats settings from the dashboard no longer reach Windows workers until that agent gets the `server` topic; with an old agent and a new server (or the reverse) the stats settings do not arrive, update the workers first and the server right after.
+
+## Agent install no longer prints the MQTT password in the confirm details
+
+**What:** `rigcontrol_agent/install.sh` listed the new config values before the update question, including `BROKER_PASS=<the real password>`. It now prints `BROKER_PASS=(set, hidden)`. The other lines (host, port, user, tls and certificate paths) are unchanged.
+
+**Why:** the details end up in the terminal scrollback, in the dashboard's Send Cmd output and history when the update is sent from the dashboard, and in anything pasted for support. The `carried over ... settings` line already hid it.
+
+**Verified:** `bash -n`; the `sed` on a sample config. Not run on a worker. A password that was already printed in an earlier update is still in those places, change it if it matters (the Mosquitto `passwd` entry and `BROKER_PASS` on every worker).
+
 ## The Ubuntu agent only keeps the all topics for refresh and the offline ping
 
 **What:** the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) no longer subscribes to `rigcontrol/all/stats_control`, `rigcontrol/all/stats_request` and `rigcontrol/all/server` (the server never published on them). It still listens on `rigcontrol/all/cmd` and `rigcontrol/all/check`, but a message on `all/cmd` is only handled when its command is `refresh`; anything else is logged as `Ignored a message on rigcontrol/all/cmd` and not run. The guide `command-signing.md` describes it.
@@ -82,7 +106,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Signed commands (Ed25519), the next step after advanced TLS
 
-**What:** the dashboard server signs every command it sends to a worker (`/command` and the re-send of an unacknowledged command) with an Ed25519 key. The message gets two new fields, `rig` (the target worker) and `sig` (base64 signature over `rig`, `id` and `command`). The key is `mosquitto/config/certs/command-signing.key` (the folder the server container already mounts as `/mqtt-certs`), made by the new `scripts/command-signing-keys.sh`, which prints the `COMMAND_SIGN_PUBKEY=...` line for the workers (`--show` prints it again, `--new` replaces the key). Without the key file the server sends unsigned messages as before, and picks the key up as soon as it appears (no restart). The Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) has two new conf options: `COMMAND_SIGN_PUBKEY` (base64 public key) and `COMMAND_SIGN_REQUIRE` (default 0). With a public key set, a signed command must verify (right worker, valid signature, id newer than the last command, which stops replays because the ids carry the time in ms); with `COMMAND_SIGN_REQUIRE=1` unsigned commands are refused too, `refresh` is excepted. A refused command is acknowledged (so the server stops re-sending) and answered with return code 126 and the reason in the Send Cmd output, and logged as `Command REJECTED`. The agent reads the conf for every command, no restart. The agent installer (`rigcontrol_agent-service.sh`, and its copy in `copy-paste-update.sh`) installs the python package `cryptography` into the agent venv when it is missing, a failure there only warns. `cryptography` is added to `requirements.txt` of the Pi and Windows servers; the Windows server signs when `COMMAND_SIGN_KEY_FILE` is set. New guide `guides/command-signing.md`, README step 7 (the agent README has a matching step 7 and a link in its contents) (the Windows bridge is now step 8), a pointer at the end of `mosquitto-tls-advanced.md`, and the conf option descriptions in the conf templates.
+**What:** the dashboard server signs every command it sends to a worker (`/command` and the re-send of an unacknowledged command) with an Ed25519 key. The message gets two new fields, `rig` (the target worker) and `sig` (base64 signature over `rig`, `id` and `command`). The key is `mosquitto/config/certs/command-signing.key` (the folder the server container already mounts as `/mqtt-certs`), made by the new `scripts/command-signing-keys.sh`, which prints the `COMMAND_SIGN_PUBKEY=...` line for the workers (`--show` prints it again, `--new` replaces the key). Without the key file the server sends unsigned messages as before, and picks the key up as soon as it appears (no restart). The Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) has two new conf options: `COMMAND_SIGN_PUBKEY` (base64 public key) and `COMMAND_SIGN_REQUIRE` (default 0). With a public key set, a signed command must verify (right worker, valid signature, id newer than the last command, which stops replays because the ids carry the time in ms); with `COMMAND_SIGN_REQUIRE=1` unsigned commands are refused too, `refresh` is excepted. A refused command is acknowledged (so the server stops re-sending) and answered with return code 126 and the reason in the Send Cmd output, and logged as `Command REJECTED`. The agent reads the conf for every command, no restart. The agent installer (`rigcontrol_agent-service.sh`, and its copy in `copy-paste-update.sh`) installs the python package `cryptography` into the agent venv when it is missing, a failure there only warns. `cryptography` is added to `requirements.txt` of the Pi and Windows servers; the Windows server signs when `COMMAND_SIGN_KEY_FILE` is set. New guide `guides/command-signing.md`, README step 7 (the agent README has a matching step 5 right after the certificates, and a link in its contents; the OctaSpace and miner api steps are now 6 and 7) (the Windows bridge is now step 8), a pointer at the end of `mosquitto-tls-advanced.md`, and the conf option descriptions in the conf templates.
 
 **Why:** TLS and client certificates only prove who is connected, a stolen MQTT login or a compromised broker could still publish commands that the agent runs as root. A signature only the dashboard server can make closes that, and the rig name and the increasing id stop a command being redirected or replayed.
 

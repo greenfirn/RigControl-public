@@ -36,9 +36,9 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 2. [certificates: test on one worker](#2-certificates-test-on-one-worker)
 3. [certificates: the rest of the workers](#3-certificates-the-rest-of-the-workers)
 4. [check the certificates](#4-check-the-certificates)
-5. [OctaSpace node stats ( optional )](#5-octaspace-node-stats--optional-)
-6. [miner api ports ( api.conf )](#6-miner-api-ports--apiconf-)
-7. [signed commands ( optional, the next step )](#7-signed-commands--optional-)
+5. [signed commands ( optional, the next step )](#5-signed-commands--optional-)
+6. [OctaSpace node stats ( optional )](#6-octaspace-node-stats--optional-)
+7. [miner api ports ( api.conf )](#7-miner-api-ports--apiconf-)
 
 **other workers and certificates**
 
@@ -223,7 +223,45 @@ sudo sed -i 's/^MQTT_READY_WAIT_SECONDS=.*/MQTT_READY_WAIT_SECONDS=15/' /etc/rig
 sudo systemctl restart rigcontrol-agent.service
 ```
 
-## 5. OctaSpace node stats ( optional )
+## 5. Signed commands ( optional )
+
+the next step after the certificates. the dashboard server signs every command and the worker only runs commands with a valid signature. details, test and refused-command reasons: [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Pi (`rasp`) and Windows agents do not check signatures yet.
+
+**a. update the agents first** (step 1, or the orange update agent button on the dashboard). this gets the new agent code and the python package `cryptography`, signing is still off.
+
+**b. update the server**, on the dashboard server. `--all` is needed this once:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+```
+
+**c. create the signing key**, on the server in `~/rigcontrol-server`. it prints the `COMMAND_SIGN_PUBKEY=...` line, the private key never leaves the server:
+
+```
+sudo bash scripts/command-signing-keys.sh
+```
+
+**d. give the workers the public key**, send to the selected workers (replace `PASTE_KEY`, also do the agent on the server itself):
+
+```
+grep -q '^COMMAND_SIGN_PUBKEY=' /etc/rigcontrol/rigcontrol-agent.conf && sudo sed -i 's|^COMMAND_SIGN_PUBKEY=.*|COMMAND_SIGN_PUBKEY=PASTE_KEY|' /etc/rigcontrol/rigcontrol-agent.conf || echo 'COMMAND_SIGN_PUBKEY=PASTE_KEY' | sudo tee -a /etc/rigcontrol/rigcontrol-agent.conf
+```
+
+**e. test**, send `date` to a worker, it should run. then turn on enforcing on that worker:
+
+```
+sudo sed -i 's/^COMMAND_SIGN_REQUIRE=.*/COMMAND_SIGN_REQUIRE=1/' /etc/rigcontrol/rigcontrol-agent.conf
+```
+
+send `date` again, it must still run. when every worker works, turn it on everywhere. no restart is needed for d or e.
+
+**check** a refused command shows return code 126 in Send Cmd, and on the worker:
+
+```
+sudo journalctl -u rigcontrol-agent.service -n 100 --no-pager | grep -E "REJECTED"
+```
+
+## 6. OctaSpace node stats ( optional )
 
 skip this unless the worker runs the OctaSpace node (osn). by default the agent reads GPU, CPU and memory stats from the worker itself. to use the osn metrics instead, turn on both flags together:
 
@@ -240,24 +278,13 @@ grep -E "^#?OSN_" /etc/rigcontrol/rigcontrol-agent.conf
 
 the last line shows the two flags as set. to go back to reading the worker itself, set `OSN_PRIMARY=0` the same way.
 
-## 6. Miner API ports ( api.conf )
+## 7. Miner API ports ( api.conf )
 
 the agent and the miner launchers read each miner's api host and port from `/etc/rigcontrol/api.conf`, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` overrides it. without either the agent shows no stats for a miner. on the worker, write `api.conf` with the default ports (see the [miner api port table](#miner-api-port-table)), note it overwrites the file, so any port you changed there is lost:
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
 ```
-
-## 7. Signed commands ( optional )
-
-the next step after the certificates. the dashboard server signs every command and the worker only runs commands with a valid signature. updating the agent (step 1) only gets the worker ready (the new agent code and the python package `cryptography`), signing is not on until you also update the server with `--update --all`, create the signing key on the server and add the public key to the worker's `/etc/rigcontrol/rigcontrol-agent.conf`:
-
-```
-COMMAND_SIGN_PUBKEY=...
-COMMAND_SIGN_REQUIRE=0
-```
-
-`COMMAND_SIGN_REQUIRE=1` then makes the worker refuse every unsigned command. all the steps, the test and the refused-command reasons are in the [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Pi (`rasp`) and Windows agents do not check signatures yet.
 
 ## Windows worker - certificates
 
@@ -354,7 +381,7 @@ use it before the server certificates are replaced (fresh certificates, in the s
 
 ## Miner API port table
 
-the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. write `api.conf` with the curl command in [step 6](#6-miner-api-ports--apiconf-). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
+the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. write `api.conf` with the curl command in [step 7](#7-miner-api-ports--apiconf-). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
 
 | miner | default port | api flags added |
 |---|---|---|
