@@ -30,17 +30,13 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 ## 3. create the signing key
 
-run on the dashboard server:
+run on the dashboard server, it prints a command, send it to all the workers (and the server's own agent) with Send Cmd to give them the public key:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-it creates `mosquitto/config/certs/command-signing.key` in the install folder (the private key, never copy it to a worker) and prints the finished command for the workers.
-
-then, on the dashboard, select all the workers (including the server's own agent), open Send Cmd, paste the printed command and send. it sets `COMMAND_SIGN_PUBKEY` in `/etc/rigcontrol/rigcontrol-agent.conf` on each worker. the agent reads the conf for every command, no restart needed. from now on a worker with the key refuses a signed command that does not verify, and still accepts unsigned ones.
-
-the server starts signing as soon as the key exists, no restart. workers that do not have the public key yet just run the commands as before. print the command again with `... | sudo bash -s -- --show`.
+the private key (`mosquitto/config/certs/command-signing.key`) never leaves the server. the server signs as soon as the key exists, workers without the public key just run commands as before, and the agents read the conf for every command, no restart. print the command again with `... | sudo bash -s -- --show`.
 
 ## 4. test, then enforce
 
