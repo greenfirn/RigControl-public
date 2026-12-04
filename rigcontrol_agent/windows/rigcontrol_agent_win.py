@@ -170,8 +170,7 @@ CHECK_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/check"
 CHECK_TOPIC_ALL = f"{TOPIC_PREFIX}/all/check"
 RESP_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_response"
 ACK_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_ack"
-STATS_CONTROL_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_control"
-STATS_CONTROL_TOPIC_ALL = f"{TOPIC_PREFIX}/all/stats_control"
+SERVER_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/server"
 STATS_REQUEST_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_request"
 STATS_REQUEST_TOPIC_ALL = f"{TOPIC_PREFIX}/all/stats_request"
 STATS_RESPONSE_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_response"
@@ -428,6 +427,85 @@ def _save_last_cmd_id(value):
     except OSError as e:
         log(f"Could not save the last command id: {e}")
 _last_cmd_id = _load_last_cmd_id()
+def _cmd_id_parts(cmd_id):
+    parts = str(cmd_id).split("-")
+    if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+        return (int(parts[1]), int(parts[2]))
+    return None
+def check_signature(data, msg_id, body, last_id, reset_hint):
+    """Returns (ok, reason). With COMMAND_SIGN_PUBKEY set a signed message must verify; unsigned ones are refused only when COMMAND_SIGN_REQUIRE is on"""
+    settings = load_broker_config()
+    pub = (settings.get("COMMAND_SIGN_PUBKEY") or "").strip()
+    require = (settings.get("COMMAND_SIGN_REQUIRE") or "0").strip().lower() in ("1", "true", "yes", "on")
+    sig = data.get("sig")
+    if not sig:
+        if require:
+            return False, "unsigned message, COMMAND_SIGN_REQUIRE is on"
+        if pub:
+            log(f"Unsigned message accepted: {msg_id} (COMMAND_SIGN_REQUIRE is off)")
+        return True, ""
+    if not pub:
+        if require:
+            return False, "COMMAND_SIGN_REQUIRE is on but COMMAND_SIGN_PUBKEY is not set in rigcontrol_agent.conf"
+        return True, ""
+    try:
+        import base64
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError:
+        if require:
+            return False, "the python package cryptography is not installed on this worker (pip install cryptography)"
+        log("Signature not checked: the python package cryptography is not installed (pip install cryptography)")
+        return True, ""
+    rig = data.get("rig")
+    if rig != RIG_NAME:
+        return False, f"signed for {rig!r}, not for this worker"
+    try:
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(pub)).verify(base64.b64decode(sig), f"{rig}\n{msg_id}\n{body}".encode())
+    except (InvalidSignature, ValueError):
+        return False, "bad signature"
+    new_parts, last_parts = _cmd_id_parts(msg_id), _cmd_id_parts(last_id)
+    if msg_id != last_id and new_parts and last_parts and new_parts <= last_parts:
+        return False, f"older than the last one ({last_id}), a replay or the server clock went back{reset_hint}"
+    log(f"Signature OK: {msg_id} is signed by the dashboard server for {rig}")
+    return True, ""
+def check_command_signature(data, cmd_id, command):
+    return check_signature(data, cmd_id, command, _last_cmd_id, f" (delete {LAST_CMD_ID_PATH} to reset)")
+_last_server_msg_id = None
+def _server_msg_body(mtype, settings):
+    return f"{mtype}\n" + json.dumps(settings, sort_keys=True, separators=(",", ":"))
+def handle_server_msg(raw):
+    """Signed messages from the server on the server topic, one topic for everything that is not a command"""
+    global _last_server_msg_id
+    log(f"Server message received RAW: {raw}")
+    try:
+        data = json.loads(raw)
+    except Exception:
+        log("Invalid JSON received on server topic")
+        return
+    sid, mtype, settings = data.get("id"), data.get("type"), data.get("settings")
+    if not sid or not mtype or not isinstance(settings, dict):
+        log("Server message ignored: needs id, type and settings")
+        return
+    ok, reason = check_signature(data, sid, _server_msg_body(mtype, settings), _last_server_msg_id, " (restart the agent to reset)")
+    if not ok:
+        log(f"Server message REJECTED ({sid}, {mtype}): {reason}")
+        return
+    if sid == _last_server_msg_id:
+        log(f"Server message ignored: repeat of {sid}")
+        return
+    _last_server_msg_id = sid
+    if mtype == "stats_control":
+        handle_stats_control(json.dumps(settings))
+    else:
+        log(f"Server message ignored: unknown type {mtype!r}")
+def all_topic_cmd_allowed(raw):
+    """The all topic is only for the refresh message, a command on it is never run"""
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return False
+    return isinstance(data, dict) and str(data.get("command", "")).strip().lower() == "refresh"
 def handle_command(raw):
     """Handle incoming MQTT commands (same format as Ubuntu version)"""
     global _last_cmd_id
@@ -447,6 +525,13 @@ def handle_command(raw):
         return
     if command.strip().lower() == "refresh":
         threading.Thread(target=publish_status, args=("refresh-request",)).start()
+        return
+    sig_ok, sig_reason = check_command_signature(data, cmd_id, command)
+    if not sig_ok:
+        log(f"Command REJECTED ({cmd_id}): {sig_reason}")
+        mqtt_client.publish(ACK_TOPIC, json.dumps({"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time())}))
+        rejected = {"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time()), "returncode": 126, "stdout": "", "stderr": f"command rejected: {sig_reason}"}
+        mqtt_client.publish(RESP_TOPIC, json.dumps(rejected))
         return
     if cmd_id == _last_cmd_id:
         log(f"Command ignored: repeat of the last command id ({cmd_id})")
@@ -637,16 +722,14 @@ def on_connect(client, userdata, flags, rc):
         client.subscribe(CMD_TOPIC_DIRECT)
         client.subscribe(CHECK_TOPIC_ALL)
         client.subscribe(CHECK_TOPIC_DIRECT)
-        client.subscribe(STATS_CONTROL_TOPIC_ALL)
-        client.subscribe(STATS_CONTROL_TOPIC_DIRECT)
+        client.subscribe(SERVER_TOPIC_DIRECT)
         client.subscribe(STATS_REQUEST_TOPIC_ALL)
         client.subscribe(STATS_REQUEST_TOPIC_DIRECT)
         log(f"Subscribed to: {CMD_TOPIC_ALL}")
         log(f"Subscribed to: {CMD_TOPIC_DIRECT}")
         log(f"Subscribed to: {CHECK_TOPIC_ALL}")
         log(f"Subscribed to: {CHECK_TOPIC_DIRECT}")
-        log(f"Subscribed to: {STATS_CONTROL_TOPIC_ALL}")
-        log(f"Subscribed to: {STATS_CONTROL_TOPIC_DIRECT}")
+        log(f"Subscribed to: {SERVER_TOPIC_DIRECT}")
         log(f"Subscribed to: {STATS_REQUEST_TOPIC_ALL}")
         log(f"Subscribed to: {STATS_REQUEST_TOPIC_DIRECT}")
     else:
@@ -660,13 +743,16 @@ def on_message(client, userdata, msg):
     if topic.endswith("/check"):
         threading.Thread(target=publish_check).start()
         return
-    if topic.endswith("/stats_control"):
-        threading.Thread(target=handle_stats_control, args=(payload,)).start()
+    if topic.endswith("/server"):
+        threading.Thread(target=handle_server_msg, args=(payload,)).start()
         return
     if topic.endswith("/stats_request"):
         threading.Thread(target=handle_stats_request, args=(payload,)).start()
         return
     if topic.endswith("/cmd"):
+        if topic == CMD_TOPIC_ALL and not all_topic_cmd_allowed(payload):
+            log("Command on the all topic ignored: only refresh is accepted there")
+            return
         threading.Thread(target=handle_command, args=(payload,)).start()
         return
     log(f"Ignoring message on unexpected topic: {topic}")

@@ -47,6 +47,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 **other workers and certificates**
 
 * [Windows worker - certificates](#windows-worker---certificates)
+* [Windows worker - signed commands](#windows-worker---signed-commands)
 * [back to test mode ( start over with new certificates )](#back-to-test-mode--start-over-with-new-certificates-)
 
 **miner scripts and api**
@@ -259,7 +260,7 @@ sudo systemctl restart rigcontrol-agent.service
 
 ## 5. Signed commands ( optional )
 
-the next step after the certificates. the dashboard server signs every command and the worker only runs commands with a valid signature. details, test and refused-command reasons: [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Pi (`rasp`) and Windows agents do not check signatures yet.
+the next step after the certificates. the dashboard server signs every command and the worker only runs commands with a valid signature. details, test and refused-command reasons: [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Windows agent has its own [steps](#windows-worker---signed-commands), the Pi (`rasp`) agent does not check signatures yet.
 
 **a. update the agents first** (step 1, or the orange update agent button on the dashboard). this gets the new agent code and the python package `cryptography`, signing is still off.
 
@@ -393,6 +394,35 @@ foreach ($k in $set.Keys) {
 * the block checks the CA fingerprint first, writes `ca.crt`, `client.crt`, `client.key` in `C:\rigcontrol\certs`, backs up `rigcontrol_agent.conf` and sets `MQTT_CA_FILE`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY`, `MQTT_TLS_INSECURE=0`, `BROKER_USER`, `BROKER_PASS`, `BROKER_PORT`
 * to go back to test mode set `MQTT_TLS_INSECURE=1` and put a `#` in front of the three certificate lines in `rigcontrol_agent.conf`
 * the worker keeps all three files in `C:\rigcontrol\certs`: `ca.crt` (to check the server), `client.crt` and `client.key` (to prove who it is). `client.key` is private and never leaves the worker, the server only keeps a copy of `client.crt`
+
+## Windows worker - signed commands
+
+the same signed commands as step 5, for a Windows worker. do the Windows certificates first, the agent must connect and the dashboard server must have its signing key (step 5c).
+
+1. copy the new `rigcontrol_agent_win.py` and `requirements.txt` from `rigcontrol_agent/windows` into `C:\rigcontrol`, install the new package, then stop and start the agent. in PowerShell:
+
+```
+cd C:\rigcontrol
+python -m pip install -r requirements.txt
+```
+
+2. on the dashboard server run the key script (step 5c), it prints a PowerShell command for the Windows workers. run it in PowerShell on the worker:
+
+```
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/command-signing-set.ps1))) -Key PASTE_KEY
+```
+
+3. with Send Cmd on the worker:
+
+* send `hostname`, it should run
+* turn on enforcing in PowerShell on the worker
+* send `hostname` again, it must still run
+
+```
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/command-signing-set.ps1))) -Require
+```
+
+the agent log shows `Signature OK` for every signed command, and `Command REJECTED` with the reason for a refused one (return code 126 in Send Cmd). `-Optional` turns enforcing off again. the options are `COMMAND_SIGN_PUBKEY` and `COMMAND_SIGN_REQUIRE` in `rigcontrol_agent.conf`, read for every command, no restart needed.
 
 ## Back to test mode ( start over with new certificates )
 

@@ -22,9 +22,13 @@ print_pub() {
     local pub
     pub="$(openssl pkey -in "$KEY" -pubout -outform DER | tail -c 32 | base64 -w0)"
     echo
-    echo "send this command to the workers with send cmd (and run it on this server's own agent):"
+    echo "run this command on the workers:"
     echo
     echo "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key $pub"
+    echo
+    echo "windows workers, in PowerShell:"
+    echo
+    echo "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/command-signing-set.ps1))) -Key $pub"
     echo
 }
 case "${1:-}" in

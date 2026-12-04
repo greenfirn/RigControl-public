@@ -10,11 +10,11 @@ what the worker checks for each command (when it has the public key):
 
 two topics carry signatures: the command topic (`rigcontrol/<worker>/cmd`) and the server topic (`rigcontrol/<worker>/server`), the one topic for everything the server sends that is not a command. a server message is `{id, type, settings, rig, sig}`, for now the only type is `stats_control` (stats history on / off, sample interval, days kept), later settings go through the same topic and the same check. the signature covers the rig, the id, the type and the settings, and the id has to be newer than the last server message the agent applied (that last id is kept in memory only, so an agent restart forgets it).
 
-the old `stats_control` topic is gone: the server no longer sends it and the Ubuntu agent no longer listens on it. the Windows agent only knows the old topic, so stats settings from the dashboard do not reach Windows workers until that agent is updated.
+the old `stats_control` topic is gone: the server no longer sends it and the Ubuntu agent no longer listens on it. the Windows agent needs the updated `rigcontrol_agent_win.py` to receive stats settings on the `server` topic.
 
 the `all` topics: the worker only listens on `rigcontrol/all/cmd` (for `refresh` only, any other command sent there is ignored, so a broadcast can never run a command) and `rigcontrol/all/check` (the offline ping). there are no `all` topics for stats settings, stats requests or server messages, so every change to a worker goes to its own topic and is signed for that worker.
 
-what is not covered: the `refresh` message is not signed (it only asks the worker to report its stats), stats history requests are not signed (they only read the worker's own stats history), and the Send Cmd window still runs any shell command, signing proves it came from your dashboard, it does not limit what the command does. the Pi agent (`rasp`) and the Windows agent do not check signatures yet, they run the commands as before, so do not turn on `COMMAND_SIGN_REQUIRE` for them.
+what is not covered: the `refresh` message is not signed (it only asks the worker to report its stats), stats history requests are not signed (they only read the worker's own stats history), and the Send Cmd window still runs any shell command, signing proves it came from your dashboard, it does not limit what the command does. the Pi agent (`rasp`) does not check signatures yet, it runs the commands as before, so do not turn on `COMMAND_SIGN_REQUIRE` for it. the Windows agent checks signatures after its update, see [Windows worker - signed commands](../../rigcontrol_agent/README.md#windows-worker---signed-commands).
 
 ## 1. update the workers first
 

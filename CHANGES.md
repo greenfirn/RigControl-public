@@ -64,6 +64,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Windows agent: signed commands
+
+**What:** `rigcontrol_agent_win.py` now checks command signatures like the Ubuntu agent: `COMMAND_SIGN_PUBKEY` / `COMMAND_SIGN_REQUIRE` in `rigcontrol_agent.conf` (read for every command, no restart), same checks (signed for this worker, valid signature, id newer than the last one), refused commands are acknowledged and answered with return code 126, `Signature OK` / `Unsigned message accepted` / `Command REJECTED` in the log, `refresh` is exempt, and the `all` command topic only accepts `refresh`. It subscribes to the new signed `server` topic (stats settings arrive there) and the old `stats_control` topics are removed, as on the Ubuntu agent. New `rigcontrol_agent/windows/command-signing-set.ps1` (`-Key`, `-Require`, `-Optional`) sets the conf options, `cryptography` is added to the Windows `requirements.txt`, the conf template has the two options. `command-signing-keys.sh` also prints the PowerShell command for Windows workers. New agent README section "Windows worker - signed commands" (and its contents entry), `guides/command-signing.md` updated.
+
+**Why:** the Windows rigs ran every command unchecked and no longer received stats settings after the old topic was removed.
+
+**Verified:** `py_compile`, the check and server message functions run with a real Ed25519 key (valid, tampered, wrong worker, unsigned with require on and off, replay, repeat, bad server signature, `all` topic guard). The PowerShell script and the Windows agent were not run on a real Windows worker (no PowerShell here), read carefully only.
+
 ## Agent logs show the signature check
 
 **What:** the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) logs `Signature OK: <id> is signed by the dashboard server for <worker>` when a command or server message verifies, and `Unsigned message accepted: <id> (COMMAND_SIGN_REQUIRE is off)` when a worker with a public key gets an unsigned one. Refused ones were already logged as `REJECTED`.
