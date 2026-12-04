@@ -22,6 +22,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `bash -n` on `install.sh`, text read through. The `-y` update was not run on a worker here.
 
+## Server update: `--all` merges the server files and keeps your options
+
+**What:** `install.sh --update --all` (Pi server) merges the three files that hold your options instead of replacing them: the new options are added to `.env`, `docker-compose.yml` and `rigcontrol_config.json`, every value and line you already have is kept, and each file is backed up as `<file>.bak-<date>`. The merge is done by the new `scripts/merge_settings.py` (`env`, `json` and `compose` modes, with `--dry` to only list what would be added). In the compose file it adds missing environment lines, volumes, ports and other list items per service, missing sections, and whole missing services, by a line based merge that keeps your comments, order, line endings and values; in the json it adds missing keys at every level (and skips `last_updated`); in `.env` it appends missing keys. A plain `--update` works as before (the compose file is replaced with a backup, new keys are added to `.env`) and the json is left alone, but it now lists the new options in `rigcontrol_config.json` that were not added and says to use `--all`. `--all` with `--new` is refused. The Pi README update block and `guides/server-reference.md` show the `--all` command and say what it changes. The Caddyfile, `mosquitto.conf`, certificates, passwords and databases are never touched.
+
+**Why:** the update used to replace `docker-compose.yml` and could not add new options to `rigcontrol_config.json`, so an existing install kept old defaults and any change you made to the compose file was lost (only a backup remained).
+
+**Verified:** `bash -n install.sh`, the merge script run on its own with an old compose file that had your own env line, a changed `restart: always`, a missing volume, a missing service and a missing section (CRLF too): only the missing items were added, nothing you had was changed, a second run added nothing, the result parsed as valid YAML. `install.sh` run end to end with a stubbed `docker` and a local copy of the download: plain `--update` and `--update --all` (values kept, three backups made), and `--all` without `--update` refused. Not run on a real Pi. The Windows installer (`install.ps1 -Update`) does not have this option.
+
 ## READMEs: Description heading
 
 **What:** a `## Description` heading above the intro paragraphs of the Pi server, Windows server and agent READMEs (`the dashboard server runs ...`, `what you need ...`, `the agent runs on every worker ...`), between the notes and `## Contents`.

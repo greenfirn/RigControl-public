@@ -20,6 +20,8 @@
 # --dir         install folder (default: ~/rigcontrol-server of the user running sudo)
 # --new         new install, replaces the settings and passwords
 # --update      update the files, keep everything else
+# --all         with --update: merge all the server files instead of replacing them: the new options are added to your .env, docker-compose.yml and
+#               rigcontrol_config.json, your values are kept, a backup of each is made (without --all the compose file is replaced, a backup is kept)
 # -y            do not ask for confirmation
 set -uo pipefail
 
@@ -27,7 +29,7 @@ ZIP_URL="${RIGCONTROL_ZIP_URL:-https://github.com/greenfirn/RigControl-public/ar
 
 IP=""; MQTT_PASS=""; WEB_PASS=""; TZ_WANT=""; LAN_CIDR=""
 GMAIL_USER=""; GMAIL_PASS=""; EMAIL_TO=""; VIEW_ONLY=""; DIR=""
-MODE=""; ASSUME_YES=0
+MODE=""; ASSUME_YES=0; MERGE_ALL=0
 
 usage() {
     cat <<USAGE
@@ -47,6 +49,8 @@ usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt passwor
   --dir         install folder (default: ~/rigcontrol-server)
   --new         new install, replaces the settings and passwords
   --update      update the files, keeps your settings, passwords, certificates and databases
+  --all         with --update: merge all the server files (.env, docker-compose.yml, rigcontrol_config.json): the new
+                options are added to yours, your existing values are kept, a backup of each is kept as <file>.bak-<date>
   -y, --yes     do not ask for confirmation
   -h, --help    this help
 USAGE
@@ -75,6 +79,7 @@ while [ $# -gt 0 ]; do
         --new)    if [ "$MODE" = "update" ]; then errors+=("--new and --update can't be used together"); fi; MODE="new"; shift ;;
         --update) if [ "$MODE" = "new" ]; then errors+=("--new and --update can't be used together"); fi; MODE="update"; shift ;;
         -y|--yes) ASSUME_YES=1; shift ;;
+        --all) MERGE_ALL=1; shift ;;
         -h|--help) usage; exit 0 ;;
         --*=*) set_opt "${1%%=*}" "${1#*=}"; shift ;;
         --ip|--pass|--web-pass|--tz|--lan|--gmail-user|--gmail-pass|--email-to|--view-only|--dir)
@@ -184,6 +189,7 @@ if [ -z "$MODE" ]; then
         MODE="new"
     fi
 fi
+if [ "$MERGE_ALL" -eq 1 ] && [ "$MODE" != "update" ]; then die "--all only works with --update"; fi
 if [ "$MODE" = "update" ] && [ "$EXISTING" -eq 0 ]; then die "no existing install found in $DIR (looked for .env), run a new install with --ip"; fi
 if [ "$MODE" = "new" ] && [ "$EXISTING" -eq 1 ]; then
     echo "WARNING: this replaces the settings in $DIR/.env (a backup is kept) and the MQTT and login passwords, the workers must be given the new MQTT password"
@@ -265,11 +271,13 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
         case "$b" in rigcontrol_config.json|accessKeys.csv|accessKeys.csv.example|*.db) continue ;; esac
         cp -r "$f" "$DIR/rigcontrol-ws/"
     done
-    if [ -f "$DIR/docker-compose.yml" ] && ! cmp -s "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"; then
-        cp -p "$DIR/docker-compose.yml" "$DIR/docker-compose.yml.bak-$STAMP"
-        echo "  docker-compose.yml replaced (old one kept as docker-compose.yml.bak-$STAMP)"
+    if [ "$MERGE_ALL" -eq 0 ]; then
+        if [ -f "$DIR/docker-compose.yml" ] && ! cmp -s "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"; then
+            cp -p "$DIR/docker-compose.yml" "$DIR/docker-compose.yml.bak-$STAMP"
+            echo "  docker-compose.yml replaced (old one kept as docker-compose.yml.bak-$STAMP)"
+        fi
+        cp "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"
     fi
-    cp "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"
     cp -r "$SRV/scripts" "$SRV/guides" "$DIR/"
     for f in install.sh manual-setup.md README.md .env.example; do [ -f "$SRV/$f" ] && cp "$SRV/$f" "$DIR/$f"; done
 }
@@ -300,31 +308,46 @@ PY
 
 # ================= update =================
 if [ "$MODE" = "update" ]; then
+    MERGE="$SRV/scripts/merge_settings.py"
+    [ -f "$MERGE" ] || die "the download has no scripts/merge_settings.py"
     step "adding settings the new version needs to .env"
     cp -p "$ENVFILE" "$ENVFILE.bak-$STAMP"
-    ADDED="$(python3 - "$ENVFILE" "$DIR/.env.example" <<'PY'
-import re, sys
-env, ex = sys.argv[1], sys.argv[2]
-have = {m.group(1) for l in open(env).read().split("\n") for m in [re.match(r"^#?\s*([A-Z][A-Z0-9_]*)=", l)] if m}
-add = []
-for l in open(ex).read().split("\n"):
-    m = re.match(r"^([A-Z][A-Z0-9_]*)=", l)
-    if m and m.group(1) not in have:
-        add.append(l)
-if add:
-    t = open(env).read().rstrip("\n") + "\n" + "\n".join(add) + "\n"
-    open(env, "w").write(t)
-print(" ".join(l.split("=")[0] for l in add))
-PY
-)"
+    ADDED="$(python3 "$MERGE" env "$ENVFILE" "$DIR/.env.example")" || die "could not update $ENVFILE"
     if [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: .env.bak-$STAMP)"; else echo "  nothing to add"; rm -f "$ENVFILE.bak-$STAMP"; fi
+    JSON_OLD="$DIR/rigcontrol-ws/rigcontrol_config.json"; JSON_NEW="$SRV/rigcontrol-ws/rigcontrol_config.json"
+    if [ "$MERGE_ALL" -eq 1 ]; then
+        step "merging docker-compose.yml (your values and options are kept)"
+        if [ -f "$DIR/docker-compose.yml" ]; then
+            cp -p "$DIR/docker-compose.yml" "$DIR/docker-compose.yml.bak-$STAMP"
+            ADDED="$(python3 "$MERGE" compose "$DIR/docker-compose.yml" "$SRV/docker-compose.yml")" || die "could not merge docker-compose.yml"
+            if [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: docker-compose.yml.bak-$STAMP)"; else echo "  nothing to add"; rm -f "$DIR/docker-compose.yml.bak-$STAMP"; fi
+        else
+            cp "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"; echo "  no docker-compose.yml found, the new one was copied"
+        fi
+        step "merging rigcontrol_config.json (your values are kept)"
+        [ -f "$JSON_NEW" ] || die "the download has no rigcontrol_config.json"
+        [ -f "$JSON_OLD" ] && cp -p "$JSON_OLD" "$JSON_OLD.bak-$STAMP"
+        ADDED="$(python3 "$MERGE" json "$JSON_OLD" "$JSON_NEW")" || die "could not merge rigcontrol_config.json"
+        [ -n "$RUN_USER" ] && chown "$RUN_USER:$RUN_USER" "$JSON_OLD"
+        if [ "$ADDED" = "__REPLACED__" ]; then echo "  the old file was empty or not valid json, the new default was written (backup: rigcontrol_config.json.bak-$STAMP)"
+        elif [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: rigcontrol_config.json.bak-$STAMP)"
+        else echo "  nothing to add"; rm -f "$JSON_OLD.bak-$STAMP"; fi
+    else
+        HINT="$(python3 "$MERGE" json "$JSON_OLD" "$JSON_NEW" --dry 2>/dev/null)"
+        [ -n "$HINT" ] && [ "$HINT" != "__REPLACED__" ] && echo "  new options in rigcontrol_config.json were not added: $HINT (add them with --update --all)"
+    fi
     step "rebuilding and restarting"
     ( cd "$DIR" && docker compose up -d --build mosquitto rigcontrol-ws caddy ) || die "docker compose failed, see the output above"
     sleep 8
     ( cd "$DIR" && docker ps --format '{{.Names}}  {{.Status}}' )
     docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled" | tail -n 2
     echo; echo "== updated =="
-    echo "your settings (.env), Caddyfile, mosquitto.conf, certificates, passwords and databases were not touched"
+    if [ "$MERGE_ALL" -eq 1 ]; then
+        echo ".env, docker-compose.yml and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
+        echo "Caddyfile, mosquitto.conf, certificates, passwords and databases were not touched"
+    else
+        echo "your settings (.env), Caddyfile, mosquitto.conf, certificates, passwords and databases were not touched"
+    fi
     exit 0
 fi
 

@@ -92,12 +92,23 @@ options:
 * `--gmail-user`, `--gmail-pass`, `--email-to` email notifications and the emailed unlock code (2FA for remote view-only mode). `--gmail-pass` is a Gmail App Password, not your normal password, create one at `https://myaccount.google.com/apppasswords` (needs 2-step verification turned on in your Google account). skip them if you do not need email
 * `--view-only true|false` (default `true`): browsers coming from outside the local network (Tailscale) are view-only until unlocked with the emailed code. the local network is never view-only. set `false` only on a fully private network
 * `--dir` install folder (default `~/rigcontrol-server`), `-y` do not ask questions
+* `--all` (with `--update` only) merge the new options into your `.env`, `docker-compose.yml` and `rigcontrol_config.json` instead of replacing them, your values are kept
 
 to update later (new files, keeps your settings, passwords, certificates and databases):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
 ```
+
+a plain update replaces `docker-compose.yml` (the old one is kept as `docker-compose.yml.bak-<date>`), adds new settings to `.env` and leaves `rigcontrol_config.json` as it is (new options in it are only listed).
+
+to merge instead, add `--all`. the new options are added to your `.env`, `docker-compose.yml` and `rigcontrol_config.json`, everything you already set is kept (your values, your own added lines, your comments), and a backup of each file is kept as `<file>.bak-<date>`. add `-y` to skip the questions:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+```
+
+the Caddyfile, `mosquitto.conf`, certificates, passwords and databases are never changed by an update.
 
 ### Update the server from github
 

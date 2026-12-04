@@ -34,6 +34,16 @@ one command downloads the new files, keeps your settings (`.env`, new settings a
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
 ```
 
+a plain update replaces `docker-compose.yml` (old one kept as `docker-compose.yml.bak-<date>`), adds new settings to `.env`, and leaves `rigcontrol_config.json` (thresholds, notification settings, quick actions) as it is, new options in it are only listed.
+
+add `--all` to merge instead: the new options are added to your `.env`, `docker-compose.yml` and `rigcontrol_config.json`, everything you already set is kept (values, your own added lines, comments) and each file gets a backup `<file>.bak-<date>`:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+```
+
+the Caddyfile, `mosquitto.conf`, certificates, passwords and databases are never changed by an update. `--all` only works with `--update`, add `-y` to skip the questions.
+
 ### Update by hand
 
 the web page files are copied into the container image when it is built, so after downloading new ones rebuild the container (`themes` is mounted into the container, no rebuild needed). on the Pi:
