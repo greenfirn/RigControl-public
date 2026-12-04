@@ -235,27 +235,27 @@ the next step after the certificates. the dashboard server signs every command a
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
 ```
 
-**c. create the signing key**, on the server in `~/rigcontrol-server`. it prints the `COMMAND_SIGN_PUBKEY=...` line, the private key never leaves the server:
+**c. create the signing key**, run on the dashboard server. it prints the finished command for the workers, the private key never leaves the server (print it again with `-s -- --show`):
 
 ```
-sudo bash scripts/command-signing-keys.sh
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-**d. give the workers the public key**, send to the selected workers (replace `PASTE_KEY`, also do the agent on the server itself):
+**d. give the workers the public key**, copy the command the script printed and send it to the selected workers with send cmd (also to the agent on the server itself). it looks like:
 
 ```
-grep -q '^COMMAND_SIGN_PUBKEY=' /etc/rigcontrol/rigcontrol-agent.conf && sudo sed -i 's|^COMMAND_SIGN_PUBKEY=.*|COMMAND_SIGN_PUBKEY=PASTE_KEY|' /etc/rigcontrol/rigcontrol-agent.conf || echo 'COMMAND_SIGN_PUBKEY=PASTE_KEY' | sudo tee -a /etc/rigcontrol/rigcontrol-agent.conf
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key PASTE_KEY
 ```
 
 **e. test**, send `date` to a worker, it should run. then turn on enforcing on that worker:
 
 ```
-sudo sed -i 's/^COMMAND_SIGN_REQUIRE=.*/COMMAND_SIGN_REQUIRE=1/' /etc/rigcontrol/rigcontrol-agent.conf
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
 ```
 
-send `date` again, it must still run. when every worker works, turn it on everywhere. no restart is needed for d or e.
+send `date` again, it must still run. when every worker works, turn it on everywhere. back to optional: `--optional`. no restart is needed for d or e.
 
-**check** a refused command shows return code 126 in Send Cmd, and on the worker:
+**check** a refused command shows return code 126 in send cmd, and on the worker:
 
 ```
 sudo journalctl -u rigcontrol-agent.service -n 100 --no-pager | grep -E "REJECTED"

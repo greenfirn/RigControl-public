@@ -64,6 +64,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Signed commands: every step is a curl command
+
+**What:** new `rigcontrol_agent/command-signing-set.sh` (`--key PASTE_KEY`, `--require`, `--optional`) sets the options in the worker conf. `command-signing-keys.sh` now runs with curl on the server and finds the install folder itself (`~/rigcontrol-server`, `/home/*/rigcontrol-server`, `/root/rigcontrol-server`). The agent README step 5 and `guides/command-signing.md` use these commands, no run-from-a-folder or sed steps left.
+
+**Why:** the steps should be simple curl commands, also runnable from send cmd. The key script prints the finished worker command with the public key in it, like the certificate scripts.
+
+**Verified:** `bash -n`, key creation and folder search in a temp folder, conf edits (commented line, existing line, bad key rejected). Not run on real workers.
+
 ## Agent README: signed commands shows every step
 
 **What:** `rigcontrol_agent/README.md` step 5 (signed commands) now lists all the steps as short instructions with code blocks, same style as the install steps: update agents, update server `--update --all`, create the key, give the workers the public key, test and enforce, check refused commands.

@@ -10,7 +10,7 @@ what the worker checks for each command (when it has the public key):
 
 two topics carry signatures: the command topic (`rigcontrol/<worker>/cmd`) and the server topic (`rigcontrol/<worker>/server`), the one topic for everything the server sends that is not a command. a server message is `{id, type, settings, rig, sig}`, for now the only type is `stats_control` (stats history on / off, sample interval, days kept), later settings go through the same topic and the same check. the signature covers the rig, the id, the type and the settings, and the id has to be newer than the last server message the agent applied (that last id is kept in memory only, so an agent restart forgets it).
 
-the old `stats_control` topic is still sent, unsigned, for agents that have not been updated (the Windows agent). an updated agent ignores it when `COMMAND_SIGN_REQUIRE` is on, and skips it when the signed server message with the same id was already applied.
+the old `stats_control` topic is gone: the server no longer sends it and the Ubuntu agent no longer listens on it. the Windows agent only knows the old topic, so stats settings from the dashboard do not reach Windows workers until that agent is updated.
 
 the `all` topics: the worker only listens on `rigcontrol/all/cmd` (for `refresh` only, any other command sent there is ignored, so a broadcast can never run a command) and `rigcontrol/all/check` (the offline ping). there are no `all` topics for stats settings, stats requests or server messages, so every change to a worker goes to its own topic and is signed for that worker.
 
@@ -30,36 +30,36 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 ## 3. create the signing key
 
-on the server, in `~/rigcontrol-server`:
+run on the dashboard server:
 
 ```
-sudo bash scripts/command-signing-keys.sh
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-it creates `mosquitto/config/certs/command-signing.key` (the private key, never copy it to a worker) and prints one line:
+it creates `mosquitto/config/certs/command-signing.key` in the install folder (the private key, never copy it to a worker) and prints the finished command for the workers:
 
 ```
-COMMAND_SIGN_PUBKEY=...
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key PASTE_KEY
 ```
 
-the server starts signing as soon as the key exists, no restart. workers that do not have the public key yet just run the commands as before. print the line again with `sudo bash scripts/command-signing-keys.sh --show`.
+the server starts signing as soon as the key exists, no restart. workers that do not have the public key yet just run the commands as before. print the command again with `... | sudo bash -s -- --show`.
 
 ## 4. give the workers the public key
 
-add the line to `/etc/rigcontrol/rigcontrol-agent.conf` on every worker, including the agent on the server itself. from the dashboard you can send it to the selected workers (replace `PASTE_KEY`):
+send the command the script printed to the selected workers with send cmd, including the agent on the server itself. it looks like:
 
 ```
-grep -q '^COMMAND_SIGN_PUBKEY=' /etc/rigcontrol/rigcontrol-agent.conf && sudo sed -i 's|^COMMAND_SIGN_PUBKEY=.*|COMMAND_SIGN_PUBKEY=PASTE_KEY|' /etc/rigcontrol/rigcontrol-agent.conf || echo 'COMMAND_SIGN_PUBKEY=PASTE_KEY' | sudo tee -a /etc/rigcontrol/rigcontrol-agent.conf
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key PASTE_KEY
 ```
 
-the agent reads the conf for every command, no restart needed. from now on a worker with the key refuses a signed command that does not verify, and still accepts unsigned ones.
+it sets `COMMAND_SIGN_PUBKEY` in `/etc/rigcontrol/rigcontrol-agent.conf`. the agent reads the conf for every command, no restart needed. from now on a worker with the key refuses a signed command that does not verify, and still accepts unsigned ones.
 
 ## 5. test, then enforce
 
 send a harmless command (for example `date`) to a worker, it should run. then turn on enforcing on that worker:
 
 ```
-sudo sed -i 's/^COMMAND_SIGN_REQUIRE=.*/COMMAND_SIGN_REQUIRE=1/' /etc/rigcontrol/rigcontrol-agent.conf
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
 ```
 
 with `COMMAND_SIGN_REQUIRE=1` the worker only runs commands with a valid signature (`refresh` excepted). send `date` again, it must still run. when every worker works, turn it on everywhere.
@@ -74,6 +74,6 @@ a refused server message is only written to the worker's log (`Server message RE
 
 ## the key
 
-keep a copy of `command-signing.key` somewhere safe. to replace it run `sudo bash scripts/command-signing-keys.sh --new` (the old key is kept as `.bak-<date>`), then give every worker the new public key, until then they refuse the commands (when enforcing). to stop signing, move the key file away, and set `COMMAND_SIGN_REQUIRE=0` on the workers.
+keep a copy of `command-signing.key` somewhere safe. to replace it run ``... | sudo bash -s -- --new` on the key script` (the old key is kept as `.bak-<date>`), then give every worker the new public key, until then they refuse the commands (when enforcing). to stop signing, move the key file away, and send `--optional` to the workers.
 
 the Windows dashboard server signs too: install `cryptography` (it is in `requirements.txt`) and set the environment variable `COMMAND_SIGN_KEY_FILE` to the path of the key file.

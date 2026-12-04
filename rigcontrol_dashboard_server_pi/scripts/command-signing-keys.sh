@@ -1,22 +1,30 @@
 #!/bin/bash
 # creates the Ed25519 key that signs the commands the dashboard server sends to the workers
-# run it on the server from ~/rigcontrol-server:   sudo bash scripts/command-signing-keys.sh
-#   --show   only print the public key line again
-#   --new    replace an existing key (every worker then needs the new public key)
+# run it on the dashboard server:
+#   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
+#   ... | sudo bash -s -- --show   only print the public key line again
+#   ... | sudo bash -s -- --new    replace an existing key (every worker then needs the new public key)
 # the private key stays in mosquitto/config/certs/command-signing.key (the server container reads it from /mqtt-certs)
+# the install folder is found in ~/rigcontrol-server, /home/*/rigcontrol-server or /root/rigcontrol-server (or set CERT_DIR)
 # see guides/command-signing.md
 set -e
-CERT_DIR="${CERT_DIR:-$PWD/mosquitto/config/certs}"
+if [ -z "${CERT_DIR:-}" ]; then
+    for d in "$PWD" "$HOME/rigcontrol-server" /home/*/rigcontrol-server /root/rigcontrol-server; do
+        if [ -d "$d/mosquitto/config/certs" ]; then CERT_DIR="$d/mosquitto/config/certs"; SRV_DIR="$d"; break; fi
+    done
+fi
+[ -n "${CERT_DIR:-}" ] || { echo "no rigcontrol-server folder found, set CERT_DIR=/path/to/mosquitto/config/certs"; exit 1; }
 KEY="$CERT_DIR/command-signing.key"
 OWNER="${SUDO_USER:-$USER}"
-[ -d "$CERT_DIR" ] || { echo "$CERT_DIR not found, run this from the rigcontrol-server folder (or set CERT_DIR)"; exit 1; }
+[ -n "${SRV_DIR:-}" ] && OWNER="$(stat -c %U "$SRV_DIR" 2>/dev/null || echo "$OWNER")"
+[ -d "$CERT_DIR" ] || { echo "$CERT_DIR not found, set CERT_DIR"; exit 1; }
 print_pub() {
     local pub
     pub="$(openssl pkey -in "$KEY" -pubout -outform DER | tail -c 32 | base64 -w0)"
     echo
-    echo "add this line to /etc/rigcontrol/rigcontrol-agent.conf on every worker (and on this server's own agent):"
+    echo "send this command to the workers with send cmd (and run it on this server's own agent):"
     echo
-    echo "COMMAND_SIGN_PUBKEY=$pub"
+    echo "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key $pub"
     echo
 }
 case "${1:-}" in
