@@ -9081,7 +9081,7 @@ function runUpdateServer() {
     if (flags.length) command += " " + flags.join(" ");
     const recreate = flags.filter(f => f === "--caddy" || f === "--mos");
     const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
-    if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}`)) return;
+    if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`)) return;
     closeUpdateServerModal();
     setActionOutput(`Updating the server on ${rig}…`);
     const input = document.getElementById("cmd-input");

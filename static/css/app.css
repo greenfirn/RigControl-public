@@ -8361,7 +8361,9 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .action-btn.update-btn svg { display: block; }
 .action-btn.update-agent-btn { color: #ff8a1f; }
 .action-btn.update-server-btn { color: #f5c518; }
-.update-server-dialog { width: 380px; max-width: 92vw; }
+.update-server-dialog { width: 460px; max-width: 92vw; }
+.update-server-dialog .cmd-body { padding: 16px 20px; }
+.update-server-dialog .cmd-footer { padding: 12px 20px; }
 .update-server-select { width: 100%; max-height: 40vh; margin: 6px 0 10px; }
 .update-server-dialog .cmd-footer .cmd-btn { white-space: nowrap; flex: 0 0 auto; }
 .update-server-dialog .cmd-footer { flex-wrap: wrap; gap: 8px; }
