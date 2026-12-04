@@ -1602,12 +1602,14 @@ h1 {
 #btn-wdconfig-apply:hover {
     background: var(--button-apply-wd-hover-bg);
 }
-#btn-qa-apply {
+#btn-qa-apply,
+#btn-update-server-run {
     border-color: var(--button-apply-qa-border);
     color: var(--button-apply-qa-text);
     background: var(--button-apply-qa-bg);
 }
-#btn-qa-apply:hover {
+#btn-qa-apply:hover,
+#btn-update-server-run:hover {
     background: var(--button-apply-qa-hover-bg);
 }
 #btn-unlock-close {
@@ -1618,12 +1620,14 @@ h1 {
 #btn-unlock-close:hover {
     background: var(--button-close-unlock-hover-bg);
 }
-#btn-qa-cancel {
+#btn-qa-cancel,
+#btn-update-server-cancel {
     border-color: var(--button-close-qa-border);
     color: var(--button-close-qa-text);
     background: var(--button-close-qa-bg);
 }
-#btn-qa-cancel:hover {
+#btn-qa-cancel:hover,
+#btn-update-server-cancel:hover {
     background: var(--button-close-qa-hover-bg);
 }
 #btn-refresh-cancel {
@@ -8357,7 +8361,9 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .action-btn.update-btn svg { display: block; }
 .action-btn.update-agent-btn { color: #ff8a1f; }
 .action-btn.update-server-btn { color: #f5c518; }
-.update-server-dialog { width: 340px; max-width: 92vw; }
-.update-server-workers { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; padding: 8px 2px; }
+.update-server-dialog { width: 380px; max-width: 92vw; }
+.update-server-select { width: 100%; max-height: 40vh; margin: 6px 0 10px; }
+.update-server-dialog .cmd-footer .cmd-btn { white-space: nowrap; flex: 0 0 auto; }
+.update-server-dialog .cmd-footer { flex-wrap: wrap; gap: 8px; }
 .update-server-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .update-server-options { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 2px 2px; }

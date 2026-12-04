@@ -9030,32 +9030,28 @@ function actionUpdateAgent() {
         return;
     }
     const n = selectedRigs.size;
-    if (!confirm(`Update the agent on ${n} selected worker${n === 1 ? "" : "s"}?\n\nUpdate the workers first, then the server.`)) return;
+    if (!confirm(`Update the agent on ${n} selected worker${n === 1 ? "" : "s"}?`)) return;
     setActionOutput("Updating the agent on selected workers…");
     sendToolbarCommandWithHistory(command);
 }
 function openUpdateServerModal() {
-    const container = document.getElementById("update-server-workers");
-    if (!container) return;
+    const select = document.getElementById("update-server-select");
+    if (!select) return;
     let saved = "";
     try { saved = localStorage.getItem(UPDATE_SERVER_WORKER_KEY) || ""; } catch (e) {}
     const names = Object.keys(rigsState || {}).filter(name => name !== "rigs").sort();
-    container.innerHTML = "";
+    select.innerHTML = "";
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = names.length ? "Select the server worker…" : "No workers yet";
+    select.appendChild(placeholder);
     names.forEach((name) => {
-        const row = document.createElement("label");
-        row.className = "update-server-row";
-        const radio = document.createElement("input");
-        radio.type = "radio";
-        radio.name = "update-server-worker";
-        radio.value = name;
-        radio.checked = name === saved;
-        const span = document.createElement("span");
-        span.textContent = name;
-        row.appendChild(radio);
-        row.appendChild(span);
-        container.appendChild(row);
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        select.appendChild(opt);
     });
-    if (names.length === 0) container.textContent = "No workers yet";
+    select.value = names.includes(saved) ? saved : "";
     let savedOpts = [];
     try { savedOpts = JSON.parse(localStorage.getItem(UPDATE_SERVER_OPTIONS_KEY) || "[]"); } catch (e) {}
     if (!Array.isArray(savedOpts)) savedOpts = [];
@@ -9068,12 +9064,11 @@ function closeUpdateServerModal() {
     document.getElementById("update-server-modal")?.classList.add("hidden");
 }
 function runUpdateServer() {
-    const picked = document.querySelector('#update-server-workers input[name="update-server-worker"]:checked');
-    if (!picked) {
+    const rig = document.getElementById("update-server-select")?.value || "";
+    if (!rig) {
         alert("Select the worker that is the dashboard server");
         return;
     }
-    const rig = picked.value;
     try { localStorage.setItem(UPDATE_SERVER_WORKER_KEY, rig); } catch (e) {}
     const flags = Array.from(document.querySelectorAll("#update-server-modal .update-server-opt:checked"))
         .map(cb => cb.value).filter(v => UPDATE_SERVER_FLAGS.includes(v));
@@ -9086,7 +9081,7 @@ function runUpdateServer() {
     if (flags.length) command += " " + flags.join(" ");
     const recreate = flags.filter(f => f === "--caddy" || f === "--mos");
     const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
-    if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly. Update the workers first.${extra}`)) return;
+    if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}`)) return;
     closeUpdateServerModal();
     setActionOutput(`Updating the server on ${rig}…`);
     const input = document.getElementById("cmd-input");
