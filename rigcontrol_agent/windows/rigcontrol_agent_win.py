@@ -169,6 +169,7 @@ CMD_TOPIC_ALL = f"{TOPIC_PREFIX}/all/cmd"
 CHECK_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/check"
 CHECK_TOPIC_ALL = f"{TOPIC_PREFIX}/all/check"
 RESP_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_response"
+ACK_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_ack"
 STATS_CONTROL_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_control"
 STATS_CONTROL_TOPIC_ALL = f"{TOPIC_PREFIX}/all/stats_control"
 STATS_REQUEST_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_request"
@@ -413,15 +414,33 @@ def publish_check():
     except Exception as e:
         log(f"Error publishing check: {e}")
 # COMMAND HANDLER (Same as Ubuntu version - pass command via STDIN)
+LAST_CMD_ID_PATH = os.path.join(os.path.dirname(CONFIG_PATH), "last_cmd_id.txt")
+def _load_last_cmd_id():
+    try:
+        with open(LAST_CMD_ID_PATH) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+def _save_last_cmd_id(value):
+    try:
+        with open(LAST_CMD_ID_PATH, "w") as f:
+            f.write(value)
+    except OSError as e:
+        log(f"Could not save the last command id: {e}")
+_last_cmd_id = _load_last_cmd_id()
 def handle_command(raw):
     """Handle incoming MQTT commands (same format as Ubuntu version)"""
+    global _last_cmd_id
     log(f"Command received RAW: {raw}")
     try:
         data = json.loads(raw)
     except Exception:
         log("Invalid JSON received")
         return
-    cmd_id = data.get("id", "unknown")
+    cmd_id = data.get("id")
+    if not cmd_id:
+        log("Command ignored: missing id")
+        return
     command = data.get("command", "")
     if not command:
         log("Command missing 'command' field")
@@ -429,6 +448,15 @@ def handle_command(raw):
     if command.strip().lower() == "refresh":
         threading.Thread(target=publish_status, args=("refresh-request",)).start()
         return
+    if cmd_id == _last_cmd_id:
+        log(f"Command ignored: repeat of the last command id ({cmd_id})")
+        mqtt_client.publish(ACK_TOPIC, json.dumps({"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time())}))
+        log(f"Command ack sent ({cmd_id})")
+        return
+    _last_cmd_id = cmd_id
+    _save_last_cmd_id(cmd_id)
+    mqtt_client.publish(ACK_TOPIC, json.dumps({"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time())}))
+    log(f"Command ack sent ({cmd_id})")
     if os.path.exists(CMD_SCRIPT):
         try:
             proc = subprocess.run(

@@ -82,6 +82,7 @@ CMD_TOPIC_ALL = f"{TOPIC_PREFIX}/all/cmd"
 CHECK_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/check"
 CHECK_TOPIC_ALL = f"{TOPIC_PREFIX}/all/check"
 RESP_TOPIC   = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_response"
+ACK_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_ack"
 def run(cmd):
     proc = subprocess.run(cmd, shell=True, text=True,
                           stdout=subprocess.PIPE,
@@ -110,14 +111,33 @@ async def publish_status(mqtt, reason="periodic"):
         log(f"Telemetry sent ({reason})")
     finally:
         _telemetry_pull_in_progress = False
+LAST_CMD_ID_PATH = "/var/lib/rigcontrol/last_cmd_id"
+def _load_last_cmd_id():
+    try:
+        with open(LAST_CMD_ID_PATH) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+def _save_last_cmd_id(value):
+    try:
+        os.makedirs(os.path.dirname(LAST_CMD_ID_PATH), exist_ok=True)
+        with open(LAST_CMD_ID_PATH, "w") as f:
+            f.write(value)
+    except OSError as e:
+        log(f"Could not save the last command id: {e}")
+_last_cmd_id = _load_last_cmd_id()
 async def handle_command(raw, mqtt):
+    global _last_cmd_id
     log(f"Command received RAW: {raw}")
     try:
         data = json.loads(raw)
     except Exception:
         log("Invalid JSON received")
         return
-    cmd_id  = data.get("id", "unknown")
+    cmd_id  = data.get("id")
+    if not cmd_id:
+        log("Command ignored: missing id")
+        return
     command = data.get("command")
     if not command:
         log("Command missing 'command'")
@@ -125,6 +145,15 @@ async def handle_command(raw, mqtt):
     if command.strip() == "refresh":
         await publish_status(mqtt, "refresh-request")
         return
+    if cmd_id == _last_cmd_id:
+        log(f"Command ignored: repeat of the last command id ({cmd_id})")
+        await mqtt.publish(ACK_TOPIC, json.dumps({"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time())}))
+        log(f"Command ack sent ({cmd_id})")
+        return
+    _last_cmd_id = cmd_id
+    _save_last_cmd_id(cmd_id)
+    await mqtt.publish(ACK_TOPIC, json.dumps({"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time())}))
+    log(f"Command ack sent ({cmd_id})")
     try:
         proc = await asyncio.to_thread(
             subprocess.run,
