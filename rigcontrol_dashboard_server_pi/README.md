@@ -20,6 +20,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 **server install ( start here )**
 
 1. **[install the server](#1-install-the-server)**
+   * [update the server from github](#update-the-server-from-github)
 2. [open the dashboard](#2-open-the-dashboard)
 3. [connect the workers](#3-connect-the-workers)
    * [the Pi's own agent ( limited, no GPU telemetry )](#the-pis-own-agent--limited-no-gpu-telemetry-)
@@ -81,6 +82,29 @@ to update later (new files, keeps your settings, passwords, certificates and dat
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
+```
+
+### Update the server from github
+
+updates the dashboard files and the dashboard server program from github and rebuilds the container, run it on the Pi:
+
+```
+# update server from github
+set -e
+SRV=$(ls -d /home/*/rigcontrol-server /root/rigcontrol-server 2>/dev/null | head -1)
+[ -n "$SRV" ] || { echo "rigcontrol-server folder not found"; exit 1; }
+cd "$SRV/rigcontrol-ws"
+mkdir -p static/js static/css static/config
+B=https://raw.githubusercontent.com/greenfirn/RigControl-public/main
+for f in index.html landing.html favicon.ico js/app.js css/app.css config/templates.json; do curl -fsSL "$B/static/$f" -o "static/$f"; done
+curl -fsSL "$B/rigcontrol_dashboard_server_pi/rigcontrol-ws/rigcontrol_dashboard_server.py" -o rigcontrol_dashboard_server.py
+cd "$SRV"
+docker stop rigcontrol-ws
+docker rm rigcontrol-ws
+docker compose build rigcontrol-ws
+docker compose up -d rigcontrol-ws
+#sleep 5
+#docker logs --tail 30 rigcontrol-ws
 ```
 
 ## 2. Open the dashboard

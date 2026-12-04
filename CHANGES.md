@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Pi server README: update from github code block
+
+**What:** a `Update the server from github` section under step 1 of the Pi server README, with the quick update commands (find the `rigcontrol-server` folder, download the dashboard files and server program, rebuild and restart `rigcontrol-ws`), linked from the Contents under `install the server`. Same commands as the quick action B default.
+
+**Verified:** links read through, not clicked. The commands were not run.
+
 ## Agent README: link to the update section
 
 **What:** the agent README Contents has an `update an installed agent` link under step 1, and the update command in step 1 links to `reference.md` `Updating an install`.
