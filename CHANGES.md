@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent README: change or remove the reserved rental ports
+
+**What:** under `2. Reserve rental ports` in the agent README, two code blocks after the create block: one to change the range (rewrite `/etc/sysctl.d/99-rental-ports.conf`, `sysctl --system`, print the active range) and one to remove the reservation (delete the file and clear the live value).
+
+**Why:** the create block only showed how to set a range the first time, changing it later was not written down. The tee overwrites the file, so the change block is the same command with the new range.
+
+**Verified:** the text was read through. The commands were not run.
+
 ## ha-docker README: new certs for zigbee2mqtt
 
 **What:** `rigcontrol_dashboard_server_pi/ha-docker/README.md` has a `new certs for zigbee2mqtt` section: copy the new `ca.crt`, make a client key and certificate signed by the CA, restart zigbee2mqtt, and two checks (zigbee2mqtt log, broker `Protocol error` count). The config block notes the `cert:` / `key:` lines needed when the broker has `require_certificate true`.

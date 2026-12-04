@@ -71,6 +71,21 @@ cat /proc/sys/net/ipv4/ip_local_reserved_ports
 
 the last line should print your range.
 
+to change the range later, write the new range over the old one and reload, replace `52001-53000` with your new range:
+
+```
+echo "net.ipv4.ip_local_reserved_ports = 52001-53000" | sudo tee /etc/sysctl.d/99-rental-ports.conf
+sudo sysctl --system
+cat /proc/sys/net/ipv4/ip_local_reserved_ports
+```
+
+to remove the reservation:
+
+```
+sudo rm /etc/sysctl.d/99-rental-ports.conf
+echo "" | sudo tee /proc/sys/net/ipv4/ip_local_reserved_ports
+```
+
 ## Overclocking / Extras
 
 optional, for NVIDIA workers. both use [py-nvtool](../py-nvtool/py-nvtool-install-usage.txt) (Akisoft41), a small command line tool for clocks, offsets, power limit and fans. install it on the worker once:
