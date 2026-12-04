@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## ha-docker README: new certs for zigbee2mqtt
+
+**What:** `rigcontrol_dashboard_server_pi/ha-docker/README.md` has a `new certs for zigbee2mqtt` section: copy the new `ca.crt`, make a client key and certificate signed by the CA, restart zigbee2mqtt, and two checks (zigbee2mqtt log, broker `Protocol error` count). The config block notes the `cert:` / `key:` lines needed when the broker has `require_certificate true`.
+
+**Why:** after a certs reset zigbee2mqtt failed with `self-signed certificate in certificate chain` and was restarted by docker about every 18 seconds, each try logged as a `Protocol error` in the mosquitto log and buried the real client disconnects.
+
+**Verified:** the commands were run on the Pi, zigbee2mqtt reconnected and the probe count went to 0. The README text was read through, links not clicked.
+
 ## Pi server README: update from github code block
 
 **What:** a `Update the server from github` section under step 1 of the Pi server README, with the quick update commands (find the `rigcontrol-server` folder, download the dashboard files and server program, rebuild and restart `rigcontrol-ws`), linked from the Contents under `install the server`. Same commands as the quick action B default.

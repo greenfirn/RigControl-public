@@ -25,3 +25,40 @@ mqtt:
 ```
 sudo docker stop zigbee2mqtt && sudo docker start zigbee2mqtt
 ```
+
+if the broker has `require_certificate true` in `mosquitto.conf`, zigbee2mqtt also needs a client certificate, add these under `mqtt:`:
+
+```
+  cert: /app/data/zigbee2mqtt.crt
+  key: /app/data/zigbee2mqtt.key
+```
+
+### new certs for zigbee2mqtt
+
+needed after a [certs reset](../guides/certs-reset.md), the old `ca.crt` and client certificate no longer match the new CA and zigbee2mqtt logs `self-signed certificate in certificate chain` and keeps restarting. the broker log shows a `Protocol error` line each time it retries.
+
+```
+C=~/rigcontrol-server/mosquitto/config/certs
+D=~/ha-docker/zigbee2mqtt/data
+sudo cp $C/ca.crt $D/ca.crt
+sudo openssl genrsa -out $D/zigbee2mqtt.key 2048
+sudo openssl req -new -key $D/zigbee2mqtt.key -subj "/CN=zigbee2mqtt" -out /tmp/z2m.csr
+sudo openssl x509 -req -in /tmp/z2m.csr -CA $C/ca.crt -CAkey $C/ca.key -CAcreateserial -out $D/zigbee2mqtt.crt -days 3650 -sha256
+sudo chmod 644 $D/ca.crt $D/zigbee2mqtt.crt $D/zigbee2mqtt.key
+sudo rm -f /tmp/z2m.csr
+sudo docker stop zigbee2mqtt && sudo docker start zigbee2mqtt
+```
+
+check it connected, the log should show `MQTT publish` lines and no certificate error:
+
+```
+sudo docker logs --tail 10 zigbee2mqtt
+```
+
+check the broker has no more probes, this should print `0`:
+
+```
+sudo docker logs --since 2m mosquitto 2>&1 | grep -c "Protocol error"
+```
+
+home assistant and node-red need the same new `ca.crt` (and a client certificate made the same way, with a different `CN`) if they connect over tls.
