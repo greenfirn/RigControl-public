@@ -227,21 +227,21 @@ the next step after the certificates. the dashboard server signs every command a
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
 ```
 
-**c. create the signing key**, run on the dashboard server. it prints the finished command for the workers, the private key never leaves the server (print it again with `-s -- --show`):
+**c. create the signing key**, on the dashboard server. it prints the finished command for the workers, the private key never leaves the server (print it again with `-s -- --show`):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-**d. give the workers the public key**, on the dashboard, select all the workers (including the server's own agent), open Send Cmd and paste the command the script printed, then send.
+then on the dashboard select all the workers (including the server's own agent), open Send Cmd, paste the printed command and send. it gives the workers the public key.
 
-**e. test**, send `date` to a worker, it should run. then turn on enforcing on that worker:
+**d. test**, send `date` to a worker, it should run. then turn on enforcing on that worker:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
 ```
 
-send `date` again, it must still run. when every worker works, turn it on everywhere. back to optional: `--optional`. no restart is needed for d or e.
+send `date` again, it must still run. when every worker works, turn it on everywhere. back to optional: `--optional`. no restart is needed.
 
 **check** a refused command shows return code 126 in send cmd, and on the worker:
 
