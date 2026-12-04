@@ -8235,10 +8235,12 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 }
 .advanced-settings-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; width: 100%; }
 .advanced-settings-columns > .settings-section { flex: 1 1 auto; }
-.advanced-settings-columns > .advanced-browser-settings { flex: 0 0 auto; margin-left: auto; text-align: right; }
+.advanced-settings-columns > .advanced-browser-settings { flex: 1 1 100%; order: 2; text-align: left; }
+.advanced-browser-settings #btn-reset-browser-data { width: auto; }
 .advanced-browser-settings .input-help { margin-top: 6px; }
 .advanced-settings-columns > .advanced-pending-cmds { flex: 1 1 100%; order: 1; }
-.advanced-pending-cmds #pending-cmds-select { min-width: 280px; max-width: 520px; }
+.advanced-pending-cmds .settings-row-horizontal { justify-content: flex-start; align-items: flex-end; gap: 12px; }
+.advanced-pending-cmds #pending-cmds-select { width: 320px; min-width: 0; max-width: 100%; }
 .advanced-pending-cmds .input-help { margin-top: 6px; }
 .wd-configs-panel { display: flex; flex-direction: column; gap: 8px; }
 .wd-configs-panel #agentconf-status { min-height: 1.2em; }

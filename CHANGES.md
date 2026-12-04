@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Advanced tab: section title and Waiting Commands layout
+
+**What:** the first section in Settings, Advanced tab, is titled `Refresh and Commands` (it repeated the tab name `Advanced Settings`). In Waiting Commands the worker selector is a fixed width and the Clear button sits right next to it, instead of the selector stretching and Clear being pushed to the far right. Browser Settings is its own row under Waiting Commands, left aligned, instead of sitting against the right edge.
+
+**Why:** the repeated title was noise, and the stretched row looked disconnected.
+
+**Verified:** html and css edits only, not viewed in a browser.
+
 ## Server update finds the install folder when run as root (send cmd)
 
 **What:** when `install.sh` runs as root without `--dir` (Quick action B sent with send cmd), and there is no `.env` in `/root/rigcontrol-server`, it looks for `/home/*/rigcontrol-server` and `/root/rigcontrol-server` and uses the first with a `.env`. If it runs as root with no sudo user, the owner of that folder is used as the user to chown files to (so files stay owned by the normal user, not root).
