@@ -1,5 +1,61 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Waiting Commands: clear a worker's waiting command from Advanced Settings
+
+**What:** a `Waiting Commands` section in Settings, Advanced tab, under the timing fields. A selector lists `All workers (N waiting)` plus each worker the server is still waiting on, with the first line of its command and how long ago it was sent, and a `Clear` button that stops waiting for the selected worker (or all workers). A cleared command is not re-sent. The list reloads when the tab is opened and after a clear. Both servers: `GET /api/pending-cmds` (rig, id, first line of the command cut to 80 characters, age) and `POST /api/clear-pending-cmds` (`{"rig": "<name>"}` or `"all"`, returns how many were cleared). The `Clear` button is disabled in view-only mode with the other buttons, and the Advanced section wraps so the new section sits on its own row.
+
+**Why:** a command that was never acknowledged (a worker that stays offline, a command sent to the wrong worker) would otherwise be re-sent when that worker reports in until `CMD_RETRY_MAX_AGE` passes, there was no way to cancel it.
+
+**Verified:** python syntax of both servers, `node --check` on `app.js`. The two endpoints run with stubs on both servers: both commands listed with the first line only and the age, clearing one worker clears one (clearing it again clears none), clearing all empties the list. The Settings page layout was not opened in a browser.
+
+## Command ack timeout and retry max age are settings
+
+**What:** `CMD_ACK_TIMEOUT` (seconds to wait for a worker to acknowledge a command before it is re-sent, default 10) and `CMD_RETRY_MAX_AGE` (seconds after which an unacknowledged command is no longer re-sent, default 600) can now be set in four places: `.env` (both `.env.example` files), the Pi `docker-compose.yml` environment list (`${CMD_ACK_TIMEOUT:-10}` / `${CMD_RETRY_MAX_AGE:-600}`, the default stops an existing `.env` without the lines from passing an empty value), `rigcontrol_config.json` (`cmd_ack_timeout`, `cmd_retry_max_age`, both servers) and the Settings page, Advanced tab (`Command Ack Timeout (s)` 2-120 and `Command Retry Max Age (s)` 30-3600, saved with the existing Advanced Settings Save button). The saved json value wins over `.env`, same as the offline threshold. Both servers: `/api/set-advanced-server-settings` takes the two new fields (optional, an older browser page that does not send them keeps the current values) and `/api/config` returns them.
+
+**Why:** the values were only environment variables read inside the container, and the compose file only passes the variables it lists, so they could not be changed without editing the code.
+
+**Verified:** python syntax of both servers, both json files parse, the compose file parses, `node --check` on `app.js`. `set_advanced_server_settings` run with stubs on both servers: valid values are applied and returned, a request without the new fields keeps the current ones, and 1 / 500 / 5 / 9999 are rejected. The Settings page was not opened in a browser.
+
+## READMEs: Important Update Notes
+
+**What:** a short `Important Update Notes` block at the top of the Pi server, Windows server and agent READMEs, right under the title: the latest server and agents need updating together, workers must be updated first and then the server, the update includes a command / reply design change, a new command ack the worker sends at once when it receives a command with more robust unique command ids, and a command sent while a worker is offline or rebooting is re-sent once the worker reports back in (the extra bullets).
+
+**Why:** the agents now send a `cmd_ack` and the server re-sends an unacknowledged command, an old agent with the new server can run a slow command twice, and an old server mistakes a `cmd_ack` for a status message.
+
+**Links:** the note ends with links to the update code blocks: the agent update (`1. Install the agent` in the agent README, where the `--update` command is) and the server update (`Update the server from github` in the Pi README, `Update` in the Windows README).
+
+**Verified:** text read through.
+
+## Agents acknowledge a command at once, the server re-sends one that was never acknowledged
+
+**What:** an agent now sends a short `cmd_ack` message (`rigcontrol/<rig>/cmd_ack`, just the command id) as soon as it receives a command, before it runs anything. The dashboard server remembers the last command sent to each rig (`pending_cmds`: id, text, time sent, time last tried) and clears it when the `cmd_ack` (or the later `cmd_response`) with that id arrives. Each time a rig reports in (any telemetry / check message), the server re-sends its last command with the same id when that command is still unacknowledged and either the rig had been marked offline, or `CMD_ACK_TIMEOUT` (default 10 seconds, env var) has passed since it was sent or last tried. A command older than `CMD_RETRY_MAX_AGE` (default 600 seconds, env var) is dropped instead of re-sent. Logged as `[CMD] <rig> is reporting in but never acknowledged <id>, re-sent the command`. Only commands from the Command box / quick actions (`/command`) are tracked, not refreshes.
+
+**Agents:** the last command id is saved to disk (`/var/lib/rigcontrol/last_cmd_id` on Ubuntu and Pi, `last_cmd_id.txt` next to the config on Windows), written before the command runs, and read again at start-up. A command with the same id as the last one is not run again, the agent answers it with another `cmd_ack` so the server stops waiting. Ubuntu, Pi (rasp), the copy-paste updater and Windows agents, Pi and Windows servers.
+
+**Why:** QoS 0 gives no delivery confirmation, so a command sent to a rig that is booting or briefly disconnected is lost, and the server's offline flag only turns on after the offline threshold (300s by default), so a short drop never counted as offline. Waiting for the finished reply would have meant a long timeout, a slow command (a miner install) would look lost. The ack arrives within a second of the command being received, so the wait can be 10 seconds, and it does not matter how long the command itself takes. The saved id matters for a `reboot` or an agent update that restarts the agent: the agent has already acknowledged and saved the id, so a re-sent copy is skipped instead of run again.
+
+**Update order:** update the agents together with (or before) the servers. An old agent never sends the ack, so the new server would re-send a slow command to it after 10 seconds and it would run twice. An old server receiving a `cmd_ack` from a new agent treats it as a rig status message, update the Pi and the Windows server too.
+
+**Verified:** python syntax of both servers and the agent code in all four agent files. On each agent `handle_command` run with stubs: the ack is published first, a repeated id gets only an ack and runs nothing, and the last id is read back from the file after a simulated restart. The server hook and the `/command` change were read through but not run against a live broker or rig.
+
+## Unique command ids, agents skip a repeated or id-less command
+
+**What:** the dashboard server builds command ids as `cmd-<milliseconds>-<counter>` (and `refresh-<milliseconds>-<counter>` for the refresh broadcasts) instead of whole seconds, using a counter that starts at 1 when the server starts (`new_cmd_id` in `rigcontrol_dashboard_server.py`, Pi and Windows). The agents (`rigcontrol_agent.sh`, `copy-paste-update.sh`, `rasp-rigcontrol_agent.sh`, `rigcontrol_agent_win.py`) now ignore a command with no `id`, and skip a command whose `id` is the same as the last one they ran. `refresh` is handled before that check, so a refresh is never skipped.
+
+**Why:** the ids were whole seconds, so two different commands to the same rig in the same second shared an id. A repeat check on those would have dropped the second one. A command with no id cannot come from the dashboard (the server always adds one), it was run anyway under the id `unknown`. Only the last id is kept, a command id never repeats on purpose.
+
+**Note:** a hand-made `mosquitto_pub` command now needs an `id`, for example `{"id":"test-1","command":"..."}`. The agents must be updated together with the server, an old agent still runs a command with a new id, and a new agent ignores a command from an old server only if it has no id (the old server always sent one).
+
+**Verified:** python syntax of both servers and the agent code in all four agent files. `handle_command` run with stubs on each agent: no id is ignored, a repeated id is skipped, a new id and a `refresh` with the same id as the last command still pass. 1000 generated ids were all unique. Not run against a live broker or rig.
+
+## Default offline threshold 300s
+
+**What:** the default offline threshold is now 300 seconds (was 90 in the server code, 60 in `rigcontrol_config.json`, 3600 in the Pi `.env.example`, 90 in the Windows `.env.example`). Changed in the Pi and Windows `rigcontrol_dashboard_server.py` (env default and the config default), both `rigcontrol_config.json`, both `.env.example`, the Settings input default and placeholder in `index.html` (`30-86400`), and the two `localStorage` fallbacks in `app.js`. A value already saved in `rigcontrol_config.json` or `.env` on a running server still wins, so existing installs keep their current threshold until it is changed in Settings.
+
+**Why:** brief reconnects and agent restarts (an agent update restarts the service for a second or two) were sending `offline for 1 minute` alerts to several rigs at once. 300s gives rigs five minutes before an alert.
+
+**Verified:** python syntax of both server files, both json files parse, `node --check` on `app.js`. Not tested in the browser or on a running server.
+
 ## Agent README: change or remove the reserved rental ports
 
 **What:** under `2. Reserve rental ports` in the agent README, two code blocks after the create block: one to change the range (rewrite `/etc/sysctl.d/99-rental-ports.conf`, `sysctl --system`, print the active range) and one to remove the reservation (delete the file and clear the live value).

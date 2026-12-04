@@ -7961,7 +7961,7 @@ function openRefreshModal() {
         offlinePingInput.style.borderColor = "#333";
     }
     if (offlineThresholdInput) {
-        const savedOfflineThreshold = localStorage.getItem("offlineThreshold") || "3600";
+        const savedOfflineThreshold = localStorage.getItem("offlineThreshold") || "300";
         offlineThresholdInput.value = parseInt(savedOfflineThreshold, 10);
         offlineThresholdInput.style.borderColor = "#333";
     }
@@ -8596,7 +8596,7 @@ function updateRefreshTimerUI() {
     const btn = document.getElementById("btn-refresh-timer");
     if (!btn) return;
     const offlinePing = localStorage.getItem("offlinePingInterval") || "10";
-    const offlineThreshold = localStorage.getItem("offlineThreshold") || "3600";
+    const offlineThreshold = localStorage.getItem("offlineThreshold") || "300";
     btn.title = "Settings: notification - stats";
     btn.style.opacity = "1";
 }

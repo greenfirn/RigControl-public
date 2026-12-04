@@ -2,6 +2,19 @@
 
 # Agent install ( ubuntu worker )
 
+> **Important Update Notes:**
+>
+> latest server and agents need updating together
+>
+> * workers must be updated first, then the server
+> * includes a command / reply design change
+> * a new command ack is sent by the worker instantly to acknowledge the command was received, before it runs, and command ids are now more robust and unique
+> * a command sent while a worker is offline or rebooting is no longer lost, the server re-sends the last command once the worker reports back in and has not acknowledged it (up to 10 minutes after it was sent)
+>
+> update the workers: [update an installed agent](#1-install-the-agent)
+>
+> update the server: [Pi server](../rigcontrol_dashboard_server_pi/README.md#update-the-server-from-github) or [Windows server](../rigcontrol_dashboard_server_windows/README.md#update)
+
 the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
 ## Contents

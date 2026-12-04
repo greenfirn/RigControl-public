@@ -123,7 +123,7 @@ API_PORT = int(os.getenv("API_PORT", "8765"))
 MQTT_TOPIC_FILTER = os.getenv("MQTT_TOPIC_FILTER", "rigcontrol/+/+")
 BROADCAST_INTERVAL = float(os.getenv("BROADCAST_INTERVAL", "10"))
 OFFLINE_PING_INTERVAL = float(os.getenv("OFFLINE_PING_INTERVAL", "10"))
-OFFLINE_THRESHOLD = float(os.getenv("OFFLINE_THRESHOLD", "90"))
+OFFLINE_THRESHOLD = float(os.getenv("OFFLINE_THRESHOLD", "300"))
 VIEW_ONLY_MODE = os.getenv("VIEW_ONLY_MODE", "true").lower() != "false"
 PROXY_SECRET = os.getenv("RIGCONTROL_PROXY_SECRET", "")
 TRUST_PROXY_HEADERS = os.getenv("TRUST_PROXY_HEADERS", "false").lower() == "true"
@@ -1310,7 +1310,7 @@ CONFIG_FILE = BASE_DIR / "rigcontrol_config.json"
 default_config = {
     "broadcast_interval": 10.0,
     "offline_ping_interval": 10.0,
-    "offline_threshold": 90.0,
+    "offline_threshold": 300.0,
     "ws_push_min_interval": 2.0,
     "missed_refresh_threshold": 3,
     "notification_settings": {

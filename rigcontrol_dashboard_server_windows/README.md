@@ -2,6 +2,19 @@
 
 # Dashboard server setup ( Windows )
 
+> **Important Update Notes:**
+>
+> latest server and agents need updating together
+>
+> * workers must be updated first, then the server
+> * includes a command / reply design change
+> * a new command ack is sent by the worker instantly to acknowledge the command was received, before it runs, and command ids are now more robust and unique
+> * a command sent while a worker is offline or rebooting is no longer lost, the server re-sends the last command once the worker reports back in and has not acknowledged it (up to 10 minutes after it was sent)
+>
+> update the workers: [update an installed agent](../rigcontrol_agent/README.md#1-install-the-agent)
+>
+> update the server: [update](#update)
+
 > **flightsheets:**
 >
 > * for troubleshooting a flightsheet, click `> Raw Content <` and look at `miner_command`, it is the final command the miner uses before the worker name etc. are substituted
