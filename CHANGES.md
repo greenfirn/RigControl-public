@@ -6,7 +6,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** `After=rigcontrol-agent.service` only waits for the agent process to start, not for a working MQTT connection. Now the miners start once the agent can receive commands, or after 30s at most.
 
-**Verified:** the wait command with a missing file (times out, rc 124, ignored by the `-` prefix) and an existing file (rc 0 at once); `bash -n` on both agent scripts; the new python helper parses. Not run on a rig. Notes: if the agent is not enabled the wait is skipped; if the broker is unreachable each miner service start waits 30s. `/run` is cleared on boot, so the file only exists after the agent has connected in that boot.
+**Verified:** the wait command with a missing file (times out, rc 124, ignored by the `-` prefix) and an existing file (rc 0 at once); `bash -n` on both agent scripts; the new python helper parses. The Important Update Notes in the server and agent READMEs have a bullet about it. Not run on a rig. Notes: if the agent is not enabled the wait is skipped; if the broker is unreachable each miner service start waits 30s. `/run` is cleared on boot, so the file only exists after the agent has connected in that boot.
 
 ## CPU, GPU and AUX service files start after the agent
 
