@@ -125,6 +125,14 @@ RUN_USER="${SUDO_USER:-}"
 if [ -z "$DIR" ]; then
     if [ -n "$RUN_USER" ]; then HOME_DIR="$(getent passwd "$RUN_USER" | cut -d: -f6)"; else HOME_DIR="${HOME:-/root}"; fi
     DIR="$HOME_DIR/rigcontrol-server"
+    if [ ! -f "$DIR/.env" ]; then
+        FOUND="$(ls -d /home/*/rigcontrol-server /root/rigcontrol-server 2>/dev/null | while read -r d; do [ -f "$d/.env" ] && echo "$d" && break; done)"
+        [ -n "$FOUND" ] && DIR="$FOUND"
+    fi
+fi
+if [ -z "$RUN_USER" ] && [ -d "$DIR" ]; then
+    DIR_OWNER="$(stat -c %U "$DIR" 2>/dev/null || true)"
+    [ -n "$DIR_OWNER" ] && [ "$DIR_OWNER" != "root" ] && RUN_USER="$DIR_OWNER"
 fi
 ENVFILE="$DIR/.env"
 STAMP="$(date +%Y%m%d-%H%M%S)"

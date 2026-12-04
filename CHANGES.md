@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server update finds the install folder when run as root (send cmd)
+
+**What:** when `install.sh` runs as root without `--dir` (Quick action B sent with send cmd), and there is no `.env` in `/root/rigcontrol-server`, it looks for `/home/*/rigcontrol-server` and `/root/rigcontrol-server` and uses the first with a `.env`. If it runs as root with no sudo user, the owner of that folder is used as the user to chown files to (so files stay owned by the normal user, not root).
+
+**Why:** send cmd runs as root, so the default `~/rigcontrol-server` became `/root/rigcontrol-server` and the update stopped with `no existing install found in /root/rigcontrol-server`. The old B searched `/home/*` for the folder.
+
+**Verified:** `bash -n install.sh`. Not run against a real Pi.
+
 ## Server update does a full rebuild of rigcontrol-ws
 
 **What:** `install.sh --update` now stops and removes the `rigcontrol-ws` container, runs `docker compose build rigcontrol-ws`, then `docker compose up -d mosquitto rigcontrol-ws caddy`. Same sequence the old Quick action B used.
