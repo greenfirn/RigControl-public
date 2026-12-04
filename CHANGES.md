@@ -12,6 +12,12 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** links read through, not clicked.
 
+## Overview CPU | GPU | AUX tooltip always the service
+
+**What:** the tooltip on the `CPU | GPU | AUX` cells in the overview now always shows the service (`GPU service: docker_events_gpu.service (active)`). It used to switch to `GPU Shares: x accepted, y rejected` while shares were showing. The accepted / rejected numbers are still the cell text.
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser.
+
 ## NVIDIA stats: an unreported field no longer drops the GPU
 
 **What:** in `collect_nvidia_gpu_stats()` the numeric fields (temp, util, mem util, power, fan, clocks, vram) are read with `_smi_int` / `_smi_float`, which return `None` for `N/A` / `[N/A]` / `[Not Supported]` instead of raising. The dashboard shows those as `--`; `getGpuTemp` and `getGpuVram` in `app.js` treat `null` as missing (before, `null` temp read as 0°C). Before, one such field made the whole GPU line get skipped. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.

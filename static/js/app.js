@@ -2232,48 +2232,48 @@ DataHelper.getFormattedSharesDisplay = (sharesData, type = "cpu") => {
     };
 };
 DataHelper.getCpuColumnContent = (data) => {
+    const cpuService = DataHelper.getServiceStatus(data, "cpu_service");
+    const formattedService = DataHelper.getFormattedService(cpuService, "cpu");
     const cpuShares = DataHelper.getCpuShares(data);
     if (cpuShares.accepted > 0 || cpuShares.rejected > 0) {
         const sharesClass = DataHelper.getSharesClass(cpuShares);
         return {
-            html: `<span class="shares ${sharesClass}" title="CPU Shares: ${cpuShares.accepted} accepted, ${cpuShares.rejected} rejected">${fmtShareCount(cpuShares.accepted)}/${fmtShareCount(cpuShares.rejected)}</span>`,
+            html: `<span class="shares ${sharesClass}" title="${formattedService.tooltip}">${fmtShareCount(cpuShares.accepted)}/${fmtShareCount(cpuShares.rejected)}</span>`,
             class: sharesClass
         };
     }
-    const cpuService = DataHelper.getServiceStatus(data, "cpu_service");
-    const formattedService = DataHelper.getFormattedService(cpuService, "cpu");
     return {
         html: `<span class="${formattedService.class}" title="${formattedService.tooltip}">CPU</span>`,
         class: formattedService.class
     };
 };
 DataHelper.getGpuColumnContent = (data) => {
+    const gpuService = DataHelper.getServiceStatus(data, "gpu_service");
+    const formattedService = DataHelper.getFormattedService(gpuService, "gpu");
     const gpuShares = DataHelper.getGpuShares(data);
     if (gpuShares.accepted > 0 || gpuShares.rejected > 0) {
         const sharesClass = DataHelper.getSharesClass(gpuShares);
         return {
-            html: `<span class="shares ${sharesClass}" title="GPU Shares: ${gpuShares.accepted} accepted, ${gpuShares.rejected} rejected">${fmtShareCount(gpuShares.accepted)}/${fmtShareCount(gpuShares.rejected)}</span>`,
+            html: `<span class="shares ${sharesClass}" title="${formattedService.tooltip}">${fmtShareCount(gpuShares.accepted)}/${fmtShareCount(gpuShares.rejected)}</span>`,
             class: sharesClass
         };
     }
-    const gpuService = DataHelper.getServiceStatus(data, "gpu_service");
-    const formattedService = DataHelper.getFormattedService(gpuService, "gpu");
     return {
         html: `<span class="${formattedService.class}" title="${formattedService.tooltip}">GPU</span>`,
         class: formattedService.class
     };
 };
 DataHelper.getAuxColumnContent = (data) => {
+    const auxService = DataHelper.getServiceStatus(data, "aux_service");
+    const formattedService = DataHelper.getFormattedService(auxService, "aux");
     const auxShares = DataHelper.getAuxShares(data);
     if (auxShares.accepted > 0 || auxShares.rejected > 0) {
         const sharesClass = DataHelper.getSharesClass(auxShares);
         return {
-            html: `<span class="shares ${sharesClass}" title="AUX Shares: ${auxShares.accepted} accepted, ${auxShares.rejected} rejected">${fmtShareCount(auxShares.accepted)}/${fmtShareCount(auxShares.rejected)}</span>`,
+            html: `<span class="shares ${sharesClass}" title="${formattedService.tooltip}">${fmtShareCount(auxShares.accepted)}/${fmtShareCount(auxShares.rejected)}</span>`,
             class: sharesClass
         };
     }
-    const auxService = DataHelper.getServiceStatus(data, "aux_service");
-    const formattedService = DataHelper.getFormattedService(auxService, "aux");
     return {
         html: `<span class="${formattedService.class}" title="${formattedService.tooltip}">AUX</span>`,
         class: formattedService.class
