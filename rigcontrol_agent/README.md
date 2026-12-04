@@ -145,13 +145,13 @@ sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 sudo systemctl unset-environment ENROLL_COUNT
 ```
 
-**3. on the dashboard server**, print the signing key command:
+**3. on the dashboard server**, get the command that sets the public key on the worker:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash -s -- --show
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-**4. on the worker**, run the command it printed, then enforce:
+**4. on the worker**, run that command, then enforce:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
