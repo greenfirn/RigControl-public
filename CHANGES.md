@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server update does a full rebuild of rigcontrol-ws
+
+**What:** `install.sh --update` now stops and removes the `rigcontrol-ws` container, runs `docker compose build rigcontrol-ws`, then `docker compose up -d mosquitto rigcontrol-ws caddy`. Same sequence the old Quick action B used.
+
+**Why:** `up -d --build` can keep the old container running when only the image changed under it; a stop, remove, build and start always runs the new code.
+
+**Verified:** `bash -n install.sh`. Not run against a real Pi.
+
+## Quick action B: server update via install.sh, title note
+
+**What:** the default for Quick action B is now `curl ... install.sh | sudo bash -s -- --update --all` (merges new options into `.env`, `docker-compose.yml` and `rigcontrol_config.json`, keeping your values), with a commented second line for the plain `--update`. The first (comment) line of the command says `run on server, or use send cmd`. Changed in `app.js`, both servers' defaults and both `rigcontrol_config.json`.
+
+**Why:** B was a hand-rolled file download that did not cover new files, `.env` or compose changes; the installer update does. B updates the server itself, so it only makes sense run on the server (terminal) or sent with send cmd.
+
+**Verified:** `node --check` on `app.js`, python compile of both servers, both json files parse and hold the new B text. Not clicked in a browser. A saved B in an existing `rigcontrol_config.json` is kept (only the default changed), so edit B with Ctrl+click to use the new one.
+
 ## Waiting Commands: clear a worker's waiting command from Advanced Settings
 
 **What:** a `Waiting Commands` section in Settings, Advanced tab, under the timing fields. A selector lists `All workers (N waiting)` plus each worker the server is still waiting on, with the first line of its command and how long ago it was sent, and a `Clear` button that stops waiting for the selected worker (or all workers). A cleared command is not re-sent. The list reloads when the tab is opened and after a clear. Both servers: `GET /api/pending-cmds` (rig, id, first line of the command cut to 80 characters, age) and `POST /api/clear-pending-cmds` (`{"rig": "<name>"}` or `"all"`, returns how many were cleared). The `Clear` button is disabled in view-only mode with the other buttons, and the Advanced section wraps so the new section sits on its own row.

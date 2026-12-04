@@ -337,7 +337,9 @@ if [ "$MODE" = "update" ]; then
         [ -n "$HINT" ] && [ "$HINT" != "__REPLACED__" ] && echo "  new options in rigcontrol_config.json were not added: $HINT (add them with --update --all)"
     fi
     step "rebuilding and restarting"
-    ( cd "$DIR" && docker compose up -d --build mosquitto rigcontrol-ws caddy ) || die "docker compose failed, see the output above"
+    docker stop rigcontrol-ws >/dev/null 2>&1 || true
+    docker rm rigcontrol-ws >/dev/null 2>&1 || true
+    ( cd "$DIR" && docker compose build rigcontrol-ws && docker compose up -d mosquitto rigcontrol-ws caddy ) || die "docker compose failed, see the output above"
     sleep 8
     ( cd "$DIR" && docker ps --format '{{.Names}}  {{.Status}}' )
     docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled" | tail -n 2
