@@ -219,6 +219,11 @@ async def mqtt_loop():
                 log(f"Subscribed → {CMD_TOPIC_DIRECT}")
                 log(f"Subscribed → {CHECK_TOPIC_ALL}")
                 log(f"Subscribed → {CHECK_TOPIC_DIRECT}")
+                try:
+                    await publish_check(mqtt)
+                    log("Connected - announced online to the server")
+                except Exception as e:
+                    log(f"Connect announce failed: {e}")
                 async for msg in mqtt.messages:
                     topic = str(msg.topic)
                     payload = msg.payload.decode(errors="ignore")
