@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## The agent unit waits for the ready file, the miner services only use After=
+
+**What:** `rigcontrol-agent.service` (in `rigcontrol_agent-service.sh` and `copy-paste-update.sh`) now has `ExecStartPre=-/bin/rm -f /run/rigcontrol-agent.connected` and `ExecStartPost=-/bin/bash -c 'timeout 60 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'`. The `ExecStartPre` wait lines in the cpu, gpu and aux service files (`service-files/` and the manual install scripts) are removed; they keep `After=docker.service rigcontrol-agent.service`.
+
+**Why:** systemd treats a unit as started only after its `ExecStartPost` finishes, and units ordered `After=` it wait for that. So the wait lives in one place (the agent) and any service with `After=rigcontrol-agent.service` waits for the agent's connect and re-sent command, with no per-service script. The `rm` stops a stale file from an earlier run releasing the wait at once.
+
+**Verified:** `bash -n`; the wait command tested earlier (times out at rc 124, returns at once when the file exists). Not run on a rig. Existing rigs need the agent unit rewritten (an agent update does this) and the old `ExecStartPre` line removed from the miner unit files, then `sudo systemctl daemon-reload`. Note: `systemctl restart rigcontrol-agent` now takes up to 30s to return (60s cap).
+
+## Agent holds the ready file until a re-sent command has finished (max 30s)
+
+**What:** after the connect announce, the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) no longer writes `/run/rigcontrol-agent.connected` straight away. It waits up to 30s (`MQTT_READY_WAIT_SECONDS`) for a command to arrive and finish, then writes the file. No command in 30s: the file is written after 30s. The cpu, gpu and aux service files now wait up to 60s for the file (agent connect time plus the 30s).
+
+**Why:** a command that was waiting for the worker (for example disable, sleep, stop gpu service) now runs before the miner services start, instead of the miner starting first and being stopped a few seconds later.
+
+**Verified:** `bash -n`, the python parses; the wait logic is `asyncio.wait_for` on an event set by the command task's done callback. Not run on a rig. Cost: on a normal boot with nothing waiting, the miner services start 30s after the agent connects, because the agent cannot tell "nothing is waiting" from "not here yet". Any command received in that window ends the wait when it finishes, including a refresh or one sent by hand.
+
+## Agent announces itself right after connecting to MQTT
+
+**What:** after subscribing, the agent publishes one light `check` status message (online, no telemetry collected) and logs `Connected - announced online to the server`. Done in the Ubuntu agent, `copy-paste-update.sh` and the Pi agent. In the Ubuntu agent it happens before `/run/rigcontrol-agent.connected` is written.
+
+**Why:** the agent used to publish only in reply to something (offline ping, refresh, command), so after a reboot the server's re-send of an unacknowledged command waited for the next 10s offline ping. The server re-sends on any status message from the rig, so the command now arrives within a second or so of the connect, and the worker shows online on the dashboard right away.
+
+**Verified:** `bash -n` on the three scripts, the python bodies parse. Server handling checked by reading `handle_mqtt_message` (a `check` message marks the rig online and triggers the re-send when the command is unacknowledged). Not run on a rig.
+
 ## CPU, GPU and AUX services wait up to 30s for the agent's MQTT connection
 
 **What:** the agent writes `/run/rigcontrol-agent.connected` once it has connected to MQTT and subscribed, and removes it when it starts a connection attempt (so also on a disconnect). The `docker_events_cpu`, `docker_events_gpu` and `docker_events_aux` service files got `ExecStartPre=-/bin/bash -c 'systemctl is-enabled --quiet rigcontrol-agent.service && timeout 30 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'`. Changed in `rigcontrol_agent/ubuntu/rigcontrol_agent.sh`, `copy-paste-update.sh`, the three `service-files/` and the four manual install scripts. The Pi agent (`rasp`) is unchanged.

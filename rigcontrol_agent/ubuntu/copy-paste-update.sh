@@ -4057,7 +4057,7 @@ async def handle_stats_request(raw, mqtt):
         log(f"Stats history sent: {total_entries} entries covering {days} day(s) from {start_date} ({req_id}) in {chunk_count} chunk(s)")
     else:
         log(f"Stats history sent: {total_entries} entries covering last {days} day(s) ({req_id}) in {chunk_count} chunk(s)")
-async def publish_check(mqtt, want_docker: bool = False):
+async def publish_check(mqtt, want_docker: bool = False, announce: bool = False):
     docker_containers = None
     if want_docker:
         docker_containers = await asyncio.to_thread(telemetry.collect_docker_containers)
@@ -4072,7 +4072,9 @@ async def publish_check(mqtt, want_docker: bool = False):
         payload["docker"] = docker_containers
     check_payload_str = await asyncio.to_thread(json.dumps, payload)
     await mqtt_publish_resilient(mqtt, STATUS_TOPIC, check_payload_str, "offline check ping")
-    if docker_containers is not None:
+    if announce:
+        log("Connected - announced online to the server")
+    elif docker_containers is not None:
         log(f"Offline ping check received - replied online ({len(docker_containers)} docker container(s), no other telemetry collected)")
     else:
         log("Offline ping check received - replied online (no telemetry collected)")
@@ -4110,8 +4112,21 @@ def set_mqtt_ready(ok):
             os.remove(MQTT_READY_FILE)
     except Exception:
         pass
+MQTT_READY_WAIT_SECONDS = 30
+async def mqtt_ready_gate(ready_evt, window):
+    try:
+        await asyncio.wait_for(ready_evt.wait(), MQTT_READY_WAIT_SECONDS)
+        log("Re-sent command finished - starting miner services")
+    except asyncio.TimeoutError:
+        log(f"No re-sent command within {MQTT_READY_WAIT_SECONDS}s - starting miner services")
+    window["open"] = False
+    set_mqtt_ready(True)
 async def mqtt_loop():
+    gate_task = None
     while True:
+        if gate_task is not None:
+            gate_task.cancel()
+            gate_task = None
         set_mqtt_ready(False)
         try:
             log(f"Connecting to MQTT {BROKER_HOST}:{BROKER_PORT}")
@@ -4154,7 +4169,13 @@ async def mqtt_loop():
                 log(f"Subscribed → {STATS_CONTROL_TOPIC_DIRECT}")
                 log(f"Subscribed → {STATS_REQUEST_TOPIC_ALL}")
                 log(f"Subscribed → {STATS_REQUEST_TOPIC_DIRECT}")
-                set_mqtt_ready(True)
+                try:
+                    await publish_check(mqtt, announce=True)
+                except Exception as e:
+                    log(f"Connect announce failed: {e}")
+                ready_evt = asyncio.Event()
+                window = {"open": True}
+                gate_task = asyncio.create_task(mqtt_ready_gate(ready_evt, window))
                 async for msg in mqtt.messages:
                     topic = str(msg.topic)
                     payload = msg.payload.decode(errors="ignore")
@@ -4174,7 +4195,9 @@ async def mqtt_loop():
                         asyncio.create_task(handle_stats_request(payload, mqtt))
                         continue
                     if topic.endswith("/cmd"):
-                        asyncio.create_task(handle_command(payload, mqtt))
+                        cmd_task = asyncio.create_task(handle_command(payload, mqtt))
+                        if window["open"]:
+                            cmd_task.add_done_callback(lambda _t: ready_evt.set())
                         continue
                     log(f"Ignoring message on unexpected topic: {topic}")
         except MqttError as e:
@@ -4212,7 +4235,9 @@ After=network-online.target
 Wants=network-online.target
 [Service]
 Type=simple
+ExecStartPre=-/bin/rm -f /run/rigcontrol-agent.connected
 ExecStart=$AGENT_VENV/bin/python3 /usr/local/bin/rigcontrol_agent.py
+ExecStartPost=-/bin/bash -c 'timeout 60 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
 Restart=always
 RestartSec=5
 User=root

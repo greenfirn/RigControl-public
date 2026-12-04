@@ -457,7 +457,6 @@ Requires=docker.service
 [Service]
 Type=simple
 User=root
-ExecStartPre=-/bin/bash -c 'systemctl is-enabled --quiet rigcontrol-agent.service && timeout 30 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
 ExecStartPre=/bin/chmod +x /usr/local/bin/docker_events_cpu.sh
 ExecStart=/usr/local/bin/docker_events_cpu.sh
 Restart=always

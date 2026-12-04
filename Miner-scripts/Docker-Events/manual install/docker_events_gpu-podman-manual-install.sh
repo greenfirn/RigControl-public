@@ -439,7 +439,6 @@ User=root
 Environment="IDLE_CONFIRM_LOOPS=7"
 Environment="POWER_LIMIT="
 ExecStopPost=/usr/local/bin/gpu_reset_poststop.sh
-ExecStartPre=-/bin/bash -c 'systemctl is-enabled --quiet rigcontrol-agent.service && timeout 30 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
 ExecStartPre=/bin/chmod +x /usr/local/bin/docker_events_gpu.sh
 ExecStart=/usr/local/bin/docker_events_gpu.sh
 Restart=always
