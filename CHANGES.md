@@ -64,6 +64,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Agent README: new worker with certificates and signed commands from the start
+
+**What:** new section "New worker: certificates and signed commands from the start" in `rigcontrol_agent/README.md` (and its contents), six steps with code blocks: enrollment code on the server, install the agent, certificates, print the signing key command, run it on the worker and enforce, check.
+
+**Why:** one list for adding a worker to a server that already uses certificates and signed commands.
+
+**Verified:** read through, commands copied from the existing steps. Not run on a real new worker.
+
 ## Signed commands: every step is a curl command
 
 **What:** new `rigcontrol_agent/command-signing-set.sh` (`--key PASTE_KEY`, `--require`, `--optional`) sets the options in the worker conf. `command-signing-keys.sh` now runs with curl on the server and finds the install folder itself (`~/rigcontrol-server`, `/home/*/rigcontrol-server`, `/root/rigcontrol-server`). The agent README step 5 and `guides/command-signing.md` use these commands, no run-from-a-folder or sed steps left.
