@@ -38,6 +38,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 4. [check the certificates](#4-check-the-certificates)
 5. [OctaSpace node stats ( optional )](#5-octaspace-node-stats--optional-)
 6. [miner api ports ( api.conf )](#6-miner-api-ports--apiconf-)
+7. [signed commands ( optional, the next step )](#7-signed-commands--optional-)
 
 **other workers and certificates**
 
@@ -246,6 +247,17 @@ the agent and the miner launchers read each miner's api host and port from `/etc
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
 ```
+
+## 7. Signed commands ( optional )
+
+the next step after the certificates. the dashboard server signs every command and the worker only runs commands with a valid signature. updating the agent (step 1) only gets the worker ready (the new agent code and the python package `cryptography`), signing is not on until you also update the server with `--update --all`, create the signing key on the server and add the public key to the worker's `/etc/rigcontrol/rigcontrol-agent.conf`:
+
+```
+COMMAND_SIGN_PUBKEY=...
+COMMAND_SIGN_REQUIRE=0
+```
+
+`COMMAND_SIGN_REQUIRE=1` then makes the worker refuse every unsigned command. all the steps, the test and the refused-command reasons are in the [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Pi (`rasp`) and Windows agents do not check signatures yet.
 
 ## Windows worker - certificates
 
