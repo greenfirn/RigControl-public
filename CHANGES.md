@@ -64,9 +64,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
-## Agent README: new worker with certificates and signed commands from the start
+## Agent README: new worker with certificates and signed commands
 
-**What:** new section "New worker: certificates and signed commands from the start" in `rigcontrol_agent/README.md` (and its contents), six steps with code blocks: enrollment code on the server, install the agent, certificates, print the signing key command, run it on the worker and enforce, check.
+**What:** new section "New worker: certificates and signed commands" in `rigcontrol_agent/README.md` (and its contents), six steps with code blocks: enrollment code on the server, install the agent, certificates, print the signing key command, run it on the worker and enforce, check.
 
 **Why:** one list for adding a worker to a server that already uses certificates and signed commands.
 
