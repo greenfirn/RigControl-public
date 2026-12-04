@@ -107,7 +107,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 a plain update changes only the web files (`static`) and the server program. `.env`, `docker-compose.yml`, `templates.json`, `rigcontrol_config.json`, the Dockerfile and the scripts are not touched.
 
-to also pick up everything else server related, add `--all`. the new options are added to your `.env`, `docker-compose.yml`, `templates.json` and `rigcontrol_config.json`, everything you already set is kept (your values, your own added lines, your comments), a backup of each file is kept as `<file>.bak-<date>`, and the scripts and guides are updated. add `-y` to skip the questions:
+to also pick up everything else server related, add `--all`. the new options are added to your `.env`, `docker-compose.yml`, `templates.json` and `rigcontrol_config.json`, everything you already set is kept (your values, your own added lines, your comments), a backup of each file is kept as `<file>.bak-<date>`, the scripts are updated and the guides are saved to the server. add `-y` to skip the questions:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
@@ -137,6 +137,12 @@ what each option updates:
   * `caddy/Caddyfile` replaced by the new one, your allowed networks (`remote_ip` lines) are kept, caddy is recreated
 * `--mos` (with `--update`)
   * `mosquitto/config/mosquitto.conf` replaced by the new one, your `require_certificate` setting is kept, mosquitto is recreated and the workers reconnect
+
+to check what is out of date before updating, run the compare script on the server (nothing is changed, it downloads the files from GitHub to a temp folder and compares them with the installed ones, add `--diff` to see what is different, `--dir` if the server folder is not found). from the dashboard, Ctrl+click the yellow update server button to run it on the server worker. it lists each group with the option that fixes it, and the new options your `.env`, `docker-compose.yml`, `rigcontrol_config.json` and `templates.json` do not have yet:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh | sudo bash
+```
 
 backups are kept as `<file>.bak-<date>` for the merged and replaced files. never touched by any option: certificates, the broker password file, `accessKeys.csv`, the databases and `.env` values you set.
 

@@ -1603,13 +1603,15 @@ h1 {
     background: var(--button-apply-wd-hover-bg);
 }
 #btn-qa-apply,
-#btn-update-server-run {
+#btn-update-server-run,
+#btn-update-server-compare {
     border-color: var(--button-apply-qa-border);
     color: var(--button-apply-qa-text);
     background: var(--button-apply-qa-bg);
 }
 #btn-qa-apply:hover,
-#btn-update-server-run:hover {
+#btn-update-server-run:hover,
+#btn-update-server-compare:hover {
     background: var(--button-apply-qa-hover-bg);
 }
 #btn-unlock-close {

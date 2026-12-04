@@ -142,6 +142,14 @@ to update without any questions, add `-y` (replaces all the agent files, also us
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
 ```
 
+to check whether a worker has the latest agent files, run the compare script on it (nothing is changed, it downloads the files from GitHub to a temp folder and compares them with the installed ones, add `--diff` to see what is different). from the dashboard, Ctrl+click the orange update agent button to run it on the selected workers:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/compare-agent-files.sh | sudo bash
+```
+
+it checks the agent, telemetry, command runner and service files, the new options your `rigcontrol-agent.conf` does not have yet, and the cpu / gpu / aux service files (skipped when not installed).
+
 files the install creates on the worker:
 
 ```

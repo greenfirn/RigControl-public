@@ -117,6 +117,8 @@ const TEMPLATES_CONFIG = {
         server_update_caddy: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --caddy",
         server_update_mos: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --mos",
         agent_update: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y",
+        agent_compare: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/compare-agent-files.sh | sudo bash",
+        server_compare: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh | sudo bash",
     },
     flightsheet_derivation: {
         algo_to_coin: {
@@ -315,7 +317,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-stat-panel-image-opacity-up", "btn-stat-panel-image-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
-    "btn-update-agent", "btn-update-server", "btn-update-server-run",
+    "btn-update-agent", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
@@ -9019,7 +9021,26 @@ function getUpdateCommand(key) {
     const u = TEMPLATES_CONFIG.updates;
     return (u && typeof u[key] === "string") ? u[key].trim() : "";
 }
-function actionUpdateAgent() {
+function runCompareCommand(command, rigs) {
+    if (!command) {
+        alert("No compare command in templates.json (updates.agent_compare / updates.server_compare)");
+        return;
+    }
+    cmdModalRigOverride = (rigs && rigs.length) ? rigs : null;
+    openCmdModal();
+    const input = document.getElementById("cmd-input");
+    if (input) input.value = command;
+    submitCmd();
+}
+function actionUpdateAgent(e) {
+    if (e && e.ctrlKey) {
+        if (selectedRigs.size === 0) {
+            alert("No workers selected");
+            return;
+        }
+        runCompareCommand(getUpdateCommand("agent_compare"), null);
+        return;
+    }
     if (selectedRigs.size === 0) {
         alert("No workers selected");
         return;
@@ -9033,6 +9054,27 @@ function actionUpdateAgent() {
     if (!confirm(`Update the agent on ${n} selected worker${n === 1 ? "" : "s"}?`)) return;
     setActionOutput("Updating the agent on selected workers…");
     sendToolbarCommandWithHistory(command);
+}
+function handleUpdateServerClick(e) {
+    if (e && e.ctrlKey) {
+        let saved = "";
+        try { saved = localStorage.getItem(UPDATE_SERVER_WORKER_KEY) || ""; } catch (err) {}
+        if (saved && Object.prototype.hasOwnProperty.call(rigsState || {}, saved)) {
+            runCompareCommand(getUpdateCommand("server_compare"), [saved]);
+            return;
+        }
+    }
+    openUpdateServerModal();
+}
+function compareServerFromModal() {
+    const rig = document.getElementById("update-server-select")?.value || "";
+    if (!rig) {
+        alert("Select the worker that is the dashboard server");
+        return;
+    }
+    try { localStorage.setItem(UPDATE_SERVER_WORKER_KEY, rig); } catch (e) {}
+    closeUpdateServerModal();
+    runCompareCommand(getUpdateCommand("server_compare"), [rig]);
 }
 function openUpdateServerModal() {
     const select = document.getElementById("update-server-select");
@@ -16769,7 +16811,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-action-reboot")?.addEventListener("click", actionReboot);
     document.getElementById("btn-action-shutdown")?.addEventListener("click", actionShutdown);
     document.getElementById("btn-update-agent")?.addEventListener("click", actionUpdateAgent);
-    document.getElementById("btn-update-server")?.addEventListener("click", openUpdateServerModal);
+    document.getElementById("btn-update-server")?.addEventListener("click", handleUpdateServerClick);
+    document.getElementById("btn-update-server-compare")?.addEventListener("click", compareServerFromModal);
     document.getElementById("btn-update-server-run")?.addEventListener("click", runUpdateServer);
     document.getElementById("btn-update-server-cancel")?.addEventListener("click", closeUpdateServerModal);
     document.getElementById("btn-update-server-close-x")?.addEventListener("click", closeUpdateServerModal);
