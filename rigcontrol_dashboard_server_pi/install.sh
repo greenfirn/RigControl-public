@@ -19,9 +19,12 @@
 # --view-only   true (default) / false, see guides/2FA.md
 # --dir         install folder (default: ~/rigcontrol-server of the user running sudo)
 # --new         new install, replaces the settings and passwords
-# --update      update the files, keep everything else
-# --all         with --update: merge all the server files instead of replacing them: the new options are added to your .env, docker-compose.yml and
-#               rigcontrol_config.json, your values are kept, a backup of each is made (without --all the compose file is replaced, a backup is kept)
+# --update      quick update: the web files and the server program, only rigcontrol-ws is restarted
+# --all         with --update: also merge all the other server files: the new options are added to your .env, docker-compose.yml and
+#               rigcontrol_config.json, your values are kept, a backup of each is made
+# --themes      with --update: also copy the themes folder (a lot of files, so it is not part of a plain update or --all)
+# --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept, backup made) and recreate caddy
+# --mos         with --update: also replace mosquitto/config/mosquitto.conf with the new one (your require_certificate setting is kept, backup made) and recreate mosquitto
 # -y            do not ask for confirmation
 set -uo pipefail
 
@@ -29,7 +32,7 @@ ZIP_URL="${RIGCONTROL_ZIP_URL:-https://github.com/greenfirn/RigControl-public/ar
 
 IP=""; MQTT_PASS=""; WEB_PASS=""; TZ_WANT=""; LAN_CIDR=""
 GMAIL_USER=""; GMAIL_PASS=""; EMAIL_TO=""; VIEW_ONLY=""; DIR=""
-MODE=""; ASSUME_YES=0; MERGE_ALL=0
+MODE=""; ASSUME_YES=0; MERGE_ALL=0; DO_CADDY=0; DO_MOS=0; DO_THEMES=0
 
 usage() {
     cat <<USAGE
@@ -48,9 +51,14 @@ usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt passwor
   --view-only   true (default) or false
   --dir         install folder (default: ~/rigcontrol-server)
   --new         new install, replaces the settings and passwords
-  --update      update the files, keeps your settings, passwords, certificates and databases
-  --all         with --update: merge all the server files (.env, docker-compose.yml, rigcontrol_config.json): the new
+  --update      quick update: the web files and the server program, only rigcontrol-ws is restarted
+  --all         with --update: also merge all the other server files (.env, docker-compose.yml, rigcontrol_config.json): the new
                 options are added to yours, your existing values are kept, a backup of each is kept as <file>.bak-<date>
+  --themes      with --update: also copy the themes folder (a lot of files, so it is not part of a plain update or --all)
+  --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept) and recreate caddy,
+                for big changes, the old file is kept as Caddyfile.bak-<date>
+  --mos         with --update: also replace mosquitto/config/mosquitto.conf with the new one (your require_certificate setting
+                is kept) and recreate mosquitto, for big changes, all workers reconnect, the old file is kept as mosquitto.conf.bak-<date>
   -y, --yes     do not ask for confirmation
   -h, --help    this help
 USAGE
@@ -80,6 +88,9 @@ while [ $# -gt 0 ]; do
         --update) if [ "$MODE" = "new" ]; then errors+=("--new and --update can't be used together"); fi; MODE="update"; shift ;;
         -y|--yes) ASSUME_YES=1; shift ;;
         --all) MERGE_ALL=1; shift ;;
+        --themes) DO_THEMES=1; shift ;;
+        --caddy) DO_CADDY=1; shift ;;
+        --mos) DO_MOS=1; shift ;;
         -h|--help) usage; exit 0 ;;
         --*=*) set_opt "${1%%=*}" "${1#*=}"; shift ;;
         --ip|--pass|--web-pass|--tz|--lan|--gmail-user|--gmail-pass|--email-to|--view-only|--dir)
@@ -198,6 +209,7 @@ if [ -z "$MODE" ]; then
     fi
 fi
 if [ "$MERGE_ALL" -eq 1 ] && [ "$MODE" != "update" ]; then die "--all only works with --update"; fi
+if { [ "$DO_CADDY" -eq 1 ] || [ "$DO_MOS" -eq 1 ] || [ "$DO_THEMES" -eq 1 ]; } && [ "$MODE" != "update" ]; then die "--themes, --caddy and --mos only work with --update"; fi
 if [ "$MODE" = "update" ] && [ "$EXISTING" -eq 0 ]; then die "no existing install found in $DIR (looked for .env), run a new install with --ip"; fi
 if [ "$MODE" = "new" ] && [ "$EXISTING" -eq 1 ]; then
     echo "WARNING: this replaces the settings in $DIR/.env (a backup is kept) and the MQTT and login passwords, the workers must be given the new MQTT password"
@@ -271,7 +283,18 @@ SRV="$TOP/rigcontrol_dashboard_server_pi"
 
 copy_code() {   # program, web page files, themes, compose file, scripts and guides. never your settings, certificates or databases
     mkdir -p "$DIR/rigcontrol-ws"
-    cp -r "$TOP/static" "$TOP/themes" "$DIR/rigcontrol-ws/"
+    TPL="$DIR/rigcontrol-ws/static/config/templates.json"; TPL_KEEP=""
+    if [ "$MODE" = "update" ] && [ -f "$TPL" ]; then TPL_KEEP="$TMP/templates.keep.json"; cp -p "$TPL" "$TPL_KEEP"; fi   # templates.json is yours, only --all merges new options into it
+    if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ]; then    # plain --update: only the web files and the server program
+        cp -r "$TOP/static" "$DIR/rigcontrol-ws/"
+        [ -n "$TPL_KEEP" ] && cp -p "$TPL_KEEP" "$TPL"
+        [ "$DO_THEMES" -eq 1 ] && cp -r "$TOP/themes" "$DIR/rigcontrol-ws/"
+        cp "$SRV/rigcontrol-ws/rigcontrol_dashboard_server.py" "$DIR/rigcontrol-ws/"
+        return
+    fi
+    cp -r "$TOP/static" "$DIR/rigcontrol-ws/"
+    [ -n "$TPL_KEEP" ] && cp -p "$TPL_KEEP" "$TPL"
+    if [ "$MODE" = "new" ] || [ "$DO_THEMES" -eq 1 ]; then cp -r "$TOP/themes" "$DIR/rigcontrol-ws/"; fi
     local f b
     for f in "$SRV"/rigcontrol-ws/* "$SRV"/rigcontrol-ws/.[!.]*; do
         [ -e "$f" ] || continue
@@ -291,7 +314,9 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
 }
 
 mkdir -p "$DIR"
-cp -rn "$SRV/." "$DIR/" 2>/dev/null     # first install: everything. existing files are not overwritten
+if [ "$MODE" = "new" ] || [ "$MERGE_ALL" -eq 1 ]; then
+    cp -rn "$SRV/." "$DIR/" 2>/dev/null     # first install and --all: everything. existing files are not overwritten
+fi
 copy_code
 [ -f "$DIR/rigcontrol-ws/accessKeys.csv" ] || cp "$DIR/rigcontrol-ws/accessKeys.csv.example" "$DIR/rigcontrol-ws/accessKeys.csv" 2>/dev/null
 if [ -n "$RUN_USER" ]; then
@@ -317,13 +342,13 @@ PY
 # ================= update =================
 if [ "$MODE" = "update" ]; then
     MERGE="$SRV/scripts/merge_settings.py"
-    [ -f "$MERGE" ] || die "the download has no scripts/merge_settings.py"
-    step "adding settings the new version needs to .env"
-    cp -p "$ENVFILE" "$ENVFILE.bak-$STAMP"
-    ADDED="$(python3 "$MERGE" env "$ENVFILE" "$DIR/.env.example")" || die "could not update $ENVFILE"
-    if [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: .env.bak-$STAMP)"; else echo "  nothing to add"; rm -f "$ENVFILE.bak-$STAMP"; fi
     JSON_OLD="$DIR/rigcontrol-ws/rigcontrol_config.json"; JSON_NEW="$SRV/rigcontrol-ws/rigcontrol_config.json"
     if [ "$MERGE_ALL" -eq 1 ]; then
+        [ -f "$MERGE" ] || die "the download has no scripts/merge_settings.py"
+        step "adding settings the new version needs to .env"
+        cp -p "$ENVFILE" "$ENVFILE.bak-$STAMP"
+        ADDED="$(python3 "$MERGE" env "$ENVFILE" "$DIR/.env.example")" || die "could not update $ENVFILE"
+        if [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: .env.bak-$STAMP)"; else echo "  nothing to add"; rm -f "$ENVFILE.bak-$STAMP"; fi
         step "merging docker-compose.yml (your values and options are kept)"
         if [ -f "$DIR/docker-compose.yml" ]; then
             cp -p "$DIR/docker-compose.yml" "$DIR/docker-compose.yml.bak-$STAMP"
@@ -331,6 +356,18 @@ if [ "$MODE" = "update" ]; then
             if [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: docker-compose.yml.bak-$STAMP)"; else echo "  nothing to add"; rm -f "$DIR/docker-compose.yml.bak-$STAMP"; fi
         else
             cp "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"; echo "  no docker-compose.yml found, the new one was copied"
+        fi
+        step "merging static/config/templates.json (your values are kept)"
+        TPL_NEW="$TOP/static/config/templates.json"
+        if [ -n "$TPL_KEEP" ] && [ -f "$TPL_NEW" ]; then
+            cp -p "$TPL" "$TPL.bak-$STAMP"
+            ADDED="$(python3 "$MERGE" json "$TPL" "$TPL_NEW")" || die "could not merge templates.json"
+            if [ "$ADDED" = "__REPLACED__" ]; then echo "  the old file was empty or not valid json, the new default was written (backup: templates.json.bak-$STAMP)"
+            elif [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: templates.json.bak-$STAMP)"
+            else echo "  nothing to add"; rm -f "$TPL.bak-$STAMP"; fi
+            [ -n "$RUN_USER" ] && chown "$RUN_USER:$RUN_USER" "$TPL"
+        else
+            echo "  no templates.json found, the new one was copied"
         fi
         step "merging rigcontrol_config.json (your values are kept)"
         [ -f "$JSON_NEW" ] || die "the download has no rigcontrol_config.json"
@@ -340,23 +377,82 @@ if [ "$MODE" = "update" ]; then
         if [ "$ADDED" = "__REPLACED__" ]; then echo "  the old file was empty or not valid json, the new default was written (backup: rigcontrol_config.json.bak-$STAMP)"
         elif [ -n "$ADDED" ]; then echo "  added: $ADDED (backup: rigcontrol_config.json.bak-$STAMP)"
         else echo "  nothing to add"; rm -f "$JSON_OLD.bak-$STAMP"; fi
-    else
-        HINT="$(python3 "$MERGE" json "$JSON_OLD" "$JSON_NEW" --dry 2>/dev/null)"
-        [ -n "$HINT" ] && [ "$HINT" != "__REPLACED__" ] && echo "  new options in rigcontrol_config.json were not added: $HINT (add them with --update --all)"
+    fi
+    RECREATE=()
+    if [ "$DO_CADDY" -eq 1 ]; then
+        step "replacing caddy/Caddyfile (your allowed networks are kept)"
+        CF_OLD="$DIR/caddy/Caddyfile"; CF_NEW="$SRV/caddy/Caddyfile"
+        [ -f "$CF_NEW" ] || die "the download has no caddy/Caddyfile"
+        if [ -f "$CF_OLD" ]; then
+            cp -p "$CF_OLD" "$CF_OLD.bak-$STAMP"
+            python3 - "$CF_OLD" "$CF_NEW" <<'PY' || die "could not write the new Caddyfile"
+import re, sys
+old_p, new_p = sys.argv[1], sys.argv[2]
+old = open(old_p).read(); new = open(new_p).read()
+m = re.search(r"@lan_only \{(.*?)\n\s*\}", old, re.S)
+nets = re.findall(r"^\s*remote_ip\s+(\S+)\s*$", m.group(1), re.M) if m else []
+if nets:
+    def fix(mm):
+        return "@lan_only {\n" + "".join("        remote_ip " + n + "\n" for n in nets) + "    }"
+    new, n = re.subn(r"@lan_only \{.*?\n\s*\}", fix, new, count=1, flags=re.S)
+open(old_p, "w").write(new)
+print("  allowed networks kept: " + (", ".join(nets) if nets else "none found, the new file's defaults were used"))
+PY
+            echo "  backup: caddy/Caddyfile.bak-$STAMP (check it for any other changes of your own)"
+        else
+            mkdir -p "$DIR/caddy"; cp "$CF_NEW" "$CF_OLD"; echo "  no Caddyfile found, the new one was copied"
+        fi
+        RECREATE+=(caddy)
+    fi
+    if [ "$DO_MOS" -eq 1 ]; then
+        step "replacing mosquitto/config/mosquitto.conf (your require_certificate setting is kept)"
+        MC_OLD="$DIR/mosquitto/config/mosquitto.conf"; MC_NEW="$SRV/mosquitto/config/mosquitto.conf"
+        [ -f "$MC_NEW" ] || die "the download has no mosquitto/config/mosquitto.conf"
+        if [ -f "$MC_OLD" ]; then
+            cp -p "$MC_OLD" "$MC_OLD.bak-$STAMP"
+            python3 - "$MC_OLD" "$MC_NEW" <<'PY' || die "could not write the new mosquitto.conf"
+import re, sys
+old_p, new_p = sys.argv[1], sys.argv[2]
+old = open(old_p).read(); new = open(new_p).read()
+m = re.search(r"^require_certificate\s+(true|false)\s*$", old, re.M)
+msg = "the new file's default"
+if m:
+    val = m.group(1)
+    new, n = re.subn(r"^#?\s*require_certificate\s+(true|false)\s*$", "require_certificate " + val, new, count=1, flags=re.M)
+    msg = "require_certificate " + val + (" kept" if n else " (the new file has no such line, set it yourself)")
+open(old_p, "w").write(new)
+print("  " + msg)
+PY
+            echo "  backup: mosquitto/config/mosquitto.conf.bak-$STAMP (check it for any other changes of your own, for example an enabled listener 1883)"
+        else
+            mkdir -p "$DIR/mosquitto/config"; cp "$MC_NEW" "$MC_OLD"; echo "  no mosquitto.conf found, the new one was copied"
+        fi
+        RECREATE+=(mosquitto)
     fi
     step "rebuilding and restarting"
     docker stop rigcontrol-ws >/dev/null 2>&1 || true
     docker rm rigcontrol-ws >/dev/null 2>&1 || true
-    ( cd "$DIR" && docker compose build rigcontrol-ws && docker compose up -d mosquitto rigcontrol-ws caddy ) || die "docker compose failed, see the output above"
+    if [ "$MERGE_ALL" -eq 1 ]; then
+        ( cd "$DIR" && docker compose build rigcontrol-ws && docker compose up -d mosquitto rigcontrol-ws caddy ) || die "docker compose failed, see the output above"
+    else
+        ( cd "$DIR" && docker compose build rigcontrol-ws && docker compose up -d rigcontrol-ws ) || die "docker compose failed, see the output above"
+    fi
+    if [ ${#RECREATE[@]} -gt 0 ]; then
+        ( cd "$DIR" && docker compose up -d --force-recreate "${RECREATE[@]}" ) || die "docker compose failed for ${RECREATE[*]}, see the output above"
+    fi
     sleep 8
     ( cd "$DIR" && docker ps --format '{{.Names}}  {{.Status}}' )
     docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled" | tail -n 2
     echo; echo "== updated =="
     if [ "$MERGE_ALL" -eq 1 ]; then
-        echo ".env, docker-compose.yml and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
-        echo "Caddyfile, mosquitto.conf, certificates, passwords and databases were not touched"
+        echo ".env, docker-compose.yml, templates.json and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
+        echo "certificates, passwords and databases were not touched${RECREATE[*]:+ (recreated: ${RECREATE[*]})}"
+        [ "$DO_CADDY" -eq 0 ] && echo "Caddyfile was not touched (--caddy replaces it)"
+        [ "$DO_MOS" -eq 0 ] && echo "mosquitto.conf was not touched (--mos replaces it)"
     else
-        echo "your settings (.env), Caddyfile, mosquitto.conf, certificates, passwords and databases were not touched"
+        THEMES_MSG=""; [ "$DO_THEMES" -eq 1 ] && THEMES_MSG=" and the themes"
+        echo "web files${THEMES_MSG} and the server program were updated, rigcontrol-ws was restarted${RECREATE[*]:+, and recreated: ${RECREATE[*]}}"
+        echo ".env, docker-compose.yml, templates.json, rigcontrol_config.json, Dockerfile and scripts were not touched (use --update --all to merge them)"
     fi
     exit 0
 fi

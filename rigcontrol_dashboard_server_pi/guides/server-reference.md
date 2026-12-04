@@ -28,21 +28,48 @@ run the `scp` line on its own (it asks for the password and swallows any lines p
 
 ## Update server
 
-one command downloads the new files, keeps your settings (`.env`, new settings are added), Caddyfile, certificates, passwords and databases, then rebuilds and restarts the containers. on the Pi:
+one command downloads the new files and does a quick update of the web files and the server program, then rebuilds and restarts only the `rigcontrol-ws` container. on the Pi:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
 ```
 
-a plain update replaces `docker-compose.yml` (old one kept as `docker-compose.yml.bak-<date>`), adds new settings to `.env`, and leaves `rigcontrol_config.json` (thresholds, notification settings, quick actions) as it is, new options in it are only listed.
+a plain update changes only the web files (`static`) and the server program. `.env`, `docker-compose.yml`, `templates.json`, `rigcontrol_config.json`, the Dockerfile and the scripts are not touched.
 
-add `--all` to merge instead: the new options are added to your `.env`, `docker-compose.yml` and `rigcontrol_config.json`, everything you already set is kept (values, your own added lines, comments) and each file gets a backup `<file>.bak-<date>`:
+add `--all` to also pick up everything else server related: the new options are added to your `.env`, `docker-compose.yml`, `templates.json` and `rigcontrol_config.json`, everything you already set is kept (values, your own added lines, comments), each file gets a backup `<file>.bak-<date>`, and the scripts and guides are updated:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
 ```
 
-the Caddyfile, `mosquitto.conf`, certificates, passwords and databases are never changed by an update. `--all` only works with `--update`, add `-y` to skip the questions.
+the themes folder is a lot of files, so it is only copied with `--themes` (add it to a plain update or to `--update --all` when the themes changed). for a big change to the Caddyfile or `mosquitto.conf`, add `--caddy` and / or `--mos` (with `--update`, or `--update --all`). `--caddy` replaces `caddy/Caddyfile` with the new one (your allowed networks, the `remote_ip` lines, are kept) and recreates caddy. `--mos` replaces `mosquitto/config/mosquitto.conf` with the new one (your `require_certificate` setting is kept) and recreates mosquitto, all the workers reconnect. the old file is kept as `<file>.bak-<date>`, check it for any other changes of your own (for example an enabled `listener 1883`):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --caddy --mos
+```
+
+certificates, passwords and databases are never changed by an update. what each option updates:
+
+* `--update` (quick update, only `rigcontrol-ws` is restarted)
+  * `rigcontrol-ws/static/` the dashboard web files (html, js, css), your `config/templates.json` is not replaced
+  * `rigcontrol-ws/rigcontrol_dashboard_server.py` the server program
+* `--update --all` (everything above, and also: `rigcontrol-ws`, mosquitto and caddy are brought up, only recreated if their definition changed)
+  * `.env` new options are added, your values are kept
+  * `docker-compose.yml` new options are merged in, your values and own lines are kept
+  * `rigcontrol-ws/static/config/templates.json` new options are added (for example the update commands), your own template edits are kept
+  * `rigcontrol-ws/rigcontrol_config.json` new options are added, your thresholds, notification settings and quick actions are kept
+  * the other `rigcontrol-ws/` files (Dockerfile, requirements.txt and so on), `scripts/`, `guides/`, `install.sh`, `manual-setup.md`, `README.md` and `.env.example`
+  * files that are new in this version and missing on your server are added
+* `--themes` (with `--update`, not part of a plain update or `--all` because it is a lot of files)
+  * `rigcontrol-ws/themes/` the themes
+* `--caddy` (with `--update`)
+  * `caddy/Caddyfile` replaced by the new one, your allowed networks (`remote_ip` lines) are kept, caddy is recreated
+* `--mos` (with `--update`)
+  * `mosquitto/config/mosquitto.conf` replaced by the new one, your `require_certificate` setting is kept, mosquitto is recreated and the workers reconnect
+
+backups are kept as `<file>.bak-<date>` for the merged and replaced files. never touched by any option: certificates, the broker password file, `accessKeys.csv`, the databases and `.env` values you set.
+
+`--all`, `--themes`, `--caddy` and `--mos` only work with `--update`, add `-y` to skip the questions.
 
 ### Update by hand
 

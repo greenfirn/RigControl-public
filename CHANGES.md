@@ -64,6 +64,38 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Toolbar: agent and server update buttons
+
+**What:** two buttons before the last-update time in the main toolbar, a package with a download arrow, the agent one orange and first, the server one yellow and second. Agent: asks for confirmation, then sends `updates.agent_update` from `templates.json` to the selected workers (and records it in the command history like the other toolbar buttons). Server: opens an `Update Server` window with a radio list of the workers, the choice is remembered in the browser (`localStorage` key `rigcontrol_update_server_worker`, cleared by Reset browser data). The window also has checkboxes for `--all`, `--themes`, `--caddy` and `--mos`, remembered the same way (`rigcontrol_update_server_options`). After a confirmation (it names the options, and says `--caddy` / `--mos` recreate containers) it sends `updates.server_update` with the ticked options appended to that one worker. Both are disabled in view-only mode. Changed `index.html`, `app.js`, `app.css`.
+
+**Why:** updating the workers and then the server no longer needs the Send Cmd window or pasting commands; the commands come from the Templates tab so they can be edited in one place. Workers are updated first, then the server.
+
+**Verified:** `node --check app.js`; the icon rendered in both colours. Not clicked in a browser. The command is `updates.server_update` plus the ticked flags, so the other `server_update_*` entries are not used by the button.
+
+## templates.json is part of --update --all, not a plain --update
+
+**What:** a plain `--update` copies `static/` but keeps your existing `static/config/templates.json` as it is. `--update --all` merges the new version's `templates.json` into yours: new keys and sections are added (for example `updates`), every value you have is kept, a backup is kept as `templates.json.bak-<date>`. With no `templates.json` on the server the new one is copied. `merge_settings.py` json mode now keeps the file's own indent (templates.json uses 4) and does not escape non-ASCII characters. The Pi README and `guides/server-reference.md` bullet lists have the file under `--all`.
+
+**Why:** `templates.json` is edited from Settings, Templates tab, and a plain update replaced it every time, wiping those edits.
+
+**Verified:** with the stubbed docker and a zip of the repo, against a fake install whose `templates.json` had a custom `agentconf.restart_command` and no `updates` section: plain `--update` left the file as it was, `--update --all` added `updates`, kept the custom value and made the backup, a second `--all` added nothing. `bash -n`, `py_compile`. Not run on a real Pi. Changed values in the new default `templates.json` (not new keys) are not applied by `--all`, edit them in the Templates tab.
+
+## Server update: separate --themes, and the update commands in templates.json
+
+**What:** `install.sh --update --themes` copies the themes folder (86 entries). A plain `--update` and `--update --all` no longer copy it (a new install still does); `--themes` is refused without `--update`. `static/config/templates.json` has a new `updates` section holding the update commands as they are run from Send Cmd: `server_update` (`--update`), `server_update_all` (`--update --all`), `server_update_themes`, `server_update_caddy`, `server_update_mos` and `agent_update` (the agent `install.sh --update -y`, `-y` because Send Cmd has no terminal to answer). The same section is in the built-in `TEMPLATES_CONFIG` defaults in `app.js`, so it is also there when the json lacks it, and shows in Settings, Templates tab. Usage text, the Pi README and `guides/server-reference.md` list `--themes`.
+
+**Why:** the themes are a lot of files that rarely change, so they should not be copied on every quick update. The commands are in one editable place instead of only in README blocks.
+
+**Verified:** with the stubbed docker and a zip of the repo: plain `--update` and `--update --all` left the themes folder alone, `--update --themes` and `--update --all --themes` copied it, `--new --themes` was refused; `bash -n`; `node --check app.js`; `templates.json` parses and the `updates` section equals the intended commands. Not run on a real Pi. The `updates` section is stored only, no button reads it yet. Note: `templates.json` is part of `static/`, so an update replaces your edits to it.
+
+## Server update: quick web files update, --all for the rest, --caddy and --mos for big changes
+
+**What:** in `install.sh`, a plain `--update` is now a quick update: it copies only `static` and `rigcontrol_dashboard_server.py` (themes need `--themes`), then stops, builds and starts `rigcontrol-ws` alone (the same steps as the old Quick action B). It no longer touches `.env`, `docker-compose.yml`, `rigcontrol_config.json`, the Dockerfile or the scripts. `--update --all` picks up everything else server related: merges `.env`, `docker-compose.yml` and `rigcontrol_config.json` keeping your values, updates the scripts, guides and other `rigcontrol-ws` files, and runs `docker compose up -d` for mosquitto, `rigcontrol-ws` and caddy as before. New: `--caddy` replaces `caddy/Caddyfile` with the new one and keeps your `remote_ip` allowed networks, then recreates caddy; `--mos` replaces `mosquitto/config/mosquitto.conf` and keeps your `require_certificate` setting, then recreates mosquitto (workers reconnect). Both keep the old file as `<file>.bak-<date>`, work with `--update` and `--update --all`, and are refused without `--update`. Updated usage text, the Pi README and `guides/server-reference.md`, both with a bullet list of the files each option updates.
+
+**Why:** most updates are only web files and the server program, so a plain update should be quick and leave the rest alone (and not restart caddy or mosquitto). Rare big changes to the Caddyfile or mosquitto.conf needed a way that does not wipe per-install settings (allowed networks, verified mode).
+
+**Verified:** `bash -n`; with a stubbed `docker` and a zip of the repo, against a fake install with custom `.env`, compose, json, scripts, Dockerfile, Caddyfile and mosquitto.conf: plain `--update` replaced only the web files and the server py (docker calls: stop, rm, build and up of `rigcontrol-ws` only), `--update --all` merged compose and json (custom values and comments kept, new options added) and brought up all three, `--update --caddy --mos` kept the allowed networks and `require_certificate true`, replaced the rest of both files, made backups and force-recreated `caddy mosquitto`, and `--new --caddy` is refused. Not run on a real Pi. Caddyfile and mosquitto.conf edits other than the two kept settings are only in the backup. Quick action B still runs `--update --all`.
+
 ## Server update finds the install folder when run as root (send cmd)
 
 **What:** when `install.sh` runs as root without `--dir` (Quick action B sent with send cmd), and there is no `.env` in `/root/rigcontrol-server`, it looks for `/home/*/rigcontrol-server` and `/root/rigcontrol-server` and uses the first with a `.env`. If it runs as root with no sudo user, the owner of that folder is used as the user to chown files to (so files stay owned by the normal user, not root).
@@ -82,7 +114,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Quick action B: server update via install.sh, title note
 
-**What:** the default for Quick action B is now `curl ... install.sh | sudo bash -s -- --update --all` (merges new options into `.env`, `docker-compose.yml` and `rigcontrol_config.json`, keeping your values), with a commented second line for the plain `--update`. The first (comment) line of the command says `run on server, or use send cmd`. Changed in `app.js`, both servers' defaults and both `rigcontrol_config.json`.
+**What:** the default for Quick action B is now `curl ... install.sh | sudo bash -s -- --update` (the quick web files and server program update), with a commented second line for `--update --all` (merges new options into `.env`, `docker-compose.yml` and `rigcontrol_config.json`, keeping your values). The first (comment) line of the command says `run on server, or use send cmd`. Changed in `app.js`, both servers' defaults and both `rigcontrol_config.json`.
 
 **Why:** B was a hand-rolled file download that did not cover new files, `.env` or compose changes; the installer update does. B updates the server itself, so it only makes sense run on the server (terminal) or sent with send cmd.
 

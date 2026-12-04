@@ -620,6 +620,29 @@
             </div>
         </div>
     </div>
+    <div id="update-server-modal" class="cmd-modal hidden">
+        <div class="cmd-dialog update-server-dialog">
+            <div class="cmd-header">
+                <span>Update Server</span>
+                <button type="button" class="cmd-header-close" id="btn-update-server-close-x" title="Close">&#10005;</button>
+            </div>
+            <div class="cmd-body">
+                <div class="input-help">Which worker is the dashboard server?</div>
+                <div id="update-server-workers" class="update-server-workers"></div>
+                <div class="input-help">Also update (a plain update is only the web files and the server program):</div>
+                <div class="update-server-options">
+                    <label class="update-server-row" title="Merge the new options into .env, docker-compose.yml, templates.json and rigcontrol_config.json, and update the scripts and guides"><input type="checkbox" class="update-server-opt" value="--all"><span>--all</span></label>
+                    <label class="update-server-row" title="Copy the themes folder (a lot of files)"><input type="checkbox" class="update-server-opt" value="--themes"><span>--themes</span></label>
+                    <label class="update-server-row" title="Replace the Caddyfile (your allowed networks are kept) and recreate caddy"><input type="checkbox" class="update-server-opt" value="--caddy"><span>--caddy</span></label>
+                    <label class="update-server-row" title="Replace mosquitto.conf (your require_certificate setting is kept) and recreate mosquitto, workers reconnect"><input type="checkbox" class="update-server-opt" value="--mos"><span>--mos</span></label>
+                </div>
+            </div>
+            <div class="cmd-footer">
+                <button class="cmd-btn ok" id="btn-update-server-run" title="Run the server update command on the selected worker">Update server</button>
+                <button class="cmd-btn cancel" id="btn-update-server-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
     <div id="color-scheme-modal" class="cmd-modal hidden">
         <div class="cmd-dialog">
             <div class="cmd-header">
@@ -1482,6 +1505,8 @@
         <button class="action-btn" id="btn-remote-logout" title="Log out of remote unlock (return to view-only)" style="display:none;">
            🔒
         </button>
+        <button class="action-btn update-btn update-agent-btn" id="btn-update-agent" title="Update the agent on the selected workers (update workers before the server)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.5V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/><path d="M16 19.5l3 3 3-3"/><path d="M19 22.5v-6"/></svg></button>
+        <button class="action-btn update-btn update-server-btn" id="btn-update-server" title="Update the server: pick which worker is the server"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.5V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/><path d="M16 19.5l3 3 3-3"/><path d="M19 22.5v-6"/></svg></button>
         <span id="last-update-ts" class="last-update-ts" title="Time of the last dashboard update received">--</span>
         </div>
         <div id="filter-bar">

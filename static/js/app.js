@@ -110,6 +110,14 @@ const TEMPLATES_CONFIG = {
         conf_path: "/etc/rigcontrol/rigcontrol-agent.conf",
         restart_command: "sudo systemctl restart rigcontrol-agent.service",
     },
+    updates: {
+        server_update: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update",
+        server_update_all: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all",
+        server_update_themes: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --themes",
+        server_update_caddy: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --caddy",
+        server_update_mos: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --mos",
+        agent_update: "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y",
+    },
     flightsheet_derivation: {
         algo_to_coin: {
             autolykos2: "ERG",
@@ -307,6 +315,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-stat-panel-image-opacity-up", "btn-stat-panel-image-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
+    "btn-update-agent", "btn-update-server", "btn-update-server-run",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
@@ -1336,7 +1345,7 @@ const CONF_EDIT_TYPES = {
     },
 };
 const DEFAULT_QUICK_ACTION_A = "# update miner versions - latest releases, prints the miner.conf command\nsudo apt update -qq\nsudo apt install -y jq\nsudo tee /usr/local/bin/update_miner_versions.sh > /dev/null <<'EOF'\n#!/bin/bash\nset -Eeuo pipefail\nshopt -s inherit_errexit\n: \"${MINER_CONF:=/etc/rigcontrol/miner.conf}\"\n\nUA=\"rigcloud-version-updater\"\nAUTH_HEADER=()\nif [[ -n \"${GITHUB_TOKEN:-}\" ]]; then\n    AUTH_HEADER=(-H \"Authorization: Bearer $GITHUB_TOKEN\")\nfi\ndeclare -A REPO=(\n    [XMRIG_VERSION]=\"xmrig/xmrig\"\n    [BZMINER_VERSION]=\"bzminer/bzminer\"\n    [WILDRIG_VERSION]=\"andru-kun/wildrig-multi\"\n    [SRBMINER_VERSION]=\"doktor83/SRBMiner-Multi\"\n    [SRBMINER-CPU_VERSION]=\"doktor83/SRBMiner-Multi\"\n    [RIGEL_VERSION]=\"rigelminer/rigel\"\n    [LOLMINER_VERSION]=\"Lolliedieb/lolMiner-releases\"\n    [ONEZEROMINER_VERSION]=\"OneZeroMiner/OneZeroMiner\"\n    [GMINER_VERSION]=\"develsoftware/GMinerRelease\"\n    [TEAMREDMINER_VERSION]=\"todxx/teamredminer\"\n    [TREXMINER_VERSION]=\"trexminer/T-Rex\"\n)\nKEY_ORDER=(\n    XMRIG_VERSION\n    BZMINER_VERSION\n    WILDRIG_VERSION\n    SRBMINER_VERSION\n    SRBMINER-CPU_VERSION\n    RIGEL_VERSION\n    LOLMINER_VERSION\n    ONEZEROMINER_VERSION\n    GMINER_VERSION\n    TEAMREDMINER_VERSION\n    TREXMINER_VERSION\n)\ndeclare -A NAME_TO_KEY=(\n    [xmrig]=\"XMRIG_VERSION\"\n    [xmrig-cpu]=\"XMRIG_VERSION\"\n    [xmrig-gpu]=\"XMRIG_VERSION\"\n    [bzminer]=\"BZMINER_VERSION\"\n    [wildrig]=\"WILDRIG_VERSION\"\n    [srbminer]=\"SRBMINER_VERSION\"\n    [srbminer-gpu]=\"SRBMINER_VERSION\"\n    [srbminer-multi]=\"SRBMINER_VERSION\"\n    [srbminer-cpu]=\"SRBMINER-CPU_VERSION\"\n    [rigel]=\"RIGEL_VERSION\"\n    [lolminer]=\"LOLMINER_VERSION\"\n    [onezerominer]=\"ONEZEROMINER_VERSION\"\n    [gminer]=\"GMINER_VERSION\"\n    [teamredminer]=\"TEAMREDMINER_VERSION\"\n    [t-rex]=\"TREXMINER_VERSION\"\n    [trex]=\"TREXMINER_VERSION\"\n    [trexminer]=\"TREXMINER_VERSION\"\n)\nOUTPUT_ONLY=false\nPOS_ARGS=()\nfor arg in \"$@\"; do\n    if [[ \"$arg\" == \"--output\" ]]; then\n        OUTPUT_ONLY=true\n    else\n        POS_ARGS+=(\"$arg\")\n    fi\ndone\nset -- ${POS_ARGS[@]+\"${POS_ARGS[@]}\"}\nusage() {\n    echo \"Usage: $(basename \"$0\") [--output] [miner_name ...]\"\n    echo \"\"\n    echo \"  No arguments      - check/update ALL known miners\"\n    echo \"  miner_name ...    - check/update only the named miner(s), leaving all others untouched\"\n    echo \"  --output          - only show the copy/paste miner.conf command, never write $MINER_CONF (no question asked)\"\n    echo \"                      without --output, when versions changed, you are asked: update miner.conf or just show the output\"\n    echo \"\"\n    echo \"Valid miner names: xmrig, bzminer, wildrig, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, t-rex (aliases: trex, trexminer)\"\n}\nif [[ $# -eq 1 && ( \"$1\" == \"-h\" || \"$1\" == \"--help\" ) ]]; then\n    usage\n    exit 0\nfi\nSELECTED_KEYS=()\nif [[ $# -eq 0 ]]; then\n    SELECTED_KEYS=(\"${KEY_ORDER[@]}\")\nelse\n    for arg in \"$@\"; do\n        arg_lower=$(echo \"$arg\" | tr '[:upper:]' '[:lower:]')\n        key=\"${NAME_TO_KEY[$arg_lower]:-}\"\n        if [[ -z \"$key\" ]]; then\n            echo \"[warn] Unknown miner name: '$arg' - skipping\" >&2\n            continue\n        fi\n\n        already_selected=false\n        for k in \"${SELECTED_KEYS[@]:-}\"; do\n            [[ \"$k\" == \"$key\" ]] && already_selected=true && break\n        done\n        [[ \"$already_selected\" == true ]] || SELECTED_KEYS+=(\"$key\")\n    done\n    if [[ ${#SELECTED_KEYS[@]} -eq 0 ]]; then\n        echo \"[error] No valid miner names given.\" >&2\n        usage\n        exit 1\n    fi\nfi\nSTRIP_V_KEYS=(\"XMRIG_VERSION\" \"ONEZEROMINER_VERSION\" \"TEAMREDMINER_VERSION\")\nshould_strip_v() {\n    local key=\"$1\"\n    local k\n    for k in \"${STRIP_V_KEYS[@]}\"; do\n        [[ \"$k\" == \"$key\" ]] && return 0\n    done\n    return 1\n}\nget_latest_tag() {\n    local repo=\"$1\"\n    local response\n    response=$(curl -fsSL --max-time 15 \"${AUTH_HEADER[@]}\" \\\n        -H \"Accept: application/vnd.github+json\" \\\n        -H \"User-Agent: $UA\" \\\n        \"https://api.github.com/repos/$repo/releases/latest\" 2>/dev/null) || return 1\n    local tag\n    if command -v jq > /dev/null 2>&1; then\n        tag=$(echo \"$response\" | jq -r '.tag_name // empty' 2>/dev/null)\n    else\n        tag=$(echo \"$response\" | grep -oP '\"tag_name\":\\s*\"\\K[^\"]+' | head -1)\n    fi\n    [[ -n \"$tag\" ]] || return 1\n    echo \"$tag\"\n}\nget_current_version() {\n    local key=\"$1\"\n    [[ -f \"$MINER_CONF\" ]] || { echo \"\"; return; }\n    local file_key file_gpu rest_of_line combined value\n    while read -r file_key file_gpu rest_of_line; do\n        [[ -z \"$file_key\" || \"$file_key\" =~ ^# ]] && continue\n        [[ \"$file_key\" != \"$key\" ]] && continue\n        if [[ \"$file_gpu\" == \\\"* || -z \"$rest_of_line\" ]]; then\n            combined=\"$file_gpu${rest_of_line:+ $rest_of_line}\"\n        else\n            combined=\"$rest_of_line\"\n        fi\n        value=\"${combined#\\\"}\"\n        value=\"${value%\\\"}\"\n        echo \"$value\"\n        return\n    done < \"$MINER_CONF\"\n    echo \"\"\n}\nprint_tee_cmd() {\n    echo \"sudo mkdir -p /etc/rigcontrol\"\n    echo \"sudo tee $MINER_CONF > /dev/null <<'EOF'\"\n    local k\n    for k in \"${KEY_ORDER[@]}\"; do\n        echo \"$k \\\"${NEW_VERSION[$k]}\\\"\"\n    done\n    echo \"EOF\"\n}\necho \"========================================\"\necho \"MINER VERSION UPDATE (from GitHub releases)\"\necho \"========================================\"\necho \"$(date): miner.conf = $MINER_CONF\"\ndeclare -A NEW_VERSION\ndeclare -A OLD_VERSION\nCHANGED=0\nFAILED=0\nfor key in \"${KEY_ORDER[@]}\"; do\n    NEW_VERSION[$key]=\"$(get_current_version \"$key\")\"\ndone\nif [[ ${#SELECTED_KEYS[@]} -eq ${#KEY_ORDER[@]} ]]; then\n    echo \"$(date): Checking ALL miners\"\nelse\n    echo \"$(date): Checking: ${SELECTED_KEYS[*]}\"\nfi\nfor key in \"${SELECTED_KEYS[@]}\"; do\n    repo=\"${REPO[$key]}\"\n    old=\"${NEW_VERSION[$key]}\"\n    OLD_VERSION[$key]=\"$old\"\n    echo \"[check] $key ($repo): current = ${old:-<unset>}\"\n    if ! tag=\"$(get_latest_tag \"$repo\")\"; then\n        echo \"[check]   WARNING: could not fetch latest release for $repo - keeping current value\" >&2\n        NEW_VERSION[$key]=\"$old\"\n        ((FAILED++)) || true\n        continue\n    fi\n    if should_strip_v \"$key\"; then\n        tag=\"${tag#v}\"\n        tag=\"${tag#V}\"\n    fi\n    NEW_VERSION[$key]=\"$tag\"\n    if [[ \"$tag\" != \"$old\" ]]; then\n        echo \"[check]   -> new version available: ${old:-<unset>} -> $tag\"\n        ((CHANGED++)) || true\n    else\n        echo \"[check]   -> already up to date\"\n    fi\ndone\necho \"========================================\"\nif [[ $FAILED -gt 0 ]]; then\n    echo \"$(date): WARNING - $FAILED miner(s) could not be checked (see warnings above); their existing versions were kept as-is.\"\nfi\nif [[ $CHANGED -eq 0 ]]; then\n    echo \"$(date): No version changes - $MINER_CONF left untouched.\"\n    echo \"$(date): Current versions as a copy/paste command:\"\n    echo \"----------------------------------------\"\n    print_tee_cmd\n    echo \"----------------------------------------\"\n    exit 0\nfi\nif [[ \"$OUTPUT_ONLY\" != true && -t 0 ]]; then\n    echo \"$(date): $CHANGED version(s) changed.\"\n    read -r -p \"Update $MINER_CONF now, or just show the output? [U]pdate / [s]how output: \" ANSWER\n    case \"${ANSWER:-u}\" in\n        s|S|show|output) OUTPUT_ONLY=true ;;\n    esac\nfi\nif [[ \"$OUTPUT_ONLY\" == true ]]; then\n    echo \"$(date): $CHANGED version(s) changed - $MINER_CONF NOT written, copy/paste command with the new versions:\"\n    echo \"----------------------------------------\"\n    print_tee_cmd\n    echo \"----------------------------------------\"\n    exit 0\nfi\necho \"$(date): Writing updated $MINER_CONF ($CHANGED version(s) changed)...\"\nmkdir -p /etc/rigcontrol\ntee \"$MINER_CONF\" > /dev/null <<CONF\nXMRIG_VERSION \"${NEW_VERSION[XMRIG_VERSION]}\"\nBZMINER_VERSION \"${NEW_VERSION[BZMINER_VERSION]}\"\nWILDRIG_VERSION \"${NEW_VERSION[WILDRIG_VERSION]}\"\nSRBMINER_VERSION \"${NEW_VERSION[SRBMINER_VERSION]}\"\nSRBMINER-CPU_VERSION \"${NEW_VERSION[SRBMINER-CPU_VERSION]}\"\nRIGEL_VERSION \"${NEW_VERSION[RIGEL_VERSION]}\"\nLOLMINER_VERSION \"${NEW_VERSION[LOLMINER_VERSION]}\"\nONEZEROMINER_VERSION \"${NEW_VERSION[ONEZEROMINER_VERSION]}\"\nGMINER_VERSION \"${NEW_VERSION[GMINER_VERSION]}\"\nTEAMREDMINER_VERSION \"${NEW_VERSION[TEAMREDMINER_VERSION]}\"\nTREXMINER_VERSION \"${NEW_VERSION[TREXMINER_VERSION]}\"\nCONF\necho \"========================================\"\necho \"MINER VERSIONS UPDATED\"\necho \"========================================\"\necho \"$(date): Complete command with the new versions (copy/paste to update miner.conf on other rigs):\"\necho \"----------------------------------------\"\nprint_tee_cmd\necho \"----------------------------------------\"\necho \"$(date): Services NOT restarted automatically - restart docker_events_cpu/gpu manually to pick up the new version(s).\"\necho \"$(date): Done.\"\nEOF\nsudo chmod +x /usr/local/bin/update_miner_versions.sh\nsudo /usr/local/bin/update_miner_versions.sh --output";
-const DEFAULT_QUICK_ACTION_B = "# update server from github - run on the server, or use send cmd\ncurl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all\n#curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update";
+const DEFAULT_QUICK_ACTION_B = "# update server from github - run on the server, or use send cmd\ncurl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update\n#curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all";
 const DEFAULT_QUICK_ACTIONS = { a: DEFAULT_QUICK_ACTION_A, b: DEFAULT_QUICK_ACTION_B, c: "" };
 let quickActionsConfig = { ...DEFAULT_QUICK_ACTIONS };
 const RANGE_DEFS = [
@@ -9002,6 +9011,88 @@ function confirmPowerAction(verb, detail) {
     }
     const shown = names.length > 12 ? `${names.slice(0, 12).join(", ")}, +${names.length - 12} more` : names.join(", ");
     return window.confirm(`${verb} ${names.length} selected worker${names.length !== 1 ? "s" : ""}?\n\n${shown}\n\n${detail}`);
+}
+const UPDATE_SERVER_WORKER_KEY = "rigcontrol_update_server_worker";
+const UPDATE_SERVER_OPTIONS_KEY = "rigcontrol_update_server_options";
+const UPDATE_SERVER_FLAGS = ["--all", "--themes", "--caddy", "--mos"];
+function getUpdateCommand(key) {
+    const u = TEMPLATES_CONFIG.updates;
+    return (u && typeof u[key] === "string") ? u[key].trim() : "";
+}
+function actionUpdateAgent() {
+    if (selectedRigs.size === 0) {
+        alert("No workers selected");
+        return;
+    }
+    const command = getUpdateCommand("agent_update");
+    if (!command) {
+        alert("No agent update command in templates.json (updates.agent_update)");
+        return;
+    }
+    const n = selectedRigs.size;
+    if (!confirm(`Update the agent on ${n} selected worker${n === 1 ? "" : "s"}?\n\nUpdate the workers first, then the server.`)) return;
+    setActionOutput("Updating the agent on selected workers…");
+    sendToolbarCommandWithHistory(command);
+}
+function openUpdateServerModal() {
+    const container = document.getElementById("update-server-workers");
+    if (!container) return;
+    let saved = "";
+    try { saved = localStorage.getItem(UPDATE_SERVER_WORKER_KEY) || ""; } catch (e) {}
+    const names = Object.keys(rigsState || {}).filter(name => name !== "rigs").sort();
+    container.innerHTML = "";
+    names.forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "update-server-row";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "update-server-worker";
+        radio.value = name;
+        radio.checked = name === saved;
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.appendChild(radio);
+        row.appendChild(span);
+        container.appendChild(row);
+    });
+    if (names.length === 0) container.textContent = "No workers yet";
+    let savedOpts = [];
+    try { savedOpts = JSON.parse(localStorage.getItem(UPDATE_SERVER_OPTIONS_KEY) || "[]"); } catch (e) {}
+    if (!Array.isArray(savedOpts)) savedOpts = [];
+    document.querySelectorAll("#update-server-modal .update-server-opt").forEach((cb) => {
+        cb.checked = savedOpts.includes(cb.value);
+    });
+    document.getElementById("update-server-modal")?.classList.remove("hidden");
+}
+function closeUpdateServerModal() {
+    document.getElementById("update-server-modal")?.classList.add("hidden");
+}
+function runUpdateServer() {
+    const picked = document.querySelector('#update-server-workers input[name="update-server-worker"]:checked');
+    if (!picked) {
+        alert("Select the worker that is the dashboard server");
+        return;
+    }
+    const rig = picked.value;
+    try { localStorage.setItem(UPDATE_SERVER_WORKER_KEY, rig); } catch (e) {}
+    const flags = Array.from(document.querySelectorAll("#update-server-modal .update-server-opt:checked"))
+        .map(cb => cb.value).filter(v => UPDATE_SERVER_FLAGS.includes(v));
+    try { localStorage.setItem(UPDATE_SERVER_OPTIONS_KEY, JSON.stringify(flags)); } catch (e) {}
+    let command = getUpdateCommand("server_update");
+    if (!command) {
+        alert("No server update command in templates.json (updates.server_update)");
+        return;
+    }
+    if (flags.length) command += " " + flags.join(" ");
+    const recreate = flags.filter(f => f === "--caddy" || f === "--mos");
+    const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
+    if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly. Update the workers first.${extra}`)) return;
+    closeUpdateServerModal();
+    setActionOutput(`Updating the server on ${rig}…`);
+    const input = document.getElementById("cmd-input");
+    if (input) input.value = command;
+    cmdModalRigOverride = [rig];
+    submitCmd();
 }
 function actionReboot() {
     if (!confirmPowerAction("Reboot", "Mining stops and the workers go offline until they boot back up.")) return;
@@ -16682,6 +16773,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-action-disable")?.addEventListener("click", actionDisable);
     document.getElementById("btn-action-reboot")?.addEventListener("click", actionReboot);
     document.getElementById("btn-action-shutdown")?.addEventListener("click", actionShutdown);
+    document.getElementById("btn-update-agent")?.addEventListener("click", actionUpdateAgent);
+    document.getElementById("btn-update-server")?.addEventListener("click", openUpdateServerModal);
+    document.getElementById("btn-update-server-run")?.addEventListener("click", runUpdateServer);
+    document.getElementById("btn-update-server-cancel")?.addEventListener("click", closeUpdateServerModal);
+    document.getElementById("btn-update-server-close-x")?.addEventListener("click", closeUpdateServerModal);
     document.getElementById("btn-quick-a")?.addEventListener("click", (e) => handleQuickActionClick("a", e));
     document.getElementById("btn-quick-b")?.addEventListener("click", (e) => handleQuickActionClick("b", e));
     document.getElementById("btn-quick-c")?.addEventListener("click", (e) => handleQuickActionClick("c", e));

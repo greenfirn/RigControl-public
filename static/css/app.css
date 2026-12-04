@@ -8352,3 +8352,12 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .range-color-pick input[type=color]{width:34px;height:22px;padding:0;border:1px solid var(--border-color,#555);background:none}
 #filter-columns .rig-filter-menu { left: auto; right: 0; }
 #filter-miner-display .rig-filter-menu { left: auto; right: 0; }
+
+.action-btn.update-btn { min-width: 0; padding: 0 0.55em; }
+.action-btn.update-btn svg { display: block; }
+.action-btn.update-agent-btn { color: #ff8a1f; }
+.action-btn.update-server-btn { color: #f5c518; }
+.update-server-dialog { width: 340px; max-width: 92vw; }
+.update-server-workers { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; padding: 8px 2px; }
+.update-server-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.update-server-options { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 2px 2px; }

@@ -24,15 +24,27 @@ def merge_env(old_p, new_p, dry):
     return [l.split("=")[0] for l in add]
 
 
+def json_indent(path):
+    try:
+        for line in open(path).read().split("\n")[1:6]:
+            n = len(line) - len(line.lstrip(" "))
+            if n:
+                return n
+    except Exception:
+        pass
+    return 2
+
+
 def merge_json(old_p, new_p, dry):
     new = json.load(open(new_p))
+    ind = json_indent(old_p)
     try:
         old = json.load(open(old_p))
     except Exception:
         old = None
     if not isinstance(old, dict):
         if not dry:
-            json.dump(new, open(old_p, "w"), indent=2)
+            json.dump(new, open(old_p, "w"), indent=ind, ensure_ascii=False)
         return ["__REPLACED__"]
     added = []
 
@@ -48,7 +60,7 @@ def merge_json(old_p, new_p, dry):
 
     merge(old, new, "")
     if added and not dry:
-        json.dump(old, open(old_p, "w"), indent=2)
+        json.dump(old, open(old_p, "w"), indent=ind, ensure_ascii=False)
     return added
 
 
