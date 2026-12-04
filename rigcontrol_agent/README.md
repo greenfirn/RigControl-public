@@ -129,7 +129,13 @@ the last line should print the GPU info. if the download is not available, this 
 
 for a new worker when the server already has certificates and signed commands set up (server README steps 4 to 7). run each block where it says.
 
-**1. on the dashboard server**, start the enrollment service for one worker and read the code:
+**1. on the worker**, install the agent:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
+```
+
+**2. on the dashboard server**, start the enrollment service, then run the command at the end of its log on the worker:
 
 ```
 sudo systemctl set-environment ENROLL_COUNT=1
@@ -139,27 +145,19 @@ sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 sudo systemctl unset-environment ENROLL_COUNT
 ```
 
-**2. on the worker**, install the agent:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
-```
-
-**3. on the worker**, run the command from the end of the log in step 1.
-
-**4. on the dashboard server**, print the signing key command:
+**3. on the dashboard server**, print the signing key command:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash -s -- --show
 ```
 
-**5. on the worker**, run the command it printed, then enforce:
+**4. on the worker**, run the command it printed, then enforce:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
 ```
 
-**6. check**, the log must say `verify=on`, and `date` from Send Cmd must run:
+**5. check**, the log must say `verify=on`, and `date` from Send Cmd must run:
 
 ```
 sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
