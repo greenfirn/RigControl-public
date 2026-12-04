@@ -64,6 +64,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Agent logs show the signature check
+
+**What:** the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) logs `Signature OK: <id> is signed by the dashboard server for <worker>` when a command or server message verifies, and `Unsigned message accepted: <id> (COMMAND_SIGN_REQUIRE is off)` when a worker with a public key gets an unsigned one. Refused ones were already logged as `REJECTED`.
+
+**Why:** proof in the log that commands are signed and checked.
+
+**Verified:** `bash -n`, the agent python parses, the check function run with a real Ed25519 key (valid signature gives the OK line, unsigned with require off gives the accepted line). Not run on a real worker.
+
 ## Agent README: new worker with certificates and signed commands
 
 **What:** new section "New worker: certificates and signed commands" in `rigcontrol_agent/README.md` (and its contents), six steps with code blocks: enrollment code on the server, install the agent, certificates, print the signing key command, run it on the worker and enforce, check.

@@ -475,6 +475,8 @@ def check_signature(data, msg_id, body, last_id, reset_hint):
     if not sig:
         if require:
             return False, "unsigned message, COMMAND_SIGN_REQUIRE is on"
+        if pub:
+            log(f"Unsigned message accepted: {msg_id} (COMMAND_SIGN_REQUIRE is off)")
         return True, ""
     if not pub:
         if require:
@@ -499,6 +501,7 @@ def check_signature(data, msg_id, body, last_id, reset_hint):
     new_parts, last_parts = _cmd_id_parts(msg_id), _cmd_id_parts(last_id)
     if msg_id != last_id and new_parts and last_parts and new_parts <= last_parts:
         return False, f"older than the last one ({last_id}), a replay or the server clock went back{reset_hint}"
+    log(f"Signature OK: {msg_id} is signed by the dashboard server for {rig}")
     return True, ""
 def check_command_signature(data, cmd_id, command):
     return check_signature(data, cmd_id, command, _last_cmd_id, " (delete /var/lib/rigcontrol/last_cmd_id to reset)")
