@@ -178,11 +178,7 @@ sleep 5
 sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 ```
 
-ssh to the worker, paste that command and answer `y`. it looks like this:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT
-```
+ssh to the worker, paste the command from the end of the log and answer `y`.
 
 check the worker is still online in the dashboard.
 
@@ -198,11 +194,7 @@ sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 sudo systemctl unset-environment ENROLL_COUNT
 ```
 
-in the dashboard select those workers, open Send Cmd and send the printed command with `-y` added at the end (from the dashboard there is no terminal to answer questions):
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install-certs.sh | sudo bash -s -- --server 10.10.0.10 --code ABCD-EFGH-JKLM --ca-sha256 CA_FINGERPRINT -y
-```
+in the dashboard select those workers, open Send Cmd and send the printed command with `-y` added at the end (from the dashboard there is no terminal to answer questions).
 
 each worker restarts its agent a few seconds after the reply and is offline for a moment.
 
@@ -241,11 +233,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-**d. give the workers the public key**, copy the command the script printed and send it to the selected workers with send cmd (also to the agent on the server itself). it looks like:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key PASTE_KEY
-```
+**d. give the workers the public key**, on the dashboard, select all the workers (including the server's own agent), open Send Cmd and paste the command the script printed, then send.
 
 **e. test**, send `date` to a worker, it should run. then turn on enforcing on that worker:
 
