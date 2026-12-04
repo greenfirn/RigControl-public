@@ -233,13 +233,18 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-**d. test**, send `date` to a worker, it should run. then turn on enforcing on that worker:
+**d. test and enforce**, with Send Cmd on one worker:
+
+1. send `date`, it should run
+2. send this, it makes the worker refuse unsigned commands:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
 ```
 
-send `date` again, it must still run. when every worker works, turn it on everywhere. back to optional: `--optional`. no restart is needed.
+3. send `date` again, it must still run
+
+when it works, do step 2 on all the workers. to go back, use `--optional` instead of `--require`.
 
 **check** a refused command shows return code 126 in send cmd, and on the worker:
 

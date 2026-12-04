@@ -36,17 +36,22 @@ run on the dashboard server, use the command it prints to set the public key on 
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
 
-the private key (`mosquitto/config/certs/command-signing.key`) never leaves the server. the server signs as soon as the key exists, workers without the public key just run commands as before, and the agents read the conf for every command, no restart. print the command again with `... | sudo bash -s -- --show`.
+the private key (`mosquitto/config/certs/command-signing.key`) never leaves the server. print the command again with `... | sudo bash -s -- --show`.
 
 ## 4. test, then enforce
 
-send a harmless command (for example `date`) to a worker, it should run. then turn on enforcing on that worker:
+with Send Cmd on one worker:
+
+1. send `date`, it should run
+2. send this, it makes the worker refuse unsigned commands (`refresh` excepted):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
 ```
 
-with `COMMAND_SIGN_REQUIRE=1` the worker only runs commands with a valid signature (`refresh` excepted). send `date` again, it must still run. when every worker works, turn it on everywhere.
+3. send `date` again, it must still run
+
+when it works, do step 2 on all the workers. to go back, use `--optional` instead of `--require`.
 
 a refused server message is only written to the worker's log (`Server message REJECTED`, same reasons). a refused command is acknowledged and answered with return code 126 and the reason, so it shows in the Send Cmd output, and the worker's log has `Command REJECTED`. the reasons:
 
