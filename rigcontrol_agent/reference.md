@@ -10,6 +10,12 @@ update an existing install (new files from github, your current settings and cer
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
 ```
 
+to update without any questions (replaces all the agent files), add `-y`:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
+```
+
 * an update asks: replace (a) all agent files, or (f) ask y / n for each file (config, cmd, telemetry, agent, service). files you skip stay as they are, and if the service file is skipped the agent is not re-started (`sudo systemctl restart rigcontrol-agent.service` uses the new files). `-y` replaces all
 * your current settings never change: every setting in `/etc/rigcontrol/rigcontrol-agent.conf` (server, user, password, certificates, service names, custom keys) and your changed flags in `rigcontrol_telemetry.py` (for example `EXCLUDE_FROM_TOTALS = True`) are written onto the new files line by line
 * the connection settings stay exactly the same: server, port, user, password, TLS, certificate check and certificates. a connection setting your config never set keeps the way the agent behaved before, not the new default, and the script checks the connection is identical afterwards

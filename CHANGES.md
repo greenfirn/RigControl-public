@@ -16,6 +16,12 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** python syntax of both servers, both json files parse, the compose file parses, `node --check` on `app.js`. `set_advanced_server_settings` run with stubs on both servers: valid values are applied and returned, a request without the new fields keeps the current ones, and 1 / 500 / 5 / 9999 are rejected. The Settings page was not opened in a browser.
 
+## Agent update: `-y` shown in the update commands
+
+**What:** the agent README (step 1) and `reference.md` (`Updating an install`) show a second update command with `-y` added (`... install.sh | sudo bash -s -- --update -y`) that updates without any questions and replaces all the agent files. The `-y` / `--yes` flag was already in `install.sh`, only the docs did not show it. The README line says to use it for the dashboard Send Cmd, there is no terminal there to answer questions.
+
+**Verified:** `bash -n` on `install.sh`, text read through. The `-y` update was not run on a worker here.
+
 ## READMEs: Description heading
 
 **What:** a `## Description` heading above the intro paragraphs of the Pi server, Windows server and agent READMEs (`the dashboard server runs ...`, `what you need ...`, `the agent runs on every worker ...`), between the notes and `## Contents`.

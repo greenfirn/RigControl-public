@@ -133,6 +133,12 @@ to update an installed agent later (keeps all your settings, more options in [up
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
 ```
 
+to update without any questions, add `-y` (replaces all the agent files, also use this for the dashboard Send Cmd, there is no terminal there to answer):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
+```
+
 files the install creates on the worker:
 
 ```
