@@ -24,7 +24,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 ## Contents
 
-**full install ( start here )**
+**full install ( new worker with certificates and signed commands )**
 
 * [new worker: certificates and signed commands from the start](#new-worker-certificates-and-signed-commands-from-the-start)
 
