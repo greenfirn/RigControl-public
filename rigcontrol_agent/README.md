@@ -24,12 +24,16 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 ## Contents
 
+**full install ( start here )**
+
+* [new worker: certificates and signed commands from the start](#new-worker-certificates-and-signed-commands-from-the-start)
+
 **before you install**
 
 * [recommended ( pin the network adapter, reserve rental ports )](#recommended)
 * [overclocking / extras ( py-nvtool, fan control, overclock scripts )](#overclocking--extras)
 
-**agent install ( start here )**
+**agent install ( step-by-step )**
 
 1. **[install the agent](#1-install-the-agent)**
    * [update an installed agent](reference.md#updating-an-install)
@@ -39,10 +43,6 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 5. [signed commands ( optional, the next step )](#5-signed-commands--optional-)
 6. [OctaSpace node stats ( optional )](#6-octaspace-node-stats--optional-)
 7. [miner api ports ( api.conf )](#7-miner-api-ports--apiconf-)
-
-**new worker, full install**
-
-* [new worker: certificates and signed commands from the start](#new-worker-certificates-and-signed-commands-from-the-start)
 
 **other workers and certificates**
 
@@ -124,6 +124,46 @@ the last line should print the GPU info. if the download is not available, this 
 
 * **fan control** needs py-nvtool: the [fan curve daemon](../Fan-control/README.md) loads it to set the fan speed from the GPU temperature. install py-nvtool first, then follow the Fan-control README. fans can not be controlled while a GPU is passed through to a VM
 * **overclocking scripts** are optional: the scripts in [Overclocks](../Overclocks) use py-nvtool to apply and reset core and memory offsets, locked clocks and power limits per GPU model (`gpu_apply_ocs(py-nvtool)-...` and `gpu_reset-Nvidia(py-nvtool).sh`). pick the one for your card, or copy one and edit the values
+
+## New worker: certificates and signed commands from the start
+
+for a new worker when the server already has certificates and signed commands set up (server README steps 4 to 7). run each block where it says.
+
+**1. on the dashboard server**, start the enrollment service for one worker and read the code:
+
+```
+sudo systemctl set-environment ENROLL_COUNT=1
+sudo systemctl restart rigcontrol-enroll
+sleep 5
+sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
+sudo systemctl unset-environment ENROLL_COUNT
+```
+
+**2. on the worker**, install the agent:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
+```
+
+**3. on the worker**, run the command from the end of the log in step 1.
+
+**4. on the dashboard server**, print the signing key command:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash -s -- --show
+```
+
+**5. on the worker**, run the command it printed, then enforce:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
+```
+
+**6. check**, the log must say `verify=on`, and `date` from Send Cmd must run:
+
+```
+sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
+```
 
 ## 1. Install the agent
 
@@ -279,46 +319,6 @@ the agent and the miner launchers read each miner's api host and port from `/etc
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
-```
-
-## New worker: certificates and signed commands from the start
-
-for a new worker when the server already has certificates and signed commands set up (server README steps 4 to 7). run each block where it says.
-
-**1. on the dashboard server**, start the enrollment service for one worker and read the code:
-
-```
-sudo systemctl set-environment ENROLL_COUNT=1
-sudo systemctl restart rigcontrol-enroll
-sleep 5
-sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
-sudo systemctl unset-environment ENROLL_COUNT
-```
-
-**2. on the worker**, install the agent:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
-```
-
-**3. on the worker**, run the command from the end of the log in step 1.
-
-**4. on the dashboard server**, print the signing key command:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash -s -- --show
-```
-
-**5. on the worker**, run the command it printed, then enforce:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
-```
-
-**6. check**, the log must say `verify=on`, and `date` from Send Cmd must run:
-
-```
-sudo journalctl -u rigcontrol-agent.service -n 200 --no-pager | grep -E "MQTT TLS|Connecting to MQTT"
 ```
 
 ## Windows worker - certificates
