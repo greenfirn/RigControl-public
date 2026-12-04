@@ -406,11 +406,13 @@ cd C:\rigcontrol
 python -m pip install -r requirements.txt
 ```
 
-2. on the dashboard server run the key script (step 5c), it prints a PowerShell command for the Windows workers. run it in PowerShell on the worker:
+2. on the dashboard server, get the command that sets the public key on the worker:
 
 ```
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/command-signing-set.ps1))) -Key PASTE_KEY
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
 ```
+
+run the PowerShell one it prints (under "windows workers") in PowerShell on the worker.
 
 3. with Send Cmd on the worker:
 
