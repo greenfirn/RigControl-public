@@ -14,6 +14,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 **agent install ( start here )**
 
 1. **[install the agent](#1-install-the-agent)**
+   * [update an installed agent](reference.md#updating-an-install)
 2. [certificates: test on one worker](#2-certificates-test-on-one-worker)
 3. [certificates: the rest of the workers](#3-certificates-the-rest-of-the-workers)
 4. [check the certificates](#4-check-the-certificates)
@@ -96,7 +97,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 it asks a few questions (answer `y`), installs python, downloads the agent and starts it. after a minute the worker shows on the dashboard. this connection is encrypted but the worker does not check the server yet, steps 2 to 4 add that.
 
-to update an installed agent later (keeps all your settings):
+to update an installed agent later (keeps all your settings, more options in [updating an install](reference.md#updating-an-install)):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update

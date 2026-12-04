@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent README: link to the update section
+
+**What:** the agent README Contents has an `update an installed agent` link under step 1, and the update command in step 1 links to `reference.md` `Updating an install`.
+
+**Verified:** links read through, not clicked.
+
 ## NVIDIA stats: an unreported field no longer drops the GPU
 
 **What:** in `collect_nvidia_gpu_stats()` the numeric fields (temp, util, mem util, power, fan, clocks, vram) are read with `_smi_int` / `_smi_float`, which return `-1` for `[N/A]` / `[Not Supported]` instead of raising. Before, one such field made the whole GPU line get skipped. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
