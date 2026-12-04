@@ -16,6 +16,12 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** python syntax of both servers, both json files parse, the compose file parses, `node --check` on `app.js`. `set_advanced_server_settings` run with stubs on both servers: valid values are applied and returned, a request without the new fields keeps the current ones, and 1 / 500 / 5 / 9999 are rejected. The Settings page was not opened in a browser.
 
+## READMEs: Description heading
+
+**What:** a `## Description` heading above the intro paragraphs of the Pi server, Windows server and agent READMEs (`the dashboard server runs ...`, `what you need ...`, `the agent runs on every worker ...`), between the notes and `## Contents`.
+
+**Verified:** text read through, the heading is not in the Contents list.
+
 ## READMEs: Important Update Notes
 
 **What:** a short `Important Update Notes` block at the top of the Pi server, Windows server and agent READMEs, right under the title: the latest server and agents need updating together, workers must be updated first and then the server, the update includes a command / reply design change, a new command ack the worker sends at once when it receives a command with more robust unique command ids, and a command sent while a worker is offline or rebooting is re-sent once the worker reports back in (the extra bullets).

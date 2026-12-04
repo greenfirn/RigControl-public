@@ -15,6 +15,8 @@
 >
 > update the server: [Pi server](../rigcontrol_dashboard_server_pi/README.md#update-the-server-from-github) or [Windows server](../rigcontrol_dashboard_server_windows/README.md#update)
 
+## Description
+
 the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
 ## Contents
