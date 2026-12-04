@@ -4100,8 +4100,19 @@ async def stats_db_periodic_loop():
             log(f"[StatsDB] Periodic save ({STATS_DB_INTERVAL_SECONDS}s interval)")
         except Exception as e:
             log(f"[StatsDB] Periodic collection error: {e}")
+MQTT_READY_FILE = "/run/rigcontrol-agent.connected"
+def set_mqtt_ready(ok):
+    try:
+        if ok:
+            with open(MQTT_READY_FILE, "w") as f:
+                f.write(str(int(time.time())))
+        elif os.path.exists(MQTT_READY_FILE):
+            os.remove(MQTT_READY_FILE)
+    except Exception:
+        pass
 async def mqtt_loop():
     while True:
+        set_mqtt_ready(False)
         try:
             log(f"Connecting to MQTT {BROKER_HOST}:{BROKER_PORT}")
             client_kwargs = {
@@ -4143,6 +4154,7 @@ async def mqtt_loop():
                 log(f"Subscribed → {STATS_CONTROL_TOPIC_DIRECT}")
                 log(f"Subscribed → {STATS_REQUEST_TOPIC_ALL}")
                 log(f"Subscribed → {STATS_REQUEST_TOPIC_DIRECT}")
+                set_mqtt_ready(True)
                 async for msg in mqtt.messages:
                     topic = str(msg.topic)
                     payload = msg.payload.decode(errors="ignore")

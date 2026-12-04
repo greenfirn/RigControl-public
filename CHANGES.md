@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU, GPU and AUX services wait up to 30s for the agent's MQTT connection
+
+**What:** the agent writes `/run/rigcontrol-agent.connected` once it has connected to MQTT and subscribed, and removes it when it starts a connection attempt (so also on a disconnect). The `docker_events_cpu`, `docker_events_gpu` and `docker_events_aux` service files got `ExecStartPre=-/bin/bash -c 'systemctl is-enabled --quiet rigcontrol-agent.service && timeout 30 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'`. Changed in `rigcontrol_agent/ubuntu/rigcontrol_agent.sh`, `copy-paste-update.sh`, the three `service-files/` and the four manual install scripts. The Pi agent (`rasp`) is unchanged.
+
+**Why:** `After=rigcontrol-agent.service` only waits for the agent process to start, not for a working MQTT connection. Now the miners start once the agent can receive commands, or after 30s at most.
+
+**Verified:** the wait command with a missing file (times out, rc 124, ignored by the `-` prefix) and an existing file (rc 0 at once); `bash -n` on both agent scripts; the new python helper parses. Not run on a rig. Notes: if the agent is not enabled the wait is skipped; if the broker is unreachable each miner service start waits 30s. `/run` is cleared on boot, so the file only exists after the agent has connected in that boot.
+
+## CPU, GPU and AUX service files start after the agent
+
+**What:** `After=docker.service rigcontrol-agent.service` in the `docker_events_cpu`, `docker_events_gpu` and `docker_events_aux` service files (`service-files/` and the four manual install scripts).
+
+**Why:** on boot the agent is up before the miners start, so the agent can receive commands and report the worker while miners are starting.
+
+**Verified:** `grep` of the changed lines only. `After=` does not pull the agent in: if the agent is disabled, missing or fails, the services start as before. Existing installs need the same line added to their unit file (`sudo systemctl edit` drop-in or edit `/etc/systemd/system/...`), then `sudo systemctl daemon-reload`.
+
 ## Advanced tab: section title and Waiting Commands layout
 
 **What:** the first section in Settings, Advanced tab, is titled `Refresh and Commands` (it repeated the tab name `Advanced Settings`). In Waiting Commands the worker selector is a fixed width and the Clear button sits right next to it, instead of the selector stretching and Clear being pushed to the far right. Browser Settings is its own row under Waiting Commands, left aligned, instead of sitting against the right edge.

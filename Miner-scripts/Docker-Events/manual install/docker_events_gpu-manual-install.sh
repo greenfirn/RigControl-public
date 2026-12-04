@@ -417,12 +417,13 @@ sudo chmod +x /usr/local/bin/docker_events_gpu.sh
 sudo tee /etc/systemd/system/docker_events_gpu.service > /dev/null <<'EOF'
 [Unit]
 Description=Docker Events GPU Miner Monitor
-After=docker.service
+After=docker.service rigcontrol-agent.service
 Requires=docker.service
 [Service]
 Type=simple
 User=root
 Environment="POWER_LIMIT="
+ExecStartPre=-/bin/bash -c 'systemctl is-enabled --quiet rigcontrol-agent.service && timeout 30 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
 ExecStartPre=/bin/chmod +x /usr/local/bin/docker_events_gpu.sh
 ExecStart=/usr/local/bin/docker_events_gpu.sh
 Restart=always

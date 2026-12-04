@@ -2,13 +2,14 @@
 sudo tee /etc/systemd/system/docker_events_aux.service > /dev/null <<'EOF'
 [Unit]
 Description=Docker Events AUX Miner Monitor
-After=docker.service
+After=docker.service rigcontrol-agent.service
 Requires=docker.service
 [Service]
 Type=simple
 User=root
 Environment="OC_FILE=/etc/rigcontrol/rig-aux.json"
 Environment="IDLE_CONFIRM_LOOPS=7"
+ExecStartPre=-/bin/bash -c 'systemctl is-enabled --quiet rigcontrol-agent.service && timeout 30 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'
 ExecStartPre=/bin/chmod +x /usr/local/bin/docker_events_universal.sh
 ExecStart=/usr/local/bin/docker_events_universal.sh
 Restart=always
