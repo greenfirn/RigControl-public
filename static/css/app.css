@@ -8233,10 +8233,13 @@ body.layout-left #filter-bar { justify-content: flex-start; }
     margin-left: -14px;
     margin-right: -14px;
 }
-.advanced-settings-columns { display: flex; align-items: flex-start; gap: 24px; width: 100%; }
+.advanced-settings-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; width: 100%; }
 .advanced-settings-columns > .settings-section { flex: 1 1 auto; }
 .advanced-settings-columns > .advanced-browser-settings { flex: 0 0 auto; margin-left: auto; text-align: right; }
 .advanced-browser-settings .input-help { margin-top: 6px; }
+.advanced-settings-columns > .advanced-pending-cmds { flex: 1 1 100%; order: 1; }
+.advanced-pending-cmds #pending-cmds-select { min-width: 280px; max-width: 520px; }
+.advanced-pending-cmds .input-help { margin-top: 6px; }
 .wd-configs-panel { display: flex; flex-direction: column; gap: 8px; }
 .wd-configs-panel #agentconf-status { min-height: 1.2em; }
 .wd-configs-panel .wdconfig-raw-section { flex: 0 0 auto; }

@@ -1,6 +1,7 @@
 import os
 import asyncio
 import ipaddress
+import itertools
 import json
 import re
 import secrets
@@ -165,6 +166,9 @@ VIEW_ONLY_EXEMPT_PATHS = {
 MAX_WS_CONNECTIONS = 5
 ws_connection_count = 0
 CMD_ALL_TOPIC = "rigcontrol/all/cmd"
+_cmd_seq = itertools.count(1)
+def new_cmd_id(prefix):
+    return f"{prefix}-{int(time.time() * 1000)}-{next(_cmd_seq)}"
 CHECK_ALL_TOPIC = "rigcontrol/all/check"
 _mqtt_client_ref: "aiomqtt.Client | None" = None
 mqtt_stop: asyncio.Event | None = None
@@ -219,6 +223,9 @@ quick_actions = {
 telemetry_visible_groups: Optional[list] = None
 rig_offline_notifications: Dict[str, float] = {}
 rig_offline_notifications_lock = threading.Lock()
+pending_cmds: Dict[str, dict] = {}
+CMD_RETRY_MAX_AGE = float(os.getenv("CMD_RETRY_MAX_AGE") or "600")
+CMD_ACK_TIMEOUT = float(os.getenv("CMD_ACK_TIMEOUT") or "10")
 rig_docker_state: Dict[str, bool] = {}
 rig_docker_state_lock = threading.Lock()
 rig_missed_refreshes: Dict[str, int] = {}
@@ -1313,6 +1320,8 @@ default_config = {
     "offline_threshold": 300.0,
     "ws_push_min_interval": 2.0,
     "missed_refresh_threshold": 3,
+    "cmd_ack_timeout": 10.0,
+    "cmd_retry_max_age": 600.0,
     "notification_settings": {
         "email_enabled": True,
         "sms_primary_enabled": False,
@@ -2143,7 +2152,7 @@ def test_dynamodb_connection():
         return {"ok": False, "message": f"Connection failed: {e}"}
     raise RuntimeError("No valid AWS credentials found in CSV")
 def load_all_settings():
-    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups
+    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r") as f:
@@ -2153,6 +2162,8 @@ def load_all_settings():
             OFFLINE_THRESHOLD = float(config.get("offline_threshold", OFFLINE_THRESHOLD))
             WS_PUSH_MIN_INTERVAL = float(config.get("ws_push_min_interval", WS_PUSH_MIN_INTERVAL))
             MISSED_REFRESH_THRESHOLD = int(config.get("missed_refresh_threshold", MISSED_REFRESH_THRESHOLD))
+            CMD_ACK_TIMEOUT = float(config.get("cmd_ack_timeout", CMD_ACK_TIMEOUT))
+            CMD_RETRY_MAX_AGE = float(config.get("cmd_retry_max_age", CMD_RETRY_MAX_AGE))
             notification_settings.update(config.get("notification_settings", {}))
             quick_actions.update(config.get("quick_actions", {}))
             telemetry_visible_groups = config.get("telemetry_visible_groups", None)
@@ -2165,6 +2176,7 @@ def load_all_settings():
             log(f"[Config] Offline threshold: {OFFLINE_THRESHOLD}s")
             log(f"[Config] WS push min interval: {WS_PUSH_MIN_INTERVAL}s")
             log(f"[Config] Missed refresh threshold: {MISSED_REFRESH_THRESHOLD}")
+            log(f"[Config] Command ack timeout: {CMD_ACK_TIMEOUT}s, command retry max age: {CMD_RETRY_MAX_AGE}s")
             log(f"[Config] Email enabled: {notification_settings.get('email_enabled')}")
             log(f"[Config] SMS primary enabled: {notification_settings.get('sms_primary_enabled')}")
             log(f"[Config] SMS secondary enabled: {notification_settings.get('sms_secondary_enabled')}")
@@ -2179,7 +2191,7 @@ def load_all_settings():
         log(f"[Config] Config file not found, creating with defaults")
         save_all_settings()
 def save_all_settings():
-    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups
+    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE
     try:
         config = {
             "broadcast_interval": BROADCAST_INTERVAL,
@@ -2187,6 +2199,8 @@ def save_all_settings():
             "offline_threshold": OFFLINE_THRESHOLD,
             "ws_push_min_interval": WS_PUSH_MIN_INTERVAL,
             "missed_refresh_threshold": MISSED_REFRESH_THRESHOLD,
+            "cmd_ack_timeout": CMD_ACK_TIMEOUT,
+            "cmd_retry_max_age": CMD_RETRY_MAX_AGE,
             "notification_settings": notification_settings,
             "quick_actions": quick_actions,
             "telemetry_visible_groups": telemetry_visible_groups,
@@ -2309,13 +2323,33 @@ def check_offline_rigs_and_notify():
             changed_rig_names = ", ".join(r for r, _, _ in docker_state_changes)
             log(f"[Notifications] Docker state changed for {len(docker_state_changes)} rig(s) ({changed_rig_names}) "
                 f"but a dashboard client is connected - skipping the email/SMS, state is still visible live")
+async def resend_pending_cmd(rig_name: str):
+    await asyncio.sleep(3)
+    pending = pending_cmds.get(rig_name)
+    if not pending:
+        return
+    age = time.time() - pending["sent_at"]
+    if age > CMD_RETRY_MAX_AGE:
+        del pending_cmds[rig_name]
+        log(f"[CMD] {rig_name} has not acknowledged its last command ({pending['id']}) and it is {int(age)}s old, not re-sent")
+        return
+    await mqtt_publish(f"rigcontrol/{rig_name}/cmd", {"id": pending["id"], "command": pending["command"]})
+    log(f"[CMD] {rig_name} is reporting in but never acknowledged {pending['id']}, re-sent the command ({int(age)}s old)")
 async def handle_mqtt_message(topic: str, payload: bytes):
     """Handles an incoming MQTT message on the main asyncio event loop, offloading the blocking SQLite"""
     try:
         data = json.loads(payload.decode("utf-8"))
         now = time.time()
+        if topic.endswith("/cmd_ack"):
+            _acked = pending_cmds.get(data.get("rig"))
+            if _acked and _acked["id"] == data.get("id"):
+                del pending_cmds[data.get("rig")]
+            return
         if topic.endswith("/cmd_response"):
             log(f"[CMD_RESPONSE] {data.get('rig')} id={data.get('id')}")
+            _pending = pending_cmds.get(data.get("rig"))
+            if _pending and _pending["id"] == data.get("id"):
+                del pending_cmds[data.get("rig")]
             await push_cmd_response_to_ws(data)
             return
         if topic.endswith("/stats_response"):
@@ -2404,6 +2438,10 @@ async def handle_mqtt_message(topic: str, payload: bytes):
                 log(f"[Online] {rig_name} came back online")
                 if rig_name in rig_offline_notifications:
                     del rig_offline_notifications[rig_name]
+        _pending = pending_cmds.get(rig_name)
+        if _pending and (was_offline or now - _pending["last_try"] >= CMD_ACK_TIMEOUT):
+            _pending["last_try"] = now
+            asyncio.create_task(resend_pending_cmd(rig_name))
         if connected_clients:
             request_broadcast()
     except json.JSONDecodeError:
@@ -2605,7 +2643,7 @@ async def broadcast_loop():
                 await mqtt_publish(
                     CMD_ALL_TOPIC,
                     {
-                        "id": f"refresh-{int(time.time())}",
+                        "id": new_cmd_id("refresh"),
                         "command": "refresh",
                         "source": "broadcast",
                         "visible_groups": get_effective_visible_groups()
@@ -2822,7 +2860,7 @@ async def websocket_endpoint(websocket: WebSocket):
         await mqtt_publish(
             CMD_ALL_TOPIC,
             {
-                "id": f"refresh-{int(time.time())}",
+                "id": new_cmd_id("refresh"),
                 "command": "refresh",
                 "source": "ws_first_client",
                 "visible_groups": get_effective_visible_groups()
@@ -2910,7 +2948,7 @@ async def refresh_all():
     await mqtt_publish(
         CMD_ALL_TOPIC,
         {
-            "id": f"refresh-{int(time.time())}",
+            "id": new_cmd_id("refresh"),
             "command": "refresh",
             "source": "manual",
             "visible_groups": get_effective_visible_groups()
@@ -2929,7 +2967,7 @@ async def reset_known_rigs():
     await mqtt_publish(
         CMD_ALL_TOPIC,
         {
-            "id": f"refresh-{int(time.time())}",
+            "id": new_cmd_id("refresh"),
             "command": "refresh",
             "source": "reset",
             "visible_groups": get_effective_visible_groups()
@@ -2944,10 +2982,11 @@ async def send_command(payload: dict):
     command = payload.get("command")
     if not command or not rigs_list:
         return {"error": "missing rigs or command"}
-    cmd_id = f"cmd-{int(time.time())}"
+    cmd_id = new_cmd_id("cmd")
     msg = {"id": cmd_id, "command": command}
     for rig in rigs_list:
         topic = f"rigcontrol/{rig}/cmd"
+        pending_cmds[rig] = {"id": cmd_id, "command": command, "sent_at": time.time(), "last_try": time.time()}
         await mqtt_publish(topic, msg)
         log(f"[CMD] Sent command to {rig}: {command!r}")
     return {
@@ -4130,7 +4169,7 @@ async def dashboard_service_worker():
     )
 @router.post("/api/set-advanced-server-settings")
 async def set_advanced_server_settings(payload: dict):
-    global WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD
+    global WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE
     ws_push_min_interval = payload.get("ws_push_min_interval")
     missed_refresh_threshold = payload.get("missed_refresh_threshold")
     if not isinstance(ws_push_min_interval, (int, float)):
@@ -4141,19 +4180,49 @@ async def set_advanced_server_settings(payload: dict):
         raise HTTPException(status_code=400, detail="missed_refresh_threshold must be a number")
     if missed_refresh_threshold < 1 or missed_refresh_threshold > 10:
         raise HTTPException(status_code=400, detail="missed_refresh_threshold must be between 1 and 10")
+    cmd_ack_timeout = payload.get("cmd_ack_timeout", CMD_ACK_TIMEOUT)
+    cmd_retry_max_age = payload.get("cmd_retry_max_age", CMD_RETRY_MAX_AGE)
+    if not isinstance(cmd_ack_timeout, (int, float)) or cmd_ack_timeout < 2 or cmd_ack_timeout > 120:
+        raise HTTPException(status_code=400, detail="cmd_ack_timeout must be between 2 and 120 seconds")
+    if not isinstance(cmd_retry_max_age, (int, float)) or cmd_retry_max_age < 30 or cmd_retry_max_age > 3600:
+        raise HTTPException(status_code=400, detail="cmd_retry_max_age must be between 30 and 3600 seconds")
     old_ws_push_min_interval = WS_PUSH_MIN_INTERVAL
     old_missed_refresh_threshold = MISSED_REFRESH_THRESHOLD
     WS_PUSH_MIN_INTERVAL = float(ws_push_min_interval)
     MISSED_REFRESH_THRESHOLD = int(missed_refresh_threshold)
+    CMD_ACK_TIMEOUT = float(cmd_ack_timeout)
+    CMD_RETRY_MAX_AGE = float(cmd_retry_max_age)
     log(f"[Advanced Settings] WS push min interval changed from {old_ws_push_min_interval}s to {WS_PUSH_MIN_INTERVAL}s")
     log(f"[Advanced Settings] Missed refresh threshold changed from {old_missed_refresh_threshold} to {MISSED_REFRESH_THRESHOLD}")
+    log(f"[Advanced Settings] Command ack timeout {CMD_ACK_TIMEOUT}s, command retry max age {CMD_RETRY_MAX_AGE}s")
     save_all_settings()
     return {
         "status": "success",
         "ws_push_min_interval": WS_PUSH_MIN_INTERVAL,
         "missed_refresh_threshold": MISSED_REFRESH_THRESHOLD,
+        "cmd_ack_timeout": CMD_ACK_TIMEOUT,
+        "cmd_retry_max_age": CMD_RETRY_MAX_AGE,
         "message": f"WS push min interval set to {WS_PUSH_MIN_INTERVAL}s, missed refresh threshold set to {MISSED_REFRESH_THRESHOLD}"
     }
+@router.get("/api/pending-cmds")
+async def get_pending_cmds():
+    now = time.time()
+    items = []
+    for rig, p in pending_cmds.items():
+        lines = (p.get("command") or "").strip().splitlines()
+        items.append({"rig": rig, "id": p["id"], "command": (lines[0] if lines else "")[:80], "age_s": int(now - p["sent_at"])})
+    return {"pending": items}
+@router.post("/api/clear-pending-cmds")
+async def clear_pending_cmds(payload: dict):
+    rig = payload.get("rig")
+    if rig in (None, "", "all"):
+        cleared = len(pending_cmds)
+        pending_cmds.clear()
+        log(f"[CMD] Cleared the waiting command of all workers ({cleared})")
+    else:
+        cleared = 1 if pending_cmds.pop(rig, None) else 0
+        log(f"[CMD] Cleared the waiting command of {rig} ({cleared})")
+    return {"status": "success", "cleared": cleared}
 @router.get("/api/config")
 def get_config(request: Request):
     return {
@@ -4163,6 +4232,8 @@ def get_config(request: Request):
         "offline_threshold": OFFLINE_THRESHOLD,
         "ws_push_min_interval": WS_PUSH_MIN_INTERVAL,
         "missed_refresh_threshold": MISSED_REFRESH_THRESHOLD,
+        "cmd_ack_timeout": CMD_ACK_TIMEOUT,
+        "cmd_retry_max_age": CMD_RETRY_MAX_AGE,
         "notification_settings": notification_settings,
         "view_only": not has_dashboard_access(request),
         "is_local": is_local_request(request),

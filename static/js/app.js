@@ -321,7 +321,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-backups-backup", "btn-backups-restore", "btn-backups-delete", "btn-backups-import-keys",
     "btn-qa-apply",
     "btn-refresh-now", "btn-offline-ping-now", "btn-test-notification", "btn-refresh-save",
-    "btn-save-advanced-server-settings",
+    "btn-save-advanced-server-settings", "btn-clear-pending-cmds",
     "btn-apply-stats-settings",
     "btn-agentconf-apply", "btn-agentconf-clear", "btn-agentconf-agent-restart", "btn-agentconf-reload",
     "btn-templates-config-apply",
@@ -3872,6 +3872,14 @@ async function loadConfig() {
     if (cfg.missed_refresh_threshold !== undefined && cfg.missed_refresh_threshold !== null) {
         const missedRefreshInput = document.getElementById("missed-refresh-threshold");
         if (missedRefreshInput) missedRefreshInput.value = cfg.missed_refresh_threshold;
+    }
+    if (cfg.cmd_ack_timeout !== undefined && cfg.cmd_ack_timeout !== null) {
+        const cmdAckInput = document.getElementById("cmd-ack-timeout");
+        if (cmdAckInput) cmdAckInput.value = cfg.cmd_ack_timeout;
+    }
+    if (cfg.cmd_retry_max_age !== undefined && cfg.cmd_retry_max_age !== null) {
+        const cmdRetryInput = document.getElementById("cmd-retry-max-age");
+        if (cmdRetryInput) cmdRetryInput.value = cfg.cmd_retry_max_age;
     }
     if (cfg.notification_settings) {
         localStorage.setItem("notificationSettings", JSON.stringify(cfg.notification_settings));
@@ -7578,6 +7586,7 @@ function setupRefreshTimerEventListeners() {
     document.getElementById("btn-refresh-now")?.addEventListener("click", triggerManualRefresh);
     document.getElementById("btn-refresh-save")?.addEventListener("click", saveRefreshSettings);
     document.getElementById("btn-save-advanced-server-settings")?.addEventListener("click", saveAdvancedServerSettings);
+    document.getElementById("btn-clear-pending-cmds")?.addEventListener("click", clearPendingCmds);
     document.getElementById("btn-apply-stats-settings")?.addEventListener("click", applyStatsSettingsToSelectedRigs);
     document.getElementById("btn-stats-apply-to-toggle")?.addEventListener("click", (evt) => {
         evt.stopPropagation();
@@ -7817,6 +7826,9 @@ function switchSettingsMainTab(tabName) {
         const el = document.getElementById(id);
         if (el) el.textContent = "";
     });
+    if (tabName === "advanced") {
+        loadPendingCmds();
+    }
     if (tabName === "agentconf") {
         lastSyncedAgentConfRig = selectedRigs.size === 1 ? Array.from(selectedRigs)[0] : null;
         updateConfEditTypeUi();
@@ -8156,12 +8168,63 @@ async function applyStatsSettingsToSelectedRigs() {
         alert(`Failed to apply stats settings: ${err.message}\n\nModal will remain open.`);
     }
 }
+async function loadPendingCmds() {
+    const select = document.getElementById("pending-cmds-select");
+    const statusEl = document.getElementById("pending-cmds-status");
+    if (!select) return;
+    const keep = select.value;
+    try {
+        const res = await fetch(`${API}/api/pending-cmds`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = data.pending || [];
+        select.innerHTML = "";
+        const all = document.createElement("option");
+        all.value = "";
+        all.textContent = `All workers (${items.length} waiting)`;
+        select.appendChild(all);
+        items.forEach((item) => {
+            const opt = document.createElement("option");
+            opt.value = item.rig;
+            opt.textContent = `${item.rig} - ${item.command} (${item.age_s}s ago)`;
+            select.appendChild(opt);
+        });
+        if (keep && items.some((item) => item.rig === keep)) select.value = keep;
+        if (statusEl) statusEl.textContent = items.length ? `${items.length} worker${items.length === 1 ? "" : "s"} with a waiting command` : "No waiting commands";
+    } catch (err) {
+        console.error("Failed to load waiting commands", err);
+        if (statusEl) statusEl.textContent = "Could not load the waiting commands";
+    }
+}
+async function clearPendingCmds() {
+    const select = document.getElementById("pending-cmds-select");
+    const statusEl = document.getElementById("pending-cmds-status");
+    const rig = select ? select.value : "";
+    try {
+        const res = await fetch(`${API}/api/clear-pending-cmds`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rig: rig || "all" })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        await loadPendingCmds();
+        if (statusEl) statusEl.textContent = `Cleared ${data.cleared} waiting command${data.cleared === 1 ? "" : "s"}`;
+    } catch (err) {
+        console.error("Failed to clear waiting commands", err);
+        alert("Failed to clear waiting commands: " + err.message);
+    }
+}
 function saveAdvancedServerSettings() {
     const wsPushInput = document.getElementById("ws-push-min-interval");
     const missedRefreshInput = document.getElementById("missed-refresh-threshold");
     const statusEl = document.getElementById("advanced-settings-status");
     const wsPushMinInterval = parseFloat(wsPushInput?.value);
     const missedRefreshThreshold = parseInt(missedRefreshInput?.value, 10);
+    const cmdAckInput = document.getElementById("cmd-ack-timeout");
+    const cmdRetryInput = document.getElementById("cmd-retry-max-age");
+    const cmdAckTimeout = parseFloat(cmdAckInput?.value);
+    const cmdRetryMaxAge = parseFloat(cmdRetryInput?.value);
     if (isNaN(wsPushMinInterval) || wsPushMinInterval < 0.1 || wsPushMinInterval > 10) {
         alert("WS Push Min Interval must be between 0.1 and 10 seconds.");
         wsPushInput?.focus();
@@ -8172,13 +8235,25 @@ function saveAdvancedServerSettings() {
         missedRefreshInput?.focus();
         return;
     }
+    if (isNaN(cmdAckTimeout) || cmdAckTimeout < 2 || cmdAckTimeout > 120) {
+        alert("Command Ack Timeout must be between 2 and 120 seconds.");
+        cmdAckInput?.focus();
+        return;
+    }
+    if (isNaN(cmdRetryMaxAge) || cmdRetryMaxAge < 30 || cmdRetryMaxAge > 3600) {
+        alert("Command Retry Max Age must be between 30 and 3600 seconds.");
+        cmdRetryInput?.focus();
+        return;
+    }
     if (statusEl) statusEl.textContent = "Saving...";
     fetch(`${API}/api/set-advanced-server-settings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
             ws_push_min_interval: wsPushMinInterval,
-            missed_refresh_threshold: missedRefreshThreshold
+            missed_refresh_threshold: missedRefreshThreshold,
+            cmd_ack_timeout: cmdAckTimeout,
+            cmd_retry_max_age: cmdRetryMaxAge
         })
     })
         .then(response => {

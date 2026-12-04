@@ -70,6 +70,8 @@ services:
       - TWILIO_PHONE_NUMBER=${TWILIO_PHONE_NUMBER}
       - OFFLINE_PING_INTERVAL=${OFFLINE_PING_INTERVAL}
       - OFFLINE_THRESHOLD=${OFFLINE_THRESHOLD}
+      - CMD_ACK_TIMEOUT=${CMD_ACK_TIMEOUT:-10}
+      - CMD_RETRY_MAX_AGE=${CMD_RETRY_MAX_AGE:-600}
       # Caddy (both the public /dashboard/* block and the LAN-only :8081
       # block) reverse-proxies here over 127.0.0.1 since everything uses
       # network_mode: host - without this, is_local_request() in

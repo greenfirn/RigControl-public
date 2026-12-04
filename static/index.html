@@ -2835,7 +2835,48 @@ nvidia-smi
                         />
                         <div class="input-help">Misses before offline</div>
                     </div>
+                    <div class="field-group interval-field">
+                        <label for="cmd-ack-timeout">Command Ack Timeout (s)</label>
+                        <input
+                            type="number"
+                            id="cmd-ack-timeout"
+                            min="2"
+                            max="120"
+                            step="1"
+                            value="10"
+                            placeholder="2-120"
+                            title="How long to wait for a worker to acknowledge a command before it is re-sent, the re-send happens the next time the worker reports in"
+                            class="interval-input"
+                        />
+                        <div class="input-help">Wait before re-sending a command</div>
+                    </div>
+                    <div class="field-group interval-field">
+                        <label for="cmd-retry-max-age">Command Retry Max Age (s)</label>
+                        <input
+                            type="number"
+                            id="cmd-retry-max-age"
+                            min="30"
+                            max="3600"
+                            step="10"
+                            value="600"
+                            placeholder="30-3600"
+                            title="A command that was never acknowledged is no longer re-sent once it is older than this"
+                            class="interval-input"
+                        />
+                        <div class="input-help">Stop re-sending after</div>
+                    </div>
                 </div>
+            </div>
+            <div class="settings-section advanced-pending-cmds">
+                <div class="section-header">Waiting Commands</div>
+                <div class="settings-row-horizontal settings-row-narrow">
+                    <div class="field-group">
+                        <label for="pending-cmds-select">Worker</label>
+                        <select id="pending-cmds-select" class="cmd-select" title="Commands the server is still waiting on a worker to acknowledge, they are re-sent when the worker reports in"></select>
+                    </div>
+                    <button type="button" class="cmd-btn secondary" id="btn-clear-pending-cmds" title="Stop waiting for the selected worker (or all workers), the command is not re-sent">Clear</button>
+                </div>
+                <div class="input-help" id="pending-cmds-status">No waiting commands</div>
             </div>
             <div class="settings-section advanced-browser-settings">
                 <div class="section-header">Browser Settings</div>
