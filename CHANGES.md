@@ -72,6 +72,12 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Main README: feature highlights
+
+**What:** the same "Feature highlights" list as the Pi server README, above "Work in progress..." in the main README, with the links pointing into `rigcontrol_dashboard_server_pi/` and `rigcontrol_agent/`.
+
+**Verified:** every linked file exists; the heading anchors are the ones used in the Pi README. Docs only.
+
 ## Install paths note moved to the Miner-scripts README
 
 **What:** the note "redesigned install paths... use binary short names etc" is no longer in the main README's Work in progress block, it is under Important in `Miner-scripts/README.md`. The line "keryx-miner: see keryx.md" moved from the Work in progress block to the last item of the Get started list.
@@ -102,7 +108,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Server READMEs: feature highlights
 
-**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, bullets for TLS, signed messages, boot safety and re-sending the last command to an offline worker (Pi and Windows), plus a first bullet for the three cpu / gpu / aux services the dashboard controls, one for the docker containers and image names shown for rental platforms, one for the OctaSpace node stats (no double stats collection), one for the email / sms notifications (sms uses Twilio, a paid subscription may be needed after the free trial) (Pi only, the Windows agent has no docker details), MQTT topic rules and the update-from-GitHub toolbar buttons (Pi only: the Windows server has no topic rules setup and the update server button runs the Pi install script), with links.
+**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, bullets for TLS, signed messages, boot safety and re-sending the last command to an offline worker (Pi and Windows), plus a first bullet for the three cpu / gpu / aux services the dashboard controls, one for the docker containers and image names shown for rental platforms, one for the OctaSpace node stats (no double stats collection), one for remote access with Tailscale (Pi only), one for the email / sms notifications (sms uses Twilio, a paid subscription may be needed after the free trial) (Pi only, the Windows agent has no docker details), MQTT topic rules and the update-from-GitHub toolbar buttons (Pi only: the Windows server has no topic rules setup and the update server button runs the Pi install script), with links.
 
 **Why:** the main server features were only found by reading the steps.
 
