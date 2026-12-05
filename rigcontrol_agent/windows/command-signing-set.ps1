@@ -2,14 +2,15 @@
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/command-signing-set.ps1))) -Key PASTE_KEY
 #   ... -Require     refuse every unsigned command (COMMAND_SIGN_REQUIRE=1)
 #   ... -Optional    run unsigned commands again (COMMAND_SIGN_REQUIRE=0)
-# the conf is C:\rigcontrol\rigcontrol_agent.conf, or another one with -Conf path
+# run it from the rigcontrol folder (cd C:\rigcontrol), it edits rigcontrol_agent.conf there (or another one with -Conf path)
 param(
     [string]$Key,
     [switch]$Require,
     [switch]$Optional,
-    [string]$Conf = "C:\rigcontrol\rigcontrol_agent.conf"
+    [string]$Conf = ""
 )
 $ErrorActionPreference = "Stop"
+if (-not $Conf) { $Conf = if (Test-Path ".\rigcontrol_agent.conf") { (Resolve-Path ".\rigcontrol_agent.conf").Path } else { "C:\rigcontrol\rigcontrol_agent.conf" } }
 if (-not (Test-Path $Conf)) { throw "$Conf not found, install the windows agent first (or use -Conf path)" }
 if (-not $Key -and -not $Require -and -not $Optional) { throw "use -Key PASTE_KEY, -Require or -Optional" }
 if ($Key -and $Key -notmatch '^[A-Za-z0-9+/=]+$') { throw "that does not look like a public key" }

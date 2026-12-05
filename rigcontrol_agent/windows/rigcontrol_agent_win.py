@@ -172,7 +172,6 @@ RESP_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_response"
 ACK_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/cmd_ack"
 SERVER_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/server"
 STATS_REQUEST_TOPIC_DIRECT = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_request"
-STATS_REQUEST_TOPIC_ALL = f"{TOPIC_PREFIX}/all/stats_request"
 STATS_RESPONSE_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/stats_response"
 mqtt_client = None
 _stats_db_last_cleanup = 0.0
@@ -591,7 +590,7 @@ def handle_stats_control(raw):
     try:
         data = json.loads(raw)
     except Exception:
-        log("Invalid JSON received on stats_control topic")
+        log("Invalid JSON in the stats_control settings")
         return
     if not any(k in data for k in ("enabled", "max_history_days", "interval_seconds")):
         log("stats_control message missing 'enabled', 'max_history_days', and 'interval_seconds' - ignoring")
@@ -723,14 +722,12 @@ def on_connect(client, userdata, flags, rc):
         client.subscribe(CHECK_TOPIC_ALL)
         client.subscribe(CHECK_TOPIC_DIRECT)
         client.subscribe(SERVER_TOPIC_DIRECT)
-        client.subscribe(STATS_REQUEST_TOPIC_ALL)
         client.subscribe(STATS_REQUEST_TOPIC_DIRECT)
         log(f"Subscribed to: {CMD_TOPIC_ALL}")
         log(f"Subscribed to: {CMD_TOPIC_DIRECT}")
         log(f"Subscribed to: {CHECK_TOPIC_ALL}")
         log(f"Subscribed to: {CHECK_TOPIC_DIRECT}")
         log(f"Subscribed to: {SERVER_TOPIC_DIRECT}")
-        log(f"Subscribed to: {STATS_REQUEST_TOPIC_ALL}")
         log(f"Subscribed to: {STATS_REQUEST_TOPIC_DIRECT}")
     else:
         log(f"Connection failed with code {rc}")

@@ -399,6 +399,8 @@ foreach ($k in $set.Keys) {
 
 the same signed commands as step 5, for a Windows worker. do the Windows certificates first, the agent must connect and the dashboard server must have its signing key (step 5c).
 
+run every PowerShell command here from the rigcontrol folder, `cd C:\rigcontrol` first.
+
 1. copy the new `rigcontrol_agent_win.py` and `requirements.txt` from `rigcontrol_agent/windows` into `C:\rigcontrol`, install the new package, then stop and start the agent. in PowerShell:
 
 ```
