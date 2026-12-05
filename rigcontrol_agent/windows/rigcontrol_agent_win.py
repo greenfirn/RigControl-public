@@ -431,7 +431,7 @@ def _cmd_id_parts(cmd_id):
     if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
         return (int(parts[1]), int(parts[2]))
     return None
-def check_signature(data, msg_id, body, last_id, reset_hint):
+def check_signature(data, msg_id, body, last_id, reset_hint, expect_rig=None, quiet=False, out=None):
     """Returns (ok, reason). With COMMAND_SIGN_PUBKEY set a signed message must verify; unsigned ones are refused only when COMMAND_SIGN_REQUIRE is on"""
     settings = load_broker_config()
     pub = (settings.get("COMMAND_SIGN_PUBKEY") or "").strip()
@@ -440,7 +440,7 @@ def check_signature(data, msg_id, body, last_id, reset_hint):
     if not sig:
         if require:
             return False, "unsigned message, COMMAND_SIGN_REQUIRE is on"
-        if pub:
+        if pub and not quiet:
             log(f"Unsigned message accepted: {msg_id} (COMMAND_SIGN_REQUIRE is off)")
         return True, ""
     if not pub:
@@ -457,8 +457,9 @@ def check_signature(data, msg_id, body, last_id, reset_hint):
         log("Signature not checked: the python package cryptography is not installed (pip install cryptography)")
         return True, ""
     rig = data.get("rig")
-    if rig != RIG_NAME:
-        return False, f"signed for {rig!r}, not for this worker"
+    expected = expect_rig or RIG_NAME
+    if rig != expected:
+        return False, f"signed for {rig!r}, not for this worker" if not expect_rig else f"signed for {rig!r}, expected {expected!r}"
     try:
         Ed25519PublicKey.from_public_bytes(base64.b64decode(pub)).verify(base64.b64decode(sig), f"{rig}\n{msg_id}\n{body}".encode())
     except (InvalidSignature, ValueError):
@@ -466,10 +467,36 @@ def check_signature(data, msg_id, body, last_id, reset_hint):
     new_parts, last_parts = _cmd_id_parts(msg_id), _cmd_id_parts(last_id)
     if msg_id != last_id and new_parts and last_parts and new_parts <= last_parts:
         return False, f"older than the last one ({last_id}), a replay or the server clock went back{reset_hint}"
-    log(f"Signature OK: {msg_id} is signed by the dashboard server for {rig}")
+    if not quiet:
+        log(f"Signature OK: {msg_id} is signed by the dashboard server for {rig}")
+    if out is not None:
+        out["verified"] = True
     return True, ""
 def check_command_signature(data, cmd_id, command):
     return check_signature(data, cmd_id, command, _last_cmd_id, f" (delete {LAST_CMD_ID_PATH} to reset)")
+_stream_last = {}
+_stream_reject_logged = {}
+def verify_stream(data, stream, msg_id, body, via_all=False, quiet=False):
+    """Checks a signed message of one kind (refresh, check, stats_request), each kind has its own last id so an old one cannot be replayed. A broadcast on an all topic is signed for the rig all"""
+    if not isinstance(data, dict):
+        return False, "not a JSON object"
+    if data.get("sig") and msg_id == _stream_last.get(stream):
+        return False, "repeat of the last message, a replay"
+    out = {}
+    ok, reason = check_signature(data, msg_id, body, _stream_last.get(stream), " (restart the agent to reset)", expect_rig="all" if via_all else None, quiet=quiet, out=out)
+    if ok and out.get("verified"):
+        _stream_last[stream] = msg_id
+    return ok, reason
+def log_stream_reject(stream, msg_id, reason):
+    now = time.time()
+    if now - _stream_reject_logged.get(stream, 0) < 60:
+        return
+    _stream_reject_logged[stream] = now
+    log(f"{stream} message REJECTED ({msg_id}): {reason}")
+def _check_body(data):
+    return "check\n" + json.dumps({"want_docker": bool(data.get("want_docker", False))}, sort_keys=True, separators=(",", ":"))
+def _stats_request_body(data):
+    return "stats_request\n" + json.dumps({"id": data.get("id"), "days": data.get("days"), "limit": data.get("limit"), "start_date": data.get("start_date")}, sort_keys=True, separators=(",", ":"))
 _last_server_msg_id = None
 def _server_msg_body(mtype, settings):
     return f"{mtype}\n" + json.dumps(settings, sort_keys=True, separators=(",", ":"))
@@ -505,7 +532,7 @@ def all_topic_cmd_allowed(raw):
     except Exception:
         return False
     return isinstance(data, dict) and str(data.get("command", "")).strip().lower() == "refresh"
-def handle_command(raw):
+def handle_command(raw, via_all=False):
     """Handle incoming MQTT commands (same format as Ubuntu version)"""
     global _last_cmd_id
     log(f"Command received RAW: {raw}")
@@ -523,6 +550,10 @@ def handle_command(raw):
         log("Command missing 'command' field")
         return
     if command.strip().lower() == "refresh":
+        ok, reason = verify_stream(data, "refresh", cmd_id, command, via_all, quiet=True)
+        if not ok:
+            log_stream_reject("refresh", cmd_id, reason)
+            return
         threading.Thread(target=publish_status, args=("refresh-request",)).start()
         return
     sig_ok, sig_reason = check_command_signature(data, cmd_id, command)
@@ -629,6 +660,11 @@ def handle_stats_request(raw):
         data = json.loads(raw)
     except Exception:
         log("Invalid JSON received on stats_request topic")
+        return
+    sid = data.get("sid") or data.get("id")
+    ok, reason = verify_stream(data, "stats_request", sid, _stats_request_body(data))
+    if not ok:
+        log(f"Stats request REJECTED ({sid}): {reason}")
         return
     req_id = data.get("id", "unknown")
     try:
@@ -738,6 +774,16 @@ def on_message(client, userdata, msg):
     payload = msg.payload.decode(errors="ignore")
     log(f"Message received on {topic}")
     if topic.endswith("/check"):
+        try:
+            check_data = json.loads(payload) if payload else {}
+        except Exception:
+            check_data = {}
+        if not isinstance(check_data, dict):
+            check_data = {}
+        ok, reason = verify_stream(check_data, "check", check_data.get("id"), _check_body(check_data), topic == CHECK_TOPIC_ALL, quiet=True)
+        if not ok:
+            log_stream_reject("check", check_data.get("id"), reason)
+            return
         threading.Thread(target=publish_check).start()
         return
     if topic.endswith("/server"):
@@ -750,7 +796,7 @@ def on_message(client, userdata, msg):
         if topic == CMD_TOPIC_ALL and not all_topic_cmd_allowed(payload):
             log("Command on the all topic ignored: only refresh is accepted there")
             return
-        threading.Thread(target=handle_command, args=(payload,)).start()
+        threading.Thread(target=handle_command, args=(payload, topic == CMD_TOPIC_ALL)).start()
         return
     log(f"Ignoring message on unexpected topic: {topic}")
 def on_disconnect(client, userdata, rc):

@@ -70,8 +70,6 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 ## Full install ( certificates and signed commands )
 
-> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
-
 a new server with certificates and signed commands from the start. run every block on the dashboard server unless it says worker.
 
 **1. install the server** (more options in step 1):
@@ -305,9 +303,7 @@ done. the dashboard and every worker now check each other.
 
 ## 7. Signed commands ( optional )
 
-> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
-
-the next step after the certificates. the dashboard server signs every command with a key only it holds, and the workers only run commands that carry a valid signature, so a stolen MQTT login can no longer make a worker run a command. update the workers first, then the server with `--update --all`, create the key with the curl command in the guide, give the workers the public key (`COMMAND_SIGN_PUBKEY` in `rigcontrol-agent.conf`), test, then turn on `COMMAND_SIGN_REQUIRE=1`. the steps are in the [signed commands guide](guides/command-signing.md).
+the next step after the certificates. the dashboard server signs everything it sends to a worker (commands, refresh, check, stats requests, settings) with a key only it holds, and the workers only act on messages that carry a valid signature, so a stolen MQTT login can no longer make a worker run a command or send it messages. update the workers first, then the server with `--update --all`, create the key with the curl command in the guide, give the workers the public key (`COMMAND_SIGN_PUBKEY` in `rigcontrol-agent.conf`), test, then turn on `COMMAND_SIGN_REQUIRE=1`. the steps are in the [signed commands guide](guides/command-signing.md).
 
 ## 8. Share the data with a Windows dashboard server ( optional )
 

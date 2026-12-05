@@ -128,8 +128,6 @@ the last line should print the GPU info. if the download is not available, this 
 
 ## New worker: certificates and signed commands
 
-> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
-
 for a new worker when the server already has certificates and signed commands set up (server README steps 4 to 7). run each block where it says.
 
 **1. on the worker**, install the agent:
@@ -262,9 +260,7 @@ sudo systemctl restart rigcontrol-agent.service
 
 ## 5. Signed commands ( optional )
 
-> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
-
-the next step after the certificates. the dashboard server signs every command and the worker only runs commands with a valid signature. details, test and refused-command reasons: [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Windows agent has its own [steps](#windows-worker---signed-commands), the Pi (`rasp`) agent does not check signatures yet.
+the next step after the certificates. the dashboard server signs everything it sends to a worker (commands, refresh, check, stats requests, settings) and the worker only acts on messages with a valid signature. details, test and refused-command reasons: [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Windows agent has its own [steps](#windows-worker---signed-commands), the Pi (`rasp`) agent does not check signatures yet.
 
 **a. update the agents first** (step 1, or the orange update agent button on the dashboard). this gets the new agent code and the python package `cryptography`, signing is still off.
 

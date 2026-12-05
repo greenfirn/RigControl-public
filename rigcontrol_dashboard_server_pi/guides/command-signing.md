@@ -2,19 +2,19 @@
 
 the next step after [require certificates](../README.md#6-require-certificates) and the [advanced TLS guide](mosquitto-tls-advanced.md). TLS and client certificates prove who is connected to the broker, they do not prove who wrote a command. with signed commands the dashboard server signs every command it sends with a private Ed25519 key that only it holds, and a worker only runs a command whose signature checks out. a stolen MQTT login, or someone on the broker, can no longer make a worker run a command.
 
-what the worker checks for each command (when it has the public key):
+everything the server sends to a worker is signed: commands, settings (the `server` topic), `refresh`, `check` (the offline ping) and stats history requests. what the worker checks for each message (when it has the public key):
 
-* the signature matches the rig name, the command id and the command, so nothing in it can be changed
-* the command is signed for this worker, so a command for one worker cannot be sent to another
-* the command id is newer than the last command the worker ran, so an old command cannot be replayed (the ids contain the time in milliseconds)
+* the signature matches the rig name, the message id and the message itself, so nothing in it can be changed
+* the message is signed for this worker, or for `all` when it came on a broadcast topic (`rigcontrol/all/cmd`, `rigcontrol/all/check`), so a message for one worker cannot be sent to another
+* the message id is newer than the last one of the same kind the worker accepted, so an old message cannot be replayed (the ids contain the time in milliseconds). commands keep their last id on disk, the other kinds in memory, so an agent restart forgets them
 
-two topics carry signatures: the command topic (`rigcontrol/<worker>/cmd`) and the server topic (`rigcontrol/<worker>/server`), the one topic for everything the server sends that is not a command. a server message is `{id, type, settings, rig, sig}`, for now the only type is `stats_control` (stats history on / off, sample interval, days kept), later settings go through the same topic and the same check. the signature covers the rig, the id, the type and the settings, and the id has to be newer than the last server message the agent applied (that last id is kept in memory only, so an agent restart forgets it).
+the topics: `rigcontrol/<worker>/cmd` (commands and refresh), `rigcontrol/all/cmd` (refresh only, any other command sent there is ignored, so a broadcast can never run a command), `rigcontrol/<worker>/check` and `rigcontrol/all/check`, `rigcontrol/<worker>/stats_request` and `rigcontrol/<worker>/server`, the one topic for settings. a server message is `{id, type, settings, rig, sig}`, for now the only type is `stats_control` (stats history on / off, sample interval, days kept), later settings go through the same topic and the same check.
 
 the old `stats_control` topic is gone: the server no longer sends it and the Ubuntu agent no longer listens on it. the Windows agent needs the updated `rigcontrol_agent_win.py` to receive stats settings on the `server` topic.
 
-the `all` topics: the worker only listens on `rigcontrol/all/cmd` (for `refresh` only, any other command sent there is ignored, so a broadcast can never run a command) and `rigcontrol/all/check` (the offline ping). there are no `all` topics for stats settings, stats requests or server messages, so every change to a worker goes to its own topic and is signed for that worker.
+the Send Cmd window still runs any shell command, signing proves it came from your dashboard, it does not limit what the command does. the Pi agent (`rasp`) does not check signatures yet, it runs the commands as before, so do not turn on `COMMAND_SIGN_REQUIRE` for it. the Windows agent checks signatures after its update, see [Windows worker - signed commands](../../rigcontrol_agent/README.md#windows-worker---signed-commands).
 
-what is not covered: the `refresh` message is not signed (it only asks the worker to report its stats), stats history requests are not signed (they only read the worker's own stats history), and the Send Cmd window still runs any shell command, signing proves it came from your dashboard, it does not limit what the command does. the Pi agent (`rasp`) does not check signatures yet, it runs the commands as before, so do not turn on `COMMAND_SIGN_REQUIRE` for it. the Windows agent checks signatures after its update, see [Windows worker - signed commands](../../rigcontrol_agent/README.md#windows-worker---signed-commands).
+with `COMMAND_SIGN_REQUIRE=1` a worker refuses every unsigned message, also `refresh` and `check`. if the server stops signing (the key file is moved away), the workers stop answering and show offline, put the key back, or run the `--optional` command on each worker over ssh (it cannot be sent from the dashboard while the server is not signing). the log only shows a refused `refresh` / `check` once a minute.
 
 ## 1. update the workers first
 
@@ -43,7 +43,7 @@ the private key (`mosquitto/config/certs/command-signing.key`) never leaves the 
 with Send Cmd on one worker:
 
 1. send `date`, it should run
-2. send this, it makes the worker refuse unsigned commands (`refresh` excepted):
+2. send this, it makes the worker refuse unsigned messages:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require

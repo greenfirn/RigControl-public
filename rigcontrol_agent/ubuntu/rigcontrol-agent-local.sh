@@ -27,7 +27,7 @@ MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
 # MQTT_READY_WAIT_SECONDS (default 30, max 90): seconds after connecting on boot that the agent waits for a missed command re-send to finish before the miner services start, 0 = no wait
 # MQTT_CONNECT_WAIT_SECONDS (default 300, max 600): most seconds after the agent starts on boot that the miner services wait for the MQTT connection and the re-send wait, after that they start anyway, 0 = no wait
 # COMMAND_SIGN_PUBKEY: public key (base64) of the dashboard server's command signing key, see rigcontrol_dashboard_server_pi/guides/command-signing.md. signed commands must then verify
-# COMMAND_SIGN_REQUIRE (default 0): 1 = only run commands that carry a valid signature (refresh excepted), unsigned ones are refused. turn it on after every worker has the public key
+# COMMAND_SIGN_REQUIRE (default 0): 1 = only act on messages that carry a valid signature (commands, refresh, check, stats requests, settings), unsigned ones are refused. turn it on after every worker has the public key
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate and save it to api.conf if the miner has no setting; 0 = only the ports in api.conf / rigcontrol-agent.conf
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally

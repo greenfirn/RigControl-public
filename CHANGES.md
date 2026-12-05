@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Everything the server sends to a worker is signed
+
+**What:** the dashboard server (Pi and Windows) now signs `refresh` (broadcast on `rigcontrol/all/cmd`, signed for the rig `all`, and direct), `check` (the offline ping, `all/check`) and stats history requests, next to commands and the `server` topic settings. New `sign_msg()` / `signed_check_msg()`; check ids are now `check-<ms>-<n>` (they were `offline-ping-<seconds>`), a stats request gets a `sid` (`stats-<ms>-<n>`, signed and used for the replay check, the old `id` still matches the response). The Ubuntu and Windows agents check them with `verify_stream()`: signed for this worker, or for `all` when the message came on a broadcast topic, a valid signature, an id newer than the last of the same kind, and a message identical to the last one is refused as a replay. Each kind keeps its own last id in memory. `COMMAND_SIGN_REQUIRE=1` now refuses unsigned `refresh` / `check` / stats requests too (`refresh` is no longer exempt). To keep the log quiet a refresh or check that verifies is not logged and a refused one is logged at most once a minute; commands, settings and stats requests log as before. The "not signed" notes in the agent and server READMEs and `guides/command-signing.md` are removed and the guide and conf comments describe the new rules.
+
+**Why:** the signature should cover everything the server sends, a refresh or ping forged by someone with the MQTT login can still make every worker do work.
+
+**Verified:** server signing and agent checking run together on both servers and both agents with a real Ed25519 key, after a JSON round trip: refresh for all / direct, replay of the same and of an older message, a message for `all` on a direct topic, a message for another rig, unsigned with enforcing on and off, check (tampered), stats request (with and without limit / start date, tampered), command, tampered command, settings. `py_compile`, `bash -n`, agent python parses. The MQTT dispatch code was not run on a real worker. Update the agents first: an old agent ignores the extra fields and keeps working, but `COMMAND_SIGN_REQUIRE=1` should only be set once every worker runs the new agent and the server is signing, otherwise the workers refuse the dashboard's refresh and show offline.
+
 ## Signed commands note in the agent and server READMEs
 
 **What:** a one-line note under the signed commands heading in `rigcontrol_agent/README.md` (step 5) and `rigcontrol_dashboard_server_pi/README.md` (step 7), and under the full install headings in both ("New worker: certificates and signed commands", "Full install"): broadcast commands, refresh, stats and other read-only style commands are not signed by the server.

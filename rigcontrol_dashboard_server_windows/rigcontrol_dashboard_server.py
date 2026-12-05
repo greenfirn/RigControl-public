@@ -226,6 +226,20 @@ def sign_server_msg(rig, mtype, settings):
     msg["rig"] = rig
     msg["sig"] = base64.b64encode(key.sign(f"{rig}\n{msg['id']}\n{body}".encode())).decode()
     return msg
+def sign_msg(rig, msg, mtype, fields, id_field="id"):
+    """Signs any other message to a worker: the signature covers the rig (or all for a broadcast), the id and the message type and fields"""
+    key = _cmd_sign_key()
+    if key is None:
+        return msg
+    import base64
+    signed = dict(msg)
+    body = f"{mtype}\n" + json.dumps(fields, sort_keys=True, separators=(",", ":"))
+    signed["rig"] = rig
+    signed["sig"] = base64.b64encode(key.sign(f"{rig}\n{msg[id_field]}\n{body}".encode())).decode()
+    return signed
+def signed_check_msg(source):
+    want = bool(docker_notifications_enabled())
+    return sign_msg("all", {"id": new_cmd_id("check"), "source": source, "want_docker": want}, "check", {"want_docker": want})
 CHECK_ALL_TOPIC = "rigcontrol/all/check"
 _mqtt_client_ref: "aiomqtt.Client | None" = None
 mqtt_stop: asyncio.Event | None = None
@@ -2706,12 +2720,12 @@ async def broadcast_loop():
                 just_refreshed = True
                 await mqtt_publish(
                     CMD_ALL_TOPIC,
-                    {
+                    sign_cmd_msg("all", {
                         "id": new_cmd_id("refresh"),
                         "command": "refresh",
                         "source": "broadcast",
                         "visible_groups": get_effective_visible_groups()
-                    }
+                    })
                 )
                 last_refresh_ts = now
                 log(f"[MQTT] Refresh requested (interval: {current_interval}s)")
@@ -2826,11 +2840,7 @@ async def offline_ping_loop():
             if not has_clients and now - last_offline_ping_ts >= current_interval:
                 await mqtt_publish(
                     CHECK_ALL_TOPIC,
-                    {
-                        "id": f"offline-ping-{int(time.time())}",
-                        "source": "offline_ping",
-                        "want_docker": docker_notifications_enabled()
-                    }
+                    signed_check_msg("offline_ping")
                 )
                 last_offline_ping_ts = now
                 log("[Offline Ping] Sent lightweight check to all rigs")
@@ -2923,12 +2933,12 @@ async def websocket_endpoint(websocket: WebSocket):
         log("[Broadcast] Loop started (first client)")
         await mqtt_publish(
             CMD_ALL_TOPIC,
-            {
+            sign_cmd_msg("all", {
                 "id": new_cmd_id("refresh"),
                 "command": "refresh",
                 "source": "ws_first_client",
                 "visible_groups": get_effective_visible_groups()
-            }
+            })
         )
         last_refresh_ts = time.time()
         log("[MQTT] Refresh requested (first WS client)")
@@ -3011,12 +3021,12 @@ def get_rigs():
 async def refresh_all():
     await mqtt_publish(
         CMD_ALL_TOPIC,
-        {
+        sign_cmd_msg("all", {
             "id": new_cmd_id("refresh"),
             "command": "refresh",
             "source": "manual",
             "visible_groups": get_effective_visible_groups()
-        }
+        })
     )
     return {"status": "refresh sent"}
 @router.post("/reset")
@@ -3030,12 +3040,12 @@ async def reset_known_rigs():
         rig_offline_notifications.clear()
     await mqtt_publish(
         CMD_ALL_TOPIC,
-        {
+        sign_cmd_msg("all", {
             "id": new_cmd_id("refresh"),
             "command": "refresh",
             "source": "reset",
             "visible_groups": get_effective_visible_groups()
-        }
+        })
     )
     log("[Reset] Cleared known rigs, telemetry, and online status (user request)")
     await broadcast_snapshot()
@@ -3085,7 +3095,8 @@ async def request_stats_history(payload: dict):
     if start_date:
         msg["start_date"] = start_date
     topic = f"rigcontrol/{rig}/stats_request"
-    await mqtt_publish(topic, msg)
+    msg["sid"] = new_cmd_id("stats")
+    await mqtt_publish(topic, sign_msg(rig, msg, "stats_request", {"id": req_id, "days": days, "limit": limit, "start_date": start_date or None}, id_field="sid"))
     log(f"[STATS_REQUEST] Sent to {rig}: days={days} limit={limit} start_date={start_date} id={req_id}")
     return {"status": "sent", "id": req_id, "rig": rig, "days": days, "start_date": start_date}
 @router.post("/api/stats/control")
@@ -3645,11 +3656,7 @@ async def trigger_offline_ping(payload: dict = None):
     log(f"[Offline Ping] Manually triggered refresh ping")
     await mqtt_publish(
         CHECK_ALL_TOPIC,
-        {
-            "id": f"manual-offline-ping-{int(time.time())}",
-            "source": "manual_offline_ping",
-            "want_docker": docker_notifications_enabled()
-        }
+        signed_check_msg("manual_offline_ping")
     )
     last_offline_ping_ts = time.time()
     return {
