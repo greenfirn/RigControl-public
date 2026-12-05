@@ -74,7 +74,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Worker detail: back button and worker name moved below the main tabs
 
-**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px. In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
+**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px, kept the same width as the worker panel (follows it when it is resized). In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
 
 **Why:** the title and back button took a row of the panel, and the panel's own tabs now start at the top.
 

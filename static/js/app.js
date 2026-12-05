@@ -6485,7 +6485,17 @@ function closeWorkerDetail(target) {
     wdSetReturnTab("workers");
     if (returnTab !== "workers") switchViewTab(returnTab);
 }
+function syncWorkerDetailBarWidth() {
+    const bar = document.getElementById("worker-detail-bar");
+    const dlg = document.querySelector("#worker-detail .cmd-dialog");
+    if (!bar || !dlg) return;
+    const w = dlg.getBoundingClientRect().width;
+    if (w > 0) bar.style.width = `${w}px`;
+}
 function initWorkerDetail() {
+    const wdDialog = document.querySelector("#worker-detail .cmd-dialog");
+    if (wdDialog && typeof ResizeObserver !== "undefined") new ResizeObserver(syncWorkerDetailBarWidth).observe(wdDialog);
+    window.addEventListener("resize", syncWorkerDetailBarWidth);
     document.querySelectorAll("#worker-detail-bar .worker-detail-back").forEach((btn) => {
         btn.addEventListener("click", () => closeWorkerDetail(btn.dataset.backTab));
     });

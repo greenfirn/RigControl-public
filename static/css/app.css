@@ -7149,7 +7149,10 @@ body.tabs-top .view-tabs .view-tab {
     display: flex;
     align-items: center;
     gap: 10px;
-    width: 100%;
+    width: 85%;
+    max-width: 95vw;
+    min-width: 600px;
+    margin: 0 auto;
     box-sizing: border-box;
     padding: 4px 14px;
     font-size: 14px;
