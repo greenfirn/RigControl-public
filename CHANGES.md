@@ -74,11 +74,11 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Reset worker button moved next to the update buttons
 
-**What:** the reset worker history button (the circular arrow) is now right after the update server button in the top toolbar, it was at the end of the filter bar. `index.html` only, same id and behaviour.
+**What:** the reset worker history button (the circular arrow) is now right after the update server button in the top toolbar, it was at the end of the filter bar. It is now a regular toolbar button like the update buttons (grey button background, green icon text) instead of the round red one. `index.html`, `app.css` and the selector of the disabled state in `app.js`, same id and click behaviour.
 
 **Why:** requested, it sits with the other maintenance buttons.
 
-**Verified:** the markup order read back; the button keeps `id="btn-reset"` and class `reset-btn`, so the click handler and the disabled state still find it. Not opened in a browser.
+**Verified:** the markup order read back; the button keeps `id="btn-reset"`, the click handler and the disabled state find it by id. Not opened in a browser.
 
 ## Pi server README: description trimmed
 

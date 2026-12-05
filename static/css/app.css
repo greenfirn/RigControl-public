@@ -8413,6 +8413,8 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .action-btn.update-btn svg { display: block; }
 .action-btn.update-agent-btn { color: #ff8a1f; }
 .action-btn.update-server-btn { color: #f5c518; }
+.action-btn.update-reset-btn { color: var(--text-success); }
+.action-btn.update-reset-btn.disabled { opacity: 0.5; cursor: not-allowed; }
 .update-server-dialog { width: 460px; max-width: 92vw; }
 .update-server-dialog .cmd-body { padding: 16px 20px; }
 .update-server-dialog .cmd-footer { padding: 12px 20px; }

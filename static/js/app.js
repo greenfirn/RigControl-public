@@ -6955,7 +6955,7 @@ function confirmAction(actionLabel) {
     );
 }
 function setResetButtonDisabled(disabled) {
-    const btn = document.querySelector(".reset-btn");
+    const btn = document.getElementById("btn-reset");
     if (!btn) return;
     btn.classList.toggle("disabled", disabled);
     btn.style.pointerEvents = disabled ? "none" : "auto";
