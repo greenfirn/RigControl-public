@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: right edge sizer, box grid reflows to the width
+
+**What:** The Themes dialog has a drag handle on its right edge (centered dialog, so width changes by twice the drag). The width is remembered in `themesDialogWidth` (localStorage). A `ResizeObserver` sets how many boxes fit per row (`--wide`, based on the widest box) on the Colors & Text Sizes and Buttons grids. The dialog body now scrolls if content is taller or wider than the dialog.
+
+**Why:** requested; the fixed 3-wide grid could not adapt to the dialog width.
+
+**Verified:** `node --check` only; layout and dragging not tested in a browser.
+
 ## Themes boxes: 3 groups wide, one column of items each
 
 **What:** In Themes > Colors & Text Sizes and Buttons the group boxes sit in a grid 3 wide (each column sized to its widest box), and the items inside each box are a single list (`--cols` forced to 1). Replaces the column-wrap layout from the previous box entry.
