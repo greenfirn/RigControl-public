@@ -2299,6 +2299,106 @@ def _find_slot_miner_pid(slot):
                 next_frontier.append(cpid)
         frontier = next_frontier
     return None, None
+_HR_KEY_RE = re.compile(r"hash.?rate|^hs$|^hps$|^speed", re.IGNORECASE)
+_HR_UNIT_RE = re.compile(r"(?:^|_)([kmgtp])h(?:ash)?s?(?:_|$)|([kmgtp])h/?s", re.IGNORECASE)
+def _json_number(v):
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v) if v == v and abs(v) != float("inf") else None
+    if isinstance(v, str):
+        try:
+            f = float(v.strip())
+            return f if f == f and abs(f) != float("inf") else None
+        except ValueError:
+            return None
+    return None
+def _find_hashrate_hs(data, depth=0):
+    """The first meaningful hashrate (H/s) found in a miner's JSON, or None. Knows the HiveOS (hs, total_khs), keryx (total_hashrate_hs) and xmrig (hashrate.total) shapes, otherwise looks for a key with hashrate / hs / speed in its name (the unit is taken from the key name, kh / mh / gh / th, else H/s is assumed), also inside nested objects and lists of devices"""
+    if depth > 4:
+        return None
+    if isinstance(data, list):
+        vals = [_find_hashrate_hs(x, depth + 1) for x in data[:64]]
+        vals = [v for v in vals if v is not None]
+        return sum(vals) if vals else None
+    if not isinstance(data, dict):
+        return None
+    if isinstance(data.get("hs"), list):
+        mult = {"hs": 1, "khs": 1e3, "mhs": 1e6, "ghs": 1e9}.get(str(data.get("hs_units", "hs")).lower(), 1)
+        vals = [_json_number(x) for x in data["hs"]]
+        vals = [v for v in vals if v is not None]
+        if vals:
+            return sum(vals) * mult
+    v = _json_number(data.get("total_khs"))
+    if v is not None:
+        return v * 1e3
+    v = _json_number(data.get("total_hashrate_hs"))
+    if v is not None:
+        return v
+    hr = data.get("hashrate")
+    if isinstance(hr, dict) and isinstance(hr.get("total"), list):
+        for x in hr["total"]:
+            v = _json_number(x)
+            if v is not None:
+                return v
+    keys = [k for k in data if isinstance(k, str) and _HR_KEY_RE.search(k)]
+    keys.sort(key=lambda k: (0 if "total" in k.lower() else 1))
+    for k in keys:
+        val = data[k]
+        m = _HR_UNIT_RE.search(k)
+        mult = {"k": 1e3, "m": 1e6, "g": 1e9, "t": 1e12, "p": 1e15}[(m.group(1) or m.group(2)).lower()] if m else 1
+        v = _json_number(val)
+        if v is None and isinstance(val, list):
+            nums = [_json_number(x) for x in val]
+            nums = [x for x in nums if x is not None]
+            v = (nums[0] if "total" in k.lower() else sum(nums)) if nums else None
+        if v is None and isinstance(val, (dict, list)):
+            v = _find_hashrate_hs(val, depth + 1)
+            mult = 1
+        if v is not None:
+            return v * mult
+    for val in data.values():
+        if isinstance(val, (dict, list)):
+            v = _find_hashrate_hs(val, depth + 1)
+            if v is not None:
+                return v
+    return None
+def _find_json_number(data, key_re, depth=0):
+    """First number under a key matching key_re, searched through nested objects"""
+    if depth > 4 or not isinstance(data, dict):
+        return None
+    for k, v in data.items():
+        if isinstance(k, str) and key_re.search(k):
+            n = _json_number(v)
+            if n is not None:
+                return n
+    for v in data.values():
+        if isinstance(v, dict):
+            n = _find_json_number(v, key_re, depth + 1)
+            if n is not None:
+                return n
+    return None
+def _generic_json_miner_result(name, data, hashrate_hs, mining_type):
+    """Miner stats for a JSON api with a shape we do not know: the hashrate found, plus accepted / rejected shares and uptime when they are easy to find"""
+    accepted = _find_json_number(data, re.compile(r"^accepted(_shares)?$", re.IGNORECASE))
+    rejected = _find_json_number(data, re.compile(r"^rejected(_shares)?$", re.IGNORECASE))
+    uptime = _find_json_number(data, re.compile(r"^uptime(_s|_sec|_seconds)?$", re.IGNORECASE))
+    algo = data.get("algo") if isinstance(data, dict) else None
+    return _build_miner_result(
+        "ok", name,
+        miner_version=_named_miner_version(name),
+        uptime_s=int(uptime) if uptime is not None else 0,
+        algorithms=[_build_algo_entry(
+            str(algo).lower() if isinstance(algo, str) and algo else "unknown",
+            hashrate_hs=hashrate_hs,
+            cpu_hashrate_hs=hashrate_hs if mining_type == "CPU" else 0,
+            gpu_hashrate_hs=hashrate_hs if mining_type == "GPU" else 0,
+            mining_type=mining_type,
+            accepted_shares=int(accepted) if accepted is not None else 0,
+            rejected_shares=int(rejected) if rejected is not None else 0,
+        )],
+        gpus=[],
+    )
 _api_discovery_cache = {}
 _API_DISCOVERY_PATHS = ("/stats", "/v1/miner/stats", "/2/summary", "/summary", "/api/v1/summary", "/")
 _API_DISCOVERY_RETRY_SECONDS = 60
@@ -2373,7 +2473,7 @@ def _listening_tcp_ports(pids):
                 ports[port] = (rank, host)
     return [(host, port) for port, (rank, host) in sorted(ports.items(), key=lambda kv: (kv[1][0], kv[0]))]
 def _probe_json_api(host, port, paths=_API_DISCOVERY_PATHS):
-    """First path on host:port that answers JSON, or None"""
+    """(path, json) of the first path on host:port that answers JSON, or None"""
     for path in paths:
         try:
             with urllib.request.urlopen(f"http://{host}:{port}{path}", timeout=1.5) as r:
@@ -2382,10 +2482,10 @@ def _probe_json_api(host, port, paths=_API_DISCOVERY_PATHS):
         except Exception:
             continue
         if isinstance(data, (dict, list)):
-            return path
+            return path, data
     return None
-def discover_miner_api(pid, tag="", skip_port=None, paths=_API_DISCOVERY_PATHS):
-    """Fallback when no API port is set (or the set one does not answer): tries the TCP ports the miner process listens on and returns (host, port, path) of the first one answering JSON, or None. The result is cached for as long as the process lives, a failed search is repeated at most every 60s"""
+def discover_miner_api(pid, tag="", skip_port=None, paths=_API_DISCOVERY_PATHS, need_hashrate=False):
+    """Fallback when no API port is set (or the set one does not answer): tries the TCP ports the miner process listens on and returns (host, port, path, hashrate_hs) of the first one that answers JSON with a hashrate number in it (hashrate_hs is None for a port that only answers JSON, used only when need_hashrate is off), or None. The result is cached for as long as the process lives, a failed search is repeated at most every 60s"""
     if not pid:
         return None
     key = f"{pid}:{paths}"
@@ -2393,23 +2493,32 @@ def discover_miner_api(pid, tag="", skip_port=None, paths=_API_DISCOVERY_PATHS):
     cached = _api_discovery_cache.get(key)
     if cached:
         if cached.get("found"):
-            host, port, path = cached["found"]
+            host, port, path = cached["found"][:3]
             if _probe_json_api(host, port, (path,)):
                 return cached["found"]
             _api_discovery_cache.pop(key, None)
         elif now - cached["tried"] < _API_DISCOVERY_RETRY_SECONDS:
             return None
     found = None
+    json_only = None
     for host, port in _listening_tcp_ports(_proc_tree_pids(pid)):
         if skip_port and port == skip_port:
             continue
-        path = _probe_json_api(host, port, paths)
-        if path:
-            found = (host, port, path)
+        hit = _probe_json_api(host, port, paths)
+        if not hit:
+            continue
+        hr = _find_hashrate_hs(hit[1])
+        if hr is not None:
+            found = (host, port, hit[0], hr)
             break
+        if json_only is None:
+            json_only = (host, port, hit[0], None)
+    if found is None and not need_hashrate:
+        found = json_only
     _api_discovery_cache[key] = {"found": found, "tried": now}
     if found:
-        print(f"[Telemetry] API discovery{' (' + tag + ')' if tag else ''}: found {found[0]}:{found[1]}{found[2]} by looking at the ports the miner listens on")
+        what = f"hashrate {found[3]:.0f} H/s" if found[3] is not None else "JSON, no hashrate found"
+        print(f"[Telemetry] API discovery{' (' + tag + ')' if tag else ''}: found {found[0]}:{found[1]}{found[2]} ({what}) by looking at the ports the miner listens on")
     return found
 def _save_discovered_api(values, tag=""):
     """Adds the discovered api host / port to /etc/rigcontrol/api.conf, but only for keys that are in neither api.conf nor rigcontrol-agent.conf, so a known miner's settings are never overwritten (a miner whose set port just failed for a moment is left alone)"""
@@ -2449,7 +2558,8 @@ def resolve_active_miner_api(slot):
         if not (host and port):
             found = discover_miner_api(pid, miner)
             if found:
-                _save_discovered_api({hosts[0]: found[0], ports[0]: str(found[1])}, miner)
+                if found[3] is not None:
+                    _save_discovered_api({hosts[0]: found[0], ports[0]: str(found[1])}, miner)
                 return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": miner, "reason": f"{ports[0]} not set, port found by discovery"}
             return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf and no JSON api found on the ports the miner listens on"}
         return {"method": "http", "url": f"http://{host}:{port}{path}", "miner": miner}
@@ -2495,7 +2605,8 @@ def resolve_active_miner_api(slot):
         }
     found = discover_miner_api(pid, bin_name)
     if found:
-        _save_discovered_api({f"{key}_API_HOST": found[0], f"{key}_API_PORT": str(found[1])}, bin_name)
+        if found[3] is not None:
+            _save_discovered_api({f"{key}_API_HOST": found[0], f"{key}_API_PORT": str(found[1])}, bin_name)
         return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": bin_name, "reason": "port found by discovery"}
     return {
         "method": "none",
@@ -2516,12 +2627,12 @@ def collect_named_custom_miner_stats(slot):
         if result.get("status") == "ok":
             return result
         pid, _cmd = _find_slot_miner_pid(slot)
-        found = discover_miner_api(pid, name, skip_port=int(api_port), paths=_NAMED_API_PATHS) if pid else None
+        found = discover_miner_api(pid, name, skip_port=int(api_port), paths=_NAMED_API_PATHS, need_hashrate=True) if pid else None
         if found:
             return _collect_named_miner_api_stats(name, found[0], found[1], mining_type)
         return result
     pid, _cmd = _find_slot_miner_pid(slot)
-    found = discover_miner_api(pid, name, paths=_NAMED_API_PATHS) if pid else None
+    found = discover_miner_api(pid, name, paths=_NAMED_API_PATHS, need_hashrate=True) if pid else None
     if found:
         result = _collect_named_miner_api_stats(name, found[0], found[1], mining_type)
         if result.get("status") == "ok":
@@ -2595,6 +2706,15 @@ def _collect_named_miner_api_stats(name, api_host, api_port, mining_type="AUX"):
         )
     if isinstance(data, dict) and isinstance(data.get("hs"), list) and "ar" in data:
         return _parse_hive_style_miner_stats(name, data, mining_type)
+    if not (isinstance(data, dict) and ("total_hashrate_hs" in data or "devices" in data)):
+        hr = _find_hashrate_hs(data)
+        if hr is None:
+            return _build_miner_result(
+                "error", name,
+                error=f"{name} API at {api_host}:{api_port} answered, but no hashrate field was found in it",
+                miner_version=_named_miner_version(name),
+            )
+        return _generic_json_miner_result(name, data, hr, mining_type)
     device_re = re.compile(r"#(\d+)\s*\(([^)]+)\)")
     raw_devices = data.get("devices", []) or []
     parsed_devices = []
