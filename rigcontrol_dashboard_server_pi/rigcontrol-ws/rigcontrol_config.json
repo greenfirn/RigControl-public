@@ -5,7 +5,7 @@
   "ws_push_min_interval": 2.0,
   "missed_refresh_threshold": 3,
   "cmd_ack_timeout": 10.0,
-  "cmd_retry_max_age": 600.0,
+  "cmd_retry_max_age": 0.0,
   "notification_settings": {
     "email_enabled": true,
     "sms_primary_enabled": false,
