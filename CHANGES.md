@@ -74,7 +74,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Reset worker button moved next to the update buttons
 
-**What:** the reset worker history button (the circular arrow) is now right after the update server button in the top toolbar, it was at the end of the filter bar. It is now a regular toolbar button like the update buttons (grey button background, green 18px refresh icon, same size as the update buttons) instead of the round red one. `index.html`, `app.css` and the selector of the disabled state in `app.js`, same id and click behaviour.
+**What:** the reset worker history button (the circular arrow) is now right after the update server button in the top toolbar, it was at the end of the filter bar. It is now a regular toolbar button like the update buttons (grey button background, green 14px refresh icon) instead of the round red one. `index.html`, `app.css` and the selector of the disabled state in `app.js`, same id and click behaviour.
 
 **Why:** requested, it sits with the other maintenance buttons.
 
