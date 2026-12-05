@@ -33,6 +33,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 * **MQTT topic rules:** the broker only lets each worker use its own topics and read the broadcasts, so workers are isolated from each other, see [broker topic rules](#8-broker-topic-rules--optional-)
 * **boot safety:** the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, restores the services at boot and disables a service whose flightsheet or overclock id does not match, see the Dec 5 entry in [important update notes](#important-update-notes)
 * **re-send offline worker command:** the last command sent to an offline worker is re-sent when it comes back online, so a flightsheet change sent while it was off is applied on its next boot
+* **update from github:** toolbar buttons update the agent on the selected workers and the dashboard server from GitHub, your settings are kept, Ctrl+click compares the files with GitHub without changing anything
 
 ## Contents
 
