@@ -668,7 +668,7 @@
                 <div class="color-scheme-style-row">
                 <div class="color-scheme-group color-scheme-group-panel-style">
                     <div class="color-scheme-group-title">Panel Style</div>
-                    <div class="stat-panel-style-row">
+                    <div class="stat-panel-style-row box-grid" style="--cols:2">
                         <span class="stat-panel-style-field">
                             <label for="stat-panel-shape-select">Shape</label>
                             <select id="stat-panel-shape-select" class="cmd-select" title="Corner rounding of the stat panels">
@@ -708,7 +708,7 @@
                 </div>
                 <div class="color-scheme-group color-scheme-group-page-layout">
                     <div class="color-scheme-group-title">Page Layout</div>
-                    <div class="stat-panel-style-row">
+                    <div class="stat-panel-style-row box-grid" style="--cols:2">
                         <span class="stat-panel-style-field">
                             <label for="page-align-select">Page Layout</label>
                             <select id="page-align-select" class="cmd-select" title="Align the tabs row, workers list/toolbar, and status panel to the left or center them on screen">
@@ -727,7 +727,7 @@
                 </div>
                 <div class="color-scheme-group color-scheme-group-toolbar-style">
                     <div class="color-scheme-group-title">Toolbar Button Style</div>
-                    <div class="stat-panel-style-row">
+                    <div class="stat-panel-style-row box-grid" style="--cols:2">
                         <span class="stat-panel-style-field">
                             <label for="toolbar-btn-shape-select">Shape</label>
                             <select id="toolbar-btn-shape-select" class="cmd-select" title="Corner rounding of all toolbar buttons and tabs">
@@ -950,7 +950,7 @@
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="colors">
                 <div class="color-scheme-scroll-wrap">
                 <div class="color-scheme-boxes">
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Page and tabs</div>
                         <div class="color-picker-row">
                         <label for="color-surface-app">Main Background</label>
@@ -986,7 +986,7 @@
                         <input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab bar text colour when hovering a tab">
                         </div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Worker list</div>
                         <div class="color-picker-row">
                         <label for="color-search-bg">Worker Search Bg</label>
@@ -1028,7 +1028,7 @@
                         <input type="color" id="color-text-list" class="color-picker-input" title="Worker data row base text color">
                         </div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Popouts and modules</div>
                         <div class="color-picker-row">
                         <label for="color-surface-modal">Module Backgrounds</label>
@@ -1055,7 +1055,7 @@
                         <input type="color" id="color-text-white" class="color-picker-input" title="Compact miner details strip text color">
                         </div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:2">
                         <div class="color-scheme-group-title">Text</div>
                         <div class="color-picker-row">
                         <label for="color-text-primary">Primary Text</label>
@@ -1074,7 +1074,7 @@
                         <input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
                         </div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:2">
                         <div class="color-scheme-group-title">Watchdog and status</div>
                         <div class="color-picker-row">
                         <label for="color-wd-active-text">WD Active Text</label>
@@ -1092,7 +1092,7 @@
                         </span>
                         </div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Text sizes: toolbar and status</div>
                         <div class="color-picker-row">
                         <label for="size-tab">Tabs</label>
@@ -1119,7 +1119,7 @@
                         <input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="'Mode: GPU' / action status line text size">
                         </div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:4">
                         <div class="color-scheme-group-title">Text sizes: lists and details</div>
                         <div class="color-picker-row">
                         <label for="size-label">Labels</label>
@@ -1178,7 +1178,14 @@
                 <div class="color-scheme-boxes">
                     <div class="color-scheme-group color-scheme-box">
                         <div class="color-scheme-group-title">Toolbar and tabs</div>
-                        <div class="btn-color-table">
+                        <div class="btn-color-table" style="--cols:2">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
                             <div class="btn-color-row btn-color-header">
                             <span class="btn-color-name"></span>
                             <span class="btn-color-col-label">Txt</span>
@@ -1217,7 +1224,21 @@
                     </div>
                     <div class="color-scheme-group color-scheme-box">
                         <div class="color-scheme-group-title">Send and unlock</div>
-                        <div class="btn-color-table">
+                        <div class="btn-color-table" style="--cols:3">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
                             <div class="btn-color-row btn-color-header">
                             <span class="btn-color-name"></span>
                             <span class="btn-color-col-label">Txt</span>
@@ -1264,7 +1285,21 @@
                     </div>
                     <div class="color-scheme-group color-scheme-box">
                         <div class="color-scheme-group-title">Apply</div>
-                        <div class="btn-color-table">
+                        <div class="btn-color-table" style="--cols:3">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
                             <div class="btn-color-row btn-color-header">
                             <span class="btn-color-name"></span>
                             <span class="btn-color-col-label">Txt</span>
@@ -1318,7 +1353,14 @@
                     </div>
                     <div class="color-scheme-group color-scheme-box">
                         <div class="color-scheme-group-title">Send Cmd</div>
-                        <div class="btn-color-table">
+                        <div class="btn-color-table" style="--cols:2">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
                             <div class="btn-color-row btn-color-header">
                             <span class="btn-color-name"></span>
                             <span class="btn-color-col-label">Txt</span>
@@ -1358,7 +1400,21 @@
                     </div>
                     <div class="color-scheme-group color-scheme-box">
                         <div class="color-scheme-group-title">Save, delete and cancel</div>
-                        <div class="btn-color-table">
+                        <div class="btn-color-table" style="--cols:3">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
                             <div class="btn-color-row btn-color-header">
                             <span class="btn-color-name"></span>
                             <span class="btn-color-col-label">Txt</span>
@@ -1426,7 +1482,14 @@
                     </div>
                     <div class="color-scheme-group color-scheme-box">
                         <div class="color-scheme-group-title">Stats, refresh and alerts</div>
-                        <div class="btn-color-table">
+                        <div class="btn-color-table" style="--cols:2">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
                             <div class="btn-color-row btn-color-header">
                             <span class="btn-color-name"></span>
                             <span class="btn-color-col-label">Txt</span>

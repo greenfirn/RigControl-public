@@ -3396,6 +3396,7 @@ function initToolbarBtnStyleControls() {
         const picker = document.getElementById("toolbar-icon-picker-select");
         if (!picker) return;
         const target = lastFocusedToolbarIconInput
+            || document.getElementById(document.getElementById("toolbar-icon-field-select")?.value || "")
             || document.getElementById(`toolbar-icon-input-${Object.keys(TOOLBAR_BTN_ICON_DEFAULTS)[0]}`);
         if (!target) return;
         const rawVal = picker.value;
@@ -3417,6 +3418,34 @@ function initToolbarBtnStyleControls() {
         document.getElementById("toolbar-icon-picker-select")?.appendChild(option);
     }
     initToolbarIconPickerList();
+    initIconFieldSelect(".color-scheme-group-toolbar-icons", "toolbar-icon-field-select");
+    initIconFieldSelect(".color-scheme-group-tab-icons", "tab-icon-field-select");
+}
+function initIconFieldSelect(groupSelector, selectId) {
+    const group = document.querySelector(groupSelector);
+    if (!group || document.getElementById(selectId)) return;
+    const fields = Array.from(group.querySelectorAll(".toolbar-icon-field")).filter((f) => f.querySelector(".toolbar-icon-input"));
+    if (!fields.length) return;
+    const select = document.createElement("select");
+    select.id = selectId;
+    select.className = "cmd-select toolbar-icon-field-select";
+    select.title = "Pick which one to edit";
+    fields.forEach((f) => {
+        const input = f.querySelector(".toolbar-icon-input");
+        const opt = document.createElement("option");
+        opt.value = input.id;
+        opt.textContent = (f.querySelector("label")?.textContent || input.id).trim();
+        select.appendChild(opt);
+    });
+    const show = () => {
+        fields.forEach((f) => f.classList.toggle("toolbar-icon-field-hidden", f.querySelector(".toolbar-icon-input").id !== select.value));
+    };
+    select.addEventListener("change", () => {
+        show();
+        document.getElementById(select.value)?.focus();
+    });
+    show();
+    fields[0].parentElement.insertBefore(select, fields[0]);
 }
 function renderToolbarIconPickerList() {
     const picker = document.getElementById("toolbar-icon-picker-select");

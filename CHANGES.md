@@ -78,6 +78,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** requested, the columns had no titles and the rows were in no clear order.
 
+**Layout:** inside every box (these two tabs and the three Style boxes) the items fill a grid that is as square as it gets, `ceil(sqrt(items))` columns, filled from the top left, so a last row with fewer items stays left aligned; the boxes are as wide as their content and wrap. The Buttons boxes repeat the Txt / Bg / Brd / Hvr header over each column. Set with `--cols` on each box.
+
 **Verified:** a script moved the existing rows without editing them: every row of the two tabs (43 color / size rows, 32 button rows) is in exactly one box, the set of element ids in the page is identical before and after, and the div count is balanced. Not opened in a browser. The page already has `color-button-text` twice (Toolbar and Mode Tabs rows), it was left as it was.
 
 ## Themes: style options in bordered square boxes
