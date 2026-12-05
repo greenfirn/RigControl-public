@@ -84,7 +84,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** the main server features were only found by reading the steps.
 
-**Verified:** read back; the link anchors match the headings. Docs only.
+**Verified:** read back; the link anchors match the headings. The bullets are written for the full setup (encrypted connection, workers verify the server certificate, the broker requires a worker certificate, workers refuse unsigned messages), no "can". Docs only.
 
 ## Server READMEs: re-send last command note
 
