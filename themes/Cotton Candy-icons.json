@@ -167,6 +167,7 @@
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "wallpaperUrl": "https://i.pinimg.com/originals/95/15/ad/9515adbad7a8f10a0a9ba2ca9a04cead.jpg",
-    "wallpaperOpacity": 0.3
+    "wallpaperOpacity": 0.3,
+    "workerListOpacity": 0.2
   }
 }

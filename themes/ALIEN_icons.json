@@ -154,6 +154,7 @@
       "btn-remote-logout": "\u238b"
     },
     "statPanelLayout": "stacked",
-    "statPanelSize": "compact"
+    "statPanelSize": "compact",
+    "workerListOpacity": 0.2
   }
 }

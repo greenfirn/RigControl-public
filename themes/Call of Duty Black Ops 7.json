@@ -163,6 +163,7 @@
     "wallpaperUrl": "https://i.pinimg.com/originals/54/1e/48/541e485443647f18cf9e12de787c6c8c.jpg",
     "wallpaperOpacity": 0.3,
     "statPanelLayout": "stacked",
-    "statPanelSize": "compact"
+    "statPanelSize": "compact",
+    "workerListOpacity": 0.2
   }
 }

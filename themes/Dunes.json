@@ -167,6 +167,7 @@
     "wallpaperOpacity": 0.3,
     "statPanelImageUrl": "https://images.unsplash.com/photo-1534171472159-edb6d1e0b63c?auto=format&fit=crop&w=2400&q=80",
     "statPanelImageFit": "cover",
-    "statPanelShape": "rounded"
+    "statPanelShape": "rounded",
+    "workerListOpacity": 0.2
   }
 }

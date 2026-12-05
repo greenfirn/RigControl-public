@@ -166,6 +166,7 @@
     "statPanelSize": "compact",
     "wallpaperOpacity": 0.6,
     "wallpaperTile": true,
-    "statPanelShape": "rounded"
+    "statPanelShape": "rounded",
+    "workerListOpacity": 0.2
   }
 }

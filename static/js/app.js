@@ -697,10 +697,15 @@ function applyThemeDataStatPanelImage(data) {
 }
 const WORKER_LIST_OPACITY_STORAGE_KEY = "rigcontrol_worker_list_opacity";
 const WORKER_LIST_OPACITY_STEP = 0.1;
+const WORKER_LIST_OPACITY_DEFAULT = 0.2;
 function applyWorkerListOpacity(value) {
-    const root = document.documentElement;
-    if (typeof value === "number") root.style.setProperty("--worker-list-mix", String(Math.round(value * 100)) + "%");
-    else root.style.removeProperty("--worker-list-mix");
+    const v = typeof value === "number" ? value : WORKER_LIST_OPACITY_DEFAULT;
+    document.documentElement.style.setProperty("--worker-list-mix", String(Math.round(v * 100)) + "%");
+}
+function applyThemeDataWorkerList(data) {
+    const v = typeof data?.workerListOpacity === "number" ? Math.min(1, Math.max(0, data.workerListOpacity)) : WORKER_LIST_OPACITY_DEFAULT;
+    applyWorkerListOpacity(v);
+    try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(v)); } catch (e) {}
 }
 function loadWorkerListOpacity() {
     try {
@@ -710,9 +715,7 @@ function loadWorkerListOpacity() {
 }
 function currentWorkerListOpacity() {
     const saved = loadWorkerListOpacity();
-    if (saved !== null) return saved;
-    const fade = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wallpaper-row-fade"));
-    return isNaN(fade) ? 1 : Math.round((1 - fade) * 100) / 100;
+    return saved !== null ? saved : WORKER_LIST_OPACITY_DEFAULT;
 }
 function nudgeWorkerListOpacity(delta) {
     const next = Math.min(1, Math.max(0, Math.round((currentWorkerListOpacity() + delta) * 100) / 100));
@@ -3762,6 +3765,7 @@ function buildCurrentColorSchemeData() {
         if (typeof wallpaper.fit === "boolean") data.wallpaperFit = wallpaper.fit;
         if (typeof wallpaper.tile === "boolean") data.wallpaperTile = wallpaper.tile;
     }
+    data.workerListOpacity = currentWorkerListOpacity();
     const statPanelImage = loadStatPanelImageSettings();
     if (isHttpUrl(statPanelImage?.image)) {
         data.statPanelImageUrl = statPanelImage.image;
@@ -3843,6 +3847,8 @@ function resetThemeCustomizationsForLoad() {
     localStorage.removeItem(WALLPAPER_STORAGE_KEY);
     localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);
     localStorage.removeItem(STAT_PANEL_STYLE_STORAGE_KEY);
+    localStorage.removeItem(WORKER_LIST_OPACITY_STORAGE_KEY);
+    applyWorkerListOpacity(null);
     applyWallpaperSettings(null);
     applyStatPanelImageSettings(null);
     applyStatPanelStyle(STAT_PANEL_STYLE_DEFAULT);
@@ -3878,6 +3884,7 @@ function applyPastedColorSchemeJson() {
     resetThemeCustomizationsForLoad();
     saveColorSchemeOverrides(data);
     applyThemeDataWallpaper(data);
+    applyThemeDataWorkerList(data);
     applyThemeDataStatPanelImage(data);
     applyThemeDataStatPanelStyle(data);
     applyThemeDataToolbarBtnStyle(data);
@@ -3899,6 +3906,7 @@ async function loadSelectedColorSchemeFromServer() {
         resetThemeCustomizationsForLoad();
         saveColorSchemeOverrides(data);
         applyThemeDataWallpaper(data);
+        applyThemeDataWorkerList(data);
         applyThemeDataStatPanelImage(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
@@ -3922,6 +3930,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         saveColorSchemeOverrides(data);
         applyColorSchemeOverrides(data);
         applyThemeDataWallpaper(data);
+        applyThemeDataWorkerList(data);
         applyThemeDataStatPanelImage(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);

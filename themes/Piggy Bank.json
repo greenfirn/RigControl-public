@@ -166,6 +166,7 @@
     "wallpaperTile": false,
     "statPanelShape": "rounded",
     "statPanelSize": "compact",
-    "statPanelLayout": "stacked"
+    "statPanelLayout": "stacked",
+    "workerListOpacity": 0.2
   }
 }

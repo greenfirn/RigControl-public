@@ -164,6 +164,7 @@
     "statPanelSize": "compact",
     "statPanelShape": "rounded",
     "wallpaperUrl": "https://i.pinimg.com/originals/bb/71/5f/bb715f4695e0469c9cb298b98677ae55.jpg",
-    "wallpaperOpacity": 0.3
+    "wallpaperOpacity": 0.3,
+    "workerListOpacity": 0.2
   }
 }

@@ -182,6 +182,7 @@
     "statPanelSize": "compact",
     "statPanelLayout": "stacked",
     "wallpaperFit": true,
-    "wallpaperTile": false
+    "wallpaperTile": false,
+    "workerListOpacity": 0.2
   }
 }

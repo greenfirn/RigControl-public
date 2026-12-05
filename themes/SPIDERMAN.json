@@ -163,6 +163,7 @@
     "wallpaperUrl": "https://images.unsplash.com/photo-1604149312346-aca6a2a742c5?auto=format&fit=crop&w=2400&q=80",
     "wallpaperOpacity": 0.3,
     "statPanelLayout": "stacked",
-    "statPanelSize": "compact"
+    "statPanelSize": "compact",
+    "workerListOpacity": 0.2
   }
 }

@@ -168,6 +168,7 @@
     "statPanelSize": "compact",
     "statPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
-    "toolbarBtnSize": "normal"
+    "toolbarBtnSize": "normal",
+    "workerListOpacity": 0.2
   }
 }

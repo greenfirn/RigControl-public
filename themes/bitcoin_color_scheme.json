@@ -166,6 +166,7 @@
     "statPanelImageUrl": "https://images.unsplash.com/photo-1694279901445-2007392c4bf9?auto=format&fit=crop&w=2400&q=80",
     "statPanelImageFit": "cover",
     "statPanelLayout": "stacked",
-    "statPanelSize": "compact"
+    "statPanelSize": "compact",
+    "workerListOpacity": 0.2
   }
 }

@@ -25,6 +25,7 @@
     "statPanelLayout": "horizontal",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
-    "tabLayout": "top"
+    "tabLayout": "top",
+    "workerListOpacity": 0.2
   }
 }
