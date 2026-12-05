@@ -64,6 +64,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Server README: full install
+
+**What:** new section "Full install ( certificates and signed commands )" in `rigcontrol_dashboard_server_pi/README.md`, linked first in the contents (the step list is now "step-by-step"): install the server, the enrollment service, the signing key, the workers (link to the agent README full install), verified mode for the dashboard server, require certificates, turn on enforcing.
+
+**Why:** one list for a new server that uses certificates and signed commands from the start.
+
+**Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
+
 ## Signed commands note in the agent and server READMEs
 
 **What:** a one-line note under the signed commands heading in `rigcontrol_agent/README.md` (step 5) and `rigcontrol_dashboard_server_pi/README.md` (step 7): broadcast commands, refresh, stats and other read-only style commands are not signed by the server.
