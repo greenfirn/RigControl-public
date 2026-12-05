@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Themes toolbar: "Opacity" label, up/down tooltips
 
-**What:** An "Opacity" label sits before the three opacity arrow pairs (wallpaper, info tiles, worker list). Their tooltips say "Wallpaper: up/down", "Info tiles: up/down" and "Worker list: up/down".
+**What:** An "Opacity:" label sits before the three opacity arrow pairs (wallpaper, info tiles, worker list). Their tooltips say "Wallpaper: up/down", "Info tiles: up/down" and "Worker list: up/down".
 
 **Why:** requested.
 
