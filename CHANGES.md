@@ -72,6 +72,12 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Install paths note moved to the Miner-scripts README
+
+**What:** the note "redesigned install paths... use binary short names etc" is no longer in the main README's Work in progress block, it is under Important in `Miner-scripts/README.md`. The line "keryx-miner: see keryx.md" moved from the Work in progress block to the last item of the Get started list.
+
+**Verified:** read back. Docs only.
+
 ## Main README: dashboard images moved after Get started
 
 **What:** all the dashboard screenshots (overview / GPU's / CPU's, flightsheet apply to, the wallpaper themes, render tuning, themes, multi-gpu pane, search, worker statistics, view only / unlock) are now one block right after the Get started list. The Design section at the bottom keeps only the two design diagrams. No image or text was changed or removed. The intro paragraph also has a "Description" heading above it.

@@ -8,10 +8,6 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 
 # Work in progress...
 
-> redesigned install paths... use binary short names etc
-
-keryx-miner: see [keryx.md](Miner-scripts/keryx/keryx.md)
-
 > updated Stats:
 >
 > Full chart order now: Hashrate, GPU Core Clock, GPU Mem Clock, GPU Power, GPU VRAM, GPU Utl, GPU Temp,
@@ -33,6 +29,7 @@ keryx-miner: see [keryx.md](Miner-scripts/keryx/keryx.md)
 - [gpu-vram-temps](py-nvtool/gpu-vram-temps)
 - [Fan-control](Fan-control)
 - [themes](themes)
+- keryx-miner: see [keryx.md](Miner-scripts/keryx/keryx.md)
 
 Dashboard... Overview - Docker / miner details popout, GPU's, CPU's
 
