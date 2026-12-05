@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: theme selector moved next to Save
+
+**What:** The "Select theme..." dropdown moved from row 2 to the left of Save in row 1 of the Themes toolbar. Ids unchanged.
+
+**Why:** requested.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes Buttons tab: one button per row again
+
+**What:** The forced `--cols: 1` applies to every Themes box tab again, including Buttons, so each button is one row (name plus its swatches) and each group is a single list. Reverts the "groups back to their set columns" entry.
+
+**Why:** that change was a misreading; the single-row layout is what was asked for.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
 ## Opacity buttons moved into the Themes toolbar
 
 **What:** The wallpaper and info tiles image opacity up/down buttons moved from the main page toolbar to row 2 of the Themes toolbar, right after the wallpaper clear (X). Ids unchanged, so the handlers and view-only locking still apply.

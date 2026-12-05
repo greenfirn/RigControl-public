@@ -2196,7 +2196,7 @@ h1 {
     align-items: start;
     gap: 8px;
 }
-.color-scheme-tab-panel:not([data-tab-panel="buttons"]) .color-scheme-boxes > .color-scheme-box {
+.color-scheme-boxes > .color-scheme-box {
     --cols: 1 !important;
 }
 .color-scheme-boxes > .color-scheme-box {
