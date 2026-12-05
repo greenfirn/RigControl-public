@@ -4181,7 +4181,8 @@ function initWebSocket() {
                     return;
                 }
                 if (msg.action_notice) {
-                    setActionOutput(msg.action_notice);
+                    const noticeAge = msg.ts ? Date.now() / 1000 - msg.ts : 0;
+                    setActionOutput(noticeAge > 60 ? `[${new Date(msg.ts * 1000).toLocaleString()}] ${msg.action_notice}` : msg.action_notice);
                     return;
                 }
                 if (msg.stats_response) {

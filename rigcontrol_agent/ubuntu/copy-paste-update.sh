@@ -4523,6 +4523,12 @@ async def publish_check(mqtt, want_docker: bool = False, announce: bool = False)
     }
     if docker_containers is not None:
         payload["docker"] = docker_containers
+    if announce:
+        try:
+            payload["flightsheets"] = telemetry.collect_active_flightsheets()
+            payload["overclocking"] = telemetry.collect_active_overclocking()
+        except Exception as e:
+            log(f"Connect announce: could not read the applied flightsheet / overclock ids: {e}")
     check_payload_str = await asyncio.to_thread(json.dumps, payload)
     await mqtt_publish_resilient(mqtt, STATUS_TOPIC, check_payload_str, "offline check ping")
     if announce:

@@ -299,6 +299,8 @@ SERVICE_RESTORE = (os.getenv("SERVICE_RESTORE") or "1").strip().lower() not in (
 SERVICE_RESTORE_MAX_UPTIME = 600
 SERVICE_KEYS = ("cpu_service", "gpu_service", "aux_service", "watchdog_service")
 service_states: Dict[str, dict] = {}
+worker_applied: Dict[str, dict] = {}
+action_notices: list = []
 service_restore_boot: Dict[str, float] = {}
 service_restore_sent: Dict[str, float] = {}
 CMD_RETRY_MAX_AGE = float(os.getenv("CMD_RETRY_MAX_AGE") or "600")
@@ -2250,6 +2252,7 @@ def load_all_settings():
             CMD_RETRY_MAX_AGE = float(config.get("cmd_retry_max_age", CMD_RETRY_MAX_AGE))
             notification_settings.update(config.get("notification_settings", {}))
             service_states.update(config.get("service_states") or {})
+            worker_applied.update(config.get("worker_applied") or {})
             quick_actions.update(config.get("quick_actions", {}))
             telemetry_visible_groups = config.get("telemetry_visible_groups", None)
             os.environ["EMAIL_ENABLED"] = str(notification_settings.get("email_enabled", True))
@@ -2290,6 +2293,7 @@ def save_all_settings():
             "quick_actions": quick_actions,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
+            "worker_applied": worker_applied,
             "last_updated": time.time()
         }
         CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -2422,28 +2426,90 @@ def build_service_restore_cmd(states):
         elif s.get("enabled") == "disabled":
             cmds.append(f"systemctl --no-block disable --now {unit}")
     return "; ".join(cmds)
+def parse_applied_cmd(command):
+    import re
+    out = {"flightsheets": {}, "overclocking": None}
+    if not command:
+        return out
+    for m in re.finditer(r"/etc/rigcontrol/rig-(cpu|gpu|aux)\.json[^\n]*<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n(.*?)\n\2[ \t]*(?:\n|$)", command, re.S):
+        im = re.search(r'"flightsheetID"\s*:\s*"([^"]*)"', m.group(3))
+        if im and im.group(1):
+            out["flightsheets"][m.group(1)] = im.group(1)
+    if "gpu_apply_ocs.sh" in command:
+        om = re.search(r"^[ \t]*#[ \t]*overclockingID[ \t]*[=:][ \t]*(\S+)", command, re.M)
+        if om:
+            out["overclocking"] = om.group(1)
+    return out
+def note_applied_cmd(rig_name, command):
+    p = parse_applied_cmd(command)
+    if not p["flightsheets"] and not p["overclocking"]:
+        return False
+    cur = worker_applied.setdefault(rig_name, {})
+    changed = False
+    for svc, i in p["flightsheets"].items():
+        fs = cur.setdefault("flightsheets", {})
+        if fs.get(svc) != i:
+            fs[svc] = i
+            changed = True
+    if p["overclocking"] and cur.get("overclocking") != p["overclocking"]:
+        cur["overclocking"] = p["overclocking"]
+        changed = True
+    return changed
 async def remember_service_states(rig_name, data):
     if time.time() - service_restore_sent.get(rig_name, 0) < 120:
         return
+    changed = False
     found = {}
     for k in SERVICE_KEYS:
         sv = data.get(k)
         if isinstance(sv, dict) and sv.get("service") and sv.get("enabled") in ("enabled", "disabled"):
             found[k] = {"service": sv["service"], "enabled": sv["enabled"]}
-    if not found:
-        return
-    merged = {**service_states.get(rig_name, {}), **found}
-    if merged != service_states.get(rig_name):
-        service_states[rig_name] = merged
+    if found:
+        merged = {**service_states.get(rig_name, {}), **found}
+        if merged != service_states.get(rig_name):
+            service_states[rig_name] = merged
+            changed = True
+    cur = worker_applied.get(rig_name) or {}
+    fsd = dict(cur.get("flightsheets") or {})
+    ov = cur.get("overclocking")
+    rfs = data.get("flightsheets")
+    if isinstance(rfs, dict):
+        for svc in ("cpu", "gpu", "aux"):
+            if rfs.get(svc):
+                fsd[svc] = rfs[svc]
+    if data.get("overclocking"):
+        ov = data["overclocking"]
+    if fsd != (cur.get("flightsheets") or {}) or ov != cur.get("overclocking"):
+        worker_applied[rig_name] = {"flightsheets": fsd, "overclocking": ov}
+        changed = True
+    if changed:
         await asyncio.to_thread(save_all_settings)
-async def restore_services(rig_name: str):
+async def restore_services(rig_name: str, check=None):
     await asyncio.sleep(3)
-    cmd = build_service_restore_cmd(service_states.get(rig_name))
-    if not cmd:
-        return
-    service_restore_sent[rig_name] = time.time()
-    await mqtt_publish(f"rigcontrol/{rig_name}/cmd", sign_cmd_msg(rig_name, {"id": new_cmd_id("restore"), "command": cmd}))
-    log(f"[Services] {rig_name} just booted, sent its last reported enabled / disabled services: {cmd}")
+    states = service_states.setdefault(rig_name, {})
+    applied = worker_applied.get(rig_name) or {}
+    pend = parse_applied_cmd((pending_cmds.get(rig_name) or {}).get("command"))
+    bad = {}
+    if isinstance(check, dict) and "flightsheets" in check:
+        rep = check.get("flightsheets") or {}
+        for svc in ("cpu", "gpu", "aux"):
+            exp = (applied.get("flightsheets") or {}).get(svc)
+            if exp and rep.get(svc) != exp and pend["flightsheets"].get(svc) != exp:
+                bad[svc] = f"{svc} flightsheet '{exp}' was applied from the dashboard but the worker has '{rep.get(svc) or 'none'}'"
+        exp = applied.get("overclocking")
+        if exp and check.get("overclocking") != exp and pend["overclocking"] != exp:
+            bad.setdefault("gpu", f"overclock profile '{exp}' was applied from the dashboard but the worker has '{check.get('overclocking') or 'none'}'")
+    for svc in bad:
+        key = f"{svc}_service"
+        states.setdefault(key, {"service": f"docker_events_{svc}.service"})["enabled"] = "disabled"
+    if bad:
+        await asyncio.to_thread(save_all_settings)
+    cmd = build_service_restore_cmd(states)
+    if cmd:
+        await mqtt_publish(f"rigcontrol/{rig_name}/cmd", sign_cmd_msg(rig_name, {"id": new_cmd_id("restore"), "command": cmd}))
+        log(f"[Services] {rig_name} just booted, sent its last reported enabled / disabled services: {cmd}")
+    for svc, why in bad.items():
+        await push_action_notice_to_ws(f"{rig_name} booted: {why}, {svc} service disabled, apply the flightsheet again and enable the service!", persist=True)
 def note_service_cmd(rig_name, command):
     import re, shlex
     states = service_states.get(rig_name)
@@ -2607,7 +2673,8 @@ async def handle_mqtt_message(topic: str, payload: bytes):
                 _boot = now - _up
                 if abs(_boot - service_restore_boot.get(rig_name, -1e9)) > 120:
                     service_restore_boot[rig_name] = _boot
-                    asyncio.create_task(restore_services(rig_name))
+                    service_restore_sent[rig_name] = time.time()
+                    asyncio.create_task(restore_services(rig_name, data))
         else:
             await remember_service_states(rig_name, data)
         if connected_clients:
@@ -2702,12 +2769,17 @@ async def mqtt_loop():
             await asyncio.sleep(3)
     _mqtt_client_ref = None
     log("[MQTT] Loop stopped")
-async def push_action_notice_to_ws(text: str):
+async def push_action_notice_to_ws(text: str, persist: bool = False):
+    ts = time.time()
+    if persist:
+        action_notices.append({"text": text, "ts": ts})
+        del action_notices[:-20]
+        log(f"[Notice] {text}")
     async with clients_lock:
         clients = list(connected_clients)
     for ws in clients:
         try:
-            await ws.send_json({"action_notice": text})
+            await ws.send_json({"action_notice": text, "ts": ts})
         except:
             pass
 async def push_cmd_response_to_ws(resp: dict):
@@ -3018,6 +3090,12 @@ async def websocket_endpoint(websocket: WebSocket):
         connected_clients.append(websocket)
         first_client = len(connected_clients) == 1
     log(f"[WS] Client connected (total: {len(connected_clients)})")
+    for _n in list(action_notices):
+        if time.time() - _n["ts"] < 86400:
+            try:
+                await websocket.send_json({"action_notice": _n["text"], "ts": _n["ts"]})
+            except Exception:
+                break
     if first_client:
         if broadcast_stop is None or broadcast_stop.is_set():
             broadcast_stop = asyncio.Event()
@@ -3160,8 +3238,9 @@ async def send_command(payload: dict):
         topic = f"rigcontrol/{rig}/cmd"
         pending_cmds[rig] = {"id": cmd_id, "command": command, "sent_at": time.time(), "last_try": time.time()}
         _svc_changes = note_service_cmd(rig, command)
-        if _svc_changes:
+        if note_applied_cmd(rig, command) or _svc_changes:
             await asyncio.to_thread(save_all_settings)
+        if _svc_changes:
             if rigs.get(rig, {}).get("online", True) == False:
                 await push_action_notice_to_ws(f"{rig} is offline: {', '.join(_svc_changes)}, applied when it boots!")
         await mqtt_publish(topic, sign_cmd_msg(rig, msg))

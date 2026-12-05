@@ -528,6 +528,13 @@ Value meaning on the dashboard: `0` = intentionally not read (passthrough / `BLO
 
 ## Important update notes
 
+* **Dec 5, 2026**
+  * boot safety: the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, and checks them when the worker boots
+    * a service you disabled stays off after a crash or power loss
+    * if a worker boots with a different flightsheet or overclock id than the dashboard applied, that service is disabled and a message with a `!` shows in the action output at the top
+    * service changes sent from the dashboard while the worker is offline are remembered and show a message too
+    * the agents report `enabled` per service and the applied ids when they connect, update the workers and the server, either order works, the check only runs once both are updated
+    * details are in the boot safety note at the top of the [server README](../rigcontrol_dashboard_server_pi/README.md)
 * **Dec 4, 2026**
   * everything the server sends a worker is now signed, and the broker can limit each worker to its own topics
     * commands, refresh, check, stats requests and settings are all signed, also the ones sent to all workers

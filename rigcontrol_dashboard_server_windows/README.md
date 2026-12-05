@@ -2,12 +2,17 @@
 
 # Dashboard server setup ( Windows )
 
-> **service state on boot:**
+> **boot safety:**
 >
-> * the server remembers whether the cpu, gpu, aux and watchdog services are enabled or disabled, from what each worker reports
-> * `systemctl enable` / `disable` commands sent from the dashboard update it too, also while the worker is offline
-> * when a worker boots, the server sends those enabled / disabled states back before the miner services start, so a service you disabled stays off after a crash or power loss
-> * needs the updated agent, set `SERVICE_RESTORE=0` in the server `.env` to turn it off
+> the server keeps what each worker looked like before it went down and checks it when the worker boots, before the miner services start. this helps a worker that crashes or loses power come back the way you left it, and stops a bad flightsheet or overclock from starting by itself after a boot crash.
+>
+> * **remembered per worker:** whether the cpu, gpu, aux and watchdog services are enabled or disabled, the applied flightsheet id of the cpu, gpu and aux service, and the applied overclock id ( ids only, no copies ), saved in `rigcontrol_config.json`
+> * **kept up to date from:** what each worker reports, and from the commands sent from the dashboard: `systemctl enable` / `disable`, a flightsheet apply and an overclock apply, also while the worker is offline ( the action output at the top says `worker is offline: ... applied when it boots!` )
+> * **at boot:** the server sends enable / disable for each remembered service, so a service you disabled stays off after a crash or power loss
+> * **ids differ:** if the worker boots with a different flightsheet or overclock id than the dashboard applied, for example a command that never reached it, that service is disabled instead ( an overclock mismatch disables the gpu service ) and the action output shows `... gpu service disabled, apply the flightsheet again and enable the service!`. the message is kept for 24 hours and shown to a dashboard page that opens later. the service stays disabled, also on later boots, until you apply a flightsheet with the enable option ticked or send an enable command
+> * **not triggered when:** a command that is still waiting to be re-sent sets the same id, nothing is remembered for that service yet, or the worker is not a boot ( an uptime over 10 minutes )
+> * **limits:** it only knows what the last refresh or a dashboard command told it, a change made by hand on the worker is not remembered
+> * needs the updated agent ( it sends the applied ids when it connects ) and server, set `SERVICE_RESTORE=0` in the server `.env` to turn it off
 
 > **flightsheets:**
 >
@@ -315,6 +320,13 @@ sudo systemctl restart docker_events_gpu
 
 ## Important update notes
 
+* **Dec 5, 2026**
+  * boot safety: the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, and checks them when the worker boots
+    * a service you disabled stays off after a crash or power loss
+    * if a worker boots with a different flightsheet or overclock id than the dashboard applied, that service is disabled and a message with a `!` shows in the action output at the top
+    * service changes sent from the dashboard while the worker is offline are remembered and show a message too
+    * the agents report `enabled` per service and the applied ids when they connect, update the workers and the server, either order works, the check only runs once both are updated
+    * details are in the boot safety note at the top of this page
 * **Dec 4, 2026**
   * everything the server sends a worker is now signed, and the broker can limit each worker to its own topics
     * commands, refresh, check, stats requests and settings are all signed, also the ones sent to all workers

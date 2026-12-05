@@ -72,9 +72,19 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Boot check of the applied flightsheet and overclock ids
+
+**What:** the server also remembers, per worker, the applied flightsheet id of the cpu, gpu and aux service and the applied overclock id (ids only, no copies), saved in `rigcontrol_config.json` as `worker_applied`. They are updated from the worker's refresh data and from commands sent from the dashboard that write `/etc/rigcontrol/rig-<cpu|gpu|aux>.json` (the `flightsheetID` in it) or `gpu_apply_ocs.sh` (the `# overclockingID=` line), also while the worker is offline. The agent now adds `flightsheets` and `overclocking` to its connect announce (`publish_check(announce=True)`, two small file reads) so the server can compare at boot, before the miner services start. If the ids differ from what the dashboard applied, the same restore command also runs `systemctl --no-block disable --now` on that service (an overclock mismatch disables the gpu service), the remembered state becomes disabled so it stays off after the next boot too, and the action output line at the top shows, for example, `worker1 booted: gpu flightsheet 'x' was applied from the dashboard but the worker has 'y', gpu service disabled, apply the flightsheet again and enable the service!`. These notices are kept for 24 hours and shown again to a dashboard page that connects later (older than a minute they get the date in front). Both servers, `rigcontrol_agent.sh` and the copy in `copy-paste-update.sh`.
+
+**Why:** a worker that came back with a different flightsheet or overclock than the dashboard last applied, for example a command lost while it was offline, would start mining the wrong config.
+
+**Details:** nothing is disabled when the waiting (not yet acknowledged) command sets the same id, when the server remembers no id for that service, or when the agent is not updated (no ids in its announce). The remembered ids are not updated from refresh data for 2 minutes after a boot is detected. After a mismatch the service stays disabled until a flightsheet is applied from the dashboard with the enable option ticked (or an enable command).
+
+**Verified:** `py_compile` on both servers, `node --check`, `bash -n` on the agent files; the id parser run on the real flightsheet and overclock command forms; the boot check in a harness: mismatch disables the service and writes the notice, matching ids do not, a waiting command with the same ids does not, an announce without ids does nothing. Not run on a worker or in a browser.
+
 ## Server READMEs: note about service states applied on boot
 
-**What:** a "service state on boot" note above the flightsheets note in the Pi and Windows server READMEs: the server remembers each worker's enabled / disabled services and sends them back at boot before the miner services start, needs the updated agent, `SERVICE_RESTORE=0` turns it off.
+**What:** (now titled "boot safety" and expanded with what is remembered, what is kept up to date from, the id mismatch handling, when it is not triggered, the limits and the off switch) a "service state on boot" note above the flightsheets note in the Pi and Windows server READMEs: the server remembers each worker's enabled / disabled services and sends them back at boot before the miner services start, needs the updated agent, `SERVICE_RESTORE=0` turns it off.
 
 **Why:** the boot restore (see the entry on it) changes what happens after a reboot, so it is stated at the top of the README.
 
@@ -98,7 +108,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Important Update Notes: dated
 
-**What:** the "Important Update Notes" block at the top of the Pi server, Windows server and agent READMEs now has a date (Dec 3, 2026) and a newer dated note (Dec 4, 2026) for the signed server messages and the broker topic rules as its own bullet, and the "latest server and agents need updating together" text, the points and the update links are nested under it. Newer notes can be added above as a new dated bullet.
+**What:** the "Important Update Notes" block at the top of the Pi server, Windows server and agent READMEs now has a date (Dec 3, 2026) and newer dated notes (Dec 4, 2026 for the signed server messages and the broker topic rules, Dec 5, 2026 for boot safety) as its own bullet, and the "latest server and agents need updating together" text, the points and the update links are nested under it. Newer notes can be added above as a new dated bullet.
 
 **Why:** the notes had no date, so it was not clear which update they belong to.
 
