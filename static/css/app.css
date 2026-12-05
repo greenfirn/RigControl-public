@@ -2469,7 +2469,16 @@ h1 {
     padding-right: 14px;
 }
 #color-scheme-modal .cmd-footer {
+    flex-direction: column;
+    align-items: stretch;
     justify-content: flex-start;
+    gap: 8px;
+}
+.color-scheme-footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
 }
 #btn-save-color-scheme {
     border-color: var(--button-save-border);

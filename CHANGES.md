@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Opacity buttons moved into the Themes toolbar
+
+**What:** The wallpaper and info tiles image opacity up/down buttons moved from the main page toolbar to row 2 of the Themes toolbar, right after the wallpaper clear (X). Ids unchanged, so the handlers and view-only locking still apply.
+
+**Why:** requested; keeps the main toolbar shorter and puts them with the wallpaper controls.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes toolbar in two rows
+
+**What:** The Themes footer toolbar is two rows (`color-scheme-footer-row`). Row 1: Save, JSON, WP and the "saved in browser only, themes on server." note. Row 2: theme list, Fit, Tile, BG, wallpaper clear, Collapse, Reset, Close. Ids unchanged.
+
+**Why:** requested layout.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
 ## Themes: edge sizer removed, Colors / Text Sizes / Buttons fixed 3 wide
 
 **What:** Removed the right edge sizer, its saved `themesDialogWidth` use and the `--wide` reflow. Colors, Text Sizes and Buttons grids are 3 boxes wide again. The dialog is back to fit-content width.
