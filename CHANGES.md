@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Server: no worker called "all" any more
+
+**What:** `handle_mqtt_message()` in both servers returns at once for messages on `/cmd`, `/check`, `/server` and `/stats_request` (they are what the server sends to the workers, no worker publishes on them), and ignores a message whose `rig` is `all`.
+
+**Why:** the server subscribes to `rigcontrol/+/+`, so it receives its own broadcasts. Since broadcast `refresh` and `check` are signed for the rig `all`, they carry `"rig": "all"` and the server added a worker called `all` to its list.
+
+**Verified:** `py_compile` on both servers, the worker topics checked in the agent (status, cmd_ack, cmd_response and stats_response only). Not run against a live broker. A worker `all` that is already in the list goes away when `rigcontrol-ws` restarts (the known workers are in memory only) or with the Reset button.
+
 ## Everything the server sends to a worker is signed
 
 **What:** the dashboard server (Pi and Windows) now signs `refresh` (broadcast on `rigcontrol/all/cmd`, signed for the rig `all`, and direct), `check` (the offline ping, `all/check`) and stats history requests, next to commands and the `server` topic settings. New `sign_msg()` / `signed_check_msg()`; check ids are now `check-<ms>-<n>` (they were `offline-ping-<seconds>`), a stats request gets a `sid` (`stats-<ms>-<n>`, signed and used for the replay check, the old `id` still matches the response). The Ubuntu and Windows agents check them with `verify_stream()`: signed for this worker, or for `all` when the message came on a broadcast topic, a valid signature, an id newer than the last of the same kind, and a message identical to the last one is refused as a replay. Each kind keeps its own last id in memory. `COMMAND_SIGN_REQUIRE=1` now refuses unsigned `refresh` / `check` / stats requests too (`refresh` is no longer exempt). To keep the log quiet a refresh or check that verifies is not logged and a refused one is logged at most once a minute; commands, settings and stats requests log as before. The "not signed" notes in the agent and server READMEs and `guides/command-signing.md` are removed and the guide and conf comments describe the new rules.

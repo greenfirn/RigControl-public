@@ -2401,6 +2401,8 @@ async def resend_pending_cmd(rig_name: str):
     log(f"[CMD] {rig_name} is reporting in but never acknowledged {pending['id']}, re-sent the command ({int(age)}s old)")
 async def handle_mqtt_message(topic: str, payload: bytes):
     """Handles an incoming MQTT message on the main asyncio event loop, offloading the blocking SQLite"""
+    if topic.endswith(("/cmd", "/check", "/server", "/stats_request")):
+        return
     try:
         data = json.loads(payload.decode("utf-8"))
         now = time.time()
@@ -2470,7 +2472,7 @@ async def handle_mqtt_message(topic: str, payload: bytes):
                 await push_status_log_event_to_ws(sl_event)
             return
         rig_name = data.get("rig")
-        if not rig_name:
+        if not rig_name or rig_name == "all":
             return
         with known_rigs_lock:
             known_rigs.add(rig_name)
