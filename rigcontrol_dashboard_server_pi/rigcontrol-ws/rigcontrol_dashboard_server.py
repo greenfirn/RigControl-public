@@ -296,7 +296,7 @@ worker_applied: Dict[str, dict] = {}
 action_notices: list = []
 service_restore_boot: Dict[str, float] = {}
 service_restore_sent: Dict[str, float] = {}
-CMD_RETRY_MAX_AGE = float(os.getenv("CMD_RETRY_MAX_AGE") or "600")
+CMD_RETRY_MAX_AGE = float(os.getenv("CMD_RETRY_MAX_AGE") or "0")
 CMD_ACK_TIMEOUT = float(os.getenv("CMD_ACK_TIMEOUT") or "10")
 rig_docker_state: Dict[str, bool] = {}
 rig_docker_state_lock = threading.Lock()
@@ -1393,7 +1393,7 @@ default_config = {
     "ws_push_min_interval": 2.0,
     "missed_refresh_threshold": 3,
     "cmd_ack_timeout": 10.0,
-    "cmd_retry_max_age": 600.0,
+    "cmd_retry_max_age": 0.0,
     "notification_settings": {
         "email_enabled": True,
         "sms_primary_enabled": False,
@@ -2480,10 +2480,10 @@ async def restore_services(rig_name: str, check=None):
         rep = check.get("flightsheets") or {}
         for svc in ("cpu", "gpu", "aux"):
             exp = (applied.get("flightsheets") or {}).get(svc)
-            if exp and rep.get(svc) != exp and pend["flightsheets"].get(svc) != exp:
+            if exp and rep.get(svc) != exp and not pend["flightsheets"].get(svc):
                 bad[svc] = f"{svc} flightsheet '{exp}' was applied from the dashboard but the worker has '{rep.get(svc) or 'none'}'"
         exp = applied.get("overclocking")
-        if exp and check.get("overclocking") != exp and pend["overclocking"] != exp:
+        if exp and check.get("overclocking") != exp and not pend["overclocking"]:
             bad.setdefault("gpu", f"overclock profile '{exp}' was applied from the dashboard but the worker has '{check.get('overclocking') or 'none'}'")
     for svc in bad:
         key = f"{svc}_service"
@@ -2535,7 +2535,7 @@ async def resend_pending_cmd(rig_name: str):
     if not pending:
         return
     age = time.time() - pending["sent_at"]
-    if age > CMD_RETRY_MAX_AGE:
+    if CMD_RETRY_MAX_AGE > 0 and age > CMD_RETRY_MAX_AGE:
         del pending_cmds[rig_name]
         log(f"[CMD] {rig_name} has not acknowledged its last command ({pending['id']}) and it is {int(age)}s old, not re-sent")
         return
@@ -4423,8 +4423,8 @@ async def set_advanced_server_settings(payload: dict):
     cmd_retry_max_age = payload.get("cmd_retry_max_age", CMD_RETRY_MAX_AGE)
     if not isinstance(cmd_ack_timeout, (int, float)) or cmd_ack_timeout < 2 or cmd_ack_timeout > 120:
         raise HTTPException(status_code=400, detail="cmd_ack_timeout must be between 2 and 120 seconds")
-    if not isinstance(cmd_retry_max_age, (int, float)) or cmd_retry_max_age < 30 or cmd_retry_max_age > 3600:
-        raise HTTPException(status_code=400, detail="cmd_retry_max_age must be between 30 and 3600 seconds")
+    if not isinstance(cmd_retry_max_age, (int, float)) or cmd_retry_max_age != 0 and (cmd_retry_max_age < 30 or cmd_retry_max_age > 3600):
+        raise HTTPException(status_code=400, detail="cmd_retry_max_age must be 0 (no limit) or between 30 and 3600 seconds")
     old_ws_push_min_interval = WS_PUSH_MIN_INTERVAL
     old_missed_refresh_threshold = MISSED_REFRESH_THRESHOLD
     WS_PUSH_MIN_INTERVAL = float(ws_push_min_interval)

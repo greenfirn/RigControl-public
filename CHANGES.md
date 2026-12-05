@@ -72,13 +72,31 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Server READMEs: re-send last command note
+
+**What:** a "re-send last command" note above the flightsheets note in the Pi and Windows server READMEs: a flightsheet change sent while a worker is offline is applied on its next boot as long as it is the last command sent to that worker, only the last command is kept (in memory), no time limit unless `Command Retry Max Age` is set.
+
+**Why:** the retry limit was removed, this says what it means for a flightsheet applied to an offline worker.
+
+**Verified:** read back. Docs only.
+
+## Command retry has no time limit by default
+
+**What:** `Command Retry Max Age` (server settings, `cmd_retry_max_age`, `CMD_RETRY_MAX_AGE`) accepts 0 = no limit and is 0 by default (was 600 s). The last command that a worker never acknowledged is re-sent every time the worker reports back in, however old it is. Both servers, the settings page (0 or 30-3600), `.env.example`, `docker-compose.yml` and the default `rigcontrol_config.json`. The Dec 3 and Dec 5 update notes say so.
+
+**Why:** a flightsheet or overclock applied to a worker that was offline for longer than 10 minutes was dropped, and the worker then booted with a mismatch and its service got disabled.
+
+**Details:** a server that already has a saved value keeps it (`rigcontrol_config.json` is merged, your values win), set it to 0 in the advanced server settings to get no limit. Only the last command per worker is kept, in memory, so a server restart forgets it. A stale command such as a reboot or a stop is also re-sent when the worker returns, set a limit again if you do not want that.
+
+**Verified:** `py_compile` on both servers, `node --check`, both `rigcontrol_config.json` files parse; the age check run with limit 0 and 600 in a harness. Not run on a worker or in a browser.
+
 ## Boot check of the applied flightsheet and overclock ids
 
 **What:** the server also remembers, per worker, the applied flightsheet id of the cpu, gpu and aux service and the applied overclock id (ids only, no copies), saved in `rigcontrol_config.json` as `worker_applied`. They are updated from the worker's refresh data and from commands sent from the dashboard that write `/etc/rigcontrol/rig-<cpu|gpu|aux>.json` (the `flightsheetID` in it) or `gpu_apply_ocs.sh` (the `# overclockingID=` line), also while the worker is offline. The agent now adds `flightsheets` and `overclocking` to its connect announce (`publish_check(announce=True)`, two small file reads) so the server can compare at boot, before the miner services start. If the ids differ from what the dashboard applied, the same restore command also runs `systemctl --no-block disable --now` on that service (an overclock mismatch disables the gpu service), the remembered state becomes disabled so it stays off after the next boot too, and the action output line at the top shows, for example, `worker1 booted: gpu flightsheet 'x' was applied from the dashboard but the worker has 'y', gpu service disabled, apply the flightsheet again and enable the service!`. These notices are kept for 24 hours and shown again to a dashboard page that connects later (older than a minute they get the date in front). Both servers, `rigcontrol_agent.sh` and the copy in `copy-paste-update.sh`.
 
 **Why:** a worker that came back with a different flightsheet or overclock than the dashboard last applied, for example a command lost while it was offline, would start mining the wrong config.
 
-**Details:** nothing is disabled when the waiting (not yet acknowledged) command sets the same id, when the server remembers no id for that service, or when the agent is not updated (no ids in its announce). The remembered ids are not updated from refresh data for 2 minutes after a boot is detected. After a mismatch the service stays disabled until a flightsheet is applied from the dashboard with the enable option ticked (or an enable command).
+**Details:** nothing is disabled for a service when the waiting (not yet acknowledged) command sets a flightsheet / overclock id for it (it is applied when the worker returns, whatever the id is), when the server remembers no id for that service, or when the agent is not updated (no ids in its announce). The remembered ids are not updated from refresh data for 2 minutes after a boot is detected. After a mismatch the service stays disabled until a flightsheet is applied from the dashboard with the enable option ticked (or an enable command).
 
 **Verified:** `py_compile` on both servers, `node --check`, `bash -n` on the agent files; the id parser run on the real flightsheet and overclock command forms; the boot check in a harness: mismatch disables the service and writes the notice, matching ids do not, a waiting command with the same ids does not, an announce without ids does nothing. Not run on a worker or in a browser.
 
