@@ -1,20 +1,10 @@
 # RigControl - Dashboard
 
+## Description
+
 A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, Clore AI, Octaspace, Salad Hosts etc. Built with a Python telemetry agent, MQTT-based dashboard server, and a webpage frontend.
 
 --> [Design](#design)
-
-Dashboard... Overview - Docker / miner details popout, GPU's, CPU's
-
-![dashboard-overview](images/dashboard-overview.png)
-
-![dashboard-gpus](images/dashboard-gpus.png)
-
-![dashboard-cpus](images/dashboard-cpus.png)
-
-Flightsheets... Apply to
-
-![fs-apply-to](images/Screenshot-fs-apply-to.png)
 
 # Work in progress...
 
@@ -44,6 +34,18 @@ keryx-miner: see [keryx.md](Miner-scripts/keryx/keryx.md)
 - [Fan-control](Fan-control)
 - [themes](themes)
 
+Dashboard... Overview - Docker / miner details popout, GPU's, CPU's
+
+![dashboard-overview](images/dashboard-overview.png)
+
+![dashboard-gpus](images/dashboard-gpus.png)
+
+![dashboard-cpus](images/dashboard-cpus.png)
+
+Flightsheets... Apply to
+
+![fs-apply-to](images/Screenshot-fs-apply-to.png)
+
 X-files
 
 ![x-files](images/Screenshot-wp-x-files.png)
@@ -59,12 +61,6 @@ Alien
 Phantom Menace
 
 ![phantom-menace](images/Screenshot-wp-phantom-menace.png)
-
-# Design:
-
-![server-tree](images/rigcontrol_full_worker_server_tree.png)
-
-![broadcast-flow](images/rigcontrol_server_broadcast_flow.png)
 
 Render tuning... Advanced Server Settings
 
@@ -99,6 +95,12 @@ Unlock... 3 attempts per 24h, 60 second sleep
 Unlock email...
 
 ![unlock](images/Screenshot-view-only-unlock.png)
+
+# Design:
+
+![server-tree](images/rigcontrol_full_worker_server_tree.png)
+
+![broadcast-flow](images/rigcontrol_server_broadcast_flow.png)
 
 [RigControl - Dashboard](#rigcontrol---dashboard)
 

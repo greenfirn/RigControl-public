@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Main README: dashboard images moved after Get started
+
+**What:** all the dashboard screenshots (overview / GPU's / CPU's, flightsheet apply to, the wallpaper themes, render tuning, themes, multi-gpu pane, search, worker statistics, view only / unlock) are now one block right after the Get started list. The Design section at the bottom keeps only the two design diagrams. No image or text was changed or removed. The intro paragraph also has a "Description" heading above it.
+
+**Why:** requested, the page now starts with the links and then shows the dashboard.
+
+**Verified:** the list of images before and after is identical; read back. Docs only.
+
 ## Reset worker button moved next to the update buttons
 
 **What:** the reset worker history button (the circular arrow) is now right after the update server button in the top toolbar, it was at the end of the filter bar. It is now a regular toolbar button like the update buttons (grey button background, green 14px refresh icon) instead of the round red one. `index.html`, `app.css` and the selector of the disabled state in `app.js`, same id and click behaviour.
