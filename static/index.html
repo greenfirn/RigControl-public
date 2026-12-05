@@ -1554,6 +1554,14 @@
                 <button class="cmd-btn secondary" id="btn-reset-color-scheme" title="Remove all theme overrides, the wallpaper, and the panel style/background, then reload">Reset</button>
                 <button class="cmd-btn secondary" id="btn-open-color-scheme-json" title="Import or export a theme as JSON">JSON</button>
                 <button type="button" class="action-btn" id="btn-wallpaper" title="Set a background image - Main Page or Info Tiles.">WP</button>
+                <div class="wallpaper-opacity-controls">
+                <button type="button" class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-up" title="Increase wallpaper opacity">&#9650;</button>
+                <button type="button" class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-down" title="Decrease wallpaper opacity">&#9660;</button>
+                </div>
+                <div class="wallpaper-opacity-controls">
+                <button type="button" class="wallpaper-opacity-btn" id="btn-stat-panel-image-opacity-up" title="Increase info tiles background image opacity">&#9650;</button>
+                <button type="button" class="wallpaper-opacity-btn" id="btn-stat-panel-image-opacity-down" title="Decrease info tiles background image opacity">&#9660;</button>
+                </div>
                 <label class="wallpaper-fit-toggle" title="Shrink the wallpaper to fit with no cropping. Combine with Tile to repeat it at that smaller size">
                     <input type="checkbox" id="wallpaper-fit-checkbox"> Fit
                 </label>
@@ -1564,14 +1572,6 @@
                     BG <input type="color" id="color-wallpaper-backdrop" class="color-picker-input">
                 </label>
                 <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-wallpaper-clear-themes" title="Remove the main background wallpaper">&#10005;</button>
-                <div class="wallpaper-opacity-controls">
-                <button type="button" class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-up" title="Increase wallpaper opacity">&#9650;</button>
-                <button type="button" class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-down" title="Decrease wallpaper opacity">&#9660;</button>
-                </div>
-                <div class="wallpaper-opacity-controls">
-                <button type="button" class="wallpaper-opacity-btn" id="btn-stat-panel-image-opacity-up" title="Increase info tiles background image opacity">&#9650;</button>
-                <button type="button" class="wallpaper-opacity-btn" id="btn-stat-panel-image-opacity-down" title="Decrease info tiles background image opacity">&#9660;</button>
-                </div>
                 <input type="file" id="wallpaper-file-input" accept="image/*" style="display:none">
                 <button type="button" class="cmd-btn secondary" id="btn-color-scheme-collapse" title="Collapse this panel down to just this footer row so you can see the live page, click again to bring it back">Collapse</button>
                 <button class="cmd-btn cancel" id="btn-close-color-scheme">Close</button>

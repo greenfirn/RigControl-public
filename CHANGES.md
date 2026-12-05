@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes toolbar: opacity buttons right after WP
+
+**What:** The wallpaper and info tiles opacity up/down buttons moved from after the wallpaper clear (X) to right after WP. Ids unchanged.
+
+**Why:** requested.
+
+**Verified:** order and div balance checked by script; not viewed in a browser.
+
 ## Text Sizes: new "lists" group
 
 **What:** In Themes > Text Sizes, GPU List Text, Worker List Title, Worker List Text, List Item Text and List Item Title Text moved into a new "Text sizes: lists" box. "Text sizes: lists and details" is now "Text sizes: details" (Labels, Section Header, Input, Hint, Popout Details). Ids unchanged.
