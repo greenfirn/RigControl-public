@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Text Sizes: new "lists" group
+
+**What:** In Themes > Text Sizes, GPU List Text, Worker List Title, Worker List Text, List Item Text and List Item Title Text moved into a new "Text sizes: lists" box. "Text sizes: lists and details" is now "Text sizes: details" (Labels, Section Header, Input, Hint, Popout Details). Ids unchanged.
+
+**Why:** requested grouping.
+
+**Verified:** div balance and ids checked by script; not viewed in a browser.
+
 ## Themes toolbar: back to one row, note moved into the Save tooltip
 
 **What:** Removed the "saved in browser only, themes on server." note and put "Changes are in this browser only until saved to the server." in the Save button tooltip. The two toolbar rows are one row again (`color-scheme-footer-row`, wraps if narrow). Order: theme selector, Save, Reset, JSON, WP, Fit, Tile, BG, wallpaper clear, opacity buttons, Collapse/Expand, Close.
