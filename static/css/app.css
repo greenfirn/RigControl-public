@@ -1900,7 +1900,6 @@ h1 {
     margin-bottom: 6px;
 }
 #color-scheme-modal .cmd-dialog {
-    position: relative;
     display: flex;
     flex-direction: column;
     width: fit-content;
@@ -1910,27 +1909,6 @@ h1 {
 }
 #color-scheme-modal .cmd-body {
     overflow: auto;
-}
-#color-scheme-modal .cmd-dialog.themes-sized {
-    width: var(--themes-w);
-    min-width: 0;
-}
-.themes-edge-sizer {
-    position: absolute;
-    top: 0;
-    right: -3px;
-    width: 8px;
-    height: 100%;
-    cursor: col-resize;
-    z-index: 5;
-}
-.themes-edge-sizer:hover,
-.themes-edge-sizer.dragging {
-    background: var(--tab-active-border, #888);
-    opacity: 0.5;
-}
-#color-scheme-modal.row-collapsed .themes-edge-sizer {
-    display: none;
 }
 .color-scheme-4col {
     display: flex;
@@ -2213,7 +2191,7 @@ h1 {
 }
 .color-scheme-boxes {
     display: grid;
-    grid-template-columns: repeat(var(--wide, 3), max-content);
+    grid-template-columns: repeat(3, max-content);
     justify-content: start;
     align-items: start;
     gap: 8px;

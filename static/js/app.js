@@ -8055,59 +8055,6 @@ function switchColorSchemeTab(tabName) {
     });
     if (tabName === "ranges") { initRangesTab(); buildRangesTab(); }
 }
-function initThemesEdgeSizer() {
-    const dialog = document.querySelector("#color-scheme-modal .cmd-dialog");
-    if (!dialog || dialog.querySelector(".themes-edge-sizer")) return;
-    const handle = document.createElement("div");
-    handle.className = "themes-edge-sizer";
-    handle.title = "Drag to change the width";
-    dialog.appendChild(handle);
-    const setWidth = (w) => {
-        w = Math.max(360, Math.min(w, window.innerWidth * 0.98));
-        dialog.style.setProperty("--themes-w", Math.round(w) + "px");
-        dialog.classList.add("themes-sized");
-    };
-    try {
-        const saved = parseInt(localStorage.getItem("themesDialogWidth"), 10);
-        if (saved > 0) setWidth(saved);
-    } catch (e) {}
-    handle.addEventListener("pointerdown", (ev) => {
-        ev.preventDefault();
-        const startX = ev.clientX;
-        const startW = dialog.getBoundingClientRect().width;
-        handle.classList.add("dragging");
-        handle.setPointerCapture(ev.pointerId);
-        const move = (e) => setWidth(startW + (e.clientX - startX) * 2);
-        const up = () => {
-            handle.classList.remove("dragging");
-            handle.removeEventListener("pointermove", move);
-            handle.removeEventListener("pointerup", up);
-            handle.removeEventListener("pointercancel", up);
-            try { localStorage.setItem("themesDialogWidth", String(Math.round(dialog.getBoundingClientRect().width))); } catch (e) {}
-        };
-        handle.addEventListener("pointermove", move);
-        handle.addEventListener("pointerup", up);
-        handle.addEventListener("pointercancel", up);
-    });
-    if (window.ResizeObserver) {
-        const fit = (box) => {
-            const kids = Array.from(box.children);
-            if (!kids.length) return;
-            const avail = box.clientWidth;
-            if (!avail) return;
-            const gap = 8;
-            const widest = Math.max(...kids.map((k) => k.scrollWidth || k.offsetWidth));
-            if (!widest) return;
-            const n = Math.max(1, Math.min(kids.length, Math.floor((avail + gap) / (widest + gap))));
-            box.style.setProperty("--wide", n);
-        };
-        const ro = new ResizeObserver((entries) => entries.forEach((en) => fit(en.target)));
-        dialog.querySelectorAll(".color-scheme-boxes").forEach((box) => {
-            box.style.gridTemplateColumns = "";
-            ro.observe(box);
-        });
-    }
-}
 function openColorSchemeModal() {
     const modal = document.getElementById("color-scheme-modal");
     modal.classList.remove("hidden");
@@ -16858,7 +16805,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         initIconFieldSelect(".color-scheme-group-tab-icons", "tab-icon-field-select");
     } catch (e) { console.error("icon dropdowns failed", e); }
     initColorSchemeControls();
-    try { initThemesEdgeSizer(); } catch (e) { console.error("edge sizer failed", e); }
     initWallpaperControls();
     initStatPanelStyleControls();
     initToolbarBtnStyleControls();

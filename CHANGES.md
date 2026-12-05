@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: edge sizer removed, Colors / Text Sizes / Buttons fixed 3 wide
+
+**What:** Removed the right edge sizer, its saved `themesDialogWidth` use and the `--wide` reflow. Colors, Text Sizes and Buttons grids are 3 boxes wide again. The dialog is back to fit-content width.
+
+**Why:** requested; simpler fixed layout.
+
+**Verified:** `node --check`; no references to the sizer remain. Not viewed in a browser.
+
 ## Themes Style & Icons: Panel Style on its own second row, horizontal
 
 **What:** Page Layout and Toolbar Button Style are on the first row; Panel Style moved to a second row below them, with its four options in one horizontal row (`--cols:4`). Ids unchanged.
