@@ -92,11 +92,11 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Themes: toolbar button and tab icons picked from a dropdown
 
-**What:** in Themes > Buttons, "Toolbar Button Icons/Text" and "Tab Icons" show a dropdown with the buttons (Mode: All ... Quick C) or tabs (Overview ... Settings) and only the field of the selected one, instead of all the fields at once. The fields stay in the page, so saving, loading, the preview, Reset All and the icon picker work as before; picking another item focuses its field so Apply puts the chosen icon there. `app.js` (`initIconFieldSelect()`), `app.css`.
+**What:** in Themes > "Style & Icons" (the two lower groups), "Toolbar Button Icons/Text" and "Tab Icons" show a dropdown with the buttons (Mode: All ... Quick C) or tabs (Overview ... Settings) and only the field of the selected one, instead of all the fields at once. The fields stay in the page, so saving, loading, the preview, Reset All and the icon picker work as before; picking another item focuses its field so Apply puts the chosen icon there. `app.js` (`initIconFieldSelect()`, started at the beginning of the theme setup in its own try/catch so an error in another theme setting cannot stop it), `app.css`.
 
 **Why:** requested, the list of fields was long.
 
-**Verified:** `node --check` on `app.js`. Not opened in a browser.
+**Verified:** `node --check` on `app.js`; the real `app.js` run against the page in jsdom creates both dropdowns (14 buttons, 10 tabs), also with every saved `rigcontrol_*` browser setting set to invalid data, and selecting an item shows only its field. Not opened in a real browser.
 
 ## Keryx notes: miner folder path
 

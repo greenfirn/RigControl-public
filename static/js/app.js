@@ -16799,6 +16799,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     setupResizableDialogSizeSaving("raw-content-modal", "rigcontrol_raw_content_modal_size");
     setupFsPoolsDialogSizeSaving();
     setupFsMcDialogSizeSaving();
+    try {
+        initIconFieldSelect(".color-scheme-group-toolbar-icons", "toolbar-icon-field-select");
+        initIconFieldSelect(".color-scheme-group-tab-icons", "tab-icon-field-select");
+    } catch (e) { console.error("icon dropdowns failed", e); }
     initColorSchemeControls();
     initWallpaperControls();
     initStatPanelStyleControls();
