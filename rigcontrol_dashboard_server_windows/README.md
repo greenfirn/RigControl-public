@@ -26,6 +26,13 @@ the dashboard server runs the MQTT broker (mosquitto) and the dashboard itself o
 
 what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). the certificate is tied to this IP, so if the IP changes later the workers stop trusting the server and you have to make new certificates.
 
+## Feature highlights
+
+* **TLS:** the broker port is encrypted and the workers can check the server's certificate, with optional client certificates so only your workers can connect, see [the server certificate](#3-create-the-server-certificate)
+* **signed messages:** everything the server sends a worker ( commands, refresh, check, stats requests, settings ) is signed with a key only the server holds, and a worker can refuse anything that is not signed, see [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md)
+* **boot safety:** the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, restores the services at boot and disables a service whose flightsheet or overclock id does not match, see the Dec 5 entry in [important update notes](#important-update-notes)
+* **re-send offline worker command:** the last command sent to an offline worker is re-sent when it comes back online, so a flightsheet change sent while it was off is applied on its next boot
+
 ## Contents
 
 * [important update notes](#important-update-notes)

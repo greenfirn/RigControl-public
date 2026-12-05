@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Server READMEs: feature highlights
+
+**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, four bullets: TLS, signed messages, boot safety and re-sending the last command to an offline worker, each with a link.
+
+**Why:** the main server features were only found by reading the steps.
+
+**Verified:** read back; the link anchors match the headings. Docs only.
+
 ## Server READMEs: re-send last command note
 
 **What:** a "re-send last command" note above the flightsheets note in the Pi and Windows server READMEs: a flightsheet change sent while a worker is offline is applied on its next boot as long as it is the last command sent to that worker, only the last command is kept (in memory), no time limit unless `Command Retry Max Age` is set.
