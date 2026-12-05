@@ -74,7 +74,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Signed commands note in the agent and server READMEs
 
-**What:** a one-line note under the signed commands heading in `rigcontrol_agent/README.md` (step 5) and `rigcontrol_dashboard_server_pi/README.md` (step 7): broadcast commands, refresh, stats and other read-only style commands are not signed by the server.
+**What:** a one-line note under the signed commands heading in `rigcontrol_agent/README.md` (step 5) and `rigcontrol_dashboard_server_pi/README.md` (step 7), and under the full install headings in both ("New worker: certificates and signed commands", "Full install"): broadcast commands, refresh, stats and other read-only style commands are not signed by the server.
 
 **Why:** so it is clear which messages the signature does not cover.
 

@@ -70,6 +70,8 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 ## Full install ( certificates and signed commands )
 
+> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
+
 a new server with certificates and signed commands from the start. run every block on the dashboard server unless it says worker.
 
 **1. install the server** (more options in step 1):

@@ -128,6 +128,8 @@ the last line should print the GPU info. if the download is not available, this 
 
 ## New worker: certificates and signed commands
 
+> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
+
 for a new worker when the server already has certificates and signed commands set up (server README steps 4 to 7). run each block where it says.
 
 **1. on the worker**, install the agent:
