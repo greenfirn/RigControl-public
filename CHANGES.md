@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## READMEs: important update notes moved to the bottom
+
+**What:** the "Important Update Notes" block is no longer at the top of the Pi server, Windows server and agent READMEs. It is the last section ("Important update notes", same dated list) and the first item of Contents links to it.
+
+**Why:** the notes at the top pushed the install steps down the page.
+
+**Verified:** read back in all three READMEs; the Contents link matches the heading anchor. Docs only.
+
 ## Important Update Notes: dated
 
 **What:** the "Important Update Notes" block at the top of the Pi server, Windows server and agent READMEs now has a date (Dec 3, 2026) and a newer dated note (Dec 4, 2026) for the signed server messages and the broker topic rules as its own bullet, and the "latest server and agents need updating together" text, the points and the update links are nested under it. Newer notes can be added above as a new dated bullet.

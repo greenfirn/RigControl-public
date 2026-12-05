@@ -2,31 +2,13 @@
 
 # Agent install ( ubuntu worker )
 
-> **Important Update Notes:**
->
-> * **Dec 4, 2026**
->   * everything the server sends a worker is now signed, and the broker can limit each worker to its own topics
->     * commands, refresh, check, stats requests and settings are all signed, also the ones sent to all workers
->     * with `COMMAND_SIGN_REQUIRE=1` on a worker, unsigned messages are refused, so update the server first when it is already on
->     * broker topic rules ( optional ): a worker can only use its own topics, steps in the [broker topic rules guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-acl.md)
->     * signed commands steps are in the [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md)
-> * **Dec 3, 2026**
->   * latest server and agents need updating together
->     * workers must be updated first, then the server
->     * includes a command / reply design change
->     * a new command ack is sent by the worker instantly to acknowledge the command was received, before it runs, and command ids are now more robust and unique
->     * a command sent while a worker is offline or rebooting is no longer lost, the server re-sends the last command once the worker reports back in and has not acknowledged it (up to 10 minutes after it was sent)
->     * agent and cpu, gpu, aux service file update: the cpu, gpu and aux services wait for the agent to establish a server connection before starting
->     * the agent now waits up to 30s on boot for a missed message re-send (a command sent while the worker was rebooting) to finish before it counts as started
->     * this should help get out of a gpu, cpu or aux boot crash: send a disable command while the worker is booting, the agent runs it before the miner services start
->   * update the workers: [update an installed agent](#1-install-the-agent)
->   * update the server: [Pi server](../rigcontrol_dashboard_server_pi/README.md#update-the-server-from-github) or [Windows server](../rigcontrol_dashboard_server_windows/README.md#update)
-
 ## Description
 
 the agent runs on every worker and sends its stats to the dashboard. the [dashboard server](../rigcontrol_dashboard_server_pi/README.md) must be running first. follow the steps in order on each worker, copy and paste each block. `10.10.0.10` is your dashboard server's IP, replace it with yours. windows workers: see the windows section further down.
 
 ## Contents
+
+* [important update notes](#important-update-notes)
 
 **full install ( new worker with certificates and signed commands )**
 
@@ -543,3 +525,23 @@ sudo python3 -m pip uninstall -y aiomqtt typing_extensions paho-mqtt
 - **6. Reply:** one universal payload (`gpus[]` with temp, util, `power_watts` + `power_limit`, clocks, `coreoffset`, VRAM, ...). The dashboard combines used/limit watts for display. The log's "Stats source" line shows where each part came from.
 
 Value meaning on the dashboard: `0` = intentionally not read (passthrough / `BLOCK_LIST`), `-1` = read failed, `--` = not reported.
+
+## Important update notes
+
+* **Dec 4, 2026**
+  * everything the server sends a worker is now signed, and the broker can limit each worker to its own topics
+    * commands, refresh, check, stats requests and settings are all signed, also the ones sent to all workers
+    * with `COMMAND_SIGN_REQUIRE=1` on a worker, unsigned messages are refused, so update the server first when it is already on
+    * broker topic rules ( optional ): a worker can only use its own topics, steps in the [broker topic rules guide](../rigcontrol_dashboard_server_pi/guides/mosquitto-acl.md)
+    * signed commands steps are in the [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md)
+* **Dec 3, 2026**
+  * latest server and agents need updating together
+    * workers must be updated first, then the server
+    * includes a command / reply design change
+    * a new command ack is sent by the worker instantly to acknowledge the command was received, before it runs, and command ids are now more robust and unique
+    * a command sent while a worker is offline or rebooting is no longer lost, the server re-sends the last command once the worker reports back in and has not acknowledged it (up to 10 minutes after it was sent)
+    * agent and cpu, gpu, aux service file update: the cpu, gpu and aux services wait for the agent to establish a server connection before starting
+    * the agent now waits up to 30s on boot for a missed message re-send (a command sent while the worker was rebooting) to finish before it counts as started
+    * this should help get out of a gpu, cpu or aux boot crash: send a disable command while the worker is booting, the agent runs it before the miner services start
+  * update the workers: [update an installed agent](#1-install-the-agent)
+  * update the server: [Pi server](../rigcontrol_dashboard_server_pi/README.md#update-the-server-from-github) or [Windows server](../rigcontrol_dashboard_server_windows/README.md#update)
