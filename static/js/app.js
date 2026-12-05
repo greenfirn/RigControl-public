@@ -9015,7 +9015,6 @@ function confirmPowerAction(verb, detail) {
     return window.confirm(`${verb} ${names.length} selected worker${names.length !== 1 ? "s" : ""}?\n\n${shown}\n\n${detail}`);
 }
 const UPDATE_SERVER_WORKER_KEY = "rigcontrol_update_server_worker";
-const UPDATE_SERVER_OPTIONS_KEY = "rigcontrol_update_server_options";
 const UPDATE_SERVER_FLAGS = ["--all", "--themes", "--caddy", "--mos"];
 function getUpdateCommand(key) {
     const u = TEMPLATES_CONFIG.updates;
@@ -9094,16 +9093,16 @@ function openUpdateServerModal() {
         select.appendChild(opt);
     });
     select.value = names.includes(saved) ? saved : "";
-    let savedOpts = [];
-    try { savedOpts = JSON.parse(localStorage.getItem(UPDATE_SERVER_OPTIONS_KEY) || "[]"); } catch (e) {}
-    if (!Array.isArray(savedOpts)) savedOpts = [];
-    document.querySelectorAll("#update-server-modal .update-server-opt").forEach((cb) => {
-        cb.checked = savedOpts.includes(cb.value);
-    });
+    clearUpdateServerOptions();
+    try { localStorage.removeItem("rigcontrol_update_server_options"); } catch (e) {}
     document.getElementById("update-server-modal")?.classList.remove("hidden");
+}
+function clearUpdateServerOptions() {
+    document.querySelectorAll("#update-server-modal .update-server-opt").forEach((cb) => { cb.checked = false; });
 }
 function closeUpdateServerModal() {
     document.getElementById("update-server-modal")?.classList.add("hidden");
+    clearUpdateServerOptions();
 }
 function runUpdateServer() {
     const rig = document.getElementById("update-server-select")?.value || "";
@@ -9114,7 +9113,6 @@ function runUpdateServer() {
     try { localStorage.setItem(UPDATE_SERVER_WORKER_KEY, rig); } catch (e) {}
     const flags = Array.from(document.querySelectorAll("#update-server-modal .update-server-opt:checked"))
         .map(cb => cb.value).filter(v => UPDATE_SERVER_FLAGS.includes(v));
-    try { localStorage.setItem(UPDATE_SERVER_OPTIONS_KEY, JSON.stringify(flags)); } catch (e) {}
     let command = getUpdateCommand("server_update");
     if (!command) {
         alert("No server update command in templates.json (updates.server_update)");

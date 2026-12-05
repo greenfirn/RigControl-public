@@ -72,6 +72,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Broker topic rules (ACL) for the workers
+
+**What:** new `scripts/mosquitto-acl.sh` and `guides/mosquitto-acl.md` (linked from the server README). The script adds `use_identity_as_username true` to the TLS listener and `acl_file` to `mosquitto.conf` and writes `mosquitto/config/acl`: the dashboard certificate names (default `rigcontrol-dashboard`, more with `--dashboard`) get `rigcontrol/#`, clients named with `--full` (Home Assistant, zigbee2mqtt) keep every topic, every other client gets `pattern readwrite rigcontrol/%u/#` and read of `rigcontrol/all/cmd` and `rigcontrol/all/check`. It needs `require_certificate true`, keeps a backup of `mosquitto.conf`, restarts mosquitto and puts the old file back when the broker does not start. `--off` removes the two lines. The enrollment service now also refuses the worker name `all` (a worker called `all` would have been allowed to write the broadcast topics).
+
+**Why:** certificates only prove a client is one of yours, any worker could still publish to another worker's topics (fake status or telemetry for another rig).
+
+**Verified:** `bash -n`, the script run against a temp install with a fake docker (conf and acl written, backup, `--off`, the roll back when the broker does not start, bad names, `require_certificate` missing). Not run against a real mosquitto broker, and the Windows bridge was not tried. Worker names match their certificate names (agent: host name, certificate step: host name, the Windows agent lower-cases both).
+
+## Update server window: option checkboxes start cleared
+
+**What:** the `--all`, `--themes`, `--caddy` and `--mos` checkboxes in the update server window are cleared when the window opens and again when it closes (cancel, the X, or after Update server). They are no longer saved in the browser (the old `rigcontrol_update_server_options` entry is removed on open). The selected server worker is still remembered.
+
+**Why:** `--caddy` and `--mos` replace config and restart containers, a leftover tick from the last time should not be run again by accident.
+
+**Verified:** `node --check` on `app.js` and a small DOM-free check of the open / close functions. Not clicked in a browser.
+
 ## Server: no worker called "all" any more
 
 **What:** `handle_mqtt_message()` in both servers returns at once for messages on `/cmd`, `/check`, `/server` and `/stats_request` (they are what the server sends to the workers, no worker publishes on them), and ignores a message whose `rig` is `all`.

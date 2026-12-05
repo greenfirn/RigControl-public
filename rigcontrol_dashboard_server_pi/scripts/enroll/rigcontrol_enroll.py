@@ -32,7 +32,7 @@ import time
 
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$")
-RESERVED_NAMES = {"ca", "server", "rigcontrol-dashboard", "zigbee2mqtt"}
+RESERVED_NAMES = {"all", "ca", "server", "rigcontrol-dashboard", "zigbee2mqtt"}
 MAX_BODY = 16384
 MAX_LEAF_DAYS = 36500
 

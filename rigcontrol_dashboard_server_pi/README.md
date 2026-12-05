@@ -62,6 +62,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 * [manual setup ( the same steps by hand, without the install script )](manual-setup.md)
 * [web address, browser certificate, update the server, check logs, bridge](guides/server-reference.md)
+* [broker topic rules ( each worker only its own topics )](guides/mosquitto-acl.md)
 * [fresh certificates ( start over )](guides/certs-reset.md)
 * [browser certificate ( install the CA, remove the old one )](guides/browser-certificate.md)
 * [signed commands ( the next step after the advanced TLS guide )](guides/command-signing.md)
@@ -299,7 +300,7 @@ sudo docker compose restart mosquitto
 sudo docker logs --tail 30 mosquitto
 ```
 
-done. the dashboard and every worker now check each other.
+done. the dashboard and every worker now check each other. optional next: [broker topic rules](guides/mosquitto-acl.md).
 
 ## 7. Signed commands ( optional )
 
