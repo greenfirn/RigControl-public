@@ -5692,18 +5692,24 @@ function wdRefreshActive(svc) {
     const selId = wdState[svc].selectedId;
     let cls = "wd-active-none";
     let text;
+    let svcCls = "";
+    const sd = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
+    const sv = sd ? DataHelper.getServiceStatus(sd, `${svc}_service`) : null;
     if (!active.reported || !active.id) {
-        text = active.reported ? "No active flightsheet" : "Active flightsheet unknown (agent not reporting it yet)";
+        text = active.reported ? "No applied flightsheet" : "Applied flightsheet unknown (agent not reporting it yet)";
     } else if (active.fs) {
         const same = active.fs.FlightsheetId === selId;
         cls = same ? "wd-active-yes" : "wd-active-other";
-        text = same ? `● This is the active flightsheet` : `Active flightsheet: ${active.fs.FlightsheetId} (previewing a different one)`;
+        text = same ? `● This is the applied flightsheet` : `Applied flightsheet: ${active.fs.FlightsheetId} (previewing a different one)`;
     } else {
         cls = "wd-active-other";
-        text = `Active flightsheet: ${active.id} (not found in saved flightsheets)`;
+        text = `Applied flightsheet: ${active.id} (not found in saved flightsheets)`;
     }
-    el.className = `wd-active ${cls}`;
+    if (sv && sv.state !== "unknown" && active.reported && active.id) svcCls = sv.isActive ? " wd-svc-on" : " wd-svc-off";
+    el.className = `wd-active ${cls}${svcCls}`;
     el.textContent = text;
+    const en = sd && sd[`${svc}_service`] && sd[`${svc}_service`].enabled;
+    el.title = sv && sv.state !== "unknown" ? `${svc.toUpperCase()} service: ${sv.state}${en ? ", " + en : ""}` : "";
 }
 function wdRefreshAll(rebuildSelection) {
     WD_SERVICES.forEach((svc) => {
@@ -6163,7 +6169,7 @@ function wdRenderSystem() {
             [c.image || "", c.state && c.state !== "running" ? c.state : "", c.uptime_seconds || c.uptime_seconds === 0 ? `up ${wdFmtSecs(c.uptime_seconds)}` : ""].filter(Boolean).join(" - "), true)).join("")
         : wdFieldHtml("Containers", "None running", true));
     const fsr = d.flightsheets ? ["gpu", "cpu", "aux"].map((svc) => d.flightsheets[svc] ? wdFieldHtml(`${svc.toUpperCase()} flightsheet`, d.flightsheets[svc], true) : "").join("") : "";
-    html += wdSection("Active flightsheets", fsr);
+    html += wdSection("Applied flightsheets", fsr);
     el.innerHTML = html;
 }
 function wdOcReset() {
@@ -6451,7 +6457,7 @@ function wdRenderBarInfo() {
     if (ci && ci.brand) parts.push(ci.brand);
     if (d && d.gpu_count !== undefined && d.gpu_count !== null) parts.push(`GPUs (${d.gpu_count})`);
     if (d && d.lan_ip) parts.push(d.lan_ip);
-    el.textContent = parts.join("  |  ");
+    el.textContent = parts.length ? "- " + parts.join("  |  ") : "";
 }
 function updateWorkerDetailTabs() {
     if (!workerDetailRig) return;

@@ -288,6 +288,12 @@ telemetry_visible_groups: Optional[list] = None
 rig_offline_notifications: Dict[str, float] = {}
 rig_offline_notifications_lock = threading.Lock()
 pending_cmds: Dict[str, dict] = {}
+SERVICE_RESTORE = (os.getenv("SERVICE_RESTORE") or "1").strip().lower() not in ("0", "false", "no", "off")
+SERVICE_RESTORE_MAX_UPTIME = 600
+SERVICE_KEYS = ("cpu_service", "gpu_service", "aux_service", "watchdog_service")
+service_states: Dict[str, dict] = {}
+service_restore_boot: Dict[str, float] = {}
+service_restore_sent: Dict[str, float] = {}
 CMD_RETRY_MAX_AGE = float(os.getenv("CMD_RETRY_MAX_AGE") or "600")
 CMD_ACK_TIMEOUT = float(os.getenv("CMD_ACK_TIMEOUT") or "10")
 rig_docker_state: Dict[str, bool] = {}
@@ -2229,6 +2235,7 @@ def load_all_settings():
             CMD_ACK_TIMEOUT = float(config.get("cmd_ack_timeout", CMD_ACK_TIMEOUT))
             CMD_RETRY_MAX_AGE = float(config.get("cmd_retry_max_age", CMD_RETRY_MAX_AGE))
             notification_settings.update(config.get("notification_settings", {}))
+            service_states.update(config.get("service_states") or {})
             quick_actions.update(config.get("quick_actions", {}))
             telemetry_visible_groups = config.get("telemetry_visible_groups", None)
             os.environ["EMAIL_ENABLED"] = str(notification_settings.get("email_enabled", True))
@@ -2268,6 +2275,7 @@ def save_all_settings():
             "notification_settings": notification_settings,
             "quick_actions": quick_actions,
             "telemetry_visible_groups": telemetry_visible_groups,
+            "service_states": service_states,
             "last_updated": time.time()
         }
         CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -2387,6 +2395,43 @@ def check_offline_rigs_and_notify():
             changed_rig_names = ", ".join(r for r, _, _ in docker_state_changes)
             log(f"[Notifications] Docker state changed for {len(docker_state_changes)} rig(s) ({changed_rig_names}) "
                 f"but a dashboard client is connected - skipping the email/SMS, state is still visible live")
+def build_service_restore_cmd(states):
+    import re
+    cmds = []
+    for k in SERVICE_KEYS:
+        s = (states or {}).get(k) or {}
+        unit = str(s.get("service") or "")
+        if not re.fullmatch(r"[A-Za-z0-9_.@:-]+", unit):
+            continue
+        if s.get("enabled") == "enabled":
+            cmds.append(f"systemctl enable {unit}")
+        elif s.get("enabled") == "disabled":
+            cmds.append(f"systemctl --no-block disable --now {unit}")
+    return "; ".join(cmds)
+async def remember_service_states(rig_name, data):
+    if time.time() - service_restore_sent.get(rig_name, 0) < 120:
+        return
+    found = {}
+    for k in SERVICE_KEYS:
+        sv = data.get(k)
+        if isinstance(sv, dict) and sv.get("service") and sv.get("enabled") in ("enabled", "disabled"):
+            found[k] = {"service": sv["service"], "enabled": sv["enabled"]}
+    if not found:
+        return
+    merged = {**service_states.get(rig_name, {}), **found}
+    if merged != service_states.get(rig_name):
+        service_states[rig_name] = merged
+        await asyncio.to_thread(save_all_settings)
+async def restore_services(rig_name: str):
+    await asyncio.sleep(3)
+    if pending_cmds.get(rig_name):
+        return
+    cmd = build_service_restore_cmd(service_states.get(rig_name))
+    if not cmd:
+        return
+    service_restore_sent[rig_name] = time.time()
+    await mqtt_publish(f"rigcontrol/{rig_name}/cmd", sign_cmd_msg(rig_name, {"id": new_cmd_id("restore"), "command": cmd}))
+    log(f"[Services] {rig_name} just booted, sent its last reported enabled / disabled services: {cmd}")
 async def resend_pending_cmd(rig_name: str):
     await asyncio.sleep(3)
     pending = pending_cmds.get(rig_name)
@@ -2413,6 +2458,9 @@ async def handle_mqtt_message(topic: str, payload: bytes):
             return
         if topic.endswith("/cmd_response"):
             log(f"[CMD_RESPONSE] {data.get('rig')} id={data.get('id')}")
+            if str(data.get("id", "")).startswith("restore-"):
+                log(f"[Services] {data.get('rig')} service restore finished, returncode={data.get('returncode')}")
+                return
             _pending = pending_cmds.get(data.get("rig"))
             if _pending and _pending["id"] == data.get("id"):
                 del pending_cmds[data.get("rig")]
@@ -2508,6 +2556,15 @@ async def handle_mqtt_message(topic: str, payload: bytes):
         if _pending and (was_offline or now - _pending["last_try"] >= CMD_ACK_TIMEOUT):
             _pending["last_try"] = now
             asyncio.create_task(resend_pending_cmd(rig_name))
+        if data.get("type") == "check":
+            _up = data.get("uptime")
+            if SERVICE_RESTORE and isinstance(_up, (int, float)) and _up < SERVICE_RESTORE_MAX_UPTIME:
+                _boot = now - _up
+                if abs(_boot - service_restore_boot.get(rig_name, -1e9)) > 120:
+                    service_restore_boot[rig_name] = _boot
+                    asyncio.create_task(restore_services(rig_name))
+        else:
+            await remember_service_states(rig_name, data)
         if connected_clients:
             request_broadcast()
     except json.JSONDecodeError:

@@ -874,28 +874,36 @@ def collect_docker_containers():
                 except Exception:
                     continue
     return containers
+def service_enabled(service):
+    try:
+        rc, out, _ = run(f"systemctl is-enabled {service}")
+        return out.strip().lower() or "unknown"
+    except Exception:
+        return "unknown"
 def collect_service_uptime(service):
     """Checks systemd unit `service` and echoes that same name back as 'service' in the returned dict so"""
     try:
         rc, out, _ = run(f"systemctl is-active {service}")
         state = out.strip().lower()
+        enabled = service_enabled(service)
         if state != "active":
-            return {"state": state, "uptime_seconds": 0, "service": service}
+            return {"state": state, "enabled": enabled, "uptime_seconds": 0, "service": service}
         rc, ts, _ = run(
             f"systemctl show {service} -p ExecMainStartTimestamp --value"
         )
         ts = ts.strip()
         if not ts:
-            return {"state": state, "uptime_seconds": 0, "service": service}
+            return {"state": state, "enabled": enabled, "uptime_seconds": 0, "service": service}
         rc2, start_txt, _ = run(f'date -u -d "{ts}" +"%s"')
         rc3, now_txt,   _ = run('date -u +"%s"')
         return {
             "state": state,
+            "enabled": enabled,
             "uptime_seconds": max(0, int(now_txt) - int(start_txt)),
             "service": service,
         }
     except Exception:
-        return {"state": "unknown", "uptime_seconds": 0, "service": service}
+        return {"state": "unknown", "enabled": "unknown", "uptime_seconds": 0, "service": service}
 _BUILTIN_MINER_PROCESS_MAP = {
     "xmrig":        "xmrig",
     "lolminer":     "lolminer",

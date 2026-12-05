@@ -4,19 +4,23 @@
 
 > **Important Update Notes:**
 >
-> latest server and agents need updating together
->
-> * workers must be updated first, then the server
-> * includes a command / reply design change
-> * a new command ack is sent by the worker instantly to acknowledge the command was received, before it runs, and command ids are now more robust and unique
-> * a command sent while a worker is offline or rebooting is no longer lost, the server re-sends the last command once the worker reports back in and has not acknowledged it (up to 10 minutes after it was sent)
-> * agent and cpu, gpu, aux service file update: the cpu, gpu and aux services wait for the agent to establish a server connection before starting
-> * the agent now waits up to 30s on boot for a missed message re-send (a command sent while the worker was rebooting) to finish before it counts as started
-> * this should help get out of a gpu, cpu or aux boot crash: send a disable command while the worker is booting, the agent runs it before the miner services start
->
-> update the workers: [update an installed agent](../rigcontrol_agent/README.md#1-install-the-agent)
->
-> update the server: [update the server from github](#update-the-server-from-github)
+> * **Dec 4, 2026**
+>   * everything the server sends a worker is now signed, and the broker can limit each worker to its own topics
+>     * commands, refresh, check, stats requests and settings are all signed, also the ones sent to all workers
+>     * with `COMMAND_SIGN_REQUIRE=1` on a worker, unsigned messages are refused, so update the server first when it is already on
+>     * broker topic rules ( optional ): a worker can only use its own topics, steps in the [broker topic rules guide](guides/mosquitto-acl.md)
+>     * signed commands steps are in the [signed commands guide](guides/command-signing.md)
+> * **Dec 3, 2026**
+>   * latest server and agents need updating together
+>     * workers must be updated first, then the server
+>     * includes a command / reply design change
+>     * a new command ack is sent by the worker instantly to acknowledge the command was received, before it runs, and command ids are now more robust and unique
+>     * a command sent while a worker is offline or rebooting is no longer lost, the server re-sends the last command once the worker reports back in and has not acknowledged it (up to 10 minutes after it was sent)
+>     * agent and cpu, gpu, aux service file update: the cpu, gpu and aux services wait for the agent to establish a server connection before starting
+>     * the agent now waits up to 30s on boot for a missed message re-send (a command sent while the worker was rebooting) to finish before it counts as started
+>     * this should help get out of a gpu, cpu or aux boot crash: send a disable command while the worker is booting, the agent runs it before the miner services start
+>   * update the workers: [update an installed agent](../rigcontrol_agent/README.md#1-install-the-agent)
+>   * update the server: [update the server from github](#update-the-server-from-github)
 
 > **flightsheets:**
 >
@@ -124,7 +128,13 @@ sudo docker logs --tail 30 mosquitto
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
 ```
 
-**8. broker topic rules** (optional), with the certificate names of any other clients of the broker, for example Home Assistant:
+**8. broker topic rules** (optional):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash
+```
+
+if other clients use the broker, for example Home Assistant, run this one instead with their certificate names:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --full homeassistant,zigbee2mqtt

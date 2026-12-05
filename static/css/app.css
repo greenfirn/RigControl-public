@@ -7318,6 +7318,12 @@ body.tabs-top .view-tabs .view-tab {
 .wd-active-none {
     color: var(--text-secondary);
 }
+.wd-active.wd-svc-on {
+    color: var(--text-success);
+}
+.wd-active.wd-svc-off {
+    color: var(--text-warning);
+}
 .wd-toolbar {
     display: flex;
     flex-wrap: wrap;

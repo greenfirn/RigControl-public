@@ -202,28 +202,36 @@ def collect_docker_containers():
         except:
             continue
     return containers
+def service_enabled(service):
+    try:
+        rc, out, _ = run(f"systemctl is-enabled {service}")
+        return out.strip().lower() or "unknown"
+    except Exception:
+        return "unknown"
 def collect_service_uptime(service):
     try:
         rc, out, _ = run(f"systemctl is-active {service}")
         state = out.strip().lower()
+        enabled = service_enabled(service)
         if state != "active":
-            return {"state": state, "uptime_seconds": 0}
+            return {"state": state, "enabled": enabled, "uptime_seconds": 0}
         rc, ts, _ = run(
             f"systemctl show {service} -p ExecMainStartTimestamp --value"
         )
         ts = ts.strip()
         if not ts:
-            return {"state": state, "uptime_seconds": 0}
+            return {"state": state, "enabled": enabled, "uptime_seconds": 0}
         rc2, start_unix_txt, _ = run(f"date -u -d \"{ts}\" +\"%s\"")
         start_unix = int(start_unix_txt.strip())
         rc3, now_txt, _ = run("date -u +\"%s\"")
         now_unix = int(now_txt.strip())
         return {
             "state": state,
+            "enabled": enabled,
             "uptime_seconds": max(0, now_unix - start_unix)
         }
     except:
-        return {"state": "unknown", "uptime_seconds": 0}
+        return {"state": "unknown", "enabled": "unknown", "uptime_seconds": 0}
 def collect_bzminer_stats():
     return {"status": "offline"}
 def collect_rigel_stats():

@@ -72,6 +72,48 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Important Update Notes: dated
+
+**What:** the "Important Update Notes" block at the top of the Pi server, Windows server and agent READMEs now has a date (Dec 3, 2026) and a newer dated note (Dec 4, 2026) for the signed server messages and the broker topic rules as its own bullet, and the "latest server and agents need updating together" text, the points and the update links are nested under it. Newer notes can be added above as a new dated bullet.
+
+**Why:** the notes had no date, so it was not clear which update they belong to.
+
+**Verified:** read back in all three READMEs. Docs only.
+
+## Worker panel: "applied flightsheet" wording, text color follows the service
+
+**What:** the line above the flightsheet in the worker panel (CPU / GPU / AUX tabs) now says "This is the applied flightsheet" / "Applied flightsheet: ..." / "No applied flightsheet" instead of "active", and the System tab section is "Applied flightsheets". The line's text is green while that service is active and yellow while it is not (inactive or disabled); hovering shows the service state and, when the agent reports it, enabled / disabled. The overclock line is unchanged.
+
+**Why:** "active flightsheet" read like the service was running.
+
+**Verified:** `node --check` on `app.js`. Not opened in a browser. The yellow / green split uses the service state, `enabled` is only in the tooltip and needs the agent update that reports it.
+
+## Server restores each worker's enabled / disabled services after a boot
+
+**What:** the dashboard server remembers, per worker, whether the cpu, gpu, aux and watchdog services are `enabled` or `disabled` from the last refresh data (saved in `rigcontrol_config.json` as `service_states`, so it survives a server restart). When a worker announces itself with an uptime under 10 minutes (a boot), the server sends it one signed command 3 seconds later: `systemctl enable <unit>` for the enabled ones and `systemctl --no-block disable --now <unit>` for the disabled ones. The agent's boot wait (`MQTT_READY_WAIT_SECONDS`) already holds the miner services until a command arrives and finishes, so this runs before they start. The command id starts with `restore-` and its response is only logged, not shown on the dashboard. Both servers.
+
+**Why:** a worker that crashes or loses power comes back with a service you disabled running again. Only enable / disable is applied: an enabled service starts on its own, a disabled one must not. `disable --now` instead of plain `disable` because at boot the start of a unit is already queued and plain `disable` would not cancel it; `--no-block` so it does not wait on the miner service jobs queued behind the agent.
+
+**Details:** nothing is sent if the worker has a command it never acknowledged (that one is re-sent as before), if nothing is remembered, or for a reconnect that is not a boot (same boot time within 2 minutes is sent once). The remembered state is not updated for 2 minutes after a restore. Turn it off with `SERVICE_RESTORE=0` in the server `.env`. It only knows what the last refresh reported, so a service changed by hand on the worker or from the dashboard in the seconds before a crash is not remembered. Needs the agent update that reports `enabled` (`svc-enabled-paths.zip`), without it nothing is remembered or restored.
+
+**Verified:** `py_compile` on both servers; the new functions run in a harness (remember skips unchanged data and states that are not enabled / disabled, one save for repeated identical data, the command built for enabled and disabled units, a unit name with shell characters skipped, nothing sent while a command is pending, remember blocked right after a restore). The boot trigger inside `handle_mqtt_message` and `disable --now` against a queued unit were not run on a worker.
+
+## Agent refresh reports whether each service is enabled
+
+**What:** each service entry in the refresh data (`cpu_service`, `gpu_service`, `aux_service`, `watchdog_service`) now also has `enabled`, the output of `systemctl is-enabled` (`enabled`, `disabled`, `static`, `masked`, ... or `unknown`), next to the existing `state` (active / inactive). In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `rasp-telemetry.sh` and the copy inside `copy-paste-update.sh`.
+
+**Why:** the dashboard server can then know the boot setting of each service, a first step for restoring service states on a worker that was offline when they were changed.
+
+**Verified:** the collector run against a fake `systemctl` (active+enabled, inactive+disabled) in all three scripts; `bash -n` on every file. The dashboard does not show the field yet and the Windows agent does not send it. Not run on a worker.
+
+## Server README full install: step 8 has the plain command and the --full command as separate blocks
+
+**What:** step 8 (broker topic rules) of the server full install now shows the plain `mosquitto-acl.sh` command, and the `--full homeassistant,zigbee2mqtt` command in its own block for setups with other broker clients.
+
+**Why:** the only command shown had Home Assistant names that most installs don't have.
+
+**Verified:** read back in the README. Docs only.
+
 ## Agent conf: one description per flag, same order as the flags, grouped by type
 
 **What:** the commented flag descriptions in the agent conf now have one line per flag (they used to merge several flags per line), in exactly the order the flags appear, with matching group headings: connection, boot wait, command signing, telemetry, local stats history, services, custom miners, per-miner api / binary / log. `MIN_TELEMETRY_PULL_INTERVAL_SECONDS` moved from the server-settings block into the telemetry group. Same change in all three copies of the Ubuntu template (`rigcontrol-agent-local.sh`, `copy-paste-update.sh`, the dashboard's blank agent.conf template in `app.js`) and in the Windows `rigcontrol_agent.conf`, which now has a description above every flag.
@@ -82,7 +124,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Worker detail: back button and worker name moved below the main tabs
 
-**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px, transparent background, the worker tooltip on the Overview, CPU and GPU's tabs reads "Open config for <worker>", plain-text back link (no button styling, no hover underline), and after the worker name the CPU name, GPUs (count) and LAN IP (`wdRenderBarInfo()`, refreshed with the panel), kept the same width as the worker panel (follows it when it is resized). In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
+**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px, transparent background, the worker tooltip on the Overview, CPU and GPU's tabs reads "Open config for <worker>", plain-text back link (no button styling, no hover underline), and after the worker name, following a dash, the CPU name, GPUs (count) and LAN IP (`wdRenderBarInfo()`, refreshed with the panel), kept the same width as the worker panel (follows it when it is resized). In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
 
 **Why:** the title and back button took a row of the panel, and the panel's own tabs now start at the top.
 
