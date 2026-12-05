@@ -84,7 +84,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Server READMEs: note about service states applied on boot
 
-**What:** (now titled "boot safety" and expanded with what is remembered, what is kept up to date from, the id mismatch handling, when it is not triggered, the limits and the off switch) a "service state on boot" note above the flightsheets note in the Pi and Windows server READMEs: the server remembers each worker's enabled / disabled services and sends them back at boot before the miner services start, needs the updated agent, `SERVICE_RESTORE=0` turns it off.
+**What:** the boot safety text (what is remembered, what keeps it up to date, the id mismatch handling, when it is not triggered, the limits and the off switch) is the Dec 5, 2026 entry of "Important update notes" at the bottom of the Pi server, Windows server and agent READMEs. It was a note above the flightsheets note in the server READMEs, that note is removed in the Pi and Windows server READMEs: the server remembers each worker's enabled / disabled services and sends them back at boot before the miner services start, needs the updated agent, `SERVICE_RESTORE=0` turns it off.
 
 **Why:** the boot restore (see the entry on it) changes what happens after a reboot, so it is stated at the top of the README.
 
