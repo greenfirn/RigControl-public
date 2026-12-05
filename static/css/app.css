@@ -339,7 +339,7 @@
     --font-size-action-output: 10px;
     --font-size-chart-title: 12px;
 }
-#fs-modal, #oc-modal, #wallet-modal, #wdconfig-modal, #worker-detail {
+#fs-modal, #oc-modal, #wallet-modal, #wdconfig-modal, #worker-detail, #worker-detail-bar {
     --button-bg: #1c1c1c;
     --button-border: #2e2e2e;
 }
@@ -7144,6 +7144,28 @@ body.tabs-top .view-tabs .view-tab {
 }
 .worker-detail-back {
     flex: 0 0 auto;
+}
+.worker-detail-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 14px;
+    font-size: 14px;
+    background: color-mix(in srgb, var(--surface-row-header) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    border-bottom: 1px solid var(--border-modal);
+}
+.worker-detail-bar.hidden {
+    display: none;
+}
+.worker-detail-bar .worker-detail-back,
+.worker-detail-bar .worker-detail-title {
+    font-size: 14px;
+}
+.worker-detail-bar .worker-detail-title {
+    margin-left: auto;
+    text-align: right;
 }
 .worker-detail-title {
     flex: 1 1 auto;

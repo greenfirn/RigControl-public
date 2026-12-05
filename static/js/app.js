@@ -3254,6 +3254,14 @@ function loadTabLayout() {
 function saveTabLayout(mode) {
     try { localStorage.setItem(TAB_LAYOUT_STORAGE_KEY, mode); } catch (e) {}
 }
+function placeWorkerDetailBar() {
+    const bar = document.getElementById("worker-detail-bar");
+    const wrap = document.getElementById("sticky-top-wrap");
+    const tabs = document.getElementById("view-tabs");
+    if (!bar || !wrap) return;
+    if (tabs && tabs.parentElement === wrap) tabs.insertAdjacentElement("afterend", bar);
+    else wrap.appendChild(bar);
+}
 function applyTabLayout(mode) {
     const value = mode === "side" ? "side" : mode === "top" ? "top" : TAB_LAYOUT_DEFAULT;
     document.body.classList.toggle("tabs-top", value === "top");
@@ -3262,6 +3270,7 @@ function applyTabLayout(mode) {
         const target = document.getElementById(value === "top" ? "sticky-top-wrap" : "side-nav");
         if (target && tabs.parentElement !== target) target.appendChild(tabs);
     }
+    placeWorkerDetailBar();
     const select = document.getElementById("tab-layout-select");
     if (select) select.value = value;
     window.dispatchEvent(new Event("resize"));
@@ -6454,6 +6463,7 @@ function openWorkerDetail(rigName, fromTab) {
     wdOcRefreshAll(true);
     updateWorkerDetailTabs();
     workerDetailPanelEl()?.classList.add("worker-detail-open");
+    document.getElementById("worker-detail-bar")?.classList.remove("hidden");
     detail.classList.remove("hidden");
     applyDefaultTabWidth("worker-detail");
     window.scrollTo(0, 0);
@@ -6468,6 +6478,7 @@ function closeWorkerDetail(target) {
     const returnTab = typeof target === "string" ? target : wdReturnTab;
     workerDetailRig = null;
     document.getElementById("worker-detail")?.classList.add("hidden");
+    document.getElementById("worker-detail-bar")?.classList.add("hidden");
     workerDetailPanelEl()?.classList.remove("worker-detail-open");
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => btn.classList.remove("service-on"));
     autoSizeRigColumns();
@@ -6475,7 +6486,7 @@ function closeWorkerDetail(target) {
     if (returnTab !== "workers") switchViewTab(returnTab);
 }
 function initWorkerDetail() {
-    document.querySelectorAll("#worker-detail .worker-detail-back").forEach((btn) => {
+    document.querySelectorAll("#worker-detail-bar .worker-detail-back").forEach((btn) => {
         btn.addEventListener("click", () => closeWorkerDetail(btn.dataset.backTab));
     });
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {

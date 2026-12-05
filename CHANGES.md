@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Worker detail: back button and worker name moved below the main tabs
+
+**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px. In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
+
+**Why:** the title and back button took a row of the panel, and the panel's own tabs now start at the top.
+
+**Verified:** `node --check` on `app.js`; the old title-row markup is gone and the ids the code uses (`btn-worker-detail-back`, `worker-detail-title`) are on the new bar. Not opened in a browser, so the spacing under the tabs is unchecked.
+
 ## Server README: broker topic rules are step 8
 
 **What:** `rigcontrol_dashboard_server_pi/README.md` has a new step 8, "Broker topic rules ( optional )", with the two commands (plain, and with `--full` for Home Assistant and zigbee2mqtt) and a note to run it on the server and not from Send Cmd. The Windows dashboard server step is now step 9 (contents, anchor, and the link in `guides/server-reference.md`), the full install section has the step as its step 8, and step 6 points to steps 7 and 8. `guides/mosquitto-acl.md` now has the delivery test (a subscribe is always answered with success on this broker version, the test is whether the message arrives) instead of looking for a refused subscribe.
