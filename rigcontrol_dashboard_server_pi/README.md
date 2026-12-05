@@ -35,11 +35,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 ## Contents
 
-**full install ( certificates and signed commands )**
-
-* [full install](#full-install--certificates-and-signed-commands-)
-
-**step-by-step**
+**server install ( start here )**
 
 1. **[install the server](#1-install-the-server)**
    * [update the server from github](#update-the-server-from-github)
@@ -67,60 +63,6 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 * [signed commands ( the next step after the advanced TLS guide )](guides/command-signing.md)
 * [remote access with Tailscale](guides/tailscale.md)
 * [Home Assistant](ha-docker/README.md)
-
-## Full install ( certificates and signed commands )
-
-a new server with certificates and signed commands from the start. run every block on the dashboard server unless it says worker.
-
-**1. install the server** (more options in step 1):
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --ip 10.10.0.10
-```
-
-**2. install the enrollment service:**
-
-```
-mkdir -p ~/rigcontrol-server/enroll && cd ~/rigcontrol-server
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/enroll/rigcontrol_enroll.py -o enroll/rigcontrol_enroll.py
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/enroll/install-enroll.sh -o enroll/install-enroll.sh
-sudo bash enroll/install-enroll.sh
-sudo docker compose up -d --force-recreate caddy
-```
-
-**3. create the signing key**, it prints the commands that set the public key on the workers:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
-```
-
-**4. on every worker**, follow [new worker: certificates and signed commands](../rigcontrol_agent/README.md#new-worker-certificates-and-signed-commands). for a Windows worker see the Windows certificates and signed commands sections in the same README.
-
-**5. give the dashboard server its own certificate** and turn verified mode on:
-
-```
-cd ~/rigcontrol-server
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh | bash
-sudo bash mosquitto-client-cert.sh rigcontrol-dashboard
-sudo sed -i 's/^MQTT_TLS_INSECURE=.*/MQTT_TLS_INSECURE=false/; s/^#\(MQTT_CA_FILE=\)/\1/; s/^#\(MQTT_CLIENT_CERT=\)/\1/; s/^#\(MQTT_CLIENT_KEY=\)/\1/' .env
-sudo docker compose up -d --force-recreate rigcontrol-ws
-sudo docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled"
-```
-
-**6. when every worker shows online, require certificates:**
-
-```
-cd ~/rigcontrol-server
-sudo sed -i 's/^#require_certificate true/require_certificate true/' mosquitto/config/mosquitto.conf
-sudo docker compose restart mosquitto
-sudo docker logs --tail 30 mosquitto
-```
-
-**7. turn on enforcing**, send `date` to a worker, send this to it with Send Cmd, then send `date` again, it must still run. then send it to the other workers:
-
-```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
-```
 
 ## 1. Install the server
 
@@ -302,6 +244,8 @@ sudo docker logs --tail 30 mosquitto
 done. the dashboard and every worker now check each other.
 
 ## 7. Signed commands ( optional )
+
+> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
 
 the next step after the certificates. the dashboard server signs every command with a key only it holds, and the workers only run commands that carry a valid signature, so a stolen MQTT login can no longer make a worker run a command. update the workers first, then the server with `--update --all`, create the key with the curl command in the guide, give the workers the public key (`COMMAND_SIGN_PUBKEY` in `rigcontrol-agent.conf`), test, then turn on `COMMAND_SIGN_REQUIRE=1`. the steps are in the [signed commands guide](guides/command-signing.md).
 

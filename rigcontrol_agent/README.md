@@ -260,6 +260,8 @@ sudo systemctl restart rigcontrol-agent.service
 
 ## 5. Signed commands ( optional )
 
+> broadcast commands, refresh, stats and other read-only style commands are not signed by the server
+
 the next step after the certificates. the dashboard server signs every command and the worker only runs commands with a valid signature. details, test and refused-command reasons: [signed commands guide](../rigcontrol_dashboard_server_pi/guides/command-signing.md). the Windows agent has its own [steps](#windows-worker---signed-commands), the Pi (`rasp`) agent does not check signatures yet.
 
 **a. update the agents first** (step 1, or the orange update agent button on the dashboard). this gets the new agent code and the python package `cryptography`, signing is still off.
