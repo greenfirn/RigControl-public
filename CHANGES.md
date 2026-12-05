@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker list opacity buttons (Overview, GPU's, CPU's)
+
+**What:** New up/down arrows in the Themes toolbar, after the other opacity buttons, set how solid the worker list rows and header are (5% steps, saved in this browser under `rigcontrol_worker_list_opacity`, cleared by Themes Reset). Up = more solid, down = more see-through. Until used, the list keeps following the wallpaper opacity as before; the first click starts from the current look. Applies through `--worker-list-mix` on `.rig-row`, `.rig-row:nth-child(even)`, `.rig-row.selected` and `.rig-header`. Locked in view-only mode like the other opacity buttons. Not saved to the server theme.
+
+**Why:** requested; the list was tied to the wallpaper opacity only.
+
+**Verified:** `node --check`, ids and div balance by script; not viewed in a browser.
+
 ## Themes toolbar: opacity buttons right after WP
 
 **What:** The wallpaper and info tiles opacity up/down buttons moved from after the wallpaper clear (X) to right after WP. Ids unchanged.

@@ -314,7 +314,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-stat-panel-image-opacity-up", "btn-stat-panel-image-opacity-down",
+    "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-stat-panel-image-opacity-up", "btn-stat-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
     "btn-update-agent", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -695,6 +695,30 @@ function applyThemeDataStatPanelImage(data) {
     applyStatPanelImageSettings(settings);
     saveStatPanelImageSettings(settings);
 }
+const WORKER_LIST_OPACITY_STORAGE_KEY = "rigcontrol_worker_list_opacity";
+const WORKER_LIST_OPACITY_STEP = 0.05;
+function applyWorkerListOpacity(value) {
+    const root = document.documentElement;
+    if (typeof value === "number") root.style.setProperty("--worker-list-mix", String(Math.round(value * 100)) + "%");
+    else root.style.removeProperty("--worker-list-mix");
+}
+function loadWorkerListOpacity() {
+    try {
+        const v = parseFloat(localStorage.getItem(WORKER_LIST_OPACITY_STORAGE_KEY));
+        return isNaN(v) ? null : Math.min(1, Math.max(0, v));
+    } catch (e) { return null; }
+}
+function currentWorkerListOpacity() {
+    const saved = loadWorkerListOpacity();
+    if (saved !== null) return saved;
+    const fade = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wallpaper-row-fade"));
+    return isNaN(fade) ? 1 : Math.round((1 - fade) * 100) / 100;
+}
+function nudgeWorkerListOpacity(delta) {
+    const next = Math.min(1, Math.max(0, Math.round((currentWorkerListOpacity() + delta) * 100) / 100));
+    applyWorkerListOpacity(next);
+    try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
+}
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
 const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
@@ -1007,6 +1031,7 @@ function applyThemeDataToolbarBtnIcons(data) {
 }
 applyWallpaperSettings(loadWallpaperSettings());
 applyStatPanelImageSettings(loadStatPanelImageSettings());
+applyWorkerListOpacity(loadWorkerListOpacity());
 applyStatPanelStyle(loadStatPanelStyle());
 applyToolbarBtnStyle(loadToolbarBtnStyle());
 const BASE_PATH = location.pathname.replace(/\/$/, "");
@@ -2993,6 +3018,7 @@ function initColorSchemeControls() {
         localStorage.removeItem(COLOR_SCHEME_STORAGE_KEY);
         localStorage.removeItem(WALLPAPER_STORAGE_KEY);
         localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);
+        localStorage.removeItem(WORKER_LIST_OPACITY_STORAGE_KEY);
         localStorage.removeItem(STAT_PANEL_STYLE_STORAGE_KEY);
         localStorage.removeItem(TOOLBAR_BTN_STYLE_STORAGE_KEY);
         localStorage.removeItem(TOOLBAR_BTN_ICON_STORAGE_KEY);
@@ -3221,6 +3247,8 @@ function initWallpaperControls() {
     document.getElementById("btn-stat-panel-image-opacity-down")?.addEventListener("click", () => {
         nudgeStatPanelImageOpacity(-STAT_PANEL_IMAGE_OPACITY_STEP);
     });
+    document.getElementById("btn-worker-list-opacity-up")?.addEventListener("click", () => nudgeWorkerListOpacity(WORKER_LIST_OPACITY_STEP));
+    document.getElementById("btn-worker-list-opacity-down")?.addEventListener("click", () => nudgeWorkerListOpacity(-WORKER_LIST_OPACITY_STEP));
     document.getElementById("btn-stat-panel-image-clear")?.addEventListener("click", () => {
         applyStatPanelImageSettings(null);
         localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);

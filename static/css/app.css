@@ -4455,7 +4455,7 @@ h1 {
     display: flex;
     flex-direction: column;
     color: var(--list-text);
-    background: color-mix(in srgb, var(--surface-row-alt) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    background: color-mix(in srgb, var(--surface-row-alt) var(--worker-list-mix, calc((1 - var(--wallpaper-row-fade)) * 100%)), transparent);
     border: 1px solid transparent;
     border-radius: 0;
     padding: 6px 10px;
@@ -4465,11 +4465,11 @@ h1 {
     font-size: var(--font-size-main-list);
 }
 .rig-row:nth-child(even) {
-    background: color-mix(in srgb, var(--surface-row) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    background: color-mix(in srgb, var(--surface-row) var(--worker-list-mix, calc((1 - var(--wallpaper-row-fade)) * 100%)), transparent);
 }
 .rig-row.selected {
     border-color: var(--text-accent);
-    background: color-mix(in srgb, var(--surface-theme-list-selected) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    background: color-mix(in srgb, var(--surface-theme-list-selected) var(--worker-list-mix, calc((1 - var(--wallpaper-row-fade)) * 100%)), transparent);
 }
 .rig-row.selected .rig-name {
     color: var(--text-accent);
@@ -4478,7 +4478,7 @@ h1 {
     position: sticky;
     top: calc(var(--header-bar-height) + var(--action-bar-height));
     z-index: 40;
-    background: color-mix(in srgb, var(--surface-row-header) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    background: color-mix(in srgb, var(--surface-row-header) var(--worker-list-mix, calc((1 - var(--wallpaper-row-fade)) * 100%)), transparent);
     border: 1px solid transparent;
     border-radius: 0;
     padding: 6px 10px;
