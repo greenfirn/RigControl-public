@@ -74,7 +74,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Server READMEs: feature highlights
 
-**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, four bullets: TLS, signed messages, boot safety and re-sending the last command to an offline worker, each with a link.
+**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, bullets for TLS, signed messages, boot safety and re-sending the last command to an offline worker (Pi and Windows), plus MQTT topic rules (Pi only, the Windows server has no topic rules setup), with links.
 
 **Why:** the main server features were only found by reading the steps.
 
