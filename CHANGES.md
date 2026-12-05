@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Reset worker button moved next to the update buttons
+
+**What:** the reset worker history button (the circular arrow) is now right after the update server button in the top toolbar, it was at the end of the filter bar. `index.html` only, same id and behaviour.
+
+**Why:** requested, it sits with the other maintenance buttons.
+
+**Verified:** the markup order read back; the button keeps `id="btn-reset"` and class `reset-btn`, so the click handler and the disabled state still find it. Not opened in a browser.
+
 ## Pi server README: description trimmed
 
 **What:** removed "one install command sets all of it up." from the Description.
