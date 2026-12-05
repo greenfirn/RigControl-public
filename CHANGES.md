@@ -72,6 +72,12 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Pi server README: description trimmed
+
+**What:** removed "one install command sets all of it up." from the Description.
+
+**Verified:** read back. Docs only.
+
 ## Server READMEs: feature highlights
 
 **What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, bullets for TLS, signed messages, boot safety and re-sending the last command to an offline worker (Pi and Windows), plus MQTT topic rules (Pi only, the Windows server has no topic rules setup), with links.
