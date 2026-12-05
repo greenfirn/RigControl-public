@@ -7182,6 +7182,13 @@ body.tabs-top .view-tabs .view-tab {
     margin-left: auto;
     text-align: right;
 }
+.worker-detail-bar .worker-detail-info {
+    font-size: 14px;
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .worker-detail-title {
     flex: 1 1 auto;
     min-width: 0;

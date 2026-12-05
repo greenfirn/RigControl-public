@@ -5168,7 +5168,7 @@ function render() {
         nameTextEl.textContent = rigName + (boardPartner ? " " + boardPartner : "");
         nameEl.appendChild(nameTextEl);
         nameEl.dataset.rigName = rigName;
-        nameEl.title = `Open ${rigName}`;
+        nameEl.title = `Open config for ${rigName}`;
         main.title = "Show details";
         nameEl.classList.toggle("rig-name-watchdog-active", watchdogActive && !watchdogStandingDown);
         nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);
@@ -5976,7 +5976,7 @@ function renderCpusTab() {
         });
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
         const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
-        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>`;
+        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open config for ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>`;
         const cpuLineCols = [
             ["Cores / Threads", wdFieldHtml("Cores / Threads", cpuInfo && (cpuInfo.cores || cpuInfo.threads) ? `${cpuInfo.cores || "--"} / ${cpuInfo.threads || "--"}` : "--")],
             ["Usage / Temp", wdRawField("Usage / Temp", `${wdEsc(usage)} / <span class="${num(d.cpu_temp) ? "" : DataHelper.getFormattedTemp(Number(d.cpu_temp), "cpu").class}">${wdEsc(temp)}</span>`)],
@@ -6104,7 +6104,7 @@ function renderGpusTab() {
         if (!d) return;
         const sections = buildGpuSectionsHtml(d, false, rigName);
         if (!sections) return;
-        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>${sections}</div>`;
+        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open config for ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>${sections}</div>`;
     });
     el.innerHTML = html ? wdTabHeaderHtml("GPU's") + html : `<div class="worker-detail-placeholder">No GPUs reported</div>`;
     wdTabHeaderSync(el);
@@ -6442,8 +6442,20 @@ function switchWorkerDetailTab(tab) {
     }
     applyViewOnlyMode();
 }
+function wdRenderBarInfo() {
+    const el = document.getElementById("worker-detail-info");
+    if (!el) return;
+    const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
+    const ci = d ? wdCpuInfo(d) : null;
+    const parts = [];
+    if (ci && ci.brand) parts.push(ci.brand);
+    if (d && d.gpu_count !== undefined && d.gpu_count !== null) parts.push(`GPUs (${d.gpu_count})`);
+    if (d && d.lan_ip) parts.push(d.lan_ip);
+    el.textContent = parts.join("  |  ");
+}
 function updateWorkerDetailTabs() {
     if (!workerDetailRig) return;
+    wdRenderBarInfo();
     wdRenderSystem();
     wdRenderGpus();
     if (!wdOcState.userPicked && !wdOcState.selectedId) {
