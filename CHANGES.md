@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## READMEs: miner_command explained as a batch file command
+
+**What:** the flightsheet troubleshooting note in the Pi and Windows server READMEs now says `miner_command` (it is the same as a miner batch file command without the miner name at the start, with `%URL%`, `%WAL%`, the worker name etc. still to be substituted).
+
+**Why:** "the final command the miner uses" did not say what the command looks like.
+
+**Verified:** read back. Docs only.
+
 ## READMEs: important update notes moved to the bottom
 
 **What:** the "Important Update Notes" block is no longer at the top of the Pi server, Windows server and agent READMEs. It is the last section ("Important update notes", same dated list) and the first item of Contents links to it.

@@ -4,7 +4,7 @@
 
 > **flightsheets:**
 >
-> * for troubleshooting a flightsheet, click `> Raw Content <` and look at `miner_command`, it is the final command the miner uses before the worker name etc. are substituted
+> * for troubleshooting a flightsheet, click `> Raw Content <` and look at `miner_command`, it is the same as a miner batch file command without the miner name at the start, with `%URL%`, `%WAL%`, the worker name etc. still to be substituted
 > * multi algo needs the second algo details added to the args.
 > * if you have formatting issues with a known miner, tick the `use args only, ignore other fields` checkbox under args and write the whole command in args. `%URL%`, `%URL%[n]`, `%WAL%`, etc. substitutions can still be used in args.
 > * a custom miner needs a download link to a .tar or .zip and a properly spelled extracted miner name ( case sensitive )
