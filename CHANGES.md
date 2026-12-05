@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes toolbar: "Opacity" label, up/down tooltips
+
+**What:** An "Opacity" label sits before the three opacity arrow pairs (wallpaper, info tiles, worker list). Their tooltips say "Wallpaper: up/down", "Info tiles: up/down" and "Worker list: up/down".
+
+**Why:** requested.
+
+**Verified:** ids and div balance checked by script; not viewed in a browser.
+
 ## Worker list opacity saved in themes, default 80% see-through
 
 **What:** Themes now carry `workerListOpacity` (0-1 = how solid the worker list is). Saving a theme writes the current value, loading one applies it, and the opacity arrows still adjust it. When a theme (or the browser) has no value, the default is 0.2, which is 80% see-through. All theme files in `themes/` got `"workerListOpacity": 0.2` added. Themes Reset and theme loads clear the stored value first, so a theme without the key gets the default.

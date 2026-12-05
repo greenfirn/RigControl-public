@@ -8534,3 +8534,8 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 #overview-dialog .wd-overview-info {
     background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
 }
+#opacity-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
