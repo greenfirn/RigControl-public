@@ -28,6 +28,9 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 ## Feature highlights
 
+* **cpu / gpu / aux services:** the dashboard controls three systemd services on each worker, cpu, gpu and aux, for mining or running a node
+* **rental platform details:** shows the docker containers running on each worker and their image names
+* **OctaSpace node stats:** uses OctaSpace's own worker service stats, so the stats are not collected twice, see [OctaSpace node stats](../rigcontrol_agent/README.md#6-octaspace-node-stats--optional-)
 * **TLS:** the connection between the server and the workers is encrypted, each worker verifies the server's certificate, and the broker requires every worker to present its own certificate, so only your workers connect, see [verified certificates](#4-verified-certificates--recommended-)
 * **signed messages:** everything the server sends a worker ( commands, refresh, check, stats requests, settings ) is signed with a key only the server holds, and workers refuse anything that is not signed, see [signed commands](#7-signed-commands--optional-)
 * **MQTT topic rules:** the broker only lets each worker use its own topics and read the broadcasts, so workers are isolated from each other, see [broker topic rules](#8-broker-topic-rules--optional-)
