@@ -8504,3 +8504,18 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .update-server-dialog .cmd-footer { flex-wrap: wrap; gap: 8px; }
 .update-server-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .update-server-options { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 2px 2px; }
+.rig-row,
+.rig-header {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+}
+.rig-row:nth-child(even) {
+    background: color-mix(in srgb, #1c2128 var(--worker-list-mix, 100%), transparent);
+}
+#gpus-tab-info .wd-gpus-worker:nth-child(even),
+#cpus-tab-info .wd-gpus-worker:nth-child(even) {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+}
+#gpus-tab-info .wd-gpus-worker:nth-child(odd),
+#cpus-tab-info .wd-gpus-worker:nth-child(odd) {
+    background: color-mix(in srgb, #1c2128 var(--worker-list-mix, 100%), transparent);
+}

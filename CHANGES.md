@@ -2,9 +2,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Worker list opacity buttons (Overview, GPU's, CPU's)
 
-**What:** New up/down arrows in the Themes toolbar, after the other opacity buttons, set how solid the worker list rows and header are (5% steps, saved in this browser under `rigcontrol_worker_list_opacity`, cleared by Themes Reset). Up = more solid, down = more see-through. Until used, the list keeps following the wallpaper opacity as before; the first click starts from the current look. Applies through `--worker-list-mix` on `.rig-row`, `.rig-row:nth-child(even)`, `.rig-row.selected` and `.rig-header`. Locked in view-only mode like the other opacity buttons. Not saved to the server theme.
+**What:** New up/down arrows in the Themes toolbar, after the other opacity buttons, set how solid the worker list rows and header are (10% steps, saved in this browser under `rigcontrol_worker_list_opacity`, cleared by Themes Reset). Up = more solid, down = more see-through. Until used, the list keeps following the wallpaper opacity as before; the first click starts from the current look. Applies through `--worker-list-mix` on `.rig-row`, `.rig-row:nth-child(even)`, `.rig-row.selected` and `.rig-header`. Locked in view-only mode like the other opacity buttons. Not saved to the server theme.
 
-**Why:** requested; the list was tied to the wallpaper opacity only.
+**Why:** requested; the list was tied to the wallpaper opacity only. Fix after first report that clicking did nothing: later rules in `app.css` painted the Overview and GPU's/CPU's rows with fixed solid colors (`#16191d` / `#1c2128`), which overrode the variable, so final rules at the end of `app.css` now apply `--worker-list-mix` to those colors too (default 100% = same look as before). Step changed from 5% to 10% so each click is visible.
 
 **Verified:** `node --check`, ids and div balance by script; not viewed in a browser.
 
