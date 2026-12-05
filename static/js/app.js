@@ -1177,40 +1177,71 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "# --- TEST TLS: skip certificate and hostname verification, no ca.crt needed on the worker. set to 0 when verified TLS is used ---\n" +
     "#MQTT_TLS_INSECURE=1\n" +
     "# --- END TEST TLS ---\n" +
-    "MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5\n" +
     "# ===== END SERVER SETTINGS =====\n" +
     "# ===== USER FLAG DESCRIPTION (rigcontrol-agent.conf, read live) =====\n" +
-    "# BROKER_HOST / BROKER_PORT / BROKER_USER / BROKER_PASS: MQTT broker (dashboard server) the agent connects to\n" +
-    "# MQTT_TLS (default 1): 1 = encrypted connection to the broker (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883)\n" +
+    "# --- connection ---\n" +
+    "# BROKER_HOST: MQTT broker (dashboard server) address the agent connects to\n" +
+    "# BROKER_PORT: broker port (8883 = TLS, 1883 = plain MQTT)\n" +
+    "# BROKER_USER: MQTT user\n" +
+    "# BROKER_PASS: MQTT password\n" +
+    "# MQTT_TLS: (default 1) 1 = encrypted connection to the broker (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883)\n" +
     "# MQTT_CA_FILE: CA certificate that signed the broker certificate (copy the broker's ca.crt to this path once; empty = /etc/rigcontrol/ca.crt if present, else system CAs)\n" +
-    "# MQTT_CLIENT_CERT / MQTT_CLIENT_KEY: client certificate and key, only if the broker requires them\n" +
-    "# MQTT_TLS_INSECURE (default 0): 1 = skip certificate/hostname verification (testing only)\n" +
+    "# MQTT_CLIENT_CERT: client certificate, only if the broker requires one\n" +
+    "# MQTT_CLIENT_KEY: client key, only if the broker requires a client certificate\n" +
+    "# MQTT_TLS_INSECURE: (default 0) 1 = skip certificate/hostname verification (testing only)\n" +
+    "# --- telemetry ---\n" +
     "# MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls\n" +
-    "# OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally\n" +
-    "# OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless\n" +
-    "# DOCKER_SKIP_GPU_STATS (default 0): 1 = skip GPU stats while a non-miner docker container is running\n" +
+    "# OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally\n" +
+    "# OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless\n" +
+    "# DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running\n" +
     "# OVERRIDE_LIST: docker image keywords that are GPU-stats safe (keyword match anywhere in the image name)\n" +
     "# BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)\n" +
-    "# STATS_DB_ENABLED / STATS_DB_MAX_HISTORY_DAYS / STATS_DB_INTERVAL_SECONDS: local stats history on/off, days kept, seconds between samples\n" +
-    "# CPU_SERVICE_NAME / GPU_SERVICE_NAME / AUX_SERVICE_NAME / WATCHDOG_SERVICE_NAME: service names the dashboard controls\n" +
-    "# CUSTOM_MINER_BIN_GPU / _CPU / _AUX: custom miner binary per slot\n" +
-    "# <NAME>_BIN / _API_HOST / _API_PORT / _LOG_PATH / _LOG_STYLE: per custom miner, NAME = miner name as A-Z0-9_ (LOG_STYLE=blocks counts \"Accepted N blocks\")\n" +
+    "# --- local stats history ---\n" +
+    "# STATS_DB_ENABLED: (default true) local stats history on/off\n" +
+    "# STATS_DB_MAX_HISTORY_DAYS: (default 7) days of local stats history kept\n" +
+    "# STATS_DB_INTERVAL_SECONDS: (default 10) seconds between local stats samples\n" +
+    "# --- services ---\n" +
+    "# CPU_SERVICE_NAME: service the dashboard controls as the CPU miner\n" +
+    "# GPU_SERVICE_NAME: service the dashboard controls as the GPU miner\n" +
+    "# AUX_SERVICE_NAME: service the dashboard controls as the AUX miner\n" +
+    "# WATCHDOG_SERVICE_NAME: service the dashboard controls as the watchdog\n" +
+    "# --- custom miners ---\n" +
+    "# CUSTOM_MINER_BIN_GPU: custom miner binary for the GPU slot\n" +
+    "# CUSTOM_MINER_BIN_CPU: custom miner binary for the CPU slot\n" +
+    "# CUSTOM_MINER_BIN_AUX: custom miner binary for the AUX slot\n" +
+    "# --- per-miner api / binary / log ---\n" +
+    "# KERYX_MINER_BIN: keryx-miner binary path\n" +
+    "# KERYX_MINER_API_HOST: keryx-miner stats api host (must match its --api-bind)\n" +
+    "# KERYX_MINER_API_PORT: keryx-miner stats api port\n" +
+    "# KERYX_MINER_SUPR_BIN: keryx-miner-supr binary path\n" +
+    "# KERYX_MINER_SUPR_API_HOST: keryx-miner-supr stats api host (must match its --api-bind)\n" +
+    "# KERYX_MINER_SUPR_API_PORT: keryx-miner-supr stats api port\n" +
+    "# KERYXD_BIN: keryxd binary path\n" +
+    "# KERYXD_LOG_PATH: keryxd log file path\n" +
+    "# KERYXD_LOG_STYLE: keryxd log style (blocks counts \"Accepted N blocks\")\n" +
+    "# <NAME>_BIN / _API_HOST / _API_PORT / _LOG_PATH / _LOG_STYLE: any other custom miner, NAME = miner name as A-Z0-9_\n" +
     "# ===== END USER FLAG DESCRIPTION =====\n" +
+    "# --- telemetry ---\n" +
+    "MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5\n" +
     "OSN_PRIMARY=0\n" +
     "#OSN_ALLOW_MISSING_GPU_STATS=1\n" +
     "#DOCKER_SKIP_GPU_STATS=0\n" +
     "OVERRIDE_LIST=\"miner/miner:latest\"\n" +
     "BLOCK_LIST=\"\"\n" +
+    "# --- local stats history ---\n" +
     "STATS_DB_ENABLED=true\n" +
     "STATS_DB_MAX_HISTORY_DAYS=7\n" +
     "STATS_DB_INTERVAL_SECONDS=10\n" +
+    "# --- services ---\n" +
     "#CPU_SERVICE_NAME=docker_events_cpu.service\n" +
     "#GPU_SERVICE_NAME=docker_events_gpu.service\n" +
     "#AUX_SERVICE_NAME=keryxd.service\n" +
     "#WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service\n" +
+    "# --- custom miners ---\n" +
     "#CUSTOM_MINER_BIN_GPU=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
     "#CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
     "#CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
+    "# --- per-miner api / binary / log ---\n" +
     "#KERYX_MINER_BIN=/opt/miners/keryx-miner/current/keryx-miner\n" +
     "KERYX_MINER_API_HOST=127.0.0.1\n" +
     "KERYX_MINER_API_PORT=3338\n" +

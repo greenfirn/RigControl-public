@@ -16,50 +16,80 @@ MQTT_TLS=1
 # --- TEST TLS: skip certificate and hostname verification, no ca.crt needed on the worker. set to 0 when verified TLS is used ---
 MQTT_TLS_INSECURE=1
 # --- END TEST TLS ---
-MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
 # ===== END SERVER SETTINGS =====
 # ===== USER FLAG DESCRIPTION (rigcontrol-agent.conf, read live) =====
-# BROKER_HOST / BROKER_PORT / BROKER_USER / BROKER_PASS: MQTT broker (dashboard server) the agent connects to
-# MQTT_TLS (default 1): 1 = encrypted connection to the broker (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883)
+# --- connection ---
+# BROKER_HOST: MQTT broker (dashboard server) address the agent connects to
+# BROKER_PORT: broker port (8883 = TLS, 1883 = plain MQTT)
+# BROKER_USER: MQTT user
+# BROKER_PASS: MQTT password
+# MQTT_TLS: (default 1) 1 = encrypted connection to the broker (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883)
 # MQTT_CA_FILE: CA certificate that signed the broker certificate (copy the broker's ca.crt to this path once; empty = /etc/rigcontrol/ca.crt if present, else system CAs)
-# MQTT_CLIENT_CERT / MQTT_CLIENT_KEY: client certificate and key, only if the broker requires them
-# MQTT_TLS_INSECURE (default 0): 1 = skip certificate/hostname verification (testing only)
-# MQTT_READY_WAIT_SECONDS (default 30, max 90): seconds after connecting on boot that the agent waits for a missed command re-send to finish before the miner services start, 0 = no wait
-# MQTT_CONNECT_WAIT_SECONDS (default 300, max 600): most seconds after the agent starts on boot that the miner services wait for the MQTT connection and the re-send wait, after that they start anyway, 0 = no wait
-# COMMAND_SIGN_PUBKEY: public key (base64) of the dashboard server's command signing key, see rigcontrol_dashboard_server_pi/guides/command-signing.md. signed commands must then verify
-# COMMAND_SIGN_REQUIRE (default 0): 1 = only act on messages that carry a valid signature (commands, refresh, check, stats requests, settings), unsigned ones are refused. turn it on after every worker has the public key
+# MQTT_CLIENT_CERT: client certificate, only if the broker requires one
+# MQTT_CLIENT_KEY: client key, only if the broker requires a client certificate
+# MQTT_TLS_INSECURE: (default 0) 1 = skip certificate/hostname verification (testing only)
+# --- boot wait ---
+# MQTT_READY_WAIT_SECONDS: (default 30, max 90) seconds after connecting on boot that the agent waits for a missed command re-send to finish before the miner services start, 0 = no wait
+# MQTT_CONNECT_WAIT_SECONDS: (default 300, max 600) most seconds after the agent starts on boot that the miner services wait for the MQTT connection and the re-send wait, after that they start anyway, 0 = no wait
+# --- command signing ---
+# COMMAND_SIGN_PUBKEY: public key (base64) of the dashboard server's command signing key, see rigcontrol_dashboard_server_pi/guides/command-signing.md. signed messages must then verify
+# COMMAND_SIGN_REQUIRE: (default 0) 1 = only act on messages that carry a valid signature (commands, refresh, check, stats requests, settings), unsigned ones are refused. turn it on after every worker has the public key
+# --- telemetry ---
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
-# API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate and save it to api.conf if the miner has no setting; 0 = only the ports in api.conf / rigcontrol-agent.conf
-# OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
-# OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
-# DOCKER_SKIP_GPU_STATS (default 0): 1 = skip GPU stats while a non-miner docker container is running
+# API_DISCOVERY: (default 0) 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate and save it to api.conf if the miner has no setting; 0 = only the ports in api.conf / rigcontrol-agent.conf
+# OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
+# OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
+# DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running
 # OVERRIDE_LIST: docker image keywords that are GPU-stats safe (keyword match anywhere in the image name)
 # BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)
-# STATS_DB_ENABLED / STATS_DB_MAX_HISTORY_DAYS / STATS_DB_INTERVAL_SECONDS: local stats history on/off, days kept, seconds between samples
-# CPU_SERVICE_NAME / GPU_SERVICE_NAME / AUX_SERVICE_NAME / WATCHDOG_SERVICE_NAME: service names the dashboard controls
-# CUSTOM_MINER_BIN_GPU / _CPU / _AUX: custom miner binary per slot
-# <NAME>_BIN / _API_HOST / _API_PORT / _LOG_PATH / _LOG_STYLE: per custom miner, NAME = miner name as A-Z0-9_ (LOG_STYLE=blocks counts "Accepted N blocks")
+# --- local stats history ---
+# STATS_DB_ENABLED: (default true) local stats history on/off
+# STATS_DB_MAX_HISTORY_DAYS: (default 7) days of local stats history kept
+# STATS_DB_INTERVAL_SECONDS: (default 10) seconds between local stats samples
+# --- services ---
+# CPU_SERVICE_NAME: service the dashboard controls as the CPU miner
+# GPU_SERVICE_NAME: service the dashboard controls as the GPU miner
+# AUX_SERVICE_NAME: service the dashboard controls as the AUX miner
+# WATCHDOG_SERVICE_NAME: service the dashboard controls as the watchdog
+# --- custom miners ---
+# CUSTOM_MINER_BIN_GPU: custom miner binary for the GPU slot
+# CUSTOM_MINER_BIN_CPU: custom miner binary for the CPU slot
+# CUSTOM_MINER_BIN_AUX: custom miner binary for the AUX slot
+# --- per-miner api / binary / log ---
+# KERYX_MINER_API_HOST: keryx-miner stats api host (must match its --api-bind)
+# KERYX_MINER_API_PORT: keryx-miner stats api port
+# KERYX_MINER_SUPR_API_HOST: keryx-miner-supr stats api host (must match its --api-bind)
+# KERYX_MINER_SUPR_API_PORT: keryx-miner-supr stats api port
+# <NAME>_BIN / _API_HOST / _API_PORT / _LOG_PATH / _LOG_STYLE: any other custom miner, NAME = miner name as A-Z0-9_
 # ===== END USER FLAG DESCRIPTION =====
-OSN_PRIMARY=0
+# --- boot wait ---
+MQTT_READY_WAIT_SECONDS=30
+MQTT_CONNECT_WAIT_SECONDS=300
+# --- command signing ---
+#COMMAND_SIGN_PUBKEY=
+COMMAND_SIGN_REQUIRE=0
+# --- telemetry ---
+MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
 API_DISCOVERY=0
+OSN_PRIMARY=0
 #OSN_ALLOW_MISSING_GPU_STATS=1
 #DOCKER_SKIP_GPU_STATS=0
 OVERRIDE_LIST=""
 BLOCK_LIST=""
-MQTT_READY_WAIT_SECONDS=30
-MQTT_CONNECT_WAIT_SECONDS=300
-#COMMAND_SIGN_PUBKEY=
-COMMAND_SIGN_REQUIRE=0
+# --- local stats history ---
 STATS_DB_ENABLED=true
 STATS_DB_MAX_HISTORY_DAYS=7
 STATS_DB_INTERVAL_SECONDS=10
+# --- services ---
 #CPU_SERVICE_NAME=docker_events_cpu.service
 #GPU_SERVICE_NAME=docker_events_gpu.service
 #AUX_SERVICE_NAME=keryxd.service
 #WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service
+# --- custom miners ---
 #CUSTOM_MINER_BIN_GPU=/opt/miners/my-custom-miner/current/my-custom-miner
 #CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner
 #CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner
+# --- per-miner api / binary / log ---
 KERYX_MINER_API_HOST=127.0.0.1
 KERYX_MINER_API_PORT=3338
 KERYX_MINER_SUPR_API_HOST=127.0.0.1

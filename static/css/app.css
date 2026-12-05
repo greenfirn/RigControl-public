@@ -7176,7 +7176,7 @@ body.tabs-top .view-tabs .view-tab {
 }
 .worker-detail-bar .worker-detail-back:hover {
     background: none;
-    text-decoration: underline;
+    text-decoration: none;
 }
 .worker-detail-bar .worker-detail-title {
     margin-left: auto;

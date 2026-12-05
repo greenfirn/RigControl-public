@@ -72,9 +72,17 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Agent conf: one description per flag, same order as the flags, grouped by type
+
+**What:** the commented flag descriptions in the agent conf now have one line per flag (they used to merge several flags per line), in exactly the order the flags appear, with matching group headings: connection, boot wait, command signing, telemetry, local stats history, services, custom miners, per-miner api / binary / log. `MIN_TELEMETRY_PULL_INTERVAL_SECONDS` moved from the server-settings block into the telemetry group. Same change in all three copies of the Ubuntu template (`rigcontrol-agent-local.sh`, `copy-paste-update.sh`, the dashboard's blank agent.conf template in `app.js`) and in the Windows `rigcontrol_agent.conf`, which now has a description above every flag.
+
+**Why:** the descriptions and flags were in different orders and a few flags had none.
+
+**Verified:** a script checks that the flag keys and the described keys are the same list in the same order in both shell copies; `bash -n` and `node --check` pass. The `app.js` template is the dashboard's editor default (port 1883, no signing / API_DISCOVERY / boot-wait flags), left as it was apart from the regrouping. Flag keys are unchanged, so `install.sh --update` and the signing scripts (which match by key) are unaffected. Not run on a worker.
+
 ## Worker detail: back button and worker name moved below the main tabs
 
-**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px, transparent background, plain-text back link (no button styling), kept the same width as the worker panel (follows it when it is resized). In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
+**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px, transparent background, plain-text back link (no button styling, no hover underline), kept the same width as the worker panel (follows it when it is resized). In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
 
 **Why:** the title and back button took a row of the panel, and the panel's own tabs now start at the top.
 
