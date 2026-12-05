@@ -64,13 +64,13 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
-## Server README: full install
+## Miner API port discovery as a fallback
 
-**What:** new section "Full install ( certificates and signed commands )" in `rigcontrol_dashboard_server_pi/README.md`, linked first in the contents (the step list is now "step-by-step"): install the server, the enrollment service, the signing key, the workers (link to the agent README full install), verified mode for the dashboard server, require certificates, turn on enforcing.
+**What:** `discover_miner_api()` in the Ubuntu telemetry code (`rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, and their copy in `copy-paste-update.sh`). It takes the miner's pid, collects the pid and its child processes from `/proc`, reads the TCP ports they listen on (`/proc/net/tcp`, `tcp6`, matched by socket inode, no `ss` needed), and tries each port with `/stats`, `/v1/miner/stats`, `/2/summary`, `/summary`, `/api/v1/summary` and `/` until one answers JSON. It is used (1) by `collect_named_custom_miner_stats()` when no `<NAME>_API_PORT` is set or the set port does not give stats (a set port always goes first), with only the paths the custom reader understands, and (2) by `resolve_active_miner_api()` for the `cpu.api` / `gpu.api` / `aux.api` commands when a known miner has no port set and for unknown binaries. Ports listening on 127.0.0.1 are tried first, then 0.0.0.0 (or ::), then ports bound to one specific address, and the first two kinds are reached on 127.0.0.1. When discovery finds a port for a miner that has no api setting, `_save_discovered_api()` appends `<NAME>_API_HOST` / `<NAME>_API_PORT` to `/etc/rigcontrol/api.conf` (with a `# added by API discovery` comment), so the next start does not need to search again. It only adds keys that are in neither `api.conf` nor `rigcontrol-agent.conf`, so a known miner's settings are never overwritten, and a miner whose set port failed for a moment is not touched (that case is only cached for the life of the process). A found port is cached for the life of the process and re-checked each time, a failed search is repeated at most every 60s, and a found port is logged once as `API discovery (<miner>): found <host>:<port><path>`. Agent README step 7 has a note.
 
-**Why:** one list for a new server that uses certificates and signed commands from the start.
+**Why:** custom miners with unknown api settings showed no stats until a port was set by hand.
 
-**Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
+**Verified:** all three copies parse; the discovery functions run against a fake miner (a bash parent with a python child listening on a non-JSON port and a JSON port): both ports found, the JSON one chosen, the 127.0.0.1 port listed before the 0.0.0.0 one, cached result reused, skip of the configured port, unknown pid returns nothing; saving to a temp `api.conf`: new keys added, an existing key and a key set in the agent conf left alone, no duplicates on a second run. Not run on a real miner or worker. Limit: a miner bound only to an IPv6 address other than `::` is probed on 127.0.0.1 and is not reached.
 
 ## Windows agent: signed commands
 

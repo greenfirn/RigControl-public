@@ -320,6 +320,8 @@ the agent and the miner launchers read each miner's api host and port from `/etc
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
 ```
 
+when no port is set (or the set port does not answer) for a custom miner or an unknown binary, the agent looks at the TCP ports the miner process listens on, tries each one for a JSON api (ports on 127.0.0.1 first, then 0.0.0.0, reached on 127.0.0.1) and uses the first that answers. it logs `API discovery ... found 127.0.0.1:<port>`. the same fallback is used by the `cpu.api` / `gpu.api` / `aux.api` commands. a port you set always wins, discovery only runs when it is missing or fails. a port found for a miner that has no setting is added to `api.conf` (`<MINER>_API_HOST` / `<MINER>_API_PORT`), existing settings are never overwritten, so a miner whose port fails for a moment keeps its setting.
+
 ## Windows worker - certificates
 
 same enrollment as steps 2 and 3, done by hand in PowerShell, in the folder of the windows agent, `C:\rigcontrol` (the folder with `rigcontrol_agent.conf`). the agent must already connect in test mode. needs Windows 10+ (has `curl.exe`) and `openssl` (comes with Git for Windows, step 1).

@@ -2366,6 +2366,143 @@ def _find_slot_miner_pid(slot):
                 next_frontier.append(cpid)
         frontier = next_frontier
     return None, None
+_api_discovery_cache = {}
+_API_DISCOVERY_PATHS = ("/stats", "/v1/miner/stats", "/2/summary", "/summary", "/api/v1/summary", "/")
+_API_DISCOVERY_RETRY_SECONDS = 60
+_NAMED_API_PATHS = ("/stats", "/v1/miner/stats", "/")
+def _proc_tree_pids(root_pid):
+    """The pid and every child process under it, read from /proc"""
+    try:
+        root = int(root_pid)
+    except (TypeError, ValueError):
+        return set()
+    children = {}
+    try:
+        names = os.listdir("/proc")
+    except OSError:
+        return {root}
+    for name in names:
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"/proc/{name}/stat") as f:
+                stat = f.read()
+            ppid = int(stat.rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(name))
+    found, todo = set(), [root]
+    while todo:
+        pid = todo.pop()
+        if pid in found:
+            continue
+        found.add(pid)
+        todo.extend(children.get(pid, []))
+    return found
+def _listening_tcp_ports(pids):
+    """(host, port) pairs of TCP ports in LISTEN state that belong to the given pids, read from /proc without ss or lsof. ports listening on 127.0.0.1 come first, then 0.0.0.0 / ::, then a specific address, and every one but the last kind is reached on 127.0.0.1"""
+    inodes = set()
+    for pid in pids:
+        try:
+            for fd in os.listdir(f"/proc/{pid}/fd"):
+                try:
+                    target = os.readlink(f"/proc/{pid}/fd/{fd}")
+                except OSError:
+                    continue
+                if target.startswith("socket:["):
+                    inodes.add(target[8:-1])
+        except OSError:
+            continue
+    if not inodes:
+        return []
+    ports = {}
+    for table, v6 in (("/proc/net/tcp", False), ("/proc/net/tcp6", True)):
+        try:
+            with open(table) as f:
+                lines = f.read().splitlines()[1:]
+        except OSError:
+            continue
+        for line in lines:
+            parts = line.split()
+            if len(parts) < 10 or parts[3] != "0A" or parts[9] not in inodes:
+                continue
+            addr_hex, port_hex = parts[1].rsplit(":", 1)
+            port = int(port_hex, 16)
+            if v6:
+                any_addr = set(addr_hex) == {"0"}
+                loopback = addr_hex == "00000000000000000000000001000000"
+            else:
+                any_addr = addr_hex == "00000000"
+                loopback = addr_hex.endswith("7F")
+            host = "127.0.0.1" if (any_addr or loopback or v6) else socket.inet_ntoa(bytes.fromhex(addr_hex)[::-1])
+            rank = 0 if (loopback and not v6) else (1 if any_addr else 2)
+            if port not in ports or rank < ports[port][0]:
+                ports[port] = (rank, host)
+    return [(host, port) for port, (rank, host) in sorted(ports.items(), key=lambda kv: (kv[1][0], kv[0]))]
+def _probe_json_api(host, port, paths=_API_DISCOVERY_PATHS):
+    """First path on host:port that answers JSON, or None"""
+    for path in paths:
+        try:
+            with urllib.request.urlopen(f"http://{host}:{port}{path}", timeout=1.5) as r:
+                body = r.read(2_000_000).decode(errors="ignore")
+            data = json.loads(body)
+        except Exception:
+            continue
+        if isinstance(data, (dict, list)):
+            return path
+    return None
+def discover_miner_api(pid, tag="", skip_port=None, paths=_API_DISCOVERY_PATHS):
+    """Fallback when no API port is set (or the set one does not answer): tries the TCP ports the miner process listens on and returns (host, port, path) of the first one answering JSON, or None. The result is cached for as long as the process lives, a failed search is repeated at most every 60s"""
+    if not pid:
+        return None
+    key = f"{pid}:{paths}"
+    now = time.time()
+    cached = _api_discovery_cache.get(key)
+    if cached:
+        if cached.get("found"):
+            host, port, path = cached["found"]
+            if _probe_json_api(host, port, (path,)):
+                return cached["found"]
+            _api_discovery_cache.pop(key, None)
+        elif now - cached["tried"] < _API_DISCOVERY_RETRY_SECONDS:
+            return None
+    found = None
+    for host, port in _listening_tcp_ports(_proc_tree_pids(pid)):
+        if skip_port and port == skip_port:
+            continue
+        path = _probe_json_api(host, port, paths)
+        if path:
+            found = (host, port, path)
+            break
+    _api_discovery_cache[key] = {"found": found, "tried": now}
+    if found:
+        print(f"[Telemetry] API discovery{' (' + tag + ')' if tag else ''}: found {found[0]}:{found[1]}{found[2]} by looking at the ports the miner listens on")
+    return found
+def _save_discovered_api(values, tag=""):
+    """Adds the discovered api host / port to /etc/rigcontrol/api.conf, but only for keys that are in neither api.conf nor rigcontrol-agent.conf, so a known miner's settings are never overwritten (a miner whose set port just failed for a moment is left alone)"""
+    try:
+        try:
+            with open(API_CONF_PATH) as f:
+                existing = f.read()
+        except FileNotFoundError:
+            existing = ""
+        lines = []
+        for key, value in values.items():
+            if _read_agent_conf_val(key).strip():
+                continue
+            if re.search(rf"(?m)^\s*{re.escape(key)}\s*=", existing):
+                continue
+            lines.append(f'{key}="{value}"')
+        if not lines:
+            return
+        os.makedirs(os.path.dirname(API_CONF_PATH), exist_ok=True)
+        with open(API_CONF_PATH, "a") as f:
+            if existing and not existing.endswith("\n"):
+                f.write("\n")
+            f.write("# added by API discovery" + (f" ({tag})" if tag else "") + "\n" + "\n".join(lines) + "\n")
+        print(f"[Telemetry] API discovery{' (' + tag + ')' if tag else ''}: saved {', '.join(lines)} to {API_CONF_PATH}")
+    except Exception as e:
+        print(f"[Telemetry] API discovery: could not save to {API_CONF_PATH}: {e}")
 def resolve_active_miner_api(slot):
     """Resolves the real HTTP/TCP stats-API endpoint for whichever miner is actually running under the"""
     pid, cmdline = _find_slot_miner_pid(slot)
@@ -2377,7 +2514,11 @@ def resolve_active_miner_api(slot):
         host = _api_setting(*hosts)
         port = _api_setting(*ports)
         if not (host and port):
-            return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf"}
+            found = discover_miner_api(pid, miner)
+            if found:
+                _save_discovered_api({hosts[0]: found[0], ports[0]: str(found[1])}, miner)
+                return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": miner, "reason": f"{ports[0]} not set, port found by discovery"}
+            return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf and no JSON api found on the ports the miner listens on"}
         return {"method": "http", "url": f"http://{host}:{port}{path}", "miner": miner}
     if "xmrig" in lc:
         if slot == "cpu":
@@ -2419,9 +2560,13 @@ def resolve_active_miner_api(slot):
             "url_fallback": f"http://{api_host}:{api_port}/v1/miner/stats",
             "miner": bin_name,
         }
+    found = discover_miner_api(pid, bin_name)
+    if found:
+        _save_discovered_api({f"{key}_API_HOST": found[0], f"{key}_API_PORT": str(found[1])}, bin_name)
+        return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": bin_name, "reason": "port found by discovery"}
     return {
         "method": "none",
-        "reason": f"detected '{bin_name}' but no known API port for it (set {key}_API_HOST / {key}_API_PORT in rigcontrol-agent.conf)",
+        "reason": f"detected '{bin_name}' but no known API port for it and no JSON api found on the ports it listens on (set {key}_API_HOST / {key}_API_PORT in rigcontrol-agent.conf)",
     }
 def collect_named_custom_miner_stats(slot):
     """Telemetry for the custom miner registered for this slot ('cpu'/'gpu'/'aux', via"""
@@ -2434,7 +2579,21 @@ def collect_named_custom_miner_stats(slot):
     api_host = _api_setting(f"{key}_API_HOST")
     api_port = _api_setting(f"{key}_API_PORT")
     if api_host and api_port:
-        return _collect_named_miner_api_stats(name, api_host, int(api_port), mining_type)
+        result = _collect_named_miner_api_stats(name, api_host, int(api_port), mining_type)
+        if result.get("status") == "ok":
+            return result
+        pid, _cmd = _find_slot_miner_pid(slot)
+        found = discover_miner_api(pid, name, skip_port=int(api_port), paths=_NAMED_API_PATHS) if pid else None
+        if found:
+            return _collect_named_miner_api_stats(name, found[0], found[1], mining_type)
+        return result
+    pid, _cmd = _find_slot_miner_pid(slot)
+    found = discover_miner_api(pid, name, paths=_NAMED_API_PATHS) if pid else None
+    if found:
+        result = _collect_named_miner_api_stats(name, found[0], found[1], mining_type)
+        if result.get("status") == "ok":
+            _save_discovered_api({f"{key}_API_HOST": found[0], f"{key}_API_PORT": str(found[1])}, name)
+            return result
     log_path = _read_agent_conf_val(f"{key}_LOG_PATH") or os.environ.get(f"{key}_LOG_PATH", "").strip()
     log_style = _read_agent_conf_val(f"{key}_LOG_STYLE") or os.environ.get(f"{key}_LOG_STYLE", "").strip()
     if log_style.lower() == "blocks":
