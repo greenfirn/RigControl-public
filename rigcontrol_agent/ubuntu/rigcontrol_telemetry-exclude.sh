@@ -28,6 +28,7 @@ import shutil
 # BROKER_HOST / BROKER_PORT / BROKER_USER / BROKER_PASS: MQTT broker the agent connects to
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # MQTT_TLS (default 1): 1 = encrypted broker connection (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883); MQTT_CA_FILE, MQTT_CLIENT_CERT / MQTT_CLIENT_KEY, MQTT_TLS_INSECURE
+# API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate and save it to api.conf if the miner has no setting; 0 = only the ports in api.conf / rigcontrol-agent.conf
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
 # DOCKER_SKIP_GPU_STATS (default 0): 1 = skip GPU stats while a non-miner docker container is running
@@ -2399,6 +2400,11 @@ def _generic_json_miner_result(name, data, hashrate_hs, mining_type):
         )],
         gpus=[],
     )
+def _api_discovery_enabled():
+    v = (_read_agent_conf_val("API_DISCOVERY") or os.environ.get("API_DISCOVERY", "")).strip().strip("\"'").lower()
+    return v in ("1", "true", "yes", "on")
+def _discovery_hint():
+    return " and no JSON api found on the ports the miner listens on" if _api_discovery_enabled() else " (set API_DISCOVERY=1 in rigcontrol-agent.conf to search the ports the miner listens on)"
 _api_discovery_cache = {}
 _API_DISCOVERY_PATHS = ("/stats", "/v1/miner/stats", "/2/summary", "/summary", "/api/v1/summary", "/")
 _API_DISCOVERY_RETRY_SECONDS = 60
@@ -2486,7 +2492,7 @@ def _probe_json_api(host, port, paths=_API_DISCOVERY_PATHS):
     return None
 def discover_miner_api(pid, tag="", skip_port=None, paths=_API_DISCOVERY_PATHS, need_hashrate=False):
     """Fallback when no API port is set (or the set one does not answer): tries the TCP ports the miner process listens on and returns (host, port, path, hashrate_hs) of the first one that answers JSON with a hashrate number in it (hashrate_hs is None for a port that only answers JSON, used only when need_hashrate is off), or None. The result is cached for as long as the process lives, a failed search is repeated at most every 60s"""
-    if not pid:
+    if not pid or not _api_discovery_enabled():
         return None
     key = f"{pid}:{paths}"
     now = time.time()
@@ -2561,7 +2567,7 @@ def resolve_active_miner_api(slot):
                 if found[3] is not None:
                     _save_discovered_api({hosts[0]: found[0], ports[0]: str(found[1])}, miner)
                 return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": miner, "reason": f"{ports[0]} not set, port found by discovery"}
-            return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf and no JSON api found on the ports the miner listens on"}
+            return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf{_discovery_hint()}"}
         return {"method": "http", "url": f"http://{host}:{port}{path}", "miner": miner}
     if "xmrig" in lc:
         if slot == "cpu":
@@ -2610,7 +2616,7 @@ def resolve_active_miner_api(slot):
         return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": bin_name, "reason": "port found by discovery"}
     return {
         "method": "none",
-        "reason": f"detected '{bin_name}' but no known API port for it and no JSON api found on the ports it listens on (set {key}_API_HOST / {key}_API_PORT in rigcontrol-agent.conf)",
+        "reason": f"detected '{bin_name}' but no known API port for it{_discovery_hint()} (or set {key}_API_HOST / {key}_API_PORT in rigcontrol-agent.conf)",
     }
 def collect_named_custom_miner_stats(slot):
     """Telemetry for the custom miner registered for this slot ('cpu'/'gpu'/'aux', via"""
