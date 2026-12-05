@@ -658,7 +658,8 @@
             <div class="cmd-body color-scheme-4col">
                 <div class="color-scheme-tabs" id="color-scheme-tabs">
                     <button type="button" class="color-scheme-tab-btn active" id="color-scheme-tab-btn-style" data-tab-panel="style" title="Panel shape and size, layout, tab icons and wallpaper">Style &amp; Icons</button>
-                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-colors" data-tab-panel="colors" title="Colour scheme, status colours and text sizes for every list">Colors &amp; Text Sizes</button>
+                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-colors" data-tab-panel="colors" title="Colour scheme and status colours for every list">Colors</button>
+                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-textsizes" data-tab-panel="textsizes" title="Text sizes for the toolbar, status, lists and details">Text Sizes</button>
                     <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-buttons" data-tab-panel="buttons" title="Toolbar button icons, size and quick actions">Buttons</button>
                     <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-ranges" data-tab-panel="ranges" title="Where each value turns green, yellow or red">Ranges</button>
                 </div>
@@ -666,46 +667,6 @@
                 <div class="color-scheme-tab-panel" data-tab-panel="style">
                 <div class="color-scheme-style-scroll-wrap">
                 <div class="color-scheme-style-row">
-                <div class="color-scheme-group color-scheme-group-panel-style">
-                    <div class="color-scheme-group-title">Panel Style</div>
-                    <div class="stat-panel-style-row box-grid" style="--cols:2">
-                        <span class="stat-panel-style-field">
-                            <label for="stat-panel-shape-select">Shape</label>
-                            <select id="stat-panel-shape-select" class="cmd-select" title="Corner rounding of the stat panels">
-                                <option value="square">Square</option>
-                                <option value="rounded">Rounded</option>
-                                <option value="pill">Pill</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="stat-panel-size-select">Size</label>
-                            <select id="stat-panel-size-select" class="cmd-select" title="Padding/width of the stat panels">
-                                <option value="compact">Compact</option>
-                                <option value="normal">Normal</option>
-                                <option value="large">Large</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="stat-panel-layout-select">Layout</label>
-                            <select id="stat-panel-layout-select" class="cmd-select" title="Arrangement of the value and label inside each stat panel">
-                                <option value="stacked">Stacked</option>
-                                <option value="horizontal">Horizontal</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="stat-panel-image-fit-select">Panel BG</label>
-                            <select id="stat-panel-image-fit-select" class="cmd-select" title="How the info tiles background image is scaled/positioned inside each panel">
-                                <option value="cover">Window View (fill, may crop)</option>
-                                <option value="contain">Shrink to Edges (no crop)</option>
-                                <option value="stretch">Stretch to Fill</option>
-                                <option value="center">Center (original size)</option>
-                                <option value="tile">Tile (repeat at original size)</option>
-                                <option value="tile-contain">Tile (shrink, then repeat)</option>
-                            </select>
-                            <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-panel-image-clear" title="Remove the info tiles background image">&#10005;</button>
-                        </span>
-                    </div>
-                </div>
                 <div class="color-scheme-group color-scheme-group-page-layout">
                     <div class="color-scheme-group-title">Page Layout</div>
                     <div class="stat-panel-style-row box-grid" style="--cols:2">
@@ -744,6 +705,48 @@
                                 <option value="normal">Normal</option>
                                 <option value="large">Large</option>
                             </select>
+                        </span>
+                    </div>
+                </div>
+                </div>
+                <div class="color-scheme-style-row">
+                <div class="color-scheme-group color-scheme-group-panel-style">
+                    <div class="color-scheme-group-title">Panel Style</div>
+                    <div class="stat-panel-style-row box-grid" style="--cols:4">
+                        <span class="stat-panel-style-field">
+                            <label for="stat-panel-shape-select">Shape</label>
+                            <select id="stat-panel-shape-select" class="cmd-select" title="Corner rounding of the stat panels">
+                                <option value="square">Square</option>
+                                <option value="rounded">Rounded</option>
+                                <option value="pill">Pill</option>
+                            </select>
+                        </span>
+                        <span class="stat-panel-style-field">
+                            <label for="stat-panel-size-select">Size</label>
+                            <select id="stat-panel-size-select" class="cmd-select" title="Padding/width of the stat panels">
+                                <option value="compact">Compact</option>
+                                <option value="normal">Normal</option>
+                                <option value="large">Large</option>
+                            </select>
+                        </span>
+                        <span class="stat-panel-style-field">
+                            <label for="stat-panel-layout-select">Layout</label>
+                            <select id="stat-panel-layout-select" class="cmd-select" title="Arrangement of the value and label inside each stat panel">
+                                <option value="stacked">Stacked</option>
+                                <option value="horizontal">Horizontal</option>
+                            </select>
+                        </span>
+                        <span class="stat-panel-style-field">
+                            <label for="stat-panel-image-fit-select">Panel BG</label>
+                            <select id="stat-panel-image-fit-select" class="cmd-select" title="How the info tiles background image is scaled/positioned inside each panel">
+                                <option value="cover">Window View (fill, may crop)</option>
+                                <option value="contain">Shrink to Edges (no crop)</option>
+                                <option value="stretch">Stretch to Fill</option>
+                                <option value="center">Center (original size)</option>
+                                <option value="tile">Tile (repeat at original size)</option>
+                                <option value="tile-contain">Tile (shrink, then repeat)</option>
+                            </select>
+                            <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-panel-image-clear" title="Remove the info tiles background image">&#10005;</button>
                         </span>
                     </div>
                 </div>
@@ -1092,6 +1095,11 @@
                         </span>
                         </div>
                     </div>
+                </div>
+                </div>
+                </div>
+                <div class="color-scheme-tab-panel hidden" data-tab-panel="textsizes">
+                    <div class="color-scheme-boxes">
                     <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Text sizes: toolbar and status</div>
                         <div class="color-picker-row">
@@ -1162,8 +1170,7 @@
                         <input type="number" id="size-list-header" class="size-picker-input" min="8" max="24" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists">
                         </div>
                     </div>
-                </div>
-                </div>
+                    </div>
                 </div>
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="ranges">
                     <div class="color-ranges-head">

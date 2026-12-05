@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes Style & Icons: Panel Style on its own second row, horizontal
+
+**What:** Page Layout and Toolbar Button Style are on the first row; Panel Style moved to a second row below them, with its four options in one horizontal row (`--cols:4`). Ids unchanged.
+
+**Why:** requested layout.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes Buttons tab: groups back to their set columns
+
+**What:** The forced single-list `--cols: 1` now applies to every Themes box tab except Buttons; Buttons boxes use the `--cols` set in `index.html` again (button rows side by side inside each group).
+
+**Why:** requested; the single list made the Buttons groups too tall.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes: Text Sizes moved to its own tab
+
+**What:** The two "Text sizes" boxes moved out of "Colors & Text Sizes" into a new "Text Sizes" tab (`data-tab-panel="textsizes"`); the old tab is now "Colors". Input ids unchanged.
+
+**Why:** requested; keeps the Colors tab shorter.
+
+**Verified:** DOM structure checked by script only; not viewed in a browser.
+
 ## Themes: right edge sizer, box grid reflows to the width
 
 **What:** The Themes dialog has a drag handle on its right edge (centered dialog, so width changes by twice the drag). The width is remembered in `themesDialogWidth` (localStorage). A `ResizeObserver` sets how many boxes fit per row (`--wide`, based on the widest box) on the Colors & Text Sizes and Buttons grids. The dialog body now scrolls if content is taller or wider than the dialog.
