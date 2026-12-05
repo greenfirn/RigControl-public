@@ -693,6 +693,23 @@
                             </select>
                         </span>
                         <span class="stat-panel-style-field">
+                            <label for="stat-panel-image-fit-select">Panel BG</label>
+                            <select id="stat-panel-image-fit-select" class="cmd-select" title="How the info tiles background image is scaled/positioned inside each panel">
+                                <option value="cover">Window View (fill, may crop)</option>
+                                <option value="contain">Shrink to Edges (no crop)</option>
+                                <option value="stretch">Stretch to Fill</option>
+                                <option value="center">Center (original size)</option>
+                                <option value="tile">Tile (repeat at original size)</option>
+                                <option value="tile-contain">Tile (shrink, then repeat)</option>
+                            </select>
+                            <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-panel-image-clear" title="Remove the info tiles background image">&#10005;</button>
+                        </span>
+                    </div>
+                </div>
+                <div class="color-scheme-group color-scheme-group-page-layout">
+                    <div class="color-scheme-group-title">Page Layout</div>
+                    <div class="stat-panel-style-row">
+                        <span class="stat-panel-style-field">
                             <label for="page-align-select">Page Layout</label>
                             <select id="page-align-select" class="cmd-select" title="Align the tabs row, workers list/toolbar, and status panel to the left or center them on screen">
                                 <option value="centered">Centered</option>
@@ -705,18 +722,6 @@
                                 <option value="top">Top tabs</option>
                                 <option value="side">Side panel</option>
                             </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="stat-panel-image-fit-select">Panel BG</label>
-                            <select id="stat-panel-image-fit-select" class="cmd-select" title="How the info tiles background image is scaled/positioned inside each panel">
-                                <option value="cover">Window View (fill, may crop)</option>
-                                <option value="contain">Shrink to Edges (no crop)</option>
-                                <option value="stretch">Stretch to Fill</option>
-                                <option value="center">Center (original size)</option>
-                                <option value="tile">Tile (repeat at original size)</option>
-                                <option value="tile-contain">Tile (shrink, then repeat)</option>
-                            </select>
-                            <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-panel-image-clear" title="Remove the info tiles background image">&#10005;</button>
                         </span>
                     </div>
                 </div>

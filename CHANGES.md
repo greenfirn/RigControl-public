@@ -72,6 +72,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Themes: style options in bordered square boxes
+
+**What:** in Themes > Style the options are grouped into three boxes with a square edge border: Panel Style (Shape, Size, Layout, Panel BG), Page Layout (Page Layout, Tab Layout, moved out of Panel Style into their own box) and Toolbar Button Style (Shape, Size). `index.html` and `app.css`, the select ids are unchanged so saving and applying work as before.
+
+**Why:** requested, the options were one loose row.
+
+**Verified:** the markup read back, every select id is still present once. Not opened in a browser.
+
+## Themes: toolbar button and tab icons picked from a dropdown
+
+**What:** in Themes > Buttons, "Toolbar Button Icons/Text" and "Tab Icons" show a dropdown with the buttons (Mode: All ... Quick C) or tabs (Overview ... Settings) and only the field of the selected one, instead of all the fields at once. The fields stay in the page, so saving, loading, the preview, Reset All and the icon picker work as before; picking another item focuses its field so Apply puts the chosen icon there. `app.js` (`initIconFieldSelect()`), `app.css`.
+
+**Why:** requested, the list of fields was long.
+
+**Verified:** `node --check` on `app.js`. Not opened in a browser.
+
 ## Keryx notes: miner folder path
 
 **What:** the keryx-miner folder in `Miner-scripts/keryx/keryx.md`, `keryx-miner-update.txt` and `keryx-miner --help.txt` is `/opt/miners/custom/keryx-miner/current` (was `/opt/miners/keryx-miner/current`), where `01-miner_install.sh` installs custom miners. The same path is used in the `escrow.cert` copy of the seven `Overclocks/gpu_apply_ocs*.sh` scripts and in the `#KERYX_MINER_BIN=` example of the dashboard's blank agent.conf template (`app.js`). `keryx-miner-update.sh` and `keryx-miner.service.sh` use `/opt/miners/keryx-miner` (another install layout) and were not changed.

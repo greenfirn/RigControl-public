@@ -1983,10 +1983,14 @@ h1 {
     align-items: flex-start;
     flex: 0 0 auto;
 }
-.color-scheme-style-row > .color-scheme-group:not(:first-child) {
-    border-left: 1px solid var(--border-modal);
-    padding-left: 20px;
-    flex: 1 1 auto;
+.color-scheme-style-row {
+    flex-wrap: wrap;
+}
+.color-scheme-style-row > .color-scheme-group {
+    border: 1px solid var(--border-modal);
+    border-radius: 0;
+    padding: 10px 14px 12px;
+    flex: 0 1 auto;
     min-width: 0;
 }
 .color-scheme-group-toolbar-icons {
@@ -2286,6 +2290,8 @@ h1 {
     outline: none;
     border-color: var(--text-accent);
 }
+.toolbar-icon-field.toolbar-icon-field-hidden { display: none; }
+.toolbar-icon-field-select { width: auto; min-width: 12em; }
 .toolbar-icon-row {
     display: flex;
     flex-wrap: wrap;
