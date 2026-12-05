@@ -8519,3 +8519,18 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 #cpus-tab-info .wd-gpus-worker:nth-child(odd) {
     background: color-mix(in srgb, #1c2128 var(--worker-list-mix, 100%), transparent);
 }
+#overview-dialog {
+    background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
+}
+#gpus-modal .cmd-dialog,
+#cpus-modal .cmd-dialog {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+}
+#overview-dialog .cmd-body,
+#gpus-modal .cmd-body,
+#cpus-modal .cmd-body {
+    background: transparent;
+}
+#overview-dialog .wd-overview-info {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+}

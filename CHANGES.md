@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker list opacity: containers fade too
+
+**What:** The worker list opacity also fades the Overview dialog, the Overview info box and the GPU's/CPU's dialogs (their `.cmd-body` is transparent so the dialog color is the one that fades). Default (100%) looks the same as before.
+
+**Why:** only the rows faded; the solid boxes around them hid the wallpaper.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
 ## Worker list opacity buttons (Overview, GPU's, CPU's)
 
 **What:** New up/down arrows in the Themes toolbar, after the other opacity buttons, set how solid the worker list rows and header are (10% steps, saved in this browser under `rigcontrol_worker_list_opacity`, cleared by Themes Reset). Up = more solid, down = more see-through. Until used, the list keeps following the wallpaper opacity as before; the first click starts from the current look. Applies through `--worker-list-mix` on `.rig-row`, `.rig-row:nth-child(even)`, `.rig-row.selected` and `.rig-header`. Locked in view-only mode like the other opacity buttons. Not saved to the server theme.
