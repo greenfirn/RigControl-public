@@ -88,7 +88,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Server READMEs: feature highlights
 
-**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, bullets for TLS, signed messages, boot safety and re-sending the last command to an offline worker (Pi and Windows), plus a first bullet for the three cpu / gpu / aux services the dashboard controls, one for the docker containers and image names shown for rental platforms, one for the OctaSpace node stats (no double stats collection) (Pi only, the Windows agent has no docker details), MQTT topic rules and the update-from-GitHub toolbar buttons (Pi only: the Windows server has no topic rules setup and the update server button runs the Pi install script), with links.
+**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, bullets for TLS, signed messages, boot safety and re-sending the last command to an offline worker (Pi and Windows), plus a first bullet for the three cpu / gpu / aux services the dashboard controls, one for the docker containers and image names shown for rental platforms, one for the OctaSpace node stats (no double stats collection), one for the email / sms notifications (sms uses Twilio, a paid subscription may be needed after the free trial) (Pi only, the Windows agent has no docker details), MQTT topic rules and the update-from-GitHub toolbar buttons (Pi only: the Windows server has no topic rules setup and the update server button runs the Pi install script), with links.
 
 **Why:** the main server features were only found by reading the steps.
 
