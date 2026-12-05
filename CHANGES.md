@@ -64,6 +64,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** html and css edits only, not viewed in a browser.
 
+## Server README: full install
+
+**What:** new section "Full install ( certificates and signed commands )" in `rigcontrol_dashboard_server_pi/README.md`, linked first in the contents (the step list is now "step-by-step"): install the server, the enrollment service, the signing key, the workers (link to the agent README full install), verified mode for the dashboard server, require certificates, turn on enforcing.
+
+**Why:** one list for a new server that uses certificates and signed commands from the start.
+
+**Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
+
 ## Windows agent: signed commands
 
 **What:** `rigcontrol_agent_win.py` now checks command signatures like the Ubuntu agent: `COMMAND_SIGN_PUBKEY` / `COMMAND_SIGN_REQUIRE` in `rigcontrol_agent.conf` (read for every command, no restart), same checks (signed for this worker, valid signature, id newer than the last one), refused commands are acknowledged and answered with return code 126, `Signature OK` / `Unsigned message accepted` / `Command REJECTED` in the log, `refresh` is exempt, and the `all` command topic only accepts `refresh`. It subscribes to the new signed `server` topic (stats settings arrive there) and the old `stats_control` topics and the `all/stats_request` subscription are removed (the server only sends stats requests to the worker's own topic), as on the Ubuntu agent. New `rigcontrol_agent/windows/command-signing-set.ps1` (`-Key`, `-Require`, `-Optional`) sets the conf options, `cryptography` is added to the Windows `requirements.txt`, the conf template has the two options. `command-signing-keys.sh` also prints the PowerShell command for Windows workers. New agent README section "Windows worker - signed commands" (and its contents entry), `guides/command-signing.md` updated.
