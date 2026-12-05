@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes toolbar: Reset moved next to Save
+
+**What:** Reset moved to row 1, right of Save. Row 2 ends with Collapse/Expand and Close.
+
+**Why:** requested.
+
+**Verified:** order checked by script; not viewed in a browser.
+
+## Themes toolbar: Collapse/Expand left of Reset
+
+**What:** Row 2 order is Collapse/Expand, Reset, Close. The right-justify `margin-left: auto` moved from Reset to Collapse/Expand.
+
+**Why:** requested.
+
+**Verified:** order and CSS reviewed only; not viewed in a browser.
+
+## Themes toolbar: Collapse/Expand right of Reset
+
+**What:** Row 2 order is now Reset, Collapse/Expand, Close. Reset already had `margin-left: auto`, so the three sit together at the right end; the extra auto margin on Collapse was removed.
+
+**Why:** requested; Collapse was separated from Reset.
+
+**Verified:** order and CSS reviewed only; not viewed in a browser.
+
 ## Themes toolbar: Collapse/Expand pushed to the right
 
 **What:** `#btn-color-scheme-collapse` has `margin-left: auto`, so Collapse/Expand, Reset and Close sit at the right end of row 2.

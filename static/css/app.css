@@ -2511,7 +2511,6 @@ h1 {
     border-color: var(--button-apply-stats-hover-border);
 }
 #color-scheme-modal #btn-reset-color-scheme {
-    margin-left: auto;
     border-color: var(--button-danger-border);
     background: var(--button-danger-bg);
     color: var(--button-danger-text);
