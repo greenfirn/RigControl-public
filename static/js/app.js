@@ -1242,7 +1242,7 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "#CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
     "#CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
     "# --- per-miner api / binary / log ---\n" +
-    "#KERYX_MINER_BIN=/opt/miners/keryx-miner/current/keryx-miner\n" +
+    "#KERYX_MINER_BIN=/opt/miners/custom/keryx-miner/current/keryx-miner\n" +
     "KERYX_MINER_API_HOST=127.0.0.1\n" +
     "KERYX_MINER_API_PORT=3338\n" +
     "#KERYX_MINER_SUPR_BIN=/opt/miners/custom/keryx-miner-supr/current/keryx-miner-supr\n" +

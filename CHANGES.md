@@ -72,6 +72,12 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Keryx notes: miner folder path
+
+**What:** the keryx-miner folder in `Miner-scripts/keryx/keryx.md`, `keryx-miner-update.txt` and `keryx-miner --help.txt` is `/opt/miners/custom/keryx-miner/current` (was `/opt/miners/keryx-miner/current`), where `01-miner_install.sh` installs custom miners. The same path is used in the `escrow.cert` copy of the seven `Overclocks/gpu_apply_ocs*.sh` scripts and in the `#KERYX_MINER_BIN=` example of the dashboard's blank agent.conf template (`app.js`). `keryx-miner-update.sh` and `keryx-miner.service.sh` use `/opt/miners/keryx-miner` (another install layout) and were not changed.
+
+**Verified:** read back; the agent resolves custom miners to `<base>/custom/<name>/current/<name>`. Docs only.
+
 ## Main README: feature highlights
 
 **What:** the same "Feature highlights" list as the Pi server README, above "Work in progress..." in the main README, with the links pointing into `rigcontrol_dashboard_server_pi/` and `rigcontrol_agent/`. "Work in progress..." is now a second-level heading like it.

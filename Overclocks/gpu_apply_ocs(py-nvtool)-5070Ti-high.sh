@@ -24,8 +24,8 @@ case "$ALGO_LOWER" in
         FAN_MODE="none"
         FAN_VALUE=""
         echo "Copying escrow.cert into place for keryx-miner..."
-        if cp -v --update=none /escrow.cert /opt/miners/keryx-miner/current/; then
-            echo "escrow.cert: success, file exists at /opt/miners/keryx-miner/current/escrow.cert"
+        if cp -v --update=none /escrow.cert /opt/miners/custom/keryx-miner/current/; then
+            echo "escrow.cert: success, file exists at /opt/miners/custom/keryx-miner/current/escrow.cert"
         else
             echo "escrow.cert: copy failed"
         fi

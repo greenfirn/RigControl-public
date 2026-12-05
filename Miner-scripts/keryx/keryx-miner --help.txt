@@ -1,4 +1,4 @@
-/opt/miners/keryx-miner/current/keryx-miner --help
+/opt/miners/custom/keryx-miner/current/keryx-miner --help
 
 keryx-miner 0.4.3
 A Keryx high performance GPU miner with OPoI inference

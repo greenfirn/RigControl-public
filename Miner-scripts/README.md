@@ -8,6 +8,8 @@
 
 # Important
 
+> redesigned install paths... use binary short names etc
+
 keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
 
 ## Notes

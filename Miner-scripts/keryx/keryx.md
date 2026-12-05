@@ -4,7 +4,7 @@
 
 ## keryx-miner
 
-version change overwrites any files in miner folder '/opt/miners/keryx-miner/current'
+version change overwrites any files in miner folder '/opt/miners/custom/keryx-miner/current'
 
 save escrow file/models/etc outside of current:
 
@@ -16,7 +16,7 @@ copy/move models before updating
 
 ```
 sudo systemctl stop docker_events_gpu.service
-sudo mv -v /opt/miners/keryx-miner/current/models /opt/miners/
+sudo mv -v /opt/miners/custom/keryx-miner/current/models /opt/miners/
 sudo systemctl start docker_events_gpu.service
 ```
 
