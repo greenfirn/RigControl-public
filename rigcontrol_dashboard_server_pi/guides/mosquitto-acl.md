@@ -30,6 +30,22 @@ a second dashboard server (for example the Windows one) with its own certificate
 
 a worker that is refused does not get an error, its messages are dropped and it shows offline. the worker name must be the name of its certificate, the certificate step uses the host name for both.
 
+to see the rules block something, on a worker install `mosquitto-clients` (`sudo apt install -y mosquitto-clients`). the broker answers every subscribe with success, the test is whether a message is delivered or not.
+
+1. on the server, wait for messages on the worker's own topic and on a topic of nobody (replace `<worker name>`, the paths are the certificate files the dashboard server uses):
+
+```
+sudo docker exec mosquitto mosquitto_sub -v -W 25 -h localhost -p 8883 --insecure --cafile /mosquitto/config/certs/ca.crt --cert /mosquitto/config/certs/clients/rigcontrol-dashboard.crt --key /mosquitto/config/certs/clients/rigcontrol-dashboard.key -t 'rigcontrol/acl-test/#' -t 'rigcontrol/<worker name>/ctl'
+```
+
+2. on the worker, within 25 seconds, publish to both:
+
+```
+sudo bash -c 'for t in rigcontrol/<worker name>/ctl rigcontrol/acl-test/y; do mosquitto_pub -h <server ip> -p 8883 --cafile /etc/rigcontrol/ca.crt --cert /etc/rigcontrol/client.crt --key /etc/rigcontrol/client.key -t $t -m hello; done'
+```
+
+only `rigcontrol/<worker name>/ctl hello` should show on the server, the publish to `rigcontrol/acl-test/y` is dropped. to test the reading side the other way round: subscribe on the worker to `rigcontrol/<worker name>/#` and `rigcontrol/acl-test/#` and publish to both from the server, the worker only receives its own topic.
+
 ## 3. back out
 
 ```

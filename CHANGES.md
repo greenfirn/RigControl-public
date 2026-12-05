@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Server README: broker topic rules are step 8
+
+**What:** `rigcontrol_dashboard_server_pi/README.md` has a new step 8, "Broker topic rules ( optional )", with the two commands (plain, and with `--full` for Home Assistant and zigbee2mqtt) and a note to run it on the server and not from Send Cmd. The Windows dashboard server step is now step 9 (contents, anchor, and the link in `guides/server-reference.md`), the full install section has the step as its step 8, and step 6 points to steps 7 and 8. `guides/mosquitto-acl.md` now has the delivery test (a subscribe is always answered with success on this broker version, the test is whether the message arrives) instead of looking for a refused subscribe.
+
+**Why:** the rules were tested on the real broker (mosquitto 2.1.2): the worker receives its own topic and the broadcasts and its publish to another worker's topic is dropped.
+
+**Verified:** on the real broker with a worker certificate: a message on the worker's own topic was delivered, a message on another topic was not, a publish from the worker to its own topic reached the server and a publish to another topic did not. The README and guide were read through.
+
 ## Broker topic rules (ACL) for the workers
 
 **What:** new `scripts/mosquitto-acl.sh` and `guides/mosquitto-acl.md` (linked from the server README). The script adds `use_identity_as_username true` to the TLS listener and `acl_file` to `mosquitto.conf` and writes `mosquitto/config/acl`: the dashboard certificate names (default `rigcontrol-dashboard`, more with `--dashboard`) get `rigcontrol/#`, clients named with `--full` (Home Assistant, zigbee2mqtt) keep every topic, every other client gets `pattern readwrite rigcontrol/%u/#` and read of `rigcontrol/all/cmd` and `rigcontrol/all/check`. It needs `require_certificate true`, keeps a backup of `mosquitto.conf`, restarts mosquitto and puts the old file back when the broker does not start. `--off` removes the two lines. The enrollment service now also refuses the worker name `all` (a worker called `all` would have been allowed to write the broadcast topics).

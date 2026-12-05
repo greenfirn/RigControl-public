@@ -50,7 +50,8 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 5. [verified mode for the dashboard server](#5-verified-mode-for-the-dashboard-server)
 6. [require certificates](#6-require-certificates)
 7. [signed commands ( optional )](#7-signed-commands--optional-)
-8. [share the data with a Windows dashboard server ( optional )](#8-share-the-data-with-a-windows-dashboard-server--optional-)
+8. [broker topic rules ( optional )](#8-broker-topic-rules--optional-)
+9. [share the data with a Windows dashboard server ( optional )](#9-share-the-data-with-a-windows-dashboard-server--optional-)
 
 **flightsheets and miner api**
 
@@ -121,6 +122,12 @@ sudo docker logs --tail 30 mosquitto
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
+```
+
+**8. broker topic rules** (optional), with the certificate names of any other clients of the broker, for example Home Assistant:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --full homeassistant,zigbee2mqtt
 ```
 
 ## 1. Install the server
@@ -300,13 +307,29 @@ sudo docker compose restart mosquitto
 sudo docker logs --tail 30 mosquitto
 ```
 
-done. the dashboard and every worker now check each other. optional next: [broker topic rules](guides/mosquitto-acl.md).
+done. the dashboard and every worker now check each other. optional next: [signed commands](#7-signed-commands--optional-) and [broker topic rules](#8-broker-topic-rules--optional-).
 
 ## 7. Signed commands ( optional )
 
 the next step after the certificates. the dashboard server signs everything it sends to a worker (commands, refresh, check, stats requests, settings) with a key only it holds, and the workers only act on messages that carry a valid signature, so a stolen MQTT login can no longer make a worker run a command or send it messages. update the workers first, then the server with `--update --all`, create the key with the curl command in the guide, give the workers the public key (`COMMAND_SIGN_PUBKEY` in `rigcontrol-agent.conf`), test, then turn on `COMMAND_SIGN_REQUIRE=1`. the steps are in the [signed commands guide](guides/command-signing.md).
 
-## 8. Share the data with a Windows dashboard server ( optional )
+## 8. Broker topic rules ( optional )
+
+certificates prove a client is one of yours, they do not stop a worker from using another worker's topics. with topic rules the broker only lets a worker use its own topics (`rigcontrol/<worker name>/...`) and read the broadcasts, the dashboard server can use all of `rigcontrol/`. needs step 6 (require certificates). run on the dashboard server, not from Send Cmd, it restarts the broker:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash
+```
+
+other clients of the same broker (Home Assistant, zigbee2mqtt) need their certificate names added, they would lose access otherwise:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --full homeassistant,zigbee2mqtt
+```
+
+check that every worker shows online and a command runs. the script keeps a backup of `mosquitto.conf` and puts it back if the broker does not start, `-s -- --off` removes the rules. the tests and details are in the [broker topic rules guide](guides/mosquitto-acl.md).
+
+## 9. Share the data with a Windows dashboard server ( optional )
 
 the broker can pass all worker data on to a second dashboard server, for example a Windows PC used for testing, so both show the same workers. this is a mosquitto bridge. skip it if you only run one dashboard server. on the Pi:
 

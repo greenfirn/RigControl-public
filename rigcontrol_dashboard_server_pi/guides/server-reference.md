@@ -122,7 +122,7 @@ the agent on a worker logs through its service: `sudo journalctl -u rigcontrol-a
 
 ## Bridge to a windows dashboard server
 
-the steps are in the [server README](../README.md#8-share-the-data-with-a-windows-dashboard-server--optional-).
+the steps are in the [server README](../README.md#9-share-the-data-with-a-windows-dashboard-server--optional-).
 
 [bridge-windows.conf.example](../mosquitto/config/conf.d/bridge-windows.conf.example) - [mosquitto-bridge mode.txt](../mosquitto-bridge%20mode.txt)
 
