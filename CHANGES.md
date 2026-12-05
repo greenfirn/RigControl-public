@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Themes: Colors and Buttons tabs in titled group boxes
+
+**What:** the Colors tab (colors and text sizes) and the Buttons tab (button colors) are no longer columns. Each is a set of titled boxes with a square edge border, laid out in a wrapping grid. Colors: Page and tabs, Worker list, Popouts and modules, Text, Watchdog and status, Text sizes: toolbar and status, Text sizes: lists and details. Buttons: Toolbar and tabs, Send and unlock, Apply, Send Cmd, Save, delete and cancel, Stats, refresh and alerts (each with its own Txt / Bg / Brd / Hvr header). `index.html` and `app.css`.
+
+**Why:** requested, the columns had no titles and the rows were in no clear order.
+
+**Verified:** a script moved the existing rows without editing them: every row of the two tabs (43 color / size rows, 32 button rows) is in exactly one box, the set of element ids in the page is identical before and after, and the div count is balanced. Not opened in a browser. The page already has `color-button-text` twice (Toolbar and Mode Tabs rows), it was left as it was.
+
 ## Themes: style options in bordered square boxes
 
 **What:** in Themes > Style the options are grouped into three boxes with a square edge border: Panel Style (Shape, Size, Layout, Panel BG), Page Layout (Page Layout, Tab Layout, moved out of Panel Style into their own box) and Toolbar Button Style (Shape, Size). `index.html` and `app.css`, the select ids are unchanged so saving and applying work as before.

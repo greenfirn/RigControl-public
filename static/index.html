@@ -949,208 +949,219 @@
                 </div>
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="colors">
                 <div class="color-scheme-scroll-wrap">
-                <div class="color-scheme-row color-scheme-row-top">
-                    <div class="color-scheme-group color-scheme-group-tight">
-                    <div class="color-picker-row">
+                <div class="color-scheme-boxes">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                        <div class="color-scheme-group-title">Page and tabs</div>
+                        <div class="color-picker-row">
                         <label for="color-surface-app">Main Background</label>
                         <span class="color-picker-input-wrap">
-                            <input type="color" id="color-surface-app" class="color-picker-input" title="Main page background">
-                            <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-app" title="Set to transparent - lets the wallpaper/backdrop show through instead of a solid color">✕</button>
+                        <input type="color" id="color-surface-app" class="color-picker-input" title="Main page background">
+                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-app" title="Set to transparent - lets the wallpaper/backdrop show through instead of a solid color">✕</button>
                         </span>
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-surface-header">Header Bar</label>
                         <span class="color-picker-input-wrap">
-                            <input type="color" id="color-surface-header" class="color-picker-input" title="Top header bar background">
-                            <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-header" title="Set to transparent">✕</button>
+                        <input type="color" id="color-surface-header" class="color-picker-input" title="Top header bar background">
+                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-header" title="Set to transparent">✕</button>
                         </span>
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-surface-tabs">Tab Bar</label>
                         <span class="color-picker-input-wrap">
-                            <input type="color" id="color-surface-tabs" class="color-picker-input" title="Tab bar (Overview/GPU's/CPU's/Stats/etc row) background">
-                            <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-tabs" title="Set to transparent">✕</button>
+                        <input type="color" id="color-surface-tabs" class="color-picker-input" title="Tab bar (Overview/GPU's/CPU's/Stats/etc row) background">
+                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-tabs" title="Set to transparent">✕</button>
                         </span>
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-nav-tab-text">Tab Text</label>
                         <input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab bar text colour (inactive tabs)">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-nav-tab-text-active">Tab Text Active</label>
                         <input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab bar text colour (selected tab)">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-nav-tab-text-hover">Tab Text Hover</label>
                         <input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab bar text colour when hovering a tab">
+                        </div>
                     </div>
-                    <div class="color-picker-row">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                        <div class="color-scheme-group-title">Worker list</div>
+                        <div class="color-picker-row">
                         <label for="color-search-bg">Worker Search Bg</label>
                         <input type="color" id="color-search-bg" class="color-picker-input" title="Worker name search box background">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-search-border">Worker Search Border</label>
                         <input type="color" id="color-search-border" class="color-picker-input" title="Worker name search box border">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-surface-panel">Stat Panels</label>
                         <span class="color-picker-input-wrap">
-                            <input type="color" id="color-surface-panel" class="color-picker-input" title="Top stat panel boxes background">
-                            <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent">✕</button>
+                        <input type="color" id="color-surface-panel" class="color-picker-input" title="Top stat panel boxes background">
+                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent">✕</button>
                         </span>
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-surface-row">Worker Rows</label>
                         <span class="color-picker-input-wrap">
-                            <input type="color" id="color-surface-row" class="color-picker-input" title="Worker row background (color A - rows 2, 4, 6...)">
-                            <input type="color" id="color-surface-row-alt" class="color-picker-input" title="Worker row background (color B - rows 1, 3, 5... starting with the first worker row). The x button goes back to the default off-grey.">
-                            <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-row-alt" title="Clear color B - back to the default off-grey">✕</button>
+                        <input type="color" id="color-surface-row" class="color-picker-input" title="Worker row background (color A - rows 2, 4, 6...)">
+                        <input type="color" id="color-surface-row-alt" class="color-picker-input" title="Worker row background (color B - rows 1, 3, 5... starting with the first worker row). The x button goes back to the default off-grey.">
+                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-row-alt" title="Clear color B - back to the default off-grey">✕</button>
                         </span>
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-surface-row-header">Worker List Header</label>
                         <input type="color" id="color-surface-row-header" class="color-picker-input" title="Sticky worker list title row background">
-                    </div>
-                </div>
-                    <div class="color-scheme-group color-scheme-group-tight">
-                    <div class="color-picker-row">
-                        <label for="color-surface-modal">Module Backgrounds</label>
-                        <input type="color" id="color-surface-modal" class="color-picker-input" title="Modal / module dialog background">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-docker-popover-bg">Docker/Miner Popout</label>
-                        <input type="color" id="color-docker-popover-bg" class="color-picker-input" title="Docker container / miner details popout background">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-list-item-hover">Docker Detail Boxes</label>
-                        <input type="color" id="color-list-item-hover" class="color-picker-input" title="Individual docker detail box background">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-surface-popup">Miner Details Bg</label>
-                        <input type="color" id="color-surface-popup" class="color-picker-input" title="Compact miner details strip background">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-text-primary">Primary Text</label>
-                        <input type="color" id="color-text-primary" class="color-picker-input" title="Primary text color">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-text-secondary">Secondary Text</label>
-                        <input type="color" id="color-text-secondary" class="color-picker-input" title="Secondary / muted text color">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-text-accent">Accent Text</label>
-                        <input type="color" id="color-text-accent" class="color-picker-input" title="Accent (links, highlights) text color">
-                    </div>
-                </div>
-                    <div class="color-scheme-group color-scheme-group-tight">
-                    <div class="color-picker-row">
-                        <label for="color-docker-header-text">Docker Header Text</label>
-                        <input type="color" id="color-docker-header-text" class="color-picker-input" title="Docker popout header text color">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-text-white">Miner Details Text</label>
-                        <input type="color" id="color-text-white" class="color-picker-input" title="Compact miner details strip text color">
-                    </div>
-                    <div class="color-picker-row">
-                        <label for="color-text-muted">Muted Text</label>
-                        <input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-text-header">Worker List Header Text</label>
                         <input type="color" id="color-text-header" class="color-picker-input" title="Worker list title row text color">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-text-worker-name">Worker Name Text</label>
                         <input type="color" id="color-text-worker-name" class="color-picker-input" title="Worker name text color in the data rows">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-text-list">Worker List Text</label>
                         <input type="color" id="color-text-list" class="color-picker-input" title="Worker data row base text color">
+                        </div>
                     </div>
-                    <div class="color-picker-row">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                        <div class="color-scheme-group-title">Popouts and modules</div>
+                        <div class="color-picker-row">
+                        <label for="color-surface-modal">Module Backgrounds</label>
+                        <input type="color" id="color-surface-modal" class="color-picker-input" title="Modal / module dialog background">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-docker-popover-bg">Docker/Miner Popout</label>
+                        <input type="color" id="color-docker-popover-bg" class="color-picker-input" title="Docker container / miner details popout background">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-list-item-hover">Docker Detail Boxes</label>
+                        <input type="color" id="color-list-item-hover" class="color-picker-input" title="Individual docker detail box background">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-surface-popup">Miner Details Bg</label>
+                        <input type="color" id="color-surface-popup" class="color-picker-input" title="Compact miner details strip background">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-docker-header-text">Docker Header Text</label>
+                        <input type="color" id="color-docker-header-text" class="color-picker-input" title="Docker popout header text color">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-text-white">Miner Details Text</label>
+                        <input type="color" id="color-text-white" class="color-picker-input" title="Compact miner details strip text color">
+                        </div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                        <div class="color-scheme-group-title">Text</div>
+                        <div class="color-picker-row">
+                        <label for="color-text-primary">Primary Text</label>
+                        <input type="color" id="color-text-primary" class="color-picker-input" title="Primary text color">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-text-secondary">Secondary Text</label>
+                        <input type="color" id="color-text-secondary" class="color-picker-input" title="Secondary / muted text color">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-text-accent">Accent Text</label>
+                        <input type="color" id="color-text-accent" class="color-picker-input" title="Accent (links, highlights) text color">
+                        </div>
+                        <div class="color-picker-row">
+                        <label for="color-text-muted">Muted Text</label>
+                        <input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
+                        </div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                        <div class="color-scheme-group-title">Watchdog and status</div>
+                        <div class="color-picker-row">
                         <label for="color-wd-active-text">WD Active Text</label>
                         <input type="color" id="color-wd-active-text" class="color-picker-input" title="Worker name text color when watchdog is active">
-                    </div>
-                </div>
-                    <div class="color-scheme-group color-scheme-group-tight">
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-wd-paused-text">WD Paused Text</label>
                         <input type="color" id="color-wd-paused-text" class="color-picker-input" title="Worker name text color when watchdog is standing down / paused">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="color-action-output-bg">Status Output Bg</label>
                         <span class="color-picker-input-wrap">
-                            <input type="color" id="color-action-output-bg" class="color-picker-input" title="Background of the status/action output line at the top">
-                            <button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button>
+                        <input type="color" id="color-action-output-bg" class="color-picker-input" title="Background of the status/action output line at the top">
+                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button>
                         </span>
+                        </div>
                     </div>
-                    <div class="color-picker-row">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                        <div class="color-scheme-group-title">Text sizes: toolbar and status</div>
+                        <div class="color-picker-row">
                         <label for="size-tab">Tabs</label>
                         <input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Side panel tab text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-toolbar-btn">Toolbar Buttons</label>
                         <input type="number" id="size-toolbar-btn" class="size-picker-input" min="8" max="24" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-worker-toolbar">Worker Toolbar</label>
                         <input type="number" id="size-worker-toolbar" class="size-picker-input" min="8" max="24" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-status-value">Status Bar Numbers</label>
                         <input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-status-label">Status Bar Labels</label>
                         <input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-action-output">Status Output Text</label>
                         <input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="'Mode: GPU' / action status line text size">
+                        </div>
                     </div>
-                </div>
-                    <div class="color-scheme-group color-scheme-group-tight">
-                    <div class="color-picker-row">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box">
+                        <div class="color-scheme-group-title">Text sizes: lists and details</div>
+                        <div class="color-picker-row">
                         <label for="size-label">Labels</label>
                         <input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Field label text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-section-header">Section Headers</label>
                         <input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Section header text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-input">Input Text</label>
                         <input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text box input text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-hint">Hint Text</label>
                         <input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Hint / help text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-popover">Popout Details Text</label>
                         <input type="number" id="size-popover" class="size-picker-input" min="8" max="24" step="1" title="Docker/miner details popout text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-gpu-table">GPU List Text</label>
                         <input type="number" id="size-gpu-table" class="size-picker-input" min="8" max="24" step="1" title="Per-GPU table text size">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-worker-header">Worker List Title</label>
                         <input type="number" id="size-worker-header" class="size-picker-input" min="8" max="24" step="1" title="Column title text size on the Overview, GPU's and CPU's tabs">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-main-list">Worker List Text</label>
                         <input type="number" id="size-main-list" class="size-picker-input" min="8" max="24" step="1" title="Row text size on the Overview, GPU's and CPU's tabs (not the titles)">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-list-item">List Item Text</label>
                         <input type="number" id="size-list-item" class="size-picker-input" min="8" max="24" step="1" title="Item text size in the Flight Sheets, Wallets and Overclocking lists">
-                    </div>
-                    <div class="color-picker-row">
+                        </div>
+                        <div class="color-picker-row">
                         <label for="size-list-header">List Item Title Text</label>
                         <input type="number" id="size-list-header" class="size-picker-input" min="8" max="24" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists">
+                        </div>
                     </div>
-                </div>
                 </div>
                 </div>
                 </div>
@@ -1164,263 +1175,295 @@
                 </div>
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="buttons">
                 <div class="color-scheme-scroll-wrap">
-                <div class="color-scheme-row color-scheme-row-bottom">
-                    <div class="color-scheme-group color-scheme-group-btns">
-                    <div class="btn-color-cols">
+                <div class="color-scheme-boxes">
+                    <div class="color-scheme-group color-scheme-box">
+                        <div class="color-scheme-group-title">Toolbar and tabs</div>
                         <div class="btn-color-table">
-                        <div class="btn-color-row btn-color-header">
-                                                        <span class="btn-color-name"></span>
-                                                        <span class="btn-color-col-label">Txt</span>
-                                                        <span class="btn-color-col-label">Bg</span>
-                                                        <span class="btn-color-col-label">Brd</span>
-                                                        <span class="btn-color-col-label">Hvr</span>
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Toolbar</span>
-                                                        <input type="color" id="color-button-text" class="color-picker-input" title="Toolbar icon button text">
-                                                        <input type="color" id="color-button-bg" class="color-picker-input" title="Toolbar icon button background">
-                                                        <input type="color" id="color-button-border" class="color-picker-input" title="Toolbar icon button border">
-                                                        <input type="color" id="color-button-hover-bg" class="color-picker-input" title="Toolbar icon button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Mode Tabs</span>
-                                                        <input type="color" id="color-button-text" class="color-picker-input" title="ALL/CPU/GPU mode tab text">
-                                                        <input type="color" id="color-tab-bg" class="color-picker-input" title="ALL/CPU/GPU mode tab background">
-                                                        <input type="color" id="color-tab-border" class="color-picker-input" title="ALL/CPU/GPU mode tab border">
-                                                        <input type="color" id="color-tab-hover-bg" class="color-picker-input" title="ALL/CPU/GPU mode tab hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Mode Tabs Active</span>
-                                                        <input type="color" id="color-tab-active-text" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab text">
-                                                        <input type="color" id="color-tab-active-bg" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab background">
-                                                        <input type="color" id="color-tab-active-border" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab border">
-                                                        <input type="color" id="color-tab-active-hover-bg" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name" title="Text color follows &quot;WD Active Text&quot; above so it always matches the worker-row active color">WD Toggle</span>
-                                                        <input type="color" id="color-wd-toggle-bg" class="color-picker-input" title="Watchdog toggle button background when active">
-                                                        <input type="color" id="color-wd-toggle-border" class="color-picker-input" title="Watchdog toggle button border when active">
-                                                        <input type="color" id="color-wd-toggle-hover-bg" class="color-picker-input" title="Watchdog toggle button hover background when active">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Send</span>
-                                                        <input type="color" id="color-button-send-text" class="color-picker-input" title="Send (main command modal) text and border">
-                                                        <input type="color" id="color-button-send-bg" class="color-picker-input" title="Send (main command modal) background">
-                                                        <input type="color" id="color-button-send-border" class="color-picker-input" title="Send (main command modal) border">
-                                                        <input type="color" id="color-button-send-hover-bg" class="color-picker-input" title="Send (main command modal) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Send Unlock Code</span>
-                                                        <input type="color" id="color-button-unlock-request-text" class="color-picker-input" title="Send Unlock Code button text and border">
-                                                        <input type="color" id="color-button-unlock-request-bg" class="color-picker-input" title="Send Unlock Code button background">
-                                                        <input type="color" id="color-button-unlock-request-border" class="color-picker-input" title="Send Unlock Code button border">
-                                                        <input type="color" id="color-button-unlock-request-hover-bg" class="color-picker-input" title="Send Unlock Code button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Unlock</span>
-                                                        <input type="color" id="color-button-unlock-submit-text" class="color-picker-input" title="Unlock button text and border">
-                                                        <input type="color" id="color-button-unlock-submit-bg" class="color-picker-input" title="Unlock button background">
-                                                        <input type="color" id="color-button-unlock-submit-border" class="color-picker-input" title="Unlock button border">
-                                                        <input type="color" id="color-button-unlock-submit-hover-bg" class="color-picker-input" title="Unlock button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Apply (Flightsheets)</span>
-                                                        <input type="color" id="color-button-apply-fs-text" class="color-picker-input" title="Apply Flightsheet config button text and border">
-                                                        <input type="color" id="color-button-apply-fs-bg" class="color-picker-input" title="Apply Flightsheet config button background">
-                                                        <input type="color" id="color-button-apply-fs-border" class="color-picker-input" title="Apply Flightsheet config button border">
-                                                        <input type="color" id="color-button-apply-fs-hover-bg" class="color-picker-input" title="Apply Flightsheet config button hover background">
-                                                    </div>
-                        </div>
-                        <div class="btn-color-table">
-                        <div class="btn-color-row btn-color-header">
-                                                        <span class="btn-color-name"></span>
-                                                        <span class="btn-color-col-label">Txt</span>
-                                                        <span class="btn-color-col-label">Bg</span>
-                                                        <span class="btn-color-col-label">Brd</span>
-                                                        <span class="btn-color-col-label">Hvr</span>
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Apply (Overclocks)</span>
-                                                        <input type="color" id="color-button-apply-oc-text" class="color-picker-input" title="Apply Overclock config button text and border">
-                                                        <input type="color" id="color-button-apply-oc-bg" class="color-picker-input" title="Apply Overclock config button background">
-                                                        <input type="color" id="color-button-apply-oc-border" class="color-picker-input" title="Apply Overclock config button border">
-                                                        <input type="color" id="color-button-apply-oc-hover-bg" class="color-picker-input" title="Apply Overclock config button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Load (Stats)</span>
-                                                        <input type="color" id="color-button-stats-load-text" class="color-picker-input" title="Load stats button text and border">
-                                                        <input type="color" id="color-button-stats-load-bg" class="color-picker-input" title="Load stats button background">
-                                                        <input type="color" id="color-button-stats-load-border" class="color-picker-input" title="Load stats button border">
-                                                        <input type="color" id="color-button-stats-load-hover-bg" class="color-picker-input" title="Load stats button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Apply (Watchdog)</span>
-                                                        <input type="color" id="color-button-apply-wd-text" class="color-picker-input" title="Apply Watchdog config button text and border">
-                                                        <input type="color" id="color-button-apply-wd-bg" class="color-picker-input" title="Apply Watchdog config button background">
-                                                        <input type="color" id="color-button-apply-wd-border" class="color-picker-input" title="Apply Watchdog config button border">
-                                                        <input type="color" id="color-button-apply-wd-hover-bg" class="color-picker-input" title="Apply Watchdog config button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Apply (Quick Actions)</span>
-                                                        <input type="color" id="color-button-apply-qa-text" class="color-picker-input" title="Apply Quick Action command button text and border">
-                                                        <input type="color" id="color-button-apply-qa-bg" class="color-picker-input" title="Apply Quick Action command button background">
-                                                        <input type="color" id="color-button-apply-qa-border" class="color-picker-input" title="Apply Quick Action command button border">
-                                                        <input type="color" id="color-button-apply-qa-hover-bg" class="color-picker-input" title="Apply Quick Action command button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Apply Notifications</span>
-                                                        <input type="color" id="color-button-notify-text" class="color-picker-input" title="Apply Notifications button text and border">
-                                                        <input type="color" id="color-button-notify-bg" class="color-picker-input" title="Apply Notifications button background">
-                                                        <input type="color" id="color-button-notify-border" class="color-picker-input" title="Apply Notifications button border">
-                                                        <input type="color" id="color-button-notify-hover-bg" class="color-picker-input" title="Apply Notifications button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Apply Stats</span>
-                                                        <input type="color" id="color-button-apply-stats-text" class="color-picker-input" title="Apply Stats button text">
-                                                        <input type="color" id="color-button-apply-stats-bg" class="color-picker-input" title="Apply Stats button background">
-                                                        <input type="color" id="color-button-apply-stats-border" class="color-picker-input" title="Apply Stats button border">
-                                                        <input type="color" id="color-button-apply-stats-hover-bg" class="color-picker-input" title="Apply Stats button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Delete / Danger</span>
-                                                        <input type="color" id="color-button-danger-text" class="color-picker-input" title="Delete / danger button text">
-                                                        <input type="color" id="color-button-danger-bg" class="color-picker-input" title="Delete / danger button background">
-                                                        <input type="color" id="color-button-danger-border" class="color-picker-input" title="Delete / danger button border">
-                                                        <input type="color" id="color-button-danger-hover-bg" class="color-picker-input" title="Delete / danger button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">New</span>
-                                                        <input type="color" id="color-button-new-text" class="color-picker-input" title="New button text">
-                                                        <input type="color" id="color-button-new-bg" class="color-picker-input" title="New button background">
-                                                        <input type="color" id="color-button-new-border" class="color-picker-input" title="New button border">
-                                                        <input type="color" id="color-button-new-hover-bg" class="color-picker-input" title="New button hover background">
-                                                    </div>
-                        </div>
-                        <div class="btn-color-table">
-                        <div class="btn-color-row btn-color-header">
-                                                        <span class="btn-color-name"></span>
-                                                        <span class="btn-color-col-label">Txt</span>
-                                                        <span class="btn-color-col-label">Bg</span>
-                                                        <span class="btn-color-col-label">Brd</span>
-                                                        <span class="btn-color-col-label">Hvr</span>
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Save</span>
-                                                        <input type="color" id="color-button-save-text" class="color-picker-input" title="Save button text">
-                                                        <input type="color" id="color-button-save-bg" class="color-picker-input" title="Save button background">
-                                                        <input type="color" id="color-button-save-border" class="color-picker-input" title="Save button border">
-                                                        <input type="color" id="color-button-save-hover-bg" class="color-picker-input" title="Save button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Clear</span>
-                                                        <input type="color" id="color-button-clear-text" class="color-picker-input" title="Clear button text">
-                                                        <input type="color" id="color-button-clear-bg" class="color-picker-input" title="Clear button background">
-                                                        <input type="color" id="color-button-clear-border" class="color-picker-input" title="Clear button border">
-                                                        <input type="color" id="color-button-clear-hover-bg" class="color-picker-input" title="Clear button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Close (Unlock)</span>
-                                                        <input type="color" id="color-button-close-unlock-text" class="color-picker-input" title="Close button (Unlock modal) text and border">
-                                                        <input type="color" id="color-button-close-unlock-bg" class="color-picker-input" title="Close button (Unlock modal) background">
-                                                        <input type="color" id="color-button-close-unlock-border" class="color-picker-input" title="Close button (Unlock modal) border">
-                                                        <input type="color" id="color-button-close-unlock-hover-bg" class="color-picker-input" title="Close button (Unlock modal) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Save (Send Cmd)</span>
-                                                        <input type="color" id="color-button-saved-cmd-save-text" class="color-picker-input" title="Save button (Send Cmd tab) text and border">
-                                                        <input type="color" id="color-button-saved-cmd-save-bg" class="color-picker-input" title="Save button (Send Cmd tab) background">
-                                                        <input type="color" id="color-button-saved-cmd-save-border" class="color-picker-input" title="Save button (Send Cmd tab) border">
-                                                        <input type="color" id="color-button-saved-cmd-save-hover-bg" class="color-picker-input" title="Save button (Send Cmd tab) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Delete (Send Cmd)</span>
-                                                        <input type="color" id="color-button-saved-cmd-delete-text" class="color-picker-input" title="Delete button (Send Cmd tab) text and border">
-                                                        <input type="color" id="color-button-saved-cmd-delete-bg" class="color-picker-input" title="Delete button (Send Cmd tab) background">
-                                                        <input type="color" id="color-button-saved-cmd-delete-border" class="color-picker-input" title="Delete button (Send Cmd tab) border">
-                                                        <input type="color" id="color-button-saved-cmd-delete-hover-bg" class="color-picker-input" title="Delete button (Send Cmd tab) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Clear (Send Cmd)</span>
-                                                        <input type="color" id="color-button-cmd-clear-text" class="color-picker-input" title="Clear button (Send Cmd tab) text and border">
-                                                        <input type="color" id="color-button-cmd-clear-bg" class="color-picker-input" title="Clear button (Send Cmd tab) background">
-                                                        <input type="color" id="color-button-cmd-clear-border" class="color-picker-input" title="Clear button (Send Cmd tab) border">
-                                                        <input type="color" id="color-button-cmd-clear-hover-bg" class="color-picker-input" title="Clear button (Send Cmd tab) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Close (Send Cmd)</span>
-                                                        <input type="color" id="color-button-close-cmd-text" class="color-picker-input" title="Close button (Send Cmd panel) text and border">
-                                                        <input type="color" id="color-button-close-cmd-bg" class="color-picker-input" title="Close button (Send Cmd panel) background">
-                                                        <input type="color" id="color-button-close-cmd-border" class="color-picker-input" title="Close button (Send Cmd panel) border">
-                                                        <input type="color" id="color-button-close-cmd-hover-bg" class="color-picker-input" title="Close button (Send Cmd panel) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Cancel (Settings)</span>
-                                                        <input type="color" id="color-button-close-refresh-text" class="color-picker-input" title="Cancel button (Settings tab) text and border">
-                                                        <input type="color" id="color-button-close-refresh-bg" class="color-picker-input" title="Cancel button (Settings tab) background">
-                                                        <input type="color" id="color-button-close-refresh-border" class="color-picker-input" title="Cancel button (Settings tab) border">
-                                                        <input type="color" id="color-button-close-refresh-hover-bg" class="color-picker-input" title="Cancel button (Settings tab) hover background">
-                                                    </div>
-                        </div>
-                        <div class="btn-color-table">
-                        <div class="btn-color-row btn-color-header">
-                                                        <span class="btn-color-name"></span>
-                                                        <span class="btn-color-col-label">Txt</span>
-                                                        <span class="btn-color-col-label">Bg</span>
-                                                        <span class="btn-color-col-label">Brd</span>
-                                                        <span class="btn-color-col-label">Hvr</span>
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Cancel (Quick Actions)</span>
-                                                        <input type="color" id="color-button-close-qa-text" class="color-picker-input" title="Cancel button (Quick Actions) text and border">
-                                                        <input type="color" id="color-button-close-qa-bg" class="color-picker-input" title="Cancel button (Quick Actions) background">
-                                                        <input type="color" id="color-button-close-qa-border" class="color-picker-input" title="Cancel button (Quick Actions) border">
-                                                        <input type="color" id="color-button-close-qa-hover-bg" class="color-picker-input" title="Cancel button (Quick Actions) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Close (Themes)</span>
-                                                        <input type="color" id="color-button-close-themes-text" class="color-picker-input" title="Close button (Themes modal) text and border">
-                                                        <input type="color" id="color-button-close-themes-bg" class="color-picker-input" title="Close button (Themes modal) background">
-                                                        <input type="color" id="color-button-close-themes-border" class="color-picker-input" title="Close button (Themes modal) border">
-                                                        <input type="color" id="color-button-close-themes-hover-bg" class="color-picker-input" title="Close button (Themes modal) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Cancel (Theme JSON)</span>
-                                                        <input type="color" id="color-button-close-themes-json-text" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) text and border">
-                                                        <input type="color" id="color-button-close-themes-json-bg" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) background">
-                                                        <input type="color" id="color-button-close-themes-json-border" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) border">
-                                                        <input type="color" id="color-button-close-themes-json-hover-bg" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Send It</span>
-                                                        <input type="color" id="color-button-send-it" class="color-picker-input" title="Send it button text and border">
-                                                        <input type="color" id="color-button-send-it-bg" class="color-picker-input" title="Send it button background">
-                                                        <input type="color" id="color-button-send-it-border" class="color-picker-input" title="Send it button border">
-                                                        <input type="color" id="color-button-send-it-hover-bg" class="color-picker-input" title="Send it button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Refresh Now</span>
-                                                        <input type="color" id="color-button-refresh-now-text" class="color-picker-input" title="Refresh Now button text and border">
-                                                        <input type="color" id="color-button-refresh-now-bg" class="color-picker-input" title="Refresh Now button background">
-                                                        <input type="color" id="color-button-refresh-now-border" class="color-picker-input" title="Refresh Now button border">
-                                                        <input type="color" id="color-button-refresh-now-hover-bg" class="color-picker-input" title="Refresh Now button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Ping Now</span>
-                                                        <input type="color" id="color-button-ping-now-text" class="color-picker-input" title="Ping Now button text and border">
-                                                        <input type="color" id="color-button-ping-now-bg" class="color-picker-input" title="Ping Now button background">
-                                                        <input type="color" id="color-button-ping-now-border" class="color-picker-input" title="Ping Now button border">
-                                                        <input type="color" id="color-button-ping-now-hover-bg" class="color-picker-input" title="Ping Now button hover background">
-                                                    </div>
-                        <div class="btn-color-row">
-                                                        <span class="btn-color-name">Test Alert</span>
-                                                        <input type="color" id="color-button-test-alert-text" class="color-picker-input" title="Test Alert button text and border">
-                                                        <input type="color" id="color-button-test-alert-bg" class="color-picker-input" title="Test Alert button background">
-                                                        <input type="color" id="color-button-test-alert-border" class="color-picker-input" title="Test Alert button border">
-                                                        <input type="color" id="color-button-test-alert-hover-bg" class="color-picker-input" title="Test Alert button hover background">
-                                                    </div>
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Toolbar</span>
+                            <input type="color" id="color-button-text" class="color-picker-input" title="Toolbar icon button text">
+                            <input type="color" id="color-button-bg" class="color-picker-input" title="Toolbar icon button background">
+                            <input type="color" id="color-button-border" class="color-picker-input" title="Toolbar icon button border">
+                            <input type="color" id="color-button-hover-bg" class="color-picker-input" title="Toolbar icon button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Mode Tabs</span>
+                            <input type="color" id="color-button-text" class="color-picker-input" title="ALL/CPU/GPU mode tab text">
+                            <input type="color" id="color-tab-bg" class="color-picker-input" title="ALL/CPU/GPU mode tab background">
+                            <input type="color" id="color-tab-border" class="color-picker-input" title="ALL/CPU/GPU mode tab border">
+                            <input type="color" id="color-tab-hover-bg" class="color-picker-input" title="ALL/CPU/GPU mode tab hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Mode Tabs Active</span>
+                            <input type="color" id="color-tab-active-text" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab text">
+                            <input type="color" id="color-tab-active-bg" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab background">
+                            <input type="color" id="color-tab-active-border" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab border">
+                            <input type="color" id="color-tab-active-hover-bg" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name" title="Text color follows &quot;WD Active Text&quot; above so it always matches the worker-row active color">WD Toggle</span>
+                            <input type="color" id="color-wd-toggle-bg" class="color-picker-input" title="Watchdog toggle button background when active">
+                            <input type="color" id="color-wd-toggle-border" class="color-picker-input" title="Watchdog toggle button border when active">
+                            <input type="color" id="color-wd-toggle-hover-bg" class="color-picker-input" title="Watchdog toggle button hover background when active">
+                            </div>
                         </div>
                     </div>
-                </div>
+                    <div class="color-scheme-group color-scheme-box">
+                        <div class="color-scheme-group-title">Send and unlock</div>
+                        <div class="btn-color-table">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Send</span>
+                            <input type="color" id="color-button-send-text" class="color-picker-input" title="Send (main command modal) text and border">
+                            <input type="color" id="color-button-send-bg" class="color-picker-input" title="Send (main command modal) background">
+                            <input type="color" id="color-button-send-border" class="color-picker-input" title="Send (main command modal) border">
+                            <input type="color" id="color-button-send-hover-bg" class="color-picker-input" title="Send (main command modal) hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Send It</span>
+                            <input type="color" id="color-button-send-it" class="color-picker-input" title="Send it button text and border">
+                            <input type="color" id="color-button-send-it-bg" class="color-picker-input" title="Send it button background">
+                            <input type="color" id="color-button-send-it-border" class="color-picker-input" title="Send it button border">
+                            <input type="color" id="color-button-send-it-hover-bg" class="color-picker-input" title="Send it button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Send Unlock Code</span>
+                            <input type="color" id="color-button-unlock-request-text" class="color-picker-input" title="Send Unlock Code button text and border">
+                            <input type="color" id="color-button-unlock-request-bg" class="color-picker-input" title="Send Unlock Code button background">
+                            <input type="color" id="color-button-unlock-request-border" class="color-picker-input" title="Send Unlock Code button border">
+                            <input type="color" id="color-button-unlock-request-hover-bg" class="color-picker-input" title="Send Unlock Code button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Unlock</span>
+                            <input type="color" id="color-button-unlock-submit-text" class="color-picker-input" title="Unlock button text and border">
+                            <input type="color" id="color-button-unlock-submit-bg" class="color-picker-input" title="Unlock button background">
+                            <input type="color" id="color-button-unlock-submit-border" class="color-picker-input" title="Unlock button border">
+                            <input type="color" id="color-button-unlock-submit-hover-bg" class="color-picker-input" title="Unlock button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Close (Unlock)</span>
+                            <input type="color" id="color-button-close-unlock-text" class="color-picker-input" title="Close button (Unlock modal) text and border">
+                            <input type="color" id="color-button-close-unlock-bg" class="color-picker-input" title="Close button (Unlock modal) background">
+                            <input type="color" id="color-button-close-unlock-border" class="color-picker-input" title="Close button (Unlock modal) border">
+                            <input type="color" id="color-button-close-unlock-hover-bg" class="color-picker-input" title="Close button (Unlock modal) hover background">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-box">
+                        <div class="color-scheme-group-title">Apply</div>
+                        <div class="btn-color-table">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Apply (Flightsheets)</span>
+                            <input type="color" id="color-button-apply-fs-text" class="color-picker-input" title="Apply Flightsheet config button text and border">
+                            <input type="color" id="color-button-apply-fs-bg" class="color-picker-input" title="Apply Flightsheet config button background">
+                            <input type="color" id="color-button-apply-fs-border" class="color-picker-input" title="Apply Flightsheet config button border">
+                            <input type="color" id="color-button-apply-fs-hover-bg" class="color-picker-input" title="Apply Flightsheet config button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Apply (Overclocks)</span>
+                            <input type="color" id="color-button-apply-oc-text" class="color-picker-input" title="Apply Overclock config button text and border">
+                            <input type="color" id="color-button-apply-oc-bg" class="color-picker-input" title="Apply Overclock config button background">
+                            <input type="color" id="color-button-apply-oc-border" class="color-picker-input" title="Apply Overclock config button border">
+                            <input type="color" id="color-button-apply-oc-hover-bg" class="color-picker-input" title="Apply Overclock config button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Apply (Watchdog)</span>
+                            <input type="color" id="color-button-apply-wd-text" class="color-picker-input" title="Apply Watchdog config button text and border">
+                            <input type="color" id="color-button-apply-wd-bg" class="color-picker-input" title="Apply Watchdog config button background">
+                            <input type="color" id="color-button-apply-wd-border" class="color-picker-input" title="Apply Watchdog config button border">
+                            <input type="color" id="color-button-apply-wd-hover-bg" class="color-picker-input" title="Apply Watchdog config button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Apply (Quick Actions)</span>
+                            <input type="color" id="color-button-apply-qa-text" class="color-picker-input" title="Apply Quick Action command button text and border">
+                            <input type="color" id="color-button-apply-qa-bg" class="color-picker-input" title="Apply Quick Action command button background">
+                            <input type="color" id="color-button-apply-qa-border" class="color-picker-input" title="Apply Quick Action command button border">
+                            <input type="color" id="color-button-apply-qa-hover-bg" class="color-picker-input" title="Apply Quick Action command button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Apply Notifications</span>
+                            <input type="color" id="color-button-notify-text" class="color-picker-input" title="Apply Notifications button text and border">
+                            <input type="color" id="color-button-notify-bg" class="color-picker-input" title="Apply Notifications button background">
+                            <input type="color" id="color-button-notify-border" class="color-picker-input" title="Apply Notifications button border">
+                            <input type="color" id="color-button-notify-hover-bg" class="color-picker-input" title="Apply Notifications button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Apply Stats</span>
+                            <input type="color" id="color-button-apply-stats-text" class="color-picker-input" title="Apply Stats button text">
+                            <input type="color" id="color-button-apply-stats-bg" class="color-picker-input" title="Apply Stats button background">
+                            <input type="color" id="color-button-apply-stats-border" class="color-picker-input" title="Apply Stats button border">
+                            <input type="color" id="color-button-apply-stats-hover-bg" class="color-picker-input" title="Apply Stats button hover background">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-box">
+                        <div class="color-scheme-group-title">Send Cmd</div>
+                        <div class="btn-color-table">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Save (Send Cmd)</span>
+                            <input type="color" id="color-button-saved-cmd-save-text" class="color-picker-input" title="Save button (Send Cmd tab) text and border">
+                            <input type="color" id="color-button-saved-cmd-save-bg" class="color-picker-input" title="Save button (Send Cmd tab) background">
+                            <input type="color" id="color-button-saved-cmd-save-border" class="color-picker-input" title="Save button (Send Cmd tab) border">
+                            <input type="color" id="color-button-saved-cmd-save-hover-bg" class="color-picker-input" title="Save button (Send Cmd tab) hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Delete (Send Cmd)</span>
+                            <input type="color" id="color-button-saved-cmd-delete-text" class="color-picker-input" title="Delete button (Send Cmd tab) text and border">
+                            <input type="color" id="color-button-saved-cmd-delete-bg" class="color-picker-input" title="Delete button (Send Cmd tab) background">
+                            <input type="color" id="color-button-saved-cmd-delete-border" class="color-picker-input" title="Delete button (Send Cmd tab) border">
+                            <input type="color" id="color-button-saved-cmd-delete-hover-bg" class="color-picker-input" title="Delete button (Send Cmd tab) hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Clear (Send Cmd)</span>
+                            <input type="color" id="color-button-cmd-clear-text" class="color-picker-input" title="Clear button (Send Cmd tab) text and border">
+                            <input type="color" id="color-button-cmd-clear-bg" class="color-picker-input" title="Clear button (Send Cmd tab) background">
+                            <input type="color" id="color-button-cmd-clear-border" class="color-picker-input" title="Clear button (Send Cmd tab) border">
+                            <input type="color" id="color-button-cmd-clear-hover-bg" class="color-picker-input" title="Clear button (Send Cmd tab) hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Close (Send Cmd)</span>
+                            <input type="color" id="color-button-close-cmd-text" class="color-picker-input" title="Close button (Send Cmd panel) text and border">
+                            <input type="color" id="color-button-close-cmd-bg" class="color-picker-input" title="Close button (Send Cmd panel) background">
+                            <input type="color" id="color-button-close-cmd-border" class="color-picker-input" title="Close button (Send Cmd panel) border">
+                            <input type="color" id="color-button-close-cmd-hover-bg" class="color-picker-input" title="Close button (Send Cmd panel) hover background">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-box">
+                        <div class="color-scheme-group-title">Save, delete and cancel</div>
+                        <div class="btn-color-table">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Save</span>
+                            <input type="color" id="color-button-save-text" class="color-picker-input" title="Save button text">
+                            <input type="color" id="color-button-save-bg" class="color-picker-input" title="Save button background">
+                            <input type="color" id="color-button-save-border" class="color-picker-input" title="Save button border">
+                            <input type="color" id="color-button-save-hover-bg" class="color-picker-input" title="Save button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Clear</span>
+                            <input type="color" id="color-button-clear-text" class="color-picker-input" title="Clear button text">
+                            <input type="color" id="color-button-clear-bg" class="color-picker-input" title="Clear button background">
+                            <input type="color" id="color-button-clear-border" class="color-picker-input" title="Clear button border">
+                            <input type="color" id="color-button-clear-hover-bg" class="color-picker-input" title="Clear button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">New</span>
+                            <input type="color" id="color-button-new-text" class="color-picker-input" title="New button text">
+                            <input type="color" id="color-button-new-bg" class="color-picker-input" title="New button background">
+                            <input type="color" id="color-button-new-border" class="color-picker-input" title="New button border">
+                            <input type="color" id="color-button-new-hover-bg" class="color-picker-input" title="New button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Delete / Danger</span>
+                            <input type="color" id="color-button-danger-text" class="color-picker-input" title="Delete / danger button text">
+                            <input type="color" id="color-button-danger-bg" class="color-picker-input" title="Delete / danger button background">
+                            <input type="color" id="color-button-danger-border" class="color-picker-input" title="Delete / danger button border">
+                            <input type="color" id="color-button-danger-hover-bg" class="color-picker-input" title="Delete / danger button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Cancel (Settings)</span>
+                            <input type="color" id="color-button-close-refresh-text" class="color-picker-input" title="Cancel button (Settings tab) text and border">
+                            <input type="color" id="color-button-close-refresh-bg" class="color-picker-input" title="Cancel button (Settings tab) background">
+                            <input type="color" id="color-button-close-refresh-border" class="color-picker-input" title="Cancel button (Settings tab) border">
+                            <input type="color" id="color-button-close-refresh-hover-bg" class="color-picker-input" title="Cancel button (Settings tab) hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Cancel (Quick Actions)</span>
+                            <input type="color" id="color-button-close-qa-text" class="color-picker-input" title="Cancel button (Quick Actions) text and border">
+                            <input type="color" id="color-button-close-qa-bg" class="color-picker-input" title="Cancel button (Quick Actions) background">
+                            <input type="color" id="color-button-close-qa-border" class="color-picker-input" title="Cancel button (Quick Actions) border">
+                            <input type="color" id="color-button-close-qa-hover-bg" class="color-picker-input" title="Cancel button (Quick Actions) hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Close (Themes)</span>
+                            <input type="color" id="color-button-close-themes-text" class="color-picker-input" title="Close button (Themes modal) text and border">
+                            <input type="color" id="color-button-close-themes-bg" class="color-picker-input" title="Close button (Themes modal) background">
+                            <input type="color" id="color-button-close-themes-border" class="color-picker-input" title="Close button (Themes modal) border">
+                            <input type="color" id="color-button-close-themes-hover-bg" class="color-picker-input" title="Close button (Themes modal) hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Cancel (Theme JSON)</span>
+                            <input type="color" id="color-button-close-themes-json-text" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) text and border">
+                            <input type="color" id="color-button-close-themes-json-bg" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) background">
+                            <input type="color" id="color-button-close-themes-json-border" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) border">
+                            <input type="color" id="color-button-close-themes-json-hover-bg" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) hover background">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-box">
+                        <div class="color-scheme-group-title">Stats, refresh and alerts</div>
+                        <div class="btn-color-table">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label">Txt</span>
+                            <span class="btn-color-col-label">Bg</span>
+                            <span class="btn-color-col-label">Brd</span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Load (Stats)</span>
+                            <input type="color" id="color-button-stats-load-text" class="color-picker-input" title="Load stats button text and border">
+                            <input type="color" id="color-button-stats-load-bg" class="color-picker-input" title="Load stats button background">
+                            <input type="color" id="color-button-stats-load-border" class="color-picker-input" title="Load stats button border">
+                            <input type="color" id="color-button-stats-load-hover-bg" class="color-picker-input" title="Load stats button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Refresh Now</span>
+                            <input type="color" id="color-button-refresh-now-text" class="color-picker-input" title="Refresh Now button text and border">
+                            <input type="color" id="color-button-refresh-now-bg" class="color-picker-input" title="Refresh Now button background">
+                            <input type="color" id="color-button-refresh-now-border" class="color-picker-input" title="Refresh Now button border">
+                            <input type="color" id="color-button-refresh-now-hover-bg" class="color-picker-input" title="Refresh Now button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Ping Now</span>
+                            <input type="color" id="color-button-ping-now-text" class="color-picker-input" title="Ping Now button text and border">
+                            <input type="color" id="color-button-ping-now-bg" class="color-picker-input" title="Ping Now button background">
+                            <input type="color" id="color-button-ping-now-border" class="color-picker-input" title="Ping Now button border">
+                            <input type="color" id="color-button-ping-now-hover-bg" class="color-picker-input" title="Ping Now button hover background">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Test Alert</span>
+                            <input type="color" id="color-button-test-alert-text" class="color-picker-input" title="Test Alert button text and border">
+                            <input type="color" id="color-button-test-alert-bg" class="color-picker-input" title="Test Alert button background">
+                            <input type="color" id="color-button-test-alert-border" class="color-picker-input" title="Test Alert button border">
+                            <input type="color" id="color-button-test-alert-hover-bg" class="color-picker-input" title="Test Alert button hover background">
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 </div>
                 </div>
