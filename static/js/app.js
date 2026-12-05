@@ -4180,6 +4180,10 @@ function initWebSocket() {
                     handleCommandResponse(msg.cmd_response);
                     return;
                 }
+                if (msg.action_notice) {
+                    setActionOutput(msg.action_notice);
+                    return;
+                }
                 if (msg.stats_response) {
                     handleStatsResponse(msg.stats_response);
                     return;

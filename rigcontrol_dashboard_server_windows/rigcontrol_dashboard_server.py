@@ -2448,10 +2448,10 @@ def note_service_cmd(rig_name, command):
     import re, shlex
     states = service_states.get(rig_name)
     if not states or not command:
-        return False
+        return []
     def norm(u):
         return u if "." in u else u + ".service"
-    changed = False
+    changed = []
     for stmt in re.split(r"[;\n&|]+", command):
         stmt = stmt.strip()
         if not stmt or stmt.startswith("#"):
@@ -2475,7 +2475,7 @@ def note_service_cmd(rig_name, command):
             for k, s in states.items():
                 if norm(str(s.get("service") or "")) == unit and s.get("enabled") != rest[0] + "d":
                     s["enabled"] = rest[0] + "d"
-                    changed = True
+                    changed.append(f"{unit} {rest[0]}d")
     return changed
 async def resend_pending_cmd(rig_name: str):
     await asyncio.sleep(3)
@@ -2702,6 +2702,14 @@ async def mqtt_loop():
             await asyncio.sleep(3)
     _mqtt_client_ref = None
     log("[MQTT] Loop stopped")
+async def push_action_notice_to_ws(text: str):
+    async with clients_lock:
+        clients = list(connected_clients)
+    for ws in clients:
+        try:
+            await ws.send_json({"action_notice": text})
+        except:
+            pass
 async def push_cmd_response_to_ws(resp: dict):
     async with clients_lock:
         clients = list(connected_clients)
@@ -3151,8 +3159,11 @@ async def send_command(payload: dict):
     for rig in rigs_list:
         topic = f"rigcontrol/{rig}/cmd"
         pending_cmds[rig] = {"id": cmd_id, "command": command, "sent_at": time.time(), "last_try": time.time()}
-        if note_service_cmd(rig, command):
+        _svc_changes = note_service_cmd(rig, command)
+        if _svc_changes:
             await asyncio.to_thread(save_all_settings)
+            if rigs.get(rig, {}).get("online", True) == False:
+                await push_action_notice_to_ws(f"{rig} is offline: {', '.join(_svc_changes)}, applied when it boots!")
         await mqtt_publish(topic, sign_cmd_msg(rig, msg))
         log(f"[CMD] Sent command to {rig}: {command!r}")
     return {
