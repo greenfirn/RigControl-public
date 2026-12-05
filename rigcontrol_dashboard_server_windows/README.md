@@ -2,6 +2,13 @@
 
 # Dashboard server setup ( Windows )
 
+> **service state on boot:**
+>
+> * the server remembers whether the cpu, gpu, aux and watchdog services are enabled or disabled, from what each worker reports
+> * `systemctl enable` / `disable` commands sent from the dashboard update it too, also while the worker is offline
+> * when a worker boots, the server sends those enabled / disabled states back before the miner services start, so a service you disabled stays off after a crash or power loss
+> * needs the updated agent, set `SERVICE_RESTORE=0` in the server `.env` to turn it off
+
 > **flightsheets:**
 >
 > * for troubleshooting a flightsheet, click `> Raw Content <` and look at `miner_command`, it is the same as a miner batch file command without the miner name at the start, with `%URL%`, `%WAL%`, the worker name etc. still to be substituted

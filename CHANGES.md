@@ -72,6 +72,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
 
+## Server READMEs: note about service states applied on boot
+
+**What:** a "service state on boot" note above the flightsheets note in the Pi and Windows server READMEs: the server remembers each worker's enabled / disabled services and sends them back at boot before the miner services start, needs the updated agent, `SERVICE_RESTORE=0` turns it off.
+
+**Why:** the boot restore (see the entry on it) changes what happens after a reboot, so it is stated at the top of the README.
+
+**Verified:** read back. Docs only.
+
 ## READMEs: miner_command explained as a batch file command
 
 **What:** the flightsheet troubleshooting note in the Pi and Windows server READMEs now says `miner_command` (it is the same as a miner batch file command without the miner name at the start, with `%URL%`, `%WAL%`, the worker name etc. still to be substituted).
@@ -110,7 +118,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** a worker that crashes or loses power comes back with a service you disabled running again. Only enable / disable is applied: an enabled service starts on its own, a disabled one must not. `disable --now` instead of plain `disable` because at boot the start of a unit is already queued and plain `disable` would not cancel it; `--no-block` so it does not wait on the miner service jobs queued behind the agent.
 
-**Details:** nothing is sent if the worker has a command it never acknowledged (that one is re-sent as before), if nothing is remembered, or for a reconnect that is not a boot (same boot time within 2 minutes is sent once). The remembered state is not updated for 2 minutes after a restore. Turn it off with `SERVICE_RESTORE=0` in the server `.env`. It only knows what the last refresh reported, so a service changed by hand on the worker or from the dashboard in the seconds before a crash is not remembered. Needs the agent update that reports `enabled` (`svc-enabled-paths.zip`), without it nothing is remembered or restored.
+**Dashboard commands:** `systemctl enable` / `disable` in a command sent from the dashboard (also `sudo`, `--now`, several units, `${VAR:-default.service}`, a unit name with or without `.service`) update the remembered state of the matching unit at once, so changes made while the worker is offline are applied at its next boot. Only units the worker has already reported are matched. The boot restore is also sent when a command is waiting to be re-sent.
+
+**Details:** nothing is sent if nothing is remembered, or for a reconnect that is not a boot (same boot time within 2 minutes is sent once). The remembered state is not updated for 2 minutes after a restore. Turn it off with `SERVICE_RESTORE=0` in the server `.env`. It only knows what the last refresh reported, so a service changed by hand on the worker or from the dashboard in the seconds before a crash is not remembered. Needs the agent update that reports `enabled` (`svc-enabled-paths.zip`), without it nothing is remembered or restored.
 
 **Verified:** `py_compile` on both servers; the new functions run in a harness (remember skips unchanged data and states that are not enabled / disabled, one save for repeated identical data, the command built for enabled and disabled units, a unit name with shell characters skipped, nothing sent while a command is pending, remember blocked right after a restore). The boot trigger inside `handle_mqtt_message` and `disable --now` against a queued unit were not run on a worker.
 

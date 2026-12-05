@@ -2424,14 +2424,45 @@ async def remember_service_states(rig_name, data):
         await asyncio.to_thread(save_all_settings)
 async def restore_services(rig_name: str):
     await asyncio.sleep(3)
-    if pending_cmds.get(rig_name):
-        return
     cmd = build_service_restore_cmd(service_states.get(rig_name))
     if not cmd:
         return
     service_restore_sent[rig_name] = time.time()
     await mqtt_publish(f"rigcontrol/{rig_name}/cmd", sign_cmd_msg(rig_name, {"id": new_cmd_id("restore"), "command": cmd}))
     log(f"[Services] {rig_name} just booted, sent its last reported enabled / disabled services: {cmd}")
+def note_service_cmd(rig_name, command):
+    import re, shlex
+    states = service_states.get(rig_name)
+    if not states or not command:
+        return False
+    def norm(u):
+        return u if "." in u else u + ".service"
+    changed = False
+    for stmt in re.split(r"[;\n&|]+", command):
+        stmt = stmt.strip()
+        if not stmt or stmt.startswith("#"):
+            continue
+        try:
+            toks = shlex.split(stmt, comments=True)
+        except ValueError:
+            toks = stmt.split()
+        if toks and toks[0] == "sudo":
+            toks = toks[1:]
+            while toks and toks[0].startswith("-"):
+                toks = toks[1:]
+        if not toks or toks[0] != "systemctl":
+            continue
+        rest = [x for x in toks[1:] if not x.startswith("-")]
+        if len(rest) < 2 or rest[0] not in ("enable", "disable"):
+            continue
+        for arg in rest[1:]:
+            m = re.fullmatch(r"\$\{[A-Za-z_][A-Za-z0-9_]*:-([^}]+)\}", arg)
+            unit = norm(m.group(1) if m else arg)
+            for k, s in states.items():
+                if norm(str(s.get("service") or "")) == unit and s.get("enabled") != rest[0] + "d":
+                    s["enabled"] = rest[0] + "d"
+                    changed = True
+    return changed
 async def resend_pending_cmd(rig_name: str):
     await asyncio.sleep(3)
     pending = pending_cmds.get(rig_name)
@@ -3106,6 +3137,8 @@ async def send_command(payload: dict):
     for rig in rigs_list:
         topic = f"rigcontrol/{rig}/cmd"
         pending_cmds[rig] = {"id": cmd_id, "command": command, "sent_at": time.time(), "last_try": time.time()}
+        if note_service_cmd(rig, command):
+            await asyncio.to_thread(save_all_settings)
         await mqtt_publish(topic, sign_cmd_msg(rig, msg))
         log(f"[CMD] Sent command to {rig}: {command!r}")
     return {
