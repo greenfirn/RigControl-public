@@ -1904,7 +1904,6 @@ h1 {
     flex-direction: column;
     width: fit-content;
     max-width: 98vw;
-    min-width: 820px;
     max-height: 96vh;
 }
 #color-scheme-modal .cmd-body {
@@ -2035,7 +2034,6 @@ h1 {
 @media (max-width: 500px) {
     #color-scheme-modal .cmd-dialog {
         width: 95vw;
-        min-width: 95vw;
     }
 }
 #btn-cmd-clear {
@@ -2238,6 +2236,9 @@ h1 {
 }
 .color-scheme-box .btn-color-row {
     display: contents;
+}
+.color-scheme-box .btn-color-header ~ .btn-color-header {
+    display: none;
 }
 .color-scheme-box .btn-color-name {
     margin-left: 14px;

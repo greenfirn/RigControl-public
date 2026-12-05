@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes dialog: fixed minimum width removed
+
+**What:** Removed `min-width: 820px` (and the 95vw minimum on narrow screens) from the Themes dialog. It now sizes to the active tab's content, capped at 98vw.
+
+**Why:** requested; narrow tabs no longer get padded out to 820px.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes Buttons tab: duplicate header rows hidden
+
+**What:** Each Buttons group has its Txt/Bg/Brd/Hvr header row repeated once per column in the HTML. With one column per group, only the first header shows now (`.btn-color-header ~ .btn-color-header` hidden).
+
+**Why:** with the single-list layout the repeated headers stacked up as extra rows above the buttons.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
 ## Themes: theme selector moved next to Save
 
 **What:** The "Select theme..." dropdown moved from row 2 to the left of Save in row 1 of the Themes toolbar. Ids unchanged.
