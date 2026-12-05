@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes toolbar: back to one row, note moved into the Save tooltip
+
+**What:** Removed the "saved in browser only, themes on server." note and put "Changes are in this browser only until saved to the server." in the Save button tooltip. The two toolbar rows are one row again (`color-scheme-footer-row`, wraps if narrow). Order: theme selector, Save, Reset, JSON, WP, Fit, Tile, BG, wallpaper clear, opacity buttons, Collapse/Expand, Close.
+
+**Why:** requested; the note wrapped and the toolbar was too tall.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
 ## Themes toolbar: note stays on one line
 
 **What:** `.color-scheme-footer-hint` is `flex: 0 0 auto` with `white-space: nowrap` (was a 90-200px flex box that wrapped).
