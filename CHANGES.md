@@ -74,7 +74,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Main README: feature highlights
 
-**What:** the same "Feature highlights" list as the Pi server README, above "Work in progress..." in the main README, with the links pointing into `rigcontrol_dashboard_server_pi/` and `rigcontrol_agent/`.
+**What:** the same "Feature highlights" list as the Pi server README, above "Work in progress..." in the main README, with the links pointing into `rigcontrol_dashboard_server_pi/` and `rigcontrol_agent/`. "Work in progress..." is now a second-level heading like it.
 
 **Verified:** every linked file exists; the heading anchors are the ones used in the Pi README. Docs only.
 

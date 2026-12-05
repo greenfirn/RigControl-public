@@ -20,7 +20,7 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 * **re-send offline worker command:** the last command sent to an offline worker is re-sent when it comes back online, so a flightsheet change sent while it was off is applied on its next boot
 * **update from github:** toolbar buttons update the agent on the selected workers and the dashboard server from GitHub, your settings are kept, Ctrl+click compares the files with GitHub without changing anything
 
-# Work in progress...
+## Work in progress...
 
 > updated Stats:
 >
