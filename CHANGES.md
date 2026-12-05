@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Icon dropdowns: plain text labels removed
+
+**What:** In Themes > Style & Icons, the field label beside the input is hidden for fields managed by the Toolbar Button Icons/Text and tab icons dropdowns (`toolbar-icon-field-managed`). The dropdown option already names the field.
+
+**Why:** the name was shown twice.
+
+**Verified:** `node --check` only; not viewed in a browser.
+
+## Themes boxes autosize to their longest item and pack together
+
+**What:** In Themes > Colors & Text Sizes and Buttons, the group boxes now size to their longest label (the button name column was a fixed 150px, now `max-content`) and stack in columns with an 8px gap, wrapping to a new column at 62vh, so there is no extra space between boxes. Boxes in the same column share the widest box's width. Style tab grid gap tightened to 8px 16px. CSS only, ids unchanged.
+
+**Why:** boxes were flex-wrapped rows, so each row left vertical gaps under shorter boxes and names did not fit their longest item.
+
+**Verified:** CSS reviewed only. Not viewed in a browser; no browser available here.
+
 ## MQTT_CONNECT_WAIT_SECONDS: how long the miner services wait for the agent (agent conf)
 
 **What:** `MQTT_CONNECT_WAIT_SECONDS` in `/etc/rigcontrol/rigcontrol-agent.conf` (default 300, clamped 0-600, 0 = no wait) is the most time after the agent starts that the cpu, gpu and aux services wait for the MQTT connection plus the re-send wait. When it runs out, the agent itself writes `/run/rigcontrol-agent.connected` ("starting miner services anyway"). After the file has been written once, later disconnects do not remove it. The unit hold in `rigcontrol-agent.service` is now `timeout 650` with `TimeoutStartSec=700`, a fixed safety cap above the largest setting, so the conf is the only place the timing is set.

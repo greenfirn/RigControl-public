@@ -3437,6 +3437,7 @@ function initIconFieldSelect(groupSelector, selectId) {
         opt.textContent = (f.querySelector("label")?.textContent || input.id).trim();
         select.appendChild(opt);
     });
+    fields.forEach((f) => f.classList.add("toolbar-icon-field-managed"));
     const show = () => {
         fields.forEach((f) => f.classList.toggle("toolbar-icon-field-hidden", f.querySelector(".toolbar-icon-input").id !== select.value));
     };

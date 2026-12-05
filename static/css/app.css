@@ -2191,48 +2191,61 @@ h1 {
 }
 .color-scheme-boxes {
     display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-    align-items: flex-start;
+    flex-flow: column wrap;
+    align-content: flex-start;
+    align-items: stretch;
+    gap: 8px;
+    max-height: 62vh;
 }
 .color-scheme-boxes > .color-scheme-box {
     border: 1px solid var(--border-modal);
     border-radius: 0;
-    padding: 10px 14px 12px;
+    padding: 8px 12px 10px 0;
     min-width: 0;
     flex: 0 0 auto;
+    box-sizing: border-box;
 }
 .color-scheme-box.color-scheme-group-tight {
-    grid-template-columns: repeat(var(--cols, 2), max-content);
-    gap: 8px 22px;
+    grid-template-columns: repeat(var(--cols, 2), max-content max-content);
+    gap: 6px 8px;
     justify-content: start;
     align-content: start;
     align-items: center;
 }
 .color-scheme-box.color-scheme-group-tight .color-picker-row {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    display: contents;
 }
-.color-scheme-box.color-scheme-group-tight .color-picker-row .color-picker-input {
-    flex: 0 0 36px;
+.color-scheme-box.color-scheme-group-tight .color-picker-row label {
+    white-space: nowrap;
+    margin-left: 14px;
+}
+.color-scheme-box.color-scheme-group-tight .color-scheme-group-title {
+    margin-left: 12px;
+}
+.color-scheme-box > .color-scheme-group-title {
+    margin-left: 12px;
 }
 .color-scheme-box .btn-color-table {
     display: grid;
-    grid-template-columns: repeat(var(--cols, 2), max-content);
-    gap: 6px 22px;
+    grid-template-columns: repeat(var(--cols, 2), max-content 32px 32px 32px 32px);
+    gap: 6px 5px;
     justify-content: start;
     align-content: start;
     align-items: center;
+    margin-left: 0;
 }
 .color-scheme-box .btn-color-row {
-    grid-template-columns: 150px 32px 32px 32px 32px;
+    display: contents;
+}
+.color-scheme-box .btn-color-name {
+    margin-left: 14px;
+    overflow: visible;
+    text-overflow: clip;
 }
 .stat-panel-style-row.box-grid {
     display: grid;
     grid-template-columns: repeat(var(--cols, 2), max-content);
-    gap: 10px 24px;
+    gap: 8px 16px;
     justify-content: start;
     align-items: center;
 }
@@ -2338,6 +2351,7 @@ h1 {
     border-color: var(--text-accent);
 }
 .toolbar-icon-field.toolbar-icon-field-hidden { display: none; }
+.toolbar-icon-field.toolbar-icon-field-managed > label { display: none; }
 .toolbar-icon-field-select { width: auto; min-width: 12em; }
 .toolbar-icon-row {
     display: flex;
