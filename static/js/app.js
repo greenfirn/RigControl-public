@@ -8326,8 +8326,8 @@ function saveAdvancedServerSettings() {
         cmdAckInput?.focus();
         return;
     }
-    if (isNaN(cmdRetryMaxAge) || cmdRetryMaxAge < 30 || cmdRetryMaxAge > 3600) {
-        alert("Command Retry Max Age must be between 30 and 3600 seconds.");
+    if (isNaN(cmdRetryMaxAge) || (cmdRetryMaxAge !== 0 && (cmdRetryMaxAge < 30 || cmdRetryMaxAge > 3600))) {
+        alert("Command Retry Max Age must be 0 (no limit) or between 30 and 3600 seconds.");
         cmdRetryInput?.focus();
         return;
     }

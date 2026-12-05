@@ -2882,15 +2882,15 @@ nvidia-smi
                         <input
                             type="number"
                             id="cmd-retry-max-age"
-                            min="30"
+                            min="0"
                             max="3600"
                             step="10"
-                            value="600"
-                            placeholder="30-3600"
-                            title="A command that was never acknowledged is no longer re-sent once it is older than this"
+                            value="0"
+                            placeholder="0 or 30-3600"
+                            title="A command that was never acknowledged is no longer re-sent once it is older than this. 0 = no limit, it is re-sent whenever the worker reports back in"
                             class="interval-input"
                         />
-                        <div class="input-help">Stop re-sending after</div>
+                        <div class="input-help">Stop re-sending after ( 0 = never )</div>
                     </div>
                 </div>
             </div>
