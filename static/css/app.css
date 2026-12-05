@@ -2190,12 +2190,14 @@ h1 {
     gap: 8px;
 }
 .color-scheme-boxes {
-    display: flex;
-    flex-flow: column wrap;
-    align-content: flex-start;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    justify-content: start;
+    align-items: start;
     gap: 8px;
-    max-height: 62vh;
+}
+.color-scheme-boxes > .color-scheme-box {
+    --cols: 1 !important;
 }
 .color-scheme-boxes > .color-scheme-box {
     border: 1px solid var(--border-modal);

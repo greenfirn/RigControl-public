@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes boxes: 3 groups wide, one column of items each
+
+**What:** In Themes > Colors & Text Sizes and Buttons the group boxes sit in a grid 3 wide (each column sized to its widest box), and the items inside each box are a single list (`--cols` forced to 1). Replaces the column-wrap layout from the previous box entry.
+
+**Why:** requested layout; the multi-column items inside boxes made them wide and uneven.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
 ## Icon dropdowns: plain text labels removed
 
 **What:** In Themes > Style & Icons, the field label beside the input is hidden for fields managed by the Toolbar Button Icons/Text and tab icons dropdowns (`toolbar-icon-field-managed`). The dropdown option already names the field.
