@@ -7156,7 +7156,7 @@ body.tabs-top .view-tabs .view-tab {
     box-sizing: border-box;
     padding: 4px 14px;
     font-size: 14px;
-    background: color-mix(in srgb, var(--surface-row-header) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    background: transparent;
     border-bottom: 1px solid var(--border-modal);
 }
 .worker-detail-bar.hidden {
