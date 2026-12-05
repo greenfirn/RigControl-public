@@ -954,6 +954,9 @@ h1 {
 #color-scheme-modal.row-collapsed .cmd-footer {
     pointer-events: auto;
 }
+#btn-color-scheme-collapse {
+    margin-left: auto;
+}
 #btn-color-scheme-collapse.active {
     background: var(--tab-active-bg);
     border-color: var(--tab-active-border);
@@ -2194,7 +2197,8 @@ h1 {
     align-items: start;
     gap: 8px;
 }
-.color-scheme-boxes > .color-scheme-box {
+.color-scheme-boxes > .color-scheme-box,
+.color-scheme-boxes > .color-scheme-box .btn-color-table {
     --cols: 1 !important;
 }
 .color-scheme-boxes > .color-scheme-box {

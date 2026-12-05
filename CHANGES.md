@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes toolbar: Collapse/Expand pushed to the right
+
+**What:** `#btn-color-scheme-collapse` has `margin-left: auto`, so Collapse/Expand, Reset and Close sit at the right end of row 2.
+
+**Why:** requested.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes Buttons tab: single-column rule now reaches the button tables
+
+**What:** The forced `--cols: 1` also targets `.btn-color-table`, because the Buttons tab sets `--cols` on the table (inline) rather than on the group box, so the box rule never applied there.
+
+**Why:** Buttons groups were still stretched out horizontally in multiple columns.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
 ## Themes dialog: fixed minimum width removed
 
 **What:** Removed `min-width: 820px` (and the 95vw minimum on narrow screens) from the Themes dialog. It now sizes to the active tab's content, capped at 98vw.
