@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes toolbar: note stays on one line
+
+**What:** `.color-scheme-footer-hint` is `flex: 0 0 auto` with `white-space: nowrap` (was a 90-200px flex box that wrapped).
+
+**Why:** the note wrapped onto a second line.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
 ## Themes toolbar: Reset moved next to Save
 
 **What:** Reset moved to row 1, right of Save. Row 2 ends with Collapse/Expand and Close.
