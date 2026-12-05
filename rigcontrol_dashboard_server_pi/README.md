@@ -9,7 +9,7 @@
 > * if you have formatting issues with a known miner, tick the `use args only, ignore other fields` checkbox under args and write the whole command in args. `%URL%`, `%URL%[n]`, `%WAL%`, etc. substitutions can still be used in args.
 > * a custom miner needs a download link to a .tar or .zip and a properly spelled extracted miner name ( case sensitive )
 
-> **miner api settings:** known miners get api flags added automatically. when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats. see [miner api settings](#miner-api-settings).
+> **miner api settings:** known miners get api flags added automatically. when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats. see [miner api settings](#miner-api-settings). on ubuntu workers the agent can also find a custom miner's api port itself, turn on `API_DISCOVERY=1` in `rigcontrol-agent.conf` ( off by default ), see [api discovery](../rigcontrol_agent/README.md#7-miner-api-ports--apiconf-).
 
 ## Description
 

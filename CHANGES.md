@@ -98,6 +98,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read back. Docs only.
 
+## Server READMEs: api discovery mentioned in the miner api settings note
+
+**What:** the "miner api settings" note in the Pi and Windows server READMEs now says that on ubuntu workers the agent can find a custom miner's api port itself with `API_DISCOVERY=1` in `rigcontrol-agent.conf` (off by default), with a link to the agent README section.
+
+**Why:** the note only said the api flags have to be added to the args by hand.
+
+**Verified:** read back; the link anchor matches the agent README heading "7. Miner API ports ( api.conf )". Docs only.
+
 ## READMEs: important update notes moved to the bottom
 
 **What:** the "Important Update Notes" block is no longer at the top of the Pi server, Windows server and agent READMEs. It is the last section ("Important update notes", same dated list) and the first item of Contents links to it.
