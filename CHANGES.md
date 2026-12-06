@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Settings > Docs: py-nvtool install block
+
+**What:** Settings > Docs has an "Install py-nvtool ( NVIDIA )" block with a copy button above "Install fan control": the three upstream commands ( `wget` v0.2.0 `py-nvtool.py`, `chmod +x`, `sudo cp` to `/usr/sbin/py-nvtool` ) and a source link to github.com/Akisoft41/py-nvtool. The fan control note now says "Needs py-nvtool ( above )".
+
+**Why:** requested.
+
+**Verified:** the commands are the ones in the Fan-control README step 1; the id is unique and the copy button uses the shared handler. Not run, not looked at in a browser.
+
 ## Settings > Docs: fan control install command
 
 **What:** Settings > Docs has an "Install fan control ( NVIDIA )" block with a copy button, below the experimental line and above "Update the miner scripts": `curl -fsSL .../Fan-control/py-nvtool/install_fan-curve.sh | sudo bash -s -- --curve "30:30,45:55,55:65,60:85,65:100"` ( the install example of the Fan-control README ). A line says py-nvtool has to be in `/usr/sbin/py-nvtool` first, the install script does not install it.

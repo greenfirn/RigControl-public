@@ -3124,8 +3124,16 @@ nvidia-smi
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-pi-update-cmd" id="btn-docs-copy-pi-update" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="docs-code-header"><strong>[ FOR EXPERIMENTAL USE, TESTING ]</strong></div>
+                    <div class="section-header docs-code-header">Install py-nvtool ( NVIDIA )</div>
+                    <div class="input-help">Source: <a href="https://github.com/Akisoft41/py-nvtool" target="_blank" rel="noopener noreferrer">github.com/Akisoft41/py-nvtool</a> ( v0.2.0 ). Over ssh or from Send Cmd.</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-py-nvtool-cmd">wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
+chmod +x py-nvtool.py
+sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-py-nvtool-cmd" id="btn-docs-copy-py-nvtool" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <div class="section-header docs-code-header">Install fan control ( NVIDIA )</div>
-                    <div class="input-help">Over ssh or from Send Cmd, with the example curve of the Fan-control README ( temp&deg;C:fan% points ). Needs py-nvtool in <code>/usr/sbin/py-nvtool</code> first, see the Fan-control README.</div>
+                    <div class="input-help">Over ssh or from Send Cmd, with the example curve of the Fan-control README ( temp&deg;C:fan% points ). Needs py-nvtool ( above ) in <code>/usr/sbin/py-nvtool</code> first.</div>
                     <div class="docs-code-wrap">
                         <pre class="docs-code" id="docs-fan-control-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash -s -- --curve "30:30,45:55,55:65,60:85,65:100"</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-fan-control-cmd" id="btn-docs-copy-fan-control" title="Copy the command to the clipboard">&#128203;</button>
