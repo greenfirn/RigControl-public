@@ -3090,6 +3090,17 @@ nvidia-smi
                     <li><a href="https://github.com/greenfirn/RigControl-public/tree/main/Miner-scripts" target="_blank" rel="noopener noreferrer">Miner scripts README</a> <span class="input-help-inline">- Miner install paths and custom miner scripts</span></li>
                     <li><a href="https://github.com/greenfirn/RigControl-public" target="_blank" rel="noopener noreferrer">Main README</a> <span class="input-help-inline">- Overview, feature highlights and getting started</span></li>
                     </ul>
+                    <div class="section-header docs-code-header">Update the agent</div>
+                    <div class="input-help">Over ssh ( asks questions ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-update-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-update-cmd" id="btn-docs-copy-update" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">From Send Cmd ( -y, no questions, there is no terminal to answer ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-update-cmd-y">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-update-cmd-y" id="btn-docs-copy-update-y" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <div class="section-header docs-code-header">Update the agent on a Raspberry Pi ( limited telemetry )</div>
                     <div class="input-help">Over ssh ( asks questions ):</div>
                     <div class="docs-code-wrap">

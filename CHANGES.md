@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Settings > Docs: copy button for the Pi agent update command
 
-**What:** Under the links in the Docs tab there are two code blocks with the Raspberry Pi agent update command and a copy-to-clipboard button each: `install.sh --update --pi` for ssh (asks questions) and the same with `-y` for Send Cmd (no terminal to answer) (same copy helper as the other copy buttons, shows a check mark when copied, falls back to a hidden textarea on plain http).
+**What:** Under the links in the Docs tab there are four code blocks with a copy-to-clipboard button each, the regular agent update first (`install.sh --update` for ssh, with `-y` for Send Cmd) then the Raspberry Pi agent update: `install.sh --update --pi` for ssh (asks questions) and the same with `-y` for Send Cmd (no terminal to answer) (same copy helper as the other copy buttons, shows a check mark when copied, falls back to a hidden textarea on plain http).
 
 **Why:** requested.
 
