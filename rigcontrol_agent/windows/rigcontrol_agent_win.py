@@ -751,8 +751,8 @@ def stats_db_periodic_loop():
         except Exception as e:
             log(f"[StatsDB] Periodic collection error: {e}")
 # MQTT CALLBACKS
-def on_connect(client, userdata, flags, rc):
-    if rc == 0:
+def on_connect(client, userdata, flags, reason_code, properties):
+    if reason_code == 0:
         log("MQTT connected successfully")
         client.subscribe(CMD_TOPIC_ALL)
         client.subscribe(CMD_TOPIC_DIRECT)
@@ -767,8 +767,8 @@ def on_connect(client, userdata, flags, rc):
         log(f"Subscribed to: {SERVER_TOPIC_DIRECT}")
         log(f"Subscribed to: {STATS_REQUEST_TOPIC_DIRECT}")
     else:
-        log(f"Connection failed with code {rc}")
-        if rc == 5:
+        log(f"Connection failed: {reason_code}")
+        if reason_code in (134, 135):
             log("Authentication failed - check username/password")
 def on_message(client, userdata, msg):
     topic = msg.topic
@@ -800,9 +800,9 @@ def on_message(client, userdata, msg):
         threading.Thread(target=handle_command, args=(payload, topic == CMD_TOPIC_ALL)).start()
         return
     log(f"Ignoring message on unexpected topic: {topic}")
-def on_disconnect(client, userdata, rc):
-    if rc != 0:
-        log(f"Unexpected MQTT disconnection (code: {rc}), reconnecting...")
+def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
+    if reason_code != 0:
+        log(f"Unexpected MQTT disconnection ({reason_code}), reconnecting...")
     else:
         log("MQTT disconnected gracefully")
 # MAIN
@@ -821,7 +821,7 @@ def main():
     if not TELEMETRY_AVAILABLE:
         log("WARNING: Telemetry module not available, using basic stats")
     client_id = f"rigcontrol_{RIG_NAME}_{int(time.time())}"
-    mqtt_client = mqtt.Client(client_id=client_id, clean_session=True)
+    mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id, clean_session=True)
     mqtt_client.on_connect = on_connect
     mqtt_client.on_message = on_message
     mqtt_client.on_disconnect = on_disconnect

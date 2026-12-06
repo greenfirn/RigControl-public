@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent update.bat
+
+**What:** `rigcontrol_agent/windows/update.bat` and `update_merge.py`. Run `update.bat` from the agent folder (`C:\rigcontrol`): it creates the `update` folder next to it and downloads the agent files from GitHub into it with `curl.exe` (a failed download stops it before anything is changed; `update.bat /local` skips the download and uses the files already in `update`, `/nostart` skips starting the agent). It behaves like `install.sh --update` on Ubuntu: it first applies the installed `rigcontrol_agent.conf` settings to the new one (values carried over, new options at their defaults, unknown keys kept at the bottom, connection settings pinned as the agent behaved before) and the installed `USER FLAGS` values of `rigcontrol_telemetry.py` to the new one, working on the copies in `update`, so a failed merge changes nothing. Then it stops the agent (`rigcontrol_agent_win.py`), saves the old files in `backup\<date-time>`, copies every file in `update`, verifies that every setting and flag is unchanged, runs `pip install -r requirements.txt` in `.venv` when it exists, and starts `run.bat` in a new window (`update.bat /nostart` skips the start). `start-*.bat` is never overwritten, a newer `update.bat` is saved as `update.bat.new`, subfolders of `update` (for example `certs`) are ignored, and leaving `rigcontrol_agent.conf` out of `update` keeps the config file as it is. Steps are in the agent README, section "Windows worker - update", linked from the Windows agent note in `IMPORTANT-UPDATES.md`.
+
+**Why:** requested; the Windows agent had no updater, `run.bat` only installs the packages when it creates a new `.venv`, and copying `rigcontrol_telemetry.py` over the old one lost the `USER FLAGS` values. `update_merge.py` is a port of `user_flags` / `merge_settings` / `verify_settings` from `rigcontrol_agent/install.sh`.
+
+**Verified:** `update_merge.py` run in a sandbox on sample files (changed settings and flags carried over, new option added with its default, unknown key kept, pinned connection settings, CRLF kept, a backslash value kept, both verify steps passed). `update.bat` is not run and nothing was downloaded, there is no Windows here, it was read through for batch syntax only (a `%DLFAIL%` check inside a parenthesised block would always read the old value, so it is outside the block). The download only works once these files are pushed to the GitHub repo. The agent process match excludes its own PowerShell process, otherwise the command would stop itself.
+
+## Windows agent uses the paho-mqtt v2 callback API
+
+**What:** `rigcontrol_agent_win.py` creates the client with `mqtt.CallbackAPIVersion.VERSION2` and its `on_connect` / `on_disconnect` take the v2 arguments (`flags, reason_code, properties` and `disconnect_flags, reason_code, properties`). The authentication failure hint now checks reason codes 134 / 135 (paho v2 maps the old MQTT 3.1.1 return code 4 / 5 to these). `requirements.txt` is now `paho-mqtt>=2.0`.
+
+**Why:** paho-mqtt 2.x printed `DeprecationWarning: Callback API version 1 is deprecated` on every start.
+
+**Verified:** `py_compile`; paho 2.x client creation with VERSION2 and the reason code comparisons (`== 0`, `!= 0`, `in (134, 135)`) on sample reason codes, plus paho's own 3.1.1 return code mapping. Not run on Windows against a broker. A worker still on paho-mqtt 1.x fails to start until `python -m pip install -r requirements.txt` is run.
+
 ## ACKs and command results must match their topic's rig
 
 **What:** both servers now check `cmd_ack` and `cmd_response` messages: the rig in the payload must equal the rig in the topic (`rigcontrol/<rig>/cmd_ack`). A mismatch is ignored and logged as `[MQTT] ignored cmd_ack: payload rig 'x' does not match topic rig 'y'`.

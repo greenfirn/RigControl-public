@@ -32,6 +32,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 **other workers and certificates**
 
+* [Windows worker - update](#windows-worker---update)
 * [Windows worker - certificates](#windows-worker---certificates)
 * [Windows worker - signed commands](#windows-worker---signed-commands)
 * [back to test mode ( start over with new certificates )](#back-to-test-mode--start-over-with-new-certificates-)
@@ -315,6 +316,36 @@ sudo sed -i 's/^API_DISCOVERY=.*/API_DISCOVERY=1/' /etc/rigcontrol/rigcontrol-ag
 ```
 
 when no port is set (or the set port does not answer) for a custom miner or an unknown binary, the agent then looks at the TCP ports the miner process listens on, tries each one for a JSON api (ports on 127.0.0.1 first, then 0.0.0.0, reached on 127.0.0.1) and uses the first that answers with a hashrate number in it. a port without a hashrate is never saved. the unit is taken from the field name (kh, mh, gh, th), otherwise H/s is assumed. it logs `API discovery ... found 127.0.0.1:<port>`. the same fallback is used by the `cpu.api` / `gpu.api` / `aux.api` commands. a port you set always wins, discovery only runs when it is missing or fails. a port found for a miner that has no setting is added to `api.conf` (`<MINER>_API_HOST` / `<MINER>_API_PORT`), existing settings are never overwritten, so a miner whose port fails for a moment keeps its setting.
+
+## Windows worker - update
+
+updates the agent files on a Windows worker the same way `install.sh --update` does on Ubuntu: your settings in `rigcontrol_agent.conf` and your flags in `rigcontrol_telemetry.py` are carried over, certificates stay. uses `update.bat` and `update_merge.py` from `rigcontrol_agent/windows`.
+
+1. the first time, download `update.bat` into the agent folder ( the folder with `rigcontrol_agent.conf` ) and run it, in PowerShell:
+
+```
+cd C:\rigcontrol
+curl.exe -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/update.bat
+.\update.bat
+```
+
+2. every update after that, just run `.\update.bat`. it creates the `update` folder and downloads all the agent files from GitHub into it ( `curl.exe` comes with Windows 10 and later ). `.\update.bat /local` skips the download and uses the files already in `update`, for example copied by hand
+
+it does this, in order:
+
+* downloads the files into `update`, any download error stops it before anything is changed
+* applies your current settings to the new `rigcontrol_agent.conf`: every value you have set is carried over, options that are new get their defaults, settings that are not in the new file are kept at the bottom, and the connection settings ( broker, port, tls, certificates ) stay exactly as the agent behaved before. this edits the copy in `update`, nothing in the agent folder is changed until it succeeds
+* applies your changed `USER FLAGS` values to the new `rigcontrol_telemetry.py` the same way
+* stops the running agent, saves the old versions of the files it replaces in `backup\<date-time>`, copies the files from `update`, then checks that every setting and flag is still the same as before
+* runs `pip install -r requirements.txt` in `.venv` ( if there is none, `run.bat` installs the packages when it creates it ) and starts `run.bat` in a new window. `.\update.bat /nostart` does everything except starting the agent, the two options can be combined
+
+notes:
+
+* with `/local`, leave `rigcontrol_agent.conf` out of `update` to keep your config file exactly as it is
+* never overwritten or downloaded: `start-*.bat` ( your miner launchers ). subfolders of `update`, for example `certs`, are ignored
+* `update.bat` is not replaced while it runs, a newer one is saved as `update.bat.new`, rename it after the run
+* a failed merge stops before anything is changed, a failed copy or pip install stops the start and shows the error, fix it and run `update.bat` again
+* it needs Python, it uses the one in `.venv`, otherwise `py -3.11`
 
 ## Windows worker - certificates
 
