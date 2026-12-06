@@ -3123,6 +3123,7 @@ nvidia-smi
                         <pre class="docs-code" id="docs-pi-update-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update --pi</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-pi-update-cmd" id="btn-docs-copy-pi-update" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
+                    <div class="docs-code-header"><strong>[ FOR EXPERIMENTAL USE, TESTING ]</strong></div>
                     <div class="section-header docs-code-header">Update the miner scripts</div>
                     <div class="input-help">Over ssh or from Send Cmd ( no questions asked, then restart the miner services ):</div>
                     <div class="docs-code-wrap">
@@ -3151,7 +3152,23 @@ nvidia-smi
                         <pre class="docs-code" id="docs-launcher-nd-noscreen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker_launcher--no-screen-aux.sh" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nd-noscreen" id="btn-docs-copy-launcher-nd-noscreen" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
-                    <div class="input-help">Service files for the no docker scripts ( write the unit and reload systemd ):</div>
+                    <div class="section-header docs-code-header">Service files for the no container scripts ( write the unit and reload systemd )</div>
+                    <div class="input-help">GPU:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-container-service-gpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Docker-Events/service-files/docker_events_gpu-service.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-gpu" id="btn-docs-copy-container-service-gpu" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">CPU:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-container-service-cpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Docker-Events/service-files/docker_events_cpu-service.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-cpu" id="btn-docs-copy-container-service-cpu" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">AUX:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-container-service-aux">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Docker-Events/service-files/docker_events_aux-service.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-aux" id="btn-docs-copy-container-service-aux" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="section-header docs-code-header">Service files for the no docker scripts ( write the unit and reload systemd )</div>
                     <div class="input-help">GPU:</div>
                     <div class="docs-code-wrap">
                         <pre class="docs-code" id="docs-nodocker-service-gpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker-service-files/no-docker_gpu-service.sh" | bash</pre>

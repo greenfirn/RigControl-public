@@ -16,6 +16,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Settings > Docs: experimental warning above the miner scripts
+
+**What:** a bold all caps line `[ FOR EXPERIMENTAL USE, TESTING ]` above "Update the miner scripts" in Settings > Docs, so it also covers the launcher and service file blocks below.
+
+**Why:** requested.
+
+**Verified:** the markup only; not looked at in a browser.
+
+## Settings > Docs: service file commands for the no container scripts
+
+**What:** Settings > Docs has copy blocks for the no container service files ( `Docker-Events/service-files/docker_events_{gpu,cpu,aux}-service.sh` ), above the no docker ones. Both "Service files for ..." lines are section headers ( the blue titles ) like "Update the miner scripts".
+
+**Why:** requested.
+
+**Verified:** the three files exist, the ids are unique. Not run, not looked at in a browser.
+
 ## `write-script-files-LATEST.sh` renamed to `write-script-files.sh`
 
 **What:** `Miner-scripts/write-script-files-LATEST.sh` is now `Miner-scripts/write-script-files.sh`, content unchanged. The links and curl commands in the Miner-scripts README, Docker-Events README, `lib/readme.md`, the agent README, `IMPORTANT-UPDATES.md` and Settings > Docs use the new name. Older entries in this file keep the old name.
