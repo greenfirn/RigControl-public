@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info Panels dropdown arrow at the right end
+
+**What:** The Info Panels button is a flex row with "Show..." on the left and the down arrow pushed to the right end (`justify-content: space-between`).
+
+**Why:** requested.
+
+**Verified:** HTML parses; not viewed in a browser.
+
 ## Info Panels selector as wide as its widest item
 
 **What:** The Info Panels button and its popup list are both set to the width of the widest list item (measured once when the Themes controls start), and the button text is left-aligned.
