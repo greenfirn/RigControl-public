@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Reference: Pi section intro split into two notes
+
+**What:** the intro of "Raspberry Pi / worker without a GPU" in `reference.md` is two bullet notes: add `--pi` to the agent install and every agent update ( only for those ), and certificates, signed commands and the other steps are the same as for every worker.
+
+**Why:** requested.
+
+**Verified:** text only.
+
 ## New worker steps: Pi note reworded
 
 **What:** the Raspberry Pi line in step 1 of "New worker: certificates and signed commands" is now a note: add `--pi` to the install command and later agent updates only, and follow the same steps for certificates, signing etc., with a link to the Pi install and update details.

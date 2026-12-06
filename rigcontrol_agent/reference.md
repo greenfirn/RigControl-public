@@ -27,7 +27,10 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 ### Raspberry Pi / worker without a GPU
 
-the Pi runs the same agent, command script and service as every worker, only the telemetry file is the limited one ( `rasp/rasp-telemetry.sh` ). add `--pi` to the agent install and to every agent update of that worker, without it the full telemetry is installed. `--pi` is only for the install / update, certificates, signed commands and the other steps are the same as for every worker:
+the Pi runs the same agent, command script and service as every worker, only the telemetry file is the limited one ( `rasp/rasp-telemetry.sh` ).
+
+* add `--pi` to the agent install and to every agent update of that worker, without it the full telemetry is installed. `--pi` is only for the install / update
+* certificates, signed commands and the other steps are the same as for every worker
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD' --pi
