@@ -1,4 +1,4 @@
-import re, sys
+import os, re, sys
 
 START, END = "# ===== USER FLAGS =====", "# ===== END USER FLAGS ====="
 ASSIGN = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
@@ -169,6 +169,22 @@ def verify_settings(old_path, new_path):
     return 0
 
 
+def conf_set(path):
+    pairs = [(k, os.environ["RC_" + e]) for k, e in (("BROKER_HOST", "SERVER"), ("BROKER_USER", "USER"), ("BROKER_PASS", "PASS")) if os.environ.get("RC_" + e)]
+    lines, eol = read(path)
+    lines = [l.rstrip("\r") for l in lines]
+    for k, v in pairs:
+        idx = [i for i, l in enumerate(lines) if re.match(r"^#?" + re.escape(k) + "=", l)]
+        if not idx:
+            print("error: no %s line in %s" % (k, path))
+            return 1
+        act = [i for i in idx if not lines[i].startswith("#")]
+        lines[(act or idx)[0]] = k + "=" + v
+    write(path, lines, eol)
+    print("  set in the new config: " + " ".join(k for k, _ in pairs))
+    return 0
+
+
 if __name__ == "__main__":
     cmds = {
         "flags-merge": lambda a, b: flags("merge", a, b),
@@ -176,8 +192,14 @@ if __name__ == "__main__":
         "settings-merge": settings,
         "settings-verify": verify_settings,
     }
+    if len(sys.argv) == 3 and sys.argv[1] == "conf-set":
+        try:
+            sys.exit(conf_set(sys.argv[2]))
+        except Exception as e:
+            print("error: %s" % e)
+            sys.exit(2)
     if len(sys.argv) != 4 or sys.argv[1] not in cmds:
-        sys.exit("usage: update_merge.py flags-merge|flags-verify|settings-merge|settings-verify <installed file> <new file>")
+        sys.exit("usage: update_merge.py conf-set <new conf> ( values from RC_SERVER / RC_USER / RC_PASS ) | flags-merge|flags-verify|settings-merge|settings-verify <installed file> <new file>")
     try:
         sys.exit(cmds[sys.argv[1]](sys.argv[2], sys.argv[3]))
     except Exception as e:

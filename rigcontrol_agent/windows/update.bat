@@ -7,9 +7,76 @@ set "FAIL=0"
 
 set "NOSTART=0"
 set "LOCAL=0"
-for %%A in (%*) do (
-    if /i "%%A"=="/nostart" set "NOSTART=1"
-    if /i "%%A"=="/local" set "LOCAL=1"
+set "FRESH=0"
+set "INSTALL=0"
+set "RC_SERVER="
+set "RC_USER="
+set "RC_PASS="
+
+:parse
+if "%~1"=="" goto parsed
+if /i "%~1"=="--install" (
+    set "INSTALL=1"
+    shift
+    goto parse
+)
+if /i "%~1"=="--server" (
+    set "RC_SERVER=%~2"
+    shift
+    shift
+    goto parse
+)
+if /i "%~1"=="--user" (
+    set "RC_USER=%~2"
+    shift
+    shift
+    goto parse
+)
+if /i "%~1"=="--pass" (
+    set "RC_PASS=%~2"
+    shift
+    shift
+    goto parse
+)
+if /i "%~1"=="--local" (
+    set "LOCAL=1"
+    shift
+    goto parse
+)
+if /i "%~1"=="/local" (
+    set "LOCAL=1"
+    shift
+    goto parse
+)
+if /i "%~1"=="--no-start" (
+    set "NOSTART=1"
+    shift
+    goto parse
+)
+if /i "%~1"=="/nostart" (
+    set "NOSTART=1"
+    shift
+    goto parse
+)
+echo ERROR: unknown option %~1
+echo Usage: update.bat [--install --server IP --user NAME --pass PASSWORD] [--local] [--no-start]
+pause
+exit /b 1
+
+:parsed
+if not exist "%HERE%rigcontrol_agent.conf" set "FRESH=1"
+if "%INSTALL%"=="1" set "FRESH=1"
+set "HAVEFLAGS=0"
+if defined RC_SERVER set "HAVEFLAGS=1"
+if defined RC_USER set "HAVEFLAGS=1"
+if defined RC_PASS set "HAVEFLAGS=1"
+if "%FRESH%"=="0" if "%HAVEFLAGS%"=="1" (
+    echo ERROR: --server, --user and --pass are only for a new install, add --install. Nothing was changed.
+    pause
+    exit /b 1
+)
+if "%INSTALL%"=="1" if exist "%HERE%rigcontrol_agent.conf" (
+    echo WARNING: --install replaces your rigcontrol_agent.conf with a new one, the old one is saved in the backup folder.
 )
 
 if exist ".venv\Scripts\python.exe" (
@@ -74,7 +141,7 @@ for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss
 set "BAK=%HERE%backup\%STAMP%"
 mkdir "%BAK%" >nul 2>&1
 
-if exist "%UPD%\rigcontrol_agent.conf" if exist "%HERE%rigcontrol_agent.conf" (
+if "%FRESH%"=="0" if exist "%UPD%\rigcontrol_agent.conf" if exist "%HERE%rigcontrol_agent.conf" (
     echo == applying your current settings to the new rigcontrol_agent.conf ==
     %PY% "%MERGE%" settings-merge "%HERE%rigcontrol_agent.conf" "%UPD%\rigcontrol_agent.conf"
     if errorlevel 1 (
@@ -93,6 +160,21 @@ if exist "%UPD%\rigcontrol_telemetry.py" if exist "%HERE%rigcontrol_telemetry.py
     )
 )
 
+if "%HAVEFLAGS%"=="1" (
+    if not exist "%UPD%\rigcontrol_agent.conf" (
+        echo ERROR: no rigcontrol_agent.conf in the update folder to set the server, user and password in, nothing was changed.
+        pause
+        exit /b 1
+    )
+    echo == setting server, user and password in the new rigcontrol_agent.conf ==
+    %PY% "%MERGE%" conf-set "%UPD%\rigcontrol_agent.conf"
+    if errorlevel 1 (
+        echo ERROR: could not set them, nothing was changed.
+        pause
+        exit /b 1
+    )
+)
+
 echo.
 echo Stopping the agent...
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rigcontrol_agent_win.py*' -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
@@ -101,7 +183,7 @@ timeout /t 2 /nobreak >nul
 echo Copying files, old versions go to %BAK%
 for %%F in ("%UPD%\*") do call :one "%%F"
 
-if exist "%BAK%\rigcontrol_agent.conf" if exist "%UPD%\rigcontrol_agent.conf" (
+if "%FRESH%"=="0" if exist "%BAK%\rigcontrol_agent.conf" if exist "%UPD%\rigcontrol_agent.conf" (
     %PY% "%MERGE%" settings-verify "%BAK%\rigcontrol_agent.conf" "%HERE%rigcontrol_agent.conf"
     if errorlevel 1 echo The previous config is in %BAK%
 )
@@ -128,7 +210,17 @@ if "%FAIL%"=="1" (
     pause
     exit /b 1
 )
-echo Update done.
+set "ALLFLAGS=0"
+if defined RC_SERVER if defined RC_USER if defined RC_PASS set "ALLFLAGS=1"
+if "%FRESH%"=="1" if not "%ALLFLAGS%"=="1" (
+    echo Install done. The agent was not started, you still need to set your server, user and password:
+    echo   1. edit %HERE%rigcontrol_agent.conf and set BROKER_HOST, BROKER_USER and BROKER_PASS
+    echo   2. run run.bat to start the agent, it creates the .venv and installs the packages on its first start
+    pause
+    exit /b 0
+)
+if "%FRESH%"=="1" echo Install done, server %RC_SERVER% and user %RC_USER% set, the password is set.
+if "%FRESH%"=="0" echo Update done.
 if "%NOSTART%"=="1" (
     echo Not started, run run.bat to start the agent.
     pause
