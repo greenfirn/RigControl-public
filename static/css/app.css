@@ -8503,7 +8503,8 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .action-btn.update-reset-btn { color: var(--text-success); }
 .action-btn.update-reset-btn.disabled { opacity: 0.5; cursor: not-allowed; }
 .update-server-dialog { width: 460px; max-width: 92vw; }
-.update-agent-dialog { width: 520px; max-width: 92vw; }
+.update-agent-dialog { width: 430px; max-width: 92vw; }
+.update-agent-gap { margin-top: 14px; }
 .update-agent-dialog .cmd-body { padding: 16px 20px; }
 .update-agent-dialog .cmd-footer { padding: 12px 20px; }
 .update-agent-dialog .cmd-footer .cmd-btn { white-space: nowrap; flex: 0 0 auto; }
