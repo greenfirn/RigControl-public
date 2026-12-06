@@ -51,6 +51,8 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 ## Miner latest version
 
+> **New docker-events script needed.** The older docker-events monitor and launcher scripts ( [Docker-Events](Docker-Events/), [no-docker_launcher.sh](no-docker_launcher.sh) and the manual start/stop scripts ) exit with `Missing miner.conf` when `/etc/rigcontrol/miner.conf` does not exist, so they would stop a worker that relies on the latest versions. Use the updated scripts from this repo ( they only print a notice and go on ) and restart the service. Updating the library with `write-script-files-LATEST.sh` alone is not enough, these scripts are separate files. A worker that keeps its `miner.conf` works with either.
+
 > **Get a GitHub token.** The latest-version check and the sha256 check both call api.github.com, which allows only about 60 requests an hour per IP without a token. Several workers behind one IP, or miners that restart often, will hit that and the check falls back ( kept installed version / sha256 `UNVERIFIED` ). Create a token at github.com > Settings > Developer settings > Personal access tokens ( no scopes needed, public read only ), then add `GITHUB_TOKEN=your_token` to `/etc/rigcontrol/rigcontrol-agent.conf` on each worker ( an environment variable of the same name overrides the file ). Restart the miner service to use it. Keep the token private, it is stored in plain text in that file.
 
 on by default. each time a miner service starts, the latest GitHub release of the miner is compared with the installed version and installed when it differs. `miner.conf` is only a fallback.

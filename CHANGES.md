@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Note: new docker-events script needed for the latest miner versions
+
+**What:** `Miner-scripts/README.md` ( "Miner latest version" ) and `IMPORTANT-UPDATES.md` say the old docker-events monitor / launcher / manual start-stop scripts exit on a missing `miner.conf`, so the updated scripts are needed ( `write-script-files-LATEST.sh` does not replace them ), a worker that keeps its `miner.conf` works with either.
+
+**Why:** requested.
+
+**Verified:** docs only; the script names come from the 16 files changed in the previous entry.
+
 ## miner.conf not required while the latest version lookup is on
 
 **What:** the 16 launcher / monitor / manual start-stop scripts in `Miner-scripts` ( `no-docker_launcher*.sh`, `manual_*_gpu*.sh`, `Docker-Events/**/*.sh` ) no longer exit with `Missing miner.conf`, they print `No miner.conf ... not needed while MINER_LATEST_VERSIONS is on` and go on. `01-miner_install.sh` ( and its copy in `write-script-files-LATEST.sh` ) has a new `no_pinned` check: when a miner ends up with no version at all ( no flightsheet version, lookup off or failed and the miner not installed, no line in `miner.conf` ) it prints `ERROR: no version for <miner>: ... set the version in the flightsheet, turn on MINER_LATEST_VERSIONS ( agent conf ), or add it to miner.conf` and the install stops. The log line for a new release shows `miner.conf: not set` when there is none. Miner-scripts README note added.
