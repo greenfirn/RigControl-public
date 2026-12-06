@@ -16,6 +16,16 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Quick actions: default C is "update miner versions", A and B are empty
+
+**What:** the default quick actions are now A empty, B empty, C the "update miner versions" script ( was A ). The "update server from github" default ( was B ) is removed. Changed in `static/js/app.js`, `rigcontrol_dashboard_server.py` ( Pi and Windows ) and the shipped `rigcontrol_config.json` ( Pi and Windows ). Quick actions already saved on a server are not changed ( `install.sh --update` keeps your values ), only a new install, or a server with no saved quick actions, gets the new defaults.
+
+The first comment line of C now reads `# update miner versions - latest releases, prints the miner.conf command ( miner.conf = fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )`.
+
+**Why:** requested.
+
+**Verified:** `node --check` on `app.js`, `py_compile` on both servers, both JSON files load and have a/b empty and c with the script. Not tried in a browser or on a running server.
+
 ## Miner-scripts README reorganised
 
 **What:** `Miner-scripts/README.md` is regrouped under headings: What the scripts can do, Install and update ( paths, "Update the miner scripts" with the docker-events note ), Launcher scripts ( screen / no screen, keryx ), Miner downloads ( unzip, sha256, "Miner latest version" with the GitHub token note ), Overclock and power limit, Platform-specific monitors, Useful commands, Development Notes. The text is the same, the loose "Notes" list and the stray "# set power limit" heading are gone. The anchors `#miner-latest-version` and `#update-the-miner-scripts` still work.
