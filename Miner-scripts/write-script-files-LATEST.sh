@@ -394,6 +394,53 @@ sha_fail() {
     echo "${b}!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!${r}" >&2
     echo >&2
 }
+if [ -z "${MINER_LATEST_VERSIONS:-}" ]; then
+    _lat_conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}"
+    if [ -f "$_lat_conf" ]; then
+        MINER_LATEST_VERSIONS="$(grep -E '^MINER_LATEST_VERSIONS=' "$_lat_conf" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
+    fi
+fi
+case "$(echo "${MINER_LATEST_VERSIONS:-0}" | tr 'A-Z' 'a-z')" in 1|true|yes|on) MINER_LATEST_VERSIONS=1 ;; *) MINER_LATEST_VERSIONS=0 ;; esac
+latest_version() {
+    local repo="$1" pinned="$2" strip_v="$3" name="$4" tag="" installed="none" auth=()
+    if [ "$MINER_LATEST_VERSIONS" != "1" ]; then
+        echo "$pinned"
+        return 0
+    fi
+    if [ -f "${BASE_DIR:-/opt/miners}/$name/current/.installed_version" ]; then
+        installed="$(cat "${BASE_DIR:-/opt/miners}/$name/current/.installed_version" 2>/dev/null || echo none)"
+    fi
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+        auth=(--header="Authorization: Bearer $GITHUB_TOKEN")
+    fi
+    tag="$(wget -q -O - ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    print(json.load(sys.stdin).get("tag_name") or "")
+except Exception:
+    pass
+' || true)"
+    if [ -z "$tag" ]; then
+        if [ "$installed" != "none" ] && [ -n "$installed" ]; then
+            echo "  latest version check: $name installed $installed, GitHub not reachable ( rate limit or no network ), keeping the installed version" >&2
+            echo "$installed"
+        else
+            echo "  latest version check: $name not installed, GitHub not reachable ( rate limit or no network ), using $pinned from miner.conf" >&2
+            echo "$pinned"
+        fi
+        return 0
+    fi
+    if [ "$strip_v" = "1" ]; then
+        tag="${tag#v}"
+        tag="${tag#V}"
+    fi
+    if [ "$tag" = "$installed" ]; then
+        echo "  latest version check: $name installed $installed, latest on GitHub $tag: up to date" >&2
+    else
+        echo "  latest version check: $name installed $installed, latest on GitHub $tag: installing the latest ( miner.conf has $pinned )" >&2
+    fi
+    echo "$tag"
+}
 sha_unit_name() {
     sed -n 's#.*/\([^/]*\.service\)$#\1#p' /proc/self/cgroup 2>/dev/null | head -n1 || true
 }
@@ -564,24 +611,28 @@ should_install() {
     return 1
 }
 if should_install "xmrig"; then
+    XMRIG_VERSION="$(latest_version xmrig/xmrig "$XMRIG_VERSION" 1 xmrig)"
     XMRIG_TAR="xmrig-${XMRIG_VERSION}-linux-static-x64.tar.gz"
     install_miner "xmrig" "$XMRIG_VERSION" \
       "https://github.com/xmrig/xmrig/releases/download/v${XMRIG_VERSION}/${XMRIG_TAR}" \
       "$XMRIG_TAR" "--strip-components=1" "xmrig"
 fi
 if should_install "wildrig-multi"; then
+    WILDRIG_VERSION="$(latest_version andru-kun/wildrig-multi "$WILDRIG_VERSION" 0 wildrig-multi)"
     WILDRIG_TAR="wildrig-multi-linux-${WILDRIG_VERSION}.tar.gz"
     install_miner "wildrig-multi" "$WILDRIG_VERSION" \
       "https://github.com/andru-kun/wildrig-multi/releases/download/${WILDRIG_VERSION}/${WILDRIG_TAR}" \
       "$WILDRIG_TAR" "" "wildrig-multi"
 fi
 if should_install "bzminer"; then
+    BZMINER_VERSION="$(latest_version bzminer/bzminer "$BZMINER_VERSION" 0 bzminer)"
     BZ_TAR="bzminer_${BZMINER_VERSION}_linux.tar.gz"
     install_miner "bzminer" "$BZMINER_VERSION" \
       "https://github.com/bzminer/bzminer/releases/download/${BZMINER_VERSION}/${BZ_TAR}" \
       "$BZ_TAR" "--strip-components=1" "bzminer"
 fi
 if should_install "srbminer"; then
+    SRBMINER_VERSION="$(latest_version doktor83/SRBMiner-Multi "$SRBMINER_VERSION" 0 srbminer)"
     SRB_DASH="${SRBMINER_VERSION//./-}"
     SRB_TAR="SRBMiner-Multi-${SRB_DASH}-Linux.tar.gz"
     install_miner "srbminer" "$SRBMINER_VERSION" \
@@ -589,6 +640,7 @@ if should_install "srbminer"; then
       "$SRB_TAR" "--strip-components=1" "SRBMiner-MULTI"
 fi
 if should_install "srbminer-cpu"; then
+    SRBMINER_CPU_VERSION="$(latest_version doktor83/SRBMiner-Multi "$SRBMINER_CPU_VERSION" 0 srbminer-cpu)"
     SRB_CPU_DASH="${SRBMINER_CPU_VERSION//./-}"
     SRB_CPU_TAR="SRBMiner-Multi-${SRB_CPU_DASH}-Linux.tar.gz"
     install_miner "srbminer-cpu" "$SRBMINER_CPU_VERSION" \
@@ -596,24 +648,28 @@ if should_install "srbminer-cpu"; then
       "$SRB_CPU_TAR" "--strip-components=1" "SRBMiner-MULTI"
 fi
 if should_install "rigel"; then
+    RIGEL_VERSION="$(latest_version rigelminer/rigel "$RIGEL_VERSION" 0 rigel)"
     RIGEL_TAR="rigel-${RIGEL_VERSION}-linux.tar.gz"
     install_miner "rigel" "$RIGEL_VERSION" \
       "https://github.com/rigelminer/rigel/releases/download/${RIGEL_VERSION}/${RIGEL_TAR}" \
       "$RIGEL_TAR" "--strip-components=1" "rigel"
 fi
 if should_install "lolminer"; then
+    LOLMINER_VERSION="$(latest_version Lolliedieb/lolMiner-releases "$LOLMINER_VERSION" 0 lolminer)"
     LOL_TAR="lolMiner_v${LOLMINER_VERSION}_Lin64.tar.gz"
     install_miner "lolminer" "$LOLMINER_VERSION" \
       "https://github.com/Lolliedieb/lolMiner-releases/releases/download/${LOLMINER_VERSION}/${LOL_TAR}" \
       "$LOL_TAR" "--strip-components=1" "lolMiner"
 fi
 if should_install "onezerominer"; then
+    ONEZEROMINER_VERSION="$(latest_version OneZeroMiner/OneZeroMiner "$ONEZEROMINER_VERSION" 1 onezerominer)"
     ONEZERO_TAR="onezerominer-linux-${ONEZEROMINER_VERSION}.tar.gz"
     install_miner "onezerominer" "$ONEZEROMINER_VERSION" \
       "https://github.com/OneZeroMiner/OneZeroMiner/releases/download/v${ONEZEROMINER_VERSION}/${ONEZERO_TAR}" \
       "$ONEZERO_TAR" "--strip-components=1" "onezerominer"
 fi
 if should_install "gminer"; then
+    GMINER_VERSION="$(latest_version develsoftware/GMinerRelease "$GMINER_VERSION" 0 gminer)"
     GM_U="${GMINER_VERSION//./_}"
     GM_TAR="gminer_${GM_U}_linux64.tar.xz"
     install_miner "gminer" "$GMINER_VERSION" \
@@ -621,12 +677,14 @@ if should_install "gminer"; then
       "$GM_TAR" "" "miner"
 fi
 if should_install "teamredminer"; then
+    TEAMREDMINER_VERSION="$(latest_version todxx/teamredminer "$TEAMREDMINER_VERSION" 1 teamredminer)"
     TEAMRED_TAR="teamredminer-v${TEAMREDMINER_VERSION}-linux.tgz"
     install_miner "teamredminer" "$TEAMREDMINER_VERSION" \
       "https://github.com/todxx/teamredminer/releases/download/v${TEAMREDMINER_VERSION}/${TEAMRED_TAR}" \
       "$TEAMRED_TAR" "--strip-components=1" "teamredminer"
 fi
 if should_install "trex"; then
+    TREXMINER_VERSION="$(latest_version trexminer/T-Rex "$TREXMINER_VERSION" 0 trexminer)"
     TREX_TAR="t-rex-${TREXMINER_VERSION}-linux.tar.gz"
     install_miner "trexminer" "$TREXMINER_VERSION" \
       "https://github.com/trexminer/T-Rex/releases/download/${TREXMINER_VERSION}/${TREX_TAR}" \
