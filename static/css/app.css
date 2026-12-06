@@ -8615,3 +8615,27 @@ body.info-align-left #action-stats-bar {
 .docs-link-list a {
     color: var(--text-accent);
 }
+.docs-code-header {
+    margin-top: 16px;
+}
+.docs-code-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 6px;
+}
+.docs-code {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 10px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: var(--font-size-label);
+    color: var(--text-primary);
+    background: var(--surface-modal-panel);
+    border: 1px solid var(--border-modal);
+    border-radius: 4px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    user-select: all;
+}

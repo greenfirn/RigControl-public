@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Docs: copy button for the Pi agent update command
+
+**What:** Under the links in the Docs tab there is a code block with the Raspberry Pi agent update command (`install.sh --update --pi`) and a copy-to-clipboard button (same copy helper as the other copy buttons, shows a check mark when copied, falls back to a hidden textarea on plain http).
+
+**Why:** requested.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
 ## New worker steps: --pi note
 
 **What:** Step 1 of "New worker: certificates and signed commands" in the agent README has a line for a Raspberry Pi / no GPU worker: add `--pi` to the install command and to later agent updates only (limited telemetry); certificates, signing and the other steps are the same for every worker. Links to the Pi section in `reference.md`, which says the same.

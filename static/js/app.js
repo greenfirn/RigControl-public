@@ -17348,6 +17348,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-save-fs")?.addEventListener("click", saveFlightsheetFromDialog);
     document.getElementById("btn-delete-fs")?.addEventListener("click", deleteFlightsheet);
     document.getElementById("fs-select-all-checkbox")?.addEventListener("click", toggleSelectAllFlightsheets);
+    document.getElementById("btn-docs-copy-pi-update")?.addEventListener("click", (ev) => {
+        wdCopyText(document.getElementById("docs-pi-update-cmd")?.textContent || "", ev.currentTarget);
+    });
     document.getElementById("wallet-select-all-checkbox")?.addEventListener("click", toggleSelectAllWallets);
     document.getElementById("fs-search")?.addEventListener("input", filterFlightsheetList);
     document.getElementById("fs-algo-filter")?.addEventListener("change", filterFlightsheetList);
