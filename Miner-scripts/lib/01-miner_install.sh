@@ -81,6 +81,51 @@ download_with_retry() {
     echo "ERROR: Could not download $url"
     return 1
 }
+MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-$(get_rig_conf "$CFG_FILE" "MINER_SHA256_REQUIRE" "0")}"
+MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-0}"
+github_digest() {
+    local url="$1" rest owner repo tag file
+    local auth=()
+    case "$url" in https://github.com/*/releases/download/*) ;; *) return 1 ;; esac
+    rest="${url#https://github.com/}"
+    owner="${rest%%/*}"; rest="${rest#*/}"
+    repo="${rest%%/*}"; rest="${rest#*/releases/download/}"
+    tag="${rest%%/*}"; file="${rest#*/}"
+    [ -n "$GITHUB_TOKEN" ] && auth=(--header="Authorization: Bearer $GITHUB_TOKEN")
+    wget -q -O - ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$owner/$repo/releases/tags/$tag" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    for a in json.load(sys.stdin).get("assets", []):
+        d = a.get("digest") or ""
+        if a.get("name") == sys.argv[1] and d.startswith("sha256:"):
+            print(d[7:])
+except Exception:
+    pass
+' "$file"
+}
+verify_sha256() {
+    local file="$1" url="$2" expected actual
+    echo "  Checking sha256 of $file ( MINER_SHA256_REQUIRE=$MINER_SHA256_REQUIRE ) ..."
+    expected="$(github_digest "$url" | tr 'A-Z' 'a-z')"
+    if [ -z "$expected" ]; then
+        if [ "$MINER_SHA256_REQUIRE" = "1" ]; then
+            echo "ERROR: no sha256 listed for $file and MINER_SHA256_REQUIRE=1, not installing it." >&2
+            rm -f "$file"
+            return 1
+        fi
+        echo "  sha256 UNVERIFIED: none listed for $file ( not a GitHub release, no digest on the file, rate limit or no network ), continuing"
+        return 0
+    fi
+    actual="$(sha256sum "$file" | cut -d' ' -f1)"
+    if [ "$actual" != "$expected" ]; then
+        echo "ERROR: sha256 mismatch for $file, not installing it." >&2
+        echo "  expected (GitHub release): $expected" >&2
+        echo "  downloaded:                $actual" >&2
+        rm -f "$file"
+        return 1
+    fi
+    echo "  sha256 OK, matches the GitHub release: $actual"
+}
 install_miner() {
     local name="$1"
     local version="$2"
@@ -99,6 +144,7 @@ install_miner() {
         mkdir -p "$miner_dir"
         cd "$miner_dir"
         download_with_retry "$file" "$url"
+        verify_sha256 "$file" "$url" || exit 1
         echo "  Extracting on top of $miner_dir..."
         if ! tar -xf "$file" $strip; then
             echo "ERROR: Extraction failed — file likely invalid."
@@ -135,6 +181,7 @@ install_custom_miner() {
         mkdir -p "$miner_dir"
         cd "$miner_dir"
         download_with_retry "$file" "$url"
+        verify_sha256 "$file" "$url" || exit 1
         echo "  Extracting on top of $miner_dir..."
         case "$file" in
             *.tar.gz|*.tgz)  tar -xzf "$file" --strip-components=1 ;;

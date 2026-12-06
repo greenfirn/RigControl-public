@@ -29,6 +29,7 @@ no screen versions: logs in service
 -- oc reset/apply using 'nvidia-smi' may not be reliable under all situations... see [py-nvtool-install-usage.txt](../py-nvtool/py-nvtool-install-usage.txt) for nvtool oc control --
 
 - run once 'sudo apt install -y unzip' for custom miner zip archives
+- miner downloads from GitHub releases are checked against the sha256 GitHub lists for the file, a mismatch deletes the download and stops the install. each download logs `Checking sha256 ...` and then `sha256 OK`, `sha256 UNVERIFIED` ( none listed: not a GitHub release url, no digest on older files, rate limit, no network, the install continues ) or a mismatch error, set `MINER_SHA256_REQUIRE=1` ( environment variable, or in rig.conf ) to refuse those. `GITHUB_TOKEN` is used for the lookup when set. the check protects against a corrupt or swapped download, not against a release that was published with a bad file
 - Scripts use standard Linux (FHS) locations
 - configs live in /etc/rigcontrol/, miner installs in
 
