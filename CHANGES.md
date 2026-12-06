@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent logs mask the message signature
+
+**What:** The agent's `log()` (Ubuntu, Raspberry Pi, the copy in `copy-paste-update.sh`, and Windows) replaces the value of any `"sig"` field with `***`, so the RAW lines for commands, server messages and stats messages no longer print the Ed25519 signature.
+
+**Why:** requested; signatures have no use in the logs and make the RAW lines long.
+
+**Verified:** the substitution on a sample RAW line, and the agent python bodies parse. Not run on a worker.
+
 ## Worker list opacity also fades the GPU's and CPU's list boxes
 
 **What:** `#gpus-tab-info` and `#cpus-tab-info` (the boxes holding the worker rows) use `--worker-list-mix` like the Overview, so the GPU's and CPU's tabs follow the same opacity setting.

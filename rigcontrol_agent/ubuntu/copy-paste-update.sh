@@ -3777,6 +3777,7 @@ STATS_DB_MAX_HISTORY_DAYS = 7
 STATS_DB_INTERVAL_SECONDS = 10
 MIN_TELEMETRY_PULL_INTERVAL_SECONDS = 5
 def log(msg):
+    msg = __import__("re").sub(r'("sig"\s*:\s*")[^"]*"', r'\1***"', str(msg))
     print(f"[RigControl] {msg}", flush=True)
 def load_broker_config():
     path = "/etc/rigcontrol/rigcontrol-agent.conf"

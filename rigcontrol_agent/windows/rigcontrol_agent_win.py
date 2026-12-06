@@ -31,6 +31,7 @@ MIN_TELEMETRY_PULL_INTERVAL_SECONDS = 5
 # LOGGING
 def log(msg):
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    msg = __import__("re").sub(r'("sig"\s*:\s*")[^"]*"', r'\1***"', str(msg))
     print(f"[RigControl] {timestamp} {msg}", flush=True)
 def _fmt_hashrate_hs(hs):
     """H/s -> a short auto-scaled string (kH/s, MH/s, GH/s, TH/s) for the log line - mirrors the
