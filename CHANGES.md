@@ -18,7 +18,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Settings > Docs: ssh commands only, miner scripts update command added
 
-**What:** the two "From Send Cmd ( -y ... )" blocks ( agent and Raspberry Pi agent ) are removed from Settings > Docs, the "Over ssh" blocks stay. A new "Update the miner scripts" block with the `write-script-files-LATEST.sh` curl command and a copy button is added.
+**What:** the two "From Send Cmd ( -y ... )" blocks ( agent and Raspberry Pi agent ) are removed from Settings > Docs, the "Over ssh" blocks stay. A new "Update the miner scripts" block with the `write-script-files-LATEST.sh` curl command and a copy button is added, labelled "Over ssh or from Send Cmd" ( the command asks no questions, so the same one works for both ).
 
 **Why:** requested.
 
