@@ -320,30 +320,22 @@ when no port is set (or the set port does not answer) for a custom miner or an u
 
 ## Windows worker - install
 
-installs the agent on a new Windows worker with the same `update.bat` used for updates. needs Windows 10 or later and Python 3.11 ( `py -3.11` ). in PowerShell:
+installs the agent on a new Windows worker with the same `update.bat` used for updates. needs Windows 10 or later and Python 3.11 ( `py -3.11` ). replace `10.10.0.10` with your dashboard server's IP and use your broker user and password. in PowerShell:
 
 ```
 mkdir C:\rigcontrol
 cd C:\rigcontrol
 curl.exe -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/update.bat
-.\update.bat
-```
-
-with no `rigcontrol_agent.conf` in the folder it is a new install: it downloads the files, copies them in and does **not** start the agent, so you can set the server, user and password first:
-
-1. edit `C:\rigcontrol\rigcontrol_agent.conf` and set `BROKER_HOST` ( your dashboard server's IP ), `BROKER_USER` and `BROKER_PASS`
-2. run `run.bat`, it creates the `.venv`, installs the packages and starts the agent. the agent connects in test mode ( encrypted, certificate not checked )
-3. continue with [Windows worker - certificates](#windows-worker---certificates) and [Windows worker - signed commands](#windows-worker---signed-commands), the same steps as for every worker
-
-or give the three settings as flags, the install then also starts the agent:
-
-```
 .\update.bat --install --server 10.10.0.10 --user admin --pass YOUR_PASSWORD
 ```
 
-* `--install` is a new install even when a `rigcontrol_agent.conf` exists: it is replaced by the new one ( the old one is saved in `backup\<date-time>` ), your `rigcontrol_telemetry.py` flags are still carried over. without it, an existing install is an update
-* `--server`, `--user` and `--pass` are only for a new install. give all three to start the agent right away, or only some and set the rest in the file, then the agent is not started. add `--no-start` to never start it
-* the password is given on the command line, so it can stay in the PowerShell history, and a `%` in it does not work, set that one in the file instead
+it downloads the files, writes the server, user and password into `rigcontrol_agent.conf` and starts the agent ( `run.bat` creates the `.venv` and installs the packages on its first start ). the agent connects in test mode ( encrypted, certificate not checked ). then continue with [Windows worker - certificates](#windows-worker---certificates) and [Windows worker - signed commands](#windows-worker---signed-commands), the same steps as for every worker.
+
+* `--install` replaces an existing `rigcontrol_agent.conf` with a new one ( the old one is saved in `backup\<date-time>` ), do not use it to update an installed worker, use `.\update.bat` ( see [update](#windows-worker---update) )
+* add `--no-start` to not start the agent
+* the password is given on the command line, so it can stay in the PowerShell history, and a `%` in it does not work, use the second option below
+
+second option, edit the config yourself: run `.\update.bat` without the flags, it downloads and copies the files and does not start the agent. then edit `C:\rigcontrol\rigcontrol_agent.conf`, set `BROKER_HOST`, `BROKER_USER` and `BROKER_PASS`, and run `run.bat`.
 
 ## Windows worker - update
 
