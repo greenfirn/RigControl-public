@@ -33,19 +33,29 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 ## Launcher scripts
 
-with screen session:
+the launcher scripts only write the script ( `/usr/local/bin/docker_events_universal.sh` ), the services are written once with the service files for the type of launcher. restart the service from the dashboard after an update.
 
-- [no-docker_launcher.sh](no-docker_launcher.sh)
-- [no-container-docker_events_monitor--LATEST-log.sh](Docker-Events/no-container-docker_events_monitor--LATEST-log.sh)
-- best for keryx-miner, see [keryx.md](keryx/keryx.md)
+### no container ( docker events monitor )
 
-no screen versions ( logs in service ):
+- with screen session: [no-container-docker_events_monitor--LATEST-log.sh](Docker-Events/no-container-docker_events_monitor--LATEST-log.sh), best for keryx-miner, see [keryx.md](keryx/keryx.md)
+- no screen ( logs in service ): [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh)
+- service files: [gpu](Docker-Events/service-files/docker_events_gpu-service.sh), [cpu](Docker-Events/service-files/docker_events_cpu-service.sh), [aux](Docker-Events/service-files/docker_events_aux-service.sh)
 
-- [no-docker_launcher--no-screen-aux-FIXED.sh](no-docker_launcher--no-screen-aux-FIXED.sh)
-- [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh)
-- naming/layout may have changed for platform specific clore, nosana, etc
+### no docker
 
-no docker versions only write the script, the services are in separate files: [no-docker-service-files](no-docker-service-files/) ( gpu, cpu, aux ), run the ones you need once, then `sudo systemctl enable --now docker_events_gpu.service`.
+- with screen session: [no-docker_launcher.sh](no-docker_launcher.sh)
+- no screen ( logs in service ): [no-docker_launcher--no-screen-aux-FIXED.sh](no-docker_launcher--no-screen-aux-FIXED.sh)
+- service files: [gpu](no-docker-service-files/no-docker_gpu-service.sh), [cpu](no-docker-service-files/no-docker_cpu-service.sh), [aux](no-docker-service-files/no-docker_aux-service.sh)
+
+### manual install ( one script per cpu / gpu, docker / podman )
+
+- scripts: [manual install](<Docker-Events/manual install/>) ( write `docker_events_cpu.sh` / `docker_events_gpu.sh` )
+- service files: [cpu](<Docker-Events/manual install/service-files/docker_events_cpu-manual-service.sh>), [cpu podman](<Docker-Events/manual install/service-files/docker_events_cpu-podman-manual-service.sh>), [gpu](<Docker-Events/manual install/service-files/docker_events_gpu-manual-service.sh>), [gpu podman](<Docker-Events/manual install/service-files/docker_events_gpu-podman-manual-service.sh>)
+
+### platform specific ( clore, vast, nosana / podman, idle image )
+
+- scripts: [platform-specific](Docker-Events/platform-specific/), [idle-image](Docker-Events/idle-image-docker_events_monitor.sh) ( naming/layout may have changed for platform specific clore, nosana, etc )
+- service files: the no container ones above
 
 keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
 
