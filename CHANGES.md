@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Workers Align is its own select
+
+**What:** "Workers left" is no longer a third Page Layout choice. Page Layout is Centered/Left again, and a new "Workers Align" select (Centered/Left) beside it left-aligns only the Overview, GPU's and CPU's lists (`layout-workers-left` on the body). Saved in themes as `workersAlign` and applied when a theme loads. A browser that had Page Layout set to the old "workers-left" value starts with Workers Align = Left and Page Layout = Centered.
+
+**Why:** requested; each alignment is now its own setting.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
 ## Start/Stop/Restart/Enable/Disable tooltips follow the selected mode
 
 **What:** The five action buttons' tooltips now name what they act on: the watchdog when watchdog control is on, otherwise the selected mode (ALL, CPU, GPU or AUX). Updated whenever the mode or watchdog toggle changes (`updateActionButtonTooltips`). Static tooltips in `index.html` remain as the initial text.
