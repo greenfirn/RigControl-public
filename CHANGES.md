@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Important update notes in their own file
+
+**What:** the dated "Important update notes" moved out of the agent, Pi server and Windows server READMEs into one file, `IMPORTANT-UPDATES.md` in the repo root (newest first, Dec 6, 2026 on top, links rewritten from the root). The three READMEs' contents links, the boot safety bullets (server READMEs and the main README), a new line under the main README description and a new link in Settings > Docs all point to it, with "( Dec 6, 2026 )" after the link text where it is a contents or top link. The old sections at the bottom of the three READMEs are removed.
+
+**Why:** requested; one copy to keep up to date instead of three that had to match.
+
+**Verified:** the file's relative links rewritten and checked for leftovers; not opened on GitHub.
+
 ## Reference: Pi section intro split into two notes
 
 **What:** the intro of "Raspberry Pi / worker without a GPU" in `reference.md` is two bullet notes: add `--pi` to the agent install and every agent update ( only for those ), and certificates, signed commands and the other steps are the same as for every worker.

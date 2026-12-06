@@ -36,13 +36,13 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 * **TLS:** the connection between the server and the workers is encrypted, each worker verifies the server's certificate, and the broker requires every worker to present its own certificate, so only your workers connect, see [verified certificates](#4-verified-certificates--recommended-)
 * **signed messages:** everything the server sends a worker ( commands, refresh, check, stats requests, settings ) is signed with a key only the server holds, and workers refuse anything that is not signed, see [signed commands](#7-signed-commands--optional-)
 * **MQTT topic rules:** the broker only lets each worker use its own topics and read the broadcasts, so workers are isolated from each other, see [broker topic rules](#8-broker-topic-rules--optional-)
-* **boot safety:** the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, restores the services at boot and disables a service whose flightsheet or overclock id does not match, see the Dec 5, 2026 entry in [important update notes](#important-update-notes)
+* **boot safety:** the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, restores the services at boot and disables a service whose flightsheet or overclock id does not match, see the Dec 5, 2026 entry in [important update notes](../IMPORTANT-UPDATES.md)
 * **re-send offline worker command:** the last command sent to an offline worker is re-sent when it comes back online, so a flightsheet change sent while it was off is applied on its next boot
 * **update from github:** toolbar buttons update the agent on the selected workers and the dashboard server from GitHub, your settings are kept, Ctrl+click compares the files with GitHub without changing anything
 
 ## Contents
 
-* [important update notes](#important-update-notes) ( Dec 6, 2026 )
+* [important update notes](../IMPORTANT-UPDATES.md) ( Dec 6, 2026 )
 
 **full install ( certificates and signed commands )**
 
@@ -452,36 +452,3 @@ tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
 EOF
 sudo systemctl restart docker_events_gpu
 ```
-
-## Important update notes
-
-* **Dec 6, 2026**
-  * the Pi limited telemetry agent was using an older agent version, it has been updated to use the same agent as every worker, with a different telemetry file
-    * update the Pi with `--pi`: [update the agent on a Raspberry Pi](../rigcontrol_agent/reference.md#raspberry-pi--worker-without-a-gpu)
-* **Dec 5, 2026**
-  * boot safety: the server keeps what each worker looked like before it went down and checks it when the worker boots, before the miner services start. this helps a worker that crashes or loses power come back the way you left it, and stops a bad flightsheet or overclock from starting by itself after a boot crash.
-    * **remembered per worker:** whether the cpu, gpu, aux and watchdog services are enabled or disabled, the applied flightsheet id of the cpu, gpu and aux service, and the applied overclock id ( ids only, no copies ), saved in `rigcontrol_config.json`
-    * **kept up to date from:** what each worker reports, and from the commands sent from the dashboard: `systemctl enable` / `disable`, a flightsheet apply and an overclock apply, also while the worker is offline ( the action output at the top says `worker is offline: ... applied when it boots!` )
-    * **at boot:** the server sends enable / disable for each remembered service, so a service you disabled stays off after a crash or power loss
-    * **ids differ:** if the worker boots with a different flightsheet or overclock id than the dashboard applied, for example a command that never reached it, that service is disabled instead ( an overclock mismatch disables the gpu service ) and the action output shows `... gpu service disabled, apply the flightsheet again and enable the service!`. the message is kept for 24 hours and shown to a dashboard page that opens later. the service stays disabled, also on later boots, until you apply a flightsheet with the enable option ticked or send an enable command
-    * **not triggered when:** a command that is still waiting to be re-sent sets a flightsheet or overclock id for that service ( it is applied when the worker comes back ), nothing is remembered for that service yet, or the worker is not a boot ( an uptime over 10 minutes )
-    * **commands for an offline worker:** the last command sent to an offline worker is re-sent whenever it reports back in, with no time limit ( `Command Retry Max Age` is now 0 by default, it was 10 minutes ), so a flightsheet or overclock applied while it was away is applied when it returns. a restart of the server forgets a waiting command
-    * **limits:** it only knows what the last refresh or a dashboard command told it, a change made by hand on the worker is not remembered
-    * needs the updated agent ( it sends `enabled` per service and the applied ids when it connects ) and server, update the workers and the server in either order, the check only runs once both are updated. set `SERVICE_RESTORE=0` in the server `.env` to turn it off
-* **Dec 4, 2026**
-  * everything the server sends a worker is now signed, and the broker can limit each worker to its own topics
-    * commands, refresh, check, stats requests and settings are all signed, also the ones sent to all workers
-    * with `COMMAND_SIGN_REQUIRE=1` on a worker, unsigned messages are refused, so update the server first when it is already on
-    * broker topic rules ( optional ): a worker can only use its own topics, steps in the [broker topic rules guide](guides/mosquitto-acl.md)
-    * signed commands steps are in the [signed commands guide](guides/command-signing.md)
-* **Dec 3, 2026**
-  * latest server and agents need updating together
-    * workers must be updated first, then the server
-    * includes a command / reply design change
-    * a new command ack is sent by the worker instantly to acknowledge the command was received, before it runs, and command ids are now more robust and unique
-    * a command sent while a worker is offline or rebooting is no longer lost, the server re-sends the last command once the worker reports back in and has not acknowledged it (no time limit by default, set `Command Retry Max Age` in the server settings to limit it, 0 = no limit)
-    * agent and cpu, gpu, aux service file update: the cpu, gpu and aux services wait for the agent to establish a server connection before starting
-    * the agent now waits up to 30s on boot for a missed message re-send (a command sent while the worker was rebooting) to finish before it counts as started
-    * this should help get out of a gpu, cpu or aux boot crash: send a disable command while the worker is booting, the agent runs it before the miner services start
-  * update the workers: [update an installed agent](../rigcontrol_agent/README.md#1-install-the-agent)
-  * update the server: [update the server from github](#update-the-server-from-github)
