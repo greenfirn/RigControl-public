@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: Docs is the first tab
+
+**What:** The Docs tab button moved to the front of the Settings tab row. General is still the tab that opens by default.
+
+**Why:** requested.
+
+**Verified:** HTML only; not viewed in a browser.
+
+## Settings > General button says "Apply"
+
+**What:** The Settings > General button `btn-refresh-save` is labeled "Apply" instead of "Apply Notifications". The id and the Themes > Buttons color row name are unchanged.
+
+**Why:** requested; the button applies the whole General tab, not just notifications.
+
+**Verified:** HTML only; not viewed in a browser.
+
+## Settings > Stats interval shows 10s
+
+**What:** The Stats Database "Interval (s)" field defaults to (and its placeholder shows) 10, matching the agent's `STATS_DB_INTERVAL_SECONDS` default; it said 90.
+
+**Why:** requested; the field disagreed with the agent default.
+
+**Verified:** HTML only; not viewed in a browser.
+
 ## Settings: new Docs tab with links to the GitHub READMEs
 
 **What:** Settings has a "Docs" tab listing links (new browser tab) to: Add a new worker (the "New worker: certificates and signed commands" section of the agent README), the agent README, the server READMEs for Raspberry Pi / Ubuntu and for Windows, the Miner scripts README, and the main README. Only the "Add a new worker" link goes to the README file (with the section anchor); the others open the GitHub page of the repo or folder, which shows its README below the file list. All on `github.com/greenfirn/RigControl-public`, `main` branch.
