@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info Panels Align (centered or left)
+
+**What:** New "Info Panels Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the info panels bar (`#action-stats-bar`, class `info-align-left` on the body). Saved in themes as `infoAlign` and applied when a theme loads. The Page Layout "Left" choice still left-aligns them as before.
+
+**Why:** requested, same as the other alignment options.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
 ## Workers Align is its own select
 
 **What:** "Workers left" is no longer a third Page Layout choice. Page Layout is Centered/Left again, and a new "Workers Align" select (Centered/Left) beside it left-aligns only the Overview, GPU's and CPU's lists (`layout-workers-left` on the body). Saved in themes as `workersAlign` and applied when a theme loads. A browser that had Page Layout set to the old "workers-left" value starts with Workers Align = Left and Page Layout = Centered.

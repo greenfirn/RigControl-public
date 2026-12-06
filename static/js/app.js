@@ -3379,6 +3379,30 @@ function initWorkersAlignControl() {
     });
     applyWorkersAlign(loadWorkersAlign());
 }
+const INFO_ALIGN_STORAGE_KEY = "rigcontrol_info_align";
+function loadInfoAlign() {
+    try { return localStorage.getItem(INFO_ALIGN_STORAGE_KEY) === "left" ? "left" : "centered"; } catch (e) { return "centered"; }
+}
+function applyInfoAlign(mode) {
+    const value = mode === "left" ? "left" : "centered";
+    document.body.classList.toggle("info-align-left", value === "left");
+    const select = document.getElementById("info-align-select");
+    if (select) select.value = value;
+}
+function applyThemeDataInfoAlign(data) {
+    if (!data || (data.infoAlign !== "centered" && data.infoAlign !== "left")) return;
+    try { localStorage.setItem(INFO_ALIGN_STORAGE_KEY, data.infoAlign); } catch (e) {}
+    applyInfoAlign(data.infoAlign);
+}
+function initInfoAlignControl() {
+    const select = document.getElementById("info-align-select");
+    select?.addEventListener("change", () => {
+        const value = select.value === "left" ? "left" : "centered";
+        applyInfoAlign(value);
+        try { localStorage.setItem(INFO_ALIGN_STORAGE_KEY, value); } catch (e) {}
+    });
+    applyInfoAlign(loadInfoAlign());
+}
 const TAB_LAYOUT_STORAGE_KEY = "rigcontrol_tab_layout";
 const TAB_LAYOUT_DEFAULT = "top";
 function loadTabLayout() {
@@ -3865,6 +3889,7 @@ function buildCurrentColorSchemeData() {
     data.tabAlign = loadTabAlign();
     data.toolbarAlign = loadToolbarAlign();
     data.workersAlign = loadWorkersAlign();
+    data.infoAlign = loadInfoAlign();
     const toolbarBtnIcons = loadToolbarBtnIcons();
     if (Object.keys(toolbarBtnIcons).length > 0) data.toolbarBtnIcons = toolbarBtnIcons;
     return data;
@@ -3978,6 +4003,7 @@ function applyPastedColorSchemeJson() {
     applyThemeDataTabAlign(data);
     applyThemeDataToolbarAlign(data);
     applyThemeDataWorkersAlign(data);
+    applyThemeDataInfoAlign(data);
     applyThemeDataToolbarBtnIcons(data);
     setActiveThemeName(name);
     if (textarea) textarea.value = "";
@@ -4004,6 +4030,7 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataTabAlign(data);
         applyThemeDataToolbarAlign(data);
         applyThemeDataWorkersAlign(data);
+        applyThemeDataInfoAlign(data);
         applyThemeDataToolbarBtnIcons(data);
         location.reload();
     } catch (err) {
@@ -4032,6 +4059,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataTabAlign(data);
         applyThemeDataToolbarAlign(data);
         applyThemeDataWorkersAlign(data);
+        applyThemeDataInfoAlign(data);
         applyThemeDataToolbarBtnIcons(data);
         refreshColorSchemeInputsFromOverrides();
     } catch (err) {
@@ -16962,6 +16990,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initTabAlignControl();
     initToolbarAlignControl();
     initWorkersAlignControl();
+    initInfoAlignControl();
     document.getElementById("btn-reset-browser-data")?.addEventListener("click", () => {
         if (!confirm("Reset all browser data for this dashboard?\n\nThis clears saved themes, colours, column widths, filters and other preferences stored in this browser, then reloads the page. Server data is not affected.")) return;
         try { localStorage.clear(); } catch (e) {}

@@ -8568,3 +8568,6 @@ body.toolbar-align-left #action-bar,
 body.toolbar-align-left #filter-bar {
     justify-content: flex-start;
 }
+body.info-align-left #action-stats-bar {
+    justify-content: flex-start;
+}
