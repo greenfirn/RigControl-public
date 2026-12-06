@@ -6907,6 +6907,21 @@ function initInfoPanelsControl() {
     const list = document.getElementById("info-panels-list");
     if (!btn || !list) return;
     renderInfoPanelsList();
+    const sizeToWidest = () => {
+        list.style.minWidth = "";
+        btn.style.minWidth = "";
+        const wasHidden = list.classList.contains("hidden");
+        list.style.visibility = "hidden";
+        list.classList.remove("hidden");
+        const w = Math.ceil(Math.max(list.getBoundingClientRect().width, btn.getBoundingClientRect().width));
+        list.classList.toggle("hidden", wasHidden);
+        list.style.visibility = "";
+        if (w > 0) {
+            btn.style.minWidth = w + "px";
+            list.style.minWidth = w + "px";
+        }
+    };
+    sizeToWidest();
     const close = () => list.classList.add("hidden");
     btn.addEventListener("click", (ev) => {
         ev.stopPropagation();

@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info Panels selector as wide as its widest item
+
+**What:** The Info Panels button and its popup list are both set to the width of the widest list item (measured once when the Themes controls start), and the button text is left-aligned.
+
+**Why:** requested.
+
+**Verified:** `node --check`; not viewed in a browser. The measure runs at startup, so a very different font size set later is not re-measured until reload.
+
+## Themes: "Panel Style" group renamed Info Panels, selector moved in
+
+**What:** The Style & Icons group "Panel Style" is now "Info Panels" and holds the Info Panels show/hide dropdown as its first field (five fields in one row). Page Layout no longer has it. Ids unchanged.
+
+**Why:** requested; the group's options all style the info panels.
+
+**Verified:** HTML div balance; not viewed in a browser.
+
 ## Info Panels dropdown: choose which info panels to show
 
 **What:** New "Info Panels" button in Themes > Style & Icons > Page Layout opens a checkbox list: Workers, GPU, Docker, CPU Services, GPU Services, AUX Services, GPU Watts, and Mining algos (all the per-algorithm hashrate panels together). Unchecked panels are hidden from the info bar immediately. The hidden list is saved in this browser and in themes as `infoPanelsHidden`; themes without the key leave the current choice alone. Default is everything shown. The list is a fixed-position popup so the Themes scroll area does not clip it.
