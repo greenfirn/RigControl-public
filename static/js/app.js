@@ -3292,16 +3292,65 @@ const PAGE_ALIGN_STORAGE_KEY = "rigcontrol_page_align";
 const PAGE_ALIGN_DEFAULT = "centered";
 function loadPageAlign() {
     const saved = localStorage.getItem(PAGE_ALIGN_STORAGE_KEY);
-    return saved === "left" ? "left" : PAGE_ALIGN_DEFAULT;
+    return saved === "left" || saved === "workers-left" ? saved : PAGE_ALIGN_DEFAULT;
 }
 function savePageAlign(align) {
     localStorage.setItem(PAGE_ALIGN_STORAGE_KEY, align);
 }
 function applyPageAlign(align) {
-    const value = align === "left" ? "left" : PAGE_ALIGN_DEFAULT;
+    const value = align === "left" || align === "workers-left" ? align : PAGE_ALIGN_DEFAULT;
     document.body.classList.toggle("layout-left", value === "left");
+    document.body.classList.toggle("layout-workers-left", value === "workers-left");
     const select = document.getElementById("page-align-select");
     if (select) select.value = value;
+}
+const TAB_ALIGN_STORAGE_KEY = "rigcontrol_tab_align";
+function loadTabAlign() {
+    try { return localStorage.getItem(TAB_ALIGN_STORAGE_KEY) === "left" ? "left" : "centered"; } catch (e) { return "centered"; }
+}
+function applyTabAlign(mode) {
+    const value = mode === "left" ? "left" : "centered";
+    document.body.classList.toggle("tabs-align-left", value === "left");
+    const select = document.getElementById("tab-align-select");
+    if (select) select.value = value;
+}
+function applyThemeDataTabAlign(data) {
+    if (!data || (data.tabAlign !== "centered" && data.tabAlign !== "left")) return;
+    try { localStorage.setItem(TAB_ALIGN_STORAGE_KEY, data.tabAlign); } catch (e) {}
+    applyTabAlign(data.tabAlign);
+}
+function initTabAlignControl() {
+    const select = document.getElementById("tab-align-select");
+    select?.addEventListener("change", () => {
+        const value = select.value === "left" ? "left" : "centered";
+        applyTabAlign(value);
+        try { localStorage.setItem(TAB_ALIGN_STORAGE_KEY, value); } catch (e) {}
+    });
+    applyTabAlign(loadTabAlign());
+}
+const TOOLBAR_ALIGN_STORAGE_KEY = "rigcontrol_toolbar_align";
+function loadToolbarAlign() {
+    try { return localStorage.getItem(TOOLBAR_ALIGN_STORAGE_KEY) === "left" ? "left" : "centered"; } catch (e) { return "centered"; }
+}
+function applyToolbarAlign(mode) {
+    const value = mode === "left" ? "left" : "centered";
+    document.body.classList.toggle("toolbar-align-left", value === "left");
+    const select = document.getElementById("toolbar-align-select");
+    if (select) select.value = value;
+}
+function applyThemeDataToolbarAlign(data) {
+    if (!data || (data.toolbarAlign !== "centered" && data.toolbarAlign !== "left")) return;
+    try { localStorage.setItem(TOOLBAR_ALIGN_STORAGE_KEY, data.toolbarAlign); } catch (e) {}
+    applyToolbarAlign(data.toolbarAlign);
+}
+function initToolbarAlignControl() {
+    const select = document.getElementById("toolbar-align-select");
+    select?.addEventListener("change", () => {
+        const value = select.value === "left" ? "left" : "centered";
+        applyToolbarAlign(value);
+        try { localStorage.setItem(TOOLBAR_ALIGN_STORAGE_KEY, value); } catch (e) {}
+    });
+    applyToolbarAlign(loadToolbarAlign());
 }
 const TAB_LAYOUT_STORAGE_KEY = "rigcontrol_tab_layout";
 const TAB_LAYOUT_DEFAULT = "top";
@@ -3337,6 +3386,11 @@ function applyTabLayout(mode) {
     if (select) select.value = value;
     window.dispatchEvent(new Event("resize"));
 }
+function applyThemeDataPageAlign(data) {
+    if (!data || (data.pageAlign !== "centered" && data.pageAlign !== "left" && data.pageAlign !== "workers-left")) return;
+    savePageAlign(data.pageAlign);
+    applyPageAlign(data.pageAlign);
+}
 function applyThemeDataTabLayout(data) {
     if (!data || (data.tabLayout !== "top" && data.tabLayout !== "side")) return;
     saveTabLayout(data.tabLayout);
@@ -3354,7 +3408,7 @@ function initTabLayoutControl() {
 function initPageAlignControl() {
     const select = document.getElementById("page-align-select");
     select?.addEventListener("change", () => {
-        const value = select.value === "left" ? "left" : PAGE_ALIGN_DEFAULT;
+        const value = select.value === "left" || select.value === "workers-left" ? select.value : PAGE_ALIGN_DEFAULT;
         applyPageAlign(value);
         savePageAlign(value);
     });
@@ -3780,6 +3834,9 @@ function buildCurrentColorSchemeData() {
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;
     data.tabLayout = loadTabLayout();
+    data.pageAlign = loadPageAlign();
+    data.tabAlign = loadTabAlign();
+    data.toolbarAlign = loadToolbarAlign();
     const toolbarBtnIcons = loadToolbarBtnIcons();
     if (Object.keys(toolbarBtnIcons).length > 0) data.toolbarBtnIcons = toolbarBtnIcons;
     return data;
@@ -3889,6 +3946,9 @@ function applyPastedColorSchemeJson() {
     applyThemeDataStatPanelStyle(data);
     applyThemeDataToolbarBtnStyle(data);
     applyThemeDataTabLayout(data);
+    applyThemeDataPageAlign(data);
+    applyThemeDataTabAlign(data);
+    applyThemeDataToolbarAlign(data);
     applyThemeDataToolbarBtnIcons(data);
     setActiveThemeName(name);
     if (textarea) textarea.value = "";
@@ -3911,6 +3971,9 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
         applyThemeDataTabLayout(data);
+        applyThemeDataPageAlign(data);
+        applyThemeDataTabAlign(data);
+        applyThemeDataToolbarAlign(data);
         applyThemeDataToolbarBtnIcons(data);
         location.reload();
     } catch (err) {
@@ -3935,6 +3998,9 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
         applyThemeDataTabLayout(data);
+        applyThemeDataPageAlign(data);
+        applyThemeDataTabAlign(data);
+        applyThemeDataToolbarAlign(data);
         applyThemeDataToolbarBtnIcons(data);
         refreshColorSchemeInputsFromOverrides();
     } catch (err) {
@@ -16846,6 +16912,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     initStatPanelStyleControls();
     initToolbarBtnStyleControls();
     initPageAlignControl();
+    initTabAlignControl();
+    initToolbarAlignControl();
     document.getElementById("btn-reset-browser-data")?.addEventListener("click", () => {
         if (!confirm("Reset all browser data for this dashboard?\n\nThis clears saved themes, colours, column widths, filters and other preferences stored in this browser, then reloads the page. Server data is not affected.")) return;
         try { localStorage.clear(); } catch (e) {}

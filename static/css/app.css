@@ -8549,3 +8549,22 @@ body.layout-left #cpus-modal .cmd-dialog {
 #cpus-tab-info {
     background: color-mix(in srgb, var(--surface-row-header) var(--worker-list-mix, calc((1 - var(--wallpaper-row-fade)) * 100%)), transparent);
 }
+body.layout-workers-left #overview-dialog,
+body.layout-workers-left #gpus-modal .cmd-dialog,
+body.layout-workers-left #cpus-modal .cmd-dialog,
+body.layout-workers-left .rig-row,
+body.layout-workers-left .rig-header {
+    margin-left: 0;
+    margin-right: auto;
+}
+body.layout-workers-left .rig-header-grid,
+body.layout-workers-left .rig-main {
+    justify-content: flex-start;
+}
+body.tabs-align-left.tabs-top .view-tabs {
+    justify-content: flex-start;
+}
+body.toolbar-align-left #action-bar,
+body.toolbar-align-left #filter-bar {
+    justify-content: flex-start;
+}

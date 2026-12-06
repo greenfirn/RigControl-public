@@ -1,5 +1,37 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Toolbar Align (centered or left) for the worker toolbar
+
+**What:** New "Toolbar Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the worker toolbar (`#action-bar`) and filter bar (`#filter-bar`) via `toolbar-align-left` on the body. Saved in themes as `toolbarAlign` and applied when a theme loads. The Page Layout "Left" choice still left-aligns them as before.
+
+**Why:** requested, same as Tab Align.
+
+**Verified:** `node --check`; not viewed in a browser.
+
+## Tab Align (centered or left) for the top tab row
+
+**What:** New "Tab Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the top tab row (`tabs-align-left` on the body). Saved in themes as `tabAlign`, applied when a theme loads. It only matters in Top tabs mode; the Page Layout "Left" choice still left-aligns the tabs as before.
+
+**Why:** requested, same as Page Layout.
+
+**Verified:** `node --check`; not viewed in a browser.
+
+## Page Layout saved in themes
+
+**What:** Saving a theme writes `pageAlign` (`centered`, `left` or `workers-left`); loading a theme applies it. Themes without the key leave the current Page Layout alone.
+
+**Why:** requested; Page Layout was browser-only, so a saved theme did not carry it.
+
+**Verified:** `node --check`; not tested in a browser.
+
+## Themes Page Layout: "Workers left" option
+
+**What:** Page Layout has a third choice, "Workers left" (`workers-left`, class `layout-workers-left` on the body). It left-aligns only the Overview, GPU's and CPU's lists; the toolbar, tabs and status panel stay as in Centered. Stored in the browser like the other Page Layout values.
+
+**Why:** requested.
+
+**Verified:** `node --check`; CSS reviewed only; not viewed in a browser.
+
 ## Agent logs mask the message signature
 
 **What:** The agent's `log()` (Ubuntu, Raspberry Pi, the copy in `copy-paste-update.sh`, and Windows) replaces the value of any `"sig"` field with `***`, so the RAW lines for commands, server messages and stats messages no longer print the Ed25519 signature.
