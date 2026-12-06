@@ -3144,6 +3144,12 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                         <pre class="docs-code" id="docs-miner-scripts-cmd">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-scripts-cmd" id="btn-docs-copy-miner-scripts" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
+                    <div class="section-header docs-code-header">Write the miner api conf</div>
+                    <div class="input-help">Over ssh or from Send Cmd. Writes <code>/etc/rigcontrol/api.conf</code> ( the miner api host and port of every known miner ), an existing file is overwritten.</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-api-conf-cmd">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-api-conf-cmd" id="btn-docs-copy-api-conf" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <div class="section-header docs-code-header">Update the launcher scripts</div>
                     <div class="input-help">Over ssh or from Send Cmd. The scripts only write <code>/usr/local/bin/docker_events_universal.sh</code>, they do not write or restart any service. After an update restart the service from the dashboard.</div>
                     <div class="input-help">No container ( docker events monitor ), with screen session:</div>

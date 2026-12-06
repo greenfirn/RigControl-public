@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Settings > Docs: miner api conf command
+
+**What:** Settings > Docs has a "Write the miner api conf" block with a copy button below "Update the miner scripts": `curl -fsSL ".../Miner-scripts/write-api.conf" | bash`, with a note that it writes `/etc/rigcontrol/api.conf` and overwrites an existing file.
+
+**Why:** requested.
+
+**Verified:** the command is the one in the agent README; `write-api.conf` is a plain script that runs `sudo tee /etc/rigcontrol/api.conf` ( the overwrite note comes from reading it ). Not run, not looked at in a browser.
+
 ## Settings > Docs: py-nvtool install block
 
 **What:** Settings > Docs has an "Install py-nvtool ( NVIDIA )" block with a copy button above "Install fan control": the three upstream commands ( `wget` v0.2.0 `py-nvtool.py`, `chmod +x`, `sudo cp` to `/usr/sbin/py-nvtool` ) and a source link to github.com/Akisoft41/py-nvtool. The fan control note now says "Needs py-nvtool ( above )".
