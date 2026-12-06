@@ -22,7 +22,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Update:** C is now a curl run: `command -v jq >/dev/null || sudo apt install -y jq` then `curl -fsSL .../Miner-scripts/update_miner_versions.sh | sudo bash -s -- --output`, instead of a 250 line copy of the script. `Miner-scripts/update_miner_versions.sh` is now the plain script ( it was an install wrapper that wrote `/usr/local/bin/update_miner_versions.sh` and ran it ), so arguments can be passed after `--`, for example miner names. The "Update miner versions on workers" section of `rigcontrol_agent/README.md` is updated ( quick action C ). The file has to be on `main`.
 
-The first comment line of C now reads `# update miner versions - latest releases, prints the miner.conf command ( miner.conf = fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )`.
+The first comment line of C now reads `# update miner versions - latest releases, prints the miner.conf command ( fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )`.
 
 **Why:** requested.
 

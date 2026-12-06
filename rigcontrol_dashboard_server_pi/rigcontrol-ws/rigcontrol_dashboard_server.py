@@ -277,7 +277,7 @@ notification_settings = {
     "docker_sms_primary_enabled": False,
     "docker_sms_secondary_enabled": False,
 }
-DEFAULT_QUICK_ACTION_C = "# update miner versions - latest releases, prints the miner.conf command ( miner.conf = fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )\ncommand -v jq >/dev/null || sudo apt install -y jq\ncurl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh | sudo bash -s -- --output"
+DEFAULT_QUICK_ACTION_C = "# update miner versions - latest releases, prints the miner.conf command ( fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )\ncommand -v jq >/dev/null || sudo apt install -y jq\ncurl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh | sudo bash -s -- --output"
 quick_actions = {
     "a": "",
     "b": "",
