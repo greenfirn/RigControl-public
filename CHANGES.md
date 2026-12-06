@@ -24,6 +24,8 @@ A "sha256 miner verification" bullet is added to the Feature highlights of the m
 
 **Why:** requested; miner archives were extracted without any check of what was downloaded.
 
+**Status:** not tested on a worker, marked "( not tested )" in `IMPORTANT-UPDATES.md`, the feature highlights and the Miner-scripts README.
+
 **Verified:** `bash -n`; the url parsing and the API url for the xmrig, lolMiner, SRBMiner and OneZeroMiner download urls; the digest lookup against a sample API response (right asset picked, asset without digest and bad JSON give nothing, token sent as one header); match, upper case hash, mismatch (file deleted), no digest (warning) and `MINER_SHA256_REQUIRE` as a list, `all`, `1` and empty (required miner refused and file deleted, others continue, unknown name warned) on a test file. The agent conf read run on sample files: default with no file, a value in the file, quoted value with a space, a commented line only (default), `none`, and the environment variable overriding the file; both template copies are identical. Not run with a real download, the sandbox could not reach api.github.com; the `digest` field was read from the live API for xmrig 6.26.0 and lolMiner 1.98a. The digest is computed by GitHub when a file is uploaded, so this catches a corrupt or swapped download, not a release published with a bad file.
 
 ## Windows agent update.bat
