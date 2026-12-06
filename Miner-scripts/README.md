@@ -41,6 +41,14 @@ no screen versions: logs in service
 
 ![set-power-limit](/images/set-power-limit.png)
 
+## Update the miner scripts
+
+run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` and the launchers ) from github. then restart the miner services.
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
+```
+
 ## Miner latest version
 
 > **Get a GitHub token.** The latest-version check and the sha256 check both call api.github.com, which allows only about 60 requests an hour per IP without a token. Several workers behind one IP, or miners that restart often, will hit that and the check falls back ( kept installed version / sha256 `UNVERIFIED` ). Create a token at github.com > Settings > Developer settings > Personal access tokens ( no scopes needed, public read only ), then add `GITHUB_TOKEN=your_token` to `/etc/rigcontrol/rigcontrol-agent.conf` on each worker ( an environment variable of the same name overrides the file ). Restart the miner service to use it. Keep the token private, it is stored in plain text in that file.

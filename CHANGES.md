@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Miner-scripts README: "Update the miner scripts" section, Settings > Docs link
+
+**What:** `Miner-scripts/README.md` has a new section "Update the miner scripts" with the `write-script-files-LATEST.sh` curl command, and Settings > Docs has an "Update the miner scripts" link to it.
+
+**Why:** requested; the agent `install.sh --update` does not update the miner scripts.
+
+**Verified:** the command is copied from `rigcontrol_agent/README.md`; the anchor `#update-the-miner-scripts` was not checked on GitHub.
+
 ## Highlighted note about getting a GitHub token, `GITHUB_TOKEN` can be set in the agent conf
 
 **What:** `Miner-scripts/README.md` ("Miner latest version") starts with a highlighted note: get a GitHub personal access token ( no scopes ), add `GITHUB_TOKEN=...` to `/etc/rigcontrol/rigcontrol-agent.conf`, restart the miner service. `01-miner_install.sh` ( and its copy in `write-script-files-LATEST.sh` ) now reads `GITHUB_TOKEN` from the agent conf when the environment variable is not set, before this it only read the environment, which the miner services do not set. Both agent conf templates get a described, commented `#GITHUB_TOKEN=` line ( `install.sh --update` carries an existing value over ). `IMPORTANT-UPDATES.md` has a matching bullet.
