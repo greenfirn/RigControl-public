@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New worker steps: Pi note reworded
+
+**What:** the Raspberry Pi line in step 1 of "New worker: certificates and signed commands" is now a note: add `--pi` to the install command and later agent updates only, and follow the same steps for certificates, signing etc., with a link to the Pi install and update details.
+
+**Why:** requested.
+
+**Verified:** text only.
+
 ## Important update notes: Dec 6, 2026 (Pi agent) and dated links
 
 **What:** a Dec 6, 2026 entry at the top of "Important update notes" in the agent, Pi server and Windows server READMEs: the Pi limited telemetry agent was using an older agent version, it now uses the same agent as every worker with a different telemetry file, with a link to the Pi update steps. The "important update notes" link in each README's contents now ends with "( Dec 6, 2026 )", and "the Dec 5 entry" mention is "the Dec 5, 2026 entry". All dated headings are month, day, year.
