@@ -341,8 +341,24 @@ download_with_retry() {
     echo "ERROR: Could not download $url"
     return 1
 }
-MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-$(get_rig_conf "$CFG_FILE" "MINER_SHA256_REQUIRE" "0")}"
-MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-0}"
+if [ -z "${MINER_SHA256_REQUIRE:-}" ]; then
+    _sha_conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}"
+    [ -f "$_sha_conf" ] && MINER_SHA256_REQUIRE="$(grep -E '^MINER_SHA256_REQUIRE=' "$_sha_conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+fi
+MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-none}"
+for _w in $(echo "$MINER_SHA256_REQUIRE" | tr 'A-Z,' 'a-z '); do
+    case "$_w" in
+        all|1|true|0|off|none|custom|xmrig|wildrig-multi|wildrig|bzminer|srbminer|srbminer-cpu|rigel|lolminer|onezerominer|gminer|teamredminer|trexminer|trex) ;;
+        *) echo "WARNING: MINER_SHA256_REQUIRE: unknown miner '$_w', ignored" ;;
+    esac
+done
+sha256_required() {
+    local want n="$1" alt=""
+    want=" $(echo "$MINER_SHA256_REQUIRE" | tr 'A-Z,' 'a-z ') "
+    case "$n" in trexminer) alt=trex ;; wildrig-multi) alt=wildrig ;; esac
+    case "$want" in *" all "*|*" 1 "*|*" true "*|*" $n "*|*" ${alt:-$n} "*) return 0 ;; esac
+    return 1
+}
 github_digest() {
     local url="$1" rest owner repo tag file
     local auth=()
@@ -363,13 +379,25 @@ except Exception:
     pass
 ' "$file"
 }
+sha_fail() {
+    local b="" r=""
+    [ -t 2 ] && { b=$'\033[1;31m'; r=$'\033[0m'; }
+    echo >&2
+    echo "${b}!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!${r}" >&2
+    echo "${b}>> FAILED SHA << $1${r}" >&2
+    shift
+    for l in "$@"; do echo "${b}   $l${r}" >&2; done
+    echo "${b}!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!${r}" >&2
+    echo >&2
+}
 verify_sha256() {
-    local file="$1" url="$2" expected actual
-    echo "  Checking sha256 of $file ( MINER_SHA256_REQUIRE=$MINER_SHA256_REQUIRE ) ..."
+    local file="$1" url="$2" name="$3" expected actual req=no
+    sha256_required "$name" && req=yes
+    echo "  Checking sha256 of $file ( $name, required: $req ) ..."
     expected="$(github_digest "$url" | tr 'A-Z' 'a-z')"
     if [ -z "$expected" ]; then
-        if [ "$MINER_SHA256_REQUIRE" = "1" ]; then
-            echo "ERROR: no sha256 listed for $file and MINER_SHA256_REQUIRE=1, not installing it." >&2
+        if [ "$req" = "yes" ]; then
+            sha_fail "$name: no sha256 listed for $file, it is in MINER_SHA256_REQUIRE, not installing it." "MINER_SHA256_REQUIRE=$MINER_SHA256_REQUIRE"
             rm -f "$file"
             return 1
         fi
@@ -378,11 +406,13 @@ verify_sha256() {
     fi
     actual="$(sha256sum "$file" | cut -d' ' -f1)"
     if [ "$actual" != "$expected" ]; then
-        echo "ERROR: sha256 mismatch for $file, not installing it." >&2
-        echo "  expected (GitHub release): $expected" >&2
-        echo "  downloaded:                $actual" >&2
-        rm -f "$file"
-        return 1
+        if [ "$req" = "yes" ]; then
+            sha_fail "$name: sha256 of $file does not match, not installing it." "expected ( GitHub release ): $expected" "downloaded:                $actual"
+            rm -f "$file"
+            return 1
+        fi
+        sha_fail "$name: sha256 of $file does not match, installing it anyway ( $name is not in MINER_SHA256_REQUIRE )." "expected ( GitHub release ): $expected" "downloaded:                $actual"
+        return 0
     fi
     echo "  sha256 OK, matches the GitHub release: $actual"
 }
@@ -404,7 +434,7 @@ install_miner() {
         mkdir -p "$miner_dir"
         cd "$miner_dir"
         download_with_retry "$file" "$url"
-        verify_sha256 "$file" "$url" || exit 1
+        verify_sha256 "$file" "$url" "$name" || exit 1
         echo "  Extracting on top of $miner_dir..."
         if ! tar -xf "$file" $strip; then
             echo "ERROR: Extraction failed — file likely invalid."
@@ -441,7 +471,7 @@ install_custom_miner() {
         mkdir -p "$miner_dir"
         cd "$miner_dir"
         download_with_retry "$file" "$url"
-        verify_sha256 "$file" "$url" || exit 1
+        verify_sha256 "$file" "$url" "custom" || exit 1
         echo "  Extracting on top of $miner_dir..."
         case "$file" in
             *.tar.gz|*.tgz)  tar -xzf "$file" --strip-components=1 ;;

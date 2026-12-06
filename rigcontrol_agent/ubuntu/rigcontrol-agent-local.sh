@@ -46,6 +46,8 @@ MQTT_TLS_INSECURE=1
 # STATS_DB_ENABLED: (default true) local stats history on/off
 # STATS_DB_MAX_HISTORY_DAYS: (default 7) days of local stats history kept
 # STATS_DB_INTERVAL_SECONDS: (default 10) seconds between local stats samples
+# --- miner downloads ---
+# MINER_SHA256_REQUIRE: (default none, not set = none) comma separated miners whose download must match the sha256 GitHub lists for the release file, one in the list is refused and the install stops on a mismatch or a missing sha256 ( >> FAILED SHA << in the log ), a miner not in the list is installed anyway and a failure is only logged. suggested: xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel ( the miners whose current releases carry a sha256 ). names: xmrig, wildrig-multi, bzminer, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, trexminer, custom. all = every miner, none = no miner.
 # --- services ---
 # CPU_SERVICE_NAME: service the dashboard controls as the CPU miner
 # GPU_SERVICE_NAME: service the dashboard controls as the GPU miner
@@ -80,6 +82,8 @@ BLOCK_LIST=""
 STATS_DB_ENABLED=true
 STATS_DB_MAX_HISTORY_DAYS=7
 STATS_DB_INTERVAL_SECONDS=10
+# --- miner downloads ---
+#MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel
 # --- services ---
 #CPU_SERVICE_NAME=docker_events_cpu.service
 #GPU_SERVICE_NAME=docker_events_gpu.service
