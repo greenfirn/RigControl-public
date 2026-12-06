@@ -1,10 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Wallets: multi-select and delete several
+## Wallets: tick boxes to select and delete several
 
-**What:** In the Wallets list, Ctrl/Cmd+click toggles a row and Shift+click selects the range (visible rows). A plain click selects one wallet and loads it into the editor as before. Delete removes every selected wallet after a warning popup that lists the names (up to 15) and says it cannot be undone; one wallet still gets the short confirm. Failures are reported by name.
+**What:** Wallet rows have a checkbox like the Flightsheets list, with a select-all checkbox in the header (visible rows only). Delete removes every ticked wallet after a warning popup that lists the names (up to 15) and says it cannot be undone; with nothing ticked it deletes the highlighted wallet with the short confirm, as before. Clicking a row still loads it into the editor. Failures are reported by name. The Ctrl/Shift+click selection from the first version is gone.
 
-**Why:** requested; wallets could only be deleted one at a time.
+**Why:** requested; same selection boxes as the Flightsheets and Overclocking lists.
 
 **Verified:** `node --check`; not tested in a browser or against the server.
 

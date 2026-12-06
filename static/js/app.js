@@ -13710,36 +13710,28 @@ async function loadWallets() {
     populateWdAlgoSuggestions();
 }
 let walletMultiSelected = new Set();
-let walletLastClickedId = null;
-function refreshWalletRowSelection() {
-    document.querySelectorAll("#wallet-list .fs-item").forEach(row => {
-        row.classList.toggle("selected", walletMultiSelected.has(row.dataset.id) || row.dataset.id === selectedWalletId);
-    });
+function syncWalletSelectAllCheckbox() {
+    const headerCb = document.getElementById("wallet-select-all-checkbox");
+    if (!headerCb) return;
+    const visible = Array.from(document.querySelectorAll("#wallet-list .fs-item"))
+        .filter(item => item.style.display !== "none");
+    const anySelected = visible.some(item => walletMultiSelected.has(item.dataset.id));
+    const allSelected = visible.length > 0 && visible.every(item => walletMultiSelected.has(item.dataset.id));
+    headerCb.checked = allSelected;
+    headerCb.indeterminate = !allSelected && anySelected;
 }
-function handleWalletRowClick(ev, walletId) {
-    if (ev.shiftKey && walletLastClickedId) {
-        const ids = Array.from(document.querySelectorAll("#wallet-list .fs-item"))
-            .filter(r => r.style.display !== "none").map(r => r.dataset.id);
-        const a = ids.indexOf(walletLastClickedId);
-        const b = ids.indexOf(walletId);
-        if (a !== -1 && b !== -1) {
-            if (selectedWalletId) walletMultiSelected.add(selectedWalletId);
-            ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(id => walletMultiSelected.add(id));
-            refreshWalletRowSelection();
-            return;
-        }
-    }
-    if (ev.ctrlKey || ev.metaKey) {
-        if (selectedWalletId) walletMultiSelected.add(selectedWalletId);
-        if (walletMultiSelected.has(walletId)) walletMultiSelected.delete(walletId);
-        else walletMultiSelected.add(walletId);
-        walletLastClickedId = walletId;
-        refreshWalletRowSelection();
-        return;
-    }
-    walletMultiSelected = new Set();
-    walletLastClickedId = walletId;
-    selectWalletById(walletId);
+function toggleSelectAllWallets() {
+    const visible = Array.from(document.querySelectorAll("#wallet-list .fs-item"))
+        .filter(item => item.style.display !== "none");
+    if (visible.length === 0) return;
+    const allSelected = visible.every(item => walletMultiSelected.has(item.dataset.id));
+    visible.forEach(item => {
+        if (allSelected) walletMultiSelected.delete(item.dataset.id);
+        else walletMultiSelected.add(item.dataset.id);
+        const cb = item.querySelector(".wallet-select-checkbox");
+        if (cb) cb.checked = !allSelected;
+    });
+    syncWalletSelectAllCheckbox();
 }
 function selectWalletById(walletId) {
     const wallet = wallets.find(w => w.WalletId === walletId);
@@ -13827,7 +13819,18 @@ function renderWallets() {
         const poolsCell = document.createElement("span");
         poolsCell.textContent = poolsText;
         poolsCell.title = poolsText;
-        row.append(nameCell, algoCell, addressCell, poolsCell);
+        const selectCb = document.createElement("input");
+        selectCb.type = "checkbox";
+        selectCb.className = "rig-select-checkbox wallet-select-checkbox";
+        selectCb.title = "Select wallet";
+        selectCb.checked = walletMultiSelected.has(wallet.WalletId);
+        selectCb.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (selectCb.checked) walletMultiSelected.add(wallet.WalletId);
+            else walletMultiSelected.delete(wallet.WalletId);
+            syncWalletSelectAllCheckbox();
+        });
+        row.append(selectCb, nameCell, algoCell, addressCell, poolsCell);
         row.dataset.id = wallet.WalletId;
         row.dataset.coin = (wallet.Coin || "").toLowerCase();
         row.dataset.algo = wallet.Coin || "";
@@ -13835,14 +13838,14 @@ function renderWallets() {
         if (wallet.WalletId === selectedWalletId) {
             row.classList.add("selected");
         }
-        if (walletMultiSelected.has(wallet.WalletId)) row.classList.add("selected");
-        row.addEventListener("click", (ev) => {
-            handleWalletRowClick(ev, wallet.WalletId);
+        row.addEventListener("click", () => {
+            selectWalletById(wallet.WalletId);
         });
         list.appendChild(row);
     }
     populateWalletAlgoFilter();
     filterWalletList();
+    syncWalletSelectAllCheckbox();
 }
 const WALLET_ALGO_FILTER_NONE = "__none__";
 function populateWalletAlgoFilter() {
@@ -13877,14 +13880,15 @@ function filterWalletList() {
     const algoFilter = document.getElementById("wallet-algo-filter")?.value || "";
     document.querySelectorAll("#wallet-list .fs-item").forEach(item => {
         const cells = item.children;
-        const searchable = cells.length >= 4
-            ? `${cells[0].textContent} ${cells[1].textContent} ${cells[3].textContent}`
+        const searchable = cells.length >= 5
+            ? `${cells[1].textContent} ${cells[2].textContent} ${cells[4].textContent}`
             : item.textContent;
         const matchesQuery = !query || searchable.toLowerCase().includes(query);
         const matchesAlgo = !algoFilter
             || (algoFilter === WALLET_ALGO_FILTER_NONE ? (item.dataset.algo || "") === "" : item.dataset.algo === algoFilter);
         item.style.display = (matchesQuery && matchesAlgo) ? "" : "none";
     });
+    syncWalletSelectAllCheckbox();
 }
 async function saveWallet(walletId, entries) {
     if (!walletId) {
@@ -13941,7 +13945,7 @@ function newWallet() {
     if (status) status.textContent = "Cleared";
 }
 async function deleteWallet() {
-    const ids = walletMultiSelected.size > 1
+    const ids = walletMultiSelected.size > 0
         ? Array.from(walletMultiSelected)
         : (selectedWalletId ? [selectedWalletId] : []);
     if (!ids.length) {
@@ -13962,7 +13966,6 @@ async function deleteWallet() {
         }
     }
     walletMultiSelected = new Set();
-    walletLastClickedId = null;
     if (ids.includes(selectedWalletId)) {
         document.getElementById("wallet-name").value = "";
         clearWalletFields();
@@ -17345,6 +17348,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-save-fs")?.addEventListener("click", saveFlightsheetFromDialog);
     document.getElementById("btn-delete-fs")?.addEventListener("click", deleteFlightsheet);
     document.getElementById("fs-select-all-checkbox")?.addEventListener("click", toggleSelectAllFlightsheets);
+    document.getElementById("wallet-select-all-checkbox")?.addEventListener("click", toggleSelectAllWallets);
     document.getElementById("fs-search")?.addEventListener("input", filterFlightsheetList);
     document.getElementById("fs-algo-filter")?.addEventListener("change", filterFlightsheetList);
     document.getElementById("fs-miner-filter")?.addEventListener("change", filterFlightsheetList);

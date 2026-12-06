@@ -4161,7 +4161,7 @@ h1 {
 #wallet-modal .wallet-list-header,
 #wallet-modal .fs-item {
     display: grid;
-    grid-template-columns: 1fr 80px 1.6fr 1.2fr;
+    grid-template-columns: 18px 1fr 80px 1.6fr 1.2fr;
     gap: 10px;
     align-items: center;
 }

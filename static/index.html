@@ -2149,7 +2149,7 @@ nvidia-smi
                             </div>
                             <div class="cmd-btn-row">
                                 <button class="cmd-btn" id="btn-save-wallet">Save</button>
-                                <button class="cmd-btn danger" id="btn-delete-wallet" title="Delete the selected wallet. Ctrl+click or Shift+click rows in the list to select several and delete them together.">Delete</button>
+                                <button class="cmd-btn danger" id="btn-delete-wallet" title="Delete the wallet(s) ticked in the list, or the highlighted wallet if none are ticked">Delete</button>
                                 <button class="cmd-btn" id="btn-clear-wallet">Clear</button>
                             </div>
                         </div>
@@ -2180,6 +2180,7 @@ nvidia-smi
                 </div>
                 <div class="fs-list-panel">
                     <div class="wallet-list-header">
+                        <input type="checkbox" class="rig-select-checkbox" id="wallet-select-all-checkbox" title="Select / unselect all visible wallets">
                         <span>Name</span>
                         <span>Algo</span>
                         <span>Address</span>
