@@ -25,6 +25,21 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 * `--new` / `--update` choose the mode without the question, `-y` needs one of them when an install exists
 * a new install on a worker that has certificates turns them off (test mode), use `--update` to keep them
 
+### Raspberry Pi / worker without a GPU
+
+the Pi runs the same agent, command script and service as every worker, only the telemetry file is the limited one ( `rasp/rasp-telemetry.sh` ). add `--pi` to the install and to every update of that worker, without it the full telemetry is installed:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD' --pi
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update --pi
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update --pi -y
+```
+
+* the first line is a new install, the second an update ( keeps your settings and certificates ), the third an update without questions
+* a Pi that still has the old separate Pi scripts: run the `--update --pi` line, it keeps the config and replaces the agent, command script and telemetry
+* `EXCLUDE_FROM_TOTALS` is a flag in `/usr/local/bin/rigcontrol_telemetry.py` ( USER FLAGS block ), default `True` on the Pi so it is left out of the dashboard totals. set it to `False` to count the Pi, an update with `--pi` keeps your value
+* the compare script ( `compare-agent-files.sh` ) compares the telemetry file with the full one, on a Pi it always shows `rigcontrol_telemetry.py` as different
+
 
 ## Useful commands
 

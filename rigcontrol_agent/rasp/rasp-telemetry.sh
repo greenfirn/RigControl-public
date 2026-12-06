@@ -6,7 +6,12 @@ import time
 import socket
 import re
 RIG_NAME = socket.gethostname()
+# ===== USER FLAG DESCRIPTION =====
+# EXCLUDE_FROM_TOTALS: True: leave this rig out of the dashboard totals ( default True on the Pi )
+# ===== END USER FLAG DESCRIPTION =====
+# ===== USER FLAGS =====
 EXCLUDE_FROM_TOTALS = True
+# ===== END USER FLAGS =====
 def run(cmd: str):
     proc = subprocess.run(
         cmd,

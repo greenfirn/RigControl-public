@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Pi telemetry: EXCLUDE_FROM_TOTALS is a flag
+
+**What:** `rasp-telemetry.sh` has a USER FLAGS block like the full telemetry with `EXCLUDE_FROM_TOTALS = True` (default for the Pi). Change it in `/usr/local/bin/rigcontrol_telemetry.py` to `False` to count the Pi in the dashboard totals; `install.sh --update --pi` carries your value over like the full telemetry flags. `reference.md` says so instead of "always on".
+
+**Why:** requested; it was hardcoded, and the docs I wrote said the Pi telemetry has no flags.
+
+**Verified:** the telemetry python parses and runs; the flag merge was tested on sample files (old value kept over the new default). Not run on a Pi.
+
+## Agent docs: Raspberry Pi / no GPU install and update
+
+**What:** `reference.md` has a "Raspberry Pi / worker without a GPU" section under "Updating an install" with the `--pi` install, update and update `-y` commands, how an old Pi with the separate Pi scripts moves over (`--update --pi`), that `EXCLUDE_FROM_TOTALS` is always on for the Pi telemetry, and that the compare script shows the telemetry file as different on a Pi. The agent README's update line links to it.
+
+**Why:** requested; the update steps for the Pi were only in the server README.
+
+**Verified:** text only; the `--update --pi` path was not run on a Pi.
+
 ## The Pi runs the normal agent, only the telemetry differs
 
 **What:** the Pi (no GPU) now installs the normal agent with `install.sh --pi`: same `rigcontrol_agent.py`, `rigcontrol_cmd.sh`, config and service as every worker, so signed messages, boot safety, re-send and the other agent features all apply. `--pi` only swaps the telemetry file: `rigcontrol_agent/rasp/rasp-telemetry.sh` (limited telemetry) is installed as `rigcontrol_telemetry.py` instead of the full one. `rasp-telemetry.sh` got the functions and values the agent calls (`collect_full_stats(visible_groups)`, `resolve_active_miner_api`, `collect_active_flightsheets`, `collect_active_overclocking`, the custom miner and service name hooks), plus `aux_service`, `watchdog_service` and `telemetry_filtered` in its output. Removed the separate Pi scripts `rasp-rigcontrol_agent.sh`, `rasp-rigcontrol_cmd.sh` and `rasp-rigcontrol-agent-local.sh`. The server README's Pi section uses `install.sh ... --pi`, and the line in `guides/command-signing.md` saying the Pi agent does not check signatures is gone.
