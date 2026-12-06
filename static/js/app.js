@@ -1617,24 +1617,27 @@ const DataHelper = {
         const gpus = DataHelper.getAllGpus(data);
         return gpus[0] || {};
     },
+    gpuVal: (v) => (v === -1 || v === "-1") ? undefined : v,
     getGpuTemp: (gpu) => {
-        return (gpu.temp !== undefined && gpu.temp !== null) ? Number(gpu.temp) : gpu.temperature || null;
+        const t = DataHelper.gpuVal(gpu.temp);
+        return (t !== undefined && t !== null) ? Number(t) : DataHelper.gpuVal(gpu.temperature) || null;
     },
     getGpuMemTemp: (gpu) => {
-        if (gpu.mem_temp !== undefined && gpu.mem_temp !== null) return Number(gpu.mem_temp);
-        return gpu.memory_temperature ?? null;
+        const t = DataHelper.gpuVal(gpu.mem_temp);
+        if (t !== undefined && t !== null) return Number(t);
+        return DataHelper.gpuVal(gpu.memory_temperature) ?? null;
     },
     getGpuUtil: (gpu) => {
-        return gpu.util ?? gpu.utilization ?? "--";
+        return DataHelper.gpuVal(gpu.util) ?? DataHelper.gpuVal(gpu.utilization) ?? "--";
     },
     getGpuMemUtil: (gpu) => {
-        return gpu.mem_util ?? gpu.memory_utilization ?? "--";
+        return DataHelper.gpuVal(gpu.mem_util) ?? DataHelper.gpuVal(gpu.memory_utilization) ?? "--";
     },
     getGpuFan: (gpu) => {
-        return gpu.fan_percent ?? gpu.fan_speed ?? "--";
+        return DataHelper.gpuVal(gpu.fan_percent) ?? DataHelper.gpuVal(gpu.fan_speed) ?? "--";
     },
     getGpuCoreClock: (gpu) => {
-        return gpu.sm_clock ?? gpu.core_clock ?? "--";
+        return DataHelper.gpuVal(gpu.sm_clock) ?? DataHelper.gpuVal(gpu.core_clock) ?? "--";
     },
     getGpuCoreOffset: (gpu) => {
         const v = gpu.coreoffset;
@@ -1642,11 +1645,11 @@ const DataHelper = {
     },
     formatCoreOffset: (v) => (v === null || v === undefined) ? "--" : (v > 0 ? `+${v}` : String(v)),
     getGpuMemClock: (gpu) => {
-        return gpu.mem_clock ?? gpu.memory_clock ?? "--";
+        return DataHelper.gpuVal(gpu.mem_clock) ?? DataHelper.gpuVal(gpu.memory_clock) ?? "--";
     },
     getGpuVram: (gpu) => {
         if (gpu.vram_used === -1 || gpu.vram_total === -1) {
-            return { used_gb: -1, total_gb: -1, percent: 0, string: "-1" };
+            return { used_gb: "--", total_gb: "--", percent: 0, string: "--" };
         }
         if (gpu.vram_used != null && gpu.vram_total != null) {
             return {
@@ -1682,7 +1685,7 @@ const DataHelper = {
             gpu.Power !== undefined ? gpu.Power :
             (gpu.power_consumption && gpu.power_consumption.watt !== undefined) ? gpu.power_consumption.watt :
             null;
-        if (power === -1) return "-1";
+        if (power === -1) return "--";
         if (power !== null && typeof power === 'number' && !isNaN(power)) {
             const lim = gpu.power_limit;
             if (typeof lim === 'number' && !isNaN(lim) && lim > 0) {

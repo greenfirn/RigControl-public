@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU values of -1 show as "--"
+
+**What:** the agent reports -1 for a GPU value it could not read (for example a GPU in passthrough or blocked). The dashboard's GPU getters (`DataHelper.getGpuTemp`, `getGpuMemTemp`, `getGpuUtil`, `getGpuMemUtil`, `getGpuFan`, `getGpuCoreClock`, `getGpuMemClock`, `getGpuVram`) now treat -1 as missing, so the Overview, GPU's tab and worker detail show "--" instead of "-1°C", "-1%", "-1 MHz" "-1 GB" and the per-GPU power text ("-1" is now "--" there too).
+
+**Why:** requested; those rows showed -1 values.
+
+**Verified:** `node --check`; the getters on sample GPU objects with -1 and with real values in node. Not viewed in a browser.
+
 ## Important update notes in their own file
 
 **What:** the dated "Important update notes" moved out of the agent, Pi server and Windows server READMEs into one file, `IMPORTANT-UPDATES.md` in the repo root (newest first, Dec 6, 2026 on top, links rewritten from the root). The three READMEs' contents links, the boot safety bullets (server READMEs and the main README), a new line under the main README description and a new link in Settings > Docs all point to it, with "( Dec 6, 2026 )" after the link text where it is a contents or top link. The old sections at the bottom of the three READMEs are removed.
