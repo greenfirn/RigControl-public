@@ -8370,7 +8370,7 @@ function openRefreshModal() {
     const confStatusEl = document.getElementById("agentconf-status");
     if (confStatusEl) confStatusEl.textContent = "";
     switchViewTab("settings");
-    switchSettingsMainTab("general");
+    switchSettingsMainTab("docs");
 }
 // Fixed-position placement for floating dropdown lists (flips up when there is no room below)
 function positionFloatingList(list, anchor, opts) {

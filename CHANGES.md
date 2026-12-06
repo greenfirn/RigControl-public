@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Settings: Docs is the first tab
 
-**What:** The Docs tab button moved to the front of the Settings tab row. General is still the tab that opens by default.
+**What:** The Docs tab button moved to the front of the Settings tab row and Docs is the tab that opens by default (initial markup and `switchSettingsMainTab("docs")` when Settings opens).
 
 **Why:** requested.
 
