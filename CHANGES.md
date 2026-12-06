@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Start/Stop/Restart/Enable/Disable tooltips follow the selected mode
+
+**What:** The five action buttons' tooltips now name what they act on: the watchdog when watchdog control is on, otherwise the selected mode (ALL, CPU, GPU or AUX). Updated whenever the mode or watchdog toggle changes (`updateActionButtonTooltips`). Static tooltips in `index.html` remain as the initial text.
+
+**Why:** requested; the old tooltip listed every target.
+
+**Verified:** `node --check`; not viewed in a browser.
+
 ## Toolbar Align (centered or left) for the worker toolbar
 
 **What:** New "Toolbar Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the worker toolbar (`#action-bar`) and filter bar (`#filter-bar`) via `toolbar-align-left` on the body. Saved in themes as `toolbarAlign` and applied when a theme loads. The Page Layout "Left" choice still left-aligns them as before.

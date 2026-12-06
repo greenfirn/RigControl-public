@@ -6946,6 +6946,20 @@ function updateSelectButton() {
         headerCb.indeterminate = !allSelected && eligible.some(name => selectedRigs.has(name));
     }
 }
+function updateActionButtonTooltips() {
+    const target = wdEnabled ? "the watchdog" : currentActionMode === "all" ? "ALL (CPU, GPU and AUX)" : currentActionMode.toUpperCase();
+    const tips = {
+        "btn-action-start": `Start ${target} on the selected workers`,
+        "btn-action-stop": `Stop ${target} on the selected workers`,
+        "btn-action-restart": `Restart ${target} on the selected workers`,
+        "btn-action-enable": `Enable ${target} so it starts on boot`,
+        "btn-action-disable": `Disable ${target} so it doesn't start on boot`,
+    };
+    Object.entries(tips).forEach(([id, tip]) => {
+        const el = document.getElementById(id);
+        if (el) el.title = tip;
+    });
+}
 function setActionMode(mode) {
     if (!["all", "cpu", "gpu", "aux"].includes(mode)) return;
     currentActionMode = mode;
@@ -6954,11 +6968,13 @@ function setActionMode(mode) {
         btn.classList.toggle("active", btn.dataset.mode === mode);
     });
     document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
+    updateActionButtonTooltips();
     setActionOutput(`Mode: ${mode.toUpperCase()}`);
 }
 function toggleWdEnabled() {
     wdEnabled = !wdEnabled;
     document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
+    updateActionButtonTooltips();
     setActionOutput(
         wdEnabled
             ? "Watchdog control ON - Start/Stop/Restart now control the watchdog service"
