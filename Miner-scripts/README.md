@@ -6,42 +6,22 @@
 
 ---
 
-# Important
+## What the scripts can do
+
+- Watch Docker/Podman container events on a worker and automatically start/stop mining and/or apply overclocks based on container state — Clore, Octaspace, Nosana (Podman), VastAI (CPU mining only, testing)
+- easiest to use 'no-container-docker_events_monitor'
+- Start/stop mining when no containers are running / when an active idle container appears or disappears
+- Apply or reset GPU overclocks based on container state
+- for testing: start, stop, or pause an idle job on platform, watch logs etc to confirm expected behavior
+- Includes `-retry-on-failure` in most examples that loop on Docker events in case of disconnects/failures
 
 > redesigned install paths... use binary short names etc
 
-keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
+## Install and update
 
-## Notes
+standard Linux (FHS) locations: configs in `/etc/rigcontrol/`, miner installs in `/opt/miners/`, persistent state (stats DB, cmd log) in `/var/lib/rigcontrol/`, PID/runtime miner logs in `/run/rigcontrol/`.
 
-with screen session:
-
-- [no-docker_launcher.sh](no-docker_launcher.sh)
-- [no-container-docker_events_monitor--LATEST-log.sh](Docker-Events/no-container-docker_events_monitor--LATEST-log.sh)
-- best for keryx-miner, see [keryx.md](keryx/keryx.md)
-
-no screen versions: logs in service
-
-- [no-docker_launcher--no-screen-aux-FIXED.sh](no-docker_launcher--no-screen-aux-FIXED.sh)
-- [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh)
-- naming/layout may have changed for platform specific clore, nosana, etc
-
--- oc reset/apply using 'nvidia-smi' may not be reliable under all situations... see [py-nvtool-install-usage.txt](../py-nvtool/py-nvtool-install-usage.txt) for nvtool oc control --
-
-- run once 'sudo apt install -y unzip' for custom miner zip archives
-- latest miner versions ( on by default, the flightsheet version wins, miner.conf is a fallback ): see [Miner latest version](#miner-latest-version)
-- sha256 check of miner downloads ( verified on one miner: onezerominer on Ubuntu ): downloads from GitHub releases are checked against the sha256 GitHub lists and the result is logged ( `sha256 OK`, `UNVERIFIED` or `>> FAILED SHA <<` ). a failure is only logged unless the miner is in `MINER_SHA256_REQUIRE` ( agent conf, comma separated, not set = none ), then the install is refused. suggested: `MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel`
-- Scripts use standard Linux (FHS) locations
-- configs live in /etc/rigcontrol/, miner installs in
-
-  /opt/miners/, persistent state (stats DB, cmd log) in
-  /var/lib/rigcontrol/, and PID/runtime miner logs in /run/rigcontrol/.
-
-# set power limit for rentals, applies when gpu reset is called or gpu service is stopped
-
-![set-power-limit](/images/set-power-limit.png)
-
-## Update the miner scripts
+### Update the miner scripts
 
 run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` and the launchers ) from github. then restart the miner services.
 
@@ -49,9 +29,31 @@ run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` and the l
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
 ```
 
-## Miner latest version
-
 > **New docker-events script needed.** The older docker-events monitor and launcher scripts ( [Docker-Events](Docker-Events/), [no-docker_launcher.sh](no-docker_launcher.sh) and the manual start/stop scripts ) exit with `Missing miner.conf` when `/etc/rigcontrol/miner.conf` does not exist, so they would stop a worker that relies on the latest versions. Use the updated scripts from this repo ( they only print a notice and go on ) and restart the service. Updating the library with `write-script-files-LATEST.sh` alone is not enough, these scripts are separate files. A worker that keeps its `miner.conf` works with either.
+
+## Launcher scripts
+
+with screen session:
+
+- [no-docker_launcher.sh](no-docker_launcher.sh)
+- [no-container-docker_events_monitor--LATEST-log.sh](Docker-Events/no-container-docker_events_monitor--LATEST-log.sh)
+- best for keryx-miner, see [keryx.md](keryx/keryx.md)
+
+no screen versions ( logs in service ):
+
+- [no-docker_launcher--no-screen-aux-FIXED.sh](no-docker_launcher--no-screen-aux-FIXED.sh)
+- [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh)
+- naming/layout may have changed for platform specific clore, nosana, etc
+
+keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
+
+## Miner downloads
+
+- run once `sudo apt install -y unzip` for custom miner zip archives
+- latest versions are on by default, see [Miner latest version](#miner-latest-version)
+- sha256 check of miner downloads ( verified on one miner: onezerominer on Ubuntu ): downloads from GitHub releases are checked against the sha256 GitHub lists and the result is logged ( `sha256 OK`, `UNVERIFIED` or `>> FAILED SHA <<` ). a failure is only logged unless the miner is in `MINER_SHA256_REQUIRE` ( agent conf, comma separated, not set = none ), then the install is refused. suggested: `MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel`
+
+### Miner latest version
 
 > **Get a GitHub token.** The latest-version check and the sha256 check both call api.github.com, which allows only about 60 requests an hour per IP without a token. Several workers behind one IP, or miners that restart often, will hit that and the check falls back ( kept installed version / sha256 `UNVERIFIED` ). Create a token at github.com > Settings > Developer settings > Personal access tokens ( no scopes needed, public read only ), then add `GITHUB_TOKEN=your_token` to `/etc/rigcontrol/rigcontrol-agent.conf` on each worker ( an environment variable of the same name overrides the file ). Restart the miner service to use it. Keep the token private, it is stored in plain text in that file.
 
@@ -77,16 +79,13 @@ notes:
 * `GITHUB_TOKEN` ( agent conf or environment ) is used for the lookup when set, see the note at the top of this section
 * if a new release renames its Linux file the download fails and there is no fallback to the `miner.conf` version, set the flag to `0` or fix `miner.conf`, or put the version you want in the flightsheet
 
-## What the scripts can do
+## Overclock and power limit
 
-- Watch Docker/Podman container events on a worker and automatically start/stop mining and/or apply overclocks based on container state — Clore, Octaspace, Nosana (Podman), VastAI (CPU mining only, testing)
-- easiest to use 'no-container-docker_events_monitor'
-- Start/stop mining when no containers are running / when an active idle container appears or disappears
-- Apply or reset GPU overclocks based on container state
-- for testing: start, stop, or pause an idle job on platform, watch logs etc to confirm expected behavior
-- Includes `-retry-on-failure` in most examples that loop on Docker events in case of disconnects/failures
+oc reset/apply using `nvidia-smi` may not be reliable under all situations, see [py-nvtool-install-usage.txt](../py-nvtool/py-nvtool-install-usage.txt) for nvtool oc control.
 
----
+set power limit for rentals, applies when gpu reset is called or gpu service is stopped:
+
+![set-power-limit](/images/set-power-limit.png)
 
 ## Platform-specific monitors
 

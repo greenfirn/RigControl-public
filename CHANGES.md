@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Miner-scripts README reorganised
+
+**What:** `Miner-scripts/README.md` is regrouped under headings: What the scripts can do, Install and update ( paths, "Update the miner scripts" with the docker-events note ), Launcher scripts ( screen / no screen, keryx ), Miner downloads ( unzip, sha256, "Miner latest version" with the GitHub token note ), Overclock and power limit, Platform-specific monitors, Useful commands, Development Notes. The text is the same, the loose "Notes" list and the stray "# set power limit" heading are gone. The anchors `#miner-latest-version` and `#update-the-miner-scripts` still work.
+
+**Why:** requested; the page was a mix of unrelated notes.
+
+**Verified:** docs only; the key names, links and commands were counted in the old and new file, none were lost. Rendering on GitHub was not checked.
+
 ## Miner-scripts README: shorter sha256 note
 
 **What:** the sha256 bullet in the Notes of `Miner-scripts/README.md` is cut to what it is, the logged results, and `MINER_SHA256_REQUIRE` with the suggested list. The removed detail ( refused twice stops the service, miner names, which miners carry a sha256, `GITHUB_TOKEN` ) is still in the agent conf template description and `IMPORTANT-UPDATES.md`.
