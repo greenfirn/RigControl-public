@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Settings: new Docs tab with links to the GitHub READMEs
 
-**What:** Settings has a "Docs" tab listing links (new browser tab) to: Add a new worker (the "New worker: certificates and signed commands" section of the agent README), the agent README, the server READMEs for Raspberry Pi / Ubuntu and for Windows, the Miner scripts README, and the main README. Links point at `github.com/greenfirn/RigControl-public` on the `main` branch.
+**What:** Settings has a "Docs" tab listing links (new browser tab) to: Add a new worker (the "New worker: certificates and signed commands" section of the agent README), the agent README, the server READMEs for Raspberry Pi / Ubuntu and for Windows, the Miner scripts README, and the main README. Only the "Add a new worker" link goes to the README file (with the section anchor); the others open the GitHub page of the repo or folder, which shows its README below the file list. All on `github.com/greenfirn/RigControl-public`, `main` branch.
 
 **Why:** requested; puts the setup docs one click from the dashboard.
 
