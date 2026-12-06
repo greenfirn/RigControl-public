@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Settings > Docs: curl commands for the launcher scripts
+
+**What:** Settings > Docs has a new "Update the launcher scripts" section with a copy button for each: `no-container-docker_events_monitor--LATEST-log.sh` ( screen ), `no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh`, `no-docker_launcher.sh` ( screen ) and `no-docker_launcher--no-screen-aux-FIXED.sh`, each `curl -fsSL <raw url> | bash`. A line says the no container scripts only write `/usr/local/bin/docker_events_universal.sh` ( restart the service after ), the no docker scripts also write and restart the services.
+
+**Why:** requested.
+
+**Verified:** the four paths exist in the repo, which of them write the services was read from the scripts ( the no docker ones run `systemctl enable` / `restart` ). Not run, not looked at in a browser.
+
 ## Settings > Docs: ssh commands only, miner scripts update command added
 
 **What:** the two "From Send Cmd ( -y ... )" blocks ( agent and Raspberry Pi agent ) are removed from Settings > Docs, the "Over ssh" blocks stay. A new "Update the miner scripts" block with the `write-script-files-LATEST.sh` curl command and a copy button is added, labelled "Over ssh or from Send Cmd" ( the command asks no questions, so the same one works for both ).

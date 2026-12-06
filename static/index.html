@@ -3129,6 +3129,28 @@ nvidia-smi
                         <pre class="docs-code" id="docs-miner-scripts-cmd">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-scripts-cmd" id="btn-docs-copy-miner-scripts" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
+                    <div class="section-header docs-code-header">Update the launcher scripts</div>
+                    <div class="input-help">Over ssh or from Send Cmd. The no container scripts only write the script, restart the service after ( <code>sudo systemctl restart docker_events_gpu.service</code> ). The no docker scripts also write and restart the services.</div>
+                    <div class="input-help">No container ( docker events monitor ), with screen session:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-launcher-nc-screen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nc-screen" id="btn-docs-copy-launcher-nc-screen" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">No container ( docker events monitor ), no screen:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-launcher-nc-noscreen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nc-noscreen" id="btn-docs-copy-launcher-nc-noscreen" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">No docker, with screen session:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-launcher-nd-screen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker_launcher.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nd-screen" id="btn-docs-copy-launcher-nd-screen" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">No docker, no screen:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-launcher-nd-noscreen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker_launcher--no-screen-aux-FIXED.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nd-noscreen" id="btn-docs-copy-launcher-nd-noscreen" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                 </div>
             </div>
         </div>
