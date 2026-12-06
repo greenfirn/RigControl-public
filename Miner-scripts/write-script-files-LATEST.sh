@@ -402,6 +402,12 @@ sha_fail() {
     echo "${b}!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!${r}" >&2
     echo >&2
 }
+if [ -z "${GITHUB_TOKEN:-}" ]; then
+    _tok_conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}"
+    if [ -f "$_tok_conf" ]; then
+        GITHUB_TOKEN="$(grep -E '^GITHUB_TOKEN=' "$_tok_conf" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
+    fi
+fi
 if [ -z "${MINER_LATEST_VERSIONS:-}" ]; then
     _lat_conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}"
     if [ -f "$_lat_conf" ]; then

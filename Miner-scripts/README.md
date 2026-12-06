@@ -43,6 +43,8 @@ no screen versions: logs in service
 
 ## Miner latest version
 
+> **Get a GitHub token.** The latest-version check and the sha256 check both call api.github.com, which allows only about 60 requests an hour per IP without a token. Several workers behind one IP, or miners that restart often, will hit that and the check falls back ( kept installed version / sha256 `UNVERIFIED` ). Create a token at github.com > Settings > Developer settings > Personal access tokens ( no scopes needed, public read only ), then add `GITHUB_TOKEN=your_token` to `/etc/rigcontrol/rigcontrol-agent.conf` on each worker ( an environment variable of the same name overrides the file ). Restart the miner service to use it. Keep the token private, it is stored in plain text in that file.
+
 on by default. each time a miner service starts, the latest GitHub release of the miner is compared with the installed version and installed when it differs. `miner.conf` is only a fallback.
 
 which version is used, first match wins:
@@ -61,7 +63,7 @@ notes:
 * `miner.conf` is never changed by this
 * the flightsheet version is only used when the installer runs for the flightsheet's miner ( the normal service start ), a manual `01-miner_install.sh <miner>` with a name ignores it
 * the latest release is GitHub's "latest" ( not a pre-release or a draft ). the leading `v` is removed for xmrig, onezerominer and teamredminer
-* `GITHUB_TOKEN` is used for the lookup when set, without one GitHub allows about 60 lookups an hour per IP
+* `GITHUB_TOKEN` ( agent conf or environment ) is used for the lookup when set, see the note at the top of this section
 * if a new release renames its Linux file the download fails and there is no fallback to the `miner.conf` version, set the flag to `0` or fix `miner.conf`, or put the version you want in the flightsheet
 
 ## What the scripts can do
