@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Wallets: multi-select and delete several
+
+**What:** In the Wallets list, Ctrl/Cmd+click toggles a row and Shift+click selects the range (visible rows). A plain click selects one wallet and loads it into the editor as before. Delete removes every selected wallet after a warning popup that lists the names (up to 15) and says it cannot be undone; one wallet still gets the short confirm. Failures are reported by name.
+
+**Why:** requested; wallets could only be deleted one at a time.
+
+**Verified:** `node --check`; not tested in a browser or against the server.
+
 ## Info Panels selector: label removed
 
 **What:** The "Info Panels" text label beside the dropdown button is gone; the group title already says it. The button keeps an `aria-label` and tooltip.

@@ -13709,6 +13709,38 @@ async function loadWallets() {
     renderWallets();
     populateWdAlgoSuggestions();
 }
+let walletMultiSelected = new Set();
+let walletLastClickedId = null;
+function refreshWalletRowSelection() {
+    document.querySelectorAll("#wallet-list .fs-item").forEach(row => {
+        row.classList.toggle("selected", walletMultiSelected.has(row.dataset.id) || row.dataset.id === selectedWalletId);
+    });
+}
+function handleWalletRowClick(ev, walletId) {
+    if (ev.shiftKey && walletLastClickedId) {
+        const ids = Array.from(document.querySelectorAll("#wallet-list .fs-item"))
+            .filter(r => r.style.display !== "none").map(r => r.dataset.id);
+        const a = ids.indexOf(walletLastClickedId);
+        const b = ids.indexOf(walletId);
+        if (a !== -1 && b !== -1) {
+            if (selectedWalletId) walletMultiSelected.add(selectedWalletId);
+            ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(id => walletMultiSelected.add(id));
+            refreshWalletRowSelection();
+            return;
+        }
+    }
+    if (ev.ctrlKey || ev.metaKey) {
+        if (selectedWalletId) walletMultiSelected.add(selectedWalletId);
+        if (walletMultiSelected.has(walletId)) walletMultiSelected.delete(walletId);
+        else walletMultiSelected.add(walletId);
+        walletLastClickedId = walletId;
+        refreshWalletRowSelection();
+        return;
+    }
+    walletMultiSelected = new Set();
+    walletLastClickedId = walletId;
+    selectWalletById(walletId);
+}
 function selectWalletById(walletId) {
     const wallet = wallets.find(w => w.WalletId === walletId);
     if (!wallet) return;
@@ -13803,8 +13835,9 @@ function renderWallets() {
         if (wallet.WalletId === selectedWalletId) {
             row.classList.add("selected");
         }
-        row.addEventListener("click", () => {
-            selectWalletById(wallet.WalletId);
+        if (walletMultiSelected.has(wallet.WalletId)) row.classList.add("selected");
+        row.addEventListener("click", (ev) => {
+            handleWalletRowClick(ev, wallet.WalletId);
         });
         list.appendChild(row);
     }
@@ -13908,29 +13941,39 @@ function newWallet() {
     if (status) status.textContent = "Cleared";
 }
 async function deleteWallet() {
-    if (!selectedWalletId) {
+    const ids = walletMultiSelected.size > 1
+        ? Array.from(walletMultiSelected)
+        : (selectedWalletId ? [selectedWalletId] : []);
+    if (!ids.length) {
         alert("No wallet selected");
         return;
     }
-    if (!confirm(`Delete wallet "${selectedWalletId}"?`)) {
-        return;
+    const msg = ids.length > 1
+        ? `WARNING: delete ${ids.length} wallets?\n\n${ids.slice(0, 15).join("\n")}${ids.length > 15 ? `\n...and ${ids.length - 15} more` : ""}\n\nThis cannot be undone.`
+        : `Delete wallet "${ids[0]}"?`;
+    if (!confirm(msg)) return;
+    const failed = [];
+    for (const id of ids) {
+        try {
+            const res = await fetch(`${API}/api/wallets/${encodeURIComponent(id)}`, { method: "DELETE" });
+            if (!res.ok) failed.push(id);
+        } catch (err) {
+            failed.push(id);
+        }
     }
-    try {
-        const deletedId = selectedWalletId;
-        const res = await fetch(
-            `${API}/api/wallets/${encodeURIComponent(selectedWalletId)}`,
-            { method: "DELETE" }
-        );
-        if (!res.ok) throw new Error("Failed to delete");
-        loadWallets();
+    walletMultiSelected = new Set();
+    walletLastClickedId = null;
+    if (ids.includes(selectedWalletId)) {
         document.getElementById("wallet-name").value = "";
         clearWalletFields();
         selectedWalletId = null;
-        const status = document.getElementById("wallet-status");
-        if (status) status.textContent = `Deleted "${deletedId}"`;
-    } catch (err) {
-        alert(err.message);
     }
+    await loadWallets();
+    const status = document.getElementById("wallet-status");
+    if (status) status.textContent = failed.length
+        ? `Deleted ${ids.length - failed.length} of ${ids.length} - failed: ${failed.join(", ")}`
+        : (ids.length > 1 ? `Deleted ${ids.length} wallets` : `Deleted "${ids[0]}"`);
+    if (failed.length) alert(`Failed to delete: ${failed.join(", ")}`);
 }
 function openWalletsModal() {
     closeCmdModal();
