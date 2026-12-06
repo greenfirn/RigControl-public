@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info Panels dropdown: choose which info panels to show
+
+**What:** New "Info Panels" button in Themes > Style & Icons > Page Layout opens a checkbox list: Workers, GPU, Docker, CPU Services, GPU Services, AUX Services, GPU Watts, and Mining algos (all the per-algorithm hashrate panels together). Unchecked panels are hidden from the info bar immediately. The hidden list is saved in this browser and in themes as `infoPanelsHidden`; themes without the key leave the current choice alone. Default is everything shown. The list is a fixed-position popup so the Themes scroll area does not clip it.
+
+**Why:** requested.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
 ## Info Panels Align (centered or left)
 
 **What:** New "Info Panels Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the info panels bar (`#action-stats-bar`, class `info-align-left` on the body). Saved in themes as `infoAlign` and applied when a theme loads. The Page Layout "Left" choice still left-aligns them as before.

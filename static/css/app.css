@@ -8571,3 +8571,28 @@ body.toolbar-align-left #filter-bar {
 body.info-align-left #action-stats-bar {
     justify-content: flex-start;
 }
+.info-panels-list {
+    position: fixed;
+    z-index: 1300;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    background: var(--surface-modal);
+    border: 1px solid var(--border-modal);
+    border-radius: 5px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.info-panels-list.hidden {
+    display: none;
+}
+.info-panels-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px;
+    font-size: var(--font-size-label);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    cursor: pointer;
+}

@@ -3890,6 +3890,7 @@ function buildCurrentColorSchemeData() {
     data.toolbarAlign = loadToolbarAlign();
     data.workersAlign = loadWorkersAlign();
     data.infoAlign = loadInfoAlign();
+    data.infoPanelsHidden = Array.from(loadHiddenInfoPanels());
     const toolbarBtnIcons = loadToolbarBtnIcons();
     if (Object.keys(toolbarBtnIcons).length > 0) data.toolbarBtnIcons = toolbarBtnIcons;
     return data;
@@ -4004,6 +4005,7 @@ function applyPastedColorSchemeJson() {
     applyThemeDataToolbarAlign(data);
     applyThemeDataWorkersAlign(data);
     applyThemeDataInfoAlign(data);
+    applyThemeDataInfoPanels(data);
     applyThemeDataToolbarBtnIcons(data);
     setActiveThemeName(name);
     if (textarea) textarea.value = "";
@@ -4031,6 +4033,7 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataToolbarAlign(data);
         applyThemeDataWorkersAlign(data);
         applyThemeDataInfoAlign(data);
+        applyThemeDataInfoPanels(data);
         applyThemeDataToolbarBtnIcons(data);
         location.reload();
     } catch (err) {
@@ -4060,6 +4063,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataToolbarAlign(data);
         applyThemeDataWorkersAlign(data);
         applyThemeDataInfoAlign(data);
+        applyThemeDataInfoPanels(data);
         applyThemeDataToolbarBtnIcons(data);
         refreshColorSchemeInputsFromOverrides();
     } catch (err) {
@@ -6850,6 +6854,73 @@ function setupRigEventDelegation() {
         }
     });
 }
+const INFO_PANELS_STORAGE_KEY = "rigcontrol_info_panels_hidden";
+const INFO_PANEL_OPTIONS = [
+    ["workers", "Workers"],
+    ["gpu", "GPU"],
+    ["docker", "Docker"],
+    ["cpu-services", "CPU Services"],
+    ["gpu-services", "GPU Services"],
+    ["aux-services", "AUX Services"],
+    ["gpu-watts", "GPU Watts"],
+    ["algos", "Mining algos"],
+];
+function loadHiddenInfoPanels() {
+    try {
+        const arr = JSON.parse(localStorage.getItem(INFO_PANELS_STORAGE_KEY) || "[]");
+        return new Set(Array.isArray(arr) ? arr.filter((k) => typeof k === "string") : []);
+    } catch (e) { return new Set(); }
+}
+function saveHiddenInfoPanels(set) {
+    try { localStorage.setItem(INFO_PANELS_STORAGE_KEY, JSON.stringify(Array.from(set))); } catch (e) {}
+}
+function applyThemeDataInfoPanels(data) {
+    if (!data || !Array.isArray(data.infoPanelsHidden)) return;
+    saveHiddenInfoPanels(new Set(data.infoPanelsHidden.filter((k) => typeof k === "string")));
+    renderInfoPanelsList();
+    updateActionStats();
+}
+function renderInfoPanelsList() {
+    const list = document.getElementById("info-panels-list");
+    if (!list) return;
+    const hidden = loadHiddenInfoPanels();
+    list.innerHTML = "";
+    INFO_PANEL_OPTIONS.forEach(([key, label]) => {
+        const row = document.createElement("label");
+        row.className = "info-panels-item";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !hidden.has(key);
+        cb.addEventListener("change", () => {
+            const h = loadHiddenInfoPanels();
+            if (cb.checked) h.delete(key); else h.add(key);
+            saveHiddenInfoPanels(h);
+            updateActionStats();
+        });
+        row.appendChild(cb);
+        row.appendChild(document.createTextNode(" " + label));
+        list.appendChild(row);
+    });
+}
+function initInfoPanelsControl() {
+    const btn = document.getElementById("btn-info-panels-toggle");
+    const list = document.getElementById("info-panels-list");
+    if (!btn || !list) return;
+    renderInfoPanelsList();
+    const close = () => list.classList.add("hidden");
+    btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!list.classList.contains("hidden")) { close(); return; }
+        renderInfoPanelsList();
+        const r = btn.getBoundingClientRect();
+        list.style.left = Math.round(r.left) + "px";
+        list.style.top = Math.round(r.bottom + 2) + "px";
+        list.classList.remove("hidden");
+    });
+    document.addEventListener("click", (ev) => {
+        if (!list.contains(ev.target) && ev.target !== btn) close();
+    });
+}
 function updateActionStats() {
     const statsBar = document.getElementById("action-stats-bar");
     if (!statsBar) return;
@@ -6925,13 +6996,15 @@ function updateActionStats() {
         return algoTotals[b] - algoTotals[a];
     });
     const panels = [];
-    panels.push(`
+    const hiddenInfoPanels = loadHiddenInfoPanels();
+    const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
+    pushPanel("workers", `
         <div class="stat-panel" id="stat-workers-panel">
             <div class="stat-panel-value" id="stat-workers">${rigNames.length}</div>
             <div class="stat-panel-label">Workers</div>
         </div>
     `);
-    panels.push(`
+    pushPanel("gpu", `
         <div class="stat-panel" id="stat-gpu-count-panel">
             <div class="stat-panel-value" id="stat-gpu-count">${totalGpuCount}</div>
             <div class="stat-panel-label">GPU</div>
@@ -6943,19 +7016,19 @@ function updateActionStats() {
             .map(([entry, count]) => `${entry} (${count})`)
             .join("\n")}`
         : "No containers running";
-    panels.push(`
+    pushPanel("docker", `
         <div class="stat-panel" id="stat-docker-count-panel" title="${escapeHtml(dockerTooltip)}">
             <div class="stat-panel-value" id="stat-docker-count">${activeDockerCount}</div>
             <div class="stat-panel-label">Docker</div>
         </div>
     `);
-    panels.push(`
+    pushPanel("cpu-services", `
         <div class="stat-panel" id="stat-cpu-services-panel" title="Mining / Active Service">
             <div class="stat-panel-value" id="stat-cpu-services">${miningCpuRigs} / ${activeCpuServiceRigs}</div>
             <div class="stat-panel-label">CPU Services</div>
         </div>
     `);
-    panels.push(`
+    pushPanel("gpu-services", `
         <div class="stat-panel" id="stat-gpu-services-panel" title="Mining / Active Service">
             <div class="stat-panel-value" id="stat-gpu-services">${miningGpuRigs} / ${activeGpuServiceRigs}</div>
             <div class="stat-panel-label">GPU Services</div>
@@ -6964,19 +7037,19 @@ function updateActionStats() {
     const auxTooltip = auxActiveEntries.length > 0
         ? `Active AUX Service:\n${auxActiveEntries.sort().join("\n")}`
         : "No AUX service active";
-    panels.push(`
+    pushPanel("aux-services", `
         <div class="stat-panel" id="stat-aux-services-panel" title="${escapeHtml(auxTooltip)}">
             <div class="stat-panel-value" id="stat-aux-services">${activeAuxServiceRigs}</div>
             <div class="stat-panel-label">AUX Services</div>
         </div>
     `);
-    panels.push(`
+    pushPanel("gpu-watts", `
         <div class="stat-panel" id="stat-gpu-watts-panel">
             <div class="stat-panel-value" id="stat-gpu-watts">${totalWatts > 0 ? totalWatts.toFixed(1) : "--"}</div>
             <div class="stat-panel-label">GPU Watts</div>
         </div>
     `);
-    sortedAlgos.forEach(algoName => {
+    if (!hiddenInfoPanels.has("algos")) sortedAlgos.forEach(algoName => {
         const totalHashrate = algoTotals[algoName];
         if (totalHashrate <= 0) return;
         const shares = algoShares[algoName] || { accepted: 0, rejected: 0 };
@@ -16991,6 +17064,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initToolbarAlignControl();
     initWorkersAlignControl();
     initInfoAlignControl();
+    initInfoPanelsControl();
     document.getElementById("btn-reset-browser-data")?.addEventListener("click", () => {
         if (!confirm("Reset all browser data for this dashboard?\n\nThis clears saved themes, colours, column widths, filters and other preferences stored in this browser, then reloads the page. Server data is not affected.")) return;
         try { localStorage.clear(); } catch (e) {}
