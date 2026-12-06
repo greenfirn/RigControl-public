@@ -343,7 +343,9 @@ download_with_retry() {
 }
 if [ -z "${MINER_SHA256_REQUIRE:-}" ]; then
     _sha_conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}"
-    [ -f "$_sha_conf" ] && MINER_SHA256_REQUIRE="$(grep -E '^MINER_SHA256_REQUIRE=' "$_sha_conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    if [ -f "$_sha_conf" ]; then
+        MINER_SHA256_REQUIRE="$(grep -E '^MINER_SHA256_REQUIRE=' "$_sha_conf" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
+    fi
 fi
 MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-none}"
 for _w in $(echo "$MINER_SHA256_REQUIRE" | tr 'A-Z,' 'a-z '); do
@@ -367,7 +369,9 @@ github_digest() {
     owner="${rest%%/*}"; rest="${rest#*/}"
     repo="${rest%%/*}"; rest="${rest#*/releases/download/}"
     tag="${rest%%/*}"; file="${rest#*/}"
-    [ -n "$GITHUB_TOKEN" ] && auth=(--header="Authorization: Bearer $GITHUB_TOKEN")
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+        auth=(--header="Authorization: Bearer $GITHUB_TOKEN")
+    fi
     wget -q -O - ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$owner/$repo/releases/tags/$tag" 2>/dev/null | python3 -c '
 import json, sys
 try:
@@ -390,15 +394,38 @@ sha_fail() {
     echo "${b}!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!${r}" >&2
     echo >&2
 }
+sha_unit_name() {
+    sed -n 's#.*/\([^/]*\.service\)$#\1#p' /proc/self/cgroup 2>/dev/null | head -n1 || true
+}
+sha_refused() {
+    local dir="${SHA_FAIL_DIR:-/var/lib/rigcontrol/sha_fail}" f="$1" n=0 unit
+    mkdir -p "$dir" 2>/dev/null || true
+    if [ -f "$dir/$f" ]; then
+        n="$(cat "$dir/$f" 2>/dev/null || echo 0)"
+    fi
+    case "$n" in ''|*[!0-9]*) n=0 ;; esac
+    n=$((n + 1))
+    if [ "$n" -ge 2 ]; then
+        rm -f "$dir/$f"
+        sha_fail "$f was refused $n times in a row, stopping the service so it does not keep retrying." "fix it ( MINER_SHA256_REQUIRE in the agent conf, or the miner version in miner.conf ) and start the service again"
+        unit="$(sha_unit_name)"
+        if [ -n "$unit" ]; then
+            systemctl stop --no-block "$unit" || true
+        fi
+    else
+        echo "$n" > "$dir/$f" 2>/dev/null || true
+    fi
+}
 verify_sha256() {
     local file="$1" url="$2" name="$3" expected actual req=no
     sha256_required "$name" && req=yes
     echo "  Checking sha256 of $file ( $name, required: $req ) ..."
-    expected="$(github_digest "$url" | tr 'A-Z' 'a-z')"
+    expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
     if [ -z "$expected" ]; then
         if [ "$req" = "yes" ]; then
             sha_fail "$name: no sha256 listed for $file, it is in MINER_SHA256_REQUIRE, not installing it." "MINER_SHA256_REQUIRE=$MINER_SHA256_REQUIRE"
             rm -f "$file"
+            sha_refused "$file"
             return 1
         fi
         echo "  sha256 UNVERIFIED: none listed for $file ( not a GitHub release, no digest on the file, rate limit or no network ), continuing"
@@ -409,12 +436,14 @@ verify_sha256() {
         if [ "$req" = "yes" ]; then
             sha_fail "$name: sha256 of $file does not match, not installing it." "expected ( GitHub release ): $expected" "downloaded:                $actual"
             rm -f "$file"
+            sha_refused "$file"
             return 1
         fi
         sha_fail "$name: sha256 of $file does not match, installing it anyway ( $name is not in MINER_SHA256_REQUIRE )." "expected ( GitHub release ): $expected" "downloaded:                $actual"
         return 0
     fi
     echo "  sha256 OK, matches the GitHub release: $actual"
+    rm -f "${SHA_FAIL_DIR:-/var/lib/rigcontrol/sha_fail}/$file" 2>/dev/null || true
 }
 install_miner() {
     local name="$1"
