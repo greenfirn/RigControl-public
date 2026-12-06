@@ -26,7 +26,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL TARGET_IMAGE TARGET_NAME RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_NAME RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -45,6 +45,7 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
         end),
       CUSTOM_MINER: (if $is_custom then ($it.miner_alt // $mc.miner // "") else "" end),
       CUSTOM_MINER_URL: (if $is_custom then ($mc.install_url // "") else "" end),
+      MINER_VERSION: (($it.version // "") | tostring),
       TARGET_IMAGE: ($it.target_image // ""),
       TARGET_NAME: ($it.target_name // ""),
       RESET_OC: ($it.reset_oc // ""),

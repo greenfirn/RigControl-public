@@ -48,7 +48,7 @@ MQTT_TLS_INSECURE=1
 # STATS_DB_INTERVAL_SECONDS: (default 10) seconds between local stats samples
 # --- miner downloads ---
 # MINER_SHA256_REQUIRE: (default none, not set = none) comma separated miners whose download must match the sha256 GitHub lists for the release file, one in the list is refused and the install stops on a mismatch or a missing sha256 ( >> FAILED SHA << in the log ), a miner not in the list is installed anyway and a failure is only logged. suggested: xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel ( the miners whose current releases carry a sha256 ). names: xmrig, wildrig-multi, bzminer, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, trexminer, custom. all = every miner, none = no miner.
-# MINER_LATEST_VERSIONS: (default 0, not set = 0) 1 = every time a miner is installed or its service starts, use the latest GitHub release of that miner instead of the version in miner.conf. a lookup that fails ( rate limit, no network ) keeps the installed version ( the miner.conf version if not installed yet ). if a new release renames its Linux file the install fails, set it back to 0 or fix miner.conf
+# MINER_LATEST_VERSIONS: (default 1, not set = 1) every time a miner service starts the latest GitHub release of that miner is compared with the installed version and installed when different. the version set in the flightsheet always wins, miner.conf is only a fallback ( lookup fails and the miner is not installed yet ). 0 = do not look up, use the version in miner.conf. a lookup that fails ( rate limit, no network ) keeps the installed version. if a new release renames its Linux file the install fails, set it to 0 or fix miner.conf
 # --- services ---
 # CPU_SERVICE_NAME: service the dashboard controls as the CPU miner
 # GPU_SERVICE_NAME: service the dashboard controls as the GPU miner
@@ -85,7 +85,7 @@ STATS_DB_MAX_HISTORY_DAYS=7
 STATS_DB_INTERVAL_SECONDS=10
 # --- miner downloads ---
 #MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel
-#MINER_LATEST_VERSIONS=0
+MINER_LATEST_VERSIONS=1
 # --- services ---
 #CPU_SERVICE_NAME=docker_events_cpu.service
 #GPU_SERVICE_NAME=docker_events_gpu.service

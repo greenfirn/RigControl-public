@@ -29,7 +29,7 @@ no screen versions: logs in service
 -- oc reset/apply using 'nvidia-smi' may not be reliable under all situations... see [py-nvtool-install-usage.txt](../py-nvtool/py-nvtool-install-usage.txt) for nvtool oc control --
 
 - run once 'sudo apt install -y unzip' for custom miner zip archives
-- latest miner versions ( optional, off by default ): see [Miner latest version](#miner-latest-version)
+- latest miner versions ( on by default, the flightsheet version wins, miner.conf is a fallback ): see [Miner latest version](#miner-latest-version)
 - sha256 check of miner downloads ( verified on one miner: onezerominer on Ubuntu ): miner downloads from GitHub releases are checked against the sha256 GitHub lists for the file. each download logs `Checking sha256 ...` and then `sha256 OK`, `sha256 UNVERIFIED` ( none listed: not a GitHub release url, no digest on older files, rate limit, no network ) or a `>> FAILED SHA <<` block ( red when run in a terminal ) when the hash does not match. a miner not in `MINER_SHA256_REQUIRE` is always installed, a failure is only logged. a miner in the list is refused on a mismatch or when no sha256 is listed, the download is deleted and the install stops. refused two times in a row = the miner service is stopped so it does not keep retrying, fix the cause and start it again. `MINER_SHA256_REQUIRE` is a worker setting in `/etc/rigcontrol/rigcontrol-agent.conf`, a comma separated list of miners. not set = none required. suggested: `MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel`, `all` for every miner, `none` for no miner ( an environment variable of the same name overrides the file ). names: xmrig, wildrig-multi, bzminer, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, trexminer, custom. the suggested list is the miners whose current releases carry a sha256 on GitHub, gminer, teamredminer and trexminer older release files have none, so they stay unverified unless you add them. `GITHUB_TOKEN` is used for the lookup when set. the check protects against a corrupt or swapped download, not against a release that was published with a bad file
 - Scripts use standard Linux (FHS) locations
 - configs live in /etc/rigcontrol/, miner installs in
@@ -43,22 +43,26 @@ no screen versions: logs in service
 
 ## Miner latest version
 
-off by default. to enable, change `MINER_LATEST_VERSIONS=0` to `MINER_LATEST_VERSIONS=1` in `/etc/rigcontrol/rigcontrol-agent.conf` ( an environment variable of the same name overrides the file ). new installs and `install.sh --update` add the line as `MINER_LATEST_VERSIONS=0`, a worker that already set it to `1` keeps `1`.
+on by default. each time a miner service starts, the latest GitHub release of the miner is compared with the installed version and installed when it differs. `miner.conf` is only a fallback.
 
-with `MINER_LATEST_VERSIONS=1`, each time a miner service starts, for the miner it is about to run:
+which version is used, first match wins:
 
-* **the lookup works:** the version in `miner.conf` is ignored and the latest GitHub release tag is used
-  * installed version equals the latest and the binary is there: nothing is downloaded, the log shows `latest version check: ...: up to date` and then `already installed ... skipping`
-  * installed version differs, or the miner is not installed: the latest is downloaded, checked ( sha256 ) and installed, the log shows `latest version check: ...: installing the latest ( miner.conf has <version> )`
-* **the lookup fails ( rate limit, no network ):** the installed version is kept and nothing is downloaded, the log shows `... keeping the installed version`. the `miner.conf` version is only used for a miner that is not installed yet
-* **flag `0` or missing:** the version in `miner.conf` is used and compared with the installed one, as before
+1. **the flightsheet's Version field**, when the miner being installed is the flightsheet's miner. it overrides everything below, `MINER_LATEST_VERSIONS` and `miner.conf` included
+2. **the latest GitHub release** ( `MINER_LATEST_VERSIONS=1`, the default )
+   * installed version equals the latest and the binary is there: nothing is downloaded, the log shows `latest version check: ...: up to date` and then `already installed ... skipping`
+   * installed version differs, or the miner is not installed: the latest is downloaded, checked ( sha256 ) and installed, the log shows `latest version check: ...: installing the latest ( miner.conf has <version> )`
+3. **the installed version**, when the lookup fails ( rate limit, no network ): nothing is downloaded, the log shows `... keeping the installed version`
+4. **`miner.conf`**, only for a miner that is not installed yet when the lookup fails
+
+to turn the lookup off set `MINER_LATEST_VERSIONS=0` in `/etc/rigcontrol/rigcontrol-agent.conf` ( an environment variable of the same name overrides the file ). then the version in `miner.conf` is used and compared with the installed one, as before, and the flightsheet version still wins. the line is added as `MINER_LATEST_VERSIONS=1` by new installs and `install.sh --update`, a worker that already set it keeps its value, a worker with no line counts as on.
 
 notes:
 
-* `miner.conf` is never changed by this, a newer release is picked up the next time the service starts
+* `miner.conf` is never changed by this
+* the flightsheet version is only used when the installer runs for the flightsheet's miner ( the normal service start ), a manual `01-miner_install.sh <miner>` with a name ignores it
 * the latest release is GitHub's "latest" ( not a pre-release or a draft ). the leading `v` is removed for xmrig, onezerominer and teamredminer
 * `GITHUB_TOKEN` is used for the lookup when set, without one GitHub allows about 60 lookups an hour per IP
-* if a new release renames its Linux file the download fails and there is no fallback to the `miner.conf` version, set the flag back to `0` or fix `miner.conf`
+* if a new release renames its Linux file the download fails and there is no fallback to the `miner.conf` version, set the flag to `0` or fix `miner.conf`, or put the version you want in the flightsheet
 
 ## What the scripts can do
 
