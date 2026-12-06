@@ -518,10 +518,10 @@ keryx miner and keryxd node settings ( aux service, log, api ): [keryx.md](../Mi
 
 ## Miner scripts
 
-the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-miner_install.sh`, `02-load_configs.sh`, `03-cpu_threads.sh`, `04-algo_config.sh`) is written by [write-script-files-LATEST.sh](../Miner-scripts/write-script-files-LATEST.sh). to install or refresh it on a worker, curl and run:
+the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-miner_install.sh`, `02-load_configs.sh`, `03-cpu_threads.sh`, `04-algo_config.sh`) is written by [write-script-files.sh](../Miner-scripts/write-script-files.sh). to install or refresh it on a worker, curl and run:
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
 
 the miner versions are written by [write-miner_conf.sh](../Miner-scripts/write-miner_conf.sh) to `/etc/rigcontrol/miner.conf`. it writes fixed versions that may be out of date, it does not check GitHub. to get the latest versions use [update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) instead (see [update miner versions on workers](#update-miner-versions-on-workers)).

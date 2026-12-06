@@ -26,10 +26,10 @@ standard Linux (FHS) locations: configs in `/etc/rigcontrol/`, miner installs in
 run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` and the launchers ) from github. then restart the miner services.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files-LATEST.sh" | bash
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
 
-> **New docker-events script needed.** The older docker-events monitor and launcher scripts ( [Docker-Events](Docker-Events/), [no-docker_launcher.sh](no-docker_launcher.sh) and the manual start/stop scripts ) exit with `Missing miner.conf` when `/etc/rigcontrol/miner.conf` does not exist, so they would stop a worker that relies on the latest versions. Use the updated scripts from this repo ( they only print a notice and go on ) and restart the service. Updating the library with `write-script-files-LATEST.sh` alone is not enough, these scripts are separate files. A worker that keeps its `miner.conf` works with either.
+> **New docker-events script needed.** The older docker-events monitor and launcher scripts ( [Docker-Events](Docker-Events/), [no-docker_launcher.sh](no-docker_launcher.sh) and the manual start/stop scripts ) exit with `Missing miner.conf` when `/etc/rigcontrol/miner.conf` does not exist, so they would stop a worker that relies on the latest versions. Use the updated scripts from this repo ( they only print a notice and go on ) and restart the service. Updating the library with `write-script-files.sh` alone is not enough, these scripts are separate files. A worker that keeps its `miner.conf` works with either.
 
 ## Launcher scripts
 
@@ -37,14 +37,14 @@ the launcher scripts only write the script ( `/usr/local/bin/docker_events_unive
 
 ### no container ( docker events monitor )
 
-- with screen session: [no-container-docker_events_monitor--LATEST-log.sh](Docker-Events/no-container-docker_events_monitor--LATEST-log.sh), best for keryx-miner, see [keryx.md](keryx/keryx.md)
-- no screen ( logs in service ): [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh)
+- with screen session: [no-container-docker_events_monitor-log.sh](Docker-Events/no-container-docker_events_monitor-log.sh), best for keryx-miner, see [keryx.md](keryx/keryx.md)
+- no screen ( logs in service ): [no-container-docker_events_monitor--no-screen-log-aux.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux.sh)
 - service files: [gpu](Docker-Events/service-files/docker_events_gpu-service.sh), [cpu](Docker-Events/service-files/docker_events_cpu-service.sh), [aux](Docker-Events/service-files/docker_events_aux-service.sh)
 
 ### no docker
 
 - with screen session: [no-docker_launcher.sh](no-docker_launcher.sh)
-- no screen ( logs in service ): [no-docker_launcher--no-screen-aux-FIXED.sh](no-docker_launcher--no-screen-aux-FIXED.sh)
+- no screen ( logs in service ): [no-docker_launcher--no-screen-aux.sh](no-docker_launcher--no-screen-aux.sh)
 - service files: [gpu](no-docker-service-files/no-docker_gpu-service.sh), [cpu](no-docker-service-files/no-docker_cpu-service.sh), [aux](no-docker-service-files/no-docker_aux-service.sh)
 
 ### manual install ( one script per cpu / gpu, docker / podman )

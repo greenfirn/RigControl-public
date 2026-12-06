@@ -16,6 +16,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## `write-script-files-LATEST.sh` renamed to `write-script-files.sh`
+
+**What:** `Miner-scripts/write-script-files-LATEST.sh` is now `Miner-scripts/write-script-files.sh`, content unchanged. The links and curl commands in the Miner-scripts README, Docker-Events README, `lib/readme.md`, the agent README, `IMPORTANT-UPDATES.md` and Settings > Docs use the new name. Older entries in this file keep the old name.
+
+**Why:** requested.
+
+**Verified:** no old name is left outside this file; `bash -n` on the renamed file. The old file has to be deleted on GitHub, anything that still curls the old name ( an older README, a saved quick action ) will fail. Not looked at in a browser.
+
+## Launcher scripts renamed: LATEST and FIXED removed from the names
+
+**What:** `Docker-Events/no-container-docker_events_monitor--LATEST-log.sh` is now `no-container-docker_events_monitor-log.sh`, `Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh` is `no-container-docker_events_monitor--no-screen-log-aux.sh` and `no-docker_launcher--no-screen-aux-FIXED.sh` is `no-docker_launcher--no-screen-aux.sh`. The content is unchanged. The links in the Miner-scripts README, Docker-Events README, `keryx.md`, the Pi and Windows server READMEs and the Settings > Docs curl commands use the new names. Older entries in this file keep the old names. `write-script-files-LATEST.sh` is not a launcher and keeps its name.
+
+**Why:** requested.
+
+**Verified:** no old name is left outside this file; every markdown link containing "monitor" or "launcher" points to a file that exists. The old files have to be deleted on GitHub, anything that still curls an old name will fail, a worker's installed `docker_events_universal.sh` is not affected. Not looked at in a browser.
+
 ## Miner-scripts README: service file links for each launcher type
 
 **What:** the "Launcher scripts" section of `Miner-scripts/README.md` is grouped by type ( no container, no docker, manual install, platform specific ), each with its scripts and links to the service files that go with it ( `Docker-Events/service-files`, `no-docker-service-files`, `Docker-Events/manual install/service-files` ), and says to restart the service from the dashboard after an update. The platform specific ( clore, vast, podman, idle image ) scripts point to the no container service files, those write the same `docker_events_universal.sh`.
