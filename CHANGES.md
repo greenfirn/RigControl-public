@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: new Docs tab with links to the GitHub READMEs
+
+**What:** Settings has a "Docs" tab listing links (new browser tab) to: Add a new worker (the "New worker: certificates and signed commands" section of the agent README), the agent README, the server READMEs for Raspberry Pi / Ubuntu and for Windows, the Miner scripts README, and the main README. Links point at `github.com/greenfirn/RigControl-public` on the `main` branch.
+
+**Why:** requested; puts the setup docs one click from the dashboard.
+
+**Verified:** div balance and the link list by script; links not opened. The section anchor assumes GitHub's usual heading slug.
+
 ## Worker search tooltip
 
 **What:** The worker name search box has a tooltip: "Search worker names. Separate several terms with commas (rig1, rig2) to show workers matching any of them." The comma-separated matching itself was already in place.

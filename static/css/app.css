@@ -8603,3 +8603,15 @@ body.info-align-left #action-stats-bar {
     gap: 8px;
     text-align: left;
 }
+.docs-link-list {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: var(--font-size-label);
+}
+.docs-link-list a {
+    color: var(--text-accent);
+}
