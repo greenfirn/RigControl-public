@@ -16,6 +16,24 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Manual install scripts: services moved to separate files
+
+**What:** the four `Docker-Events/manual install/docker_events_{cpu,gpu}[-podman]-manual-install.sh` scripts only write `/usr/local/bin/docker_events_<cpu|gpu>.sh` now. Their systemd unit and `daemon-reload` are in `Docker-Events/manual install/service-files/docker_events_{cpu,gpu}[-podman]-manual-service.sh`, same unit text as before. The `enable` / `start` / `stop` / `status` / `journalctl -f` / `disable` lines that followed the unit ( they ran in that order when the script was run, which stopped the service again right after starting it ) are kept in the service files as comments. A worker has to write the unit once with the service file and `sudo systemctl enable --now docker_events_<cpu|gpu>.service`. Docker-Events README lists them. The other launchers ( the no container monitors, idle-image, clore / vast / podman monitors ) already wrote no services.
+
+**Why:** requested.
+
+**Verified:** `bash -n` on all eight files; the four service files run with `sudo` / `systemctl` stubbed wrote their unit ( gpu podman keeps `ExecStopPost` and `IDLE_CONFIRM_LOOPS`, cpu has no `ExecStopPost` ). Not run on a worker.
+
+## No docker launchers: services moved to separate files
+
+**What:** `no-docker_launcher.sh` and `no-docker_launcher--no-screen-aux-FIXED.sh` only write `/usr/local/bin/docker_events_universal.sh` now ( like the no container monitors ). The three systemd units they wrote, and their `systemctl enable` / `restart` and `journalctl -f` lines, are in `Miner-scripts/no-docker-service-files/no-docker_gpu-service.sh`, `no-docker_cpu-service.sh` and `no-docker_aux-service.sh` ( each writes `docker_events_<gpu|cpu|aux>.service` and runs `daemon-reload` ). The unit names and contents are the same as before, one set is used for both launchers: the screen launcher had `TimeoutStopSec=30`, the no screen one `60`, the files use `60`. Because the launchers no longer enable or restart anything, a worker needs `sudo systemctl enable --now docker_events_gpu.service` once, and a restart after each launcher update. Settings > Docs has copy blocks for the three service files and the note, Miner-scripts README and Docker-Events README link them.
+
+The Settings > Docs note now reads: "The scripts only write /usr/local/bin/docker_events_universal.sh, they do not write or restart any service. After an update restart the service ( sudo systemctl restart docker_events_gpu.service ). The no docker scripts need their service files once ( below ), then sudo systemctl enable --now docker_events_gpu.service."
+
+**Why:** requested.
+
+**Verified:** `bash -n` on the launchers, the extracted universal scripts and the service files; each service file run with `sudo` / `systemctl` stubbed wrote its unit with the right `OC_FILE`; the units were compared with the ones that were embedded. Not run on a worker, not looked at in a browser.
+
 ## Settings > Docs: curl commands for the launcher scripts
 
 **What:** Settings > Docs has a new "Update the launcher scripts" section with a copy button for each: `no-container-docker_events_monitor--LATEST-log.sh` ( screen ), `no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh`, `no-docker_launcher.sh` ( screen ) and `no-docker_launcher--no-screen-aux-FIXED.sh`, each `curl -fsSL <raw url> | bash`. A line says the no container scripts only write `/usr/local/bin/docker_events_universal.sh` ( restart the service after ), the no docker scripts also write and restart the services.

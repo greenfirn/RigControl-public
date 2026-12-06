@@ -45,6 +45,8 @@ no screen versions ( logs in service ):
 - [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh)
 - naming/layout may have changed for platform specific clore, nosana, etc
 
+no docker versions only write the script, the services are in separate files: [no-docker-service-files](no-docker-service-files/) ( gpu, cpu, aux ), run the ones you need once, then `sudo systemctl enable --now docker_events_gpu.service`.
+
 keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
 
 ## Miner downloads

@@ -28,9 +28,11 @@ keryx-miner notes ( escrow files, updating ): [keryx.md](../keryx/keryx.md)
    - [keryx-miner.service.sh](../keryx/keryx-miner.service.sh)
    - using flightsheets:
    - [no-docker_launcher.sh](../no-docker_launcher.sh) -- same miner conf,api,etc for systems without docker
+   - [no-docker service files](../no-docker-service-files/) -- gpu, cpu, aux services for the no docker launchers ( they only write the script )
    - [no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh](no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh) -- no screen, logs in service
    - [no-container-docker_events_monitor--LATEST-log.sh](no-container-docker_events_monitor--LATEST-log.sh) -- with miner screen session
    - clore, etc
+   - [manual install scripts](<manual install/>) ( cpu / gpu, docker / podman ) only write the script ( `docker_events_cpu.sh` / `docker_events_gpu.sh` ), their services are in [manual install/service-files](<manual install/service-files/>)
    - service files, run after the monitor script ( the monitor scripts only write the script ):
    - [docker_events_gpu-service.sh](service-files/docker_events_gpu-service.sh)
    - [docker_events_cpu-service.sh](service-files/docker_events_cpu-service.sh)

@@ -3130,7 +3130,7 @@ nvidia-smi
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-scripts-cmd" id="btn-docs-copy-miner-scripts" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="section-header docs-code-header">Update the launcher scripts</div>
-                    <div class="input-help">Over ssh or from Send Cmd. The no container scripts only write the script, restart the service after ( <code>sudo systemctl restart docker_events_gpu.service</code> ). The no docker scripts also write and restart the services.</div>
+                    <div class="input-help">Over ssh or from Send Cmd. The scripts only write <code>/usr/local/bin/docker_events_universal.sh</code>, they do not write or restart any service. After an update restart the service ( <code>sudo systemctl restart docker_events_gpu.service</code> ). The no docker scripts need their service files once ( below ), then <code>sudo systemctl enable --now docker_events_gpu.service</code>.</div>
                     <div class="input-help">No container ( docker events monitor ), with screen session:</div>
                     <div class="docs-code-wrap">
                         <pre class="docs-code" id="docs-launcher-nc-screen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Docker-Events/no-container-docker_events_monitor--LATEST-log.sh" | bash</pre>
@@ -3150,6 +3150,22 @@ nvidia-smi
                     <div class="docs-code-wrap">
                         <pre class="docs-code" id="docs-launcher-nd-noscreen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker_launcher--no-screen-aux-FIXED.sh" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nd-noscreen" id="btn-docs-copy-launcher-nd-noscreen" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">Service files for the no docker scripts ( write the unit and reload systemd, then <code>sudo systemctl enable --now docker_events_gpu.service</code> ):</div>
+                    <div class="input-help">GPU:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-nodocker-service-gpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker-service-files/no-docker_gpu-service.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-nodocker-service-gpu" id="btn-docs-copy-nodocker-service-gpu" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">CPU:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-nodocker-service-cpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker-service-files/no-docker_cpu-service.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-nodocker-service-cpu" id="btn-docs-copy-nodocker-service-cpu" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">AUX:</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-nodocker-service-aux">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker-service-files/no-docker_aux-service.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-nodocker-service-aux" id="btn-docs-copy-nodocker-service-aux" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                 </div>
             </div>
