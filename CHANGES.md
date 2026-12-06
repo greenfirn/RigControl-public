@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker search tooltip
+
+**What:** The worker name search box has a tooltip: "Search worker names. Separate several terms with commas (rig1, rig2) to show workers matching any of them." The comma-separated matching itself was already in place.
+
+**Why:** requested; the tooltip was missing.
+
+**Verified:** HTML parses; not viewed in a browser.
+
 ## Wallets: tick boxes to select and delete several
 
 **What:** Wallet rows have a checkbox like the Flightsheets list, with a select-all checkbox in the header (visible rows only). Delete removes every ticked wallet after a warning popup that lists the names (up to 15) and says it cannot be undone; with nothing ticked it deletes the highlighted wallet with the short confirm, as before. Clicking a row still loads it into the editor. Failures are reported by name. The Ctrl/Shift+click selection from the first version is gone.
