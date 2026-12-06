@@ -8,6 +8,7 @@ newest first.
   * the Pi limited telemetry agent was using an older agent version, it has been updated to use the same agent as every worker, with a different telemetry file
     * update the Pi with `--pi`: [update the agent on a Raspberry Pi](rigcontrol_agent/reference.md#raspberry-pi--worker-without-a-gpu)
   * command acknowledgements now say what happened: `received` ( will run ), `rejected` ( bad signature ) or `duplicate` ( already seen ). the server notes when a worker received a command but never reported a result ( `CMD_EXEC_WARN_AFTER`, default 900 seconds, 0 = off ) and the Ubuntu agent now reports a result when running the command fails. update the agents and the server, older agents keep working without the new notice
+  * the server now checks that the rig named in a command ack or command result matches the worker topic it arrived on ( `rigcontrol/<rig>/cmd_ack`, `cmd_response` ), a mismatch is ignored and logged, so one worker can not clear another worker's waiting command or post a result for it. update the server, no agent change needed
   * the remote unlock cookie is now `secure`, the browser only keeps it over https ( Tailscale https, the https :8081 address, or localhost )
   * Pi server: `accessKeys.csv` is no longer copied into the docker image, it is mounted from `rigcontrol-ws/accessKeys.csv` at runtime ( read / write, so importing it in Settings > Backups still works ). update the server with `--update --all` and rebuild, then remove the old image layers with `docker image prune`
 * **Dec 5, 2026**
