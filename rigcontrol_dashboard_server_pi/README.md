@@ -39,7 +39,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 * **sha256 miner verification:** miner downloads from GitHub releases are checked against the sha256 GitHub lists for the file and every result is logged, a mismatch shows as `>> FAILED SHA <<`. enable refusing by uncommenting `#MINER_SHA256_REQUIRE` in the agent conf, the miners in its list are then refused when the check fails, see [miner downloads](../Miner-scripts/README.md)
 * **boot safety:** the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, restores the services at boot and disables a service whose flightsheet or overclock id does not match, see the Dec 5, 2026 entry in [important update notes](../IMPORTANT-UPDATES.md)
 * **re-send offline worker command:** the last command sent to an offline worker is re-sent when it comes back online, so a flightsheet change sent while it was off is applied on its next boot
-* **update from github:** toolbar buttons update the agent on the selected workers and the dashboard server from GitHub, your settings are kept, Ctrl+click compares the files with GitHub without changing anything
+* **update from github:** toolbar buttons update the agent on the selected workers ( full worker agent or the Pi limited agent ) and the dashboard server from GitHub, your settings are kept, Ctrl+click compares the files with GitHub without changing anything
 
 ## Contents
 

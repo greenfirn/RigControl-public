@@ -1607,14 +1607,18 @@ h1 {
 }
 #btn-qa-apply,
 #btn-update-server-run,
-#btn-update-server-compare {
+#btn-update-server-compare,
+#btn-update-agent-yes,
+#btn-update-agent-no {
     border-color: var(--button-apply-qa-border);
     color: var(--button-apply-qa-text);
     background: var(--button-apply-qa-bg);
 }
 #btn-qa-apply:hover,
 #btn-update-server-run:hover,
-#btn-update-server-compare:hover {
+#btn-update-server-compare:hover,
+#btn-update-agent-yes:hover,
+#btn-update-agent-no:hover {
     background: var(--button-apply-qa-hover-bg);
 }
 #btn-unlock-close {
@@ -1626,13 +1630,15 @@ h1 {
     background: var(--button-close-unlock-hover-bg);
 }
 #btn-qa-cancel,
-#btn-update-server-cancel {
+#btn-update-server-cancel,
+#btn-update-agent-cancel {
     border-color: var(--button-close-qa-border);
     color: var(--button-close-qa-text);
     background: var(--button-close-qa-bg);
 }
 #btn-qa-cancel:hover,
-#btn-update-server-cancel:hover {
+#btn-update-server-cancel:hover,
+#btn-update-agent-cancel:hover {
     background: var(--button-close-qa-hover-bg);
 }
 #btn-refresh-cancel {
@@ -8497,6 +8503,10 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .action-btn.update-reset-btn { color: var(--text-success); }
 .action-btn.update-reset-btn.disabled { opacity: 0.5; cursor: not-allowed; }
 .update-server-dialog { width: 460px; max-width: 92vw; }
+.update-agent-dialog { width: 520px; max-width: 92vw; }
+.update-agent-dialog .cmd-body { padding: 16px 20px; }
+.update-agent-dialog .cmd-footer { padding: 12px 20px; }
+.update-agent-dialog .cmd-footer .cmd-btn { white-space: nowrap; flex: 0 0 auto; }
 .update-server-dialog .cmd-body { padding: 16px 20px; }
 .update-server-dialog .cmd-footer { padding: 12px 20px; }
 .update-server-select { width: 100%; max-height: 40vh; margin: 6px 0 10px; }
