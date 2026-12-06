@@ -322,6 +322,8 @@ when no port is set (or the set port does not answer) for a custom miner or an u
 
 installs the agent on a new Windows worker with the same `update.bat` used for updates. needs Windows 10 or later and Python 3.11 ( `py -3.11` ). replace `10.10.0.10` with your dashboard server's IP and use your broker user and password. in PowerShell:
 
+* for passwords with special characters: edit the config yourself: run `.\update.bat` without the flags, it downloads and copies the files and does not start the agent. then edit `C:\rigcontrol\rigcontrol_agent.conf`, set `BROKER_HOST`, `BROKER_USER` and `BROKER_PASS`, and run `run.bat`.
+
 ```
 mkdir C:\rigcontrol
 cd C:\rigcontrol
@@ -333,9 +335,7 @@ it downloads the files, writes the server, user and password into `rigcontrol_ag
 
 * `--install` replaces an existing `rigcontrol_agent.conf` with a new one ( the old one is saved in `backup\<date-time>` ), do not use it to update an installed worker, use `.\update.bat` ( see [update](#windows-worker---update) )
 * add `--no-start` to not start the agent
-* the password is given on the command line, so it can stay in the PowerShell history, and a `%` in it does not work, use the second option below
-
-second option, edit the config yourself: run `.\update.bat` without the flags, it downloads and copies the files and does not start the agent. then edit `C:\rigcontrol\rigcontrol_agent.conf`, set `BROKER_HOST`, `BROKER_USER` and `BROKER_PASS`, and run `run.bat`.
+* the password is given on the command line, so it can stay in the PowerShell history, and a `%` in it does not work, edit the config yourself, see the note above the command
 
 ## Windows worker - update
 
