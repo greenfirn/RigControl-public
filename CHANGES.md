@@ -20,6 +20,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **What:** the default quick actions are now A empty, B empty, C the "update miner versions" script ( was A ). The "update server from github" default ( was B ) is removed. Changed in `static/js/app.js`, `rigcontrol_dashboard_server.py` ( Pi and Windows ) and the shipped `rigcontrol_config.json` ( Pi and Windows ). Quick actions already saved on a server are not changed ( `install.sh --update` keeps your values ), only a new install, or a server with no saved quick actions, gets the new defaults.
 
+**Update:** C is now a curl run of `Miner-scripts/update_miner_versions.sh` from `main` ( saved to `/tmp/update_miner_versions_run.sh`, then run with bash, not piped, so `apt` cannot read the script from stdin ) instead of a 250 line copy of the script. That file is the same block as before ( installs `jq`, writes `/usr/local/bin/update_miner_versions.sh`, runs it with `--output` ), it has to be on `main`.
+
 The first comment line of C now reads `# update miner versions - latest releases, prints the miner.conf command ( miner.conf = fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )`.
 
 **Why:** requested.
