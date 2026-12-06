@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker list opacity also fades the GPU's and CPU's list boxes
+
+**What:** `#gpus-tab-info` and `#cpus-tab-info` (the boxes holding the worker rows) use `--worker-list-mix` like the Overview, so the GPU's and CPU's tabs follow the same opacity setting.
+
+**Why:** the rows faded but the box around them stayed solid, hiding the wallpaper.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Page Layout "Left" now applies to the filter toolbar and the Overview, GPU's and CPU's dialogs
+
+**What:** `#filter-bar` no longer has a later rule forcing it centered when Left is chosen (`body.layout-left #filter-bar` is `flex-start` again). The Overview, GPU's and CPU's dialogs get `margin-left: 0; margin-right: auto` under `body.layout-left` (the Overview one was `auto` on both sides).
+
+**Why:** the Left setting was overridden by later rules on those elements.
+
+**Verified:** CSS reviewed only; not viewed in a browser. If a part still stays centered, tell me which one.
+
 ## Themes toolbar: "Opacity" label, up/down tooltips
 
 **What:** An "Opacity:" label sits before the three opacity arrow pairs (wallpaper, info tiles, worker list). Their tooltips say "Wallpaper: up/down", "Info tiles: up/down" and "Worker list: up/down".
