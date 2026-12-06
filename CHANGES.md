@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## The Pi runs the normal agent, only the telemetry differs
+
+**What:** the Pi (no GPU) now installs the normal agent with `install.sh --pi`: same `rigcontrol_agent.py`, `rigcontrol_cmd.sh`, config and service as every worker, so signed messages, boot safety, re-send and the other agent features all apply. `--pi` only swaps the telemetry file: `rigcontrol_agent/rasp/rasp-telemetry.sh` (limited telemetry) is installed as `rigcontrol_telemetry.py` instead of the full one. `rasp-telemetry.sh` got the functions and values the agent calls (`collect_full_stats(visible_groups)`, `resolve_active_miner_api`, `collect_active_flightsheets`, `collect_active_overclocking`, the custom miner and service name hooks), plus `aux_service`, `watchdog_service` and `telemetry_filtered` in its output. Removed the separate Pi scripts `rasp-rigcontrol_agent.sh`, `rasp-rigcontrol_cmd.sh` and `rasp-rigcontrol-agent-local.sh`. The server README's Pi section uses `install.sh ... --pi`, and the line in `guides/command-signing.md` saying the Pi agent does not check signatures is gone.
+
+**Why:** requested; telemetry should be the only difference between a Pi and any other worker. The old Pi scripts were an old copy of the agent without signature checking.
+
+**Verified:** `bash -n install.sh`; the new telemetry file parses and runs, the agent-called functions return the expected shapes in a sandbox. Not run on a real Pi, and `install.sh --pi` was not run end to end. To use it on an existing Pi: run the install command above with `--new ... --pi` (replaces the config) or `--update --pi` if it already has the normal agent. Delete the three removed scripts from your repo copy.
+
+## Pi agent wording: same agent, limited telemetry
+
+**What:** `guides/command-signing.md` no longer calls the Pi's agent a separate "Pi agent (`rasp`)"; it says the agent on the Pi (same service, limited telemetry, no GPU) does not check signatures yet. The server README's Pi section says "install the agent on the Pi ( same service as the workers, limited telemetry, no GPU )". Headings and anchors unchanged.
+
+**Why:** the old wording read as if it were a different agent. The facts did not change: the scripts the Pi install downloads (`rigcontrol_agent/rasp/`) have no signature code, so `COMMAND_SIGN_REQUIRE` must stay off while the Pi is connected.
+
+**Verified:** text only.
+
 ## Settings: Docs is the first tab
 
 **What:** The Docs tab button moved to the front of the Settings tab row and Docs is the tab that opens by default (initial markup and `switchSettingsMainTab("docs")` when Settings opens).

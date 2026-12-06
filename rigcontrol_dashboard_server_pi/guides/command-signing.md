@@ -12,7 +12,7 @@ the topics: `rigcontrol/<worker>/cmd` (commands and refresh), `rigcontrol/all/cm
 
 the old `stats_control` topic is gone: the server no longer sends it and the Ubuntu agent no longer listens on it. the Windows agent needs the updated `rigcontrol_agent_win.py` to receive stats settings on the `server` topic.
 
-the Send Cmd window still runs any shell command, signing proves it came from your dashboard, it does not limit what the command does. the Pi agent (`rasp`) does not check signatures yet, it runs the commands as before, so do not turn on `COMMAND_SIGN_REQUIRE` for it. the Windows agent checks signatures after its update, see [Windows worker - signed commands](../../rigcontrol_agent/README.md#windows-worker---signed-commands).
+the Send Cmd window still runs any shell command, signing proves it came from your dashboard, it does not limit what the command does. the agent on the Pi is the same agent ( only the telemetry is limited ), so it checks signatures like any worker. the Windows agent checks signatures after its update, see [Windows worker - signed commands](../../rigcontrol_agent/README.md#windows-worker---signed-commands).
 
 with `COMMAND_SIGN_REQUIRE=1` a worker refuses every unsigned message, also `refresh` and `check`. if the server stops signing (the key file is moved away), the workers stop answering and show offline, put the key back, or run the `--optional` command on each worker over ssh (it cannot be sent from the dashboard while the server is not signing). the log only shows a refused `refresh` / `check` once a minute.
 

@@ -272,15 +272,13 @@ on every worker run the agent install, see the [agent README](../rigcontrol_agen
 
 ### the Pi's own agent ( limited, no GPU telemetry )
 
-to show the Pi itself on the dashboard, install the limited Pi agent ( no GPU telemetry ):
+to show the Pi itself on the dashboard, install the normal agent with `--pi` ( same agent, same service, signed messages included, only the telemetry is limited, no GPU ):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol-agent-local.sh | bash -s -- --server 127.0.0.1 --user admin --pass 'YOUR_MQTT_PASSWORD'
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-telemetry.sh | bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_agent.sh | bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rasp/rasp-rigcontrol_cmd.sh | bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/ubuntu/rigcontrol_agent-service.sh | bash
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 127.0.0.1 --user admin --pass 'YOUR_MQTT_PASSWORD' --pi
 ```
+
+to update it later: `... | sudo bash -s -- --update --pi`. keep using `--pi` on every install and update of the Pi, without it the full telemetry is installed. the certificate and signed command steps below are the same as for any worker.
 
 ## 4. Verified certificates ( recommended )
 

@@ -13,6 +13,7 @@
 # --pass    MQTT password                                  (new install)
 # --new     new install, no certificates
 # --update  update to the new files, keep your current settings and certificates
+# --pi      Raspberry Pi / no GPU worker: same agent, but the limited telemetry (rasp-telemetry.sh) instead of the full one. use it on every install and update of that worker
 # -y        skip the confirmation questions
 set -uo pipefail
 
@@ -34,6 +35,7 @@ FILES_UPDATE=(
     rigcontrol_agent-service.sh
 )
 
+PI=0
 SERVER=""
 USER_NAME=""
 PASSWORD=""
@@ -51,6 +53,7 @@ usage: new install:  sudo bash install.sh --server <dashboard ip> --user <mqtt u
   --pass     MQTT password (new install)
   --new      new install without certificates, replaces the agent config
   --update   update to the new files, keeps your current settings and certificates
+  --pi       Raspberry Pi / no GPU worker: same agent with the limited telemetry, use it on every install and update of that worker
   -y, --yes  do not ask for confirmation
   -h, --help show this help
 
@@ -70,6 +73,7 @@ while [ $# -gt 0 ]; do
         --pass=*)   PASSWORD="${1#*=}"; shift ;;
         --new)    if [ "$MODE" = "update" ]; then errors+=("--new and --update can't be used together"); fi; MODE="new"; shift ;;
         --update) if [ "$MODE" = "new" ]; then errors+=("--new and --update can't be used together"); fi; MODE="update"; shift ;;
+        --pi)     PI=1; shift ;;
         -y|--yes) ASSUME_YES=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) errors+=("unknown option: $1"); shift ;;
@@ -237,14 +241,17 @@ else
     echo "== RigControl agent UPDATE (new files, current settings and certificates are kept) =="
 fi
 
+[ "$PI" -eq 1 ] && echo "== --pi: limited telemetry (rasp-telemetry.sh), everything else is the normal agent =="
 echo "== downloading agent files to $WORK_DIR =="
 mkdir -p "$WORK_DIR" || { echo "error: cannot create $WORK_DIR" >&2; exit 1; }
 failed=0
 for f in "${FILES[@]}"; do
-    if curl -fsSL --retry 3 --connect-timeout 15 -o "$WORK_DIR/$f" "$RAW_BASE/$f" && [ -s "$WORK_DIR/$f" ]; then
+    url="$RAW_BASE/$f"
+    if [ "$PI" -eq 1 ] && [ "$f" = "rigcontrol_telemetry.sh" ]; then url="${RAW_BASE%/ubuntu}/rasp/rasp-telemetry.sh"; fi
+    if curl -fsSL --retry 3 --connect-timeout 15 -o "$WORK_DIR/$f" "$url" && [ -s "$WORK_DIR/$f" ]; then
         printf '  ok      %-34s %s bytes\n' "$f" "$(wc -c < "$WORK_DIR/$f")"
     else
-        printf '  FAILED  %s (%s/%s)\n' "$f" "$RAW_BASE" "$f" >&2
+        printf '  FAILED  %s (%s)\n' "$f" "$url" >&2
         rm -f "$WORK_DIR/$f"
         failed=1
     fi
