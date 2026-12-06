@@ -122,6 +122,8 @@ for a new worker when the server already has certificates and signed commands se
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
 ```
 
+Raspberry Pi / worker without a GPU: add `--pi` at the end of that command ( same agent, limited telemetry ), and use `--pi` on every later update of that worker too, see [Raspberry Pi / worker without a GPU](reference.md#raspberry-pi--worker-without-a-gpu).
+
 **2. on the dashboard server**, start the enrollment service, then run the command at the end of its log on the worker:
 
 ```
@@ -160,7 +162,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 it asks a few questions (answer `y`), installs python, downloads the agent and starts it. after a minute the worker shows on the dashboard. this connection is encrypted but the worker does not check the server yet, steps 2 to 4 add that.
 
-to update an installed agent later (keeps all your settings, more options in [updating an install](reference.md#updating-an-install)):
+to update an installed agent later (keeps all your settings, more options in [updating an install](reference.md#updating-an-install), for a Raspberry Pi / no GPU worker add `--pi`, see [Raspberry Pi / worker without a GPU](reference.md#raspberry-pi--worker-without-a-gpu)):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update

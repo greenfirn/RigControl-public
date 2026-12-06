@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New worker steps: --pi note
+
+**What:** Step 1 of "New worker: certificates and signed commands" in the agent README has a line for a Raspberry Pi / no GPU worker: add `--pi` to the install command and to every later update, with a link to the Pi section in `reference.md`.
+
+**Why:** requested.
+
+**Verified:** text only.
+
 ## Pi telemetry: EXCLUDE_FROM_TOTALS is a flag
 
 **What:** `rasp-telemetry.sh` has a USER FLAGS block like the full telemetry with `EXCLUDE_FROM_TOTALS = True` (default for the Pi). Change it in `/usr/local/bin/rigcontrol_telemetry.py` to `False` to count the Pi in the dashboard totals; `install.sh --update --pi` carries your value over like the full telemetry flags. `reference.md` says so instead of "always on".
