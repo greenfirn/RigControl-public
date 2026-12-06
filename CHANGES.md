@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info Panels selector: label removed
+
+**What:** The "Info Panels" text label beside the dropdown button is gone; the group title already says it. The button keeps an `aria-label` and tooltip.
+
+**Why:** requested.
+
+**Verified:** HTML div balance; not viewed in a browser.
+
 ## Info Panels dropdown arrow at the right end
 
 **What:** The Info Panels button is a flex row with "Show..." on the left and the down arrow pushed to the right end (`justify-content: space-between`).
