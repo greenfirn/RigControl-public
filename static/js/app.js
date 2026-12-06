@@ -9424,7 +9424,7 @@ function actionUpdateAgent(e) {
 function openUpdateAgentModal() {
     const n = selectedRigs.size;
     const text = document.getElementById("update-agent-text");
-    if (text) text.textContent = `Update the agent on ${n} selected worker${n === 1 ? "" : "s"}? Is it a full worker agent?`;
+    if (text) text.textContent = `Update the agent on ${n} selected worker${n === 1 ? "" : "s"}?`;
     document.getElementById("update-agent-modal")?.classList.remove("hidden");
 }
 function closeUpdateAgentModal() {
