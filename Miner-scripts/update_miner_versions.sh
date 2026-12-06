@@ -1,7 +1,3 @@
-# update miner versions - latest releases, prints the miner.conf command
-sudo apt update -qq
-sudo apt install -y jq
-sudo tee /usr/local/bin/update_miner_versions.sh > /dev/null <<'EOF'
 #!/bin/bash
 set -Eeuo pipefail
 shopt -s inherit_errexit
@@ -247,6 +243,3 @@ print_tee_cmd
 echo "----------------------------------------"
 echo "$(date): Services NOT restarted automatically - restart docker_events_cpu/gpu manually to pick up the new version(s)."
 echo "$(date): Done."
-EOF
-sudo chmod +x /usr/local/bin/update_miner_versions.sh
-sudo /usr/local/bin/update_miner_versions.sh --output

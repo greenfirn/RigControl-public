@@ -1406,7 +1406,7 @@ const CONF_EDIT_TYPES = {
         postCmd: () => "sudo chmod +x /usr/local/bin/gpu_reset_poststop.sh",
     },
 };
-const DEFAULT_QUICK_ACTION_C = "# update miner versions - latest releases, prints the miner.conf command ( miner.conf = fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )\ncurl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh -o /tmp/update_miner_versions_run.sh && bash /tmp/update_miner_versions_run.sh";
+const DEFAULT_QUICK_ACTION_C = "# update miner versions - latest releases, prints the miner.conf command ( miner.conf = fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )\ncommand -v jq >/dev/null || sudo apt install -y jq\ncurl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh | sudo bash -s -- --output";
 const DEFAULT_QUICK_ACTIONS = { a: "", b: "", c: DEFAULT_QUICK_ACTION_C };
 let quickActionsConfig = { ...DEFAULT_QUICK_ACTIONS };
 const RANGE_DEFS = [
