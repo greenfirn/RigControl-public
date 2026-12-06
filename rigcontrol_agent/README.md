@@ -8,7 +8,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 ## Contents
 
-* [important update notes](#important-update-notes)
+* [important update notes](#important-update-notes) ( Dec 6, 2026 )
 
 **full install ( new worker with certificates and signed commands )**
 
@@ -530,6 +530,9 @@ Value meaning on the dashboard: `0` = intentionally not read (passthrough / `BLO
 
 ## Important update notes
 
+* **Dec 6, 2026**
+  * the Pi limited telemetry agent was using an older agent version, it has been updated to use the same agent as every worker, with a different telemetry file
+    * update the Pi with `--pi`: [update the agent on a Raspberry Pi](reference.md#raspberry-pi--worker-without-a-gpu)
 * **Dec 5, 2026**
   * boot safety: the server keeps what each worker looked like before it went down and checks it when the worker boots, before the miner services start. this helps a worker that crashes or loses power come back the way you left it, and stops a bad flightsheet or overclock from starting by itself after a boot crash.
     * **remembered per worker:** whether the cpu, gpu, aux and watchdog services are enabled or disabled, the applied flightsheet id of the cpu, gpu and aux service, and the applied overclock id ( ids only, no copies ), saved in `rigcontrol_config.json`

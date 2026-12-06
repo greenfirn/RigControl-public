@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Important update notes: Dec 6, 2026 (Pi agent) and dated links
+
+**What:** a Dec 6, 2026 entry at the top of "Important update notes" in the agent, Pi server and Windows server READMEs: the Pi limited telemetry agent was using an older agent version, it now uses the same agent as every worker with a different telemetry file, with a link to the Pi update steps. The "important update notes" link in each README's contents now ends with "( Dec 6, 2026 )", and "the Dec 5 entry" mention is "the Dec 5, 2026 entry". All dated headings are month, day, year.
+
+**Why:** requested.
+
+**Verified:** text only.
+
 ## Settings > Docs: copy button for the Pi agent update command
 
 **What:** Under the links in the Docs tab there are four code blocks with a copy-to-clipboard button each, the regular agent update first (`install.sh --update` for ssh, with `-y` for Send Cmd) then the Raspberry Pi agent update: `install.sh --update --pi` for ssh (asks questions) and the same with `-y` for Send Cmd (no terminal to answer) (same copy helper as the other copy buttons, shows a check mark when copied, falls back to a hidden textarea on plain http).

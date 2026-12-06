@@ -36,13 +36,13 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 * **TLS:** the connection between the server and the workers is encrypted, each worker verifies the server's certificate, and the broker requires every worker to present its own certificate, so only your workers connect, see [verified certificates](#4-verified-certificates--recommended-)
 * **signed messages:** everything the server sends a worker ( commands, refresh, check, stats requests, settings ) is signed with a key only the server holds, and workers refuse anything that is not signed, see [signed commands](#7-signed-commands--optional-)
 * **MQTT topic rules:** the broker only lets each worker use its own topics and read the broadcasts, so workers are isolated from each other, see [broker topic rules](#8-broker-topic-rules--optional-)
-* **boot safety:** the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, restores the services at boot and disables a service whose flightsheet or overclock id does not match, see the Dec 5 entry in [important update notes](#important-update-notes)
+* **boot safety:** the server remembers each worker's enabled / disabled services and applied flightsheet and overclock ids, restores the services at boot and disables a service whose flightsheet or overclock id does not match, see the Dec 5, 2026 entry in [important update notes](#important-update-notes)
 * **re-send offline worker command:** the last command sent to an offline worker is re-sent when it comes back online, so a flightsheet change sent while it was off is applied on its next boot
 * **update from github:** toolbar buttons update the agent on the selected workers and the dashboard server from GitHub, your settings are kept, Ctrl+click compares the files with GitHub without changing anything
 
 ## Contents
 
-* [important update notes](#important-update-notes)
+* [important update notes](#important-update-notes) ( Dec 6, 2026 )
 
 **full install ( certificates and signed commands )**
 
@@ -455,6 +455,9 @@ sudo systemctl restart docker_events_gpu
 
 ## Important update notes
 
+* **Dec 6, 2026**
+  * the Pi limited telemetry agent was using an older agent version, it has been updated to use the same agent as every worker, with a different telemetry file
+    * update the Pi with `--pi`: [update the agent on a Raspberry Pi](../rigcontrol_agent/reference.md#raspberry-pi--worker-without-a-gpu)
 * **Dec 5, 2026**
   * boot safety: the server keeps what each worker looked like before it went down and checks it when the worker boots, before the miner services start. this helps a worker that crashes or loses power come back the way you left it, and stops a bad flightsheet or overclock from starting by itself after a boot crash.
     * **remembered per worker:** whether the cpu, gpu, aux and watchdog services are enabled or disabled, the applied flightsheet id of the cpu, gpu and aux service, and the applied overclock id ( ids only, no copies ), saved in `rigcontrol_config.json`
