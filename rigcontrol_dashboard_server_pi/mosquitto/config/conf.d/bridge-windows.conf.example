@@ -1,0 +1,13 @@
+# bridge to a windows dashboard server: copy this file to bridge-windows.conf (same folder), set the address and password, then: sudo docker restart mosquitto
+# the windows broker needs a plain 1883 listener (rigcontrol_dashboard_server_windows/mosquitto-no-tls-setup.md)
+connection win-mqtt
+address 192.168.0.148:1883   # Windows PC IP
+clientid pi-bridge
+
+topic rigcontrol/# both 0
+
+cleansession true
+keepalive_interval 30
+
+remote_username admin
+remote_password CHANGE_ME

@@ -1,0 +1,1832 @@
+Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
+
+## ACKs and command results must match their topic's rig
+
+**What:** both servers now check `cmd_ack` and `cmd_response` messages: the rig in the payload must equal the rig in the topic (`rigcontrol/<rig>/cmd_ack`). A mismatch is ignored and logged as `[MQTT] ignored cmd_ack: payload rig 'x' does not match topic rig 'y'`.
+
+**Why:** the server used the payload's `rig`, so a worker could clear another worker's pending command or post a fake result for it. Broker topic rules stop topic spoofing but not this.
+
+**Verified:** `py_compile` of both servers, the check on sample topics and payloads (match passes, mismatch ignored). The agents already send the same `RIG_NAME` in both places. Not run with a real broker.
+
+## Remote unlock cookie is secure, accessKeys.csv out of the docker image, ACK stages
+
+**What:**
+- The remote unlock cookie is set with `secure=True` (and removed with the same flags) in both servers. Browsers keep it over https and on localhost; plain http to a remote address no longer keeps the unlock.
+- Pi server: `COPY accessKeys.csv` is removed from the Dockerfile, a `.dockerignore` keeps it out of the build context, and `docker-compose.yml` mounts `./rigcontrol-ws/accessKeys.csv:/app/accessKeys.csv:rw`. It is mounted read / write on purpose: Settings > Backups > import accessKeys.csv writes that file, a read-only mount would make the import fail. `install.sh` already creates the file from the example when it is missing, which the bind mount needs.
+- Command ACKs carry a `stage`: `received` (valid, will run), `rejected` (bad signature, a result with return code 126 follows) or `duplicate` (repeat of the last id). Both servers log `[CMD_ACK] ... stage=...`, keep a command that was `received` in `executing_cmds` until its `cmd_response` arrives, and when the worker reports back in more than `CMD_EXEC_WARN_AFTER` seconds later (default 900, 0 = off, added to `docker-compose.yml` and both `.env.example`) show an action output notice that it received the command but never reported a result. Re-sends still stop at the ACK, as before, so a command is never run twice. The Ubuntu agent (and the copy in `copy-paste-update.sh`) now also publishes a result when running the command raises an error, the Windows agent already did. ACKs without `stage` (older agents) are not tracked.
+
+**Why:** from the review suggestions: keep the unlock cookie off plain http, keep AWS credentials out of image layers, and tell receipt from execution.
+
+**Verified:** `py_compile` of both servers and the Windows agent, the Ubuntu agent bodies parse, the server ACK / response block run on sample messages (received tracked, duplicate and stage-less ignored, response clears it). Not run with a real broker, worker or docker build. The old image still holds the file until its layers are pruned.
+
+## GPU values of -1 show as "--"
+
+**What:** the agent reports -1 for a GPU value it could not read (for example a GPU in passthrough or blocked). The dashboard's GPU getters (`DataHelper.getGpuTemp`, `getGpuMemTemp`, `getGpuUtil`, `getGpuMemUtil`, `getGpuFan`, `getGpuCoreClock`, `getGpuMemClock`, `getGpuVram`) now treat -1 as missing, so the Overview, GPU's tab and worker detail show "--" instead of "-1°C", "-1%", "-1 MHz" "-1 GB" and the per-GPU power text ("-1" is now "--" there too).
+
+**Why:** requested; those rows showed -1 values.
+
+**Verified:** `node --check`; the getters on sample GPU objects with -1 and with real values in node. Not viewed in a browser.
+
+## Important update notes in their own file
+
+**What:** the dated "Important update notes" moved out of the agent, Pi server and Windows server READMEs into one file, `IMPORTANT-UPDATES.md` in the repo root (newest first, Dec 6, 2026 on top, links rewritten from the root). The three READMEs' contents links, the boot safety bullets (server READMEs and the main README), a new line under the main README description and a new link in Settings > Docs all point to it, with "( Dec 6, 2026 )" after the link text where it is a contents or top link. The old sections at the bottom of the three READMEs are removed.
+
+**Why:** requested; one copy to keep up to date instead of three that had to match.
+
+**Verified:** the file's relative links rewritten and checked for leftovers; not opened on GitHub.
+
+## Reference: Pi section intro split into two notes
+
+**What:** the intro of "Raspberry Pi / worker without a GPU" in `reference.md` is two bullet notes: add `--pi` to the agent install and every agent update ( only for those ), and certificates, signed commands and the other steps are the same as for every worker.
+
+**Why:** requested.
+
+**Verified:** text only.
+
+## New worker steps: Pi note reworded
+
+**What:** the Raspberry Pi line in step 1 of "New worker: certificates and signed commands" is now a note: add `--pi` to the install command and later agent updates only, and follow the same steps for certificates, signing etc., with a link to the Pi install and update details.
+
+**Why:** requested.
+
+**Verified:** text only.
+
+## Important update notes: Dec 6, 2026 (Pi agent) and dated links
+
+**What:** a Dec 6, 2026 entry at the top of "Important update notes" in the agent, Pi server and Windows server READMEs: the Pi limited telemetry agent was using an older agent version, it now uses the same agent as every worker with a different telemetry file, with a link to the Pi update steps. The "important update notes" link in each README's contents now ends with "( Dec 6, 2026 )", and "the Dec 5 entry" mention is "the Dec 5, 2026 entry". All dated headings are month, day, year.
+
+**Why:** requested.
+
+**Verified:** text only.
+
+## Settings > Docs: copy button for the Pi agent update command
+
+**What:** Under the links in the Docs tab there are four code blocks with a copy-to-clipboard button each, the regular agent update first (`install.sh --update` for ssh, with `-y` for Send Cmd) then the Raspberry Pi agent update: `install.sh --update --pi` for ssh (asks questions) and the same with `-y` for Send Cmd (no terminal to answer) (same copy helper as the other copy buttons, shows a check mark when copied, falls back to a hidden textarea on plain http).
+
+**Why:** requested.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
+## New worker steps: --pi note
+
+**What:** Step 1 of "New worker: certificates and signed commands" in the agent README has a line for a Raspberry Pi / no GPU worker: add `--pi` to the install command and to later agent updates only (limited telemetry); certificates, signing and the other steps are the same for every worker. Links to the Pi section in `reference.md`, which says the same.
+
+**Why:** requested.
+
+**Verified:** text only.
+
+## Pi telemetry: EXCLUDE_FROM_TOTALS is a flag
+
+**What:** `rasp-telemetry.sh` has a USER FLAGS block like the full telemetry with `EXCLUDE_FROM_TOTALS = True` (default for the Pi). Change it in `/usr/local/bin/rigcontrol_telemetry.py` to `False` to count the Pi in the dashboard totals; `install.sh --update --pi` carries your value over like the full telemetry flags. `reference.md` says so instead of "always on".
+
+**Why:** requested; it was hardcoded, and the docs I wrote said the Pi telemetry has no flags.
+
+**Verified:** the telemetry python parses and runs; the flag merge was tested on sample files (old value kept over the new default). Not run on a Pi.
+
+## Agent docs: Raspberry Pi / no GPU install and update
+
+**What:** `reference.md` has a "Raspberry Pi / worker without a GPU" section under "Updating an install" with the `--pi` install, update and update `-y` commands, how an old Pi with the separate Pi scripts moves over (`--update --pi`), that `EXCLUDE_FROM_TOTALS` is always on for the Pi telemetry, and that the compare script shows the telemetry file as different on a Pi. The agent README's update line links to it.
+
+**Why:** requested; the update steps for the Pi were only in the server README.
+
+**Verified:** text only; the `--update --pi` path was not run on a Pi.
+
+## The Pi runs the normal agent, only the telemetry differs
+
+**What:** the Pi (no GPU) now installs the normal agent with `install.sh --pi`: same `rigcontrol_agent.py`, `rigcontrol_cmd.sh`, config and service as every worker, so signed messages, boot safety, re-send and the other agent features all apply. `--pi` only swaps the telemetry file: `rigcontrol_agent/rasp/rasp-telemetry.sh` (limited telemetry) is installed as `rigcontrol_telemetry.py` instead of the full one. `rasp-telemetry.sh` got the functions and values the agent calls (`collect_full_stats(visible_groups)`, `resolve_active_miner_api`, `collect_active_flightsheets`, `collect_active_overclocking`, the custom miner and service name hooks), plus `aux_service`, `watchdog_service` and `telemetry_filtered` in its output. Removed the separate Pi scripts `rasp-rigcontrol_agent.sh`, `rasp-rigcontrol_cmd.sh` and `rasp-rigcontrol-agent-local.sh`. The server README's Pi section uses `install.sh ... --pi`, and the line in `guides/command-signing.md` saying the Pi agent does not check signatures is gone.
+
+**Why:** requested; telemetry should be the only difference between a Pi and any other worker. The old Pi scripts were an old copy of the agent without signature checking.
+
+**Verified:** `bash -n install.sh`; the new telemetry file parses and runs, the agent-called functions return the expected shapes in a sandbox. Not run on a real Pi, and `install.sh --pi` was not run end to end. To use it on an existing Pi: run the install command above with `--new ... --pi` (replaces the config) or `--update --pi` if it already has the normal agent. Delete the three removed scripts from your repo copy.
+
+## Pi agent wording: same agent, limited telemetry
+
+**What:** `guides/command-signing.md` no longer calls the Pi's agent a separate "Pi agent (`rasp`)"; it says the agent on the Pi (same service, limited telemetry, no GPU) does not check signatures yet. The server README's Pi section says "install the agent on the Pi ( same service as the workers, limited telemetry, no GPU )". Headings and anchors unchanged.
+
+**Why:** the old wording read as if it were a different agent. The facts did not change: the scripts the Pi install downloads (`rigcontrol_agent/rasp/`) have no signature code, so `COMMAND_SIGN_REQUIRE` must stay off while the Pi is connected.
+
+**Verified:** text only.
+
+## Settings: Docs is the first tab
+
+**What:** The Docs tab button moved to the front of the Settings tab row and Docs is the tab that opens by default (initial markup and `switchSettingsMainTab("docs")` when Settings opens).
+
+**Why:** requested.
+
+**Verified:** HTML only; not viewed in a browser.
+
+## Settings > General button says "Apply"
+
+**What:** The Settings > General button `btn-refresh-save` is labeled "Apply" instead of "Apply Notifications". The id and the Themes > Buttons color row name are unchanged.
+
+**Why:** requested; the button applies the whole General tab, not just notifications.
+
+**Verified:** HTML only; not viewed in a browser.
+
+## Settings > Stats interval shows 10s
+
+**What:** The Stats Database "Interval (s)" field defaults to (and its placeholder shows) 10, matching the agent's `STATS_DB_INTERVAL_SECONDS` default; it said 90.
+
+**Why:** requested; the field disagreed with the agent default.
+
+**Verified:** HTML only; not viewed in a browser.
+
+## Settings: new Docs tab with links to the GitHub READMEs
+
+**What:** Settings has a "Docs" tab listing links (new browser tab) to: Add a new worker (the "New worker: certificates and signed commands" section of the agent README), the agent README, the server READMEs for Raspberry Pi / Ubuntu and for Windows, the Miner scripts README, and the main README. Only the "Add a new worker" link goes to the README file (with the section anchor); the others open the GitHub page of the repo or folder, which shows its README below the file list. All on `github.com/greenfirn/RigControl-public`, `main` branch.
+
+**Why:** requested; puts the setup docs one click from the dashboard.
+
+**Verified:** div balance and the link list by script; links not opened. The section anchor assumes GitHub's usual heading slug.
+
+## Worker search tooltip
+
+**What:** The worker name search box has a tooltip: "Search worker names. Separate several terms with commas (rig1, rig2) to show workers matching any of them." The comma-separated matching itself was already in place.
+
+**Why:** requested; the tooltip was missing.
+
+**Verified:** HTML parses; not viewed in a browser.
+
+## Wallets: tick boxes to select and delete several
+
+**What:** Wallet rows have a checkbox like the Flightsheets list, with a select-all checkbox in the header (visible rows only). Delete removes every ticked wallet after a warning popup that lists the names (up to 15) and says it cannot be undone; with nothing ticked it deletes the highlighted wallet with the short confirm, as before. Clicking a row still loads it into the editor. Failures are reported by name. The Ctrl/Shift+click selection from the first version is gone.
+
+**Why:** requested; same selection boxes as the Flightsheets and Overclocking lists.
+
+**Verified:** `node --check`; not tested in a browser or against the server.
+
+## Info Panels selector: label removed
+
+**What:** The "Info Panels" text label beside the dropdown button is gone; the group title already says it. The button keeps an `aria-label` and tooltip.
+
+**Why:** requested.
+
+**Verified:** HTML div balance; not viewed in a browser.
+
+## Info Panels dropdown arrow at the right end
+
+**What:** The Info Panels button is a flex row with "Show..." on the left and the down arrow pushed to the right end (`justify-content: space-between`).
+
+**Why:** requested.
+
+**Verified:** HTML parses; not viewed in a browser.
+
+## Info Panels selector as wide as its widest item
+
+**What:** The Info Panels button and its popup list are both set to the width of the widest list item (measured once when the Themes controls start), and the button text is left-aligned.
+
+**Why:** requested.
+
+**Verified:** `node --check`; not viewed in a browser. The measure runs at startup, so a very different font size set later is not re-measured until reload.
+
+## Themes: "Panel Style" group renamed Info Panels, selector moved in
+
+**What:** The Style & Icons group "Panel Style" is now "Info Panels" and holds the Info Panels show/hide dropdown as its first field (five fields in one row). Page Layout no longer has it. Ids unchanged.
+
+**Why:** requested; the group's options all style the info panels.
+
+**Verified:** HTML div balance; not viewed in a browser.
+
+## Info Panels dropdown: choose which info panels to show
+
+**What:** New "Info Panels" button in Themes > Style & Icons > Page Layout opens a checkbox list: Workers, GPU, Docker, CPU Services, GPU Services, AUX Services, GPU Watts, and Mining algos (all the per-algorithm hashrate panels together). Unchecked panels are hidden from the info bar immediately. The hidden list is saved in this browser and in themes as `infoPanelsHidden`; themes without the key leave the current choice alone. Default is everything shown. The list is a fixed-position popup so the Themes scroll area does not clip it.
+
+**Why:** requested.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
+## Info Panels Align (centered or left)
+
+**What:** New "Info Panels Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the info panels bar (`#action-stats-bar`, class `info-align-left` on the body). Saved in themes as `infoAlign` and applied when a theme loads. The Page Layout "Left" choice still left-aligns them as before.
+
+**Why:** requested, same as the other alignment options.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
+## Workers Align is its own select
+
+**What:** "Workers left" is no longer a third Page Layout choice. Page Layout is Centered/Left again, and a new "Workers Align" select (Centered/Left) beside it left-aligns only the Overview, GPU's and CPU's lists (`layout-workers-left` on the body). Saved in themes as `workersAlign` and applied when a theme loads. A browser that had Page Layout set to the old "workers-left" value starts with Workers Align = Left and Page Layout = Centered.
+
+**Why:** requested; each alignment is now its own setting.
+
+**Verified:** `node --check`; HTML div balance; not viewed in a browser.
+
+## Start/Stop/Restart/Enable/Disable tooltips follow the selected mode
+
+**What:** The five action buttons' tooltips now name what they act on: the watchdog when watchdog control is on, otherwise the selected mode (ALL, CPU, GPU or AUX). Updated whenever the mode or watchdog toggle changes (`updateActionButtonTooltips`). Static tooltips in `index.html` remain as the initial text.
+
+**Why:** requested; the old tooltip listed every target.
+
+**Verified:** `node --check`; not viewed in a browser.
+
+## Toolbar Align (centered or left) for the worker toolbar
+
+**What:** New "Toolbar Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the worker toolbar (`#action-bar`) and filter bar (`#filter-bar`) via `toolbar-align-left` on the body. Saved in themes as `toolbarAlign` and applied when a theme loads. The Page Layout "Left" choice still left-aligns them as before.
+
+**Why:** requested, same as Tab Align.
+
+**Verified:** `node --check`; not viewed in a browser.
+
+## Tab Align (centered or left) for the top tab row
+
+**What:** New "Tab Align" select in Themes > Style & Icons > Page Layout: Centered or Left for the top tab row (`tabs-align-left` on the body). Saved in themes as `tabAlign`, applied when a theme loads. It only matters in Top tabs mode; the Page Layout "Left" choice still left-aligns the tabs as before.
+
+**Why:** requested, same as Page Layout.
+
+**Verified:** `node --check`; not viewed in a browser.
+
+## Page Layout saved in themes
+
+**What:** Saving a theme writes `pageAlign` (`centered`, `left` or `workers-left`); loading a theme applies it. Themes without the key leave the current Page Layout alone.
+
+**Why:** requested; Page Layout was browser-only, so a saved theme did not carry it.
+
+**Verified:** `node --check`; not tested in a browser.
+
+## Themes Page Layout: "Workers left" option
+
+**What:** Page Layout has a third choice, "Workers left" (`workers-left`, class `layout-workers-left` on the body). It left-aligns only the Overview, GPU's and CPU's lists; the toolbar, tabs and status panel stay as in Centered. Stored in the browser like the other Page Layout values.
+
+**Why:** requested.
+
+**Verified:** `node --check`; CSS reviewed only; not viewed in a browser.
+
+## Agent logs mask the message signature
+
+**What:** The agent's `log()` (Ubuntu, Raspberry Pi, the copy in `copy-paste-update.sh`, and Windows) replaces the value of any `"sig"` field with `***`, so the RAW lines for commands, server messages and stats messages no longer print the Ed25519 signature.
+
+**Why:** requested; signatures have no use in the logs and make the RAW lines long.
+
+**Verified:** the substitution on a sample RAW line, and the agent python bodies parse. Not run on a worker.
+
+## Worker list opacity also fades the GPU's and CPU's list boxes
+
+**What:** `#gpus-tab-info` and `#cpus-tab-info` (the boxes holding the worker rows) use `--worker-list-mix` like the Overview, so the GPU's and CPU's tabs follow the same opacity setting.
+
+**Why:** the rows faded but the box around them stayed solid, hiding the wallpaper.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Page Layout "Left" now applies to the filter toolbar and the Overview, GPU's and CPU's dialogs
+
+**What:** `#filter-bar` no longer has a later rule forcing it centered when Left is chosen (`body.layout-left #filter-bar` is `flex-start` again). The Overview, GPU's and CPU's dialogs get `margin-left: 0; margin-right: auto` under `body.layout-left` (the Overview one was `auto` on both sides).
+
+**Why:** the Left setting was overridden by later rules on those elements.
+
+**Verified:** CSS reviewed only; not viewed in a browser. If a part still stays centered, tell me which one.
+
+## Themes toolbar: "Opacity" label, up/down tooltips
+
+**What:** An "Opacity:" label sits before the three opacity arrow pairs (wallpaper, info tiles, worker list). Their tooltips say "Wallpaper: up/down", "Info tiles: up/down" and "Worker list: up/down".
+
+**Why:** requested.
+
+**Verified:** ids and div balance checked by script; not viewed in a browser.
+
+## Worker list opacity saved in themes, default 80% see-through
+
+**What:** Themes now carry `workerListOpacity` (0-1 = how solid the worker list is). Saving a theme writes the current value, loading one applies it, and the opacity arrows still adjust it. When a theme (or the browser) has no value, the default is 0.2, which is 80% see-through. All theme files in `themes/` got `"workerListOpacity": 0.2` added. Themes Reset and theme loads clear the stored value first, so a theme without the key gets the default.
+
+**Why:** requested; the arrows' setting was browser-only and the old default followed the wallpaper opacity.
+
+**Verified:** `node --check`; every theme file still parses as JSON and has the key. Not viewed in a browser. Note: with no wallpaper the rows now show the page background through them at the default.
+
+## Worker list opacity: containers fade too
+
+**What:** The worker list opacity also fades the Overview dialog, the Overview info box and the GPU's/CPU's dialogs (their `.cmd-body` is transparent so the dialog color is the one that fades). Default (100%) looks the same as before.
+
+**Why:** only the rows faded; the solid boxes around them hid the wallpaper.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Worker list opacity buttons (Overview, GPU's, CPU's)
+
+**What:** New up/down arrows in the Themes toolbar, after the other opacity buttons, set how solid the worker list rows and header are (10% steps, saved in this browser under `rigcontrol_worker_list_opacity`, cleared by Themes Reset). Up = more solid, down = more see-through. Until used, the list keeps following the wallpaper opacity as before; the first click starts from the current look. Applies through `--worker-list-mix` on `.rig-row`, `.rig-row:nth-child(even)`, `.rig-row.selected` and `.rig-header`. Locked in view-only mode like the other opacity buttons. Not saved to the server theme.
+
+**Why:** requested; the list was tied to the wallpaper opacity only. Fix after first report that clicking did nothing: later rules in `app.css` painted the Overview and GPU's/CPU's rows with fixed solid colors (`#16191d` / `#1c2128`), which overrode the variable, so final rules at the end of `app.css` now apply `--worker-list-mix` to those colors too (default 100% = same look as before). Step changed from 5% to 10% so each click is visible.
+
+**Verified:** `node --check`, ids and div balance by script; not viewed in a browser.
+
+## Themes toolbar: opacity buttons right after WP
+
+**What:** The wallpaper and info tiles opacity up/down buttons moved from after the wallpaper clear (X) to right after WP. Ids unchanged.
+
+**Why:** requested.
+
+**Verified:** order and div balance checked by script; not viewed in a browser.
+
+## Text Sizes: new "lists" group
+
+**What:** In Themes > Text Sizes, GPU List Text, Worker List Title, Worker List Text, List Item Text and List Item Title Text moved into a new "Text sizes: lists" box. "Text sizes: lists and details" is now "Text sizes: details" (Labels, Section Header, Input, Hint, Popout Details). Ids unchanged.
+
+**Why:** requested grouping.
+
+**Verified:** div balance and ids checked by script; not viewed in a browser.
+
+## Themes toolbar: back to one row, note moved into the Save tooltip
+
+**What:** Removed the "saved in browser only, themes on server." note and put "Changes are in this browser only until saved to the server." in the Save button tooltip. The two toolbar rows are one row again (`color-scheme-footer-row`, wraps if narrow). Order: theme selector, Save, Reset, JSON, WP, Fit, Tile, BG, wallpaper clear, opacity buttons, Collapse/Expand, Close.
+
+**Why:** requested; the note wrapped and the toolbar was too tall.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes toolbar: note stays on one line
+
+**What:** `.color-scheme-footer-hint` is `flex: 0 0 auto` with `white-space: nowrap` (was a 90-200px flex box that wrapped).
+
+**Why:** the note wrapped onto a second line.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes toolbar: Reset moved next to Save
+
+**What:** Reset moved to row 1, right of Save. Row 2 ends with Collapse/Expand and Close.
+
+**Why:** requested.
+
+**Verified:** order checked by script; not viewed in a browser.
+
+## Themes toolbar: Collapse/Expand left of Reset
+
+**What:** Row 2 order is Collapse/Expand, Reset, Close. The right-justify `margin-left: auto` moved from Reset to Collapse/Expand.
+
+**Why:** requested.
+
+**Verified:** order and CSS reviewed only; not viewed in a browser.
+
+## Themes toolbar: Collapse/Expand right of Reset
+
+**What:** Row 2 order is now Reset, Collapse/Expand, Close. Reset already had `margin-left: auto`, so the three sit together at the right end; the extra auto margin on Collapse was removed.
+
+**Why:** requested; Collapse was separated from Reset.
+
+**Verified:** order and CSS reviewed only; not viewed in a browser.
+
+## Themes toolbar: Collapse/Expand pushed to the right
+
+**What:** `#btn-color-scheme-collapse` has `margin-left: auto`, so Collapse/Expand, Reset and Close sit at the right end of row 2.
+
+**Why:** requested.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes Buttons tab: single-column rule now reaches the button tables
+
+**What:** The forced `--cols: 1` also targets `.btn-color-table`, because the Buttons tab sets `--cols` on the table (inline) rather than on the group box, so the box rule never applied there.
+
+**Why:** Buttons groups were still stretched out horizontally in multiple columns.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes dialog: fixed minimum width removed
+
+**What:** Removed `min-width: 820px` (and the 95vw minimum on narrow screens) from the Themes dialog. It now sizes to the active tab's content, capped at 98vw.
+
+**Why:** requested; narrow tabs no longer get padded out to 820px.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes Buttons tab: duplicate header rows hidden
+
+**What:** Each Buttons group has its Txt/Bg/Brd/Hvr header row repeated once per column in the HTML. With one column per group, only the first header shows now (`.btn-color-header ~ .btn-color-header` hidden).
+
+**Why:** with the single-list layout the repeated headers stacked up as extra rows above the buttons.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes: theme selector moved next to Save
+
+**What:** The "Select theme..." dropdown moved from row 2 to the left of Save in row 1 of the Themes toolbar. Ids unchanged.
+
+**Why:** requested.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes Buttons tab: one button per row again
+
+**What:** The forced `--cols: 1` applies to every Themes box tab again, including Buttons, so each button is one row (name plus its swatches) and each group is a single list. Reverts the "groups back to their set columns" entry.
+
+**Why:** that change was a misreading; the single-row layout is what was asked for.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Opacity buttons moved into the Themes toolbar
+
+**What:** The wallpaper and info tiles image opacity up/down buttons moved from the main page toolbar to row 2 of the Themes toolbar, right after the wallpaper clear (X). Ids unchanged, so the handlers and view-only locking still apply.
+
+**Why:** requested; keeps the main toolbar shorter and puts them with the wallpaper controls.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes toolbar in two rows
+
+**What:** The Themes footer toolbar is two rows (`color-scheme-footer-row`). Row 1: Save, JSON, WP and the "saved in browser only, themes on server." note. Row 2: theme list, Fit, Tile, BG, wallpaper clear, Collapse, Reset, Close. Ids unchanged.
+
+**Why:** requested layout.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes: edge sizer removed, Colors / Text Sizes / Buttons fixed 3 wide
+
+**What:** Removed the right edge sizer, its saved `themesDialogWidth` use and the `--wide` reflow. Colors, Text Sizes and Buttons grids are 3 boxes wide again. The dialog is back to fit-content width.
+
+**Why:** requested; simpler fixed layout.
+
+**Verified:** `node --check`; no references to the sizer remain. Not viewed in a browser.
+
+## Themes Style & Icons: Panel Style on its own second row, horizontal
+
+**What:** Page Layout and Toolbar Button Style are on the first row; Panel Style moved to a second row below them, with its four options in one horizontal row (`--cols:4`). Ids unchanged.
+
+**Why:** requested layout.
+
+**Verified:** div balance checked by script; not viewed in a browser.
+
+## Themes Buttons tab: groups back to their set columns
+
+**What:** The forced single-list `--cols: 1` now applies to every Themes box tab except Buttons; Buttons boxes use the `--cols` set in `index.html` again (button rows side by side inside each group).
+
+**Why:** requested; the single list made the Buttons groups too tall.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Themes: Text Sizes moved to its own tab
+
+**What:** The two "Text sizes" boxes moved out of "Colors & Text Sizes" into a new "Text Sizes" tab (`data-tab-panel="textsizes"`); the old tab is now "Colors". Input ids unchanged.
+
+**Why:** requested; keeps the Colors tab shorter.
+
+**Verified:** DOM structure checked by script only; not viewed in a browser.
+
+## Themes: right edge sizer, box grid reflows to the width
+
+**What:** The Themes dialog has a drag handle on its right edge (centered dialog, so width changes by twice the drag). The width is remembered in `themesDialogWidth` (localStorage). A `ResizeObserver` sets how many boxes fit per row (`--wide`, based on the widest box) on the Colors & Text Sizes and Buttons grids. The dialog body now scrolls if content is taller or wider than the dialog.
+
+**Why:** requested; the fixed 3-wide grid could not adapt to the dialog width.
+
+**Verified:** `node --check` only; layout and dragging not tested in a browser.
+
+## Themes boxes: 3 groups wide, one column of items each
+
+**What:** In Themes > Colors & Text Sizes and Buttons the group boxes sit in a grid 3 wide (each column sized to its widest box), and the items inside each box are a single list (`--cols` forced to 1). Replaces the column-wrap layout from the previous box entry.
+
+**Why:** requested layout; the multi-column items inside boxes made them wide and uneven.
+
+**Verified:** CSS reviewed only; not viewed in a browser.
+
+## Icon dropdowns: plain text labels removed
+
+**What:** In Themes > Style & Icons, the field label beside the input is hidden for fields managed by the Toolbar Button Icons/Text and tab icons dropdowns (`toolbar-icon-field-managed`). The dropdown option already names the field.
+
+**Why:** the name was shown twice.
+
+**Verified:** `node --check` only; not viewed in a browser.
+
+## Themes boxes autosize to their longest item and pack together
+
+**What:** In Themes > Colors & Text Sizes and Buttons, the group boxes now size to their longest label (the button name column was a fixed 150px, now `max-content`) and stack in columns with an 8px gap, wrapping to a new column at 62vh, so there is no extra space between boxes. Boxes in the same column share the widest box's width. Style tab grid gap tightened to 8px 16px. CSS only, ids unchanged.
+
+**Why:** boxes were flex-wrapped rows, so each row left vertical gaps under shorter boxes and names did not fit their longest item.
+
+**Verified:** CSS reviewed only. Not viewed in a browser; no browser available here.
+
+## MQTT_CONNECT_WAIT_SECONDS: how long the miner services wait for the agent (agent conf)
+
+**What:** `MQTT_CONNECT_WAIT_SECONDS` in `/etc/rigcontrol/rigcontrol-agent.conf` (default 300, clamped 0-600, 0 = no wait) is the most time after the agent starts that the cpu, gpu and aux services wait for the MQTT connection plus the re-send wait. When it runs out, the agent itself writes `/run/rigcontrol-agent.connected` ("starting miner services anyway"). After the file has been written once, later disconnects do not remove it. The unit hold in `rigcontrol-agent.service` is now `timeout 650` with `TimeoutStartSec=700`, a fixed safety cap above the largest setting, so the conf is the only place the timing is set.
+
+**Why:** a worker booting before the network or the dashboard server is ready can take longer than 30s to connect, and the right wait differs per rig. The default is 300s so there is time to log in locally and make a change (for example disable a crashing miner service) before the miners start. The old fixed 60s hold lived in the unit file, which cannot read the conf.
+
+**Verified:** `bash -n`, python bodies parse, the clamp expressions. Not run on a rig. Cost: if the dashboard server is unreachable, the miner services start `MQTT_CONNECT_WAIT_SECONDS` (300s by default) after the agent starts, and `systemctl restart rigcontrol-agent` takes that long to return. Needs the agent unit rewritten (an agent update does this) and `daemon-reload`. `MQTT_READY_WAIT_SECONDS` max is 90.
+
+## MQTT_READY_WAIT_SECONDS in the agent conf
+
+**What:** `MQTT_READY_WAIT_SECONDS` in `/etc/rigcontrol/rigcontrol-agent.conf` sets the agent's boot wait for a missed command re-send (default 30, clamped to 0-90, 0 = no wait). Read when the agent starts, a bad value falls back to 30. Added to the conf template and flag description in `copy-paste-update.sh` and `rigcontrol-agent-local.sh`, and to the agent README.
+
+**Why:** the 30s was fixed in the script. The agent unit hold is now 120s (`timeout 120`, `TimeoutStartSec=150`), so the max is 90 to leave room for the MQTT connect.
+
+**Verified:** `bash -n`, python bodies parse, the clamp expression checked with a few values. Not run on a rig. Existing conf files without the key use 30.
+
+## The agent unit waits for the ready file, the miner services only use After=
+
+**What:** `rigcontrol-agent.service` (in `rigcontrol_agent-service.sh` and `copy-paste-update.sh`) now has `ExecStartPre=-/bin/rm -f /run/rigcontrol-agent.connected` and `ExecStartPost=-/bin/bash -c 'timeout 60 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'`. The `ExecStartPre` wait lines in the cpu, gpu and aux service files (`service-files/` and the manual install scripts) are removed; they keep `After=docker.service rigcontrol-agent.service`.
+
+**Why:** systemd treats a unit as started only after its `ExecStartPost` finishes, and units ordered `After=` it wait for that. So the wait lives in one place (the agent) and any service with `After=rigcontrol-agent.service` waits for the agent's connect and re-sent command, with no per-service script. The `rm` stops a stale file from an earlier run releasing the wait at once.
+
+**Verified:** `bash -n`; the wait command tested earlier (times out at rc 124, returns at once when the file exists). Not run on a rig. Existing rigs need the agent unit rewritten (an agent update does this) and the old `ExecStartPre` line removed from the miner unit files, then `sudo systemctl daemon-reload`. Note: `systemctl restart rigcontrol-agent` now takes up to 30s to return (60s cap). The Important Update Notes in the three READMEs have bullets about the 30s wait and about using it to get out of a gpu, cpu or aux boot crash (send a disable command while the worker is booting).
+
+## Agent holds the ready file until a re-sent command has finished (max 30s)
+
+**What:** after the connect announce, the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) no longer writes `/run/rigcontrol-agent.connected` straight away. It waits up to 30s (`MQTT_READY_WAIT_SECONDS`) for a command to arrive and finish, then writes the file. No command in 30s: the file is written after 30s. The cpu, gpu and aux service files now wait up to 60s for the file (agent connect time plus the 30s).
+
+**Why:** a command that was waiting for the worker (for example disable, sleep, stop gpu service) now runs before the miner services start, instead of the miner starting first and being stopped a few seconds later.
+
+**Verified:** `bash -n`, the python parses; the wait logic is `asyncio.wait_for` on an event set by the command task's done callback. Not run on a rig. Cost: on a normal boot with nothing waiting, the miner services start 30s after the agent connects, because the agent cannot tell "nothing is waiting" from "not here yet". Any command received in that window ends the wait when it finishes, including a refresh or one sent by hand.
+
+## Agent announces itself right after connecting to MQTT
+
+**What:** after subscribing, the agent publishes one light `check` status message (online, no telemetry collected) and logs `Connected - announced online to the server`. Done in the Ubuntu agent, `copy-paste-update.sh` and the Pi agent. In the Ubuntu agent it happens before `/run/rigcontrol-agent.connected` is written.
+
+**Why:** the agent used to publish only in reply to something (offline ping, refresh, command), so after a reboot the server's re-send of an unacknowledged command waited for the next 10s offline ping. The server re-sends on any status message from the rig, so the command now arrives within a second or so of the connect, and the worker shows online on the dashboard right away.
+
+**Verified:** `bash -n` on the three scripts, the python bodies parse. Server handling checked by reading `handle_mqtt_message` (a `check` message marks the rig online and triggers the re-send when the command is unacknowledged). Not run on a rig.
+
+## CPU, GPU and AUX services wait up to 30s for the agent's MQTT connection
+
+**What:** the agent writes `/run/rigcontrol-agent.connected` once it has connected to MQTT and subscribed, and removes it when it starts a connection attempt (so also on a disconnect). The `docker_events_cpu`, `docker_events_gpu` and `docker_events_aux` service files got `ExecStartPre=-/bin/bash -c 'systemctl is-enabled --quiet rigcontrol-agent.service && timeout 30 bash -c "until [ -f /run/rigcontrol-agent.connected ]; do sleep 1; done"'`. Changed in `rigcontrol_agent/ubuntu/rigcontrol_agent.sh`, `copy-paste-update.sh`, the three `service-files/` and the four manual install scripts. The Pi agent (`rasp`) is unchanged.
+
+**Why:** `After=rigcontrol-agent.service` only waits for the agent process to start, not for a working MQTT connection. Now the miners start once the agent can receive commands, or after 30s at most.
+
+**Verified:** the wait command with a missing file (times out, rc 124, ignored by the `-` prefix) and an existing file (rc 0 at once); `bash -n` on both agent scripts; the new python helper parses. The Important Update Notes in the server and agent READMEs have a bullet about it. Not run on a rig. Notes: if the agent is not enabled the wait is skipped; if the broker is unreachable each miner service start waits 30s. `/run` is cleared on boot, so the file only exists after the agent has connected in that boot.
+
+## CPU, GPU and AUX service files start after the agent
+
+**What:** `After=docker.service rigcontrol-agent.service` in the `docker_events_cpu`, `docker_events_gpu` and `docker_events_aux` service files (`service-files/` and the four manual install scripts).
+
+**Why:** on boot the agent is up before the miners start, so the agent can receive commands and report the worker while miners are starting.
+
+**Verified:** `grep` of the changed lines only. `After=` does not pull the agent in: if the agent is disabled, missing or fails, the services start as before. Existing installs need the same line added to their unit file (`sudo systemctl edit` drop-in or edit `/etc/systemd/system/...`), then `sudo systemctl daemon-reload`.
+
+## Advanced tab: section title and Waiting Commands layout
+
+**What:** the first section in Settings, Advanced tab, is titled `Refresh and Commands` (it repeated the tab name `Advanced Settings`). In Waiting Commands the worker selector is a fixed width and the Clear button sits right next to it, instead of the selector stretching and Clear being pushed to the far right. Browser Settings is its own row under Waiting Commands, left aligned, instead of sitting against the right edge.
+
+**Why:** the repeated title was noise, and the stretched row looked disconnected.
+
+**Verified:** html and css edits only, not viewed in a browser.
+
+## Server README: full install
+
+**What:** new section "Full install ( certificates and signed commands )" in `rigcontrol_dashboard_server_pi/README.md`, linked first in the contents (the step list is now "step-by-step"): install the server, the enrollment service, the signing key, the workers (link to the agent README full install), verified mode for the dashboard server, require certificates, turn on enforcing.
+
+**Why:** one list for a new server that uses certificates and signed commands from the start.
+
+**Verified:** read through, commands copied from steps 1, 4, 5, 6 and 7. Not run on a real server.
+
+## Themes: Colors and Buttons tabs in titled group boxes
+
+**What:** the Colors tab (colors and text sizes) and the Buttons tab (button colors) are no longer columns. Each is a set of titled boxes with a square edge border, laid out in a wrapping grid. Colors: Page and tabs, Worker list, Popouts and modules, Text, Watchdog and status, Text sizes: toolbar and status, Text sizes: lists and details. Buttons: Toolbar and tabs, Send and unlock, Apply, Send Cmd, Save, delete and cancel, Stats, refresh and alerts (each with its own Txt / Bg / Brd / Hvr header). `index.html` and `app.css`.
+
+**Why:** requested, the columns had no titles and the rows were in no clear order.
+
+**Layout:** inside every box (these two tabs and the three Style boxes) the items fill a grid that is as square as it gets, `ceil(sqrt(items))` columns, filled from the top left, so a last row with fewer items stays left aligned; the boxes are as wide as their content and wrap. The Buttons boxes repeat the Txt / Bg / Brd / Hvr header over each column. Set with `--cols` on each box.
+
+**Verified:** a script moved the existing rows without editing them: every row of the two tabs (43 color / size rows, 32 button rows) is in exactly one box, the set of element ids in the page is identical before and after, and the div count is balanced. Not opened in a browser. The page already has `color-button-text` twice (Toolbar and Mode Tabs rows), it was left as it was.
+
+## Themes: style options in bordered square boxes
+
+**What:** in Themes > Style the options are grouped into three boxes with a square edge border: Panel Style (Shape, Size, Layout, Panel BG), Page Layout (Page Layout, Tab Layout, moved out of Panel Style into their own box) and Toolbar Button Style (Shape, Size). `index.html` and `app.css`, the select ids are unchanged so saving and applying work as before.
+
+**Why:** requested, the options were one loose row.
+
+**Verified:** the markup read back, every select id is still present once. Not opened in a browser.
+
+## Themes: toolbar button and tab icons picked from a dropdown
+
+**What:** in Themes > "Style & Icons" (the two lower groups), "Toolbar Button Icons/Text" and "Tab Icons" show a dropdown with the buttons (Mode: All ... Quick C) or tabs (Overview ... Settings) and only the field of the selected one, instead of all the fields at once. The fields stay in the page, so saving, loading, the preview, Reset All and the icon picker work as before; picking another item focuses its field so Apply puts the chosen icon there. `app.js` (`initIconFieldSelect()`, started at the beginning of the theme setup in its own try/catch so an error in another theme setting cannot stop it), `app.css`.
+
+**Why:** requested, the list of fields was long.
+
+**Verified:** `node --check` on `app.js`; the real `app.js` run against the page in jsdom creates both dropdowns (14 buttons, 10 tabs), also with every saved `rigcontrol_*` browser setting set to invalid data, and selecting an item shows only its field. Not opened in a real browser.
+
+## Keryx notes: miner folder path
+
+**What:** the keryx-miner folder in `Miner-scripts/keryx/keryx.md`, `keryx-miner-update.txt` and `keryx-miner --help.txt` is `/opt/miners/custom/keryx-miner/current` (was `/opt/miners/keryx-miner/current`), where `01-miner_install.sh` installs custom miners. The same path is used in the `escrow.cert` copy of the seven `Overclocks/gpu_apply_ocs*.sh` scripts and in the `#KERYX_MINER_BIN=` example of the dashboard's blank agent.conf template (`app.js`). `keryx-miner-update.sh` and `keryx-miner.service.sh` use `/opt/miners/keryx-miner` (another install layout) and were not changed.
+
+**Verified:** read back; the agent resolves custom miners to `<base>/custom/<name>/current/<name>`. Docs only.
+
+## Main README: feature highlights
+
+**What:** the same "Feature highlights" list as the Pi server README, above "Work in progress..." in the main README, with the links pointing into `rigcontrol_dashboard_server_pi/` and `rigcontrol_agent/`. "Work in progress..." is now a second-level heading like it.
+
+**Verified:** every linked file exists; the heading anchors are the ones used in the Pi README. Docs only.
+
+## Install paths note moved to the Miner-scripts README
+
+**What:** the note "redesigned install paths... use binary short names etc" is no longer in the main README's Work in progress block, it is under Important in `Miner-scripts/README.md`. The line "keryx-miner: see keryx.md" moved from the Work in progress block to the last item of the Get started list.
+
+**Verified:** read back. Docs only.
+
+## Main README: dashboard images moved after Get started
+
+**What:** all the dashboard screenshots (overview / GPU's / CPU's, flightsheet apply to, the wallpaper themes, render tuning, themes, multi-gpu pane, search, worker statistics, view only / unlock) are now one block right after the Get started list. The Design section at the bottom keeps only the two design diagrams. No image or text was changed or removed. The intro paragraph also has a "Description" heading above it.
+
+**Why:** requested, the page now starts with the links and then shows the dashboard.
+
+**Verified:** the list of images before and after is identical; read back. Docs only.
+
+## Reset worker button moved next to the update buttons
+
+**What:** the reset worker history button (the circular arrow) is now right after the update server button in the top toolbar, it was at the end of the filter bar. It is now a regular toolbar button like the update buttons (grey button background, green 14px refresh icon) instead of the round red one. `index.html`, `app.css` and the selector of the disabled state in `app.js`, same id and click behaviour.
+
+**Why:** requested, it sits with the other maintenance buttons.
+
+**Verified:** the markup order read back; the button keeps `id="btn-reset"`, the click handler and the disabled state find it by id. Not opened in a browser.
+
+## Pi server README: description trimmed
+
+**What:** removed "one install command sets all of it up." from the Description.
+
+**Verified:** read back. Docs only.
+
+## Server READMEs: feature highlights
+
+**What:** a "Feature highlights" section under Description in the Pi and Windows server READMEs, bullets for TLS, signed messages, boot safety and re-sending the last command to an offline worker (Pi and Windows), plus a first bullet for the three cpu / gpu / aux services the dashboard controls, one for the docker containers and image names shown for rental platforms, one for the OctaSpace node stats (no double stats collection), one for remote access with Tailscale (Pi only), one for the email / sms notifications (sms uses Twilio, a paid subscription may be needed after the free trial) (Pi only, the Windows agent has no docker details), MQTT topic rules and the update-from-GitHub toolbar buttons (Pi only: the Windows server has no topic rules setup and the update server button runs the Pi install script), with links.
+
+**Why:** the main server features were only found by reading the steps.
+
+**Verified:** read back; the link anchors match the headings. The bullets are written for the full setup (encrypted connection, workers verify the server certificate, the broker requires a worker certificate, workers refuse unsigned messages), no "can". Docs only.
+
+## Server READMEs: re-send last command note
+
+**What:** a "re-send last command" note above the flightsheets note in the Pi and Windows server READMEs: a flightsheet change sent while a worker is offline is applied on its next boot as long as it is the last command sent to that worker, only the last command is kept (in memory), no time limit unless `Command Retry Max Age` is set.
+
+**Why:** the retry limit was removed, this says what it means for a flightsheet applied to an offline worker.
+
+**Verified:** read back. Docs only.
+
+## Command retry has no time limit by default
+
+**What:** `Command Retry Max Age` (server settings, `cmd_retry_max_age`, `CMD_RETRY_MAX_AGE`) accepts 0 = no limit and is 0 by default (was 600 s). The last command that a worker never acknowledged is re-sent every time the worker reports back in, however old it is. Both servers, the settings page (0 or 30-3600), `.env.example`, `docker-compose.yml` and the default `rigcontrol_config.json`. The Dec 3 and Dec 5 update notes say so.
+
+**Why:** a flightsheet or overclock applied to a worker that was offline for longer than 10 minutes was dropped, and the worker then booted with a mismatch and its service got disabled.
+
+**Details:** a server that already has a saved value keeps it (`rigcontrol_config.json` is merged, your values win), set it to 0 in the advanced server settings to get no limit. Only the last command per worker is kept, in memory, so a server restart forgets it. A stale command such as a reboot or a stop is also re-sent when the worker returns, set a limit again if you do not want that.
+
+**Verified:** `py_compile` on both servers, `node --check`, both `rigcontrol_config.json` files parse; the age check run with limit 0 and 600 in a harness. Not run on a worker or in a browser.
+
+## Boot check of the applied flightsheet and overclock ids
+
+**What:** the server also remembers, per worker, the applied flightsheet id of the cpu, gpu and aux service and the applied overclock id (ids only, no copies), saved in `rigcontrol_config.json` as `worker_applied`. They are updated from the worker's refresh data and from commands sent from the dashboard that write `/etc/rigcontrol/rig-<cpu|gpu|aux>.json` (the `flightsheetID` in it) or `gpu_apply_ocs.sh` (the `# overclockingID=` line), also while the worker is offline. The agent now adds `flightsheets` and `overclocking` to its connect announce (`publish_check(announce=True)`, two small file reads) so the server can compare at boot, before the miner services start. If the ids differ from what the dashboard applied, the same restore command also runs `systemctl --no-block disable --now` on that service (an overclock mismatch disables the gpu service), the remembered state becomes disabled so it stays off after the next boot too, and the action output line at the top shows, for example, `worker1 booted: gpu flightsheet 'x' was applied from the dashboard but the worker has 'y', gpu service disabled, apply the flightsheet again and enable the service!`. These notices are kept for 24 hours and shown again to a dashboard page that connects later (older than a minute they get the date in front). Both servers, `rigcontrol_agent.sh` and the copy in `copy-paste-update.sh`.
+
+**Why:** a worker that came back with a different flightsheet or overclock than the dashboard last applied, for example a command lost while it was offline, would start mining the wrong config.
+
+**Details:** nothing is disabled for a service when the waiting (not yet acknowledged) command sets a flightsheet / overclock id for it (it is applied when the worker returns, whatever the id is), when the server remembers no id for that service, or when the agent is not updated (no ids in its announce). The remembered ids are not updated from refresh data for 2 minutes after a boot is detected. After a mismatch the service stays disabled until a flightsheet is applied from the dashboard with the enable option ticked (or an enable command).
+
+**Verified:** `py_compile` on both servers, `node --check`, `bash -n` on the agent files; the id parser run on the real flightsheet and overclock command forms; the boot check in a harness: mismatch disables the service and writes the notice, matching ids do not, a waiting command with the same ids does not, an announce without ids does nothing. Not run on a worker or in a browser.
+
+## Server READMEs: note about service states applied on boot
+
+**What:** the boot safety text (what is remembered, what keeps it up to date, the id mismatch handling, when it is not triggered, the limits and the off switch) is the Dec 5, 2026 entry of "Important update notes" at the bottom of the Pi server, Windows server and agent READMEs. It was a note above the flightsheets note in the server READMEs, that note is removed in the Pi and Windows server READMEs: the server remembers each worker's enabled / disabled services and sends them back at boot before the miner services start, needs the updated agent, `SERVICE_RESTORE=0` turns it off.
+
+**Why:** the boot restore (see the entry on it) changes what happens after a reboot, so it is stated at the top of the README.
+
+**Verified:** read back. Docs only.
+
+## READMEs: miner_command explained as a batch file command
+
+**What:** the flightsheet troubleshooting note in the Pi and Windows server READMEs now says `miner_command` (it is the same as a miner batch file command without the miner name at the start, with `%URL%`, `%WAL%`, the worker name etc. still to be substituted).
+
+**Why:** "the final command the miner uses" did not say what the command looks like.
+
+**Verified:** read back. Docs only.
+
+## Server READMEs: api discovery mentioned in the miner api settings note
+
+**What:** the "miner api settings" note in the Pi and Windows server READMEs is now a bulleted list like the flightsheets note and says that on ubuntu workers the agent can find a custom miner's api port itself with `API_DISCOVERY=1` in `rigcontrol-agent.conf` (off by default), with a link to the agent README section.
+
+**Why:** the note only said the api flags have to be added to the args by hand.
+
+**Verified:** read back; the link anchor matches the agent README heading "7. Miner API ports ( api.conf )". Docs only.
+
+## READMEs: important update notes moved to the bottom
+
+**What:** the "Important Update Notes" block is no longer at the top of the Pi server, Windows server and agent READMEs. It is the last section ("Important update notes", same dated list) and the first item of Contents links to it.
+
+**Why:** the notes at the top pushed the install steps down the page.
+
+**Verified:** read back in all three READMEs; the Contents link matches the heading anchor. Docs only.
+
+## Important Update Notes: dated
+
+**What:** the "Important Update Notes" block at the top of the Pi server, Windows server and agent READMEs now has a date (Dec 3, 2026) and newer dated notes (Dec 4, 2026 for the signed server messages and the broker topic rules, Dec 5, 2026 for boot safety) as its own bullet, and the "latest server and agents need updating together" text, the points and the update links are nested under it. Newer notes can be added above as a new dated bullet.
+
+**Why:** the notes had no date, so it was not clear which update they belong to.
+
+**Verified:** read back in all three READMEs. Docs only.
+
+## Worker panel: "applied flightsheet" wording, text color follows the service
+
+**What:** the line above the flightsheet in the worker panel (CPU / GPU / AUX tabs) now says "This is the applied flightsheet" / "Applied flightsheet: ..." / "No applied flightsheet" instead of "active", and the System tab section is "Applied flightsheets". The line's text is green while that service is active and yellow while it is not (inactive or disabled); hovering shows the service state and, when the agent reports it, enabled / disabled. The overclock line is unchanged.
+
+**Why:** "active flightsheet" read like the service was running.
+
+**Verified:** `node --check` on `app.js`. Not opened in a browser. The yellow / green split uses the service state, `enabled` is only in the tooltip and needs the agent update that reports it.
+
+## Server restores each worker's enabled / disabled services after a boot
+
+**What:** the dashboard server remembers, per worker, whether the cpu, gpu, aux and watchdog services are `enabled` or `disabled` from the last refresh data (saved in `rigcontrol_config.json` as `service_states`, so it survives a server restart). When a worker announces itself with an uptime under 10 minutes (a boot), the server sends it one signed command 3 seconds later: `systemctl enable <unit>` for the enabled ones and `systemctl --no-block disable --now <unit>` for the disabled ones. The agent's boot wait (`MQTT_READY_WAIT_SECONDS`) already holds the miner services until a command arrives and finishes, so this runs before they start. The command id starts with `restore-` and its response is only logged, not shown on the dashboard. Both servers.
+
+**Why:** a worker that crashes or loses power comes back with a service you disabled running again. Only enable / disable is applied: an enabled service starts on its own, a disabled one must not. `disable --now` instead of plain `disable` because at boot the start of a unit is already queued and plain `disable` would not cancel it; `--no-block` so it does not wait on the miner service jobs queued behind the agent.
+
+**Dashboard commands:** `systemctl enable` / `disable` in a command sent from the dashboard (also `sudo`, `--now`, several units, `${VAR:-default.service}`, a unit name with or without `.service`) update the remembered state of the matching unit at once, so changes made while the worker is offline are applied at its next boot. Only units the worker has already reported are matched. The boot restore is also sent when a command is waiting to be re-sent.
+
+**Status line:** when such a command changes the state of a worker that is offline, the dashboard's action output line at the top shows, for example, `worker1 is offline: docker_events_gpu.service disabled, applied when it boots!` (a `action_notice` websocket message from the server, shown with `setActionOutput`).
+
+**Details:** nothing is sent if nothing is remembered, or for a reconnect that is not a boot (same boot time within 2 minutes is sent once). The remembered state is not updated for 2 minutes after a restore. Turn it off with `SERVICE_RESTORE=0` in the server `.env`. It only knows what the last refresh reported, so a service changed by hand on the worker or from the dashboard in the seconds before a crash is not remembered. Needs the agent update that reports `enabled` (`svc-enabled-paths.zip`), without it nothing is remembered or restored.
+
+**Verified:** `py_compile` on both servers; the new functions run in a harness (remember skips unchanged data and states that are not enabled / disabled, one save for repeated identical data, the command built for enabled and disabled units, a unit name with shell characters skipped, nothing sent while a command is pending, remember blocked right after a restore). The boot trigger inside `handle_mqtt_message` and `disable --now` against a queued unit were not run on a worker.
+
+## Agent refresh reports whether each service is enabled
+
+**What:** each service entry in the refresh data (`cpu_service`, `gpu_service`, `aux_service`, `watchdog_service`) now also has `enabled`, the output of `systemctl is-enabled` (`enabled`, `disabled`, `static`, `masked`, ... or `unknown`), next to the existing `state` (active / inactive). In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `rasp-telemetry.sh` and the copy inside `copy-paste-update.sh`.
+
+**Why:** the dashboard server can then know the boot setting of each service, a first step for restoring service states on a worker that was offline when they were changed.
+
+**Verified:** the collector run against a fake `systemctl` (active+enabled, inactive+disabled) in all three scripts; `bash -n` on every file. The dashboard does not show the field yet and the Windows agent does not send it. Not run on a worker.
+
+## Server README full install: step 8 has the plain command and the --full command as separate blocks
+
+**What:** step 8 (broker topic rules) of the server full install now shows the plain `mosquitto-acl.sh` command, and the `--full homeassistant,zigbee2mqtt` command in its own block for setups with other broker clients.
+
+**Why:** the only command shown had Home Assistant names that most installs don't have.
+
+**Verified:** read back in the README. Docs only.
+
+## Agent conf: one description per flag, same order as the flags, grouped by type
+
+**What:** the commented flag descriptions in the agent conf now have one line per flag (they used to merge several flags per line), in exactly the order the flags appear, with matching group headings: connection, boot wait, command signing, telemetry, local stats history, services, custom miners, per-miner api / binary / log. `MIN_TELEMETRY_PULL_INTERVAL_SECONDS` moved from the server-settings block into the telemetry group. Same change in all three copies of the Ubuntu template (`rigcontrol-agent-local.sh`, `copy-paste-update.sh`, the dashboard's blank agent.conf template in `app.js`) and in the Windows `rigcontrol_agent.conf`, which now has a description above every flag.
+
+**Why:** the descriptions and flags were in different orders and a few flags had none.
+
+**Verified:** a script checks that the flag keys and the described keys are the same list in the same order in both shell copies; `bash -n` and `node --check` pass. The `app.js` template is the dashboard's editor default (port 1883, no signing / API_DISCOVERY / boot-wait flags), left as it was apart from the regrouping. Flag keys are unchanged, so `install.sh --update` and the signing scripts (which match by key) are unaffected. Not run on a worker.
+
+## Worker detail: back button and worker name moved below the main tabs
+
+**What:** the "Overview" back button and the worker name are no longer the first row inside the worker detail panel. They are a bar (`#worker-detail-bar`, back button left, worker name right) right under the main nav tabs, shown while a worker's detail is open and hidden when it closes, at 14px, transparent background, the worker tooltip on the Overview, CPU and GPU's tabs reads "Open config for <worker>", plain-text back link (no button styling, no hover underline), and after the worker name, following a dash, the CPU name, GPUs (count) and LAN IP (`wdRenderBarInfo()`, refreshed with the panel), kept the same width as the worker panel (follows it when it is resized). In the side tab layout the bar is placed at the top of the page content instead. `app.js` (`placeWorkerDetailBar()` is called from `applyTabLayout()`, shown / hidden in `openWorkerDetail()` / `closeWorkerDetail()`, the back button listener points at the bar), `index.html` and `app.css`.
+
+**Why:** the title and back button took a row of the panel, and the panel's own tabs now start at the top.
+
+**Verified:** `node --check` on `app.js`; the old title-row markup is gone and the ids the code uses (`btn-worker-detail-back`, `worker-detail-title`) are on the new bar. Not opened in a browser, so the spacing under the tabs is unchecked.
+
+## Server README: broker topic rules are step 8
+
+**What:** `rigcontrol_dashboard_server_pi/README.md` has a new step 8, "Broker topic rules ( optional )", with the two commands (plain, and with `--full` for Home Assistant and zigbee2mqtt) and a note to run it on the server and not from Send Cmd. The Windows dashboard server step is now step 9 (contents, anchor, and the link in `guides/server-reference.md`), the full install section has the step as its step 8, and step 6 points to steps 7 and 8. `guides/mosquitto-acl.md` now has the delivery test (a subscribe is always answered with success on this broker version, the test is whether the message arrives) instead of looking for a refused subscribe.
+
+**Why:** the rules were tested on the real broker (mosquitto 2.1.2): the worker receives its own topic and the broadcasts and its publish to another worker's topic is dropped.
+
+**Verified:** on the real broker with a worker certificate: a message on the worker's own topic was delivered, a message on another topic was not, a publish from the worker to its own topic reached the server and a publish to another topic did not. The README and guide were read through.
+
+## Broker topic rules (ACL) for the workers
+
+**What:** new `scripts/mosquitto-acl.sh` and `guides/mosquitto-acl.md` (linked from the server README). The script adds `use_identity_as_username true` to the TLS listener and `acl_file` to `mosquitto.conf` and writes `mosquitto/config/acl`: the dashboard certificate names (default `rigcontrol-dashboard`, more with `--dashboard`) get `rigcontrol/#`, clients named with `--full` (Home Assistant, zigbee2mqtt) keep every topic, every other client gets `pattern readwrite rigcontrol/%u/#` and read of `rigcontrol/all/cmd` and `rigcontrol/all/check`. It needs `require_certificate true`, keeps a backup of `mosquitto.conf`, restarts mosquitto and puts the old file back when the broker does not start. `--off` removes the two lines. The enrollment service now also refuses the worker name `all` (a worker called `all` would have been allowed to write the broadcast topics).
+
+**Why:** certificates only prove a client is one of yours, any worker could still publish to another worker's topics (fake status or telemetry for another rig).
+
+**Verified:** `bash -n`, the script run against a temp install with a fake docker (conf and acl written, backup, `--off`, the roll back when the broker does not start, bad names, `require_certificate` missing). Not run against a real mosquitto broker, and the Windows bridge was not tried. Worker names match their certificate names (agent: host name, certificate step: host name, the Windows agent lower-cases both).
+
+## Update server window: option checkboxes start cleared
+
+**What:** the `--all`, `--themes`, `--caddy` and `--mos` checkboxes in the update server window are cleared when the window opens and again when it closes (cancel, the X, or after Update server). They are no longer saved in the browser (the old `rigcontrol_update_server_options` entry is removed on open). The selected server worker is still remembered.
+
+**Why:** `--caddy` and `--mos` replace config and restart containers, a leftover tick from the last time should not be run again by accident.
+
+**Verified:** `node --check` on `app.js` and a small DOM-free check of the open / close functions. Not clicked in a browser.
+
+## Server: no worker called "all" any more
+
+**What:** `handle_mqtt_message()` in both servers returns at once for messages on `/cmd`, `/check`, `/server` and `/stats_request` (they are what the server sends to the workers, no worker publishes on them), and ignores a message whose `rig` is `all`.
+
+**Why:** the server subscribes to `rigcontrol/+/+`, so it receives its own broadcasts. Since broadcast `refresh` and `check` are signed for the rig `all`, they carry `"rig": "all"` and the server added a worker called `all` to its list.
+
+**Verified:** `py_compile` on both servers, the worker topics checked in the agent (status, cmd_ack, cmd_response and stats_response only). Not run against a live broker. A worker `all` that is already in the list goes away when `rigcontrol-ws` restarts (the known workers are in memory only) or with the Reset button.
+
+## Everything the server sends to a worker is signed
+
+**What:** the dashboard server (Pi and Windows) now signs `refresh` (broadcast on `rigcontrol/all/cmd`, signed for the rig `all`, and direct), `check` (the offline ping, `all/check`) and stats history requests, next to commands and the `server` topic settings. New `sign_msg()` / `signed_check_msg()`; check ids are now `check-<ms>-<n>` (they were `offline-ping-<seconds>`), a stats request gets a `sid` (`stats-<ms>-<n>`, signed and used for the replay check, the old `id` still matches the response). The Ubuntu and Windows agents check them with `verify_stream()`: signed for this worker, or for `all` when the message came on a broadcast topic, a valid signature, an id newer than the last of the same kind, and a message identical to the last one is refused as a replay. Each kind keeps its own last id in memory. `COMMAND_SIGN_REQUIRE=1` now refuses unsigned `refresh` / `check` / stats requests too (`refresh` is no longer exempt). To keep the log quiet a refresh or check that verifies is not logged and a refused one is logged at most once a minute; commands, settings and stats requests log as before. The "not signed" notes in the agent and server READMEs and `guides/command-signing.md` are removed and the guide and conf comments describe the new rules.
+
+**Why:** the signature should cover everything the server sends, a refresh or ping forged by someone with the MQTT login can still make every worker do work.
+
+**Verified:** server signing and agent checking run together on both servers and both agents with a real Ed25519 key, after a JSON round trip: refresh for all / direct, replay of the same and of an older message, a message for `all` on a direct topic, a message for another rig, unsigned with enforcing on and off, check (tampered), stats request (with and without limit / start date, tampered), command, tampered command, settings. `py_compile`, `bash -n`, agent python parses. The MQTT dispatch code was not run on a real worker. Update the agents first: an old agent ignores the extra fields and keeps working, but `COMMAND_SIGN_REQUIRE=1` should only be set once every worker runs the new agent and the server is signing, otherwise the workers refuse the dashboard's refresh and show offline.
+
+## Signed commands note in the agent and server READMEs
+
+**What:** a one-line note under the signed commands heading in `rigcontrol_agent/README.md` (step 5) and `rigcontrol_dashboard_server_pi/README.md` (step 7), and under the full install headings in both ("New worker: certificates and signed commands", "Full install"): broadcast commands, refresh, stats and other read-only style commands are not signed by the server.
+
+**Why:** so it is clear which messages the signature does not cover.
+
+**Verified:** read through.
+
+## Miner API port discovery as a fallback
+
+**What:** discovery is off by default and turned on with `API_DISCOVERY=1` in `rigcontrol-agent.conf` (read live, no restart; `API_DISCOVERY=0` is in the conf template with a description, and the `*.api` commands say to set it when there is no port). `discover_miner_api()` in the Ubuntu telemetry code (`rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, and their copy in `copy-paste-update.sh`). It takes the miner's pid, collects the pid and its child processes from `/proc`, reads the TCP ports they listen on (`/proc/net/tcp`, `tcp6`, matched by socket inode, no `ss` needed), and tries each port with `/stats`, `/v1/miner/stats`, `/2/summary`, `/summary`, `/api/v1/summary` and `/` until one answers JSON. It is used (1) by `collect_named_custom_miner_stats()` when no `<NAME>_API_PORT` is set or the set port does not give stats (a set port always goes first), with only the paths the custom reader understands, and (2) by `resolve_active_miner_api()` for the `cpu.api` / `gpu.api` / `aux.api` commands when a known miner has no port set and for unknown binaries. Ports listening on 127.0.0.1 are tried first, then 0.0.0.0 (or ::), then ports bound to one specific address, and the first two kinds are reached on 127.0.0.1. A port only counts as found when its JSON holds a hashrate number: `_find_hashrate_hs()` knows the HiveOS (`hs`, `total_khs`), keryx (`total_hashrate_hs`) and xmrig (`hashrate.total`) shapes and otherwise looks for a key with hashrate / hs / speed in its name, also in nested objects and device lists, taking the unit from the key name (kh / mh / gh / th, else H/s is assumed). A port that only answers JSON without a hashrate is skipped for custom miners and is never saved, it is only shown by the `*.api` commands. The custom miner reader (`_collect_named_miner_api_stats`) now also reads an unknown JSON shape through `_generic_json_miner_result()` (hashrate, plus accepted / rejected shares and uptime when easy to find), and returns an error `answered, but no hashrate field was found` instead of zeros when there is none. When discovery finds a port for a miner that has no api setting, `_save_discovered_api()` appends `<NAME>_API_HOST` / `<NAME>_API_PORT` to `/etc/rigcontrol/api.conf` (with a `# added by API discovery` comment), so the next start does not need to search again. It only adds keys that are in neither `api.conf` nor `rigcontrol-agent.conf`, so a known miner's settings are never overwritten, and a miner whose set port failed for a moment is not touched (that case is only cached for the life of the process). A found port is cached for the life of the process and re-checked each time, a failed search is repeated at most every 60s, and a found port is logged once as `API discovery (<miner>): found <host>:<port><path>`. Agent README step 7 has a note.
+
+**Why:** custom miners with unknown api settings showed no stats until a port was set by hand.
+
+**Verified:** the flag off (empty, 0) returns nothing and on (1) finds the port; all three copies parse; the discovery functions run against a fake miner (a bash parent with a python child listening on a non-JSON port and a JSON port): both ports found, the JSON one chosen, the 127.0.0.1 port listed before the 0.0.0.0 one, cached result reused, skip of the configured port, unknown pid returns nothing; saving to a temp `api.conf`: new keys added, an existing key and a key set in the agent conf left alone, no duplicates on a second run; the hashrate finder on HiveOS, keryx, xmrig, nested, device-list, string and no-hashrate JSON, and discovery with a JSON-only port next to a port with a hashrate. Not run on a real miner or worker. Limit: a miner bound only to an IPv6 address other than `::` is probed on 127.0.0.1 and is not reached.
+
+## Windows agent: signed commands
+
+**What:** `rigcontrol_agent_win.py` now checks command signatures like the Ubuntu agent: `COMMAND_SIGN_PUBKEY` / `COMMAND_SIGN_REQUIRE` in `rigcontrol_agent.conf` (read for every command, no restart), same checks (signed for this worker, valid signature, id newer than the last one), refused commands are acknowledged and answered with return code 126, `Signature OK` / `Unsigned message accepted` / `Command REJECTED` in the log, `refresh` is exempt, and the `all` command topic only accepts `refresh`. It subscribes to the new signed `server` topic (stats settings arrive there) and the old `stats_control` topics and the `all/stats_request` subscription are removed (the server only sends stats requests to the worker's own topic), as on the Ubuntu agent. New `rigcontrol_agent/windows/command-signing-set.ps1` (`-Key`, `-Require`, `-Optional`) sets the conf options, `cryptography` is added to the Windows `requirements.txt`, the conf template has the two options. `command-signing-keys.sh` also prints the PowerShell command for Windows workers. New agent README section "Windows worker - signed commands" (and its contents entry), `guides/command-signing.md` updated.
+
+**Why:** the Windows rigs ran every command unchecked and no longer received stats settings after the old topic was removed.
+
+**Verified:** `py_compile`, the check and server message functions run with a real Ed25519 key (valid, tampered, wrong worker, unsigned with require on and off, replay, repeat, bad server signature, `all` topic guard). The PowerShell script and the Windows agent were not run on a real Windows worker (no PowerShell here), read carefully only.
+
+## Agent logs show the signature check
+
+**What:** the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) logs `Signature OK: <id> is signed by the dashboard server for <worker>` when a command or server message verifies, and `Unsigned message accepted: <id> (COMMAND_SIGN_REQUIRE is off)` when a worker with a public key gets an unsigned one. Refused ones were already logged as `REJECTED`.
+
+**Why:** proof in the log that commands are signed and checked.
+
+**Verified:** `bash -n`, the agent python parses, the check function run with a real Ed25519 key (valid signature gives the OK line, unsigned with require off gives the accepted line). Not run on a real worker.
+
+## Agent README: new worker with certificates and signed commands
+
+**What:** new section "New worker: certificates and signed commands" in `rigcontrol_agent/README.md` (and its contents), six steps with code blocks: enrollment code on the server, install the agent, certificates, print the signing key command, run it on the worker and enforce, check.
+
+**Why:** one list for adding a worker to a server that already uses certificates and signed commands.
+
+**Verified:** read through, commands copied from the existing steps. Not run on a real new worker.
+
+## Signed commands: every step is a curl command
+
+**What:** new `rigcontrol_agent/command-signing-set.sh` (`--key PASTE_KEY`, `--require`, `--optional`) sets the options in the worker conf. `command-signing-keys.sh` now runs with curl on the server and finds the install folder itself (`~/rigcontrol-server`, `/home/*/rigcontrol-server`, `/root/rigcontrol-server`). The agent README step 5 and `guides/command-signing.md` use these commands, no run-from-a-folder or sed steps left.
+
+**Why:** the steps should be simple curl commands, also runnable from send cmd. The key script prints the finished worker command with the public key in it, like the certificate scripts.
+
+**Verified:** `bash -n`, key creation and folder search in a temp folder, conf edits (commented line, existing line, bad key rejected). Not run on real workers.
+
+## Agent README: signed commands shows every step
+
+**What:** `rigcontrol_agent/README.md` step 5 (signed commands) now lists all the steps as short instructions with code blocks, same style as the install steps: update agents, update server `--update --all`, create the key, give the workers the public key, test and enforce, check refused commands.
+
+**Why:** the step only pointed at the guide.
+
+**Verified:** read through, commands copied from the guide.
+
+## The old stats_control topic is removed
+
+**What:** the dashboard server (Pi and Windows) no longer publishes the old unsigned `rigcontrol/<rig>/stats_control` message next to the signed one on the `server` topic, and the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) no longer subscribes to it. The compatibility handler `handle_legacy_stats_control` is gone; stats settings arrive only as a `stats_control` message on `rigcontrol/<rig>/server`. `guides/command-signing.md` is updated.
+
+**Why:** no leftovers once the agents are updated. It also means an unsigned message can no longer change the stats settings, whatever `COMMAND_SIGN_REQUIRE` is.
+
+**Verified:** `py_compile` of both servers, `bash -n`, the agent python parses, no references left to the removed names. Not run on real workers. Notes: the Windows agent only listens on `stats_control`, so stats settings from the dashboard no longer reach Windows workers until that agent gets the `server` topic; with an old agent and a new server (or the reverse) the stats settings do not arrive, update the workers first and the server right after.
+
+## Agent install no longer prints the MQTT password in the confirm details
+
+**What:** `rigcontrol_agent/install.sh` listed the new config values before the update question, including `BROKER_PASS=<the real password>`. It now prints `BROKER_PASS=(set, hidden)`. The other lines (host, port, user, tls and certificate paths) are unchanged.
+
+**Why:** the details end up in the terminal scrollback, in the dashboard's Send Cmd output and history when the update is sent from the dashboard, and in anything pasted for support. The `carried over ... settings` line already hid it.
+
+**Verified:** `bash -n`; the `sed` on a sample config. Not run on a worker. A password that was already printed in an earlier update is still in those places, change it if it matters (the Mosquitto `passwd` entry and `BROKER_PASS` on every worker).
+
+## The Ubuntu agent only keeps the all topics for refresh and the offline ping
+
+**What:** the Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) no longer subscribes to `rigcontrol/all/stats_control`, `rigcontrol/all/stats_request` and `rigcontrol/all/server` (the server never published on them). It still listens on `rigcontrol/all/cmd` and `rigcontrol/all/check`, but a message on `all/cmd` is only handled when its command is `refresh`; anything else is logged as `Ignored a message on rigcontrol/all/cmd` and not run. The guide `command-signing.md` describes it.
+
+**Why:** the server uses `all/cmd` only for the refresh broadcast and `all/check` for the offline ping, and it needs them: the server does not save the list of workers, so after a restart or a Reset the broadcast is how it finds the workers that are still connected. Removing them would break that. A broadcast route that could run a command was the only thing about them that mattered for signing, and it is now closed, so every command and every settings change goes to the worker's own topic and is signed for that worker.
+
+**Verified:** `bash -n`, the python parses, no leftover references to the three removed constants; the `refresh`-only check was run on sample payloads (refresh allowed; a shell command, an invalid json and a list refused). Not run on a real worker. The Pi (`rasp`) and Windows agents still subscribe to all of their old topics.
+
+## One signed server topic for everything that is not a command
+
+**What:** the dashboard server sends the stats settings (`/api/stats/control`) on a new topic, `rigcontrol/<rig>/server`, as `{id, type: "stats_control", settings: {...}}` plus `rig` and `sig` when the signing key exists (id `srv-<ms>-<n>`, signature over `rig`, `id`, `type` and the settings as sorted compact json). The Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) subscribes to `server` (and `all/server`), checks the signature with the same `COMMAND_SIGN_PUBKEY` / `COMMAND_SIGN_REQUIRE` rules as commands (the check is now one function, `check_signature`, used for both), skips a repeat id and refuses an id that is not newer than the last one applied, then hands `stats_control` to the existing handler. A refused message is logged as `Server message REJECTED` (there is no reply channel for settings). The server still also sends the old `stats_control` message (same settings plus the same `id`) for agents that have not been updated, such as the Windows agent; an updated agent ignores that old topic when `COMMAND_SIGN_REQUIRE` is on, and skips it when the same id was already applied from the server topic. Both servers changed, `guides/command-signing.md` describes the two signed topics.
+
+**Why:** so there are only two topics to sign, the command topic and one universal server topic (named `server`, since it carries anything the server tells a worker, not only settings), and later settings do not need new topics or new signing code. The stats settings were the one thing besides commands that changed the worker's conf.
+
+**Verified:** `py_compile`, `bash -n`, python parses. Server `sign_settings_msg` and the agent handlers run together: valid message applied; repeat ignored; changed id, changed settings and a message signed for another rig rejected; old-topic message with an already applied id skipped; old-topic message applied when `COMMAND_SIGN_REQUIRE` is off and ignored when on; signed message applied and unsigned one refused with require on. Not run on real workers. Notes: the last server message id is kept in memory only (a restart forgets it, a replayed old server message is accepted once after a restart); `stats_request` (a read only request) stays on its own topic and unsigned; the Pi (`rasp`) and Windows agents do not know the new topic yet and keep using the old one.
+
+## Signed commands (Ed25519), the next step after advanced TLS
+
+**What:** the dashboard server signs every command it sends to a worker (`/command` and the re-send of an unacknowledged command) with an Ed25519 key. The message gets two new fields, `rig` (the target worker) and `sig` (base64 signature over `rig`, `id` and `command`). The key is `mosquitto/config/certs/command-signing.key` (the folder the server container already mounts as `/mqtt-certs`), made by the new `scripts/command-signing-keys.sh`, which prints the `COMMAND_SIGN_PUBKEY=...` line for the workers (`--show` prints it again, `--new` replaces the key). Without the key file the server sends unsigned messages as before, and picks the key up as soon as it appears (no restart). The Ubuntu agent (`rigcontrol_agent.sh`, `copy-paste-update.sh`) has two new conf options: `COMMAND_SIGN_PUBKEY` (base64 public key) and `COMMAND_SIGN_REQUIRE` (default 0). With a public key set, a signed command must verify (right worker, valid signature, id newer than the last command, which stops replays because the ids carry the time in ms); with `COMMAND_SIGN_REQUIRE=1` unsigned commands are refused too, `refresh` is excepted. A refused command is acknowledged (so the server stops re-sending) and answered with return code 126 and the reason in the Send Cmd output, and logged as `Command REJECTED`. The agent reads the conf for every command, no restart. The agent installer (`rigcontrol_agent-service.sh`, and its copy in `copy-paste-update.sh`) installs the python package `cryptography` into the agent venv when it is missing, a failure there only warns. `cryptography` is added to `requirements.txt` of the Pi and Windows servers; the Windows server signs when `COMMAND_SIGN_KEY_FILE` is set. New guide `guides/command-signing.md`, README step 7 (the agent README has a matching step 5 right after the certificates, and a link in its contents; the OctaSpace and miner api steps are now 6 and 7) (the Windows bridge is now step 8), a pointer at the end of `mosquitto-tls-advanced.md`, and the conf option descriptions in the conf templates.
+
+**Why:** TLS and client certificates only prove who is connected, a stolen MQTT login or a compromised broker could still publish commands that the agent runs as root. A signature only the dashboard server can make closes that, and the rig name and the increasing id stop a command being redirected or replayed.
+
+**Verified:** `py_compile` of both servers, `bash -n` of the agent scripts and the key script, the agent python parses. With the real key script (openssl) and the server and agent code run together: valid signature accepted; changed command rejected (bad signature); command for another rig rejected; unsigned accepted with `COMMAND_SIGN_REQUIRE=0` and refused with 1; older id rejected, the same id (the re-send) and a newer id accepted; require on without a public key refuses; server without a key sends the message unchanged and logs when the key is removed. Not run on a real server and worker. Notes: the server image needs `cryptography`, which comes with `--update --all` (a plain update does not change `requirements.txt`), until then the server logs that it could not load the key and sends unsigned; `refresh`, stats requests and stats settings are not signed; the Pi (`rasp`) and Windows agents do not check signatures yet, so `COMMAND_SIGN_REQUIRE` must stay off for them; update the workers before turning signing on.
+
+## File compare scripts for the agent and the server, Ctrl+click on the update buttons
+
+**What:** two read-only scripts that download the files from GitHub to a temp folder (removed again) and compare them with the installed ones, exit code 0 when everything matches, 1 when something differs, `--diff` shows the differences. `rigcontrol_agent/compare-agent-files.sh` runs on a worker: the agent, telemetry, command runner and service files (extracted from the installer scripts, so what is compared is what the installer writes), the cpu / gpu / aux service files (skipped when not installed), and the options `rigcontrol-agent.conf` lacks. `rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh` runs on the server (finds the folder like the old Quick action B, or `--dir`): web files, the server program, the other server files, scripts, guides, the new options missing from `.env`, `docker-compose.yml`, `rigcontrol_config.json` and `templates.json` (using `merge_settings.py --dry`), the optional themes, Caddyfile and mosquitto.conf (ignoring your allowed networks and `require_certificate`), and whether the running `rigcontrol-ws` container has the same server program and web files as the disk. Each group shows the update option that fixes it. In the dashboard, Ctrl+click on the agent update button runs the agent compare on the selected workers, and Ctrl+click on the server update button runs the server compare on the saved server worker (or opens the window when none is saved, which also has a `Compare files` button). The output shows in the Send Cmd window. The commands are `updates.agent_compare` and `updates.server_compare` in `templates.json`. Tooltips, the agent README, the Pi README and `guides/server-reference.md` mention it.
+
+**Why:** to see what a worker or the server is missing before running an update, and to check afterwards that it worked, without logging in.
+
+**Verified:** `bash -n` and `node --check`. Agent script: with the installed files extracted to a fake root, it reported same, a changed telemetry file with its diff, a missing command runner, a conf missing `MQTT_READY_WAIT_SECONDS`, a changed gpu unit and a skipped aux unit, exit 1. Server script, against a fake install made by `install.sh --update --all --themes --caddy --mos` with a stubbed docker: all same, exit 0; after editing `app.js`, deleting a guide, removing a compose option, removing `updates` from `templates.json` and changing `mosquitto.conf` it reported each one with the fixing option, and ignored an added `remote_ip` in the Caddyfile. The container check and the dashboard buttons were not run. The scripts must be on GitHub main before the buttons work.
+
+## Toolbar: agent and server update buttons
+
+**What:** two buttons before the last-update time in the main toolbar, a package with a download arrow, the agent one orange and first, the server one yellow and second. Agent: asks for confirmation, then sends `updates.agent_update` from `templates.json` to the selected workers (and records it in the command history like the other toolbar buttons). Server: opens an `Update Server` window with a dropdown of the workers (the list scrolls when there are many), the choice is remembered in the browser (`localStorage` key `rigcontrol_update_server_worker`, cleared by Reset browser data). The window also has checkboxes for `--all`, `--themes`, `--caddy` and `--mos`, remembered the same way (`rigcontrol_update_server_options`). After a confirmation (it names the options, says `--caddy` / `--mos` recreate containers, and that some updates will not apply until the browser cache is cleared) it sends `updates.server_update` with the ticked options appended to that one worker. Both are disabled in view-only mode. Changed `index.html`, `app.js`, `app.css`.
+
+**Why:** updating the workers and then the server no longer needs the Send Cmd window or pasting commands; the commands come from the Templates tab so they can be edited in one place.
+
+**Tooltip:** the `--all` checkbox says it merges the options and updates the scripts and saves the guides to the server (the guides are markdown files copied to the server's `guides/` folder).
+
+**Verified:** `node --check app.js`; the icon rendered in both colours. Not clicked in a browser. The command is `updates.server_update` plus the ticked flags, so the other `server_update_*` entries are not used by the button.
+
+## templates.json is part of --update --all, not a plain --update
+
+**What:** a plain `--update` copies `static/` but keeps your existing `static/config/templates.json` as it is. `--update --all` merges the new version's `templates.json` into yours: new keys and sections are added (for example `updates`), every value you have is kept, a backup is kept as `templates.json.bak-<date>`. With no `templates.json` on the server the new one is copied. `merge_settings.py` json mode now keeps the file's own indent (templates.json uses 4) and does not escape non-ASCII characters. The Pi README and `guides/server-reference.md` bullet lists have the file under `--all`.
+
+**Why:** `templates.json` is edited from Settings, Templates tab, and a plain update replaced it every time, wiping those edits.
+
+**Verified:** with the stubbed docker and a zip of the repo, against a fake install whose `templates.json` had a custom `agentconf.restart_command` and no `updates` section: plain `--update` left the file as it was, `--update --all` added `updates`, kept the custom value and made the backup, a second `--all` added nothing. `bash -n`, `py_compile`. Not run on a real Pi. Changed values in the new default `templates.json` (not new keys) are not applied by `--all`, edit them in the Templates tab.
+
+## Server update: separate --themes, and the update commands in templates.json
+
+**What:** `install.sh --update --themes` copies the themes folder (86 entries). A plain `--update` and `--update --all` no longer copy it (a new install still does); `--themes` is refused without `--update`. `static/config/templates.json` has a new `updates` section holding the update commands as they are run from Send Cmd: `server_update` (`--update`), `server_update_all` (`--update --all`), `server_update_themes`, `server_update_caddy`, `server_update_mos` and `agent_update` (the agent `install.sh --update -y`, `-y` because Send Cmd has no terminal to answer). The same section is in the built-in `TEMPLATES_CONFIG` defaults in `app.js`, so it is also there when the json lacks it, and shows in Settings, Templates tab. Usage text, the Pi README and `guides/server-reference.md` list `--themes`.
+
+**Why:** the themes are a lot of files that rarely change, so they should not be copied on every quick update. The commands are in one editable place instead of only in README blocks.
+
+**Verified:** with the stubbed docker and a zip of the repo: plain `--update` and `--update --all` left the themes folder alone, `--update --themes` and `--update --all --themes` copied it, `--new --themes` was refused; `bash -n`; `node --check app.js`; `templates.json` parses and the `updates` section equals the intended commands. Not run on a real Pi. The `updates` section is stored only, no button reads it yet. Note: `templates.json` is part of `static/`, so an update replaces your edits to it.
+
+## Server update: quick web files update, --all for the rest, --caddy and --mos for big changes
+
+**What:** in `install.sh`, a plain `--update` is now a quick update: it copies only `static` and `rigcontrol_dashboard_server.py` (themes need `--themes`), then stops, builds and starts `rigcontrol-ws` alone (the same steps as the old Quick action B). It no longer touches `.env`, `docker-compose.yml`, `rigcontrol_config.json`, the Dockerfile or the scripts. `--update --all` picks up everything else server related: merges `.env`, `docker-compose.yml` and `rigcontrol_config.json` keeping your values, updates the scripts, guides and other `rigcontrol-ws` files, and runs `docker compose up -d` for mosquitto, `rigcontrol-ws` and caddy as before. New: `--caddy` replaces `caddy/Caddyfile` with the new one and keeps your `remote_ip` allowed networks, then recreates caddy; `--mos` replaces `mosquitto/config/mosquitto.conf` and keeps your `require_certificate` setting, then recreates mosquitto (workers reconnect). Both keep the old file as `<file>.bak-<date>`, work with `--update` and `--update --all`, and are refused without `--update`. Updated usage text, the Pi README and `guides/server-reference.md`, both with a bullet list of the files each option updates.
+
+**Why:** most updates are only web files and the server program, so a plain update should be quick and leave the rest alone (and not restart caddy or mosquitto). Rare big changes to the Caddyfile or mosquitto.conf needed a way that does not wipe per-install settings (allowed networks, verified mode).
+
+**Verified:** `bash -n`; with a stubbed `docker` and a zip of the repo, against a fake install with custom `.env`, compose, json, scripts, Dockerfile, Caddyfile and mosquitto.conf: plain `--update` replaced only the web files and the server py (docker calls: stop, rm, build and up of `rigcontrol-ws` only), `--update --all` merged compose and json (custom values and comments kept, new options added) and brought up all three, `--update --caddy --mos` kept the allowed networks and `require_certificate true`, replaced the rest of both files, made backups and force-recreated `caddy mosquitto`, and `--new --caddy` is refused. Not run on a real Pi. Caddyfile and mosquitto.conf edits other than the two kept settings are only in the backup. Quick action B still runs `--update --all`.
+
+## Server update finds the install folder when run as root (send cmd)
+
+**What:** when `install.sh` runs as root without `--dir` (Quick action B sent with send cmd), and there is no `.env` in `/root/rigcontrol-server`, it looks for `/home/*/rigcontrol-server` and `/root/rigcontrol-server` and uses the first with a `.env`. If it runs as root with no sudo user, the owner of that folder is used as the user to chown files to (so files stay owned by the normal user, not root).
+
+**Why:** send cmd runs as root, so the default `~/rigcontrol-server` became `/root/rigcontrol-server` and the update stopped with `no existing install found in /root/rigcontrol-server`. The old B searched `/home/*` for the folder.
+
+**Verified:** `bash -n install.sh`. Not run against a real Pi.
+
+## Server update does a full rebuild of rigcontrol-ws
+
+**What:** `install.sh --update` now stops and removes the `rigcontrol-ws` container, runs `docker compose build rigcontrol-ws`, then `docker compose up -d mosquitto rigcontrol-ws caddy`. Same sequence the old Quick action B used.
+
+**Why:** `up -d --build` can keep the old container running when only the image changed under it; a stop, remove, build and start always runs the new code.
+
+**Verified:** `bash -n install.sh`. Not run against a real Pi.
+
+## Quick action B: server update via install.sh, title note
+
+**What:** the default for Quick action B is now `curl ... install.sh | sudo bash -s -- --update` (the quick web files and server program update), with a commented second line for `--update --all` (merges new options into `.env`, `docker-compose.yml` and `rigcontrol_config.json`, keeping your values). The first (comment) line of the command says `run on server, or use send cmd`. Changed in `app.js`, both servers' defaults and both `rigcontrol_config.json`.
+
+**Why:** B was a hand-rolled file download that did not cover new files, `.env` or compose changes; the installer update does. B updates the server itself, so it only makes sense run on the server (terminal) or sent with send cmd.
+
+**Verified:** `node --check` on `app.js`, python compile of both servers, both json files parse and hold the new B text. Not clicked in a browser. A saved B in an existing `rigcontrol_config.json` is kept (only the default changed), so edit B with Ctrl+click to use the new one.
+
+## Waiting Commands: clear a worker's waiting command from Advanced Settings
+
+**What:** a `Waiting Commands` section in Settings, Advanced tab, under the timing fields. A selector lists `All workers (N waiting)` plus each worker the server is still waiting on, with the first line of its command and how long ago it was sent, and a `Clear` button that stops waiting for the selected worker (or all workers). A cleared command is not re-sent. The list reloads when the tab is opened and after a clear. Both servers: `GET /api/pending-cmds` (rig, id, first line of the command cut to 80 characters, age) and `POST /api/clear-pending-cmds` (`{"rig": "<name>"}` or `"all"`, returns how many were cleared). The `Clear` button is disabled in view-only mode with the other buttons, and the Advanced section wraps so the new section sits on its own row.
+
+**Why:** a command that was never acknowledged (a worker that stays offline, a command sent to the wrong worker) would otherwise be re-sent when that worker reports in until `CMD_RETRY_MAX_AGE` passes, there was no way to cancel it.
+
+**Verified:** python syntax of both servers, `node --check` on `app.js`. The two endpoints run with stubs on both servers: both commands listed with the first line only and the age, clearing one worker clears one (clearing it again clears none), clearing all empties the list. The Settings page layout was not opened in a browser.
+
+## Command ack timeout and retry max age are settings
+
+**What:** `CMD_ACK_TIMEOUT` (seconds to wait for a worker to acknowledge a command before it is re-sent, default 10) and `CMD_RETRY_MAX_AGE` (seconds after which an unacknowledged command is no longer re-sent, default 600) can now be set in four places: `.env` (both `.env.example` files), the Pi `docker-compose.yml` environment list (`${CMD_ACK_TIMEOUT:-10}` / `${CMD_RETRY_MAX_AGE:-600}`, the default stops an existing `.env` without the lines from passing an empty value), `rigcontrol_config.json` (`cmd_ack_timeout`, `cmd_retry_max_age`, both servers) and the Settings page, Advanced tab (`Command Ack Timeout (s)` 2-120 and `Command Retry Max Age (s)` 30-3600, saved with the existing Advanced Settings Save button). The saved json value wins over `.env`, same as the offline threshold. Both servers: `/api/set-advanced-server-settings` takes the two new fields (optional, an older browser page that does not send them keeps the current values) and `/api/config` returns them.
+
+**Why:** the values were only environment variables read inside the container, and the compose file only passes the variables it lists, so they could not be changed without editing the code.
+
+**Verified:** python syntax of both servers, both json files parse, the compose file parses, `node --check` on `app.js`. `set_advanced_server_settings` run with stubs on both servers: valid values are applied and returned, a request without the new fields keeps the current ones, and 1 / 500 / 5 / 9999 are rejected. The Settings page was not opened in a browser.
+
+## Agent update: `-y` shown in the update commands
+
+**What:** the agent README (step 1) and `reference.md` (`Updating an install`) show a second update command with `-y` added (`... install.sh | sudo bash -s -- --update -y`) that updates without any questions and replaces all the agent files. The `-y` / `--yes` flag was already in `install.sh`, only the docs did not show it. The README line says to use it for the dashboard Send Cmd, there is no terminal there to answer questions.
+
+**Verified:** `bash -n` on `install.sh`, text read through. The `-y` update was not run on a worker here.
+
+## Server update: `--all` merges the server files and keeps your options
+
+**What:** `install.sh --update --all` (Pi server) merges the three files that hold your options instead of replacing them: the new options are added to `.env`, `docker-compose.yml` and `rigcontrol_config.json`, every value and line you already have is kept, and each file is backed up as `<file>.bak-<date>`. The merge is done by the new `scripts/merge_settings.py` (`env`, `json` and `compose` modes, with `--dry` to only list what would be added). In the compose file it adds missing environment lines, volumes, ports and other list items per service, missing sections, and whole missing services, by a line based merge that keeps your comments, order, line endings and values; in the json it adds missing keys at every level (and skips `last_updated`); in `.env` it appends missing keys. A plain `--update` works as before (the compose file is replaced with a backup, new keys are added to `.env`) and the json is left alone, but it now lists the new options in `rigcontrol_config.json` that were not added and says to use `--all`. `--all` with `--new` is refused. The Pi README update block and `guides/server-reference.md` show the `--all` command and say what it changes. The Caddyfile, `mosquitto.conf`, certificates, passwords and databases are never touched.
+
+**Why:** the update used to replace `docker-compose.yml` and could not add new options to `rigcontrol_config.json`, so an existing install kept old defaults and any change you made to the compose file was lost (only a backup remained).
+
+**Verified:** `bash -n install.sh`, the merge script run on its own with an old compose file that had your own env line, a changed `restart: always`, a missing volume, a missing service and a missing section (CRLF too): only the missing items were added, nothing you had was changed, a second run added nothing, the result parsed as valid YAML. `install.sh` run end to end with a stubbed `docker` and a local copy of the download: plain `--update` and `--update --all` (values kept, three backups made), and `--all` without `--update` refused. Not run on a real Pi. The Windows installer (`install.ps1 -Update`) does not have this option.
+
+## READMEs: Description heading
+
+**What:** a `## Description` heading above the intro paragraphs of the Pi server, Windows server and agent READMEs (`the dashboard server runs ...`, `what you need ...`, `the agent runs on every worker ...`), between the notes and `## Contents`.
+
+**Verified:** text read through, the heading is not in the Contents list.
+
+## READMEs: Important Update Notes
+
+**What:** a short `Important Update Notes` block at the top of the Pi server, Windows server and agent READMEs, right under the title: the latest server and agents need updating together, workers must be updated first and then the server, the update includes a command / reply design change, a new command ack the worker sends at once when it receives a command with more robust unique command ids, and a command sent while a worker is offline or rebooting is re-sent once the worker reports back in (the extra bullets).
+
+**Why:** the agents now send a `cmd_ack` and the server re-sends an unacknowledged command, an old agent with the new server can run a slow command twice, and an old server mistakes a `cmd_ack` for a status message.
+
+**Links:** the note ends with links to the update code blocks: the agent update (`1. Install the agent` in the agent README, where the `--update` command is) and the server update (`Update the server from github` in the Pi README, `Update` in the Windows README).
+
+**Verified:** text read through.
+
+## Agents acknowledge a command at once, the server re-sends one that was never acknowledged
+
+**What:** an agent now sends a short `cmd_ack` message (`rigcontrol/<rig>/cmd_ack`, just the command id) as soon as it receives a command, before it runs anything. The dashboard server remembers the last command sent to each rig (`pending_cmds`: id, text, time sent, time last tried) and clears it when the `cmd_ack` (or the later `cmd_response`) with that id arrives. Each time a rig reports in (any telemetry / check message), the server re-sends its last command with the same id when that command is still unacknowledged and either the rig had been marked offline, or `CMD_ACK_TIMEOUT` (default 10 seconds, env var) has passed since it was sent or last tried. A command older than `CMD_RETRY_MAX_AGE` (default 600 seconds, env var) is dropped instead of re-sent. Logged as `[CMD] <rig> is reporting in but never acknowledged <id>, re-sent the command`. Only commands from the Command box / quick actions (`/command`) are tracked, not refreshes.
+
+**Log:** the agent logs `Command ack sent (<id>)` each time it sends the ack, next to `Command received RAW` and `Command executed`.
+
+**Agents:** the last command id is saved to disk (`/var/lib/rigcontrol/last_cmd_id` on Ubuntu and Pi, `last_cmd_id.txt` next to the config on Windows), written before the command runs, and read again at start-up. A command with the same id as the last one is not run again, the agent answers it with another `cmd_ack` so the server stops waiting. Ubuntu, Pi (rasp), the copy-paste updater and Windows agents, Pi and Windows servers.
+
+**Why:** QoS 0 gives no delivery confirmation, so a command sent to a rig that is booting or briefly disconnected is lost, and the server's offline flag only turns on after the offline threshold (300s by default), so a short drop never counted as offline. Waiting for the finished reply would have meant a long timeout, a slow command (a miner install) would look lost. The ack arrives within a second of the command being received, so the wait can be 10 seconds, and it does not matter how long the command itself takes. The saved id matters for a `reboot` or an agent update that restarts the agent: the agent has already acknowledged and saved the id, so a re-sent copy is skipped instead of run again.
+
+**Update order:** update the agents together with (or before) the servers. An old agent never sends the ack, so the new server would re-send a slow command to it after 10 seconds and it would run twice. An old server receiving a `cmd_ack` from a new agent treats it as a rig status message, update the Pi and the Windows server too.
+
+**Verified:** python syntax of both servers and the agent code in all four agent files. On each agent `handle_command` run with stubs: the ack is published first, a repeated id gets only an ack and runs nothing, and the last id is read back from the file after a simulated restart. The server hook and the `/command` change were read through but not run against a live broker or rig.
+
+## Unique command ids, agents skip a repeated or id-less command
+
+**What:** the dashboard server builds command ids as `cmd-<milliseconds>-<counter>` (and `refresh-<milliseconds>-<counter>` for the refresh broadcasts) instead of whole seconds, using a counter that starts at 1 when the server starts (`new_cmd_id` in `rigcontrol_dashboard_server.py`, Pi and Windows). The agents (`rigcontrol_agent.sh`, `copy-paste-update.sh`, `rasp-rigcontrol_agent.sh`, `rigcontrol_agent_win.py`) now ignore a command with no `id`, and skip a command whose `id` is the same as the last one they ran. `refresh` is handled before that check, so a refresh is never skipped.
+
+**Why:** the ids were whole seconds, so two different commands to the same rig in the same second shared an id. A repeat check on those would have dropped the second one. A command with no id cannot come from the dashboard (the server always adds one), it was run anyway under the id `unknown`. Only the last id is kept, a command id never repeats on purpose.
+
+**Note:** a hand-made `mosquitto_pub` command now needs an `id`, for example `{"id":"test-1","command":"..."}`. The agents must be updated together with the server, an old agent still runs a command with a new id, and a new agent ignores a command from an old server only if it has no id (the old server always sent one).
+
+**Verified:** python syntax of both servers and the agent code in all four agent files. `handle_command` run with stubs on each agent: no id is ignored, a repeated id is skipped, a new id and a `refresh` with the same id as the last command still pass. 1000 generated ids were all unique. Not run against a live broker or rig.
+
+## Default offline threshold 300s
+
+**What:** the default offline threshold is now 300 seconds (was 90 in the server code, 60 in `rigcontrol_config.json`, 3600 in the Pi `.env.example`, 90 in the Windows `.env.example`). Changed in the Pi and Windows `rigcontrol_dashboard_server.py` (env default and the config default), both `rigcontrol_config.json`, both `.env.example`, the Settings input default and placeholder in `index.html` (`30-86400`), and the two `localStorage` fallbacks in `app.js`. A value already saved in `rigcontrol_config.json` or `.env` on a running server still wins, so existing installs keep their current threshold until it is changed in Settings.
+
+**Why:** brief reconnects and agent restarts (an agent update restarts the service for a second or two) were sending `offline for 1 minute` alerts to several rigs at once. 300s gives rigs five minutes before an alert.
+
+**Verified:** python syntax of both server files, both json files parse, `node --check` on `app.js`. Not tested in the browser or on a running server.
+
+## Agent README: change or remove the reserved rental ports
+
+**What:** under `2. Reserve rental ports` in the agent README, two code blocks after the create block: one to change the range (rewrite `/etc/sysctl.d/99-rental-ports.conf`, `sysctl --system`, print the active range) and one to remove the reservation (delete the file and clear the live value).
+
+**Why:** the create block only showed how to set a range the first time, changing it later was not written down. The tee overwrites the file, so the change block is the same command with the new range.
+
+**Verified:** the text was read through. The commands were not run.
+
+## ha-docker README: new certs for zigbee2mqtt
+
+**What:** `rigcontrol_dashboard_server_pi/ha-docker/README.md` has a `new certs for zigbee2mqtt` section: copy the new `ca.crt`, make a client key and certificate signed by the CA, restart zigbee2mqtt, and two checks (zigbee2mqtt log, broker `Protocol error` count). The config block notes the `cert:` / `key:` lines needed when the broker has `require_certificate true`.
+
+**Why:** after a certs reset zigbee2mqtt failed with `self-signed certificate in certificate chain` and was restarted by docker about every 18 seconds, each try logged as a `Protocol error` in the mosquitto log and buried the real client disconnects.
+
+**Verified:** the commands were run on the Pi, zigbee2mqtt reconnected and the probe count went to 0. The README text was read through, links not clicked.
+
+## Pi server README: update from github code block
+
+**What:** a `Update the server from github` section under step 1 of the Pi server README, with the quick update commands (find the `rigcontrol-server` folder, download the dashboard files and server program, rebuild and restart `rigcontrol-ws`), linked from the Contents under `install the server`. Same commands as the quick action B default.
+
+**Verified:** links read through, not clicked. The commands were not run.
+
+## Agent README: link to the update section
+
+**What:** the agent README Contents has an `update an installed agent` link under step 1, and the update command in step 1 links to `reference.md` `Updating an install`.
+
+**Verified:** links read through, not clicked.
+
+## Overview CPU | GPU | AUX tooltip always the service
+
+**What:** the tooltip on the `CPU | GPU | AUX` cells in the overview now always shows the service (`GPU service: docker_events_gpu.service (active)`). It used to switch to `GPU Shares: x accepted, y rejected` while shares were showing. The accepted / rejected numbers are still the cell text.
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser.
+
+## NVIDIA stats: an unreported field no longer drops the GPU
+
+**What:** in `collect_nvidia_gpu_stats()` the numeric fields (temp, util, mem util, power, fan, clocks, vram) are read with `_smi_int` / `_smi_float`, which return `None` for `N/A` / `[N/A]` / `[Not Supported]` instead of raising. The dashboard shows those as `--`; `getGpuTemp` and `getGpuVram` in `app.js` treat `null` as missing (before, `null` temp read as 0°C). Before, one such field made the whole GPU line get skipped. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
+
+**Why:** a worker with an RTX 5070 Ti (driver 620.70.06) where `nvidia-smi` works by hand but the agent logged `[0 gpus]` and `GPU tool guard: nvidia-smi call failed (no GPU data returned)`. The cause was `temperature.gpu` now reporting a decimal (`33.93`), which `int()` rejected, so the whole GPU line was skipped. `temperature.memory` reports `N/A` on this card.
+
+**Verified:** python syntax of the three files, and the collector run against a fake `nvidia-smi` line with `[N/A]` in util, mem util and fan (before: 0 GPUs, after: 1 GPU with those as None). The fix was installed on the affected rig and the agent then reported `[1 gpus]`.
+
+## Agent retries GPU detection
+
+**What:** `detect_gpu_once()` no longer keeps a failed detection forever. When no GPU is found it checks again every 60 seconds (and logs `GPU detection: nvidia-smi / rocm-smi found no GPU, checking again in 60s`), and a plain failed `nvidia-smi -L` / `rocm-smi` call during detection no longer counts toward the GPU tool guard. Timeouts still block as before. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
+
+**Why:** a worker showing `[0 gpus]` in the telemetry log while `nvidia-smi` works by hand. If the first `nvidia-smi -L` after the agent started failed (driver not ready yet), the agent cached `no GPU` until it was restarted, and a second failed call would have blocked the tool for good.
+
+**Verified:** python syntax of the three files, and the detection run against a fake `nvidia-smi` that fails first and works later (found on the next check after 60s). Not run on the affected rig.
+
+## Per GPU, per algo hashrate from the agent
+
+**What:** the SRBMiner and lolMiner collectors add `algo_hashrates` to each GPU entry, a map of algo name to that GPU's hashrate in H/s, e.g. `{"ethash": 30000000, "kaspa": 5000000}`. Added to `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and the Windows `rigcontrol_telemetry.py`. The existing `hashrate_hs` on the GPU entry is unchanged.
+
+**Why:** on multi algo / dual runs `hashrate_hs` only held one algo (SRBMiner: the first algo, lolMiner: the last one overwrote the others), so a per GPU per algo split was not possible. SRBMiner already sent it inside each algo (`gpu_hashrates`), lolMiner had it in `thread_hashrates`.
+
+**Dashboard:** the GPUs tab and the overview GPU popover table show a GPU's hashrate as `1.00 GH/s neb_tess | 3.00 GH/s pearlhash` when `algo_hashrates` has more than one algo for that GPU. With one algo nothing changes.
+
+**Verified:** python syntax of all four files, and both collectors run against fake dual algo API responses. Not run against real miners. GMiner and the other miners report a single algo here, so nothing was added for them.
+
+## Miner view dropdown
+
+**What:** a `Miner view` dropdown after `Columns` with checkboxes for `All`, `CPU`, `GPU` and each active miner. Tick any combination, nothing ticked (`All`) shows everything. It only changes what the overview Miner column shows. Every worker stays listed and the worker details are unchanged. The choice is saved in the browser (`minerDisplaySel`).
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser. The GPUs and CPUs tabs are not filtered. The dropdown is only shown on the overview tab.
+
+## Columns dropdown after the worker search box
+
+**What:** a `Columns` dropdown after the search box lists the columns of the tab being shown (overview, GPUs or CPUs) as checkboxes, plus `Show all`. Each tab keeps its own choices: the overview uses the existing hidden column setting (same as clicking a header), the GPUs and CPUs tabs save theirs in the browser (`hiddenGpuCols`, `hiddenCpuCols`). A hidden GPUs or CPUs tab column is left out of every worker line, and the line widths adjust.
+
+The overview now hides the `Load 1m / 5m / 15m` column by default when the browser has no saved column choice. `Show all` saves an empty choice so it stays shown after a reload.
+
+Clicking an overview header to hide a column, and clicking `Name` to show all, are removed - the dropdown is the only way now (`Show all` is in the dropdown).
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser. The first field of each GPUs / CPUs line (name) is always shown, and some right-aligned column styles in those tabs are by position, so alignment can shift when columns before them are hidden.
+
+## Efficiency column in the overview and the GPUs tab
+
+**What:** a new `Efficiency` column before `Miner` in the overview, and a field before `Miner` on each GPU line of the GPUs tab. It shows hashrate per watt scaled to the unit, then the algo, e.g. `1.25 GH/s/W pearlhash`. It is only filled when one GPU algo is being mined, otherwise `--`. Overview uses the rig's GPU hashrate and total GPU power, the GPUs tab uses each GPU's own hashrate and power draw.
+
+**Why:** pearl is read in GH/s per W, and the raw `hashrate_hs` and watts are already in the data. Multi algo rigs need a per GPU, per algo split, which is not done yet.
+
+**Verified:** `node --check` on `app.js`, the helper functions run in node (single algo, two algos, cpu only, small values). Not tested in the browser. The overview column index shifted: Miner is now column 18, the Efficiency column 17 can be hidden by clicking its header.
+
+## keryx files in Miner-scripts/keryx/
+
+**What:** the keryx scripts and files moved from `Miner-scripts/` into `Miner-scripts/keryx/`: `keryx.md`, `keryx-miner.service.sh`, `keryx-miner-update.sh`, `keryx-miner-update.txt`, `keryx-miner --help.txt`, `keryx-node-update.sh`, `keryxd.service.txt` and `keryxd.service-log-output.txt`. Links in the main, agent, Miner-scripts and Docker-Events READMEs and inside `keryx.md` are updated. The keryx flightsheets in `rig-confs/` stay there.
+
+**Verified:** every relative link in the changed READMEs resolves.
+
+## More keryx notes moved into keryx.md
+
+**What:** the keryxd node and keryx miner api settings (`rigcontrol-agent-local.sh`) from the agent README `Custom api / logs` section, and the `cp -a` keryx-miner to `/opt/miners/custom` note from the main README, are now in `Miner-scripts/keryx.md`, with a link left in their place. `keryx.md` also lists the keryx files in `Miner-scripts/`. The Docker-Events README no longer calls the monitor script `best for keryx-miner`.
+
+**Verified:** read through the changed files. Links not clicked.
+
+## keryx-miner.service.txt renamed to .sh
+
+**What:** `Miner-scripts/keryx-miner.service.txt` is now `keryx-miner.service.sh`. It holds the install and service file commands (`sudo tee`, `systemctl`), so it is a script. The link in `Docker-Events/README.md` already pointed to the `.sh` name.
+
+**Verified:** `bash -n`.
+
+## keryx.md
+
+**What:** new `Miner-scripts/keryx.md` holds the keryx notes: the keryx-miner update / escrow file notes, the escrow `--escrow-key-file` arg note from `rig-confs/README.md`, the keryxd log commands, and the `with screen session and logs` launcher list. Those notes are removed from `Miner-scripts/README.md`, `Docker-Events/README.md` and `rig-confs/README.md` and replaced with a link. The screen session list stays in `Miner-scripts/README.md` under the title `with screen session:`.
+
+**Verified:** read through the changed files. Links not clicked.
+
+## Docker Events service files as separate scripts
+
+**What:** `Miner-scripts/Docker-Events/service-files/` has `docker_events_gpu-service.sh`, `docker_events_cpu-service.sh` and `docker_events_aux-service.sh`. Each writes its systemd unit with `sudo tee` and runs `daemon-reload` only, enable and restart are left to you. The three unit blocks (and the enable / restart / journalctl lines after them) are removed from all 10 monitor scripts in `Docker-Events/` and `platform-specific/`, which now end after writing `docker_events_universal.sh` and the `chmod`.
+
+**Why:** the same three unit blocks were at the end of every monitor script (cpu and aux identical in all 10, gpu in two variants). The leftover `150` argument on `ExecStopPost=gpu_reset_poststop.sh` in the idle-image and vast scripts is dropped, so there is one gpu block, in `docker_events_gpu-service.sh`.
+
+**Verified:** `bash -n` on every changed script, and each service script run with a stub sudo (unit written, daemon-reload). Not run with systemd.
+
+## Miner list always shows every miner
+
+**What:** the MINER suggestion list no longer filters by what is typed in the box.
+
+**Why:** with a miner already filled in, the list showed only that match, so picking a different miner meant clearing the box first.
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser.
+
+## Miner template info button
+
+**What:** an `i` in a circle after the MINER box in the flightsheet editor. Hovering shows the template of the miner currently typed (algo flag, pool template, how pools are joined), updated as the miner changes. Clicking shows the same text in a small popup, click again or elsewhere to close it. The srbminer miners add a line that multiple algos are separated with `;`.
+
+**Verified:** `node --check` on `app.js`, the template text function run in node for known, custom, empty and unknown miners. Not tested in the browser.
+
+## srbminer, srbminer-gpu, srbminer-cpu flightsheet miners
+
+**What:** the flightsheet miner suggestions list `srbminer`, `srbminer-gpu` and `srbminer-cpu` (replacing `SRBMiner-MULTI` / `SRBMiner-MULTI-cpu`). The command uses the matching algo flag: `--algorithm`, `--algorithm-gpu`, `--algorithm-cpu`. Importing a flightsheet that names `srbminer-gpu` is recognised. The worker scripts already handle these three names.
+
+**Verified:** `node --check` on `app.js`, `templates.json` parses. Not tested in the browser.
+
+## use args only checkbox, Pi agent server/user/pass options
+
+**What:** the miner configuration has a `use args only, ignore other fields` checkbox under ARGS (saved as `miner_config.args_only`). For known miners the `miner_command` is then just the ARGS text, and the worker still substitutes `%URL%`, `%URL%[n]`, `%WAL%` etc. PASS now defaults to empty. `rasp-rigcontrol-agent-local.sh` takes `--server`, `--user` and `--pass` (defaults 127.0.0.1 / admin / CHANGE_ME), and the Pi server README has the Pi agent curl block, ending with `rigcontrol_agent-service.sh` (the same one the Ubuntu agent uses: venv, service file, enable and restart).
+
+**Why:** the built in formatting can get a known miner's command wrong, and the Pi agent had no way to set the broker details without editing the config by hand.
+
+**Verified:** `node --check` on `app.js`, the rasp script run with a stub sudo (with and without options, special characters in the password). Not tested in the browser or on a Pi.
+
+## Click-to-insert %WORKER_NAME% on the WALLET field
+
+**What:** a blue `%WORKER_NAME%` chip (the same `worker-name-token` style as the miner configuration chips) sits after the WALLET label in the flightsheet editor. Clicking it inserts `%WORKER_NAME%` at the cursor of the WALLET field (`wireUpFsFieldToken()` in `static/js/app.js`) and refreshes the raw content. Like the other chips it only works while the cursor is in that field, it does not focus the field. The chip has a fixed 11px font in `static/css/app.css` (`#wallet-field-worker-name-token`): the shared 70% of the label's 10px was about 7px, much smaller than the 70% of 16px the miner configuration chips get.
+
+**Why:** the multi algo `wallet_address` needs `%WORKER_NAME%` typed after each wallet, and a chip next to the label saves typing it.
+
+**Verified:** `node --check` on `app.js`. Not tested in the browser.
+
+## New quick action defaults
+
+**What:** quick action A is now the miner versions updater (the `update_miner_versions.sh` writer, ending with `--output` so it only prints the latest `miner.conf` command), B ("# update server from github") is the Pi server web page and server program update (finds the rigcontrol-server folder under /home or /root because send cmd runs as root, stops on the first error, then curl the `static` files and `rigcontrol_dashboard_server.py`, rebuild `rigcontrol-ws`, show the last 30 log lines) and C is empty. Changed in `DEFAULT_QUICK_ACTION_A` / new `DEFAULT_QUICK_ACTION_B` in both `rigcontrol_dashboard_server.py` files (Pi and Windows) and `static/js/app.js`, and in the `quick_actions` of both `rigcontrol_config.json` files.
+
+**Why:** the old defaults wrote a fixed `miner.conf` with old versions, and the shipped config held personal copy commands for B and C.
+
+**Verified:** `python3 -m py_compile` and `node --check`; the defaults in both servers, `app.js` and both config files compared equal to the supplied JSON. B is written for the Pi server paths (`~/rigcontrol-server`). Existing installs keep their saved quick actions until reset.
+
+## ARGS is a multi-line stretchable text area
+
+**What:** the ARGS field in the miner configuration (`#fs-field-args`) is now a `<textarea>` (resizable vertically, monospace) instead of a single-line input, so long args can be written one option group per line. `joinArgLines()` in `static/js/app.js` turns the lines (and any run of spaces) into single spaces for custom miners when `user_config` is saved. For known miners the command builder (`resolveKnownMinerArgs()`) already collapsed line breaks into single spaces, so `miner_command` is one long command line.
+
+**Why:** long args such as multi-GPU overclock options were hard to read and edit on one line, and a line break reaching the worker would break the command.
+
+**Verified:** `node --check`, and `joinArgLines()` / `buildKnownMinerCommand()` run on a multi-line args sample (CRLF, indentation, blank line): one single-spaced line out for custom and known miners. The click-to-insert tokens work on a textarea (they use `selectionStart` on any `.fs-field-input`). Not tested in the browser.
+
+## Placeholders in ARGS / MINER_COMMAND resolved in a loop
+
+**What:** `resolve_tokens()` (new, in `Miner-scripts/lib/00-get_rig_conf.sh` and the mirrored copy in `write-script-files-LATEST.sh`) replaces the fixed list of seven `resolve_*` lines for `ARGS` and `MINER_COMMAND` in `02-load_configs.sh`. For each placeholder (`%WORKER_NAME%`, `%WALLET%`, `%WAL%`, `%PASS%`, `%URL%[n]`, `%URL%`, `%ALGO%`) it checks if the value contains it and only then substitutes, then repeats (at most 5 passes) until a pass changes nothing.
+
+**Why:** the single pass ran `%WORKER_NAME%` first and `%WALLET%` / `%WAL%` after it, so a `%WORKER_NAME%` inside the inserted wallet text (for example a `wallet_address` holding two wallets, each followed by `.%WORKER_NAME%`, for multi algo) was never replaced and reached the miner literally.
+
+**Verified:** `bash -n` on the three files, and a test with a two-wallet `wallet_address`: the old order left `neb1q.%WORKER_NAME% --wallet prl1p.%WORKER_NAME%` in the command, `resolve_tokens` gives `neb1q.5950X-1 --wallet prl1p.5950X-1`. The first pass runs the same order as before, so commands without nested placeholders come out the same. Not run on a worker.
+
+## No password flag when the pass is empty
+
+**What:** `buildKnownMinerCommand()` in `static/js/app.js` takes the pass and, when it is empty, drops the password flag and its `%PASS%` from the known-miner command (`--password` for srbminer, `-p` for xmrig, rigel, t-rex and teamredminer, `--pass` for gminer, lolminer and onezerominer, `--pool_password` for bzminer). A new `stripKnownMinerPassFlag()` removes the `<flag> %PASS%` pair from the pool template and the suffix template; both call sites pass `values.PASS` / `mc.pass`.
+
+**Why:** an empty pass left a bare `--password ` in the command, so the miner read the next flag as the value or rejected the command.
+
+**Verified:** `node --check`, and `buildKnownMinerCommand()` run on the real templates for eight known miners with an empty pass (no flag), `x` (flag kept) and no pass argument (unchanged). Custom miner args are not touched. Not tested in the browser.
+
+## No TLS / SSL command modifiers
+
+**What:** the dashboard no longer changes pool URLs or adds TLS/SSL flags for any known miner. In `static/config/templates.json` and the default copy in `static/js/app.js` every known miner now uses `url_mode: "full"` and no `conditional_flag` (this removes `--tls` for xmrig and srbminer, `--tls true/false` for the srbminer family and `--ssl 1/0` for gminer). Also removed from `app.js`: the conditional-flag prefix in `buildKnownMinerPoolArgs()`, `injectMinerTlsFlag()` and its call when a flightsheet loads, the `--tls` appended from `miner_config.tls` when the args are rebuilt, writing `miner_config.tls` on save, and adding `stratum+ssl://` to a pool without a scheme when `pool_ssl` is true on import.
+
+**Why:** the builder stripped `stratum+ssl://` / `stratum+tcp://` from the pools of xmrig, wildrig and gminer and the srbminer family and put a flag in its place. Pools now stay exactly as typed and any flag is only what you put in the args.
+
+**Kept:** `pool_ssl` is still saved as information (set from the URL scheme), the pool SSL / TLS checkboxes still exist, and a `"tls"` key you write yourself in an xmrig user config is still turned into `--tls`, because that is what you typed.
+
+**Verified:** `node --check` on `app.js`, and `buildKnownMinerCommand()` run on the real templates for xmrig, wildrig-multi, gminer, srbminer, t-rex, rigel, lolminer and bzminer: `stratum+ssl://` and `stratum+tcp://` pools come out as typed with no TLS/SSL flag. Flightsheets already saved with `--tls` or `--ssl` in their args keep it until you edit them. Not tested in the browser.
+
+## Agent reads miner API host/port from api.conf
+
+**What:** `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and the embedded copy in `copy-paste-update.sh` now look up every miner `<MINER>_API_HOST` / `<MINER>_API_PORT` through `_api_setting()`: `rigcontrol-agent.conf` (always overrides), then `/etc/rigcontrol/api.conf` (the defaults file), then the built-in default. Environment variables are no longer used for API settings, so those two files are the only source and there is nothing else to conflict with them.
+
+**Why:** the launchers (`add_api_flags`) took the port from `api.conf` and only used `rigcontrol-agent.conf` as a fallback, but the agent's known-miner collectors only read environment variables, so changing a port in `api.conf` started the miner on the new port while the agent kept polling the default and showed no stats. Only custom/unknown miners read `rigcontrol-agent.conf`.
+
+**Verified:** py_compile on the extracted telemetry script; helper and the launchers' override block tested for precedence (agent conf > api.conf > default, environment ignored). Not tested on a live rig.
+
+**Launchers:** the 14 launcher scripts under `Miner-scripts` now apply the `rigcontrol-agent.conf` value over whatever `api.conf` set, before the existing lookup runs, so the launcher and the agent resolve the same port.
+
+**No built-in API values:** the hardcoded fallback hosts/ports are gone from the agent collectors, `resolve_active_miner_api()` (now a single `_ep()` helper, teamredminer included) and the 14 launchers (no `127.0.0.1` host fallback; a port without a host disables the API). `_api_setting()` / `_api_port()` only read `rigcontrol-agent.conf` then `api.conf`, and a collector with no value returns an `offline` result saying which key is missing. `api.conf` is written by `write-api.conf`, a separate step in the agent readme (step 6); a worker without it needs that step or the `<MINER>_API_*` keys in `rigcontrol-agent.conf`. `write-api.conf` gained PeakMiner (4068). Windows agent unchanged. Not tested on a live rig.
+
+**Log source:** the `[api] Found specific API_PORT/API_HOST` lines now name the file the value came from (`api.conf` or `rigcontrol-agent.conf`) instead of listing both.
+
+**Name mismatch fix:** a flightsheet miner `t-rex` was looked up as `T_REX_API_PORT` (hyphen becomes `_`) while `api.conf` and the agent use `TREX_*`, and `srbminer-gpu` / `srbminer-multi` had no `api.conf` entries, so the launcher found no port and added no API flags for them. The launchers now map `T_REX` to `TREX`, and `api.conf` (and the installer copy) gained `SRBMINER_GPU_*` / `SRBMINER_MULTI_*` (21550). Existing workers keep their current `api.conf`, so add those lines there by hand or rerun `write-api.conf`.
+
+## Miner scripts writer renamed
+
+**What:** `Miner-scripts/write - script files-LATEST.sh` is now `Miner-scripts/write-script-files-LATEST.sh` (no spaces) so it can be run with a plain `curl ... | bash` from the agent README. Older entries below still use the old name. `write - api.conf` and `write - miner_conf.sh` are now `write-api.conf` and `write-miner_conf.sh`.
+
+## Miner install: overwrite in place, never delete
+
+**What:** `install_miner()` / `install_custom_miner()` in `Miner-scripts/Docker-Events/lib/01-miner_install.sh` (and the embedded copy in `write - script files-LATEST.sh`, which is what actually deploys it to `/usr/local/bin/lib/01-miner_install.sh` - see the deploy note below).
+
+**Why:** previously `current` was a symlink (`ln -sfn`) pointing at a version-numbered directory, and old version directories got `rm -rf`'d by `cleanup_old_versions()` after a successful install. Requested change, in the user's own words: "current be kept as a constant, new versions just copy over top" - i.e. never delete anything, ever.
+
+**How it works now:**
+- `current` is a permanent real directory (`$BASE_DIR/<name>/current`), not a symlink to a version-numbered directory.
+- A plain-text marker file `.installed_version` inside `current` tracks what's actually installed there.
+- On install: if the binary is missing or `.installed_version` doesn't match the requested version, `mkdir -p` the (already-existing) `current` dir and extract the new archive directly on top of it - no `rm -rf` first. Anything already sitting in `current` that isn't overwritten by the new archive (e.g. `escrow.cert` for keryx-miner) survives untouched.
+- `cleanup_old_versions()` and both its call sites were removed entirely - there are no more version-numbered directories to clean up.
+- Same treatment for `install_custom_miner()`.
+
+**First-run behavior:** on a brand new rig with no `current` dir yet, this still works the same way - `mkdir -p` creates it, the archive extracts into it, and `.installed_version` gets written for the first time. No special-casing needed.
+
+**Verified:** confirmed live via `journalctl` on rig `5950x-4-4070tis` - a `keryx-miner` version bump overwrote in place successfully with `escrow.cert` surviving the update.
+
+## Workers tab: Logs module
+
+**What:** A "Logs" button next to the worker-search box on the Workers tab. Requires exactly one selected worker. Opens a floating, corner-resizable panel (position/size saved to `localStorage`) with a dropdown, a Lines field, Refresh, and an Auto-refresh checkbox + interval spinner (default 10s).
+
+**Dropdown options and how each one is fetched:**
+
+| Option | Command sent | Notes |
+|---|---|---|
+| CPU / GPU / AUX log | `tail -n <lines> /run/rigcontrol/{cpu,gpu,aux}_miner.log` | Raw shell, sent through the existing Send-Cmd raw-exec path. |
+| CPU / GPU / AUX service log | `journalctl -u "$CPU_SERVICE_NAME" -n <lines> --no-pager` (and GPU/AUX) | Same raw-exec path. Uses the service-name env vars the agent already exports (respects per-rig custom service names, not hardcoded `docker_events_*.service`). |
+| CPU / GPU / AUX screen snapshot | `screen -S cpu -X hardcopy /tmp/... && cat /tmp/...` | Dumps the current visible terminal buffer of the `cpu`/`gpu`/`aux` screen session - catches in-place progress-bar redraws that a scrollback log won't show cleanly. Lines field doesn't apply here (disabled in the UI). |
+| CPU / GPU / AUX API call | Structured command `cpu.api` / `gpu.api` / `aux.api` | See below - this one needed real backend work, not just a shell one-liner. |
+
+All of the above ride on the **existing** `/command` → MQTT → `rigcontrol_cmd.sh` pipeline (same one the Send Cmd box uses). The log/service-log/snapshot options needed **zero backend changes** - they're just shell text built client-side in `app.js` (`LOGS_COMMAND_BUILDERS`).
+
+**Why the API call option is different:** a miner's local stats API (port, path, JSON shape) is different per miner (xmrig, lolMiner, teamredminer, srbminer, keryx-miner/custom, etc.) and depends on which miner is actually configured for that specific CPU/GPU/AUX slot on that specific rig. That can't be a fixed one-line shell command the way `tail` or `journalctl` can.
+
+**How it works:**
+1. `resolve_active_miner_api(slot)` in `rigcontrol_telemetry.sh` finds the real miner process for that slot by walking the process tree under the `screen -S <slot>` session (not a system-wide `ps` grep - a system-wide grep can't tell which of several simultaneously-running miners belongs to which slot). It then maps the matched binary to a URL using the *same* default-port env-var conventions the existing `collect_xmrig_stats()`-style functions already use, so there's one source of truth for "what port does miner X's API live on." Unrecognized/custom binaries fall back to the `<NAME>_API_HOST`/`<NAME>_API_PORT` convention already used by `collect_named_custom_miner_stats()`. TeamRedMiner is flagged as raw-TCP (cgminer text protocol on :4028) instead of HTTP, since it doesn't speak JSON.
+2. `rigcontrol_agent.sh`'s `handle_command()` intercepts the `cpu.api`/`gpu.api`/`aux.api` command, calls the resolver, and passes the result to `rigcontrol_cmd.sh` via `<SLOT>_API_*` env vars (`_METHOD`, `_URL`, `_URL_FALLBACK`, `_TCP_HOST`, `_TCP_PORT`, `_TCP_PAYLOAD`, `_MINER`, `_REASON`).
+3. `rigcontrol_cmd.sh`'s `rc_miner_api_fetch()` just fetches whatever it was handed and pretty-prints it: `jq` first, falling back to `python3 -m json.tool`, falling back to raw text (covers both "neither is installed" and "the response isn't JSON," e.g. TeamRedMiner).
+
+This keeps miner-port knowledge in exactly one place (Python, next to the existing collectors) instead of duplicating a second copy of the same port table in bash.
+
+**Files touched:** `static/index.html`, `static/js/app.js`, `static/css/app.css`, `rigcontrol_agent/rigcontrol_cmd.sh`, `rigcontrol_agent/rigcontrol_agent.sh`, `rigcontrol_agent/rigcontrol_telemetry.sh`, `rigcontrol_agent/copy-paste-update.sh` (kept byte-identical to the three standalone files above, verified by diff after every change).
+
+**Deploying this:** the log/service-log/snapshot options need nothing extra - they land the moment `static/` is updated. The API-call option needs an actual agent redeploy + restart, since `rigcontrol_cmd.sh`/`rigcontrol_agent.py`/`rigcontrol_telemetry.py` changed:
+```
+sudo bash copy-paste-update.sh
+sudo systemctl restart rigcontrol-agent.service
+```
+Overwriting the files alone does nothing - the running Python process doesn't hot-reload. Confirm a real restart happened by checking the PID changes in `sudo journalctl -u rigcontrol-agent.service -f` (this bit anyone tonight more than once - a "redeploy" that only touches the launcher script and never re-runs the agent's own deploy script leaves the old code running).
+
+## Miner-scripts: no-docker_launcher parity fixes + non-docker scripts moved out of Docker-Events
+
+**What:** Audited `no-docker_launcher.sh` and `no-docker_launcher--no-screen-aux-FIXED.sh` against their docker-events-monitor counterparts (`no-container-docker_events_monitor--LATEST-log.sh` and `no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh`) to confirm they're the same launch logic minus the Docker event-watch loop. Found and fixed 3 real drifts, then moved every script/folder in `Miner-scripts/Docker-Events/` that has no actual Docker/Podman/container involvement up to `Miner-scripts/` directly, leaving `Docker-Events/` containing only the genuine container-event-watching scripts.
+
+**Drifts found and fixed:**
+- `no-docker_launcher.sh`: the AUX systemd unit's `Description=` said "CPU Miner Launcher" (copy-paste leftover from the CPU unit above it) instead of "AUX Miner Launcher". The no-screen sibling already had this right - only the base file was wrong.
+- `no-docker_launcher--no-screen-aux-FIXED.sh`: `start_miner()` unconditionally wrote a log file and piped through `tee`, even for miners with a working stats API. Its monitor sibling had already been refined to skip the log file entirely when `API_PORT>0` (nothing reads it) and only write+rotate the log for API-less miners. Brought the launcher in line - spliced in the monitor's exact log-writing block rather than hand-editing, then verified both the outer wrapper and the embedded `docker_events_universal.sh` payload with `bash -n`.
+- `no-docker_launcher--no-screen-aux-FIXED.sh`: `handle_signal()` called `stop_miner` bare; the monitor sibling uses `stop_miner || true` so a non-zero return from a stuck cleanup doesn't trip `set -e` and skip the final `exit 0`. Matched it. Also bumped `TimeoutStopSec` from 30 to 60 in its three systemd units to match the monitor sibling - `stop_miner`'s worst case (10s SIGINT wait + 5s retry wait + another 10s wait) can get close to 30s on its own.
+
+**Files moved out of `Docker-Events/` to `Miner-scripts/` root** (classified by grepping every file for real `docker`/`podman`/`container` usage - hits that were just the `docker_events_*.service`/`docker_events_universal.sh` naming convention, kept identical on purpose so rig-conf scripts don't need to know which launcher mode is deployed, didn't count):
+`no-docker_launcher.sh`, `no-docker_launcher--no-screen-aux-FIXED.sh`, `manual_start_gpu.sh`, `manual_start_gpu--no-screen.sh`, `manual_stop_gpu.sh`, `manual_stop_gpu--no-screen.sh`, `keryx-miner.service.sh`, `keryx-miner-update.txt`, `amd driver install.txt`, `convert-conf-to-rig-gpu-json.sh`, `strip_flightsheet_zero.bat`/`.py`, `update_miner_versions.sh`, `write-api.conf`, `write - miner_conf.sh`, `write - script files-LATEST.sh`, `srbminer 2nd instance example.conf`, and the whole `lib/` and `rig-confs/` folders (shared by every launcher variant, docker and no-docker alike - not docker-specific).
+
+**Stayed in `Docker-Events/`:** `README.md`, `idle-image-docker_events_monitor.sh` (+ no-screen), `no-container-docker_events_monitor--LATEST-log.sh`, `no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh`, `manual install/` (4 files), `platform-specific/` (6 scripts + README) - all of these call `docker`/`podman` directly or exist specifically to install something that does.
+
+**Note:** the reorg used the `Miner-scripts-08-19.zip` the user uploaded, which had already picked up unrelated in-progress edits to several `Docker-Events/` monitor scripts (`idle-image-*`, `no-container-docker_events_monitor-*`, `platform-specific/*`) - those came along as part of the copy since they weren't in scope for this specific review.
+
+## Docker-Events: brought all remaining monitor scripts up to date
+
+**What:** Followed up on the note above - did the same scrutiny pass (diff each script against its screen/no-screen sibling and the most up-to-date reference) across the other 10 `docker_events_universal.sh`-based scripts (`idle-image-docker_events_monitor.sh` + no-screen, `no-container-docker_events_monitor--LATEST-log.sh`, and the 3 `platform-specific/` pairs - clore, vast, podman) plus the 4 standalone `manual install/` scripts. Everything was already consistent on the earlier `RIG_GPU_JSON`/`OC_FILE .json`/`SCREEN_NAME` simplification/`/run/rigcontrol` PID dir/AUX-unit fixes documented above - those had already propagated to all 10. Three more drifts hadn't:
+
+- **`ALWAYS_LOGS=true` dead code, screen-based scripts only** (`idle-image-docker_events_monitor.sh`, `no-container-docker_events_monitor--LATEST-log.sh`, and all 3 `platform-specific/no-container-docker_events_monitor-{clore,vast}.sh` + `podman_events_monitor.sh`): same bug as the `no-docker_launcher--no-screen-aux-FIXED.sh` fix from the entry above - `ALWAYS_LOGS=true` was hardcoded, so the `if [[ "$API_PORT" -gt 0 && "${ALWAYS_LOGS,,}" != "true" ]]` branch that skips the log file for API-having miners could never run. All 5 no-screen counterparts had already dropped `ALWAYS_LOGS` and restored the real `API_PORT`-only condition; the 5 screen-based ones hadn't. Removed the dead variable and condition in all 5, collapsing the now-pointless "ALWAYS_LOGS enabled..." vs "No API for this miner..." message branch into a single accurate message.
+- **Bare `stop_miner`/`start_miner` calls under `set -e`:** the no-screen "FIXED" reference file guards every call site with `|| true` (so a non-zero return - e.g. "miner still exists after retry" - doesn't trip `errexit` and abort the script before it reaches its own error handling/exit). None of the 5 screen-based scripts had this, and 2 of the no-screen scripts (`idle-image-docker_events_monitor--no-screen.sh`, `platform-specific/podman_events_monitor--no-screen.sh`) only had it on some call sites, not all. Added `|| true` to every remaining bare call across all 7 affected files.
+- **`TimeoutStopSec=30` too short for the real worst case:** `stop_miner()`'s retry path (`kill_by_pid` ~11s + 5s retry wait + `kill_by_pid` again ~11s + 2s final sleep) adds up to ~29s, right at the edge of a 30s timeout - if systemd's stop timeout fires first, it SIGKILLs the script mid-cleanup, skipping the GPU-reset step. Bumped `TimeoutStopSec` from 30 to 60 in the same 7 files as above, plus all 4 `manual install/` scripts (which have the identical `stop_miner()` retry structure).
+
+**Bonus find in the 4 `manual install/` scripts:** each systemd unit had `TimeoutStopSec` set **twice** - once near the top of `[Service]` (the one the 30→60 fix above targets) and a second, later `# Allow up to 5 seconds for graceful shutdown` / `TimeoutStopSec=5` pair that silently overrode it, since systemd uses the last occurrence of a repeated directive. The *effective* timeout in all 4 was actually 5 seconds - nowhere near enough for the ~29s worst-case cleanup path. Removed the stale duplicate line + comment from all 4 files; the real timeout is now the intended 60s.
+
+**Verified:** every script's outer wrapper *and* its embedded `docker_events_universal.sh` payload (extracted from between the `<<'EOF'`/`EOF` markers) checked with `bash -n` - all pass. Re-ran the audit grep table (RIG_GPU_JSON json-detection, `.conf`→`.json`, `SCREEN_NAME` lookup, PID dir, AUX unit, `TimeoutStopSec=30`, `ALWAYS_LOGS`, bare calls) across all 14 files afterward - fully consistent, zero stragglers.
+
+## Correction: ALWAYS_LOGS was not dead code - it's needed for screen, not for no-screen
+
+**What happened:** the entry above called `ALWAYS_LOGS=true` "dead code" and stripped it from the 5 screen-based scripts, reasoning that it made the "skip the log file for API-having miners" branch unreachable. That reasoning was backwards. `ALWAYS_LOGS=true` is a deliberate flag - it forces a log file to be written even when a miner has a working stats API, and it exists because **a `screen` session's output isn't followable through the service's journal.** `screen -fn -dmS "$SCREEN_NAME" ...` gives the miner its own detached pseudo-terminal; that output lives in the screen session's pty buffer, not in any file descriptor the systemd unit (`StandardOutput=journal`) is watching. `journalctl -u docker_events_gpu.service -f` shows nothing for what's happening inside `screen -r gpu` - the only way to see it is to attach directly, which doesn't work for remote/dashboard-driven monitoring. So for the 5 screen-based scripts, `ALWAYS_LOGS=true` is correct and necessary. Reverted the removal in all 5 (`idle-image-docker_events_monitor.sh`, `no-container-docker_events_monitor--LATEST-log.sh`, `platform-specific/no-container-docker_events_monitor-{clore,vast}.sh`, `platform-specific/podman_events_monitor.sh`).
+
+**First overcorrection, then the real distinction:** initially added `ALWAYS_LOGS=true` to the 5 no-screen scripts too, on the assumption it should be forced everywhere for consistency. That was wrong in the other direction - the no-screen scripts launch the miner via `setsid bash -c '...' < /dev/null &` with no output redirection, so the miner's stdout/stderr inherit the parent script's file descriptors, which the systemd unit already routes to the journal (`StandardOutput=journal`). `journalctl -u <service> -f` already shows everything for these, log file or not. Forcing a redundant log file there would just double-write the same output for API-having miners with no benefit. Undid that addition - the no-screen scripts (`idle-image-docker_events_monitor--no-screen.sh`, `no-container-docker_events_monitor--no-screen-log-aux-FIXED.sh`, `platform-specific/no-container-docker_events_monitor--no-screen-{clore,vast}.sh`, `platform-specific/podman_events_monitor--no-screen.sh`, and `Miner-scripts/no-docker_launcher--no-screen-aux-FIXED.sh`) are back to skipping the log file when `API_PORT>0`, matching their original (correct) behavior.
+
+**Final shape - `ALWAYS_LOGS` everywhere, but as an overridable default:** rather than leaving it present-only-on-screen (hardcoded `true`) and absent-on-no-screen, changed all 12 files to `: "${ALWAYS_LOGS:=true}"` - the same "default unless the environment already set it" idiom the scripts already use for `IDLE_CONFIRM_LOOPS`, `MAX_LOG_BYTES`, `POWER_LIMIT`, etc. (the earlier hardcoded `ALWAYS_LOGS=true` in the screen scripts was itself inconsistent with that convention). Every launcher - screen and no-screen alike - now defaults to always writing a log file, but an operator can opt a specific service out via `Environment="ALWAYS_LOGS=false"` in its systemd unit (most useful on the no-screen/`setsid` variants, where the log file duplicates what's already in the journal). Re-verified every outer wrapper and embedded payload with `bash -n` after this pass too.
+
+## Docker-Events + manual_stop_gpu*: POWER_LIMIT support everywhere gpu_reset_poststop.sh is called
+
+**What:** a broader audit of every place `gpu_reset_poststop.sh` gets called (the RESET_OC-gated GPU-clocks-and-power-limit reset that runs when a miner stops) turned up 4 scripts that called it bare, with no `POWER_LIMIT` argument, while every other script in the family declares `: "${POWER_LIMIT:=}"` and calls `gpu_reset_poststop.sh "$POWER_LIMIT"`. Currently harmless everywhere it was missing (each of those 4 has `RESET_OC` hardcoded/defaulted to `false`, so the call never actually runs today) but a real gap if that ever changes.
+
+**Fixed:**
+- `Docker-Events/manual install/docker_events_cpu-manual-install.sh` and `docker_events_gpu-manual-install.sh` - added `: "${POWER_LIMIT:=}"` (matching their podman siblings, which already had it) and now pass `"$POWER_LIMIT"` to the reset call. The GPU variant's systemd unit also gained `Environment="POWER_LIMIT="`, matching `docker_events_gpu-podman-manual-install.sh`.
+- `Miner-scripts/manual_stop_gpu.sh` and `manual_stop_gpu--no-screen.sh` - added `: "${POWER_LIMIT:=}"` right after their existing `RESET_OC` default line, and pass it to the reset call. These aren't systemd services (plain `/usr/local/bin/manual_stop_gpu.sh` scripts a user runs by hand), so no `Environment=` line applies.
+
+**Verified:** grepped every `gpu_reset_poststop.sh` call site across the whole `Miner-scripts/` tree afterward - all 18 files that call it now declare `POWER_LIMIT` and pass it as an argument, zero stragglers. `bash -n` clean on outer wrappers and embedded payloads for all 4 changed files.
+
+**Also confirmed while auditing this:** the 4 `manual install/` scripts' internal script/service names, `SCREEN_NAME`, and `ExecStart=` all correctly match their slot (cpu-manual/cpu-podman → `docker_events_cpu.*`/`SCREEN_NAME="cpu"`; gpu-manual/gpu-podman → the gpu equivalents) - no mismatches. Each script's top-of-file `stop`/`disable` of both the CPU and GPU services before installing is intentional cleanup for a from-scratch manual install, not a slot bug - consistent across all 4.
+
+## SCREEN_NAME renamed to SERVICE_TYPE everywhere
+
+**What:** `SCREEN_NAME` was a misnomer for what the variable actually represents - which slot (`cpu`/`gpu`/`aux`) a given service instance is running, not literally a GNU `screen` session name (it only doubles as one in the screen-based launchers; the no-screen/`setsid` variants never touch `screen` at all and were using the name purely for PID/log file naming). This matches the same rename already done on the dashboard frontend side (`app.js`'s `fsDualModeSlots`/`priorValues.SCREEN_NAME` → `SERVICE_TYPE`) earlier in this project.
+
+**Fixed:** renamed every occurrence of `SCREEN_NAME` → `SERVICE_TYPE` (and `MINER_SCREEN_NAME` → `MINER_SERVICE_TYPE`) across all 20 files that used it - the 12-file universal launcher family, the 4 `manual install/` scripts, and `manual_start_gpu.sh`/`manual_start_gpu--no-screen.sh`/`manual_stop_gpu.sh`/`manual_stop_gpu--no-screen.sh`. Pure rename - `screen -S "$SERVICE_TYPE"` / `screen -list | grep -q "$SERVICE_TYPE"` calls in the screen-based scripts still work identically, since the value itself (`"cpu"`/`"gpu"`/`"aux"`) is unchanged and still happens to double as the screen session name there.
+
+**Also added:** a comment documenting the 3 valid values wherever `SERVICE_TYPE` gets set. The 12 universal-launcher files derive it from `OC_FILE` via a `case` statement - added `# SERVICE_TYPE: one of "cpu" / "gpu" / "aux" - fixed by which service instance this is, not user-configurable` right above it. The 8 single-slot scripts (manual-install and manual start/stop, each hardcoded to one slot) got `# SERVICE_TYPE is one of "cpu" / "gpu" / "aux" system-wide - this script is hardcoded to <slot>` next to their hardcoded assignment.
+
+**Verified:** `grep -rln SCREEN_NAME` across the whole `Miner-scripts/` tree returns nothing - zero stragglers. `bash -n` clean on every outer wrapper and embedded payload afterward.
+
+## Rig-conf examples converted from .conf to .json layout
+
+**What:** the config format shipped by these scripts moved from `KEY GPU_ID "value"` flat `.conf` files to a structured `{"items":[...]}` JSON file (`rig-cpu.json`/`rig-gpu.json`/`rig-aux.json`), per `Miner-scripts/lib/00-get_rig_conf.sh`'s `RIG_GPU_JQ_FILTER`. Two example/reference files were still written in the old `.conf` format and needed converting to match.
+
+**Field mapping used:** `TARGET_IMAGE`/`TARGET_NAME`/`RESET_OC`/`APPLY_OC` -> same-named top-level keys (only included when the original had a non-empty value, matching what `generate_rig_gpu_json_from_conf()` would produce); `SCREEN_NAME` -> dropped entirely, the slot is now implied by which file it's written to; `MINER` -> top-level `miner`; `ALGO`/`PASS`/`ARGS` -> `miner_config.algo`/`.pass`/`.user_config`; `WALLET` -> `miner_config.template`; `POOL` -> `miner_config.url` with the `stratum+ssl://`/`stratum+tcp://` prefix stripped, plus a top-level `pool_ssl` boolean.
+
+**Multi-pool handling:** a few examples smashed 2 failover pool addresses into a single `POOL` value - comma-separated (srbminer examples) or, in the "rigel octa" example, a raw ` -o stratum+ssl://...` string hacked directly into the value to inject a second CLI flag. Converted all of these to the proper top-level `"pool_urls": [...]` array (bare `host:port` strings) instead, which `lib/02-load_configs.sh`'s `get_pool_url_list()` already prefers over a single `POOL` when present. `miner_config.url` is still populated with the first address as a fallback/primary-pool reference.
+
+**Files:**
+- `Miner-scripts/srbminer 2nd instance example.conf` -> replaced with `Miner-scripts/srbminer 2nd instance example.sh` (now writes `/etc/rigcontrol/rig-gpu.json` and `rig-cpu.json` directly - the old file already used the FHS `/etc/rigcontrol/` path, just in `.conf` format, so this was a pure format conversion).
+- `Miner-scripts/rig-confs/rig conf examples.txt` - all 10 `rig-cpu.conf`/`rig-gpu.conf` examples converted to `.json` blocks (xmrig Nosana, xmrig octa, xmrig clore, trex clore, srbminer clore, rigel octa, bzminer clore, bzminer octa, teamredminer octa x2), plus the existing keryx-miner custom-download example carried over unchanged (it already matches `rig-confs/keryx-custom-rig-gpu.sh`). The `miner.conf` version-pins block at the top is a different, unrelated schema (miner binary version pins, not a rig-cpu/rig-gpu/rig-aux config) and was left in its original `KEY "value"` format. Header comments updated to describe the JSON fields (`pool_urls`, `miner_alt`/`install_url`, slot-by-filename) instead of the old `.conf` key names, and the `tee` target paths updated from the file's old `/home/user/rig-*.conf` to the current `/etc/rigcontrol/rig-*.json` convention, matching every other script in the tree.
+
+**Verified:** `bash -n` clean on both outer wrappers; every embedded JSON body parsed with `json.loads`/`jq` (11 blocks across the two files, all valid).
+
+## keryxd.service: log path moved from /tmp to /run/rigcontrol
+
+**What:** the `keryxd.service` unit (Keryx node daemon, run as the AUX slot's custom miner via `CUSTOM_MINER_BIN_AUX`) wrote its own rotating log to `/tmp/keryxd.log`. Every other log/pid file in this codebase lives under `/run/rigcontrol/` - `/tmp` was never used anywhere else in the tree (confirmed by an earlier full-tree grep in this same audit pass). Also, `rigcontrol_agent.sh`'s custom-miner resolver reads the log location from `KERYXD_LOG_PATH` in `/etc/rigcontrol/rigcontrol-agent.conf` for the "Accepted N blocks" telemetry scraper (`KERYXD_LOG_STYLE=blocks`) - so the service's actual log path and that config value need to agree, and `/run/rigcontrol/keryxd.log` is the value already set there.
+
+**Fixed:** all 3 `/tmp/keryxd.log` references (the `ExecStartPre` cleanup, the in-loop rotation check, and the final `tee -a` target) changed to `/run/rigcontrol/keryxd.log`. Also added `ExecStartPre=/bin/mkdir -p /run/rigcontrol` - `/run` is a tmpfs cleared on every boot, and unlike `/tmp` (which always exists), `/run/rigcontrol` is only created by the one-time `rigcontrol-agent-local-keryxd.sh` setup script; without a guaranteed create-on-start step here, a reboot before that setup script's directory got recreated would make the service fail to write its log. Saved as `Miner-scripts/keryxd.service.sh` (new file - this unit wasn't previously part of the repo, only referenced via `AUX_SERVICE_NAME=keryxd.service` in the agent config).
+
+**Verified:** outer wrapper checked with `bash -n`; the embedded `ExecStart=/bin/bash -c '...'` payload extracted and checked with `bash -n` separately (systemd unit files aren't themselves valid shell, so the outer check alone doesn't validate the `ExecStart` script body).
+
+## keryxd.service: switched to the shared aux_miner.log path
+
+**What:** further follow-up to the entry above - moved from keryxd's own dedicated `/run/rigcontrol/keryxd.log` to the same `/run/rigcontrol/aux_miner.log` path every other AUX-slot miner uses via `${SERVICE_TYPE}_miner.log`. This makes the dashboard's "Logs / Config" -> AUX -> `aux.log` view (`tail -n N /run/rigcontrol/aux_miner.log` in `static/js/app.js`) work for keryxd directly, instead of only `aux.svclog` (journalctl) being useful.
+
+**Fixed:** all 4 `keryxd.log` references (`ExecStartPre` cleanup, in-loop rotation check + its `.tmp` file, final `tee -a` target) changed to `aux_miner.log`. Also picked up the user's added `keryxd` flags (`--disable-upnp --ram-scale=10.0 --addpeer=141.95.35.181`) in the same pass.
+
+**Follow-up needed on the config side (not part of this file):** `rigcontrol-agent.conf`'s `KERYXD_LOG_PATH=/run/rigcontrol/keryxd.log` now points at a file this service no longer writes - it should be updated to `/run/rigcontrol/aux_miner.log` to match, or removed entirely. `rigcontrol_agent.sh`'s custom-miner resolver already auto-derives `/run/rigcontrol/aux_miner.log` as the default for any custom AUX miner when `<NAME>_LOG_PATH` isn't explicitly set (see `resolve_custom_miner()`), so removing the line is the simpler option and lets the auto-default apply.
+
+**Verified:** outer wrapper and the extracted `ExecStart` bash payload both checked with `bash -n`.
+
+## rigcontrol-agent-local-keryxd.sh: KERYXD_LOG_PATH updated to match
+
+**What:** closes the loop from the entry above - `KERYXD_LOG_PATH` in `rigcontrol_agent/rigcontrol-agent-local-keryxd.sh` still pointed at `/run/rigcontrol/keryxd.log`, the path `keryxd.service` no longer writes to now that it writes `aux_miner.log` directly.
+
+**Fixed:** `KERYXD_LOG_PATH=/run/rigcontrol/keryxd.log` -> `KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log`, so `rigcontrol_telemetry.sh`'s blocks-counting scraper (`KERYXD_LOG_STYLE=blocks`) reads the file keryxd is actually writing.
+
+**Verified:** `bash -n` clean; embedded conf block unchanged otherwise.
+
+## Logs / Config: added Watchdog conf
+
+**What:** the Workers tab's Logs/Config dropdown had `watchdog.svclog` (journalctl of the watchdog service) but no way to view the watchdog's actual config file, unlike cpu/gpu/aux which each have both a `.conf` (cat the config) and `.svclog`/`.log` pair. Added `watchdog.conf` -> `cat /etc/rigcontrol/rigcontrol-watchdog.conf` (the file `watchdog/rigcontrol_watchdog.sh`/`.py` reads via `--conf`, generated by the dashboard's own Watchdog Config module).
+
+**Fixed:** added the option/label/command-builder/no-lines-input entry in the 4 places every other `.conf` type appears - `static/index.html`'s `<select id="logs-type-select">`, and `static/js/app.js`'s `LOGS_TYPE_LABELS`, `LOGS_TYPES_WITHOUT_LINES`, `LOGS_COMMAND_BUILDERS`. Placed next to `watchdog.svclog`, matching the pairing pattern used for the cpu/gpu/aux slots and `agent.conf`/`agent.svclog`.
+
+**Verified:** `node --check` clean on `app.js`; diffed the dropdown's option values against `LOGS_TYPE_LABELS` and `LOGS_COMMAND_BUILDERS` keys - all 21 entries match exactly in both directions (no dropdown option without a label/builder, no label/builder without a dropdown option).
+
+## Logs / Config: added Fan curve conf
+
+**What:** matching the Watchdog conf addition above, `fancurve.svclog` (journalctl of `fan-curve.service`) had no config-viewing counterpart. Unlike the watchdog/cpu/gpu/aux slots, the fan curve has no separate `/etc/rigcontrol/*.conf` file - its curve points live directly in the `ExecStart=` line of `/etc/systemd/system/fan-curve.service` (`Fan-control/py-nvtool/fan-curve.service.sh` writes it there, edited per-rig by hand per that script's own comment).
+
+**Fixed:** added `fancurve.conf` -> `cat /etc/systemd/system/fan-curve.service` in the same 4 places (`static/index.html`'s dropdown, `LOGS_TYPE_LABELS`, `LOGS_TYPES_WITHOUT_LINES`, `LOGS_COMMAND_BUILDERS`), placed next to `fancurve.svclog`. Used `cat` rather than `tail` - the unit file is ~44 lines and `tail`'s default 10-line window would risk cutting off the `ExecStart` curve line depending on exact length, while `cat` always shows the whole thing.
+
+**Verified:** `node --check` clean; dropdown options vs `LOGS_TYPE_LABELS`/`LOGS_COMMAND_BUILDERS` keys diffed again - still an exact match in both directions (22 entries now).
+
+## POOL display: stopped truncating to a bare middle-domain-label
+
+**What:** the dashboard's per-miner POOL stat card showed only a fragment of the actual pool address - e.g. `pool.pearlhash.xyz:9000` (wildrig's real `connection.pool` value) displayed as just `pearlhash`. Two layers were stripping information: `rigcontrol_telemetry.sh`'s `extract_pool_host()` (shared by 11 different miner collectors - xmrig, trex, bzminer, srbminer, wildrig, teamredminer, rigel, gminer, onezerominer, lolminer, peakminer) stripped the port; then `static/js/app.js`'s POOL card render (Workers tab, miner detail card) applied its own domain-shortening heuristic on top of that (`"pool.pearlhash.xyz".split('.')` -> took the second-to-last label), losing the subdomain too.
+
+**Fixed:**
+- `extract_pool_host()` in `rigcontrol_agent/rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, and `copy-paste-update.sh` (all 3 carry the same embedded `rigcontrol_telemetry.py` payload, kept in sync) - now only strips the scheme prefix (`stratum+ssl://` etc.) if present, keeping the full `host:port`.
+- `static/js/app.js`'s POOL stat card (Workers tab) - removed the domain-shortening regex/split logic entirely; now shows `pools[0]` as-is, i.e. whatever the backend now sends.
+
+**Scope confirmed with the user:** full `host:port` display for every miner's pool field, not just wildrig - both changes apply uniformly across every collector/card, not per-miner.
+
+**Verified:** `node --check` clean on `app.js`; `bash -n` clean on all 3 changed `.sh` wrappers plus `python3 -m py_compile` clean on each extracted embedded payload; manually checked `extract_pool_host()`'s new behavior against the real wildrig pool string, a `stratum+ssl://` example, and a no-scheme example - all return the full host:port unchanged apart from scheme-stripping.
+
+## POOL stat item: auto-size width instead of fixed min-width
+
+**What:** follow-up to the POOL-display fix above. `.miner-stat-item` has a shared `min-width: 70px`, fine for short fixed-shape values (HASHRATE, SHARES, UPTIME) but not ideal now that POOL can show a full `host:port` string of very different lengths per miner.
+
+**Fixed:** added a `pool` class to the POOL item's wrapping `<div class="miner-stat-item">` in `static/js/app.js`, and a `.miner-stat-item.pool { min-width: auto; width: auto; }` override in `static/css/app.css` - only the POOL item drops the shared 70px floor, sizing purely to its own content. The other stat items (hashrate/algorithms/shares/uptime) keep the existing 70px min-width unchanged.
+
+**Verified:** `node --check` clean on `app.js`; CSS brace-balance sanity check (836/836) on `app.css`.
+
+## Windows telemetry: same POOL truncation fix
+
+**What:** `rigcontrol_agent/windows/rigcontrol_telemetry.py` has no shared `extract_pool_host()` helper like the Linux version - each miner collector inlined its own version of the same pattern, and one (bzminer) was worse than the Linux bug: it stripped the port *and* reduced the hostname to just the second-to-last dot-separated label (`"pool.pearlhash.xyz"` -> `"pearlhash"`), the exact same over-truncation that was just removed from the frontend.
+
+**Fixed** (kept the port, only strip the scheme prefix if present, same as the Linux `extract_pool_host()` fix):
+- `collect_bzminer_stats()` (~line 768-774): dropped the `.split(":")[0]` port-strip and the `.split(".")[-2]` middle-label reduction entirely - now just takes everything after `://`.
+- `collect_rigel_stats()` (~line 835): `pool_data.get("url", "").split("://")[-1].split(":")[0]` -> `.split("://")[-1]`.
+- `collect_xmrig_stats()` (~line 1148): same pattern fix on `connection.get("url", "")`.
+- `collect_trex_stats()` (~line 1196): same pattern fix on `data.get("url", "")`.
+- `collect_nbminer_stats()` (~line 1234): same pattern fix on `data.get("stratum", {}).get("url", "")`.
+- `collect_lolminer_stats()`, `collect_onezerominer_stats()`, `collect_gminer_stats()` were already passing the miner's own `"Pool"`/`"pool"` field through unmodified - nothing to change there.
+
+**Verified:** `python3 -m py_compile` clean; manually checked the new bzminer and rigel/xmrig/trex/nbminer extraction patterns against `"stratum+ssl://pool.pearlhash.xyz:9000"` - both return the full `pool.pearlhash.xyz:9000` unchanged apart from scheme-stripping, matching the Linux-side fix.
+
+## rigcontrol-agent-local.sh / -local-keryxd.sh: replaced with the fuller reference version
+
+**What:** the user uploaded `rigcontrol_agent-08-20.zip` (their current live copy) to confirm what predates today's other fixes. Diffing it against the repo showed `rigcontrol_telemetry.sh`, `rigcontrol_agent.sh`, `rigcontrol_cmd.sh`, `copy-paste-update.sh`, `rigcontrol_telemetry-exclude.sh`, and `windows/rigcontrol_agent_win.py` were already byte-identical, and `windows/rigcontrol_telemetry.py` differed by exactly the pool-truncation fix from the previous entry (confirming that upload predates only that one change).
+
+`rigcontrol-agent-local.sh` and `rigcontrol-agent-local-keryxd.sh` differed in a way unrelated to today's work: the uploaded versions carry a fuller commented reference block documenting every override variable (`#CPU_SERVICE_NAME=`, `#WATCHDOG_SERVICE_NAME=`, `#CUSTOM_MINER_BIN_GPU/CPU/AUX=`, the per-custom-miner override explanation, `#KERYXD_BIN=`, etc.) that the repo's copies were missing.
+
+**Fixed:** replaced both repo files with the exact content from the upload (verified byte-identical via `diff`). The repo's old `rigcontrol-agent-local.sh` also had a `KERYX_MINERX_API_HOST`/`PORT` pair (the built-from-source variant of keryx-miner) that the uploaded version doesn't include - confirmed with the user this isn't a typo, just not currently in use, and dropped per their instruction ("i can add back x version later").
+
+**Verified:** `bash -n` clean on both.
+
+## Resync from GitHub-08-20.zip
+
+**What:** user uploaded a fresh export of both GitHub repos (`RigControl` private, `RigControl-public`) to check sync. Diffing my working copy against the uploaded `RigControl-public` found that every code file from this session's work (frontend, telemetry, agent scripts) was already in sync - but several docs/scripts had drifted independently on GitHub since the last time those specific files were touched here.
+
+**Adopted from the upload as-is:**
+- `Miner-scripts/Docker-Events/README.md`, `Miner-scripts/README.md` - fixes a wrong heading in the old copy here (`# Docker Events` instead of `# Miner-scripts`) plus restructuring already done on GitHub.
+- `Miner-scripts/keryx-miner.service.sh` - newer keryx-miner release (v0.4.9-PoM) with expanded install/update notes; the old copy here was still on v0.4.2-OPoI.
+- `Miner-scripts/keryxd.service.sh` - replaced with GitHub's plain (no log-rotation) version.
+- `Miner-scripts/keryxd.service-log-output.sh` - new file, the log-rotation variant (parallels the screen/no-screen pairing pattern used elsewhere in this repo). Per the user: keep both `keryxd.service.sh` and `keryxd.service-log-output.sh` as distinct files, don't merge them, don't change either one's flags (both leave `--disable-upnp`/`--ram-scale` as commented notes rather than active flags - not touched).
+- `rigcontrol_agent/README.md` - GitHub's version replaced two screenshot-image references with actual text code blocks for the `rigcontrol-agent.conf` examples.
+- `rigcontrol_dashboard_server_pi/README.md` - picked up additional notes (docker-compose optional extras, mosquitto bridge-mode note) added independently on GitHub.
+- Removed `rigcontrol_agent/windows/__pycache__` - a stray Python bytecode cache directory, not real content.
+
+**Kept as-is (not touched):**
+- `CHANGES.md` - this file is a superset of GitHub's copy (has the most recent "Windows telemetry" entry GitHub doesn't have yet).
+- `themes/*.json` (7 files) - differ from GitHub's copies, but unrelated to any of this session's work and not part of the resync decision - flagged separately rather than guessed at.
+
+**Still open (not resolved in this pass):**
+- On GitHub, `Miner-scripts/rig-confs/` has `rig-confs--rig conf examples.txt` and `srbminer 2nd instance example.sh` sitting in the wrong place/wrong name - artifacts of extracting a "flat" delivery zip instead of the "paths" one. The correctly-placed versions (`Miner-scripts/rig-confs/rig conf examples.txt` and `Miner-scripts/srbminer 2nd instance example.sh`) already exist correctly in this working copy - GitHub needs the misplaced copies removed and replaced with these.
+- `themes/*.json` divergence not yet reconciled either direction.
+
+**Verified:** `bash -n` clean on all 3 changed/added `.sh` files; `diff -q` confirmed byte-identical match against the upload for every adopted file.
+
+## Correction: srbminer 2nd instance example.sh belongs in rig-confs/
+
+**What:** the previous entry flagged `Miner-scripts/rig-confs/srbminer 2nd instance example.sh` on GitHub as a misplaced flat-zip artifact. That was wrong - the user confirmed `Miner-scripts/rig-confs/` is the correct, intended location for it (alongside `rig conf examples.txt` and the other named rig-conf examples).
+
+**Fixed:** moved `srbminer 2nd instance example.sh` from `Miner-scripts/` to `Miner-scripts/rig-confs/` in this working copy, matching GitHub. `rig conf examples.txt` was already correctly placed in `rig-confs/` under its plain name (not the `rig-confs--` prefixed name GitHub currently has, which does look like a flat-zip naming leftover specifically on that one file - not addressed here, only the srbminer file's location was corrected).
+
+**Verified:** `bash -n` clean.
+
+## Themes: adopted GitHub's versions
+
+**What:** the 9 theme files flagged as differing in the earlier resync (`ALIEN_icons.json`, `Alien (Nostromo)-icons.json`, `Bugs Bunny (Dark).json`, `Columbo (Classic Detective).json`, `Cotton Candy-icons.json`, `Daffy Duck (Dark)-humorous.json`, `Daffy Duck (Dark).json`, `Sylvester (Money Pile).json`, `THX.json`) were left untouched pending confirmation. User confirmed both GitHub repos (`RigControl` and `RigControl-public`) already agree with each other on these files (yesterday's theme update was already pushed to both), so this working copy's older versions - which had extra button labels neither GitHub repo has - were replaced.
+
+**Fixed:** copied all 9 files from the GitHub upload as-is.
+
+**Verified:** `diff -rq` confirms the full `themes/` directory now matches GitHub exactly; `python3 -m json.tool` validated every file.
+
+## Removed remaining stale "source/" path references
+
+**What:** a full-tree grep for `source/` found 2 more stale path references beyond the one already fixed by adopting GitHub's `Docker-Events/README.md`: `Miner-scripts/Docker-Events/README.md` still referenced `source/manual_start_gpu.sh`/`source/manual_stop_gpu.sh`, and `Miner-scripts/README.md`'s platform-specific monitors table referenced `source/no-container-docker_events_monitor-vast.sh` and `source/podman_events_monitor.sh`. None of these paths exist - there's no `source/` directory anywhere in the repo.
+
+**Fixed:**
+- `Docker-Events/README.md`: `'source/manual_start_gpu.sh', 'source/manual_stop_gpu.sh'` -> `'manual_start_gpu.sh', 'manual_stop_gpu.sh' (in Miner-scripts/)`.
+- `Miner-scripts/README.md`'s table: `source/no-container-docker_events_monitor-vast.sh` -> `Docker-Events/platform-specific/no-container-docker_events_monitor-vast.sh`; `source/podman_events_monitor.sh` -> `Docker-Events/platform-specific/podman_events_monitor.sh` - the actual current locations.
+
+**Verified:** re-grepped the whole tree for `source/` afterward - the only remaining hit is unrelated prose in `themes/README.md` ("original source/license is usually lost," about Pinterest re-uploads), not a path reference.
+
+## READMEs: hardcoded GitHub URLs converted to relative links
+
+**What:** every README's "Get started" and image links hardcoded `https://github.com/greenfirn/RigControl#get-started` or `.../RigControl-public#get-started` (and similarly for image blob URLs). Both `RigControl` and `RigControl-public` are real, separate repos, and the same README file lives in both, so a hardcoded link to one repo name is wrong when viewed from the other.
+
+**Fixed:** converted all 17 occurrences across 9 README files to relative links instead (`../README.md#get-started`, `../../README.md#get-started` for the 2-levels-deep `Docker-Events/README.md`, and `../images/...png` for image blobs) so every link resolves identically no matter which repo/mirror it's viewed from.
+
+**Verified:** a Python script resolved every relative link against the actual file tree - all clear.
+
+## READMEs: bare filename mentions converted to clickable links
+
+**What:** most READMEs referenced script/config filenames as plain quoted text (`'rigcontrol-agent-local.sh'`) instead of as clickable markdown links, and a full audit surfaced several stale/wrong filenames left over from earlier reorganizations.
+
+**Fixed:**
+- Converted bare-quoted filenames to `[name](relative/path)` links across `rigcontrol_agent/README.md`, `Miner-scripts/README.md`, `Miner-scripts/Docker-Events/README.md`, `Miner-scripts/rig-confs/README.md`, `Notify/README.md`, and `rigcontrol_dashboard_server_windows/README.md`.
+- `Miner-scripts/README.md`: fixed a broken link target (`no-container-docker_events_monitor--no-screen-log.sh` -> the actual `...-aux-FIXED.sh` file) and a wrong `py-nvtool` filename (`py-nvtool.txt` -> `py-nvtool-install-usage.txt`, same fix already applied to `Docker-Events/README.md` earlier).
+- `Fan-control/README.md`: fixed 4 occurrences of a wrong filename, `fan-curve_service.sh` (underscore) -> the real `fan-curve.service.sh` (dot), and linked the Files table's real repo files (`nvtool.py`, `fan_curve.sh`, `install_fan-curve.sh`, `fan-curve.service.sh`). Left `fan_curve.py`/`fan-curve.service` as plain code text (not links) since those are deploy-time filenames written into `/usr/local/bin/` or `/etc/systemd/system/` by the scripts, not files that exist in the repo - added a short note to the table clarifying which script writes each.
+- `rigcontrol_dashboard_server_windows/README.md`: fixed `accessKeys.csv` -> `accessKeys.csv.example` (the actual file; matches the existing `.env.example` rename-after-download pattern).
+- Removed `'keryx-dummy-cpu-service.sh'` from `Docker-Events/README.md` and `'nosana_monitor-1.sh'` from `Miner-scripts/README.md`'s platform table - neither file exists anywhere in the repo and the user confirmed to drop them (Nosana/Podman row now points only at the real `podman_events_monitor.sh`).
+- `run.bat` (referenced 3x in `rigcontrol_dashboard_server_windows/README.md`) also doesn't exist in the repo - left as plain text, not yet resolved.
+
+**Verified:** re-ran the link-resolution script across all `.md` files in the repo after every batch of edits - 0 broken links at final check.
+
+## Docker-Events / Miner-scripts READMEs: added missing `--no-screen` script variants
+
+**What:** the user pointed out `Miner-scripts/Docker-Events/platform-specific/` has `--no-screen` variants for clore, vast, and podman that weren't mentioned in either README - only the screen-session versions were referenced. This is also why the earlier removed `'nosana_monitor-1.sh'` reference existed in the first place - it was a stale/wrong name for what should have pointed at the real `podman_events_monitor--no-screen.sh`.
+
+**Fixed:** added links for `podman_events_monitor--no-screen.sh`, `no-container-docker_events_monitor--no-screen-clore.sh`, and `no-container-docker_events_monitor--no-screen-vast.sh` alongside their existing screen-session counterparts in both `Miner-scripts/README.md`'s platform table and `Miner-scripts/Docker-Events/README.md`'s notes.
+
+**Verified:** re-ran the link-resolution script - 0 broken links.
+
+## READMEs: root-relative links converted to genuine relative paths
+
+**What:** 7 links across `Miner-scripts/README.md`, `Miner-scripts/Docker-Events/README.md`, `rigcontrol_agent/README.md`, and `rigcontrol_dashboard_server_windows/README.md` used a leading-slash "root-relative" path (e.g. `/py-nvtool/py-nvtool-install-usage.txt`, `/images/Screenshot-test-windows.png`). These render fine on github.com (GitHub resolves a leading `/` against whichever repo is currently being browsed), but the user flagged one rendering as a hardcoded `github.com/greenfirn/RigControl/blob/main/...` URL - and a leading-slash path isn't portable outside GitHub's renderer (local markdown viewers, other git hosts, or a plain file browser would treat it as an absolute filesystem path and break).
+
+**Fixed:** converted all 7 to genuine dot-relative paths (`../py-nvtool/...`, `../images/...`, `Docker-Events/no-container-...`, etc.) computed from each file's actual location, matching the style already used for the "Get started" links. Also clarified the py-nvtool note in `Miner-scripts/README.md` to explicitly say "not Fan-control/py-nvtool/" since two folders share that name.
+
+**Verified:** re-ran the link-resolution script and a separate check for any remaining leading-slash links - 0 broken links, 0 root-relative links left.
+
+## README links: label text trimmed to just the filename
+
+**What:** the platform-specific monitors table in `Miner-scripts/README.md` and the two `py-nvtool-install-usage.txt` links were using the full relative path as the visible link text (e.g. `[Docker-Events/platform-specific/podman_events_monitor.sh](...)`), making the table cramped and harder to scan.
+
+**Fixed:** shortened every link's visible label to just the filename (`[podman_events_monitor.sh](...)`), keeping the full path only in the link target. Applied to the VastAI/Nosana-Podman table rows in `Miner-scripts/README.md` and the `py-nvtool-install-usage.txt` links in both `Miner-scripts/README.md` and `Miner-scripts/Docker-Events/README.md`.
+
+**Verified:** re-ran the link-resolution script plus a check for any remaining link label containing a `/` - 0 broken links, 0 path-containing labels left.
+
+## py-nvtool link: dropped the redundant disambiguation note
+
+**What:** the `py-nvtool-install-usage.txt` links in `Miner-scripts/README.md` and `Miner-scripts/Docker-Events/README.md` carried a `(repo-root py-nvtool/, not Fan-control/py-nvtool/)` note added when the reference was still plain text. Now that it's a working relative link, the target path itself (`../py-nvtool/...` vs `Fan-control/py-nvtool/...`) already makes clear which folder it points to - the note was redundant clutter.
+
+**Fixed:** removed the parenthetical from both mentions.
+
+**Verified:** link-resolution script still 0 broken links.
+
+## Removed stale note from Docker-Events/platform-specific/README.md
+
+**What:** `Miner-scripts/Docker-Events/platform-specific/README.md` only contained "have not tested these no screen variants" - stale now that the `--no-screen` variants are linked as normal options elsewhere.
+
+**Fixed:** cleared the note per the user's instruction.
+
+## Docker-Events/README.md: removed duplicate warnings
+
+**What:** the user spotted two lines duplicated verbatim in `Miner-scripts/Docker-Events/README.md`: a standalone `no-docker_launcher.sh` mention (already covered in the numbered setup list, item 4) and the full `update_miner_versions.sh` rate-limit warning (appeared both in the `# Important` section and again as item 7 of the numbered setup list).
+
+**Fixed:** removed the standalone `no-docker_launcher.sh` line entirely (item 4 already covers it). Trimmed item 7 to just link the script with a pointer back to the `# Important` section instead of repeating the full warning text.
+
+**Verified:** re-ran the link-resolution script on the file - 0 broken links.
+
+## Docker-Events/README.md: merged the removed line's detail into item 4
+
+**What:** the earlier dedup pass deleted the standalone `no-docker_launcher.sh ... same miner conf,api,etc for no docker mining rigs` line outright since item 4 already linked the script. The user wanted that description kept, just merged into item 4's bullet rather than dropped.
+
+**Fixed:** item 4's `no-docker_launcher.sh` bullet now reads "-- same miner conf,api,etc for systems without docker", combining both descriptions instead of losing the "same miner conf,api,etc" detail.
+
+## Added missing run.bat to rigcontrol_dashboard_server_windows/
+
+**What:** the user uploaded the `run.bat` referenced-but-missing from earlier ("idk how run.bat dissaapeared"). Its content ran `rigcloud_agent_win.py` under a "RigCloud Agent" title - both stale from before the RigCloud -> RigControl rename. That mismatched what `rigcontrol_dashboard_server_windows/README.md` describes the file doing (starting `rigcontrol_dashboard_server.py`), so I first placed it in `rigcontrol_agent/windows/` (renaming the script call to match `rigcontrol_agent_win.py`) since the content looked agent-shaped. The user then confirmed via its actual location on their disk that it genuinely belongs in `rigcontrol_dashboard_server_windows/` instead - the uploaded copy just had stale/wrong content from an old version.
+
+**Fixed:** moved the file to `rigcontrol_dashboard_server_windows/run.bat` and corrected its content to match what that folder actually needs: title "RigControl Dashboard Server", and both `python` calls changed from `rigcloud_agent_win.py` to `rigcontrol_dashboard_server.py`. Linked all 3 `'run.bat'` mentions in `rigcontrol_dashboard_server_windows/README.md` that were previously left as plain text pending this file.
+
+**Verified:** confirmed `.gitignore` has no `*.bat` exclude (it was just dropped during the rename, not intentionally excluded); re-ran the link-resolution script on the README - 0 broken links.
+
+## rigcontrol_dashboard_server_windows/requirements.txt: fixed stale MQTT dependency
+
+**What:** the user asked whether `requirements.txt` was up to date. Cross-checked its 6 packages against every import actually used in `rigcontrol_dashboard_server.py` (via a Python AST parse, not just grep). Found `aiomqtt>=2.4,<3.0` listed but never imported anywhere in the file - the Pi/Docker twin (`rigcontrol_dashboard_server_pi/rigcontrol-ws/rigcontrol_dashboard_server.py`) genuinely uses `aiomqtt` (async client), but a diff showed the Windows `.py` was switched to the synchronous `paho.mqtt.client` at some point without updating `requirements.txt` to match. `psutil` (used for process lookups) was also missing entirely.
+
+**Fixed:** replaced `aiomqtt>=2.4,<3.0` with `paho-mqtt` and added `psutil`. A fresh `pip install -r requirements.txt` would previously install an unused package and skip two required ones, causing `ModuleNotFoundError` the first time the server actually started.
+
+**Verified:** AST-parsed every top-level import in the file and confirmed every third-party module now has a matching requirements.txt entry (pydantic and botocore are transitive deps of fastapi/boto3, intentionally not listed separately, matching this repo's existing convention).
+
+## static/config/templates.json: added missing aux_template, fixed stale readme
+
+**What:** the user asked where the "template files" were, which led to auditing `static/config/templates.json` (the file that controls the dashboard's auto-generated Flightsheet/Overclock/Watchdog scripts) against its actual consumer, `static/js/app.js`. Two real gaps found:
+- `flightsheet` only had `cpu_template`/`gpu_template`. `app.js` (line ~7035) also looks up `fsCfg.aux_template` when generating a Flightsheet for the AUX slot, but since the JSON didn't define it, AUX generation silently fell through to a hardcoded default baked into `app.js` itself - meaning AUX flightsheets weren't actually editable from this file the way the `_readme` claims everything in it is.
+- The `_readme` block documented overclocking placeholders (`%Fan Args%`, `%FAN Curve%`) and a single `apply_script_template` field that no longer match reality - at some point the apply script was split into `apply_script_header`/`apply_script_algo_block`/`apply_script_footer`, and the placeholders `fillPlaceholders()` actually substitutes are `Fan Mode`, `Fan Value`, and `FAN_CURVE_BLOCK` (confirmed by reading the substitution call in `app.js` directly, not just the JSON).
+
+**Fixed:**
+- Added `flightsheet.aux_template`, mirroring `cpu_template`/`gpu_template` but writing `/etc/rigcontrol/rig-aux.json` and restarting `docker_events_aux` (matching `app.js`'s existing hardcoded default for the same field).
+- Rewrote the `_readme` block's overclocking section to describe the real 3-way header/algo_block/footer split, the actual placeholder names (`%ALGO%`, `%Lock Core Clock%`, `%Core Clock Offset%`, `%Lock Memory Clock%`, `%Memory Clock Offset%`, `%Power Limit%`, `%Fan Mode%`, `%Fan Value%`, `%FAN_CURVE_BLOCK%`), and clarified that `fan_curve_service_template` has no `%...%` tokens of its own - its `"$FAN_VALUE"` is a literal bash variable that relies on the enclosing script already having set it.
+
+**Not touched:** `app.js`'s own hardcoded `TEMPLATES_CONFIG` fallback (lines 1-63, used only if the `templates.json` fetch fails) is still on the old single-field `apply_script_template` structure with the old placeholder names. It's dead weight for overclocking specifically (the generation code only ever reads the new field names), but rewriting JS fallback logic is a bigger, more consequential change than a JSON/docs fix - flagged here rather than changed without being asked.
+
+**Verified:** `python3 -m json.tool` clean; cross-checked every placeholder name against the exact strings `fillPlaceholders()` passes in `app.js`.
+
+## Added rigcontrol_agent/windows/run.bat and requirements.txt
+
+**What:** confirmed via the user's local path (`...\GitHub\RigControl\rigcontrol_agent\windows`) that a second, separate run.bat genuinely belongs here too - this is the Windows *agent's* run.bat, distinct from the dashboard server's copy added earlier. Same stale content as the earlier upload (`title RigCloud Agent`, `python rigcloud_agent_win.py`) from before the RigCloud -> RigControl rename. The folder also had no `requirements.txt` at all, even though run.bat depends on one existing to install anything.
+
+**Fixed:**
+- Added `rigcontrol_agent/windows/run.bat`, title corrected to "RigControl Agent", both `python` calls changed to `rigcontrol_agent_win.py` to match the actual script in that folder.
+- Added `rigcontrol_agent/windows/requirements.txt` (didn't exist before) - AST-parsed both `rigcontrol_agent_win.py` and `rigcontrol_telemetry.py` (windows) for third-party imports: `paho` (paho-mqtt), `psutil`, and `wmi`/`pythoncom` (the `WMI` package, which needs `pywin32` for `pythoncom`). Note this agent uses `paho-mqtt` directly, unlike the Linux agent's venv which installs both `aiomqtt` and `paho-mqtt` inline via `copy-paste-update.sh`/`rigcontrol_agent-service.sh` - not a discrepancy, just a different MQTT client choice per platform.
+
+**Not yet done:** no README currently documents Windows agent setup (`rigcontrol_agent/README.md` only shows a Linux/systemd workflow plus one Windows test screenshot); `rigcontrol_agent/windows/README-windows-services.txt` covers NSSM service registration only, not the run.bat/venv setup. Flagging in case a Windows agent setup section is wanted.
+
+## rigcontrol_agent/windows/: replaced 4 files with the user's live working copy
+
+**What:** the user uploaded `windows.zip` labeled as their actual live working copy of the Windows agent. Diffing it against the repo found real two-way divergence in `rigcontrol_agent_win.py` specifically - the repo had `mqtt_publish_resilient()`, an `_iso_to_sqlite_utc()` helper, an extra `start_date` param on `query_stats_history()`, and the `MIN_TELEMETRY_PULL_INTERVAL_SECONDS` overlap-guard (confirmed genuinely wired up, not dead code) that the live copy lacks - but the live copy was 786 lines vs the repo's 651, meaning it has real content the repo doesn't have anywhere else. Also confirmed `rigcontrol_telemetry.py`'s live copy still has the old `.split("://")[-1].split(":")[0]` POOL-truncation bug fixed earlier this session (Windows telemetry POOL fix entry, above) - the live deployment never got that fix pushed to it.
+
+**Fixed:** per explicit user instruction ("treat windows.zip as source of truth"), replaced all 4 shared files as-is: `rigcontrol_agent.conf`, `rigcontrol_agent_win.py`, `rigcontrol_cmd.bat`, `rigcontrol_telemetry.py`.
+
+**Known regressions from this replacement (flagging, not silently fixing):** this reintroduces the POOL-truncation bug in `rigcontrol_telemetry.py` (back to stripping `:port`) and drops `mqtt_publish_resilient()`, `_iso_to_sqlite_utc()`, the `query_stats_history()` `start_date` param, and the `MIN_TELEMETRY_PULL_INTERVAL_SECONDS` overlap-guard from `rigcontrol_agent_win.py`. None of these were re-applied on top of the uploaded files - the user can say if any should be layered back in.
+
+**Verified:** `python3 -m py_compile` clean on both `.py` files.
+
+## rigcontrol_agent/windows/: reverted the windows.zip replacement, matched GitHub instead
+
+**What:** the user then uploaded `GitHub-08-20c.zip` and asked whether anything functional was missing for the server and agents. Diffing it exposed that the windows.zip replacement above was a mistake in the other direction: GitHub's copies had `mqtt_publish_resilient()`, the `MIN_TELEMETRY_PULL_INTERVAL_SECONDS` guard, and no POOL-truncation bug - all things windows.zip's version lacked or reintroduced. `rigcontrol_cmd.bat` turned out to be a bigger structural difference than a simple feature gap: GitHub's version controls 3 separate services (CPU/GPU/AUX, each with its own stop-flag file), matching the AUX-slot architecture built out everywhere else this session (keryxd, `CUSTOM_MINER_BIN_AUX`, `flightsheet.aux_template`, etc.); windows.zip's version instead controlled a single COMMON service with no AUX support at all. `rigcontrol_agent.conf` was also missing `MIN_TELEMETRY_PULL_INTERVAL_SECONDS` to match.
+
+**Fixed:** per user confirmation, replaced all 5 files (`rigcontrol_agent.conf`, `rigcontrol_agent_win.py`, `rigcontrol_cmd.bat`, `rigcontrol_telemetry.py`, `run.bat`) with GitHub's versions, undoing the windows.zip replacement from the previous entry. GitHub's `run.bat` had already been fixed to "RigControl Agent" / `rigcontrol_agent_win.py` almost everywhere, except the `:: run hidden` PowerShell line at the bottom still called `'rigcloud_agent_win.py'` - fixed that one remaining stale reference too.
+
+**Verified:** `rigcontrol_dashboard_server_pi/` confirmed fully in sync with GitHub (0 diffs); `rigcontrol_dashboard_server_windows/` confirmed in sync except `requirements.txt` (expected - that fix hasn't been pushed to GitHub yet); `python3 -m py_compile` clean on both `.py` files after the revert.
+
+## Added rigcontrol_dashboard_server_windows/migrate_flightsheets_to_json.bat
+
+**What:** the user confirmed run.bat's disappearance was a broader pattern - all run.bat files were dropped at some point during the RigCloud -> RigControl rename across the renamed repos, and separately recalled `migrate_flightsheets_to_json.py` used to have a `.bat` wrapper too. Checked all 4 uploads received so far (rigcontrol.zip, windows.zip, both GitHub exports) for one - not present in any of them. The user then uploaded `rename_flightsheet_conf_paths.py`/`.bat` "from old repo" (a related but different migration script - renames CPU/GPU conf tee paths inside a flightsheet DB, not the same as the JSON-format migration) plus a `copy-from-to-pi.txt` referencing a `migration-helper-scripts\` folder that doesn't exist anywhere in the current repo.
+
+**Fixed:** wrote `migrate_flightsheets_to_json.bat` from scratch (no original recovered), modeled directly on `rename_flightsheet_conf_paths.bat`'s exact structure - DB_PATH/SCRIPT_PATH variables, existence checks, dry-run first, y/N confirm before writing - but wired to `migrate_flightsheets_to_json.py`'s actual CLI (`--list` to classify, `--show-diff` for the dry-run preview, `--apply` to write, matching its real argparse interface rather than guessing flag names).
+
+**Deliberately not done:** did not add a `migration-helper-scripts/` folder or `rename_flightsheet_conf_paths.py`/`.bat` to the repo - user confirmed these are one-off/personal migration tools not meant for the tracked repo, not a missing-file gap to fix.
+
+## app.js: handled the offline_threshold_changed WebSocket broadcast
+
+**What:** the user shared a browser console screenshot from a fresh Windows dashboard server install showing `WebSocket: Unexpected message format: (4) ['offline_threshold_changed', 'old_threshold', 'new_threshold', 'timestamp']`. That log line is `console.warn('WebSocket: Unexpected message format:', Object.keys(msg))` - so the warning was printing the message's key names, not a malformed payload. Checked `rigcontrol_dashboard_server.py` and confirmed the server broadcasts a well-formed object (`{offline_threshold_changed: true, old_threshold, new_threshold, timestamp}`) whenever the offline threshold setting changes - `app.js`'s WebSocket `onmessage` handler just had no branch for it (only `status_log_event`, `rigs`, and `interval_changed` were handled), so every legitimate broadcast fell through to the "unexpected format" warning.
+
+**Fixed:** added a `msg.offline_threshold_changed` branch to the `onmessage` dispatcher and a new `handleOfflineThresholdChangeNotification()` function, mirroring the existing `handleIntervalChangeNotification()` pattern exactly: updates `localStorage.offlineThreshold` and the `#offline-threshold` input (both already used elsewhere in `app.js`), guarded by the same `#refresh-modal` visibility check so it won't stomp on a value the user is actively editing in the Settings tab (the offline-threshold input lives in that same modal).
+
+**Verified:** `node --check` clean on `app.js`.
+
+## app.js: handled the offline_ping_interval_changed WebSocket broadcast too
+
+**What:** same "Unexpected message format" warning showed up again for a second broadcast type, `offline_ping_interval_changed`. Grepped the server for every `"*_changed": True` broadcast to check there weren't more: only 3 exist total (`interval_changed`, `offline_threshold_changed`, `offline_ping_interval_changed`) - the first two were now handled, this was the last unhandled one.
+
+**Fixed:** added a `msg.offline_ping_interval_changed` branch and `handleOfflinePingIntervalChangeNotification()`, same pattern as the other two - updates `localStorage.offlinePingInterval` and the `#offline-ping-interval` input, guarded by the same `#refresh-modal` visibility check.
+
+**Verified:** `node --check` clean; confirmed via grep that all 3 server-side `_changed` broadcast types now have a matching `app.js` handler, none left falling through to the warning.
+
+## Flightsheet: custom-miner pool no longer gets baked in as a literal address
+
+**What:** saving a Custom-configuration flightsheet wrote the real pool address straight into `miner_config.url` instead of leaving it as the `%URL%` token that's supposed to get resolved rig-side from `pool_urls`. First pass (`buildRigGpuItemObject` in `static/js/app.js`) removed the `isCustom ||` condition that was forcing the literal address for every custom miner regardless of whether the user had set an explicit pool-token override. That alone didn't fully fix it - flightsheets that had already been saved with the bug baked in kept re-saving the same literal address on every subsequent edit, since the load path (`applyFsItemToFields`) was populating the pool-token field straight from the corrupted `miner_config.url` with no way to tell "this is a real override" from "this is leftover corruption."
+
+**Fixed:** added a mirrored-pool heuristic on load - if the loaded item's `miner_config.url` is non-empty, isn't already `%URL%`, and its bare host:port matches the flightsheet's own `POOL` value, treat it as corruption from the old bug rather than a genuine user override, and populate the pool-token field with `%URL%` instead of the stored literal. A real override (a address that differs from `POOL`, e.g. a deliberately different backup pool) still loads and re-saves correctly. Verified against the user's actual saved rig-gpu.json (custom keryx-miner, `miner_config.url` mirroring `pool_urls[0]`) via a jsdom harness running the real unmodified `app.js` - resave now correctly produces `"url": "%URL%"` while `pool_urls`/`user_config`/`install_url`/`miner_alt` stay untouched.
+
+## Custom miner %URL% token: fixed the rig-side resolution gap the fix above exposed
+
+**What:** once flightsheets correctly started saving `miner_config.url` as the literal token `%URL%` instead of a hardcoded address, custom miners on the rigs started launching with a literal, un-substituted `%URL%` in their command line (e.g. `-s %URL%` instead of `-s 10.10.0.126:22110`) - a real production regression surfaced by the frontend fix above. Root cause: `Miner-scripts/lib/00-get_rig_conf.sh`'s jq filter maps a custom miner's `POOL` straight from `miner_config.url` (`POOL: ... $mc.url`), so `POOL` itself became the literal string `"%URL%"`. `02-load_configs.sh`'s `resolve_url()` then substitutes any `%URL%` token elsewhere (e.g. inside `user_config`/`ARGS`) with the *value of* `$POOL` - but since `$POOL` was itself still the unresolved token, every substitution was `%URL%` -> `%URL%`, a no-op.
+
+**Fixed:** added a resolution step in `02-load_configs.sh` (and its mirrored copy inside `"write - script files-LATEST.sh"`) right after `POOL_URLS` loads: if `$POOL` still contains the literal `%URL%` token, resolve it to `pool_urls[0]` (the primary/first entry) before it's used as the substitution source for anything else - matching the existing `%URL%[N]` indexed-backup convention already used elsewhere for reaching a specific backup pool. Known/built-in miners were unaffected and already correct - `build_pool_cmd_args()` already loops over the *entire* `pool_urls[]` list (primary + all backups) as repeated flags for every built-in miner type; this gap only existed for the single-value `%URL%` token custom miners reference directly in their `user_config` args.
+
+**Verified:** reproduced the exact bug with the user's real command line (`keryx-miner-supr --resident-tree ... -s %URL% -a keryx:...`) by running the real jq filter + resolve chain against a synthetic `rig-gpu.json` - confirmed it reproduced the literal `%URL%` before the fix and resolved to the correct primary pool address after. Confirmed `bash -n` clean on both files, and confirmed (per explicit request) that "known miners" already correctly fill primary+backups from `pool_urls[]` via a live functional test against xmrig/bzminer/srbminer/t-rex - unchanged by this fix.
+
+## Watchdog: mining-pause note + Logs tab moved first
+
+**What:** added an explanatory note to the top of the Watchdog config's Mining tab documenting when mining checks pause automatically (no CPU/GPU/AUX docker_events service active, or a Docker container is currently running - checked via `docker ps -q`, i.e. actively running containers, not merely existing/stopped ones), since this pause behavior wasn't visible anywhere in the UI. Also swapped the Watchdog modal's default tab from Mining to Logs.
+
+**Fixed:** `static/index.html` - reordered the two `.wdconfig-main-tab-btn` buttons/panels so Logs is `active`/visible by default and Mining carries `hidden`; added `.wdconfig-mining-pause-note` as the first child inside the Mining tab panel specifically (not a modal-wide sibling - it should only show while the Mining tab is open). `static/css/app.css` - styled the note as a bordered/backgrounded callout box. Went through a mid-stream mixup where a request to reposition the pre-existing `#wdconfig-status` "Loaded 'X'" profile-load indicator got applied to this new pause-note instead (both are worded similarly as "the loaded note" in shorthand); corrected once screenshots clarified which element was meant - `#wdconfig-status` moved to sit as a sibling right after the tab buttons (visible on both tabs, styled the same bordered/backgrounded callout), and the pause-note was walked back to mining-tab-only.
+
+**Verified:** div/span tag-balance check on `index.html` before/after every edit; visually confirmed via user screenshots after a couple of rounds of cache/deploy-timing false alarms.
+
+## Log Watcher: sizing bug, GPU default slot, faster default intervals
+
+**What:** three small Watchdog config fixes bundled together. The log-term table's Contains/Not-Contains input fields were being squeezed to a fixed 77px regardless of available space - a later, lower-specificity CSS override rule was losing to an earlier, higher-specificity `.wdconfig-table td:nth-child(2) .wdconfig-input { max-width: 77px }` rule despite coming later in the file. New log-watcher term rows always defaulted their Slot dropdown to "All" instead of the more commonly-needed GPU. Both the Log Watcher and Mining Watchdog check intervals defaulted to 60s.
+
+**Fixed:**
+- `static/css/app.css` - scoped the 77px-capping rule with `:not(.wdconfig-logterm-table)` so it no longer applies to the log-term table at all, rather than trying to out-specificity it; the log-term table's own override (`max-width: none; min-width: 90px`) now applies cleanly.
+- `static/js/app.js` - `addWdLogTermRow()`'s default row object now sets `slot: "gpu"` instead of `slot: "all"`.
+- `static/js/app.js` - `WD_LOG_WATCHER_INTERVAL_DEFAULT` changed 60 -> 10, `WD_MINING_INTERVAL_DEFAULT` changed 60 -> 30 (plus the two hardcoded `|| 60` raw-content-parsing fallbacks switched to reference the constants); `static/index.html`'s matching `value="..."` attributes on the two interval inputs updated to match. `watchdog/rigcontrol_watchdog.py` (and its `.sh` mirror) - `DEFAULT_GLOBAL_SETTINGS`'s `mining_interval_seconds`/`log_watcher_interval_seconds` and the two `run_one_cycle()`/main-loop fallback reads updated to match on the backend side too.
+
+**Verified:** `node --check` clean on `app.js`; `python3 -m py_compile` + `bash -n` clean on both watchdog files, plus a `diff` confirming the `.sh` heredoc body stayed byte-identical to the `.py` file after the line-number-based edit.
+
+## Stats tab: algo dropdown auto-selects the most recently active algorithm
+
+**What:** the Stats tab's algorithm filter dropdown always defaulted to "-All-" on load/rig-switch, even when a rig has one obviously-current algorithm and the "-All-" view is rarely what's wanted first.
+
+**Fixed:** added `mostRecentStatsAlgoName()` (scans stats history entries newest-first for the first entry with a real algorithm name) and rewrote `populateStatsAlgoSelect()` to auto-select it by default - but only until the user manually touches the dropdown themselves (tracked via a `dataset.userSet` flag set on the `change` listener), at which point their explicit choice (including "-All-" itself) is respected and preserved across re-renders. Switching to a different rig clears the `userSet` flag so auto-select kicks back in for the newly-selected rig.
+
+**Verified:** `node --check` clean; a standalone functional test of the extracted `mostRecentStatsAlgoName()` logic against synthetic multi-entry stats histories confirmed correct newest-first algorithm selection.
+
+## Status Log: entry-count badges, filtered rig dropdown, correct AUX tooltip
+
+**What:** three related additions/fixes to the Status Log feature (distinct from Log Watcher). Rig cards in the main Workers table had no indication of how many status-log entries existed for a given rig. The Status Log modal's rig-select dropdown listed rig names with no entry counts at all. Separately, `landing.html`'s AUX-services stat panel tooltip always showed "unknown service" regardless of what was actually running.
+
+**Fixed:**
+- Backend: added a `status-log-counts` API route (Windows dashboard server) returning a per-rig count map.
+- `app.js`: `fetchStatusLogCounts()`/`statusLogCounts` fetch and cache the map; a small circular badge renders next to each rig's name showing its count (99+ capped), clicking it opens the Status Log modal pre-filtered to that rig.
+- `app.js`: `populateStatusLogRigSelect()` rewritten to show `"All Workers (N)"` and `"rigName (N)"` in the dropdown (was plain `"All Rigs"`/bare rig name - corrected to "Workers" to match the rest of the app's terminology, not "Rigs") using the same `statusLogCounts` map; kept live-refreshed via a new `refreshStatusLogRigSelectIfOpen()` helper called from the websocket event handler, the periodic count fetch, and after entry deletion.
+- `landing.html`'s `getServiceStatus()` never actually returned a `name` field at all (only `state`/`isActive`) despite the AUX tooltip code reading `auxService.name` - meaning the tooltip's `"unknown service"` fallback fired unconditionally, 100% of the time, regardless of what was really running. Added `name: serviceData?.service || ""`, matching the field `app.js`'s own `DataHelper.getServiceStatus()` already correctly returns (that copy was never broken - only `landing.html`'s independent copy of the same function was missing the field).
+
+**Verified:** `node --check`/syntax checks clean on both files; functional test of `populateStatusLogRigSelect()` against fabricated `statusLogCounts` data confirmed correct per-rig and total counts; functional test of `getServiceStatus()` confirmed the real service name now flows through instead of the fallback.
+
+## Landing page: Services counts corrected + a real classification bug found underneath
+
+**What:** `landing.html`'s CPU/GPU/AUX "Services" stat panels were being filtered by each rig's `exclude_from_totals` flag along with every other aggregate stat, hiding a rig's operational service status just because it's excluded from hashrate/watts totals for unrelated (usually financial) reasons. Fixing that surfaced a real, separate classification bug: the GPU services count came out 2 too high, and it took several rounds to pin down because the dashboard's own live status bar (`app.js`) and `landing.html` were showing *different* numbers for what looked like identical code.
+
+**Root cause of the 2-high GPU count:** custom "keryx" miner telemetry collectors (`_collect_named_miner_api_stats`, `_collect_named_miner_block_log_stats`, `_collect_named_miner_generic_log_stats` in `rigcontrol_telemetry.sh`/`-exclude.sh`) never tagged `mining_type`, `cpu_hashrate_hs`, or `gpu_hashrate_hs` on their algo entries - only a bare `hashrate_hs`. Both `app.js` and `landing.html` fall back to `algo.mining_type || (cpu_hashrate_hs > 0 ? "CPU" : "GPU")` when `mining_type` is absent, which defaults every keryx-family miner to "GPU" the instant it reports any hashrate - including two rigs actually running keryxd on the AUX slot. Since the two pages read from different data-freshness paths (`app.js`'s continuously-updated live websocket state vs. `landing.html`'s own forced `/refresh` + single `/rigs` snapshot), the misclassification showed up inconsistently between them rather than as an identical wrong number on both, which is what made "same code, different result" look like a contradiction until the actual data gap was found.
+
+**Fixed:**
+- `landing.html`: split `renderStatPanels()`'s single filtered loop into two - an unfiltered pass (over all rigs) feeding the three Services counters, and the original `exclude_from_totals`-filtered pass for everything else (GPU count, docker, watts, algo hashrate totals). Went through one unnecessary revert-and-reapply cycle chasing what looked like a regression this change caused, before the real classification bug (below) was found and fixing that resolved it without needing to touch the exclude-filtering logic again.
+- `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`: `collect_named_custom_miner_stats(slot)` now passes `slot` through to all three collector helpers, which tag each algo entry with `mining_type: "CPU"/"GPU"/"AUX"` (plus matching `cpu_hashrate_hs`/`gpu_hashrate_hs`) based on which slot the custom miner is actually registered to - removing the guesswork at the source instead of patching the frontend fallback.
+- `app.js`, `landing.html`: the CPU/GPU rig-mining classification loops now explicitly check for `"CPU"`/`"GPU"` and skip anything else (i.e. `"AUX"`) instead of treating "not CPU" as "must be GPU" - so even if a future custom miner somehow still lacks a `mining_type`, it can no longer silently inflate the GPU count.
+
+**Verified:** functional tests confirmed `miningGpuRigs` for a synthetic fleet (7 real GPU rigs + 2 AUX-slot keryxd rigs) settled at the correct 7 both before/after the `exclude_from_totals` split, once the classification fix was in place; separately confirmed AUX-services count correctly rose to include `exclude_from_totals` rigs' genuine AUX activity instead of showing 0. `bash -n`/`py_compile`/`node --check` clean across all touched files.
+
+## Docker-Events monitors: fixed the keryx-miner log-extraction regex
+
+**What:** the raw-terminal-output-to-clean-log-file extraction step in the `*keryx-miner*`-gated branch of the universal Docker-Events launcher (present identically in 6 files: `idle-image-docker_events_monitor.sh`, `no-container-docker_events_monitor--LATEST-log.sh`, the clore/vast/podman `platform-specific/` variants, and `no-docker_launcher.sh`) used a `grep -Pao` regex hardcoded to expect log lines shaped like `TIMESTAMP UTC [LEVEL] message`. keryx-miner-supr's actual log format is `[2026-08-24T18:28:24Z INFO  keryx_miner_supr::module] message` - a completely different shape (bracketed ISO8601-with-Z timestamp, module path inside the brackets, no literal "UTC"). Since the regex never matched anything, the filtered log file (the one log-scraping telemetry and the dashboard's Logs viewer actually read) came out permanently empty, even though the raw scrap-log capture behind it was working fine.
+
+**Fixed:** replaced the regex in all 6 files with one built directly from the user's real pasted log output - matches `\[TIMESTAMP LEVEL module\]` through to the start of the next such bracketed record (or end of input), which correctly handles the newline-mangling `screen -Logfile` output can produce. Also narrowed the branch condition itself, per explicit follow-up direction, down to an exact, space-delimited match on `keryx-miner ` (i.e. `[[ "${START_CMD,,}" == *"keryx-miner "* ]]`) - matches only a command whose binary name is exactly `keryx-miner` followed by a space (its arguments), and does NOT match close/substring relatives: `keryx-miner-supr` (has a `-` immediately after `keryx-miner`, not a space) and `keryxd` both now fall through to the plain unfiltered log-capture path used by every other miner, with no regex applied to either.
+
+**Verified:** ran the exact extraction pipeline (sed ANSI-strip + new grep + dedup awk) against the user's real pasted log sample - all 8 lines correctly extracted and deduplicated, both line-by-line and in a simulated mangled-newline worst case. Confirmed via grep that only these 6 files use this code path (no stragglers). Functional test on the final condition confirmed `keryx-miner --args` matches while `keryx-miner-supr --args` and `keryxd --args` do not. `bash -n` clean on all 6 files after every edit round (regex fix, then each round of condition narrowing).
+
+## Whole-repo comment/blank-line cleanup pass (against the user's own 08-24 export)
+
+**What:** the user uploaded their own current consolidated export (`RigControl-public-08-24.zip`, confirmed to already include every fix from this session up through the landing-page/mining_type work) and asked for a full pass stripping decorative/redundant comments and all blank lines everywhere, keeping only comments that explain a user-configurable variable/setting (rig-conf keys, env vars, systemd unit settings, etc. - explicitly including every comment in `Miner-scripts/rig-confs/*` example files, kept in full per direct instruction).
+
+**Fixed:** delegated by subsystem (Fan-control/py-nvtool, Miner-scripts/Docker-Events, Miner-scripts core + the `"write - script files-LATEST.sh"` mirror, Overclocks/Notify, rigcontrol_agent core + rasp variant, dashboard servers, static HTML, static/js/app.js, static/css/app.css) plus the watchdog `.py`/`.sh` pair and the rigcontrol_agent telemetry variants handled directly to protect the `mining_type` fix above. Removed decorative section-divider comments, redundant restate-the-code comments, and commented-out dead code across the tree; kept every comment documenting a user-configurable value and every non-obvious "why" explanation (including the just-added `%URL%`/POOL-resolution comment block, the `exclude_from_totals`-ignoring note in `landing.html`, and the custom-miner `mining_type`-tagging docstrings).
+
+**Verified:** syntax-checked every touched file (`bash -n` / `python3 -m py_compile` on extracted heredoc bodies where applicable / `node --check`); confirmed the `02-load_configs.sh` <-> `"write - script files-LATEST.sh"` embedded-section mirror stayed identical via diff; confirmed the watchdog `.py`/`.sh` heredoc body stayed byte-identical; confirmed the `mining_type` custom-miner classification fix's exact logic was untouched in both telemetry files after cleanup.
+
+## Docker-Events keryx-miner log-extraction: final filter scope corrected to exact `keryx-miner ` only
+
+**What:** after the earlier fix scoped the branch condition to `*keryx-miner-supr*`, further direction clarified the intended scope was the opposite - the regex/filtering treatment should apply only to a command whose binary name is exactly `keryx-miner` (space-delimited, i.e. followed immediately by its arguments), not `keryx-miner-supr` or `keryxd`.
+
+**Fixed:** changed the branch condition in all 6 Docker-Events/launcher files from `[[ "${START_CMD,,}" == *keryx-miner-supr* ]]` to `[[ "${START_CMD,,}" == *"keryx-miner "* ]]` (exact, space-delimited match). `keryx-miner-supr` no longer matches (it has a `-` immediately after `keryx-miner`, not a space) and now falls through to the plain unfiltered log-capture path alongside `keryxd`, same as every other miner. No changes to the regex itself or the fallback path.
+
+**Verified:** functional test confirmed `keryx-miner --args` matches, `keryx-miner-supr --args` and `keryxd --args` do not. `bash -n` clean on all 6 files.
+
+## Custom-miner stats API never reachable: `check_api_health()` was a no-op stub, and `keryx-miner-supr` needs an explicit `--api-bind` flag
+
+**What:** debugging "stats not loading" for a `keryx-miner-supr` GPU-slot custom miner led to two separate discoveries. First, the Docker-Events launcher's `check_api_health()` always returns success without ever actually testing the port - the "API is up and running" message it prints is meaningless, and was masking that nothing was listening on the configured `KERYX_MINER_SUPR_API_PORT` at all. Second, `keryx-miner-supr --help` confirmed its stats API is "Disabled if unset" and requires an explicit `--api-bind <host:port>` flag - the flightsheet's `user_config` args for this miner had no such flag, unlike some other keryx-family binaries that expose a default-enabled API.
+
+**Fixed:** no code change for the stub health check (flagged, not patched, since it isn't broken for any other miner and no fix was requested for it). Resolved by adding `--api-bind 127.0.0.1:3338` (matching the miner's own `KERYX_MINER_SUPR_API_HOST`/`_PORT` in `rigcontrol-agent.conf`) to the miner's `user_config` args in the flightsheet.
+
+**Verified:** confirmed via `ss`/`curl` before (connection refused) and via live telemetry after (`CUSTOM_LOG_GPU` collector returning `status: "ok"` with real hashrate) that the API came up and stats started flowing once the flag was added.
+
+## Custom-miner version staleness: two real fixes plus one added observability gap-fill
+
+**What:** after stats started flowing, the dashboard kept showing an old/wrong `miner_version` for `keryx-miner-supr` (e.g. `v0.9.10`) that survived code redeploys and full agent restarts. Root-caused through three layers:
+1. `collect_full_stats()`'s "CURRENT MINER HASHRATES" debug block only ever printed successful (`status: "ok"`) miner entries - a failing custom-miner collector left zero clue in the log about why. Added a `Detected miner processes: [...]` line plus a `status=... - <error/reason>` line for any non-"ok" result, and included the actual `miner_version` value alongside each successful hashrate line, so the agent's own computed values are directly visible in `journalctl` instead of only inferable from the dashboard.
+2. `_named_miner_version()`'s cache only force-refreshed on a detected API-reported uptime rollback - useless for any miner whose API was unreachable the whole time it would have needed to notice a restart (exactly the `keryx-miner-supr` case above). Added PID tracking per custom-miner slot (`_custom_miner_last_pid`) directly from `ps aux` output inside `detect_running_miners()`: whenever a slot's PID changes (crash-restart, reinstall to a new version), the version cache is force-refreshed immediately, independent of whether the miner's own API was ever reachable. Same query-once-until-actually-restarted caching behavior as before, just triggered by a signal that's always available instead of one that requires a working API.
+3. The real bug: `_named_miner_bin()`'s fallback binary path was `CUSTOM_MINER_BASE_DIR/<name>/current/<name>` (e.g. `/opt/miners/keryx-miner-supr/current/keryx-miner-supr`), but `01-miner_install.sh`'s `install_custom_miner()` always installs under a `custom/` subdirectory (`$BASE_DIR/custom/$bin_name/current`, e.g. `/opt/miners/custom/keryx-miner-supr/current/keryx-miner-supr`). With no `<NAME>_BIN` override configured, every version query for this miner was silently resolving to the wrong, `custom`-less path - which happened to have an old, never-installed/never-updated binary (`0.9.10`) sitting at it, invisible to any of today's reinstalls (which correctly target the real `custom/` path). Added the missing `/custom/` segment to the fallback.
+
+**Verified:** functional test confirming `_named_miner_bin("keryx-miner-supr")` now resolves to `/opt/miners/custom/keryx-miner-supr/current/keryx-miner-supr` (and that an explicit `<NAME>_BIN` override still takes priority when set); functional test confirming the PID-based force-refresh fires exactly once per actual PID change and not on repeated polls of the same PID. Live-confirmed on the affected rig: after deploying the path fix and restarting the agent, the debug log's `miner_version=` value and the dashboard both now show the correct `v0.11.8` instead of `v0.9.10`. `bash -n` / `py_compile` clean on both `rigcontrol_telemetry.sh` and `rigcontrol_telemetry-exclude.sh` after every round of this fix.
+
+## Standardized every Windows and Linux miner collector to one shared result shape
+
+**What:** every `collect_*_stats()` function (Windows `rigcontrol_telemetry.py` and Linux `rigcontrol_telemetry.sh`/`rigcontrol_telemetry-exclude.sh`/`copy-paste-update.sh`'s embedded copy) had grown its own ad-hoc return shape over time - some GPU lists keyed by `id`, others `index` or `gpu_id`; power/temp/clock under different field names per miner; `accepted_shares`/`rejected_shares` present on some GPU entries and not others. The dashboard's `DataHelper` had to special-case each miner instead of reading one consistent schema. Separately, `keryx-miner-supr` shipped real per-device `core_mhz`/`mem_mhz`/`fan_pct`/`power_w`/`temp_c`/`vram_total_mb`/`vram_used_mb` fields that were never being extracted, so its GPU tile showed no clocks/temps/fan/power at all.
+
+**Fixed:** added three shared builders - `_build_algo_entry()`, `_build_gpu_entry()`, `_build_miner_result()` - to both telemetry files, and routed every collector's return value through them (`**extra` still carries any genuinely miner-specific field through untouched). Windows and Linux use the same canonical field names so both platforms feed the frontend the identical shape. Linux's `_build_miner_result()` additionally takes explicit `total_hashrate_hs`/`total_accepted_shares`/`total_rejected_shares` overrides (default: auto-sum across `algorithms[]`) so lolminer/onezerominer's dual-algo-on-the-same-GPU reporting doesn't get double-counted, matching their original behavior. `keryx-miner-supr`'s collector (`_collect_named_miner_api_stats()` / Windows `collect_keryx_stats()`) now extracts its real per-device fields into the standard `power`/`core_clock`/`mem_clock`/`temperature`/`fan_speed` keys, and attributes the miner's aggregate accepted/rejected share count to the single GPU entry when there's exactly one device (honest `None` on multi-GPU rigs, since there's no true per-device breakdown available). `rigcontrol_telemetry-exclude.sh` was regenerated directly from the fixed `rigcontrol_telemetry.sh` (confirmed byte-identical outside the `EXCLUDE_FROM_TOTALS` flag); `copy-paste-update.sh`'s embedded copy - found to be more stale than expected, missing an earlier VRAM-temp (`gputemps`) feature entirely - had its whole embedded telemetry heredoc replaced with the current canonical body rather than patched piecemeal.
+
+**Verified:** `python3 -m py_compile` clean on the Windows module and on the extracted Python body of all 3 Linux `.sh` files; `bash -n` clean on all 3; functional tests (mocked `urlopen`/direct calls) against the exact user-provided `keryx-miner-supr 0.11.10` API payload confirmed `gpus[0].accepted_shares == 228`, `core_clock`/`mem_clock`/`temperature`/`fan_speed`/`power` all populated correctly, and the old-schema (`id`/top-level `accepted_blocks`) payload still parses correctly too; also re-tested the block-log and generic-log custom-miner fallback collectors after their migration.
+
+## Docker-Events keryx-miner log-extraction regex: fixed for keryx-miner's real (non-supr) log format
+
+**What:** the earlier "Docker-Events monitors: fixed the keryx-miner log-extraction regex" entry above built its regex from `keryx-miner-supr`'s real log format (`[2026-08-24T18:28:24Z INFO  keryx_miner_supr::module] message`), then a follow-up entry narrowed the branch condition to apply that same regex only to plain `keryx-miner` (exact, space-delimited `*"keryx-miner "*`) instead of `keryx-miner-supr` - correct scoping, but nobody had yet confirmed that plain `keryx-miner`'s actual log format is completely different from `keryx-miner-supr`'s. It turned out to be a full-screen TUI dashboard (live hashrate/device/stats panel) with a scrolling log pane underneath, and that pane's lines look like `2026-08-25 03:08:54 UTC [INFO] message` - space-separated date/time, literal `UTC` instead of `Z`, no module path, level bracket immediately after `UTC` rather than wrapping the whole timestamp. The regex left in place from the `-supr` fix never matched any of it, so `gpu_miner.log`/`cpu_miner.log`/`aux_miner.log` (whichever slot `keryx-miner` runs as) stayed empty even though the raw `*_miner.scrap.log` capture behind it was working. Caught via the user's own live rig - `gpu.log` tab in the dashboard was empty after switching that rig to `keryx-miner`.
+
+**Fixed:** replaced the `grep -Pao` extraction pattern in all 6 Docker-Events/launcher files (`idle-image-docker_events_monitor.sh`, `no-container-docker_events_monitor--LATEST-log.sh`, the clore/vast/podman `platform-specific/` variants, and `no-docker_launcher.sh`) with one built from the user's real pasted `keryx-miner` scrap-log output: matches `TIMESTAMP UTC [LEVEL]` (space-separated date/time, literal `UTC`, bracketed level only) through to the start of the next such record or end of input - same non-greedy lookahead design as before, just matching the actual shape instead of the `-supr` one. No change to the branch condition (`*"keryx-miner "*` stays exactly scoped to plain `keryx-miner`, still excluding `keryx-miner-supr`/`keryxd`) or the ANSI-strip/dedup steps around it.
+
+**Verified:** ran the exact pipeline (ANSI-strip sed + new grep + trailing-space sed + dedup awk) against the user's real pasted TUI capture, including the worst case of zero newlines between log entries (the TUI redraw mangles them) - all 6 real log lines extracted correctly and deduplicated. `bash -n` clean on all 6 files after the edit.
+
+## Custom-miner API/BIN/LOG conf settings could still need an agent restart despite the PID-based version refresh
+
+**What:** while testing the `keryx-miner` log-regex fix above, restarting just the miner (not the whole `rigcontrol-agent` service) wasn't enough to pick up a newly-added `KERYX_MINER_API_PORT` - an agent restart was still needed. This looked like it should've already been covered by the earlier PID-based force-refresh work (`_custom_miner_last_pid`), but that mechanism only ever force-refreshed `_named_miner_version()`'s cache; `_read_agent_conf_val()` (which every `<NAME>_API_HOST`/`_PORT`/`_BIN`/`_LOG_PATH` lookup goes through) has its own independent mtime-diff cache that isn't tied to PID changes at all - it only re-reads when the conf file's mtime itself has changed since the last read, which is usually true but isn't guaranteed to line up with the exact moment a miner restarts.
+
+**Fixed:** `detect_running_miners()`'s PID-change branch now also resets `_agent_conf_cache["mtime"] = None` alongside the existing `_named_miner_version(..., force=True)` call, so the very next `_read_agent_conf_val()` call for that miner unconditionally re-reads the conf file from disk instead of trusting its cached mtime comparison. A miner restart (crash-restart, reinstall to a new version, or the Docker-Events launcher stopping/starting it) is exactly the moment a related conf edit is most likely to need to take effect immediately, rather than waiting on whatever the next incidental conf write happens to be.
+
+**Verified:** functional test confirming the PID-change branch resets the cache mtime to `None` and that the following `_read_agent_conf_val()` call reflects a conf edit made between the two events, using a real `detect_running_miners()` call against a mocked `ps aux` line. `bash -n` clean on `rigcontrol_telemetry.sh`/`rigcontrol_telemetry-exclude.sh`/`copy-paste-update.sh`; `python3 -m py_compile` clean on all 3 extracted bodies; confirmed all 3 bodies are byte-identical to each other.
+
+## Shortened accepted/rejected/stale/invalid share counts to K/M/B/T in the dashboard
+
+**What:** raw share counts (e.g. `69059993440`) were being rendered unshortened in several places, most visibly the compact rig-list row's "CPU | GPU | AUX" column, even though the equivalent hashrate values already get unit-shortened.
+
+**Fixed:** added `fmtShareCount(n)` to `static/js/app.js` (K/M/B/T threshold-based, `>= 1e6` before shortening, `.toFixed(2)` + suffix) and applied it everywhere a share count renders as a visible number: `fmtShares()`, `DataHelper.getFormattedShares()`, the miner-row-horizontal SHARES tile, and (found in a second pass, after the first round missed it) `DataHelper.getCpuColumnContent`/`getGpuColumnContent`/`getAuxColumnContent`'s compact-row HTML. Tooltips/`title` attributes were left showing the exact full number everywhere - only the visible text got shortened.
+
+**Verified:** `node --check` clean; functional/sandbox tests confirming both the shortening math and that tooltips still carry exact values.
+
+## Settings modal split into General / Agent Conf / Advanced Server Settings tabs
+
+**What:** the Settings modal was one long unsegmented page (refresh intervals, SMS, notifications, Docker state change, Stats DB, then Advanced Server Settings tacked on at the bottom as a trailing full-width block). Requested: split it into tabs, move Advanced Server Settings into its own (last) tab, and add a new tab for editing a selected rig's `rigcontrol-agent.conf` remotely.
+
+**How it works now:** `static/index.html`'s `#refresh-modal` body now opens with a `.settings-main-tabs` bar (General / Agent Conf / Advanced Server Settings, in that order) driving three `.settings-main-tab-panel` panels - General holds the original two-column body plus its existing footer unchanged, Advanced Server Settings holds the original WS-push/missed-refresh fields, and Agent Conf is new. `static/js/app.js` adds `initSettingsMainTabs()`/`switchSettingsMainTab()` (same wiring pattern as the existing `initWdconfigMainTabs()`/`switchWdconfigMainTab()` and `initColorSchemeTabs()`/`switchColorSchemeTab()` pairs); `openRefreshModal()` resets to the General tab every time it opens. Each tab ends in its own `.cmd-footer`-styled toolbar (status text on the left, action buttons on the right) rather than one shared footer for the whole modal, matching how the rest of the app already docks per-panel actions.
+
+The Agent Conf tab reuses the exact read/write pattern already established for the Watchdog config editor (`autoLoadWdConfigForSelectedRig()`/`buildWdConfigCommand()`) rather than inventing a new one: "Reload from Worker" sends `cat /etc/rigcontrol/rigcontrol-agent.conf` through the existing generic `/command` MQTT channel (requires exactly one worker selected), the reply comes back through `handleCommandResponse()`'s existing dispatch (`pendingAgentConfFetchRig`, mirroring `pendingWdConfigFetchRig`), and "Send it !" builds a `sudo mkdir -p ... && sudo tee ... <<'EOF' ... EOF` heredoc (optionally followed by `sudo systemctl restart rigcontrol-agent.service` if "Restart agent after apply" is checked) and routes it through the same Confirm-checkbox-gated Send Cmd modal as Watchdog's "Send it !" does. A "Clear" button loads a blank, fully-commented example template (`AGENT_CONF_DEFAULT_TEMPLATE`) instead of emptying the box, for a rig that doesn't have a conf yet. `TEMPLATES_CONFIG.agentconf` (path/dir/restart command) is server-editable via `static/config/templates.json`, same as `TEMPLATES_CONFIG.watchdog` already was. `syncOpenModulesToSelection()` got a new Agent Conf branch (gated on the Settings modal being open AND the Agent Conf tab specifically being the active one) so switching the checkbox-selected rig while the tab is open auto-reloads it, matching the existing Watchdog-tab behavior.
+
+**Verified:** `node --check` clean; div-open/close balance checked programmatically across the whole modified `#refresh-modal` block and across the whole file after every edit (caught and fixed one missing closing `</div>` from the Advanced tab's footer restructure before delivery); every new element `id` cross-checked between `index.html` and `app.js`'s `getElementById()` calls.
+
+## Header 'x' close buttons: fixed alignment, added box styling, added to 6 dialogs that were missing one
+
+**What:** three separate but related issues, found while adding the Agent Conf tab above and then auditing the rest of the app for consistency: (1) the Miner Configuration modal's header 'x' sat right next to its title instead of at the far right of the header, because `.cmd-header` is `justify-content: flex-start` and nothing pushed the button past the title. (2) The generic `.cmd-header-close` class (used by the Send Command and Logs modals' 'x' buttons) only got a visible box border on hover (`border: 1px solid transparent` by default) - inconsistent with the Send Command modal's 'x', which has its own themed always-visible box via a dedicated `#btn-close-cmd-modal` rule. (3) Six dialogs had no header close button at all - Remote Unlock, Manage Pools, Save to Wallets, Set Quick Actions, Themes, and Paste Theme JSON - even though five of the six already had a footer Cancel/Close button doing the same job.
+
+**Fixed:** added `margin-left: auto` to `.fs-miner-config-close` (fixes #1, scoped to just that button so the shared `.cmd-header` layout isn't touched for anything else). Changed `.cmd-header-close`'s default border from `1px solid transparent` to `1px solid var(--border-modal)` so it reads as a clickable box even before hovering, and gave `.fs-miner-config-close` (previously `border: none`) the same treatment (fixes #2). Added a `.cmd-header-close`-styled 'x' button to all 6 dialogs from #3, each wired to call the exact same close function/logic its existing footer Cancel/Close button already used - no new close behavior invented, just a second way to trigger the same one.
+
+**Verified:** `node --check` clean; CSS brace balance checked programmatically; confirmed every new button `id` exists in both `index.html` and has a matching `addEventListener` in `app.js`.
+
+## Agent Conf added to DB Backups
+
+**What:** the Backups module could already back up/restore/preview/delete Flightsheets, Overclocks, Saved Commands, Watchdog Profiles, Wallets, Status Log, Server Config, and Templates to/from DynamoDB, but had no way to include the per-rig `rigcontrol-agent.conf` content now viewable/editable through the new Agent Conf tab - a rig going offline for good meant losing whatever agent conf had been configured for it, with no local record anywhere.
+
+**How it works now:** both dashboard servers (`rigcontrol_dashboard_server_windows`/`rigcontrol_dashboard_server_pi`) gained `_agentconf_cache_file_path()` (a new local JSON file, `rigcontrol_agentconf_cache.json`, next to `rigcontrol_config.json`) and a new `"agentconf"` `BACKUP_TARGETS` entry using the exact same whole-file-as-one-blob pattern already used for `server_config`/`templates` (`_JsonFileStub`/`_json_file_scan`/`_json_file_restore`/`_json_file_wipe` - no new backend abstraction needed). Unlike `server_config`/`templates`, this file isn't something the server boots its own behavior from, so it deliberately isn't added to the frontend's `BACKUP_SERVER_FILE_TARGET_IDS` set - no "this could break the running server" restore warning, and local delete stays allowed, consistent with Flightsheets/Wallets/etc. A new `POST /api/agent-conf/save` endpoint upserts one rig's `{content, saved_at}` into that file's per-rig dict. `static/js/app.js`'s Agent Conf tab calls it in two places: on a successful "Reload from Worker" (inside `handleCommandResponse()`'s existing `pendingAgentConfFetchRig` branch), and optimistically right before "Send it !" dispatches a write (since the Confirm-checked path hands off to the free-form Send Cmd modal, which has no structured success callback to hook a save onto). The Backups list itself needed no frontend changes - `renderBackupFilesList()` already renders whatever `/api/backups/files` returns, with no per-target-id hardcoding.
+
+**Verified:** `python3 -m py_compile` clean on both dashboard servers; standalone round-trip test of the save/scan/restore logic (multiple rigs, an update-in-place, then a full backup-blob restore into a fresh file) confirming the restored file byte-matches the original; confirmed `BACKUP_SERVER_FILE_TARGET_IDS` correctly does not include `"agentconf"`.
