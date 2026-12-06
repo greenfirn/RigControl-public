@@ -52,7 +52,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **What:** `no-docker_launcher.sh` and `no-docker_launcher--no-screen-aux-FIXED.sh` only write `/usr/local/bin/docker_events_universal.sh` now ( like the no container monitors ). The three systemd units they wrote, and their `systemctl enable` / `restart` and `journalctl -f` lines, are in `Miner-scripts/no-docker-service-files/no-docker_gpu-service.sh`, `no-docker_cpu-service.sh` and `no-docker_aux-service.sh` ( each writes `docker_events_<gpu|cpu|aux>.service` and runs `daemon-reload` ). The unit names and contents are the same as before, one set is used for both launchers: the screen launcher had `TimeoutStopSec=30`, the no screen one `60`, the files use `60`. Because the launchers no longer enable or restart anything, a worker needs `sudo systemctl enable --now docker_events_gpu.service` once, and a restart after each launcher update. Settings > Docs has copy blocks for the three service files and the note, Miner-scripts README and Docker-Events README link them.
 
-The Settings > Docs note now reads: "The scripts only write /usr/local/bin/docker_events_universal.sh, they do not write or restart any service. After an update restart the service from the dashboard. The no docker scripts need their service files once ( below )."
+The Settings > Docs note now reads: "The scripts only write /usr/local/bin/docker_events_universal.sh, they do not write or restart any service. After an update restart the service from the dashboard."
 
 **Why:** requested.
 
