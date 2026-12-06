@@ -22,6 +22,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 A "latest miner versions ( optional, off by default )" bullet is added to the Feature highlights of the main README and the Pi server README (not the Windows server README).
 
+The behaviour is explained in the Miner-scripts README, section "Miner latest version" (the Feature highlights and `IMPORTANT-UPDATES.md` link to it).
+
 **Why:** requested; keeping `miner.conf` up to date by hand or with `update_miner_versions.sh` is a separate step.
 
 **Limits:** a new release that renames its Linux file makes the download fail (no fallback to the miner.conf version in that case), turn the flag off or fix `miner.conf`. The latest release is GitHub's "latest" (not a pre-release or draft). Without a token GitHub allows about 60 lookups an hour per IP, a miner service that keeps restarting uses them up, the installed version is kept when that happens.

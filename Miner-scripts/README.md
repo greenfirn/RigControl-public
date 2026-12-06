@@ -29,7 +29,7 @@ no screen versions: logs in service
 -- oc reset/apply using 'nvidia-smi' may not be reliable under all situations... see [py-nvtool-install-usage.txt](../py-nvtool/py-nvtool-install-usage.txt) for nvtool oc control --
 
 - run once 'sudo apt install -y unzip' for custom miner zip archives
-- to enable, change `MINER_LATEST_VERSIONS=0` to `MINER_LATEST_VERSIONS=1` in `/etc/rigcontrol/rigcontrol-agent.conf` ( environment variable overrides ): each time a miner service starts, compare the latest GitHub release tag with the installed version ( logged as `latest version check: ...: up to date` or `installing the latest` ) and install the latest instead of the version in miner.conf. off by default, missing or `0` = off. a failed lookup ( rate limit, no network ) keeps the installed version ( the miner.conf version if it is not installed yet ), a new release that renames its Linux file makes the install fail, set it back to `0`. `GITHUB_TOKEN` is used for the lookup when set
+- latest miner versions ( optional, off by default ): see [Miner latest version](#miner-latest-version)
 - sha256 check of miner downloads ( verified on one miner: onezerominer on Ubuntu ): miner downloads from GitHub releases are checked against the sha256 GitHub lists for the file. each download logs `Checking sha256 ...` and then `sha256 OK`, `sha256 UNVERIFIED` ( none listed: not a GitHub release url, no digest on older files, rate limit, no network ) or a `>> FAILED SHA <<` block ( red when run in a terminal ) when the hash does not match. a miner not in `MINER_SHA256_REQUIRE` is always installed, a failure is only logged. a miner in the list is refused on a mismatch or when no sha256 is listed, the download is deleted and the install stops. refused two times in a row = the miner service is stopped so it does not keep retrying, fix the cause and start it again. `MINER_SHA256_REQUIRE` is a worker setting in `/etc/rigcontrol/rigcontrol-agent.conf`, a comma separated list of miners. not set = none required. suggested: `MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel`, `all` for every miner, `none` for no miner ( an environment variable of the same name overrides the file ). names: xmrig, wildrig-multi, bzminer, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, trexminer, custom. the suggested list is the miners whose current releases carry a sha256 on GitHub, gminer, teamredminer and trexminer older release files have none, so they stay unverified unless you add them. `GITHUB_TOKEN` is used for the lookup when set. the check protects against a corrupt or swapped download, not against a release that was published with a bad file
 - Scripts use standard Linux (FHS) locations
 - configs live in /etc/rigcontrol/, miner installs in
@@ -40,6 +40,25 @@ no screen versions: logs in service
 # set power limit for rentals, applies when gpu reset is called or gpu service is stopped
 
 ![set-power-limit](/images/set-power-limit.png)
+
+## Miner latest version
+
+off by default. to enable, change `MINER_LATEST_VERSIONS=0` to `MINER_LATEST_VERSIONS=1` in `/etc/rigcontrol/rigcontrol-agent.conf` ( an environment variable of the same name overrides the file ). new installs and `install.sh --update` add the line as `MINER_LATEST_VERSIONS=0`, a worker that already set it to `1` keeps `1`.
+
+with `MINER_LATEST_VERSIONS=1`, each time a miner service starts, for the miner it is about to run:
+
+* **the lookup works:** the version in `miner.conf` is ignored and the latest GitHub release tag is used
+  * installed version equals the latest and the binary is there: nothing is downloaded, the log shows `latest version check: ...: up to date` and then `already installed ... skipping`
+  * installed version differs, or the miner is not installed: the latest is downloaded, checked ( sha256 ) and installed, the log shows `latest version check: ...: installing the latest ( miner.conf has <version> )`
+* **the lookup fails ( rate limit, no network ):** the installed version is kept and nothing is downloaded, the log shows `... keeping the installed version`. the `miner.conf` version is only used for a miner that is not installed yet
+* **flag `0` or missing:** the version in `miner.conf` is used and compared with the installed one, as before
+
+notes:
+
+* `miner.conf` is never changed by this, a newer release is picked up the next time the service starts
+* the latest release is GitHub's "latest" ( not a pre-release or a draft ). the leading `v` is removed for xmrig, onezerominer and teamredminer
+* `GITHUB_TOKEN` is used for the lookup when set, without one GitHub allows about 60 lookups an hour per IP
+* if a new release renames its Linux file the download fails and there is no fallback to the `miner.conf` version, set the flag back to `0` or fix `miner.conf`
 
 ## What the scripts can do
 
