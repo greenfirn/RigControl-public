@@ -165,6 +165,11 @@ norm_miner() {
     esac
     echo "$n"
 }
+no_pinned() {
+    case "${2:-}" in ""|0) ;; *) return 0 ;; esac
+    echo "ERROR: no version for $1: ${3:-MINER_LATEST_VERSIONS is off} and there is no $(echo "$1" | tr a-z- A-Z_)_VERSION in miner.conf. set the version in the flightsheet, turn on MINER_LATEST_VERSIONS ( agent conf ), or add it to miner.conf" >&2
+    return 1
+}
 resolve_version() {
     local repo="$1" pinned="$2" strip_v="$3" name="$4" tag="" installed="none" auth=()
     if [ -n "${FS_VERSION:-}" ] && [ "$FS_VERSION" != "0" ] && [ -n "${FS_MINER:-}" ] && [ "$(norm_miner "$FS_MINER")" = "$(norm_miner "$name")" ]; then
@@ -173,6 +178,7 @@ resolve_version() {
         return 0
     fi
     if [ "$MINER_LATEST_VERSIONS" != "1" ]; then
+        no_pinned "$name" "$pinned" || return 1
         echo "$pinned"
         return 0
     fi
@@ -194,6 +200,7 @@ except Exception:
             echo "  latest version check: $name installed $installed, GitHub not reachable ( rate limit or no network ), keeping the installed version" >&2
             echo "$installed"
         else
+            no_pinned "$name" "$pinned" "GitHub not reachable ( rate limit or no network )" || return 1
             echo "  latest version check: $name not installed, GitHub not reachable ( rate limit or no network ), using $pinned from miner.conf" >&2
             echo "$pinned"
         fi
@@ -206,7 +213,7 @@ except Exception:
     if [ "$tag" = "$installed" ]; then
         echo "  latest version check: $name installed $installed, latest on GitHub $tag: up to date" >&2
     else
-        echo "  latest version check: $name installed $installed, latest on GitHub $tag: installing the latest ( miner.conf has $pinned )" >&2
+        echo "  latest version check: $name installed $installed, latest on GitHub $tag: installing the latest ( miner.conf: ${pinned:-not set} )" >&2
     fi
     echo "$tag"
 }

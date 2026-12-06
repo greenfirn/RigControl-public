@@ -66,10 +66,7 @@ if [[ ! -f "$CFG_FILE" && ! -f "$RIG_GPU_JSON" ]]; then
 fi
 
 : "${MINER_CONF:=/etc/rigcontrol/miner.conf}"
-[[ -f "$MINER_CONF" ]] || {
-    echo "Missing miner.conf: $MINER_CONF"
-    exit 1
-}
+[[ -f "$MINER_CONF" ]] || echo "No miner.conf ( $MINER_CONF ), not needed while MINER_LATEST_VERSIONS is on ( the default ) or the flightsheet sets the version"
 for f in \
     "$SCRIPT_DIR/lib/00-get_rig_conf.sh" \
     "$SCRIPT_DIR/lib/01-miner_install.sh" \

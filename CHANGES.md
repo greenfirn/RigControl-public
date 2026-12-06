@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## miner.conf not required while the latest version lookup is on
+
+**What:** the 16 launcher / monitor / manual start-stop scripts in `Miner-scripts` ( `no-docker_launcher*.sh`, `manual_*_gpu*.sh`, `Docker-Events/**/*.sh` ) no longer exit with `Missing miner.conf`, they print `No miner.conf ... not needed while MINER_LATEST_VERSIONS is on` and go on. `01-miner_install.sh` ( and its copy in `write-script-files-LATEST.sh` ) has a new `no_pinned` check: when a miner ends up with no version at all ( no flightsheet version, lookup off or failed and the miner not installed, no line in `miner.conf` ) it prints `ERROR: no version for <miner>: ... set the version in the flightsheet, turn on MINER_LATEST_VERSIONS ( agent conf ), or add it to miner.conf` and the install stops. The log line for a new release shows `miner.conf: not set` when there is none. Miner-scripts README note added.
+
+**Why:** requested; with the latest lookup on, `miner.conf` is only a fallback so the worker should not need it.
+
+**Verified:** `bash -n` on all changed scripts; the version functions under `set -Eeuo pipefail` with no `miner.conf` and a stubbed `wget`: lookup ok gives 7.0.0, lookup failed + not installed errors with the new message, flag `0` + no version errors, lookup failed + installed keeps the installed version, the error aborts a `set -e` script. Not run on a worker: a real start without `/etc/rigcontrol/miner.conf` was not tried, and other scripts that read `miner.conf` ( for example `update_miner_versions.sh` ) were not changed.
+
 ## Miner-scripts README: "Update the miner scripts" section, Settings > Docs link
 
 **What:** `Miner-scripts/README.md` has a new section "Update the miner scripts" with the `write-script-files-LATEST.sh` curl command, and Settings > Docs has an "Update the miner scripts" link to it.

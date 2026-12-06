@@ -44,10 +44,7 @@ fi
     echo "Missing rig config: neither $CFG_FILE nor $RIG_GPU_JSON exists"
     exit 1
 }
-[[ -f "$MINER_CONF" ]] || {
-    echo "Missing miner.conf: $MINER_CONF"
-    exit 1
-}
+[[ -f "$MINER_CONF" ]] || echo "No miner.conf ( $MINER_CONF ), not needed while MINER_LATEST_VERSIONS is on ( the default ) or the flightsheet sets the version"
 for f in \
     "$SCRIPT_DIR/lib/00-get_rig_conf.sh" \
     "$SCRIPT_DIR/lib/02-load_configs.sh" \

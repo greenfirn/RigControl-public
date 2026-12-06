@@ -69,6 +69,7 @@ to turn the lookup off set `MINER_LATEST_VERSIONS=0` in `/etc/rigcontrol/rigcont
 notes:
 
 * `miner.conf` is never changed by this
+* `miner.conf` is not required while the lookup is on ( the default ): a worker without the file starts normally. a miner with no version anywhere ( no flightsheet version, GitHub not reachable, not installed, no line in `miner.conf` ) stops with `ERROR: no version for <miner>`. with `MINER_LATEST_VERSIONS=0` the version has to come from the flightsheet or `miner.conf`
 * the flightsheet version is only used when the installer runs for the flightsheet's miner ( the normal service start ), a manual `01-miner_install.sh <miner>` with a name ignores it
 * the latest release is GitHub's "latest" ( not a pre-release or a draft ). the leading `v` is removed for xmrig, onezerominer and teamredminer
 * `GITHUB_TOKEN` ( agent conf or environment ) is used for the lookup when set, see the note at the top of this section
