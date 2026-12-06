@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Miner-scripts README: shorter sha256 note
+
+**What:** the sha256 bullet in the Notes of `Miner-scripts/README.md` is cut to what it is, the logged results, and `MINER_SHA256_REQUIRE` with the suggested list. The removed detail ( refused twice stops the service, miner names, which miners carry a sha256, `GITHUB_TOKEN` ) is still in the agent conf template description and `IMPORTANT-UPDATES.md`.
+
+**Why:** requested; the note was too long.
+
+**Verified:** docs only.
+
 ## Note: new docker-events script needed for the latest miner versions
 
 **What:** `Miner-scripts/README.md` ( "Miner latest version" ) and `IMPORTANT-UPDATES.md` say the old docker-events monitor / launcher / manual start-stop scripts exit on a missing `miner.conf`, so the updated scripts are needed ( `write-script-files-LATEST.sh` does not replace them ), a worker that keeps its `miner.conf` works with either.
