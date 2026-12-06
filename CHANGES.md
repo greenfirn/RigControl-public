@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Docs: link to the Windows worker install
+
+**What:** a new "Add a Windows worker" link in the Settings > Docs list, right after "Add a new worker", opening the agent README section "Windows worker - install" on GitHub.
+
+**Why:** requested.
+
+**Verified:** the link target matches the README heading (`#windows-worker---install`). Not opened on GitHub (the section has to be pushed first) and not viewed in a browser.
+
 ## Toolbar agent update asks: worker agent or Pi limited agent
 
 **What:** the toolbar agent update button (selected workers) now opens a small "Update Agent" dialog instead of a plain confirm ("Update the agent on N selected workers?", then one line each: "Yes = the full worker agent." and "No = the Pi limited agent ( limited telemetry, for a Raspberry Pi )."): `Yes` (the full worker agent) sends the existing `updates.agent_update` command, `No` (the Pi limited agent) sends the new `updates.agent_update_pi` (the same command with `--pi`, so the Pi keeps the limited telemetry file), `Cancel` / the X closes it without sending. The buttons are labelled just `Yes` and `No`. The dialog is 430px wide with a blank line above the Yes line. The new command is in `static/config/templates.json` and in the built-in defaults in `app.js`, so a `templates.json` without it still works. The two buttons are disabled in view-only mode like the other update buttons. Ctrl+click compare is unchanged.
