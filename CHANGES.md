@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## New worker steps: --pi note
 
-**What:** Step 1 of "New worker: certificates and signed commands" in the agent README has a line for a Raspberry Pi / no GPU worker: add `--pi` to the install command and to every later update, with a link to the Pi section in `reference.md`.
+**What:** Step 1 of "New worker: certificates and signed commands" in the agent README has a line for a Raspberry Pi / no GPU worker: add `--pi` to the install command and to later agent updates only (limited telemetry); certificates, signing and the other steps are the same for every worker. Links to the Pi section in `reference.md`, which says the same.
 
 **Why:** requested.
 

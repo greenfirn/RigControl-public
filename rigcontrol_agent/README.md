@@ -122,7 +122,7 @@ for a new worker when the server already has certificates and signed commands se
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
 ```
 
-Raspberry Pi / worker without a GPU: add `--pi` at the end of that command ( same agent, limited telemetry ), and use `--pi` on every later update of that worker too, see [Raspberry Pi / worker without a GPU](reference.md#raspberry-pi--worker-without-a-gpu).
+Raspberry Pi / worker without a GPU: add `--pi` to this install command ( limited telemetry ) and to later agent updates. `--pi` is only for installing and updating the agent, the steps below ( certificates, signing ) are the same for every worker, see [Raspberry Pi / worker without a GPU](reference.md#raspberry-pi--worker-without-a-gpu).
 
 **2. on the dashboard server**, start the enrollment service, then run the command at the end of its log on the worker:
 
