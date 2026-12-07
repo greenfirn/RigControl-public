@@ -5,6 +5,9 @@
 newest first.
 
 * **Dec 7, 2026**
+  * Stats: the time range is now days + hours ( default 6 hours ) and a stats request asks the worker for at most 4000 samples, spread over the range, so a 5 day range loads ( before, the browser dropped the connection on the very large answer ). update the server, and the agents to use hours ( an agent that is not updated only takes whole days )
+  * Agent conf: new script `rebuild-agent-conf.sh` sorts an older or messy `/etc/rigcontrol/rigcontrol-agent.conf` ( flags first in the same order as the template, the commented descriptions at the bottom, values unchanged, old file kept as `.bak-<date>`, no questions so it also runs from Send Cmd ): [Sort the agent conf](rigcontrol_agent/reference.md#sort-the-agent-conf). new installs get the same layout, and flags kept from an old config by `install.sh --update` go under `# --- other, not in the template ---`. update the agent files to get the new layout
+  * Overclock: `Manual - py-nvtool Command` is now a multi-line box ( drag the corner to make it taller ) with one `py-nvtool` call per line, the same as the overclock apply script, which is a safer way to apply an overclock: each clock and offset is set by its own command instead of one long line with every option. the Overclock module also has a note above the per-algorithm settings: it is best to use the miner's own overclocking commands, this is meant as a backup option, and an overclock is only used when the flightsheet has APPLY_OC enabled
   * server improvements, update the server with `--update --all` ( Pi and Windows ), no agent change needed. the dashboard looks the same, it just does less waiting and less disk work, which helps a Raspberry Pi that also runs other things
     * **nothing blocks the server loop:** disk, database and email / SMS work runs in threads, a dashboard that stops answering is dropped after 5 seconds without holding up the others, and an MQTT publish gives up after 10 seconds
     * **one scheduler task** now does the refresh, the offline checks and the maintenance sweep, replacing the separate loops
@@ -14,8 +17,6 @@ newest first.
     * the MQTT handler and the offline / docker alerts are split into small functions, behaviour is the same
     * the design pictures in the [main README](README.md) are redrawn for this
     * checked with a test harness ( 33 checks, both servers, the new code against the old for the same messages ), not on a live broker with real workers
-  * Stats: the time range is now days + hours ( default 6 hours ) and a stats request asks the worker for at most 4000 samples, spread over the range, so a 5 day range loads ( before, the browser dropped the connection on the very large answer ). update the server, and the agents to use hours ( an agent that is not updated only takes whole days )
-  * Overclock: `Manual - py-nvtool Command` is now a multi-line box ( drag the corner to make it taller ) with one `py-nvtool` call per line, the same as the overclock apply script, which is a safer way to apply an overclock: each clock and offset is set by its own command instead of one long line with every option
 * **Dec 6, 2026**
   * the Pi limited telemetry agent was using an older agent version, it has been updated to use the same agent as every worker, with a different telemetry file
     * update the Pi with `--pi`: [update the agent on a Raspberry Pi](rigcontrol_agent/reference.md#raspberry-pi--worker-without-a-gpu)

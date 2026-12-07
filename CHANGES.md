@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES: Dec 7 bullets, most recent first
+
+**What:** the Dec 7, 2026 bullets are now most recent first, going down: stats days + hours, the agent conf sort script and new layout ( new bullet ), the Overclock manual command ( with the module note added to the same bullet ), then the server improvements.
+
+**Why:** requested, the file says newest first. The agent conf script had no bullet.
+
+**Verified:** read back the entry. Not viewed on GitHub.
+
 ## Stats: time range in days + hours ( default 6 hours )
 
 **What:** the stats Time Range is now two fields, days and hours ( days can be 0, default 0 days + 6 hours ), 1 hour at the least. The Start Date still follows the range, and the status line says for example `last 6 hours` or `last 1 day 12 hours`. The range is sent to the worker as a fraction of a day ( 6 hours = 0.25 ). The server accepts fractions ( down to about 1 hour, whole numbers are still sent as whole numbers, so the signature stays the same ). The Ubuntu agent ( `rigcontrol_agent.sh` and the copy in `copy-paste-update.sh` ) and the Windows agent now take a decimal `days` in a stats request ( `-0.25 days` works in the SQLite query as it is ). An agent that is not updated answers a fractional range with `missing or invalid 'days'`, whole days still work.
