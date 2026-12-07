@@ -4,7 +4,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **What:** "Manual - py-nvtool Command (selected algo)" in the Overclock module and in the worker detail overclock tab is now a multi-line box (5 lines, drag the bottom corner to make it taller) and holds one `py-nvtool` call per line, the same as the Overclock apply script: `--setmem`, `--setmemoffset`, `--setcore`, `--setcoreoffset`, and `--setpl` only when a power limit is set. Before it was one long line with all the options. Copy and Send it use the whole text.
 
-**Why:** requested. One setting per call is how the apply script runs them, and it is easier to read and edit.
+**Why:** requested. One setting per call is how the apply script runs them, a safer way to apply an overclock, and it is easier to read and edit. Noted in IMPORTANT-UPDATES.md ( Dec 7, 2026 ).
 
 **Verified:** the new line builder gives the expected 4 or 5 lines, `app.js` passes `node --check`. Not viewed in a browser, and a send was not tried on a worker.
 

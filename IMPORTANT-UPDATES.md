@@ -14,6 +14,7 @@ newest first.
     * the MQTT handler and the offline / docker alerts are split into small functions, behaviour is the same
     * the design pictures in the [main README](README.md) are redrawn for this
     * checked with a test harness ( 33 checks, both servers, the new code against the old for the same messages ), not on a live broker with real workers
+  * Overclock: `Manual - py-nvtool Command` is now a multi-line box ( drag the corner to make it taller ) with one `py-nvtool` call per line, the same as the overclock apply script, which is a safer way to apply an overclock: each clock and offset is set by its own command instead of one long line with every option
 * **Dec 6, 2026**
   * the Pi limited telemetry agent was using an older agent version, it has been updated to use the same agent as every worker, with a different telemetry file
     * update the Pi with `--pi`: [update the agent on a Raspberry Pi](rigcontrol_agent/reference.md#raspberry-pi--worker-without-a-gpu)
