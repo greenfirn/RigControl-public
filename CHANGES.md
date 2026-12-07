@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overclock module: note above the per-algorithm settings
+
+**What:** a one-line note above "Per-Algorithm Overclock Settings": "Best to use the miner's own overclocking commands. This is a backup option for custom miners with no overclock options."
+
+**Why:** requested, so the overclock module is not mistaken for the first choice.
+
+**Verified:** the line is in `index.html` above the section header. Not viewed in a browser.
+
 ## Manual py-nvtool command: multi-line, one setting per line
 
 **What:** "Manual - py-nvtool Command (selected algo)" in the Overclock module and in the worker detail overclock tab is now a multi-line box (5 lines, drag the bottom corner to make it taller) and holds one `py-nvtool` call per line, the same as the Overclock apply script: `--setmem`, `--setmemoffset`, `--setcore`, `--setcoreoffset`, and `--setpl` only when a power limit is set. Before it was one long line with all the options. Copy and Send it use the whole text.

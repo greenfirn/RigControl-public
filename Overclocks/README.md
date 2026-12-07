@@ -4,7 +4,7 @@
 
 OC scripts for NVIDIA (py-nvtool, needs [py-nvtool](../py-nvtool/py-nvtool-install-usage.txt)) and AMD cards. the dashboard's Overclock module writes `gpu_apply_ocs.sh`, which applies the clocks, offsets, power limit and fan setting for an algo when the miner starts, see the [Fan-control README](../Fan-control/README.md#fan-curve-per-algo--dashboard-overclocking-).
 
-the NVIDIA `gpu_apply_ocs` scripts here are examples from my own rigs, in the current Overclock module layout (including the fan stop/curve handling). the AMD scripts are simple fixed scripts. for your own rigs, generate `gpu_apply_ocs.sh` from the dashboard's Overclock module and use these as a reference for values.
+the `gpu_apply_ocs-*` scripts here are examples from my own rigs. some were written for older versions of the Overclock module and may use an older layout (no fan setting, older `case` structure, fixed values). for current rigs, generate `gpu_apply_ocs.sh` from the dashboard's Overclock module and use these only as a reference for values.
 
 ## Reset the clocks when an OctaSpace idle job stops
 
@@ -61,9 +61,3 @@ sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320
 ```
 
 the script waits up to 10 seconds for the nvidia driver to come back before resetting, and prints `[GPU-RESET]` lines for each GPU, so you can check what was applied in the job's log.
-
-## nvidia-smi version
-
-[gpu_reset-Nvidia(nvidia-smi).sh](gpu_reset-Nvidia(nvidia-smi).sh) does the same reset without py-nvtool. `-rgc` resets the locked core clock and `-rmc` resets the locked memory clock, with a 2 second gap between them. that is the full set of clock resets `nvidia-smi` can do.
-
-the offsets are reset too, but only as part of those clock resets. `nvidia-smi` has no option to set or reset core or memory **offsets** on their own (offsets are only set through NVML, which py-nvtool uses, or `nvidia-settings`), so you can't clear an offset without also resetting that clock.
