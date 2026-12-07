@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Defaults: Confirm checkboxes off, Logs 100 lines / 5 s / auto off
+
+**What:** all the Send "Confirm" checkboxes ( watchdog, agent conf, flightsheet, overclock, and the per service / overclock ones in the watchdog worker panels ) are unchecked by default ( `getSendConfirmPref` returns false when nothing is saved, the `checked` attribute is removed from the four in `index.html` ), so Send sends immediately until a user ticks Confirm. The Logs / configs module starts with Lines `100` ( was 200 ), interval `5` s ( was 10 ) and Auto off ( it already was ), the fallbacks in `fetchLogs`, `startLogsAutoRefresh` and `adjustLogsInterval` match. A browser that already saved a Confirm choice, lines, interval or Auto keeps its own values.
+
+**Why:** requested.
+
+**Verified:** a jsdom run of the page: the four Confirm checkboxes are unchecked, Logs shows 100 / 5 / Auto off, no errors; `node --check`. The per worker Confirm boxes were not opened, they use the same `getSendConfirmPref` default. Not looked at in a browser.
+
 ## Efficiency info panels
 
 **What:** the main page info panels get an "Efficiency" panel type: one panel per GPU algo, labelled with the algo name only ( the value `MH/s/W` shows it is the efficiency ), with the hashrate per GPU watt ( for example `5.00 MH/s/W` ) of the selected workers ( all workers when none are selected, workers excluded from totals are left out as for the other panels ). Only workers that mine one GPU algo and report GPU power are counted for that algo ( the same rule as the Efficiency column of the worker list ), workers with two GPU algos, CPU only workers and workers without power are skipped, the tooltip says how many workers are in the figure. "Efficiency" is added to the Info panels dropdown ( key `efficiency` ), shown by default, and is saved and restored with themes through `infoPanelsHidden` like the other panels. Existing themes do not list it, so they show it.

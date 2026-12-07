@@ -7251,7 +7251,7 @@ function toggleSelectAllRows() {
 }
 function getSendConfirmPref(key) {
     const v = localStorage.getItem(`sendConfirm_${key}`);
-    return v === null ? true : v === "1";
+    return v === null ? false : v === "1";
 }
 function setSendConfirmPref(key, checked) {
     localStorage.setItem(`sendConfirm_${key}`, checked ? "1" : "0");
@@ -7526,7 +7526,7 @@ function fetchLogs() {
     }
     const type = document.getElementById("logs-type-select")?.value || "gpu.log";
     let lines = parseInt(document.getElementById("logs-lines-input")?.value, 10);
-    if (!Number.isFinite(lines) || lines < 10) lines = 200;
+    if (!Number.isFinite(lines) || lines < 10) lines = 100;
     lines = Math.min(Math.max(lines, 10), 5000);
     const linesInput = document.getElementById("logs-lines-input");
     if (linesInput) linesInput.value = lines;
@@ -7547,7 +7547,7 @@ function fetchLogs() {
 function startLogsAutoRefresh() {
     stopLogsAutoRefresh();
     let secs = parseInt(document.getElementById("logs-interval-input")?.value, 10);
-    if (!Number.isFinite(secs) || secs < 2) secs = 10;
+    if (!Number.isFinite(secs) || secs < 2) secs = 5;
     logsAutoRefreshTimer = setInterval(() => {
         if (!isLogsModuleVisible()) {
             stopLogsAutoRefresh();
@@ -7573,7 +7573,7 @@ function handleLogsAutoRefreshToggle() {
 function adjustLogsInterval(delta) {
     const input = document.getElementById("logs-interval-input");
     if (!input) return;
-    const cur = parseInt(input.value, 10) || 10;
+    const cur = parseInt(input.value, 10) || 5;
     const next = Math.max(2, Math.min(300, cur + delta));
     input.value = next;
     localStorage.setItem("rigcontrol_logs_interval", String(next));

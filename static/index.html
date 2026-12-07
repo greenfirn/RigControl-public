@@ -503,7 +503,7 @@
                         </div>
                         <div class="cmd-btn-row">
                             <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area on the main page.">
-                                <input type="checkbox" id="confirm-wd" checked>
+                                <input type="checkbox" id="confirm-wd">
                                 <span class="checkbox-text">Confirm</span>
                             </label>
                             <button class="cmd-btn send-it" id="btn-send-it-wd" title="Send this watchdog config to the selected workers - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
@@ -1821,7 +1821,7 @@
                             <span class="checkbox-text">Restart after apply</span>
                         </label>
                         <label class="checkbox-label send-confirm-label" title="Checked: copies the write command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area above.">
-                            <input type="checkbox" id="confirm-agentconf" checked>
+                            <input type="checkbox" id="confirm-agentconf">
                             <span class="checkbox-text">Confirm</span>
                         </label>
                         <button class="cmd-btn send-it" id="btn-agentconf-apply" title="Write this content to the selected worker's config file">Send it !</button>
@@ -1974,7 +1974,7 @@ nvidia-smi
                     <option value="sys.top">Processes (ps, by CPU)</option>
                 </select>
                 <label class="logs-lines-field" for="logs-lines-input">Lines
-                    <input type="number" id="logs-lines-input" min="10" max="5000" step="10" value="200">
+                    <input type="number" id="logs-lines-input" min="10" max="5000" step="10" value="100">
                 </label>
                 <button type="button" class="cmd-btn ok" id="btn-logs-refresh">Refresh</button>
                 <span class="logs-toolbar-sep"></span>
@@ -1983,7 +1983,7 @@ nvidia-smi
                 </label>
                 <div class="logs-interval-group" id="logs-interval-group" title="Auto-refresh interval, in seconds">
                     <button type="button" class="wdconfig-unit-btn" id="btn-logs-interval-down" title="Decrease">&#9660;</button>
-                    <input type="number" id="logs-interval-input" min="2" max="300" step="1" value="10">
+                    <input type="number" id="logs-interval-input" min="2" max="300" step="1" value="5">
                     <button type="button" class="wdconfig-unit-btn" id="btn-logs-interval-up" title="Increase">&#9650;</button>
                     <span class="logs-interval-unit">s</span>
                 </div>
@@ -2389,7 +2389,7 @@ nvidia-smi
                         </div>
                         <div class="cmd-btn-row">
                             <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area on the main page.">
-                                <input type="checkbox" id="confirm-fs" checked>
+                                <input type="checkbox" id="confirm-fs">
                                 <span class="checkbox-text">Confirm</span>
                             </label>
                             <button class="cmd-btn send-it" id="btn-send-it-fs" title="Send this flightsheet to the selected workers - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise. If flightsheets are checked in the list, sends those instead (asks first when more than one).">Send it !</button>
@@ -2530,7 +2530,7 @@ nvidia-smi
                         </div>
                         <div class="cmd-btn-row">
                             <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area on the main page.">
-                                <input type="checkbox" id="confirm-oc" checked>
+                                <input type="checkbox" id="confirm-oc">
                                 <span class="checkbox-text">Confirm</span>
                             </label>
                             <button class="cmd-btn send-it" id="btn-send-it-oc" title="Send this overclock profile to the selected workers - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
