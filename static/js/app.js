@@ -6867,6 +6867,7 @@ const INFO_PANEL_OPTIONS = [
     ["aux-services", "AUX Services"],
     ["gpu-watts", "GPU Watts"],
     ["algos", "Mining algos"],
+    ["efficiency", "Efficiency"],
 ];
 function loadHiddenInfoPanels() {
     try {
@@ -6955,6 +6956,7 @@ function updateActionStats() {
     const algoTotals = {};
     const algoIsCpu = {};
     const algoShares = {};
+    const effTotals = {};
     const rigNames = (selectedRigs.size > 0
         ? Array.from(selectedRigs)
         : Object.keys(rigsState).filter(n => n !== "rigs")
@@ -6997,6 +6999,14 @@ function updateActionStats() {
                 }
             }
         });
+        const effAlgo = singleGpuAlgoOf(d);
+        const effWatts = DataHelper.getTotalGpuPower(d);
+        if (effAlgo && effAlgo.hs > 0 && effWatts > 0) {
+            if (!effTotals[effAlgo.name]) effTotals[effAlgo.name] = { hs: 0, watts: 0, rigs: 0 };
+            effTotals[effAlgo.name].hs += effAlgo.hs;
+            effTotals[effAlgo.name].watts += effWatts;
+            effTotals[effAlgo.name].rigs++;
+        }
         if (rigHasActiveCpuMiner) miningCpuRigs++;
         if (rigHasActiveGpuMiner) miningGpuRigs++;
         if (DataHelper.getServiceStatus(d, "cpu_service").isActive) activeCpuServiceRigs++;
@@ -7074,6 +7084,15 @@ function updateActionStats() {
         panels.push(`
             <div class="stat-panel" title="Accepted/Rejected: ${shares.accepted}/${shares.rejected}">
                 <div class="stat-panel-value">${fmtRateHs(totalHashrate, "")}</div>
+                <div class="stat-panel-label">${escapeHtml(algoName)}</div>
+            </div>
+        `);
+    });
+    if (!hiddenInfoPanels.has("efficiency")) Object.keys(effTotals).sort((a, b) => effTotals[b].hs - effTotals[a].hs).forEach(algoName => {
+        const e = effTotals[algoName];
+        panels.push(`
+            <div class="stat-panel" title="Hashrate per GPU watt of the ${e.rigs} selected worker(s) mining only ${escapeHtml(algoName)} on the GPUs, workers with more than one GPU algo are not counted">
+                <div class="stat-panel-value">${fmtEfficiency(e.hs / e.watts, "")}</div>
                 <div class="stat-panel-label">${escapeHtml(algoName)}</div>
             </div>
         `);

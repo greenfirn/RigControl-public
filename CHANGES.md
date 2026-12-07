@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Efficiency info panels
+
+**What:** the main page info panels get an "Efficiency" panel type: one panel per GPU algo, labelled with the algo name only ( the value `MH/s/W` shows it is the efficiency ), with the hashrate per GPU watt ( for example `5.00 MH/s/W` ) of the selected workers ( all workers when none are selected, workers excluded from totals are left out as for the other panels ). Only workers that mine one GPU algo and report GPU power are counted for that algo ( the same rule as the Efficiency column of the worker list ), workers with two GPU algos, CPU only workers and workers without power are skipped, the tooltip says how many workers are in the figure. "Efficiency" is added to the Info panels dropdown ( key `efficiency` ), shown by default, and is saved and restored with themes through `infoPanelsHidden` like the other panels. Existing themes do not list it, so they show it.
+
+**Why:** requested.
+
+**Verified:** a jsdom run with stubbed worker data: two pearlhash workers ( 2 GH/s at 400 W and 1 GH/s at 200 W ) give `5.00 MH/s/W`, keryxhash `2.00 MH/s/W`, a worker with two GPU algos, a CPU only worker and one without power are not counted; the dropdown lists Efficiency checked, unchecking hides the panels and stores `efficiency`, applying a theme with and without `efficiency` in `infoPanelsHidden` hides / shows them, one selected worker gives only its algo. Not looked at in a real browser, not tried on live data.
+
 ## Miner install script installs unzip when it is missing
 
 **What:** `01-miner_install.sh` ( and its copy in `write-script-files.sh` ) installs `unzip` with `apt-get install -y unzip` ( through `sudo` when not root ) when a custom miner `.zip` is extracted and `unzip` is not installed. The "run once `sudo apt install -y unzip`" note is removed from the Miner-scripts README.
