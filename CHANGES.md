@@ -16,6 +16,18 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Server: MQTT handler split per message kind, offline / docker alerts split
+
+**What:** `rigcontrol_dashboard_server.py` ( Pi and Windows ), no behavior change, the previous entry's follow up.
+
+* `handle_mqtt_message` ( about 190 lines ) is a short dispatcher now, one small function per kind of message: `handle_cmd_ack`, `handle_cmd_response`, `handle_stats_response_chunk` ( as before ), `handle_watchdog_alert` ( background ), and for telemetry / check reports `handle_rig_report` which uses `record_rig_report` ( stores the report, says whether the worker was offline ) and `follow_up_pending_cmds` ( warns about a command that never reported a result, re-sends one that was never acknowledged ). None of them waits on a database, a file or a dashboard.
+* `check_offline_rigs_and_notify` is split into `_queue_offline_alert` ( one alert per worker per day ), `_docker_state_change` ( tracks Docker containers per worker, says when a change should be reported ) and `_notify_docker_changes` ( the bundled email / SMS, skipped while a dashboard is open ). The Docker notification is queued after the locks are released, it was queued while holding them.
+* `remember_service_states` is still awaited in the report handler, it only waits when a worker's service state actually changed, and it writes through a thread.
+
+**Why:** requested.
+
+**Verified:** a differential test that runs the ORIGINAL server file ( before the scheduler change ) and the new one with the same 16 MQTT messages ( telemetry, check, ack with a matching and a wrong rig, responses, restore response, chunked stats, watchdog alert, invalid JSON, ignored topics ): same worker state, pending / running commands, log lines, publishes, database writes, queued notifications and dashboard pushes. The offline / docker check run through 5 scenarios ( default, dashboard open, docker alerts off, notifications off, both ): same notifications queued in both. The earlier 33 check harness still passes on both servers. Not run against a real broker or workers.
+
 ## Server: one scheduler task, nothing blocking on the event loop
 
 **What:** `rigcontrol_dashboard_server.py` ( Pi and Windows ).

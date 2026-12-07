@@ -2341,7 +2341,82 @@ def get_effective_visible_groups():
     if docker_notifications_enabled() and "docker" not in telemetry_visible_groups:
         return telemetry_visible_groups + ["docker"]
     return telemetry_visible_groups
+def _queue_offline_alert(rig_name: str, last_update: float, time_offline: float, now: float):
+    """One offline alert per worker per day ( caller holds the locks )"""
+    if now - rig_offline_notifications.get(rig_name, 0) <= 86400:
+        return
+    hours = int(time_offline // 3600)
+    minutes = int((time_offline % 3600) // 60)
+    subject = f"Rig Offline Alert: {rig_name}"
+    message = f"Rig '{rig_name}' has been offline for {hours} hours, {minutes} minutes."
+    message += f"\n\nLast seen: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(last_update))} UTC"
+    message += f"\n\nThreshold: {int(OFFLINE_THRESHOLD//3600)}h {int((OFFLINE_THRESHOLD%3600)//60)}m"
+    enqueue_notification(
+        f"offline_alert:{rig_name}",
+        message=message,
+        subject=subject,
+        email=notification_settings.get("email_enabled", True),
+        sms_primary=notification_settings.get("sms_primary_enabled", False),
+        sms_secondary=notification_settings.get("sms_secondary_enabled", False),
+        sms_primary_number=notification_settings.get("sms_primary_number"),
+        sms_secondary_number=notification_settings.get("sms_secondary_number")
+    )
+    rig_offline_notifications[rig_name] = now
+    log(f"[Notifications] Queued offline alert for {rig_name} (offline {hours}h {minutes}m)")
+def _docker_state_change(rig_name: str, info, time_offline: float, docker_channels_enabled: bool):
+    """Tracks whether a worker has Docker containers running, returns ( rig, has_docker, names ) when that changed and
+    should be reported ( caller holds the locks ), else None"""
+    docker_list = (info or {}).get("data", {}).get("docker")
+    if not isinstance(docker_list, list):
+        return None
+    has_docker = bool(docker_list)
+    prev_state = rig_docker_state.get(rig_name)
+    if prev_state is None:
+        rig_docker_state[rig_name] = has_docker
+        return None
+    if prev_state == has_docker:
+        return None
+    rig_docker_state[rig_name] = has_docker
+    going_offline_soon = (not has_docker) and (time_offline > OFFLINE_THRESHOLD * 0.5)
+    if docker_channels_enabled and not going_offline_soon:
+        names = [c.get("name", "?") for c in docker_list] if docker_list else []
+        return (rig_name, has_docker, names)
+    return None
+def _notify_docker_changes(docker_state_changes: list, now: float, has_dashboard_client: bool):
+    """One bundled email / SMS for all workers whose Docker state changed, skipped while a dashboard is open"""
+    if not docker_state_changes:
+        return
+    changed_rig_names = ", ".join(r for r, _, _ in docker_state_changes)
+    if has_dashboard_client:
+        log(f"[Notifications] Docker state changed for {len(docker_state_changes)} rig(s) ({changed_rig_names}) "
+            f"but a dashboard client is connected - skipping the email/SMS, state is still visible live")
+        return
+    if len(docker_state_changes) == 1:
+        rig_name, _, _ = docker_state_changes[0]
+        subject = f"Docker State Change: {rig_name}"
+    else:
+        subject = f"Docker State Change: {len(docker_state_changes)} rigs"
+    lines = []
+    for rig_name, has_docker, names in docker_state_changes:
+        state_word = "now has" if has_docker else "no longer has"
+        lines.append(f"Rig '{rig_name}' {state_word} Docker container(s) running.")
+        lines.append(f"  Containers: {', '.join(names) if names else '(none)'}")
+        lines.append("")
+    message = "\n".join(lines).rstrip()
+    message += f"\n\nTime: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(now))} UTC"
+    enqueue_notification(
+        "docker_state_change",
+        message=message,
+        subject=subject,
+        email=notification_settings.get("docker_email_enabled", False),
+        sms_primary=notification_settings.get("docker_sms_primary_enabled", False),
+        sms_secondary=notification_settings.get("docker_sms_secondary_enabled", False),
+        sms_primary_number=notification_settings.get("sms_primary_number"),
+        sms_secondary_number=notification_settings.get("sms_secondary_number")
+    )
+    log(f"[Notifications] Queued bundled docker state change alert for {len(docker_state_changes)} rig(s): {changed_rig_names}")
 def check_offline_rigs_and_notify():
+    """Offline alerts for workers silent longer than OFFLINE_THRESHOLD, and Docker start / stop alerts for the others"""
     now = time.time()
     if not any_notification_channel_enabled():
         return
@@ -2349,77 +2424,20 @@ def check_offline_rigs_and_notify():
     has_dashboard_client = len(connected_clients) > 0
     docker_state_changes = []
     with rigs_lock, rig_offline_notifications_lock, rig_docker_state_lock:
-        all_rigs = set(known_rigs)
-        for rig_name in all_rigs:
+        for rig_name in set(known_rigs):
             info = rigs.get(rig_name)
             last_update = info.get("updated", 0) if info else 0
             time_offline = now - last_update
             if time_offline > OFFLINE_THRESHOLD:
-                last_notification = rig_offline_notifications.get(rig_name, 0)
-                if now - last_notification > 86400:
-                    hours = int(time_offline // 3600)
-                    minutes = int((time_offline % 3600) // 60)
-                    subject = f"Rig Offline Alert: {rig_name}"
-                    message = f"Rig '{rig_name}' has been offline for {hours} hours, {minutes} minutes."
-                    message += f"\n\nLast seen: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(last_update))} UTC"
-                    message += f"\n\nThreshold: {int(OFFLINE_THRESHOLD//3600)}h {int((OFFLINE_THRESHOLD%3600)//60)}m"
-                    enqueue_notification(
-                        f"offline_alert:{rig_name}",
-                        message=message,
-                        subject=subject,
-                        email=notification_settings.get("email_enabled", True),
-                        sms_primary=notification_settings.get("sms_primary_enabled", False),
-                        sms_secondary=notification_settings.get("sms_secondary_enabled", False),
-                        sms_primary_number=notification_settings.get("sms_primary_number"),
-                        sms_secondary_number=notification_settings.get("sms_secondary_number")
-                    )
-                    rig_offline_notifications[rig_name] = now
-                    log(f"[Notifications] Queued offline alert for {rig_name} (offline {hours}h {minutes}m)")
+                _queue_offline_alert(rig_name, last_update, time_offline, now)
             else:
                 if rig_name in rig_offline_notifications:
                     del rig_offline_notifications[rig_name]
-                docker_list = (info or {}).get("data", {}).get("docker")
-                if isinstance(docker_list, list):
-                    has_docker = bool(docker_list)
-                    prev_state = rig_docker_state.get(rig_name)
-                    if prev_state is None:
-                        rig_docker_state[rig_name] = has_docker
-                    elif prev_state != has_docker:
-                        rig_docker_state[rig_name] = has_docker
-                        going_offline_soon = (not has_docker) and (time_offline > OFFLINE_THRESHOLD * 0.5)
-                        if docker_channels_enabled and not going_offline_soon:
-                            names = [c.get("name", "?") for c in docker_list] if docker_list else []
-                            docker_state_changes.append((rig_name, has_docker, names))
-        if docker_state_changes and docker_channels_enabled and not has_dashboard_client:
-            if len(docker_state_changes) == 1:
-                rig_name, _, _ = docker_state_changes[0]
-                subject = f"Docker State Change: {rig_name}"
-            else:
-                subject = f"Docker State Change: {len(docker_state_changes)} rigs"
-            lines = []
-            for rig_name, has_docker, names in docker_state_changes:
-                state_word = "now has" if has_docker else "no longer has"
-                lines.append(f"Rig '{rig_name}' {state_word} Docker container(s) running.")
-                lines.append(f"  Containers: {', '.join(names) if names else '(none)'}")
-                lines.append("")
-            message = "\n".join(lines).rstrip()
-            message += f"\n\nTime: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(now))} UTC"
-            enqueue_notification(
-                "docker_state_change",
-                message=message,
-                subject=subject,
-                email=notification_settings.get("docker_email_enabled", False),
-                sms_primary=notification_settings.get("docker_sms_primary_enabled", False),
-                sms_secondary=notification_settings.get("docker_sms_secondary_enabled", False),
-                sms_primary_number=notification_settings.get("sms_primary_number"),
-                sms_secondary_number=notification_settings.get("sms_secondary_number")
-            )
-            changed_rig_names = ", ".join(r for r, _, _ in docker_state_changes)
-            log(f"[Notifications] Queued bundled docker state change alert for {len(docker_state_changes)} rig(s): {changed_rig_names}")
-        elif docker_state_changes and docker_channels_enabled and has_dashboard_client:
-            changed_rig_names = ", ".join(r for r, _, _ in docker_state_changes)
-            log(f"[Notifications] Docker state changed for {len(docker_state_changes)} rig(s) ({changed_rig_names}) "
-                f"but a dashboard client is connected - skipping the email/SMS, state is still visible live")
+                change = _docker_state_change(rig_name, info, time_offline, docker_channels_enabled)
+                if change:
+                    docker_state_changes.append(change)
+    if docker_channels_enabled:
+        _notify_docker_changes(docker_state_changes, now, has_dashboard_client)
 def build_service_restore_cmd(states):
     import re
     cmds = []
@@ -2612,106 +2630,122 @@ async def handle_watchdog_alert(data: dict, now: float):
             "created_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now)),
         }
         await push_status_log_event_to_ws(sl_event)
+MQTT_IGNORED_SUFFIXES = ("/cmd", "/check", "/server", "/stats_request")
+def handle_cmd_ack(data: dict, now: float):
+    """A worker confirms it received a command ( stage received ) or finished a step of it"""
+    rig = data.get("rig")
+    stage = data.get("stage") or "received?"
+    acked = pending_cmds.get(rig)
+    if acked and acked["id"] == data.get("id"):
+        del pending_cmds[rig]
+    log(f"[CMD_ACK] {rig} id={data.get('id')} stage={stage}")
+    if data.get("stage") == "received":
+        executing_cmds[rig] = {
+            "id": data.get("id"),
+            "command": ((acked or {}).get("command") or "").strip().splitlines()[0][:80] if acked and (acked.get("command") or "").strip() else "",
+            "received_at": now,
+        }
+def handle_cmd_response(data: dict):
+    """The result of a command: forgets it as pending / running and shows it on the dashboards"""
+    rig = data.get("rig")
+    log(f"[CMD_RESPONSE] {rig} id={data.get('id')}")
+    if str(data.get("id", "")).startswith("restore-"):
+        log(f"[Services] {rig} service restore finished, returncode={data.get('returncode')}")
+        return
+    pending = pending_cmds.get(rig)
+    if pending and pending["id"] == data.get("id"):
+        del pending_cmds[rig]
+    running = executing_cmds.get(rig)
+    if running and running["id"] == data.get("id"):
+        del executing_cmds[rig]
+    spawn_bg(push_cmd_response_to_ws(data))
+def record_rig_report(rig_name: str, data: dict, now: float) -> bool:
+    """Stores a telemetry or check report as the worker's current state, returns True when it was offline before"""
+    with known_rigs_lock:
+        known_rigs.add(rig_name)
+    with rigs_lock, rig_offline_notifications_lock:
+        was_offline = rigs.get(rig_name, {}).get("online", True) == False
+        if data.get("type") == "check":
+            existing = rigs.get(rig_name, {})
+            existing_data = existing.get("data", data)
+            merged_data = {
+                **existing_data,
+                "docker": data.get("docker", existing_data.get("docker")),
+            }
+            rigs[rig_name] = {
+                **existing,
+                "timestamp": int(now),
+                "updated": now,
+                "online": True,
+                "data": merged_data,
+            }
+        else:
+            rigs[rig_name] = {
+                "timestamp": int(now),
+                "updated": now,
+                "online": True,
+                "data": data,
+            }
+        if was_offline:
+            log(f"[Online] {rig_name} came back online")
+            if rig_name in rig_offline_notifications:
+                del rig_offline_notifications[rig_name]
+    return was_offline
+def follow_up_pending_cmds(rig_name: str, now: float, was_offline: bool):
+    """A worker reported in: warns about a command that never reported a result, re-sends one that was never acknowledged"""
+    running = executing_cmds.get(rig_name)
+    if running and CMD_EXEC_WARN_AFTER > 0 and now - running["received_at"] > CMD_EXEC_WARN_AFTER:
+        del executing_cmds[rig_name]
+        what = f" ({running['command']})" if running.get("command") else ""
+        log(f"[CMD] {rig_name} received {running['id']} but sent no result after {int(now - running['received_at'])}s")
+        spawn_bg(push_action_notice_to_ws(f"{rig_name} received a command{what} but never reported a result, the agent may have restarted while it ran"))
+    pending = pending_cmds.get(rig_name)
+    if pending and (was_offline or now - pending["last_try"] >= CMD_ACK_TIMEOUT):
+        pending["last_try"] = now
+        spawn_bg(resend_pending_cmd(rig_name))
+async def handle_rig_report(data: dict, now: float):
+    """Telemetry or a light check from a worker"""
+    rig_name = data.get("rig")
+    if not rig_name or rig_name == "all":
+        return
+    was_offline = record_rig_report(rig_name, data, now)
+    follow_up_pending_cmds(rig_name, now, was_offline)
+    if data.get("type") == "check":
+        up = data.get("uptime")
+        if SERVICE_RESTORE and isinstance(up, (int, float)) and up < SERVICE_RESTORE_MAX_UPTIME:
+            boot = now - up
+            if abs(boot - service_restore_boot.get(rig_name, -1e9)) > 120:
+                service_restore_boot[rig_name] = boot
+                service_restore_sent[rig_name] = time.time()
+                spawn_bg(restore_services(rig_name, data))
+    else:
+        await remember_service_states(rig_name, data)
+    if connected_clients:
+        request_broadcast()
 async def handle_mqtt_message(topic: str, payload: bytes):
-    """Handles an incoming MQTT message on the main asyncio event loop, offloading the blocking SQLite"""
-    if topic.endswith(("/cmd", "/check", "/server", "/stats_request")):
+    """Handles an incoming MQTT message on the main asyncio event loop, one small handler per kind of message.
+    Nothing in here waits on a database, a file or a dashboard, slow work is started as a background task"""
+    if topic.endswith(MQTT_IGNORED_SUFFIXES):
         return
     try:
         data = json.loads(payload.decode("utf-8"))
         now = time.time()
         if topic.endswith("/cmd_ack") or topic.endswith("/cmd_response"):
-            _topic_rig = topic.split("/")[-2] if topic.count("/") >= 2 else None
-            if data.get("rig") != _topic_rig:
-                log(f"[MQTT] ignored {topic.rsplit('/', 1)[-1]}: payload rig '{data.get('rig')}' does not match topic rig '{_topic_rig}'")
+            topic_rig = topic.split("/")[-2] if topic.count("/") >= 2 else None
+            if data.get("rig") != topic_rig:
+                log(f"[MQTT] ignored {topic.rsplit('/', 1)[-1]}: payload rig '{data.get('rig')}' does not match topic rig '{topic_rig}'")
                 return
         if topic.endswith("/cmd_ack"):
-            _ack_rig = data.get("rig")
-            _ack_stage = data.get("stage") or "received?"
-            _acked = pending_cmds.get(_ack_rig)
-            if _acked and _acked["id"] == data.get("id"):
-                del pending_cmds[_ack_rig]
-            log(f"[CMD_ACK] {_ack_rig} id={data.get('id')} stage={_ack_stage}")
-            if data.get("stage") == "received":
-                executing_cmds[_ack_rig] = {
-                    "id": data.get("id"),
-                    "command": ((_acked or {}).get("command") or "").strip().splitlines()[0][:80] if _acked and (_acked.get("command") or "").strip() else "",
-                    "received_at": now,
-                }
-            return
-        if topic.endswith("/cmd_response"):
-            log(f"[CMD_RESPONSE] {data.get('rig')} id={data.get('id')}")
-            if str(data.get("id", "")).startswith("restore-"):
-                log(f"[Services] {data.get('rig')} service restore finished, returncode={data.get('returncode')}")
-                return
-            _pending = pending_cmds.get(data.get("rig"))
-            if _pending and _pending["id"] == data.get("id"):
-                del pending_cmds[data.get("rig")]
-            _running = executing_cmds.get(data.get("rig"))
-            if _running and _running["id"] == data.get("id"):
-                del executing_cmds[data.get("rig")]
-            spawn_bg(push_cmd_response_to_ws(data))
-            return
-        if topic.endswith("/stats_response"):
+            handle_cmd_ack(data, now)
+        elif topic.endswith("/cmd_response"):
+            handle_cmd_response(data)
+        elif topic.endswith("/stats_response"):
             log(f"[STATS_RESPONSE] {data.get('rig')} id={data.get('id')} count={data.get('count')}")
             await handle_stats_response_chunk(data)
-            return
-        if topic.endswith("/watchdog_alert"):
+        elif topic.endswith("/watchdog_alert"):
             spawn_bg(handle_watchdog_alert(data, now))
-            return
-        rig_name = data.get("rig")
-        if not rig_name or rig_name == "all":
-            return
-        with known_rigs_lock:
-            known_rigs.add(rig_name)
-        with rigs_lock, rig_offline_notifications_lock:
-            was_offline = rigs.get(rig_name, {}).get("online", True) == False
-            if data.get("type") == "check":
-                existing = rigs.get(rig_name, {})
-                existing_data = existing.get("data", data)
-                merged_data = {
-                    **existing_data,
-                    "docker": data.get("docker", existing_data.get("docker")),
-                }
-                rigs[rig_name] = {
-                    **existing,
-                    "timestamp": int(now),
-                    "updated": now,
-                    "online": True,
-                    "data": merged_data,
-                }
-            else:
-                rigs[rig_name] = {
-                    "timestamp": int(now),
-                    "updated": now,
-                    "online": True,
-                    "data": data,
-                }
-            if was_offline:
-                log(f"[Online] {rig_name} came back online")
-                if rig_name in rig_offline_notifications:
-                    del rig_offline_notifications[rig_name]
-        _running = executing_cmds.get(rig_name)
-        if _running and CMD_EXEC_WARN_AFTER > 0 and now - _running["received_at"] > CMD_EXEC_WARN_AFTER:
-            del executing_cmds[rig_name]
-            _what = f" ({_running['command']})" if _running.get("command") else ""
-            log(f"[CMD] {rig_name} received {_running['id']} but sent no result after {int(now - _running['received_at'])}s")
-            spawn_bg(push_action_notice_to_ws(f"{rig_name} received a command{_what} but never reported a result, the agent may have restarted while it ran"))
-        _pending = pending_cmds.get(rig_name)
-        if _pending and (was_offline or now - _pending["last_try"] >= CMD_ACK_TIMEOUT):
-            _pending["last_try"] = now
-            spawn_bg(resend_pending_cmd(rig_name))
-        if data.get("type") == "check":
-            _up = data.get("uptime")
-            if SERVICE_RESTORE and isinstance(_up, (int, float)) and _up < SERVICE_RESTORE_MAX_UPTIME:
-                _boot = now - _up
-                if abs(_boot - service_restore_boot.get(rig_name, -1e9)) > 120:
-                    service_restore_boot[rig_name] = _boot
-                    service_restore_sent[rig_name] = time.time()
-                    spawn_bg(restore_services(rig_name, data))
         else:
-            await remember_service_states(rig_name, data)
-        if connected_clients:
-            request_broadcast()
+            await handle_rig_report(data, now)
     except json.JSONDecodeError:
         log(f"[MQTT] Invalid JSON in message from {topic}")
     except Exception as e:
