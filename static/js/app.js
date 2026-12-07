@@ -1207,6 +1207,36 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "#MQTT_TLS_INSECURE=1\n" +
     "# --- END TEST TLS ---\n" +
     "# ===== END SERVER SETTINGS =====\n" +
+    "# --- telemetry ---\n" +
+    "MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5\n" +
+    "OSN_PRIMARY=0\n" +
+    "#OSN_ALLOW_MISSING_GPU_STATS=1\n" +
+    "#DOCKER_SKIP_GPU_STATS=0\n" +
+    "OVERRIDE_LIST=\"miner/miner:latest\"\n" +
+    "BLOCK_LIST=\"\"\n" +
+    "# --- local stats history ---\n" +
+    "STATS_DB_ENABLED=true\n" +
+    "STATS_DB_MAX_HISTORY_DAYS=7\n" +
+    "STATS_DB_INTERVAL_SECONDS=10\n" +
+    "# --- services ---\n" +
+    "#CPU_SERVICE_NAME=docker_events_cpu.service\n" +
+    "#GPU_SERVICE_NAME=docker_events_gpu.service\n" +
+    "#AUX_SERVICE_NAME=keryxd.service\n" +
+    "#WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service\n" +
+    "# --- custom miners ---\n" +
+    "#CUSTOM_MINER_BIN_GPU=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
+    "#CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
+    "#CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
+    "# --- per-miner api / binary / log ---\n" +
+    "#KERYX_MINER_BIN=/opt/miners/custom/keryx-miner/current/keryx-miner\n" +
+    "KERYX_MINER_API_HOST=127.0.0.1\n" +
+    "KERYX_MINER_API_PORT=3338\n" +
+    "#KERYX_MINER_SUPR_BIN=/opt/miners/custom/keryx-miner-supr/current/keryx-miner-supr\n" +
+    "KERYX_MINER_SUPR_API_HOST=127.0.0.1\n" +
+    "KERYX_MINER_SUPR_API_PORT=3338\n" +
+    "#KERYXD_BIN=/opt/miners/keryx-node/keryxd\n" +
+    "#KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log\n" +
+    "#KERYXD_LOG_STYLE=blocks\n" +
     "# ===== USER FLAG DESCRIPTION (rigcontrol-agent.conf, read live) =====\n" +
     "# --- connection ---\n" +
     "# BROKER_HOST: MQTT broker (dashboard server) address the agent connects to\n" +
@@ -1249,37 +1279,7 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "# KERYXD_LOG_PATH: keryxd log file path\n" +
     "# KERYXD_LOG_STYLE: keryxd log style (blocks counts \"Accepted N blocks\")\n" +
     "# <NAME>_BIN / _API_HOST / _API_PORT / _LOG_PATH / _LOG_STYLE: any other custom miner, NAME = miner name as A-Z0-9_\n" +
-    "# ===== END USER FLAG DESCRIPTION =====\n" +
-    "# --- telemetry ---\n" +
-    "MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5\n" +
-    "OSN_PRIMARY=0\n" +
-    "#OSN_ALLOW_MISSING_GPU_STATS=1\n" +
-    "#DOCKER_SKIP_GPU_STATS=0\n" +
-    "OVERRIDE_LIST=\"miner/miner:latest\"\n" +
-    "BLOCK_LIST=\"\"\n" +
-    "# --- local stats history ---\n" +
-    "STATS_DB_ENABLED=true\n" +
-    "STATS_DB_MAX_HISTORY_DAYS=7\n" +
-    "STATS_DB_INTERVAL_SECONDS=10\n" +
-    "# --- services ---\n" +
-    "#CPU_SERVICE_NAME=docker_events_cpu.service\n" +
-    "#GPU_SERVICE_NAME=docker_events_gpu.service\n" +
-    "#AUX_SERVICE_NAME=keryxd.service\n" +
-    "#WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service\n" +
-    "# --- custom miners ---\n" +
-    "#CUSTOM_MINER_BIN_GPU=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
-    "#CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
-    "#CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner\n" +
-    "# --- per-miner api / binary / log ---\n" +
-    "#KERYX_MINER_BIN=/opt/miners/custom/keryx-miner/current/keryx-miner\n" +
-    "KERYX_MINER_API_HOST=127.0.0.1\n" +
-    "KERYX_MINER_API_PORT=3338\n" +
-    "#KERYX_MINER_SUPR_BIN=/opt/miners/custom/keryx-miner-supr/current/keryx-miner-supr\n" +
-    "KERYX_MINER_SUPR_API_HOST=127.0.0.1\n" +
-    "KERYX_MINER_SUPR_API_PORT=3338\n" +
-    "#KERYXD_BIN=/opt/miners/keryx-node/keryxd\n" +
-    "#KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log\n" +
-    "#KERYXD_LOG_STYLE=blocks\n";
+    "# ===== END USER FLAG DESCRIPTION =====\n";
 let pendingLogsFetchRig = null;
 let lastSyncedLogsRig = null;
 let logsAutoRefreshTimer = null;

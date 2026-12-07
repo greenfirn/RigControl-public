@@ -385,9 +385,8 @@ for k in PIN_OFF:
             block[i] = "#" + l
             pinned.append(k + " (off)")
 if extras:
-    block.append("# ===== kept from the previous config (not in the new template) =====")
-    for k in extras:
-        block.append(k + "=" + old[k])
+    at = next((i for i, l in enumerate(block) if l.startswith("# ===== USER FLAG DESCRIPTION")), len(block))
+    block[at:at] = ["# --- other, not in the template ---"] + [k + "=" + old[k] for k in extras]
 new_keys = [k for k in template_active if k not in old and k not in ("BROKER_PORT", "MQTT_TLS", "MQTT_TLS_INSECURE")]
 lines[start + 1:end] = block
 open(sh_path, "w").write("\n".join(lines))

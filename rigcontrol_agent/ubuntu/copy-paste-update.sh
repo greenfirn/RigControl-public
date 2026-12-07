@@ -17,6 +17,42 @@ MQTT_TLS=1
 MQTT_TLS_INSECURE=1
 # --- END TEST TLS ---
 # ===== END SERVER SETTINGS =====
+# --- boot wait ---
+MQTT_READY_WAIT_SECONDS=30
+MQTT_CONNECT_WAIT_SECONDS=300
+# --- command signing ---
+#COMMAND_SIGN_PUBKEY=
+COMMAND_SIGN_REQUIRE=0
+# --- telemetry ---
+MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
+API_DISCOVERY=0
+OSN_PRIMARY=0
+#OSN_ALLOW_MISSING_GPU_STATS=1
+#DOCKER_SKIP_GPU_STATS=0
+OVERRIDE_LIST=""
+BLOCK_LIST=""
+# --- local stats history ---
+STATS_DB_ENABLED=true
+STATS_DB_MAX_HISTORY_DAYS=7
+STATS_DB_INTERVAL_SECONDS=10
+# --- miner downloads ---
+#GITHUB_TOKEN=
+#MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel
+MINER_LATEST_VERSIONS=1
+# --- services ---
+#CPU_SERVICE_NAME=docker_events_cpu.service
+#GPU_SERVICE_NAME=docker_events_gpu.service
+#AUX_SERVICE_NAME=keryxd.service
+#WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service
+# --- custom miners ---
+#CUSTOM_MINER_BIN_GPU=/opt/miners/my-custom-miner/current/my-custom-miner
+#CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner
+#CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner
+# --- per-miner api / binary / log ---
+KERYX_MINER_API_HOST=127.0.0.1
+KERYX_MINER_API_PORT=3338
+KERYX_MINER_SUPR_API_HOST=127.0.0.1
+KERYX_MINER_SUPR_API_PORT=3338
 # ===== USER FLAG DESCRIPTION (rigcontrol-agent.conf, read live) =====
 # --- connection ---
 # BROKER_HOST: MQTT broker (dashboard server) address the agent connects to
@@ -66,42 +102,6 @@ MQTT_TLS_INSECURE=1
 # KERYX_MINER_SUPR_API_PORT: keryx-miner-supr stats api port
 # <NAME>_BIN / _API_HOST / _API_PORT / _LOG_PATH / _LOG_STYLE: any other custom miner, NAME = miner name as A-Z0-9_
 # ===== END USER FLAG DESCRIPTION =====
-# --- boot wait ---
-MQTT_READY_WAIT_SECONDS=30
-MQTT_CONNECT_WAIT_SECONDS=300
-# --- command signing ---
-#COMMAND_SIGN_PUBKEY=
-COMMAND_SIGN_REQUIRE=0
-# --- telemetry ---
-MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
-API_DISCOVERY=0
-OSN_PRIMARY=0
-#OSN_ALLOW_MISSING_GPU_STATS=1
-#DOCKER_SKIP_GPU_STATS=0
-OVERRIDE_LIST=""
-BLOCK_LIST=""
-# --- local stats history ---
-STATS_DB_ENABLED=true
-STATS_DB_MAX_HISTORY_DAYS=7
-STATS_DB_INTERVAL_SECONDS=10
-# --- miner downloads ---
-#GITHUB_TOKEN=
-#MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel
-MINER_LATEST_VERSIONS=1
-# --- services ---
-#CPU_SERVICE_NAME=docker_events_cpu.service
-#GPU_SERVICE_NAME=docker_events_gpu.service
-#AUX_SERVICE_NAME=keryxd.service
-#WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service
-# --- custom miners ---
-#CUSTOM_MINER_BIN_GPU=/opt/miners/my-custom-miner/current/my-custom-miner
-#CUSTOM_MINER_BIN_CPU=/opt/miners/my-custom-miner/current/my-custom-miner
-#CUSTOM_MINER_BIN_AUX=/opt/miners/my-custom-miner/current/my-custom-miner
-# --- per-miner api / binary / log ---
-KERYX_MINER_API_HOST=127.0.0.1
-KERYX_MINER_API_PORT=3338
-KERYX_MINER_SUPR_API_HOST=127.0.0.1
-KERYX_MINER_SUPR_API_PORT=3338
 EOF
 sudo chown root:root /etc/rigcontrol/rigcontrol-agent.conf
 sudo chmod 600 /etc/rigcontrol/rigcontrol-agent.conf

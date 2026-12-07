@@ -161,7 +161,7 @@ for name, keys in SECTIONS:
         emit_flag(k)
 others = [k for k in order if k not in used]
 if others or tail_comments:
-    out.append("# --- other ---")
+    out.append("# --- other, not in the template ---")
     for k in others:
         emit_flag(k)
     out.extend(tail_comments)
@@ -210,7 +210,7 @@ if lost:
     sys.exit(2)
 sys.stderr.write("%d active flags, %d commented flags, %d descriptions ( %s )%s\n" % (len(a), len(commented(dst)), len(dused), "from the current template" if from_template else "kept from the file", (", %d repeated line(s) merged" % dups) if dups else ""))
 if others:
-    sys.stderr.write("not in the template, put under '# --- other ---': " + " ".join(others) + "\n")
+    sys.stderr.write("not in the template, put under '# --- other, not in the template ---': " + " ".join(others) + "\n")
 PY
 bash -n "$NEW"
 if [ "$DRY" = 1 ]; then cat "$NEW"; exit 0; fi
