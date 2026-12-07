@@ -6,7 +6,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** the old images showed the earlier design (separate broadcast, offline-ping and sweep loops, a 1.2 s coalesce window).
 
-**Verified:** rendered and looked at both PNGs (2720 px wide, like the old ones). The README text around them was not changed.
+**Verified:** rendered and looked at both PNGs (2720 px wide, like the old ones), on a dark background. The README text around them was not changed.
 
 ## Server: fewer settings writes ( shared Pi disk )
 
