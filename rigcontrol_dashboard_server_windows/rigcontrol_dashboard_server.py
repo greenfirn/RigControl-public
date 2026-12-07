@@ -2883,24 +2883,32 @@ def spawn_bg(coro):
     _bg_tasks.add(task)
     task.add_done_callback(_bg_done)
     return task
+STATS_DEFAULT_POINTS = 4000
+STATS_MAX_POINTS = 10000
 WS_SEND_TIMEOUT = 5.0
+WS_SEND_MIN_BYTES_PER_SECOND = 1_000_000
 async def _ws_send_one(ws, text):
     try:
-        await asyncio.wait_for(ws.send_text(text), WS_SEND_TIMEOUT)
+        await asyncio.wait_for(ws.send_text(text), WS_SEND_TIMEOUT + len(text) / WS_SEND_MIN_BYTES_PER_SECOND)
         return None
     except asyncio.TimeoutError:
         return "send timed out"
     except Exception as e:
         return str(e) or type(e).__name__
-async def ws_send_all(message: dict) -> int:
+async def ws_send_all(message: dict, big: bool = False) -> int:
     """Sends one message to every dashboard at the same time, the clients lock is only held to copy the list.
     A client that errors or does not take the message within WS_SEND_TIMEOUT seconds is dropped, so one stuck
-    browser can not hold up the others, the MQTT handler or new connections. Returns how many clients got it"""
+    browser can not hold up the others, the MQTT handler or new connections. The time allowed grows with the size
+    of the message ( a client has to take at least 1 MB a second ), big = True builds the text in a thread ( stats history
+    can be hundreds of MB ). Returns how many clients got it"""
     async with clients_lock:
         clients = list(connected_clients)
     if not clients:
         return 0
-    text = json.dumps(message, separators=(",", ":"), ensure_ascii=False)
+    if big:
+        text = await asyncio.to_thread(json.dumps, message, separators=(",", ":"), ensure_ascii=False)
+    else:
+        text = json.dumps(message, separators=(",", ":"), ensure_ascii=False)
     results = await asyncio.gather(*(_ws_send_one(ws, text) for ws in clients))
     dead = [(ws, why) for ws, why in zip(clients, results) if why]
     if dead:
@@ -2930,7 +2938,7 @@ async def push_cmd_response_to_ws(resp: dict):
     await ws_send_all(message)
 async def push_stats_response_to_ws(resp: dict):
     message = {"stats_response": resp}
-    await ws_send_all(message)
+    await ws_send_all(message, big=True)
 async def push_stats_response_progress_to_ws(req_id: str, rig: Optional[str], chunk_index: int, chunk_count: int):
     """Sends a "receiving chunk N of M" progress update to the dashboard while a chunked stats response is"""
     message = {"stats_response_progress": {
@@ -3287,6 +3295,12 @@ async def request_stats_history(payload: dict):
     days = payload.get("days", 1)
     limit = payload.get("limit")
     start_date = payload.get("start_date")
+    try:
+        limit = int(limit) if limit is not None else STATS_DEFAULT_POINTS
+    except (TypeError, ValueError):
+        limit = STATS_DEFAULT_POINTS
+    if limit < 1 or limit > STATS_MAX_POINTS:
+        limit = STATS_MAX_POINTS
     if not rig or not req_id:
         raise HTTPException(status_code=400, detail="missing rig or id")
     try:

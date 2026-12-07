@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server: stats history is limited to 4000 points by default
+
+**What:** the stats history request now always carries a point limit: 4000 when the dashboard sends none, at most 10000 ( `STATS_DEFAULT_POINTS`, `STATS_MAX_POINTS` ). The worker already picks evenly spread samples when it has more than the limit. Both servers, no agent change.
+
+**Why:** a 5 day range on a 12 GPU worker was 49058 samples ( about 220 MB, 1234 MQTT chunks ). The server log showed it complete and forwarded, then `[WS] Dropped a client: WebSocketDisconnect` 4 seconds later: the browser closed the connection while receiving that single message, so the charts never updated. The send timeout fix before this was not the cause here ( the drop was a disconnect, not `send timed out` ). 4000 points is about 18 MB, and a chart does not show more points than that.
+
+**Verified:** request test: none -> 4000, 0 or over 10000 -> 10000, a bad value -> 4000, 500 stays 500. 33-check harness passes. Not run with a real worker and browser: please load 5 days again after updating the server.
+
+## Server: a big stats history is not dropped by the 5 s dashboard send timeout
+
+**What:** `ws_send_all` now allows `WS_SEND_TIMEOUT` ( 5 s ) plus one second per MB of the message ( a client has to take at least 1 MB a second ), and the stats history response is turned into text in a thread ( `big=True` ) instead of on the event loop. Both servers.
+
+**Why:** the dashboard send timeout added earlier treated any send over 5 s as a stuck dashboard and closed it. A multi-day stats history can be hundreds of MB ( about 4.5 KB per sample on a 12 GPU worker, about 40 MB a day at 10 s ), so a longer range could be cut off while the browser was still receiving it, and the charts were not updated.
+
+**Verified:** test with a 90 MB response: a fast client gets it, a client slower than 1 MB a second is still dropped, the longest event loop stall while building and sending was 39 ms. 33-check harness passes. Not run with a real worker and browser, so it is not confirmed to be the cause of the charts not changing ( the server log line `[WS] Dropped a client: send timed out` would show it ).
+
 ## Agent reference: "Sort the agent conf" section
 
 **What:** a new "Sort the agent conf" section in `rigcontrol_agent/reference.md`, before "Useful commands", with the `rebuild-agent-conf.sh` curl run, the `--dry-run` line and four notes ( backup and no write if a setting would change, other flags heading, descriptions from GitHub, no questions so Send Cmd works ).
