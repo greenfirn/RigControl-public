@@ -234,13 +234,12 @@ def signed_check_msg(source):
     want = bool(docker_notifications_enabled())
     return sign_msg("all", {"id": new_cmd_id("check"), "source": source, "want_docker": want}, "check", {"want_docker": want})
 CHECK_ALL_TOPIC = "rigcontrol/all/check"
+MQTT_PUBLISH_TIMEOUT = 10.0
 _mqtt_client_ref: "aiomqtt.Client | None" = None
 mqtt_stop: asyncio.Event | None = None
 mqtt_task: asyncio.Task | None = None
-broadcast_task: asyncio.Task | None = None
-broadcast_stop: asyncio.Event | None = None
-broadcast_loop_running = False
-broadcast_loop_lock = asyncio.Lock()
+scheduler_task: asyncio.Task | None = None
+dashboard_since = 0.0
 last_refresh_ts = 0.0
 OFFLINE_GRACE_PERIOD = 60
 last_ws_push = 0.0
@@ -260,12 +259,6 @@ offline_ping_mode_active = False
 known_rigs: set[str] = set()
 known_rigs_lock = threading.Lock()
 last_offline_ping_ts = 0.0
-offline_ping_stop = None
-offline_ping_task = None
-offline_ping_running = False
-maintenance_sweep_stop = None
-maintenance_sweep_task = None
-offline_ping_lock = asyncio.Lock()
 NOTIFICATION_SETTINGS_FILE = BASE_DIR / "notification_settings.json"
 notification_settings = {
     "email_enabled": True,
@@ -301,8 +294,6 @@ CMD_ACK_TIMEOUT = float(os.getenv("CMD_ACK_TIMEOUT") or "10")
 CMD_EXEC_WARN_AFTER = float(os.getenv("CMD_EXEC_WARN_AFTER") or "900")
 rig_docker_state: Dict[str, bool] = {}
 rig_docker_state_lock = threading.Lock()
-rig_missed_refreshes: Dict[str, int] = {}
-rig_missed_refreshes_lock = threading.Lock()
 MISSED_REFRESH_THRESHOLD = 3
 def log(msg: str) -> None:
     now = time.time()
@@ -2265,7 +2256,35 @@ def load_all_settings():
     else:
         log(f"[Config] Config file not found, creating with defaults")
         save_all_settings()
+_settings_save_lock = threading.Lock()
+def write_text_atomic(path, text: str):
+    """Writes through a temp file and renames it over the target, a crash or a second writer can not leave half a file"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+def set_env_value(key: str, value) -> Path:
+    """Sets KEY=value in the .env file ( other lines kept ), blocking file I/O, call it with asyncio.to_thread"""
+    env_file = BASE_DIR / ".env"
+    with _settings_save_lock:
+        env_lines = []
+        if env_file.exists():
+            with open(env_file, "r") as f:
+                env_lines = f.readlines()
+        for i, line in enumerate(env_lines):
+            if line.strip().startswith(key + "="):
+                env_lines[i] = f"{key}={value}\n"
+                break
+        else:
+            env_lines.append(f"{key}={value}\n")
+        write_text_atomic(env_file, "".join(env_lines))
+    return env_file
 def save_all_settings():
+    """Blocking ( file write ), on the event loop use await save_all_settings_async()"""
     global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE
     try:
         config = {
@@ -2283,9 +2302,8 @@ def save_all_settings():
             "worker_applied": worker_applied,
             "last_updated": time.time()
         }
-        CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
-        with open(CONFIG_FILE, "w") as f:
-            json.dump(config, f, indent=2, default=str)
+        with _settings_save_lock:
+            write_text_atomic(CONFIG_FILE, json.dumps(config, indent=2, default=str))
         log(f"[Config] Saved all settings to {CONFIG_FILE}")
         os.environ["BROADCAST_INTERVAL"] = str(BROADCAST_INTERVAL)
         os.environ["OFFLINE_PING_INTERVAL"] = str(OFFLINE_PING_INTERVAL)
@@ -2297,6 +2315,8 @@ def save_all_settings():
             notification_service.refresh_settings()
     except Exception as e:
         log(f"[Config] Error saving settings: {e}")
+async def save_all_settings_async():
+    await asyncio.to_thread(save_all_settings)
 def any_notification_channel_enabled() -> bool:
     return (
         notification_settings.get("email_enabled", False) or
@@ -2542,6 +2562,56 @@ async def resend_pending_cmd(rig_name: str):
         return
     await mqtt_publish(f"rigcontrol/{rig_name}/cmd", sign_cmd_msg(rig_name, {"id": pending["id"], "command": pending["command"]}))
     log(f"[CMD] {rig_name} is reporting in but never acknowledged {pending['id']}, re-sent the command ({int(age)}s old)")
+async def handle_watchdog_alert(data: dict, now: float):
+    """Watchdog alert from a worker: queues the notification and writes the status log ( database write in a thread ).
+    Runs as a background task so the MQTT handler is never held up by the database"""
+    wd_rig = data.get("rig", "unknown")
+    wd_algo = data.get("algo", "unknown")
+    wd_reasons = data.get("reasons", "")
+    wd_actions = data.get("actions") or []
+    wd_source = data.get("source", "mining_watchdog")
+    wd_algo_label = "Term" if wd_source == "log_watcher" else "Algorithm"
+    log(f"[WATCHDOG_ALERT] {wd_rig} '{wd_algo}': {wd_reasons} (actions={wd_actions})")
+    wants_email = "ACTION_EMAIL_NOTIFY" in wd_actions
+    wants_sms = "ACTION_SMS_NOTIFY" in wd_actions
+    notification_queued = False
+    if wants_email or wants_sms:
+        enqueue_notification(
+            f"watchdog_alert:{wd_rig}",
+            message=f"Rig '{wd_rig}' - '{wd_algo}': {wd_reasons}",
+            subject=f"RigControl Watchdog Alert - {wd_rig}",
+            email=wants_email,
+            sms_primary=wants_sms,
+            sms_secondary=wants_sms,
+            sms_primary_number=notification_settings.get("sms_primary_number"),
+            sms_secondary_number=notification_settings.get("sms_secondary_number"),
+        )
+        notification_queued = True
+    sl_title = f"{wd_rig}: {wd_algo}"
+    sl_details_lines = [
+        f"Rig: {wd_rig}",
+        f"{wd_algo_label}: {wd_algo}",
+        f"Reasons: {wd_reasons or '(none given)'}",
+        f"Actions requested: {', '.join(wd_actions) if wd_actions else '(none)'}",
+        f"Time: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(now))} UTC",
+    ]
+    if notification_queued:
+        sl_details_lines.append("Notification: queued (see server log for send result)")
+    sl_details = "\n".join(sl_details_lines)
+    sl_event_id = await asyncio.to_thread(
+        local_status_log_db.insert_event,
+        rig=wd_rig, algo=wd_algo, title=sl_title,
+        details=sl_details, reasons=wd_reasons, actions=wd_actions,
+    )
+    if sl_event_id is not None:
+        sl_event = {
+            "id": sl_event_id,
+            "rig": wd_rig,
+            "algo": wd_algo,
+            "title": sl_title,
+            "created_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now)),
+        }
+        await push_status_log_event_to_ws(sl_event)
 async def handle_mqtt_message(topic: str, payload: bytes):
     """Handles an incoming MQTT message on the main asyncio event loop, offloading the blocking SQLite"""
     if topic.endswith(("/cmd", "/check", "/server", "/stats_request")):
@@ -2579,67 +2649,21 @@ async def handle_mqtt_message(topic: str, payload: bytes):
             _running = executing_cmds.get(data.get("rig"))
             if _running and _running["id"] == data.get("id"):
                 del executing_cmds[data.get("rig")]
-            await push_cmd_response_to_ws(data)
+            spawn_bg(push_cmd_response_to_ws(data))
             return
         if topic.endswith("/stats_response"):
             log(f"[STATS_RESPONSE] {data.get('rig')} id={data.get('id')} count={data.get('count')}")
             await handle_stats_response_chunk(data)
             return
         if topic.endswith("/watchdog_alert"):
-            wd_rig = data.get("rig", "unknown")
-            wd_algo = data.get("algo", "unknown")
-            wd_reasons = data.get("reasons", "")
-            wd_actions = data.get("actions") or []
-            wd_source = data.get("source", "mining_watchdog")
-            wd_algo_label = "Term" if wd_source == "log_watcher" else "Algorithm"
-            log(f"[WATCHDOG_ALERT] {wd_rig} '{wd_algo}': {wd_reasons} (actions={wd_actions})")
-            wants_email = "ACTION_EMAIL_NOTIFY" in wd_actions
-            wants_sms = "ACTION_SMS_NOTIFY" in wd_actions
-            notification_queued = False
-            if wants_email or wants_sms:
-                enqueue_notification(
-                    f"watchdog_alert:{wd_rig}",
-                    message=f"Rig '{wd_rig}' - '{wd_algo}': {wd_reasons}",
-                    subject=f"RigControl Watchdog Alert - {wd_rig}",
-                    email=wants_email,
-                    sms_primary=wants_sms,
-                    sms_secondary=wants_sms,
-                    sms_primary_number=notification_settings.get("sms_primary_number"),
-                    sms_secondary_number=notification_settings.get("sms_secondary_number"),
-                )
-                notification_queued = True
-            sl_title = f"{wd_rig}: {wd_algo}"
-            sl_details_lines = [
-                f"Rig: {wd_rig}",
-                f"{wd_algo_label}: {wd_algo}",
-                f"Reasons: {wd_reasons or '(none given)'}",
-                f"Actions requested: {', '.join(wd_actions) if wd_actions else '(none)'}",
-                f"Time: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(now))} UTC",
-            ]
-            if notification_queued:
-                sl_details_lines.append("Notification: queued (see server log for send result)")
-            sl_details = "\n".join(sl_details_lines)
-            sl_event_id = await asyncio.to_thread(
-                local_status_log_db.insert_event,
-                rig=wd_rig, algo=wd_algo, title=sl_title,
-                details=sl_details, reasons=wd_reasons, actions=wd_actions,
-            )
-            if sl_event_id is not None:
-                sl_event = {
-                    "id": sl_event_id,
-                    "rig": wd_rig,
-                    "algo": wd_algo,
-                    "title": sl_title,
-                    "created_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now)),
-                }
-                await push_status_log_event_to_ws(sl_event)
+            spawn_bg(handle_watchdog_alert(data, now))
             return
         rig_name = data.get("rig")
         if not rig_name or rig_name == "all":
             return
         with known_rigs_lock:
             known_rigs.add(rig_name)
-        with rigs_lock, rig_missed_refreshes_lock, rig_offline_notifications_lock:
+        with rigs_lock, rig_offline_notifications_lock:
             was_offline = rigs.get(rig_name, {}).get("online", True) == False
             if data.get("type") == "check":
                 existing = rigs.get(rig_name, {})
@@ -2662,7 +2686,6 @@ async def handle_mqtt_message(topic: str, payload: bytes):
                     "online": True,
                     "data": data,
                 }
-            rig_missed_refreshes[rig_name] = 0
             if was_offline:
                 log(f"[Online] {rig_name} came back online")
                 if rig_name in rig_offline_notifications:
@@ -2672,11 +2695,11 @@ async def handle_mqtt_message(topic: str, payload: bytes):
             del executing_cmds[rig_name]
             _what = f" ({_running['command']})" if _running.get("command") else ""
             log(f"[CMD] {rig_name} received {_running['id']} but sent no result after {int(now - _running['received_at'])}s")
-            asyncio.create_task(push_action_notice_to_ws(f"{rig_name} received a command{_what} but never reported a result, the agent may have restarted while it ran"))
+            spawn_bg(push_action_notice_to_ws(f"{rig_name} received a command{_what} but never reported a result, the agent may have restarted while it ran"))
         _pending = pending_cmds.get(rig_name)
         if _pending and (was_offline or now - _pending["last_try"] >= CMD_ACK_TIMEOUT):
             _pending["last_try"] = now
-            asyncio.create_task(resend_pending_cmd(rig_name))
+            spawn_bg(resend_pending_cmd(rig_name))
         if data.get("type") == "check":
             _up = data.get("uptime")
             if SERVICE_RESTORE and isinstance(_up, (int, float)) and _up < SERVICE_RESTORE_MAX_UPTIME:
@@ -2684,7 +2707,7 @@ async def handle_mqtt_message(topic: str, payload: bytes):
                 if abs(_boot - service_restore_boot.get(rig_name, -1e9)) > 120:
                     service_restore_boot[rig_name] = _boot
                     service_restore_sent[rig_name] = time.time()
-                    asyncio.create_task(restore_services(rig_name, data))
+                    spawn_bg(restore_services(rig_name, data))
         else:
             await remember_service_states(rig_name, data)
         if connected_clients:
@@ -2722,7 +2745,9 @@ async def mqtt_publish(topic: str, payload: dict):
         log(f"[MQTT] Publish skipped (not connected yet): {topic}")
         return
     try:
-        await _mqtt_client_ref.publish(topic, json.dumps(payload), qos=0)
+        await asyncio.wait_for(_mqtt_client_ref.publish(topic, json.dumps(payload), qos=0), MQTT_PUBLISH_TIMEOUT)
+    except asyncio.TimeoutError:
+        log(f"[MQTT] Publish timed out after {MQTT_PUBLISH_TIMEOUT}s: {topic}")
     except Exception as e:
         log(f"[MQTT] Publish error: {e}")
 async def mqtt_loop():
@@ -2779,60 +2804,76 @@ async def mqtt_loop():
             await asyncio.sleep(3)
     _mqtt_client_ref = None
     log("[MQTT] Loop stopped")
+_bg_tasks: set = set()
+def _bg_done(task):
+    _bg_tasks.discard(task)
+    if not task.cancelled() and task.exception() is not None:
+        log(f"[Background] task failed: {task.exception()!r}")
+def spawn_bg(coro):
+    """Runs a coroutine as a background task (keeps a reference so it is not garbage collected, logs a failure)"""
+    task = asyncio.create_task(coro)
+    _bg_tasks.add(task)
+    task.add_done_callback(_bg_done)
+    return task
+WS_SEND_TIMEOUT = 5.0
+async def _ws_send_one(ws, text):
+    try:
+        await asyncio.wait_for(ws.send_text(text), WS_SEND_TIMEOUT)
+        return None
+    except asyncio.TimeoutError:
+        return "send timed out"
+    except Exception as e:
+        return str(e) or type(e).__name__
+async def ws_send_all(message: dict) -> int:
+    """Sends one message to every dashboard at the same time, the clients lock is only held to copy the list.
+    A client that errors or does not take the message within WS_SEND_TIMEOUT seconds is dropped, so one stuck
+    browser can not hold up the others, the MQTT handler or new connections. Returns how many clients got it"""
+    async with clients_lock:
+        clients = list(connected_clients)
+    if not clients:
+        return 0
+    text = json.dumps(message, separators=(",", ":"), ensure_ascii=False)
+    results = await asyncio.gather(*(_ws_send_one(ws, text) for ws in clients))
+    dead = [(ws, why) for ws, why in zip(clients, results) if why]
+    if dead:
+        async with clients_lock:
+            for ws, _why in dead:
+                if ws in connected_clients:
+                    connected_clients.remove(ws)
+        for ws, why in dead:
+            log(f"[WS] Dropped a client: {why}")
+            if why == "send timed out":
+                spawn_bg(_close_ws_quietly(ws))
+    return len(clients) - len(dead)
+async def _close_ws_quietly(ws):
+    try:
+        await ws.close()
+    except Exception:
+        pass
 async def push_action_notice_to_ws(text: str, persist: bool = False):
     ts = time.time()
     if persist:
         action_notices.append({"text": text, "ts": ts})
         del action_notices[:-20]
         log(f"[Notice] {text}")
-    async with clients_lock:
-        clients = list(connected_clients)
-    for ws in clients:
-        try:
-            await ws.send_json({"action_notice": text, "ts": ts})
-        except:
-            pass
+    await ws_send_all({"action_notice": text, "ts": ts})
 async def push_cmd_response_to_ws(resp: dict):
-    async with clients_lock:
-        clients = list(connected_clients)
-    if not clients:
-        return
     message = {"cmd_response": resp}
-    for ws in clients:
-        try:
-            await ws.send_json(message)
-        except:
-            pass
+    await ws_send_all(message)
 async def push_stats_response_to_ws(resp: dict):
-    async with clients_lock:
-        clients = list(connected_clients)
-    if not clients:
-        return
     message = {"stats_response": resp}
-    for ws in clients:
-        try:
-            await ws.send_json(message)
-        except:
-            pass
+    await ws_send_all(message)
 async def push_stats_response_progress_to_ws(req_id: str, rig: Optional[str], chunk_index: int, chunk_count: int):
     """Sends a "receiving chunk N of M" progress update to the dashboard while a chunked stats response is"""
-    async with clients_lock:
-        clients = list(connected_clients)
-    if not clients:
-        return
     message = {"stats_response_progress": {
         "id": req_id, "rig": rig, "chunk_index": chunk_index, "chunk_count": chunk_count,
     }}
-    for ws in clients:
-        try:
-            await ws.send_json(message)
-        except:
-            pass
+    await ws_send_all(message)
 async def handle_stats_response_chunk(data: dict):
     """Reassembles chunked stats_response MQTT messages into one complete response before forwarding to"""
     chunk_count = data.get("chunk_count")
     if not chunk_count or chunk_count <= 1:
-        await push_stats_response_to_ws(data)
+        spawn_bg(push_stats_response_to_ws(data))
         return
     req_id = data.get("id", "unknown")
     chunk_index = data.get("chunk_index", 0)
@@ -2858,7 +2899,7 @@ async def handle_stats_response_chunk(data: dict):
         total = buf["chunk_count"]
         if received < total:
             log(f"[STATS_RESPONSE] {data.get('rig')} id={req_id} chunk {chunk_index + 1}/{total} received ({received}/{total} so far)")
-            await push_stats_response_progress_to_ws(req_id, data.get("rig"), chunk_index, total)
+            spawn_bg(push_stats_response_progress_to_ws(req_id, data.get("rig"), chunk_index, total))
             return
         stats_response_chunk_buffers.pop(req_id, None)
     merged_entries = []
@@ -2876,79 +2917,93 @@ async def handle_stats_response_chunk(data: dict):
         "entries": merged_entries,
     }
     log(f"[STATS_RESPONSE] {merged_response.get('rig')} id={req_id} all {buf['chunk_count']} chunk(s) received, {len(merged_entries)} entries - forwarding to dashboard")
-    await push_stats_response_to_ws(merged_response)
+    spawn_bg(push_stats_response_to_ws(merged_response))
 async def push_status_log_event_to_ws(event: dict):
-    async with clients_lock:
-        clients = list(connected_clients)
-    if not clients:
-        return
     message = {"status_log_event": event}
-    for ws in clients:
-        try:
-            await ws.send_json(message)
-        except:
-            pass
-async def broadcast_loop():
-    log("[Broadcast] Loop started (WS mode: missed refreshes for offline)")
-    global last_refresh_ts, last_ws_push, ws_broadcast_pending
+    await ws_send_all(message)
+OFFLINE_CHECK_INTERVAL = 5.0
+def offline_rig_data(rig_name: str, last_update: float) -> dict:
+    return {
+        "rig": rig_name,
+        "offline": True,
+        "last_seen": last_update,
+        "last_seen_formatted": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(last_update)),
+        "previously_had_data": True,
+    }
+def dashboard_offline_after() -> float:
+    """Seconds without a report after which a worker shows as offline while a dashboard is open ( shorter than
+    OFFLINE_THRESHOLD, which is used for the alerts and when no dashboard is open ): a few missed refreshes"""
+    return min(OFFLINE_THRESHOLD, (MISSED_REFRESH_THRESHOLD + 1) * BROADCAST_INTERVAL)
+def mark_stale_rigs(now: float) -> int:
+    """Marks workers that stopped reporting as offline, one rule for both cases: OFFLINE_THRESHOLD, or the shorter
+    dashboard_offline_after() while a dashboard is open ( counted from the time the dashboard opened, so workers
+    get a full window to answer the first refresh ). Returns how many were marked"""
+    since = dashboard_since
+    limit = dashboard_offline_after() if since > 0 else OFFLINE_THRESHOLD
+    marked = []
+    with known_rigs_lock, rigs_lock:
+        for rig_name in list(known_rigs):
+            info = rigs.get(rig_name)
+            if not info or not info.get("online", True):
+                continue
+            last_update = info.get("updated", 0)
+            if now - (max(last_update, since) if since > 0 else last_update) > limit:
+                info["online"] = False
+                info["data"] = offline_rig_data(rig_name, last_update)
+                marked.append((rig_name, now - last_update))
+    for rig_name, age in marked:
+        log(f"[Offline] {rig_name} marked offline, no report for {int(age)}s ( limit {int(limit)}s )")
+    return len(marked)
+async def _run_sweep_safe():
     try:
-        while not broadcast_stop.is_set():
-            now = time.time()
-            current_interval = BROADCAST_INTERVAL
-            just_refreshed = False
-            if now - last_refresh_ts >= current_interval:
-                just_refreshed = True
-                await mqtt_publish(
-                    CMD_ALL_TOPIC,
-                    sign_cmd_msg("all", {
-                        "id": new_cmd_id("refresh"),
-                        "command": "refresh",
-                        "source": "broadcast",
-                        "visible_groups": get_effective_visible_groups()
-                    })
-                )
-                last_refresh_ts = now
-                log(f"[MQTT] Refresh requested (interval: {current_interval}s)")
-                with known_rigs_lock, rigs_lock, rig_missed_refreshes_lock:
-                    for rig_name in list(known_rigs):
-                        if rig_name in rigs:
-                            last_update = rigs[rig_name].get("updated", 0)
-                            misses = rig_missed_refreshes.get(rig_name, 0)
-                            if now - last_update > current_interval * 1.5:
-                                misses += 1
-                                rig_missed_refreshes[rig_name] = misses
-                                if misses >= MISSED_REFRESH_THRESHOLD and rigs[rig_name].get("online", True):
-                                    rigs[rig_name]["online"] = False
-                                    rigs[rig_name]["data"] = {
-                                        "rig": rig_name,
-                                        "offline": True,
-                                        "last_seen": last_update,
-                                        "last_seen_formatted": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(last_update)),
-                                        "previously_had_data": True
-                                    }
-                                    log(f"[Offline WS] {rig_name} marked offline after {misses} missed refreshes")
-                            else:
-                                rig_missed_refreshes[rig_name] = 0
-                        else:
-                            rig_missed_refreshes[rig_name] = rig_missed_refreshes.get(rig_name, 0) + 1
-                last_ws_push = time.time()
-                if not ws_broadcast_pending:
-                    ws_broadcast_pending = True
-                    asyncio.create_task(_delayed_broadcast(WS_PUSH_MIN_INTERVAL))
-            check_offline_rigs_and_notify()
-            if not just_refreshed:
-                await broadcast_snapshot()
-            sleep_remaining = current_interval
-            while sleep_remaining > 0 and not broadcast_stop.is_set():
-                sleep_chunk = min(1.0, sleep_remaining)
-                await asyncio.sleep(sleep_chunk)
-                sleep_remaining -= sleep_chunk
-    except asyncio.CancelledError:
-        log("[Broadcast] Loop cancelled")
+        await run_periodic_maintenance_sweep()
     except Exception as e:
-        log(f"[Broadcast] Error in loop: {e}")
+        log(f"[Maintenance Sweep] Error during sweep: {e}")
+async def scheduler_loop():
+    """The one periodic task: asks the workers to report ( refresh while a dashboard is open, a light check when none
+    is and notifications are on ), marks silent workers offline, sends the offline / docker alerts and runs the
+    maintenance sweep. One second tick, cancelled on shutdown, nothing in it waits on the database or a socket
+    except the MQTT publish ( which has a timeout )"""
+    global last_refresh_ts, last_offline_ping_ts, _last_periodic_sweep_ts
+    log("[Scheduler] Loop started")
+    last_check = 0.0
+    try:
+        while True:
+            now = time.time()
+            if dashboard_since > 0:
+                if now - last_refresh_ts >= BROADCAST_INTERVAL:
+                    last_refresh_ts = now
+                    await mqtt_publish(
+                        CMD_ALL_TOPIC,
+                        sign_cmd_msg("all", {
+                            "id": new_cmd_id("refresh"),
+                            "command": "refresh",
+                            "source": "broadcast",
+                            "visible_groups": get_effective_visible_groups()
+                        })
+                    )
+                    log(f"[MQTT] Refresh requested (interval: {BROADCAST_INTERVAL}s)")
+                    schedule_push(WS_PUSH_MIN_INTERVAL)
+            elif any_notification_channel_enabled() and now - last_offline_ping_ts >= OFFLINE_PING_INTERVAL:
+                last_offline_ping_ts = now
+                await mqtt_publish(CHECK_ALL_TOPIC, signed_check_msg("offline_ping"))
+                log("[Offline Ping] Sent lightweight check to all rigs")
+            if now - last_check >= OFFLINE_CHECK_INTERVAL:
+                last_check = now
+                if mark_stale_rigs(now) and dashboard_since > 0:
+                    request_broadcast()
+                check_offline_rigs_and_notify()
+            if now - _last_periodic_sweep_ts >= PERIODIC_SWEEP_INTERVAL_SECONDS:
+                _last_periodic_sweep_ts = now
+                spawn_bg(_run_sweep_safe())
+            await asyncio.sleep(1.0)
+    except asyncio.CancelledError:
+        log("[Scheduler] Loop cancelled")
+        raise
+    except Exception as e:
+        log(f"[Scheduler] Error in loop: {e}")
     finally:
-        log("[Broadcast] Loop stopped")
+        log("[Scheduler] Loop stopped")
 async def run_periodic_maintenance_sweep():
     """Runs one pass of the periodic maintenance sweep, cleaning up stale IP histories, expired tokens"""
     now = time.time()
@@ -2988,77 +3043,21 @@ async def run_periodic_maintenance_sweep():
     log(f"[Maintenance Sweep] Pass complete (stale_ips={len(stale_ips)}, "
         f"expired_tokens={len(expired_tokens)}, stale_chunk_buffers={len(stale_chunk_ids)}, "
         f"idle_connections_closed={total_closed})")
-async def maintenance_sweep_loop():
-    """Dedicated always-on loop that calls run_periodic_maintenance_sweep() on its own schedule"""
-    log("[Maintenance Sweep] Loop started")
-    global _last_periodic_sweep_ts
-    try:
-        while not maintenance_sweep_stop.is_set():
-            now = time.time()
-            if now - _last_periodic_sweep_ts >= PERIODIC_SWEEP_INTERVAL_SECONDS:
-                _last_periodic_sweep_ts = now
-                try:
-                    await run_periodic_maintenance_sweep()
-                except Exception as e:
-                    log(f"[Maintenance Sweep] Error during sweep: {e}")
-            await asyncio.sleep(1.0)
-    except asyncio.CancelledError:
-        log("[Maintenance Sweep] Loop cancelled")
-    except Exception as e:
-        log(f"[Maintenance Sweep] Error in loop: {e}")
-    finally:
-        log("[Maintenance Sweep] Loop stopped")
-async def offline_ping_loop():
-    log(f"[Offline Ping] Loop started (Offline mode: time-based offline with threshold {OFFLINE_THRESHOLD}s)")
-    global last_offline_ping_ts
-    try:
-        while not offline_ping_stop.is_set():
-            now = time.time()
-            current_interval = OFFLINE_PING_INTERVAL
-            async with clients_lock:
-                has_clients = len(connected_clients) > 0
-            if not has_clients and now - last_offline_ping_ts >= current_interval:
-                await mqtt_publish(
-                    CHECK_ALL_TOPIC,
-                    signed_check_msg("offline_ping")
-                )
-                last_offline_ping_ts = now
-                log("[Offline Ping] Sent lightweight check to all rigs")
-                with known_rigs_lock, rigs_lock:
-                    for rig_name in list(known_rigs):
-                        if rig_name in rigs:
-                            last_update = rigs[rig_name].get("updated", 0)
-                            time_offline = now - last_update
-                            if time_offline > OFFLINE_THRESHOLD and rigs[rig_name].get("online", True):
-                                rigs[rig_name]["online"] = False
-                                rigs[rig_name]["data"] = {
-                                    "rig": rig_name,
-                                    "offline": True,
-                                    "last_seen": last_update,
-                                    "last_seen_formatted": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(last_update)),
-                                    "previously_had_data": True
-                                }
-                                log(f"[Offline Ping] {rig_name} marked offline after {int(time_offline)}s > threshold")
-            check_offline_rigs_and_notify()
-            await asyncio.sleep(1.0)
-    except asyncio.CancelledError:
-        log("[Offline Ping] Loop cancelled")
-    except Exception as e:
-        log(f"[Offline Ping] Error in loop: {e}")
-    finally:
-        log("[Offline Ping] Loop stopped")
+def schedule_push(delay: float):
+    """One snapshot push after delay seconds, several requests inside that time share the one push"""
+    global ws_broadcast_pending
+    if not ws_broadcast_pending:
+        ws_broadcast_pending = True
+        spawn_bg(_delayed_broadcast(delay))
 def request_broadcast():
-    global last_ws_push, ws_broadcast_pending
+    global last_ws_push
     now = time.time()
     elapsed = now - last_ws_push
     if elapsed >= WS_PUSH_MIN_INTERVAL:
         last_ws_push = now
-        asyncio.create_task(broadcast_snapshot())
+        spawn_bg(broadcast_snapshot())
         return
-    if not ws_broadcast_pending:
-        ws_broadcast_pending = True
-        delay = WS_PUSH_MIN_INTERVAL - elapsed
-        asyncio.create_task(_delayed_broadcast(delay))
+    schedule_push(WS_PUSH_MIN_INTERVAL - elapsed)
 async def _delayed_broadcast(delay: float):
     global ws_broadcast_pending
     try:
@@ -3070,26 +3069,11 @@ async def broadcast_snapshot():
     global last_ws_push
     snapshot = build_current_snapshot()
     last_ws_push = time.time()
-    async with clients_lock:
-        disconnected = []
-        for ws in connected_clients[:]:
-            try:
-                await ws.send_json({"rigs": snapshot})
-            except (WebSocketDisconnect, RuntimeError, ConnectionResetError) as e:
-                log(f"[WS] Client disconnected during send: {e}")
-                disconnected.append(ws)
-            except Exception as e:
-                log(f"[WS] Unexpected error sending to client: {e}")
-                disconnected.append(ws)
-        for ws in disconnected:
-            if ws in connected_clients:
-                connected_clients.remove(ws)
-        if disconnected:
-            log(f"[WS] Removed {len(disconnected)} disconnected clients")
-    log(f"[WS Broadcast] Sent snapshot of {len(snapshot)} rig(s) to {len(connected_clients)} client(s)")
+    sent = await ws_send_all({"rigs": snapshot})
+    log(f"[WS Broadcast] Sent snapshot of {len(snapshot)} rig(s) to {sent} client(s)")
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
-    global ws_connection_count, broadcast_task, broadcast_stop, offline_ping_task, offline_ping_stop, last_refresh_ts
+    global ws_connection_count, dashboard_since, last_refresh_ts
     if ws_connection_count >= MAX_WS_CONNECTIONS:
         await websocket.close(code=1008)
         log(f"[WS] Connection rejected - max connections reached ({MAX_WS_CONNECTIONS})")
@@ -3099,6 +3083,8 @@ async def websocket_endpoint(websocket: WebSocket):
     async with clients_lock:
         connected_clients.append(websocket)
         first_client = len(connected_clients) == 1
+        if first_client:
+            dashboard_since = time.time()
     log(f"[WS] Client connected (total: {len(connected_clients)})")
     for _n in list(action_notices):
         if time.time() - _n["ts"] < 86400:
@@ -3107,16 +3093,6 @@ async def websocket_endpoint(websocket: WebSocket):
             except Exception:
                 break
     if first_client:
-        if broadcast_stop is None or broadcast_stop.is_set():
-            broadcast_stop = asyncio.Event()
-        if broadcast_task and not broadcast_task.done():
-            broadcast_task.cancel()
-            try:
-                await broadcast_task
-            except asyncio.CancelledError:
-                pass
-        broadcast_task = asyncio.create_task(broadcast_loop())
-        log("[Broadcast] Loop started (first client)")
         await mqtt_publish(
             CMD_ALL_TOPIC,
             sign_cmd_msg("all", {
@@ -3128,19 +3104,6 @@ async def websocket_endpoint(websocket: WebSocket):
         )
         last_refresh_ts = time.time()
         log("[MQTT] Refresh requested (first WS client)")
-        if offline_ping_task and not offline_ping_task.done():
-            if offline_ping_stop:
-                offline_ping_stop.set()
-            try:
-                await asyncio.wait_for(offline_ping_task, timeout=2.0)
-            except (asyncio.TimeoutError, asyncio.CancelledError):
-                offline_ping_task.cancel()
-                try:
-                    await offline_ping_task
-                except:
-                    pass
-        with rig_missed_refreshes_lock:
-            rig_missed_refreshes.clear()
     try:
         await websocket.send_json({"rigs": build_current_snapshot()})
         log("[WS] Sent initial snapshot")
@@ -3165,29 +3128,11 @@ async def websocket_endpoint(websocket: WebSocket):
             if websocket in connected_clients:
                 connected_clients.remove(websocket)
             last_client = len(connected_clients) == 0
+            if last_client:
+                dashboard_since = 0.0
         log(f"[WS] Client removed (remaining: {len(connected_clients)})")
         if last_client:
-            if broadcast_stop:
-                broadcast_stop.set()
-            if broadcast_task and not broadcast_task.done():
-                try:
-                    await asyncio.wait_for(broadcast_task, timeout=2.0)
-                except (asyncio.TimeoutError, asyncio.CancelledError):
-                    broadcast_task.cancel()
-                    try:
-                        await broadcast_task
-                    except:
-                        pass
-            broadcast_task = None
-            with rig_missed_refreshes_lock:
-                rig_missed_refreshes.clear()
-            if any_notification_channel_enabled():
-                if offline_ping_stop is None or offline_ping_stop.is_set():
-                    offline_ping_stop = asyncio.Event()
-                offline_ping_task = asyncio.create_task(offline_ping_loop())
-                log("[Offline Ping] Loop started (no WS clients, notifications enabled)")
-            else:
-                log("[Offline Ping] Skipping start - notifications disabled")
+            log("[WS] Last dashboard closed, the scheduler goes back to the offline checks")
 @router.get("/")
 def serve_root():
     index = STATIC_DIR / "index.html"
@@ -3698,7 +3643,7 @@ async def set_refresh_interval(payload: dict):
     BROADCAST_INTERVAL = float(interval_seconds)
     os.environ["BROADCAST_INTERVAL"] = str(interval_seconds)
     log(f"[Interval] Changed broadcast interval from {old_interval}s to {BROADCAST_INTERVAL}s")
-    save_all_settings()
+    await save_all_settings_async()
     async with clients_lock:
         clients = list(connected_clients)
     if clients:
@@ -3733,23 +3678,9 @@ async def save_refresh_interval(payload: dict):
             detail="interval_seconds must be between 1 and 3600 seconds"
         )
     try:
-        env_file = BASE_DIR / ".env"
-        env_lines = []
-        if env_file.exists():
-            with open(env_file, "r") as f:
-                env_lines = f.readlines()
-        found = False
-        for i, line in enumerate(env_lines):
-            if line.strip().startswith("BROADCAST_INTERVAL="):
-                env_lines[i] = f"BROADCAST_INTERVAL={interval_seconds}\n"
-                found = True
-                break
-        if not found:
-            env_lines.append(f"BROADCAST_INTERVAL={interval_seconds}\n")
-        with open(env_file, "w") as f:
-            f.writelines(env_lines)
+        env_file = await asyncio.to_thread(set_env_value, "BROADCAST_INTERVAL", interval_seconds)
         log(f"[Interval] Saved interval {interval_seconds}s to {env_file}")
-        save_all_settings()
+        await save_all_settings_async()
         return {
             "status": "success",
             "message": f"Interval {interval_seconds}s saved to config file",
@@ -3779,7 +3710,7 @@ async def set_offline_ping_interval(payload: dict):
     OFFLINE_PING_INTERVAL = float(interval_seconds)
     os.environ["OFFLINE_PING_INTERVAL"] = str(interval_seconds)
     log(f"[Offline Ping] Changed interval from {old_interval}s to {OFFLINE_PING_INTERVAL}s")
-    save_all_settings()
+    await save_all_settings_async()
     async with clients_lock:
         clients = list(connected_clients)
     if clients:
@@ -3814,23 +3745,9 @@ async def save_offline_ping_interval(payload: dict):
             detail="interval_seconds must be between 10 (10 sec) and 86400 (24 hours) seconds"
         )
     try:
-        env_file = BASE_DIR / ".env"
-        env_lines = []
-        if env_file.exists():
-            with open(env_file, "r") as f:
-                env_lines = f.readlines()
-        found = False
-        for i, line in enumerate(env_lines):
-            if line.strip().startswith("OFFLINE_PING_INTERVAL="):
-                env_lines[i] = f"OFFLINE_PING_INTERVAL={interval_seconds}\n"
-                found = True
-                break
-        if not found:
-            env_lines.append(f"OFFLINE_PING_INTERVAL={interval_seconds}\n")
-        with open(env_file, "w") as f:
-            f.writelines(env_lines)
+        env_file = await asyncio.to_thread(set_env_value, "OFFLINE_PING_INTERVAL", interval_seconds)
         log(f"[Offline Ping] Saved interval {interval_seconds}s to {env_file}")
-        save_all_settings()
+        await save_all_settings_async()
         return {
             "status": "success",
             "message": f"Offline ping interval {interval_seconds}s saved to config file",
@@ -3873,7 +3790,7 @@ async def set_offline_threshold(payload: dict):
     OFFLINE_THRESHOLD = float(threshold_seconds)
     os.environ["OFFLINE_THRESHOLD"] = str(threshold_seconds)
     log(f"[Offline Threshold] Changed from {old_threshold}s to {OFFLINE_THRESHOLD}s")
-    save_all_settings()
+    await save_all_settings_async()
     async with clients_lock:
         clients = list(connected_clients)
     if clients:
@@ -3908,23 +3825,9 @@ async def save_offline_threshold(payload: dict):
             detail="threshold_seconds must be between 30 (30 sec) and 86400 (24 hours) seconds"
         )
     try:
-        env_file = BASE_DIR / ".env"
-        env_lines = []
-        if env_file.exists():
-            with open(env_file, "r") as f:
-                env_lines = f.readlines()
-        found = False
-        for i, line in enumerate(env_lines):
-            if line.strip().startswith("OFFLINE_THRESHOLD="):
-                env_lines[i] = f"OFFLINE_THRESHOLD={threshold_seconds}\n"
-                found = True
-                break
-        if not found:
-            env_lines.append(f"OFFLINE_THRESHOLD={threshold_seconds}\n")
-        with open(env_file, "w") as f:
-            f.writelines(env_lines)
+        env_file = await asyncio.to_thread(set_env_value, "OFFLINE_THRESHOLD", threshold_seconds)
         log(f"[Offline Threshold] Saved threshold {threshold_seconds}s to {env_file}")
-        save_all_settings()
+        await save_all_settings_async()
         return {
             "status": "success",
             "message": f"Offline threshold {threshold_seconds}s saved to config file",
@@ -3997,7 +3900,7 @@ async def update_notification_settings(settings: NotificationSettings):
         settings_dict = settings.dict(exclude_none=True)
     log(f"[Notifications] Updating with: {json.dumps(settings_dict, indent=2)}")
     notification_settings.update(settings_dict)
-    save_all_settings()
+    await save_all_settings_async()
     log(f"[Notifications] Settings updated successfully")
     log(f"[Notifications] Current settings: email={notification_settings.get('email_enabled')}, "
         f"sms_primary={notification_settings.get('sms_primary_enabled')} ({notification_settings.get('sms_primary_number')}), "
@@ -4058,7 +3961,7 @@ async def turn_notifications_on():
     notification_settings["email_enabled"] = email_configured
     notification_settings["sms_primary_enabled"] = bool(notification_settings.get("sms_primary_number"))
     notification_settings["sms_secondary_enabled"] = bool(notification_settings.get("sms_secondary_number"))
-    save_all_settings()
+    await save_all_settings_async()
     enabled_types = []
     if notification_settings["email_enabled"]:
         enabled_types.append("email")
@@ -4085,7 +3988,7 @@ async def turn_notifications_off():
     notification_settings["email_enabled"] = False
     notification_settings["sms_primary_enabled"] = False
     notification_settings["sms_secondary_enabled"] = False
-    save_all_settings()
+    await save_all_settings_async()
     log(f"[Notifications] Turned OFF: all notifications disabled")
     return {
         "status": "success",
@@ -4134,7 +4037,7 @@ async def update_quick_actions(payload: QuickActionsIn):
         "b": payload.b or "",
         "c": payload.c or ""
     }
-    save_all_settings()
+    await save_all_settings_async()
     log(f"[Quick Actions] Updated: a={'set' if quick_actions['a'] else 'empty'}, "
         f"b={'set' if quick_actions['b'] else 'empty'}, "
         f"c={'set' if quick_actions['c'] else 'empty'}")
@@ -4150,7 +4053,7 @@ async def get_telemetry_columns():
 async def update_telemetry_columns(payload: TelemetryColumnsIn):
     global telemetry_visible_groups
     telemetry_visible_groups = payload.visible_groups
-    save_all_settings()
+    await save_all_settings_async()
     log(f"[Telemetry Columns] Visible groups updated: "
         f"{telemetry_visible_groups if telemetry_visible_groups is not None else 'ALL (filter cleared)'}")
     return {
@@ -4160,23 +4063,15 @@ async def update_telemetry_columns(payload: TelemetryColumnsIn):
     }
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global mqtt_stop, mqtt_task, broadcast_stop, broadcast_task, broadcast_loop_running
-    global offline_ping_stop, offline_ping_task, offline_ping_running, last_offline_ping_ts
-    global maintenance_sweep_stop, maintenance_sweep_task
+    global mqtt_stop, mqtt_task, scheduler_task, dashboard_since, last_offline_ping_ts
     load_all_settings()
     async with clients_lock:
         connected_clients.clear()
-    broadcast_loop_running = False
-    broadcast_task = None
-    offline_ping_task = None
-    offline_ping_running = False
-    broadcast_stop = asyncio.Event()
-    offline_ping_stop = asyncio.Event()
+    dashboard_since = 0.0
+    scheduler_task = None
     last_offline_ping_ts = time.time()
     log("[Startup] Dashboard server starting - state cleaned")
     start_notification_workers()
-    maintenance_sweep_stop = asyncio.Event()
-    maintenance_sweep_task = asyncio.create_task(maintenance_sweep_loop())
     mqtt_stop = asyncio.Event()
     mqtt_task = asyncio.create_task(mqtt_loop())
     try:
@@ -4212,39 +4107,18 @@ async def lifespan(app: FastAPI):
         log(f"[LocalDB Init] Status Log database ready with {len(sl_items)} entries")
     except Exception as e:
         log(f"[LocalDB Init] Error checking status log database: {e}")
-    if any_notification_channel_enabled():
-        async with offline_ping_lock:
-            offline_ping_stop.clear()
-            offline_ping_task = asyncio.create_task(offline_ping_loop())
-            offline_ping_running = True
-        log("[Offline Ping] Loop started (initial - no clients)")
-    else:
-        log("[Offline Ping] Skipping start - notifications disabled")
+    scheduler_task = asyncio.create_task(scheduler_loop())
     yield
     log("[Shutdown] Dashboard server stopping")
     stop_notification_workers()
-    if maintenance_sweep_stop:
-        maintenance_sweep_stop.set()
-    if maintenance_sweep_task:
-        maintenance_sweep_task.cancel()
-        maintenance_sweep_task = None
     if mqtt_stop:
         mqtt_stop.set()
     if mqtt_task:
         mqtt_task.cancel()
         mqtt_task = None
-    if broadcast_stop:
-        broadcast_stop.set()
-    if broadcast_task:
-        broadcast_task.cancel()
-        broadcast_task = None
-    if offline_ping_stop:
-        offline_ping_stop.set()
-    if offline_ping_task:
-        offline_ping_task.cancel()
-        offline_ping_task = None
-    broadcast_loop_running = False
-    offline_ping_running = False
+    if scheduler_task:
+        scheduler_task.cancel()
+        scheduler_task = None
     log("[Shutdown] Closing SQLite connections across all threads...")
     local_flightsheet_db.close_all()
     local_overclock_db.close_all()
@@ -4258,6 +4132,11 @@ class BackupTargetsIn(BaseModel):
     files: List[str]
     missing_only: bool = False
     source: str = "local"                                                      
+def _path_exists_and_size(path):
+    try:
+        return path.exists(), (path.stat().st_size if path.exists() else 0)
+    except Exception:
+        return False, 0
 @router.get("/api/backups/files")
 async def list_backup_files(source: str = "local"):
     out = []
@@ -4283,10 +4162,7 @@ async def list_backup_files(source: str = "local"):
     for t in BACKUP_TARGETS:
         local_db = t["local_db"]()
         path = local_db.db_path
-        try:
-            size = path.stat().st_size if path.exists() else 0
-        except Exception:
-            size = 0
+        path_exists, size = await asyncio.to_thread(_path_exists_and_size, path)
         try:
             count = len(await asyncio.to_thread(t["scan_fn"]))
         except Exception as e:
@@ -4379,10 +4255,9 @@ async def import_access_keys(file: UploadFile = File(...)):
     )
     try:
         contents = await file.read()
-        with open(AWS_KEYS_CSV, "wb") as f:
-            f.write(contents)
+        await asyncio.to_thread(Path(AWS_KEYS_CSV).write_bytes, contents)
         log(f"[Backups] Saved uploaded accessKeys.csv ({len(contents)} bytes) to {AWS_KEYS_CSV}")
-        check = check_backup_config()
+        check = await asyncio.to_thread(check_backup_config)
         return {"ok": check["ok"], "message": check["message"], "path": AWS_KEYS_CSV}
     except Exception as e:
         log(f"[Backups] Error saving uploaded accessKeys.csv: {e}")
@@ -4394,8 +4269,7 @@ async def get_templates_config():
     if not path.exists():
         raise HTTPException(404, "templates.json not found")
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            content = f.read()
+        content = await asyncio.to_thread(path.read_text, encoding="utf-8")
     except Exception as e:
         raise HTTPException(500, f"Failed to read templates.json: {e}")
     return {"ok": True, "content": content}
@@ -4411,9 +4285,7 @@ async def save_templates_config(payload: dict):
         raise HTTPException(400, f"Not valid JSON: {e}")
     path = STATIC_DIR / "config" / "templates.json"
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(content)
+        await asyncio.to_thread(write_text_atomic, path, content)
     except Exception as e:
         raise HTTPException(500, f"Failed to save templates.json: {e}")
     log(f"[Templates] Saved {path}")
@@ -4458,7 +4330,7 @@ async def set_advanced_server_settings(payload: dict):
     log(f"[Advanced Settings] WS push min interval changed from {old_ws_push_min_interval}s to {WS_PUSH_MIN_INTERVAL}s")
     log(f"[Advanced Settings] Missed refresh threshold changed from {old_missed_refresh_threshold} to {MISSED_REFRESH_THRESHOLD}")
     log(f"[Advanced Settings] Command ack timeout {CMD_ACK_TIMEOUT}s, command retry max age {CMD_RETRY_MAX_AGE}s")
-    save_all_settings()
+    await save_all_settings_async()
     return {
         "status": "success",
         "ws_push_min_interval": WS_PUSH_MIN_INTERVAL,
