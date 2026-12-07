@@ -44,6 +44,26 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 * the compare script ( `compare-agent-files.sh` ) compares the telemetry file with the full one, on a Pi it always shows `rigcontrol_telemetry.py` as different
 
 
+## Sort the agent conf
+
+sort an older or messy `/etc/rigcontrol/rigcontrol-agent.conf`: the flags first in the same order as the current config template, the commented descriptions at the bottom. values are not changed and no restart is needed:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rebuild-agent-conf.sh | sudo bash
+```
+
+to only look at the result, add `-s -- --dry-run`:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rebuild-agent-conf.sh | sudo bash -s -- --dry-run
+```
+
+* the old file is kept as `rigcontrol-agent.conf.bak-<date>`, and nothing is written if an active setting would change
+* flags that are not in the template go under `# --- other, not in the template ---`
+* the descriptions are taken from the current template on GitHub, without internet the ones already in the file are kept
+* it asks no questions, so it can also be sent with Send Cmd
+
+
 ## Useful commands
 
 

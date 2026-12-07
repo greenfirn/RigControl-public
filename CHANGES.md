@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent reference: "Sort the agent conf" section
+
+**What:** a new "Sort the agent conf" section in `rigcontrol_agent/reference.md`, before "Useful commands", with the `rebuild-agent-conf.sh` curl run, the `--dry-run` line and four notes ( backup and no write if a setting would change, other flags heading, descriptions from GitHub, no questions so Send Cmd works ).
+
+**Why:** requested.
+
+**Verified:** the two curl lines match the script's usage lines. Not viewed on GitHub, and the raw link only works once the script is pushed.
+
 ## Agent conf template: flags first, descriptions at the bottom
 
 **What:** the new-install agent conf now has the same layout the rebuild script writes: server settings, then the flag sections, then the `USER FLAG DESCRIPTION` block last. Changed in all three places the template lives: `rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh`, `rigcontrol_agent/ubuntu/copy-paste-update.sh` ( the generated copy, same move ) and the agent conf template in `static/js/app.js`. Flags and descriptions are the same lines, only the description block moved. `install.sh --update` now puts flags kept from the old config ( not in the template ) under `# --- other, not in the template ---` before the description block ( it used to add them after the block ), and the rebuild script uses the same heading, so an updated conf is already in the rebuild order.
