@@ -4998,6 +4998,7 @@ h1 {
 .stats-controls select#stats-algo-select,
 .stats-controls select#stats-hashrate-unit-select,
 .stats-controls input#stats-days-input,
+.stats-controls input#stats-hours-input,
 .stats-controls input#stats-start-date {
     box-sizing: border-box;
     width: 100%;
@@ -5009,8 +5010,9 @@ h1 {
     color: var(--text-primary);
     font-size: var(--font-size-input);
 }
-.stats-controls input#stats-days-input {
-    width: 100px;
+.stats-controls input#stats-days-input,
+.stats-controls input#stats-hours-input {
+    width: 80px;
 }
 .stats-controls input#stats-start-date {
     width: 150px;

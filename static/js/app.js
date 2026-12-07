@@ -4329,6 +4329,7 @@ function startDateInputToIso(startDateStr) {
     return new Date(`${startDateStr}T${hh}:${mm}:${ss}`).toISOString();
 }
 function formatStatsRangeLabel(startDateStr, days) {
+    if (days < 1 || days !== Math.floor(days)) return `last ${formatStatsSpan(days)}`;
     const start = new Date(`${startDateStr}T00:00:00`);
     const lastDayIncluded = new Date(start);
     lastDayIncluded.setDate(lastDayIncluded.getDate() + days - 1);
@@ -16360,14 +16361,24 @@ async function selectStatusLogEntry(id) {
         if (details) details.value = "Failed to load entry details.";
     }
 }
+function getStatsDays() {
+    const d = Math.max(0, parseInt(document.getElementById("stats-days-input")?.value, 10) || 0);
+    const h = Math.max(0, parseInt(document.getElementById("stats-hours-input")?.value, 10) || 0);
+    const totalHours = Math.max(1, d * 24 + h);
+    return Math.round(totalHours / 24 * 10000) / 10000;
+}
+function formatStatsSpan(days) {
+    const totalHours = Math.round(days * 24);
+    const d = Math.floor(totalHours / 24);
+    const h = totalHours % 24;
+    return [d ? `${d} day${d === 1 ? "" : "s"}` : "", h ? `${h} hour${h === 1 ? "" : "s"}` : ""].filter(Boolean).join(" ");
+}
 function updateStatsStartDateFromDays() {
     const daysInput = document.getElementById("stats-days-input");
     const startInput = document.getElementById("stats-start-date");
     if (!daysInput || !startInput) return;
-    const days = Math.max(1, parseInt(daysInput.value, 10) || 1);
-    const start = new Date();
-    start.setDate(start.getDate() - days);
-    startInput.value = formatLocalDateForInput(start);
+    const days = getStatsDays();
+    startInput.value = formatLocalDateForInput(new Date(Date.now() - days * 86400000));
 }
 function openStatsModal() {
     closeCmdModal();
@@ -16452,7 +16463,7 @@ async function loadStatsForSelectedRig() {
     const sel = document.getElementById("stats-rig-select");
     const rig = sel ? sel.value : null;
     const daysInput = document.getElementById("stats-days-input");
-    const days = Math.max(1, parseInt(daysInput ? daysInput.value : "1", 10) || 1);
+    const days = getStatsDays();
     const startDateInput = document.getElementById("stats-start-date");
     const startDateStr = startDateInput ? startDateInput.value : "";
     const statusEl = document.getElementById("stats-status");
@@ -16461,14 +16472,15 @@ async function loadStatsForSelectedRig() {
         return;
     }
     if (statusEl) statusEl.textContent = "Loading...";
-    const startDateIso = startDateStr ? startDateInputToIso(startDateStr) : null;
+    const autoStart = new Date(Date.now() - days * 86400000);
+    const startDateIso = startDateStr === formatLocalDateForInput(autoStart) ? autoStart.toISOString() : (startDateStr ? startDateInputToIso(startDateStr) : null);
     try {
         const resp = await requestStatsHistory(rig, days, null, startDateIso);
         _lastStatsResp = resp;
         renderStatsCharts(resp);
         const count = resp.count ?? (resp.entries ? resp.entries.length : 0);
         if (statusEl) {
-            const rangeLabel = startDateStr ? formatStatsRangeLabel(startDateStr, days) : `last ${resp.days} day${resp.days === 1 ? "" : "s"}`;
+            const rangeLabel = startDateStr ? formatStatsRangeLabel(startDateStr, days) : `last ${formatStatsSpan(resp.days)}`;
             statusEl.textContent = `${count} entries (${rangeLabel})`;
         }
     } catch (err) {
@@ -17727,10 +17739,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         e.target.dataset.userSet = "1";
         if (_lastStatsResp) renderStatsCharts(_lastStatsResp);
     });
-    document.getElementById("stats-days-input")?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") loadStatsForSelectedRig();
+    ["stats-days-input", "stats-hours-input"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") loadStatsForSelectedRig();
+        });
+        document.getElementById(id)?.addEventListener("input", updateStatsStartDateFromDays);
     });
-    document.getElementById("stats-days-input")?.addEventListener("input", updateStatsStartDateFromDays);
     document.getElementById("btn-wdconfig-add-row")?.addEventListener("click", () => addWdConfigRow());
     document.getElementById("btn-wdconfig-logterm-add")?.addEventListener("click", () => addWdLogTermRow());
     document.getElementById("btn-wdconfig-logterm-refresh-counts")?.addEventListener("click", refreshLogWatcherTermCounts);

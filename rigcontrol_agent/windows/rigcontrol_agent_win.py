@@ -669,15 +669,17 @@ def handle_stats_request(raw):
         return
     req_id = data.get("id", "unknown")
     try:
-        days = int(data.get("days"))
-        if days < 1:
-            raise ValueError("must be >= 1")
+        days = float(data.get("days"))
+        if not (0 < days < 3650):
+            raise ValueError("must be > 0")
+        if days == int(days):
+            days = int(days)
     except (TypeError, ValueError):
         log(f"stats_request missing/invalid 'days' value: {data.get('days')!r}")
         mqtt_publish_resilient(STATS_RESPONSE_TOPIC, json.dumps({
             "id": req_id,
             "rig": RIG_NAME,
-            "error": "missing or invalid 'days' (must be a positive integer)",
+            "error": "missing or invalid 'days' (must be a positive number)",
         }), f"stats error response ({req_id})")
         return
     limit = data.get("limit")

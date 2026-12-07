@@ -4454,15 +4454,17 @@ async def handle_stats_request(raw, mqtt):
         return
     req_id = data.get("id", "unknown")
     try:
-        days = int(data.get("days"))
-        if days < 1:
-            raise ValueError("must be >= 1")
+        days = float(data.get("days"))
+        if not (0 < days < 3650):
+            raise ValueError("must be > 0")
+        if days == int(days):
+            days = int(days)
     except (TypeError, ValueError):
         log(f"stats_request missing/invalid 'days' value: {data.get('days')!r}")
         error_payload_str = await asyncio.to_thread(json.dumps, {
             "id": req_id,
             "rig": RIG_NAME,
-            "error": "missing or invalid 'days' (must be a positive integer)",
+            "error": "missing or invalid 'days' (must be a positive number)",
         })
         await mqtt_publish_resilient(mqtt, STATS_RESPONSE_TOPIC, error_payload_str, f"stats error response ({req_id})")
         return

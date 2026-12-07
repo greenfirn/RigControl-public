@@ -3290,9 +3290,11 @@ async def request_stats_history(payload: dict):
     if not rig or not req_id:
         raise HTTPException(status_code=400, detail="missing rig or id")
     try:
-        days = int(days)
-        if days < 1:
-            days = 1
+        days = round(float(days), 4)
+        if not days >= 0.0417:
+            days = 0.0417
+        if days == int(days):
+            days = int(days)
     except (TypeError, ValueError):
         days = 1
     if start_date is not None:

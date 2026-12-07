@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Stats: time range in days + hours ( default 6 hours )
+
+**What:** the stats Time Range is now two fields, days and hours ( days can be 0, default 0 days + 6 hours ), 1 hour at the least. The Start Date still follows the range, and the status line says for example `last 6 hours` or `last 1 day 12 hours`. The range is sent to the worker as a fraction of a day ( 6 hours = 0.25 ). The server accepts fractions ( down to about 1 hour, whole numbers are still sent as whole numbers, so the signature stays the same ). The Ubuntu agent ( `rigcontrol_agent.sh` and the copy in `copy-paste-update.sh` ) and the Windows agent now take a decimal `days` in a stats request ( `-0.25 days` works in the SQLite query as it is ). An agent that is not updated answers a fractional range with `missing or invalid 'days'`, whole days still work.
+
+**Why:** requested, so a short range can be shown in more detail. With the 4000 point limit, 6 hours is about 2160 samples at the default 10 s interval, so every sample is shown.
+
+**Verified:** days + hours to days: 0+6 = 0.25, 0+0 = 1 hour, 2+6 = 2.25, 0+36 = 1.5; the labels; the server turns 0.5 / 1.0 / 0.2 / 0 / "x" / 5 into 0.5 / 1 / 0.0417 / 0.0417 / 1 / 5; the SQLite window query with `0.5 days`; `app.js` `node --check`, both agents and both servers parse; 33-check server harness passes. Not run with a real worker and browser. Update the agents ( and the server ) before using hours.
+
 ## Server: stats history is limited to 4000 points by default
 
 **What:** the stats history request now always carries a point limit: 4000 when the dashboard sends none, at most 10000 ( `STATS_DEFAULT_POINTS`, `STATS_MAX_POINTS` ). The worker already picks evenly spread samples when it has more than the limit. Both servers, no agent change.
