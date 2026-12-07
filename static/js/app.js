@@ -698,7 +698,7 @@ function applyThemeDataStatPanelImage(data) {
 }
 const WORKER_LIST_OPACITY_STORAGE_KEY = "rigcontrol_worker_list_opacity";
 const WORKER_LIST_OPACITY_STEP = 0.1;
-const WORKER_LIST_OPACITY_DEFAULT = 0.2;
+const WORKER_LIST_OPACITY_DEFAULT = 1;
 function applyWorkerListOpacity(value) {
     const v = typeof value === "number" ? value : WORKER_LIST_OPACITY_DEFAULT;
     document.documentElement.style.setProperty("--worker-list-mix", String(Math.round(v * 100)) + "%");
