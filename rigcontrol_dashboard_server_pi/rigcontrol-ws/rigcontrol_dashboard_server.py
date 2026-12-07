@@ -3133,6 +3133,8 @@ async def websocket_endpoint(websocket: WebSocket):
             except Exception:
                 break
     if first_client:
+        last_refresh_ts = time.time()
+        schedule_push(WS_PUSH_MIN_INTERVAL)
         await mqtt_publish(
             CMD_ALL_TOPIC,
             sign_cmd_msg("all", {
@@ -3142,7 +3144,6 @@ async def websocket_endpoint(websocket: WebSocket):
                 "visible_groups": get_effective_visible_groups()
             })
         )
-        last_refresh_ts = time.time()
         log("[MQTT] Refresh requested (first WS client)")
     try:
         await websocket.send_json({"rigs": build_current_snapshot()})

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server: first dashboard connection waits for the rigs before the first push
+
+**What:** when the first dashboard connects, the push timer (`WS_PUSH_MIN_INTERVAL`) now starts before the refresh request goes out, like the scheduler's refresh. Both servers.
+
+**Why:** after a server restart the rig list is empty (it only fills from worker reports), so the browser saw "No rigs", then 1 rig (the first report pushed at once), then all 12 over several pushes. The replies are now collected during the wait and sent in one push. The first snapshot is still empty after a restart, since the server keeps no rig data on disk. The `1006` disconnect in the log is just the server restarting.
+
+**Verified:** 33-check server harness passes (Pi file). Not run against real workers or a browser.
+
 ## Server: one push per refresh, after the wait for the rigs to reply
 
 **What:** the scheduler now starts the push timer (`WS_PUSH_MIN_INTERVAL`) before it sends the refresh request, `request_broadcast` does nothing while a push is already waiting, and the delayed push also keeps the minimum gap to the last push. Both servers.
