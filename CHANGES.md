@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## README design images redrawn for the current server
+
+**What:** `images/rigcontrol_server_broadcast_flow.png` and `images/rigcontrol_full_worker_server_tree.png` (same file names, so the main README links are unchanged) redrawn. Flow: scheduler tick (1 s), refresh every 10 s, rig replies / push timer / stale check, one WS push, offline threshold and background alert. Process tree: rig agent, broker, one server process with its four tasks, per-kind MQTT handlers, WS push, settings / SQLite in threads, alert worker threads.
+
+**Why:** the old images showed the earlier design (separate broadcast, offline-ping and sweep loops, a 1.2 s coalesce window).
+
+**Verified:** rendered and looked at both PNGs (2720 px wide, like the old ones). The README text around them was not changed.
+
 ## Server: fewer settings writes ( shared Pi disk )
 
 **What:** (1) `save_all_settings` skips the write when the settings are the same as the last write (the `last_updated` stamp is ignored for that check, it is only added when a write happens). (2) Worker-report changes (service states, applied flightsheet / overclock) now go through `save_settings_soon()`: one write 5 s after the first change covers every change in between. Saves started from the dashboard settings are still immediate. Both servers.
