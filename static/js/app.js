@@ -287,7 +287,7 @@ function minerEntryMatchesFilter(e) {
     if (minerDisplaySel.size === 0) return true;
     return minerDisplaySel.has(e.kind) || minerDisplaySel.has("m:" + e.miner);
 }
-let currentActionMode = localStorage.getItem("actionMode") || "all";
+let currentActionMode = localStorage.getItem("actionMode") || "gpu";
 let wdEnabled = false;
 let isSavingFlightsheet = false;
 let flightsheets = [];

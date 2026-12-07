@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Default action mode is GPU
+
+**What:** the mode tabs ( ALL / CPU / GPU / AUX ) start on GPU: `currentActionMode` falls back to `"gpu"` ( was `"all"` ) and the `active` class in `index.html` is on the GPU tab ( it was on CPU, which `setActionMode` corrected at startup ). A browser that already saved a mode keeps it.
+
+**Why:** requested.
+
+**Verified:** a jsdom run of the page with nothing saved: GPU tab active, `currentActionMode` gpu, no errors; `node --check`. Not looked at in a browser.
+
 ## Defaults: Confirm checkboxes off, Logs 100 lines / 5 s / auto off
 
 **What:** all the Send "Confirm" checkboxes ( watchdog, agent conf, flightsheet, overclock, and the per service / overclock ones in the watchdog worker panels ) are unchecked by default ( `getSendConfirmPref` returns false when nothing is saved, the `checked` attribute is removed from the four in `index.html` ), so Send sends immediately until a user ticks Confirm. The Logs / configs module starts with Lines `100` ( was 200 ), interval `5` s ( was 10 ) and Auto off ( it already was ), the fallbacks in `fetchLogs`, `startLogsAutoRefresh` and `adjustLogsInterval` match. A browser that already saved a Confirm choice, lines, interval or Auto keeps its own values.
