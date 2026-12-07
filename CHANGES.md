@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent: `rebuild-agent-conf.sh` re-sorts an older or messy agent conf
+
+**What:** new script `rigcontrol_agent/rebuild-agent-conf.sh`. On a worker it rewrites `/etc/rigcontrol/rigcontrol-agent.conf` in the same order as the current config template: the server settings block first ( with the TLS groups ), then the sections boot wait, command signing, telemetry, local stats history, miner downloads, services, custom miners, per-miner api, then flags the template does not have under `# --- other ---`, and the `USER FLAG DESCRIPTION` block at the bottom in the same order. Descriptions are taken from the current template on GitHub ( `RIGCONTROL_TEMPLATE_FILE` = a local copy of `rigcontrol-agent-local.sh`, `RIGCONTROL_TEMPLATE_URL` = another address ), a flag with no description there keeps its own, and when the template can not be fetched the descriptions already in the file are kept. Values and commented flags are carried over as they are, own comment lines stay with the flag below them, repeated lines for one flag are merged, a comment block at the top of the file stays at the top. `--dry-run` prints the result. The old file is kept as `rigcontrol-agent.conf.bak-<date>`, owner and mode are kept, no restart is needed.
+
+**Why:** requested, to clean up older confs: after updates and edits the description block sits in the middle and the flags are in no order.
+
+**Verified:** on a messy old conf ( flags in no order, description block in the middle, own flag with its own description, repeated and commented lines ): active values identical, commented flag kept, descriptions refreshed from the template, own description kept under `other`, a second run says nothing changed, and with the template unreachable it keeps the file's descriptions. Also on the conf the installer template writes. Not run on a real worker, and not linked from a README yet.
+
 ## Overclock module: note above the per-algorithm settings
 
 **What:** a note above "Per-Algorithm Overclock Settings", in the large section title style, starting with `* `, with a blank line below: "* Best to use the miner's own overclocking commands when available, This is meant to be a backup option." and a second line under it, "- Overclocks are only used when the flightsheet has APPLY_OC enabled." ( the flightsheet checkbox is labelled `APPLY_OC` )
