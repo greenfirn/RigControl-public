@@ -4,6 +4,16 @@
 
 newest first.
 
+* **Dec 7, 2026**
+  * server improvements, update the server with `--update --all` ( Pi and Windows ), no agent change needed. the dashboard looks the same, it just does less waiting and less disk work, which helps a Raspberry Pi that also runs other things
+    * **nothing blocks the server loop:** disk, database and email / SMS work runs in threads, a dashboard that stops answering is dropped after 5 seconds without holding up the others, and an MQTT publish gives up after 10 seconds
+    * **one scheduler task** now does the refresh, the offline checks and the maintenance sweep, replacing the separate loops
+    * **one push per refresh:** the server waits for the workers to answer ( `WS push min interval` ) and sends one update with all of them, also when the first dashboard opens after a server restart. a browser console now shows one `Render complete` every refresh
+    * **fewer disk writes:** settings are written only when something changed, and changes reported by workers ( service states, applied flightsheet / overclock ) are saved once, 5 seconds later, not on every report. settings files are written safely ( temp file, then replace )
+    * **offline rule:** while a dashboard is open a worker shows offline after `Missed Refresh Threshold` + 1 refreshes without a report ( never longer than `Offline Threshold` ), with no dashboard open and for the email / SMS alerts `Offline Threshold` is used. the stale check runs every 5 seconds
+    * the MQTT handler and the offline / docker alerts are split into small functions, behaviour is the same
+    * the design pictures in the [main README](README.md) are redrawn for this
+    * checked with a test harness ( 33 checks, both servers, the new code against the old for the same messages ), not on a live broker with real workers
 * **Dec 6, 2026**
   * the Pi limited telemetry agent was using an older agent version, it has been updated to use the same agent as every worker, with a different telemetry file
     * update the Pi with `--pi`: [update the agent on a Raspberry Pi](rigcontrol_agent/reference.md#raspberry-pi--worker-without-a-gpu)

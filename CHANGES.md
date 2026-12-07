@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES: Dec 7, 2026 server improvements
+
+**What:** a new Dec 7, 2026 entry in `IMPORTANT-UPDATES.md` listing the server changes of the day: nothing blocking the loop, one scheduler task, one push per refresh, fewer disk writes, the offline rule, the handler split, the redrawn pictures, and how it was checked.
+
+**Why:** requested.
+
+**Verified:** the entry matches the code (5 s ws timeout, 10 s publish timeout, 5 s write delay, 5 s stale check). Not viewed on GitHub.
+
 ## README design images redrawn for the current server
 
 **What:** `images/rigcontrol_server_broadcast_flow.png` and `images/rigcontrol_full_worker_server_tree.png` (same file names, so the main README links are unchanged) redrawn. Flow: scheduler tick (1 s), refresh every 10 s, rig replies / push timer / stale check (age of the last report), one WS push, offline threshold and background alert. Process tree: rig agent, broker, one server process with its four tasks, per-kind MQTT handlers, WS push, settings / SQLite in threads, alert worker threads.
