@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server: one push per refresh, after the wait for the rigs to reply
+
+**What:** the scheduler now starts the push timer (`WS_PUSH_MIN_INTERVAL`) before it sends the refresh request, `request_broadcast` does nothing while a push is already waiting, and the delayed push also keeps the minimum gap to the last push. Both servers.
+
+**Why:** the first worker report arriving after a refresh pushed straight away (nothing was waiting yet, and the timer only started after the publish), then the timer's push followed about 2 s later. Now the replies are collected during the wait and sent in one push.
+
+**Verified:** test with a 1.5 s minimum: reports arriving inside the wait give a single push at the end of it, not one at the first report. 33-check server harness passes (Pi file). Not run on real workers or in a browser.
+
 ## Settings > Docs: link to the Windows worker install
 
 **What:** a new "Add a Windows worker" link in the Settings > Docs list, right after "Add a new worker", opening the agent README section "Windows worker - install" on GitHub.

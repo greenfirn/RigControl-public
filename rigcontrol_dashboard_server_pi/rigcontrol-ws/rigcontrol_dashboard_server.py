@@ -3007,6 +3007,7 @@ async def scheduler_loop():
             if dashboard_since > 0:
                 if now - last_refresh_ts >= BROADCAST_INTERVAL:
                     last_refresh_ts = now
+                    schedule_push(WS_PUSH_MIN_INTERVAL)
                     await mqtt_publish(
                         CMD_ALL_TOPIC,
                         sign_cmd_msg("all", {
@@ -3017,7 +3018,6 @@ async def scheduler_loop():
                         })
                     )
                     log(f"[MQTT] Refresh requested (interval: {BROADCAST_INTERVAL}s)")
-                    schedule_push(WS_PUSH_MIN_INTERVAL)
             elif any_notification_channel_enabled() and now - last_offline_ping_ts >= OFFLINE_PING_INTERVAL:
                 last_offline_ping_ts = now
                 await mqtt_publish(CHECK_ALL_TOPIC, signed_check_msg("offline_ping"))
@@ -3085,6 +3085,8 @@ def schedule_push(delay: float):
         spawn_bg(_delayed_broadcast(delay))
 def request_broadcast():
     global last_ws_push
+    if ws_broadcast_pending:
+        return
     now = time.time()
     elapsed = now - last_ws_push
     if elapsed >= WS_PUSH_MIN_INTERVAL:
@@ -3096,6 +3098,10 @@ async def _delayed_broadcast(delay: float):
     global ws_broadcast_pending
     try:
         await asyncio.sleep(delay)
+        # a push may have gone out while waiting ( a report that arrived first ), keep the minimum gap to it
+        gap = WS_PUSH_MIN_INTERVAL - (time.time() - last_ws_push)
+        if gap > 0:
+            await asyncio.sleep(gap)
         await broadcast_snapshot()
     finally:
         ws_broadcast_pending = False
