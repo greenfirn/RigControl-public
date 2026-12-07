@@ -6,7 +6,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Why:** requested, so a short range can be shown in more detail. With the 4000 point limit, 6 hours is about 2160 samples at the default 10 s interval, so every sample is shown.
 
-**Verified:** days + hours to days: 0+6 = 0.25, 0+0 = 1 hour, 2+6 = 2.25, 0+36 = 1.5; the labels; the server turns 0.5 / 1.0 / 0.2 / 0 / "x" / 5 into 0.5 / 1 / 0.0417 / 0.0417 / 1 / 5; the SQLite window query with `0.5 days`; `app.js` `node --check`, both agents and both servers parse; 33-check server harness passes. Not run with a real worker and browser. Update the agents ( and the server ) before using hours.
+**Verified:** days + hours to days: 0+6 = 0.25, 0+0 = 1 hour, 2+6 = 2.25, 0+36 = 1.5; the labels; the server turns 0.5 / 1.0 / 0.2 / 0 / "x" / 5 into 0.5 / 1 / 0.0417 / 0.0417 / 1 / 5; the SQLite window query with `0.5 days`; `app.js` `node --check`, both agents and both servers parse; 33-check server harness passes. Not run with a real worker and browser. Update the agents ( and the server ) before using hours. Tried on a worker: 6 hours loads, 2079 entries, the chart covers the 6 hours.
 
 ## Server: stats history is limited to 4000 points by default
 
