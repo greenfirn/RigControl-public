@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Overclock module: note above the per-algorithm settings
 
-**What:** a note above "Per-Algorithm Overclock Settings", in the large section title style, starting with `* `, with a blank line below: "* Best to use the miner's own overclocking commands. This is a backup option for custom miners with no overclock options." and a second line under it, "- Overclocks are only used when the flightsheet has APPLY_OC enabled." ( the flightsheet checkbox is labelled `APPLY_OC` )
+**What:** a note above "Per-Algorithm Overclock Settings", in the large section title style, starting with `* `, with a blank line below: "* Best to use the miner's own overclocking commands. This is a backup option for miners with no overclocking commands." and a second line under it, "- Overclocks are only used when the flightsheet has APPLY_OC enabled." ( the flightsheet checkbox is labelled `APPLY_OC` )
 
 **Why:** requested, so the overclock module is not mistaken for the first choice.
 
