@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Manual py-nvtool command: multi-line, one setting per line
+
+**What:** "Manual - py-nvtool Command (selected algo)" in the Overclock module and in the worker detail overclock tab is now a multi-line box (5 lines, drag the bottom corner to make it taller) and holds one `py-nvtool` call per line, the same as the Overclock apply script: `--setmem`, `--setmemoffset`, `--setcore`, `--setcoreoffset`, and `--setpl` only when a power limit is set. Before it was one long line with all the options. Copy and Send it use the whole text.
+
+**Why:** requested. One setting per call is how the apply script runs them, and it is easier to read and edit.
+
+**Verified:** the new line builder gives the expected 4 or 5 lines, `app.js` passes `node --check`. Not viewed in a browser, and a send was not tried on a worker.
+
 ## IMPORTANT-UPDATES: Dec 7, 2026 server improvements
 
 **What:** a new Dec 7, 2026 entry in `IMPORTANT-UPDATES.md` listing the server changes of the day: nothing blocking the loop, one scheduler task, one push per refresh, fewer disk writes, the offline rule, the handler split, the redrawn pictures, and how it was checked.

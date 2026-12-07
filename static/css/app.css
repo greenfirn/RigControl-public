@@ -8650,3 +8650,19 @@ body.info-align-left #action-stats-bar {
     word-break: break-all;
     user-select: all;
 }
+
+#oc-modal .oc-cmd-preview-input,
+.wd-oc-cmd-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 5.6em;
+    resize: vertical;
+    white-space: pre;
+    overflow: auto;
+    line-height: 1.4;
+}
+#oc-modal .fs-field-input-with-btn:has(textarea),
+.wd-oc-cmd-row .fs-field-input-with-btn:has(textarea) {
+    align-items: flex-start;
+}

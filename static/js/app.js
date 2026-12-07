@@ -6400,7 +6400,7 @@ function wdOcBuildPanel() {
             <div class="field-group wd-oc-cmd-field">
                 <label for="wd-oc-cmd" title="py-nvtool command line for the selected profile's apply algo (first row when -save only-)">Manual - py-nvtool Command (selected algo)</label>
                 <div class="fs-field-input-with-btn">
-                    <input type="text" id="wd-oc-cmd" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo." />
+                    <textarea id="wd-oc-cmd" rows="5" spellcheck="false" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit. One setting per line, like the Overclock apply script. Drag the bottom corner to resize. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo."></textarea>
                 </div>
             </div>
             <div class="field-group wd-oc-cmd-send-group">
@@ -6589,6 +6589,11 @@ async function wdCopyText(text, btn) {
         }, 1500);
     }
 }
+function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit) {
+    const lines = [`py-nvtool --setmem ${mem}`, `py-nvtool --setmemoffset ${memOffset}`, `py-nvtool --setcore ${core}`, `py-nvtool --setcoreoffset ${coreOffset}`];
+    if (String(powerLimit ?? "") !== "") lines.push(`py-nvtool --setpl ${powerLimit}`);
+    return lines.join("\n");
+}
 function wdOcUpdateCmd() {
     const out = document.getElementById("wd-oc-cmd");
     if (!out) return;
@@ -6596,9 +6601,7 @@ function wdOcUpdateCmd() {
     const rows = oc ? parseOcScriptRows(oc.Value || "") : [];
     const apply = (wdOcState.applyAlgo || "").toLowerCase();
     const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
-    out.value = row
-        ? `py-nvtool --setmem ${row.lockMem} --setmemoffset ${row.memOffset} --setcore ${row.lockCore} --setcoreoffset ${row.coreOffset}${row.powerLimit === "" ? "" : ` --setpl ${row.powerLimit}`}`
-        : "";
+    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit) : "";
 }
 function wdOcSendCmd() {
     if (!workerDetailRig || viewOnlyMode) return;
@@ -13298,7 +13301,7 @@ function updateOcCmdPreview() {
         return raw === "" ? "0" : raw;
     };
     const plRaw = (tr.querySelector('[data-oc-field="powerLimit"]')?.value ?? "").trim();
-    out.value = `py-nvtool --setmem ${field("lockMem")} --setmemoffset ${field("memOffset")} --setcore ${field("lockCore")} --setcoreoffset ${field("coreOffset")}` + (plRaw === "" ? "" : ` --setpl ${plRaw}`);
+    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw);
 }
 async function copyOcCmdPreviewToClipboard() {
     const btn = document.getElementById("btn-oc-copy-cmd-preview");
