@@ -16,6 +16,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Note reworded: the new docker-events scripts ignore a missing miner.conf
+
+**What:** the note in the Miner-scripts README ( Install and update ) and the bullet in `IMPORTANT-UPDATES.md` are one line: the new docker-events scripts ignore a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`.
+
+**Why:** requested.
+
+**Verified:** docs only.
+
 ## Worker list opacity default is fully solid
 
 **What:** `WORKER_LIST_OPACITY_DEFAULT` in `static/js/app.js` is `1` ( was `0.2` ). A browser with no saved worker list opacity, or after a reset, and a theme without a `workerListOpacity` value now gets solid rows. Opacity already saved in a browser, and the `workerListOpacity` stored in each theme file ( `themes/*.json` ), are not changed.

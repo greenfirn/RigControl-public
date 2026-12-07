@@ -29,7 +29,7 @@ run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` and the l
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
 
-> **New docker-events script needed.** The older docker-events monitor and launcher scripts ( [Docker-Events](Docker-Events/), [no-docker_launcher.sh](no-docker_launcher.sh) and the manual start/stop scripts ) exit with `Missing miner.conf` when `/etc/rigcontrol/miner.conf` does not exist, so they would stop a worker that relies on the latest versions. Use the updated scripts from this repo ( they only print a notice and go on ) and restart the service. Updating the library with `write-script-files.sh` alone is not enough, these scripts are separate files. A worker that keeps its `miner.conf` works with either.
+> The new docker-events scripts ignore a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`.
 
 ## Launcher scripts
 
