@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server: fewer settings writes ( shared Pi disk )
+
+**What:** (1) `save_all_settings` skips the write when the settings are the same as the last write (the `last_updated` stamp is ignored for that check, it is only added when a write happens). (2) Worker-report changes (service states, applied flightsheet / overclock) now go through `save_settings_soon()`: one write 5 s after the first change covers every change in between. Saves started from the dashboard settings are still immediate. Both servers.
+
+**Why:** the Pi also runs other things (Home Assistant) on the same disk, and every write is an atomic write with fsync. Before, each changed report was its own write, and repeated saves of identical settings still rewrote the file because of the timestamp.
+
+**Verified:** test: 5 changes in a burst give 1 write, an unchanged explicit save gives 0, a real change gives 1. 33-check harness passes (Pi file). Not run on a Pi. The SQLite status-log writes were not changed (they only happen on events).
+
+## Server: the worker report handler no longer waits for the settings write
+
+**What:** `remember_service_states` is now a plain function. The service state and applied flightsheet / overclock dicts are still updated inline, and when something changed the settings write is started with `spawn_bg(save_all_settings_async())` and not waited for. Both servers.
+
+**Why:** the MQTT handler waited for the disk write before taking the next message, and a Raspberry Pi can be slow at that. An audit of every `async def` for disk or database calls made directly on the event loop found no others (the rest already use `asyncio.to_thread`, or are startup / shutdown only).
+
+**Verified:** test with a settings write that sleeps 1 s: the call returns in 0.0 s, the write still runs once, an unchanged report starts no write. 33-check harness passes (Pi file). Not run on a real Pi.
+
 ## Server: first dashboard connection waits for the rigs before the first push
 
 **What:** when the first dashboard connects, the push timer (`WS_PUSH_MIN_INTERVAL`) now starts before the refresh request goes out, like the scheduler's refresh. Both servers.

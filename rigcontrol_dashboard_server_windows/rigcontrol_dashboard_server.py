@@ -2297,9 +2297,11 @@ def set_env_value(key: str, value) -> Path:
             env_lines.append(f"{key}={value}\n")
         write_text_atomic(env_file, "".join(env_lines))
     return env_file
+_last_saved_settings = None
+_settings_save_task = None
 def save_all_settings():
     """Blocking ( file write ), on the event loop use await save_all_settings_async()"""
-    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE
+    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE, _last_saved_settings
     try:
         config = {
             "broadcast_interval": BROADCAST_INTERVAL,
@@ -2313,12 +2315,17 @@ def save_all_settings():
             "quick_actions": quick_actions,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
-            "worker_applied": worker_applied,
-            "last_updated": time.time()
+            "worker_applied": worker_applied
         }
+        body = json.dumps(config, indent=2, default=str)
         with _settings_save_lock:
-            write_text_atomic(CONFIG_FILE, json.dumps(config, indent=2, default=str))
-        log(f"[Config] Saved all settings to {CONFIG_FILE}")
+            if body == _last_saved_settings:
+                log("[Config] Settings unchanged, nothing written")
+            else:
+                config["last_updated"] = time.time()
+                write_text_atomic(CONFIG_FILE, json.dumps(config, indent=2, default=str))
+                _last_saved_settings = body
+                log(f"[Config] Saved all settings to {CONFIG_FILE}")
         os.environ["BROADCAST_INTERVAL"] = str(BROADCAST_INTERVAL)
         os.environ["OFFLINE_PING_INTERVAL"] = str(OFFLINE_PING_INTERVAL)
         os.environ["OFFLINE_THRESHOLD"] = str(OFFLINE_THRESHOLD)
@@ -2331,6 +2338,19 @@ def save_all_settings():
         log(f"[Config] Error saving settings: {e}")
 async def save_all_settings_async():
     await asyncio.to_thread(save_all_settings)
+async def _save_settings_later():
+    global _settings_save_task
+    try:
+        await asyncio.sleep(SETTINGS_SAVE_DELAY)
+    finally:
+        _settings_save_task = None
+    await save_all_settings_async()
+def save_settings_soon():
+    """For changes nobody is waiting on ( worker reports ): one write a few seconds later covers all changes in between"""
+    global _settings_save_task
+    if _settings_save_task is None:
+        _settings_save_task = spawn_bg(_save_settings_later())
+SETTINGS_SAVE_DELAY = 5.0
 def any_notification_channel_enabled() -> bool:
     return (
         notification_settings.get("email_enabled", False) or
@@ -2494,7 +2514,7 @@ def note_applied_cmd(rig_name, command):
         cur["overclocking"] = p["overclocking"]
         changed = True
     return changed
-async def remember_service_states(rig_name, data):
+def remember_service_states(rig_name, data):
     if time.time() - service_restore_sent.get(rig_name, 0) < 120:
         return
     changed = False
@@ -2522,7 +2542,7 @@ async def remember_service_states(rig_name, data):
         worker_applied[rig_name] = {"flightsheets": fsd, "overclocking": ov}
         changed = True
     if changed:
-        await asyncio.to_thread(save_all_settings)
+        save_settings_soon()
 async def restore_services(rig_name: str, check=None):
     await asyncio.sleep(3)
     states = service_states.setdefault(rig_name, {})
@@ -2733,7 +2753,7 @@ async def handle_rig_report(data: dict, now: float):
                 service_restore_sent[rig_name] = time.time()
                 spawn_bg(restore_services(rig_name, data))
     else:
-        await remember_service_states(rig_name, data)
+        remember_service_states(rig_name, data)
     if connected_clients:
         request_broadcast()
 async def handle_mqtt_message(topic: str, payload: bytes):
