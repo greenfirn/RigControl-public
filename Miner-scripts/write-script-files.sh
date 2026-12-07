@@ -591,7 +591,12 @@ install_custom_miner() {
             *.tar.xz|*.txz)  tar -xJf "$file" --strip-components=1 ;;
             *.tar.bz2)       tar -xjf "$file" --strip-components=1 ;;
             *.tar)           tar -xf  "$file" --strip-components=1 ;;
-            *.zip)           unzip -o -q "$file" ;;
+            *.zip)
+                if ! command -v unzip >/dev/null 2>&1; then
+                    echo "  unzip is missing, installing it..."
+                    if [ "$(id -u)" -eq 0 ]; then apt-get install -y unzip; else sudo apt-get install -y unzip; fi
+                fi
+                unzip -o -q "$file" ;;
             *)
                 echo "  '$file' isn't a recognized archive type - treating it as a direct binary download."
                 if [ "$file" != "$bin_name" ]; then

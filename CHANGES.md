@@ -16,6 +16,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `node --check`; in jsdom: no workers selected alerts and opens nothing, the dialog shows the selected count, Yes sends `... --update -y`, No sends `... --update --pi -y`, Cancel and X send nothing, Ctrl+click compare still opens no dialog, no page errors. Not viewed in a browser (dialog layout and button colours are unchecked, they reuse the update server dialog styles) and not run against a real worker.
 
+## Miner install script installs unzip when it is missing
+
+**What:** `01-miner_install.sh` ( and its copy in `write-script-files.sh` ) installs `unzip` with `apt-get install -y unzip` ( through `sudo` when not root ) when a custom miner `.zip` is extracted and `unzip` is not installed. The "run once `sudo apt install -y unzip`" note is removed from the Miner-scripts README.
+
+**Why:** requested.
+
+**Verified:** the `.zip` case block run under `set -Eeuo pipefail` with `apt-get` and `sudo` stubbed: `unzip` missing calls `apt-get install -y unzip`, `unzip` present extracts and installs nothing; both script copies have the same block. Not run on a worker, a real `apt-get` install was not tried.
+
+## Miner-scripts README: update line says only /usr/local/bin/lib
+
+**What:** "run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` ) from github", "and the launchers" is removed, `write-script-files.sh` only writes the library files.
+
+**Why:** requested.
+
+**Verified:** docs only.
+
 ## Note reworded: the new docker-events scripts ignore a missing miner.conf
 
 **What:** the note in the Miner-scripts README ( Install and update ) and the bullet in `IMPORTANT-UPDATES.md` are one line: the new docker-events scripts ignore a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`.

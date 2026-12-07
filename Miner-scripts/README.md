@@ -23,7 +23,7 @@ standard Linux (FHS) locations: configs in `/etc/rigcontrol/`, miner installs in
 
 ### Update the miner scripts
 
-run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` and the launchers ) from github. then restart the miner services.
+run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` ) from github. then restart the miner services.
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
@@ -61,7 +61,6 @@ keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/
 
 ## Miner downloads
 
-- run once `sudo apt install -y unzip` for custom miner zip archives
 - latest versions are on by default, see [Miner latest version](#miner-latest-version)
 - sha256 check of miner downloads ( verified on one miner: onezerominer on Ubuntu ): downloads from GitHub releases are checked against the sha256 GitHub lists and the result is logged ( `sha256 OK`, `UNVERIFIED` or `>> FAILED SHA <<` ). a failure is only logged unless the miner is in `MINER_SHA256_REQUIRE` ( agent conf, comma separated, not set = none ), then the install is refused. suggested: `MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel`
 
