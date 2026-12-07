@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## README design images redrawn for the current server
 
-**What:** `images/rigcontrol_server_broadcast_flow.png` and `images/rigcontrol_full_worker_server_tree.png` (same file names, so the main README links are unchanged) redrawn. Flow: scheduler tick (1 s), refresh every 10 s, rig replies / push timer / stale check, one WS push, offline threshold and background alert. Process tree: rig agent, broker, one server process with its four tasks, per-kind MQTT handlers, WS push, settings / SQLite in threads, alert worker threads.
+**What:** `images/rigcontrol_server_broadcast_flow.png` and `images/rigcontrol_full_worker_server_tree.png` (same file names, so the main README links are unchanged) redrawn. Flow: scheduler tick (1 s), refresh every 10 s, rig replies / push timer / stale check (age of the last report), one WS push, offline threshold and background alert. Process tree: rig agent, broker, one server process with its four tasks, per-kind MQTT handlers, WS push, settings / SQLite in threads, alert worker threads.
 
 **Why:** the old images showed the earlier design (separate broadcast, offline-ping and sweep loops, a 1.2 s coalesce window).
 
