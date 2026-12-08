@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New theme: [Style] Grey
+
+**What:** added `themes/[Style] Grey.json` ( theme name `[Style] Grey` ): the same settings and the same keys as `[Style] Dark` ( layout, shapes, text sizes, alignment, panel layout ) with dark and light greys instead of near black: page `#1c1c1c`, header `#262626`, rows `#232323` / `#2b2b2b`, panels / popouts `#333333`, row header and buttons `#3a3a3a`, borders `#4a4a4a`, hover `#3d3d3d`-`#4a4a4a`, selected `#505050`, text `#e2e2e2`-`#f0f0f0`. The tab bar stays transparent. Everything not listed uses the dashboard default.
+
+**Why:** requested.
+
+**Verified:** file loads as JSON, all colours are valid hex or `transparent`, it has exactly the keys of `[Style] Dark` with the same layout values, and the name is unique among the themes. Not looked at in a browser, so the contrast is unchecked by eye.
+
 ## New theme: [Style] Dark
 
 **What:** added `themes/[Style] Dark.json` ( theme name `[Style] Dark` ) from your `dark (1).json` ( was named `dark` ). Your 34 settings are unchanged. The theme only sets the near black surfaces, text sizes and layout, and everything else stays at the dashboard default after the reset on load. Added 12 colours so the borders, inputs, editors and hover / selected backgrounds are neutral grey instead of the default blue grey: `color-border-panel`, `color-border-modal`, `color-border-list`, `color-input-bg`, `color-input-border`, `color-editor-bg`, `color-editor-border`, `color-button-border`, `color-button-hover-bg`, `color-tab-border`, `color-tab-hover-bg`, `color-list-item-selected`. All other keys ( button group colours, status colours, wallpaper ) are left out on purpose.
