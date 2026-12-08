@@ -10,11 +10,11 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Action output: summary line after all workers reply
 
-**What:** every reply to a command sent to workers still prints as it arrives, and once all workers have replied one summary line follows ( `Done (10 workers): 9 OK, 1 failed` , `Done: OK` for a single worker ). There is no timer: if a worker never replies, no summary line is printed. A new send replaces the batch being waited on. Replies to a command sent through Send Cmd ( Update agent / server, Restart agent, quick actions, the Send It buttons ) always print in the Send Cmd output pane, whether or not the window is open; only the summary line goes to the action output. Direct sends ( Start / Stop / Restart, Enable / Disable, Reboot / Shutdown ) print their replies in the action output.
+**What:** every reply to a command sent to workers still prints as it arrives, and once all workers have replied one summary line follows naming the action that was sent ( `Done: Rebooting 10 workers - 9 OK, 1 failed` , `Done: Rebooting rig-a - OK` for a single worker ). There is no timer: if a worker never replies, no summary line is printed. A new send replaces the batch being waited on. Replies to a command sent through Send Cmd ( Update agent / server, Restart agent, quick actions, the Send It buttons ) always print in the Send Cmd output pane, whether or not the window is open; only the summary line goes to the action output. Direct sends ( Start / Stop / Restart, Enable / Disable, Reboot / Shutdown ) print their replies in the action output.
 
 **Why:** requested.
 
-**Verified:** jsdom run: 3 workers ( 1 OK, 2 failed ) print their three replies then `Done (3 workers): 1 OK, 2 failed`, single worker prints its reply then `Done: OK`. No jsdom errors, `node --check` passes. Real worker replies were not run.
+**Verified:** jsdom run: 3 workers ( 1 OK, 2 failed ) print their three replies then `Done: Rebooting 3 workers - 1 OK, 2 failed`, single worker prints its reply then `Done: Rebooting rig-a - OK`. No jsdom errors, `node --check` passes. Real worker replies were not run.
 
 ## Every action with a confirm goes through Send Cmd
 

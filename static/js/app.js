@@ -9137,12 +9137,14 @@ async function sendCommandToSelectedRigs(command, opts) {
         alert("No workers selected");
         return null;
     }
+    let sendText = "";
     if (!(opts && opts.silent)) {
         const workersText = targets.length === 1 ? targets[0] : `${targets.length} workers`;
-        setActionOutput((pendingSendLabel || "Sending command to {n}").replace("{n}", workersText));
+        sendText = (pendingSendLabel || "Sending command to {n}").replace("{n}", workersText);
+        setActionOutput(sendText);
         pendingSendLabel = null;
     }
-    if (!(opts && opts.silent)) startReplyBatch(targets, !!(opts && opts.toCmd));
+    if (!(opts && opts.silent)) startReplyBatch(targets, !!(opts && opts.toCmd), sendText);
     return fetch(`${API}/command`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -9154,19 +9156,16 @@ async function sendCommandToSelectedRigs(command, opts) {
 }
 // every reply is printed as it arrives ( Send Cmd sends in the Send Cmd output, the rest in the action output ); once all workers have replied one summary line follows
 let replyBatches = [];
-function startReplyBatch(targets, toCmd) {
-    const batch = { rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd };
+function startReplyBatch(targets, toCmd, label) {
+    const batch = { rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd, label };
     replyBatches = [batch];
 }
 function finishReplyBatch(batch) {
     replyBatches = replyBatches.filter((b) => b !== batch);
-    let summary;
-    if (batch.total === 1) {
-        summary = batch.ok ? "Done: OK" : "Done: failed";
-    } else {
-        const parts = [`${batch.ok} OK`, `${batch.failed} failed`];
-        summary = `Done (${batch.total} workers): ${parts.join(", ")}`;
-    }
+    const result = batch.total === 1
+        ? (batch.ok ? "OK" : "failed")
+        : `${batch.ok} OK, ${batch.failed} failed`;
+    const summary = `Done: ${batch.label} - ${result}`;
     setActionOutput(summary);
 }
 function getActiveCmdText() {
