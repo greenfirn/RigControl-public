@@ -3018,6 +3018,12 @@ h1 {
     gap: 8px;
     margin-left: auto;
 }
+.footer-buttons-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+}
 #stats-apply-to-wrap,
 #agentconf-apply-to-wrap {
     flex: 0 0 auto;

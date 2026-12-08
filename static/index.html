@@ -2820,41 +2820,7 @@ nvidia-smi
                     </div>
                         </div>
                     </div>
-                    <div class="color-scheme-group server-settings-group">
-                        <div class="color-scheme-group-title">Commands</div>
-                        <div class="settings-row-horizontal settings-row-narrow">
-                            <div class="field-group interval-field">
-                        <label for="cmd-ack-timeout">Command Ack Timeout (s)</label>
-                        <input
-                            type="number"
-                            id="cmd-ack-timeout"
-                            min="2"
-                            max="120"
-                            step="1"
-                            value="10"
-                            placeholder="2-120"
-                            title="How long to wait for a worker to acknowledge a command before it is re-sent, the re-send happens the next time the worker reports in"
-                            class="interval-input"
-                        />
-                        <div class="input-help">Wait before re-sending a command</div>
-                    </div>
-                            <div class="field-group interval-field">
-                        <label for="cmd-retry-max-age">Command Retry Max Age (s)</label>
-                        <input
-                            type="number"
-                            id="cmd-retry-max-age"
-                            min="0"
-                            max="3600"
-                            step="10"
-                            value="0"
-                            placeholder="0 or 30-3600"
-                            title="A command that was never acknowledged is no longer re-sent once it is older than this. 0 = no limit, it is re-sent whenever the worker reports back in"
-                            class="interval-input"
-                        />
-                        <div class="input-help">Stop re-sending after ( 0 = never )</div>
-                    </div>
-                        </div>
-                    </div>
+                    
                 </div>
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group">
@@ -2930,7 +2896,42 @@ nvidia-smi
                     </div>
                 </div>
                 <div class="color-scheme-style-row">
-                    <div class="color-scheme-group server-settings-group advanced-pending-cmds">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Commands</div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <div class="field-group interval-field">
+                        <label for="cmd-ack-timeout">Command Ack Timeout (s)</label>
+                        <input
+                            type="number"
+                            id="cmd-ack-timeout"
+                            min="2"
+                            max="120"
+                            step="1"
+                            value="10"
+                            placeholder="2-120"
+                            title="How long to wait for a worker to acknowledge a command before it is re-sent, the re-send happens the next time the worker reports in"
+                            class="interval-input"
+                        />
+                        <div class="input-help">Wait before re-sending a command</div>
+                    </div>
+                            <div class="field-group interval-field">
+                        <label for="cmd-retry-max-age">Command Retry Max Age (s)</label>
+                        <input
+                            type="number"
+                            id="cmd-retry-max-age"
+                            min="0"
+                            max="3600"
+                            step="10"
+                            value="0"
+                            placeholder="0 or 30-3600"
+                            title="A command that was never acknowledged is no longer re-sent once it is older than this. 0 = no limit, it is re-sent whenever the worker reports back in"
+                            class="interval-input"
+                        />
+                        <div class="input-help">Stop re-sending after ( 0 = never )</div>
+                    </div>
+                        </div>
+                    </div>
+<div class="color-scheme-group server-settings-group advanced-pending-cmds">
                         <div class="color-scheme-group-title">Waiting Commands</div>
                 <div class="settings-row-horizontal settings-row-narrow">
                     <div class="field-group">
@@ -2942,39 +2943,18 @@ nvidia-smi
                 <div class="input-help" id="pending-cmds-status">No waiting commands</div>
             
                     </div>
-                    <div class="color-scheme-group server-settings-group">
-                        <div class="color-scheme-group-title">Actions</div>
-                        <div class="settings-row-horizontal quick-actions-row">
-                            <button class="cmd-btn secondary" id="btn-refresh-now" title="Send refresh to all workers">⟳ Refresh Now</button>
-                        <button class="cmd-btn secondary" id="btn-offline-ping-now" title="Manually trigger offline ping">⏰ Ping Now</button>
-                        <button class="cmd-btn secondary" id="btn-test-notification" title="Send test notification">📧 Test Alert</button>
-                        </div>
-                    </div>
+                    
                 </div>
                 </div>
             <div class="cmd-footer">
-                <div class="refresh-footer-status">
-                    <div class="status-row">
-                        <span class="status-label">Active</span>
-                        <span class="status-value" id="current-connections">0</span>
-                    </div>
-                    <div class="status-row">
-                        <span class="status-label">Workers</span>
-                        <span class="status-value" id="rigs-monitored">0</span>
-                    </div>
-                    <div class="status-row">
-                        <span class="status-label">Offline</span>
-                        <span class="status-value" id="rigs-offline">0</span>
-                    </div>
-                    <div class="status-row">
-                        <span class="status-label">Last Notification</span>
-                        <span class="status-value" id="last-notification">Never</span>
-                    </div>
+                <div class="footer-buttons-left">
+                    <button class="cmd-btn secondary" id="btn-refresh-now" title="Send refresh to all workers">⟳ Refresh Now</button>
+                    <button class="cmd-btn secondary" id="btn-offline-ping-now" title="Manually trigger offline ping">⏰ Ping Now</button>
+                    <button class="cmd-btn secondary" id="btn-test-notification" title="Send test notification">📧 Test Alert</button>
                 </div>
                 <span id="advanced-settings-status" class="stats-status"></span>
                 <div class="footer-buttons-right">
-                    <button class="cmd-btn secondary" id="btn-save-advanced-server-settings" title="Save WS Push Min Interval, Missed Refresh Threshold, Command Ack Timeout and Command Retry Max Age">Save Push / Commands</button>
-                    <button class="cmd-btn ok" id="btn-refresh-save" title="Apply the normal interval, offline ping, offline threshold, SMS numbers and notification settings">Apply</button>
+                    <button class="cmd-btn ok" id="btn-refresh-save" title="Apply all the server settings on this tab: refresh, offline, commands, SMS numbers and notifications">Apply</button>
                 </div>
             </div>
             </div>

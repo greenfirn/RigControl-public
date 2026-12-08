@@ -333,7 +333,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-backups-backup", "btn-backups-restore", "btn-backups-delete", "btn-backups-import-keys",
     "btn-qa-apply",
     "btn-refresh-now", "btn-offline-ping-now", "btn-test-notification", "btn-refresh-save",
-    "btn-save-advanced-server-settings", "btn-clear-pending-cmds",
+    "btn-clear-pending-cmds",
     "btn-apply-stats-settings",
     "btn-agentconf-apply", "btn-agentconf-clear", "btn-agentconf-agent-restart", "btn-agentconf-reload",
     "btn-templates-config-apply",
@@ -8036,8 +8036,7 @@ function setupRefreshTimerEventListeners() {
     document.getElementById("btn-close-color-scheme")?.addEventListener("click", closeColorSchemeModal);
     document.getElementById("btn-color-scheme-close-x")?.addEventListener("click", closeColorSchemeModal);
     document.getElementById("btn-refresh-now")?.addEventListener("click", triggerManualRefresh);
-    document.getElementById("btn-refresh-save")?.addEventListener("click", saveRefreshSettings);
-    document.getElementById("btn-save-advanced-server-settings")?.addEventListener("click", saveAdvancedServerSettings);
+    document.getElementById("btn-refresh-save")?.addEventListener("click", applyServerSettings);
     document.getElementById("btn-clear-pending-cmds")?.addEventListener("click", clearPendingCmds);
     document.getElementById("btn-apply-stats-settings")?.addEventListener("click", applyStatsSettingsToSelectedRigs);
     document.getElementById("btn-stats-apply-to-toggle")?.addEventListener("click", (evt) => {
@@ -8083,7 +8082,7 @@ function setupRefreshTimerEventListeners() {
     document.getElementById("btn-test-notification")?.addEventListener("click", sendTestNotification);
     document.getElementById("refresh-interval")?.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
-            saveRefreshSettings();
+            applyServerSettings();
         }
     });
 }
@@ -8430,7 +8429,6 @@ function openRefreshModal() {
         offlineThresholdInput.style.borderColor = "#333";
     }
     loadSettingsFromServer();
-    updateStatusDisplay();
     updateStatsSettingsTargetCount();
     const confRawEl = document.getElementById("agentconf-raw");
     if (confRawEl) {
@@ -8667,7 +8665,7 @@ async function clearPendingCmds() {
         alert("Failed to clear waiting commands: " + err.message);
     }
 }
-function saveAdvancedServerSettings() {
+function saveAdvancedServerSettings(validateOnly) {
     const wsPushInput = document.getElementById("ws-push-min-interval");
     const missedRefreshInput = document.getElementById("missed-refresh-threshold");
     const statusEl = document.getElementById("advanced-settings-status");
@@ -8680,23 +8678,24 @@ function saveAdvancedServerSettings() {
     if (isNaN(wsPushMinInterval) || wsPushMinInterval < 0.1 || wsPushMinInterval > 10) {
         alert("WS Push Min Interval must be between 0.1 and 10 seconds.");
         wsPushInput?.focus();
-        return;
+        return false;
     }
     if (isNaN(missedRefreshThreshold) || missedRefreshThreshold < 1 || missedRefreshThreshold > 10) {
         alert("Missed Refresh Threshold must be between 1 and 10.");
         missedRefreshInput?.focus();
-        return;
+        return false;
     }
     if (isNaN(cmdAckTimeout) || cmdAckTimeout < 2 || cmdAckTimeout > 120) {
         alert("Command Ack Timeout must be between 2 and 120 seconds.");
         cmdAckInput?.focus();
-        return;
+        return false;
     }
     if (isNaN(cmdRetryMaxAge) || (cmdRetryMaxAge !== 0 && (cmdRetryMaxAge < 30 || cmdRetryMaxAge > 3600))) {
         alert("Command Retry Max Age must be 0 (no limit) or between 30 and 3600 seconds.");
         cmdRetryInput?.focus();
-        return;
+        return false;
     }
+    if (validateOnly === true) return true;
     if (statusEl) statusEl.textContent = "Saving...";
     fetch(`${API}/api/set-advanced-server-settings`, {
         method: "POST",
@@ -8724,14 +8723,19 @@ function saveAdvancedServerSettings() {
             alert("Failed to save advanced server settings: " + error.message);
         });
 }
-function saveRefreshSettings() {
+function applyServerSettings() {
+    if (!saveRefreshSettings(true) || !saveAdvancedServerSettings(true)) return;
+    saveRefreshSettings();
+    saveAdvancedServerSettings();
+}
+function saveRefreshSettings(validateOnly) {
     console.log("saveRefreshSettings called - sending all updates to server");
     const input = document.getElementById("refresh-interval");
     const offlinePingInput = document.getElementById("offline-ping-interval");
     const offlineThresholdInput = document.getElementById("offline-threshold");
     if (!input || !offlinePingInput || !offlineThresholdInput) {
         console.error("Missing input elements");
-        return;
+        return false;
     }
     const seconds = parseInt(input.value, 10);
     const offlineSeconds = parseInt(offlinePingInput.value, 10);
@@ -8741,7 +8745,7 @@ function saveRefreshSettings() {
         input.style.borderColor = "var(--text-error)";
         input.focus();
         console.error("Invalid interval:", seconds);
-        return;
+        return false;
     } else {
         input.style.borderColor = "#333";
     }
@@ -8749,7 +8753,7 @@ function saveRefreshSettings() {
         offlinePingInput.style.borderColor = "var(--text-error)";
         offlinePingInput.focus();
         console.error("Invalid offline ping interval:", offlineSeconds);
-        return;
+        return false;
     } else {
         offlinePingInput.style.borderColor = "#333";
     }
@@ -8757,7 +8761,7 @@ function saveRefreshSettings() {
         offlineThresholdInput.style.borderColor = "var(--text-error)";
         offlineThresholdInput.focus();
         console.error("Invalid offline threshold:", thresholdSeconds);
-        return;
+        return false;
     } else {
         offlineThresholdInput.style.borderColor = "#333";
     }
@@ -8774,13 +8778,13 @@ function saveRefreshSettings() {
         if (!smsPrimaryNumber) {
             alert("Primary SMS is enabled (directly or via Docker State Change) but no phone number is entered. Please enter a phone number or disable it.");
             document.getElementById("sms-primary-number").focus();
-            return;
+            return false;
         }
         if (!phoneRegex.test(smsPrimaryNumber)) {
             alert("Primary SMS phone number is invalid. Please enter a valid phone number (e.g., +1234567890).");
             document.getElementById("sms-primary-number").focus();
             document.getElementById("sms-primary-number").style.borderColor = "var(--text-error)";
-            return;
+            return false;
         } else {
             document.getElementById("sms-primary-number").style.borderColor = "#333";
         }
@@ -8789,17 +8793,18 @@ function saveRefreshSettings() {
         if (!smsSecondaryNumber) {
             alert("Secondary SMS is enabled (directly or via Docker State Change) but no phone number is entered. Please enter a phone number or disable it.");
             document.getElementById("sms-secondary-number").focus();
-            return;
+            return false;
         }
         if (!phoneRegex.test(smsSecondaryNumber)) {
             alert("Secondary SMS phone number is invalid. Please enter a valid phone number (e.g., +1234567890).");
             document.getElementById("sms-secondary-number").focus();
             document.getElementById("sms-secondary-number").style.borderColor = "var(--text-error)";
-            return;
+            return false;
         } else {
             document.getElementById("sms-secondary-number").style.borderColor = "#333";
         }
     }
+    if (validateOnly === true) return true;
     localStorage.setItem("offlinePingInterval", offlineSeconds.toString());
     localStorage.setItem("offlineThreshold", thresholdSeconds.toString());
     console.log(`Offline ping interval saved to localStorage: ${offlineSeconds}s`);
@@ -8994,37 +8999,6 @@ function toggleSecondarySMS() {
         }, 100);
     }
 }
-function updateStatusDisplay() {
-    const connections = Object.keys(rigsState).length;
-    const currentConnectionsEl = document.getElementById("current-connections");
-    if (currentConnectionsEl) {
-        currentConnectionsEl.textContent = connections;
-    }
-    const rigsMonitored = connections;
-    const rigsMonitoredEl = document.getElementById("rigs-monitored");
-    if (rigsMonitoredEl) {
-        rigsMonitoredEl.textContent = rigsMonitored;
-    }
-    let rigsOffline = 0;
-    const now = Date.now() / 1000;
-    for (const rigName in rigsState) {
-        if (rigName === "rigs") continue;
-        const rig = rigsState[rigName];
-        const lastUpdate = rig.timestamp || 0;
-        const timeDiff = now - lastUpdate;
-        if (timeDiff > 300) {
-            rigsOffline++;
-        }
-    }
-    const rigsOfflineEl = document.getElementById("rigs-offline");
-    if (rigsOfflineEl) {
-        rigsOfflineEl.textContent = rigsOffline;
-    }
-    const lastNotificationEl = document.getElementById("last-notification");
-    if (lastNotificationEl) {
-        lastNotificationEl.textContent = "Check server logs";
-    }
-}
 function triggerOfflinePing() {
     console.log("Manually triggering offline ping...");
     fetch(`${API}/api/trigger-offline-ping`, {
@@ -9050,10 +9024,6 @@ function sendTestNotification() {
         if (response.ok) {
             console.log("Test notification sent successfully");
             alert("Test notification sent successfully");
-            const lastNotificationEl = document.getElementById("last-notification");
-            if (lastNotificationEl) {
-                lastNotificationEl.textContent = new Date().toLocaleString();
-            }
         } else {
             console.error("Failed to send test notification");
             alert("Failed to send test notification");

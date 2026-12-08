@@ -8,6 +8,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Server tab: one Apply button
+
+**What:** the Server tab has one `Apply` button that saves everything on the tab: the refresh intervals, offline threshold, SMS numbers and notifications ( as before ) and the WS push, missed refresh and command settings ( was `Save Push / Commands` ). Both groups are checked first, if any value is invalid nothing is sent and the usual message is shown, so the settings are never half saved. Enter in the Normal Interval box applies everything too.
+
+**Why:** requested.
+
+**Verified:** jsdom run: Apply with valid values sends the notification settings, offline ping interval, offline threshold and advanced server settings; with WS Push Min Interval 99 nothing is sent and the WS push message is shown. The second button is gone. `node --check` passes. Not run against a real server.
+
+## Server tab: Commands next to Waiting Commands, actions in the footer
+
+**What:** in the Server tab the `Commands` group moved to the bottom row, left of `Waiting Commands`. The status line at the bottom ( Active, Workers, Offline, Last Notification ) is removed, together with the code that filled it ( `updateStatusDisplay`, and the last notification time set by Test Alert ). The `Actions` group is gone: Refresh Now, Ping Now and Test Alert are now left-justified buttons in the footer bar, `Save Push / Commands` and `Apply` stay on the right.
+
+**Why:** requested.
+
+**Verified:** ids and div balance checked, `node --check` passes, a static render shows the footer with the three buttons on the left and the two on the right. The settings window is narrow in that render so the groups stack in one column, the side by side layout of the bottom row was not seen. Not run in the real dashboard.
+
 ## Settings: new Server tab with grouped boxes
 
 **What:** the Settings window has a new `Server` tab ( Docs, General, Server, Stats, Templates, Backups ). All the server related settings moved into it and are grouped in boxes with a title, like the themes window: Refresh ( Normal Interval, Offline Ping, WS Push Min Interval ), Offline ( Offline Threshold, Missed Refresh Threshold ), Commands ( Command Ack Timeout, Command Retry Max Age ), SMS Numbers, Notification, Docker State Change, Waiting Commands and Actions ( Refresh Now, Ping Now, Test Alert ). The status line ( Active, Workers, Offline, Last Notification ) is at the bottom of the tab. General now only has Browser Settings ( Reset browser data ). The Advanced Settings tab is gone. Stats, Templates and Backups are unchanged. The two save buttons keep doing what they did: `Apply` saves the intervals, offline threshold, SMS numbers and notifications, `Save Push / Commands` ( was `Save` in Advanced ) saves WS Push, Missed Refresh Threshold and the command settings. No ids and no code changed except the Waiting Commands list loading when the Server tab opens.
