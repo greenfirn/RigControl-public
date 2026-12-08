@@ -119,6 +119,16 @@
     --tab-active-text: #ffffff;
     --tab-active-hover-bg: #304060;
     --tab-text: #aaa;
+    --toolbar-btn-text: var(--tab-text);
+    --worker-toolbar-text: var(--button-text);
+    --status-value-text: var(--text-primary);
+    --status-label-text: var(--text-secondary);
+    --action-output-text: var(--text-primary);
+    --gpu-table-text: var(--list-text);
+    --list-item-text: var(--text-primary);
+    --list-item-title-text: var(--text-secondary);
+    --font-size-worker-name: var(--font-size-main-list);
+    --font-size-docker-header: var(--font-size-popover);
     --wd-toggle-bg: #3a2c0a;
     --wd-toggle-border: #d9a441;
     --wd-toggle-text: var(--rig-name-watchdog-active-text);
@@ -786,7 +796,7 @@ h1 {
     border-radius: var(--toolbar-btn-radius, 6px);
     border: 1px solid var(--button-border);
     background: color-mix(in srgb, var(--button-bg) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
-    color: var(--button-text);
+    color: var(--worker-toolbar-text);
     font-size: var(--font-size-worker-toolbar);
     cursor: pointer;
 }
@@ -869,7 +879,7 @@ h1 {
     background: color-mix(in srgb, var(--action-output-bg) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
     border: none;
     border-radius: 0;
-    color: var(--text-primary);
+    color: var(--action-output-text);
     cursor: text;
     overflow: hidden;
     white-space: nowrap;
@@ -919,7 +929,7 @@ h1 {
     white-space: pre-wrap;
 }
 .action-output-timestamp {
-    color: var(--text-primary);
+    color: var(--action-output-text);
     font-size: var(--font-size-action-output);
     font-variant-numeric: tabular-nums;
     margin-right: 8px;
@@ -1190,7 +1200,7 @@ h1 {
     background: var(--tab-bg);
     border: 1px solid var(--tab-border);
     border-bottom: none;
-    color: var(--tab-text, var(--text-secondary));
+    color: var(--toolbar-btn-text, var(--text-secondary));
     border-radius: 4px 4px 0 0;
     cursor: pointer;
     margin-bottom: -1px;
@@ -1960,7 +1970,7 @@ h1 {
     font-size: var(--font-size-toolbar-btn);
     background: var(--tab-bg);
     border: 1px solid var(--tab-border);
-    color: var(--tab-text, var(--text-secondary));
+    color: var(--toolbar-btn-text, var(--text-secondary));
     border-radius: 4px;
     cursor: pointer;
 }
@@ -2991,14 +3001,14 @@ h1 {
 }
 .status-label {
     font-size: var(--font-size-status-label);
-    color: var(--text-secondary);
+    color: var(--status-label-text);
     text-transform: uppercase;
     letter-spacing: 0.02em;
 }
 .status-value {
     font-size: var(--font-size-status-value);
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--status-value-text);
     font-family: 'Monaco', 'Consolas', monospace;
 }
 #refresh-modal .cmd-header {
@@ -3337,7 +3347,7 @@ h1 {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    color: var(--text-secondary);
+    color: var(--list-item-title-text);
     background: var(--surface-modal-panel);
     border: 1px solid var(--border-list);
     border-bottom: none;
@@ -3348,6 +3358,7 @@ h1 {
     border-bottom: 1px solid var(--border-list-item);
     cursor: pointer;
     background: transparent;
+    color: var(--list-item-text);
 }
 #fs-modal .fs-item:hover {
     background: var(--list-item-hover);
@@ -3449,7 +3460,7 @@ h1 {
     border-radius: 4px;
     border: 1px solid var(--tab-border);
     background: var(--tab-bg);
-    color: var(--tab-text);
+    color: var(--toolbar-btn-text);
     cursor: pointer;
     font-size: var(--font-size-toolbar-btn);
     line-height: 1;
@@ -3967,7 +3978,7 @@ h1 {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    color: var(--text-secondary);
+    color: var(--list-item-title-text);
     background: var(--surface-modal-panel);
     border: 1px solid var(--border-list);
     border-bottom: none;
@@ -3981,6 +3992,7 @@ h1 {
     border-bottom: 1px solid var(--border-list-item);
     cursor: pointer;
     background: transparent;
+    color: var(--list-item-text);
 }
 #oc-modal .fs-item:hover {
     background: var(--list-item-hover);
@@ -4211,7 +4223,7 @@ h1 {
 #wallet-modal .wallet-list-header {
     padding: 6px 8px;
     font-size: var(--font-size-list-header);
-    color: var(--text-secondary);
+    color: var(--list-item-title-text);
     font-weight: 500;
     border-bottom: 1px solid var(--border-list);
 }
@@ -4221,6 +4233,7 @@ h1 {
     border-bottom: 1px solid var(--border-list-item);
     cursor: pointer;
     background: transparent;
+    color: var(--list-item-text);
 }
 #wallet-modal .fs-item span {
     overflow: hidden;
@@ -4448,6 +4461,7 @@ h1 {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    font-size: var(--font-size-worker-name);
 }
 .rig-name.rig-name-watchdog-active,
 .rig-row.selected .rig-name.rig-name-watchdog-active {
@@ -4798,6 +4812,7 @@ h1 {
     top: 0;
     background: var(--surface-docker-popover);
     z-index: 1;
+    font-size: var(--font-size-docker-header);
 }
 .docker-container {
     display: flex;
@@ -4954,6 +4969,7 @@ h1 {
     padding: 4px 10px 4px 0;
     border-bottom: 1px solid var(--border-table-row);
     white-space: nowrap;
+    color: var(--gpu-table-text);
 }
 .gpu-table tr:last-child td {
     border-bottom: none;
@@ -5209,7 +5225,7 @@ h1 {
     font-size: var(--font-size-toolbar-btn);
     background: var(--tab-bg);
     border: 1px solid var(--tab-border);
-    color: var(--tab-text, var(--text-secondary));
+    color: var(--toolbar-btn-text, var(--text-secondary));
     border-radius: 4px;
     cursor: pointer;
 }
@@ -5256,7 +5272,7 @@ h1 {
     font-size: var(--font-size-toolbar-btn);
     background: var(--tab-bg);
     border: 1px solid var(--tab-border);
-    color: var(--tab-text, var(--text-secondary));
+    color: var(--toolbar-btn-text, var(--text-secondary));
     border-radius: 4px;
     cursor: pointer;
 }
@@ -5492,6 +5508,7 @@ h1 {
     border-bottom: 1px solid var(--border-list-item);
     cursor: pointer;
     background: transparent;
+    color: var(--list-item-text);
 }
 #wdconfig-modal .fs-item:hover {
     background: var(--list-item-hover);
@@ -5529,7 +5546,7 @@ h1 {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    color: var(--text-secondary);
+    color: var(--list-item-title-text);
     background: var(--surface-modal-panel);
     border: 1px solid var(--border-list);
     border-bottom: none;
@@ -5842,7 +5859,7 @@ h1 {
     padding: 5px 6px;
     font-size: var(--font-size-list-item-compact);
     cursor: pointer;
-    color: var(--text-primary);
+    color: var(--list-item-text);
     border-bottom: 1px solid var(--border-divider-soft);
 }
 .wdconfig-algo-suggestion-item:last-child {
@@ -6097,6 +6114,7 @@ h1 {
     border-bottom: 1px solid var(--border-list-item);
     cursor: pointer;
     background: transparent;
+    color: var(--list-item-text);
 }
 #statuslog-modal .fs-item:hover {
     background: var(--list-item-hover);
@@ -6258,7 +6276,7 @@ h1 {
 }
 #statuslog-modal .fs-item .statuslog-item-title {
     font-size: var(--font-size-list-item);
-    color: var(--text-primary);
+    color: var(--list-item-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -6582,6 +6600,7 @@ body.nav-collapsed .view-tab {
     border-bottom: 1px solid var(--border-list-item);
     cursor: pointer;
     background: transparent;
+    color: var(--list-item-text);
 }
 #cmd-modal .fs-item:hover {
     background: var(--list-item-hover);

@@ -516,6 +516,14 @@ const COLOR_SCHEME_MAP = {
     "color-search-border": ["--search-border"],
     "color-editor-bg": ["--editor-bg"],
     "color-editor-border": ["--editor-border"],
+    "color-toolbar-btn-text": ["--toolbar-btn-text"],
+    "color-worker-toolbar-text": ["--worker-toolbar-text"],
+    "color-gpu-table-text": ["--gpu-table-text"],
+    "color-list-item-text": ["--list-item-text"],
+    "color-list-item-title-text": ["--list-item-title-text"],
+    "color-status-value-text": ["--status-value-text"],
+    "color-status-label-text": ["--status-label-text"],
+    "color-action-output-text": ["--action-output-text"],
 };
 const SIZE_SCHEME_MAP = {
     "size-toolbar-btn": ["--font-size-toolbar-btn"],
@@ -534,6 +542,8 @@ const SIZE_SCHEME_MAP = {
     "size-gpu-table": ["--font-size-main-list-table", "--font-size-main-list-table-header"],
     "size-list-header": ["--font-size-list-header"],
     "size-list-item": ["--font-size-list-item", "--font-size-list-item-compact", "--font-size-list-item-meta"],
+    "size-worker-name": ["--font-size-worker-name"],
+    "size-docker-header": ["--font-size-docker-header"],
 };
 function loadColorSchemeOverrides() {
     try {

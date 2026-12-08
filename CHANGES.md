@@ -8,6 +8,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Themes: box order in Colors and Sizes
+
+**What:** the boxes in `Colors and Sizes` are now in the order Text, Page and tabs, Popouts and modules, Watchdog and status, Worker list ( was Page and tabs, Worker list, Popouts and modules, Text, Watchdog and status ).
+
+**Why:** requested.
+
+**Verified:** box order and div balance read back from the file. Not viewed in a browser.
+
+## Themes: the missing text sizes and text colours
+
+**What:** every text item in `Colors and Sizes` now has both a size and a colour where it makes sense. New text colours ( each starts as the colour in use now, so existing themes look the same until you change one ): Toolbar Buttons ( the tab buttons in windows, was `Tab Text` of the Buttons tab ), Worker Toolbar ( the `.action-btn` buttons of the main toolbar ), GPU List Text ( GPU list rows ), List Item Text ( the lists in windows: flightsheets, overclocks, wallets, watchdog, status log, command history, suggestion lists ), List Item Title Text ( the list titles in flightsheets, overclocks, wallets, watchdog ), Status Bar Numbers, Status Bar Labels, Status Output Text ( the line and its time ). New text sizes: Worker Name Text ( the worker names, Watchdog Active / Paused colours use the same size ) and Docker Header Text ( title of the Docker / miner popout ). Tab Text Active and Tab Text Hover use the Tab Text size, so their Size cell is empty. The new settings are saved in themes under the control ids `color-toolbar-btn-text`, `color-worker-toolbar-text`, `color-gpu-table-text`, `color-list-item-text`, `color-list-item-title-text`, `color-status-value-text`, `color-status-label-text`, `color-action-output-text`, `size-worker-name`, `size-docker-header`. Each is a CSS variable defined as an alias of the one it replaced ( for example `--toolbar-btn-text: var(--tab-text)` ), so until it is set it follows the old setting, and the CSS rules that had that colour or size now use the new variable.
+
+**Why:** requested.
+
+**Verified:** jsdom run: setting each of the 8 new colours and 2 new sizes stores it in the theme and sets the CSS variable ( the colours as hex, the sizes as px ), no jsdom errors; every size and colour input has an entry in the maps; the CSS edits were read back ( 27 rules ). Not checked in a browser: that the picker shows the right starting colour, and that each new colour changes what it should. Only the main rules are wired: for example Worker Toolbar leaves the `.action-tab` and `.reset-btn` buttons on their own colours, and GPU List Text only colours the table cells that had no colour of their own ( status colours stay ). The Backups lists and some other list rows are not wired to List Item Text yet.
+
 ## Themes: Colors and Text Sizes in one tab, text size before the text colour
 
 **What:** the Themes window has one `Colors and Sizes` tab ( Style, Colors and Sizes, Buttons, Ranges ), the `Text Sizes` tab is gone. Every row has one title; where an item has a text colour its text size input sits in the same row, before the colour. The boxes have `Size` and `Color` columns. Sizes joined to a text colour: Tab Text ( Tabs ), Worker List Header Text ( Worker List Title ), Worker List Text, Miner Details Text ( Popout Details Text ), Primary Text ( Input Text ), Secondary Text ( Labels ), Accent Text ( Section Headers ), Muted Text ( Hint Text ). The size input tooltip starts with the size name, e.g. `Text size (Labels): ...`. The sizes with no text colour are rows with only the size, at the top of their box: Toolbar Buttons, Worker Toolbar, GPU List Text, List Item Text, List Item Title Text, Status Bar Numbers, Status Bar Labels, Status Output Text. Rows without a size leave the Size cell empty. All ids are unchanged, so saved themes and sizes work as before.
