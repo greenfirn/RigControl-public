@@ -1012,211 +1012,273 @@
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="colors">
                 <div class="color-scheme-scroll-wrap">
                 <div class="color-scheme-boxes">
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
                         <div class="color-scheme-group-title">Page and tabs</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
-                        <label for="size-tab">Tabs Size</label>
-                        <input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Side panel tab text size">
-                        </div>
+<label for="size-toolbar-btn">Toolbar Buttons</label>
+<span class="size-cell"><input type="number" id="size-toolbar-btn" class="size-picker-input" min="8" max="24" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size"></span>
+<span class="color-cell"></span>
+</div>
 <div class="color-picker-row">
-                        <label for="size-toolbar-btn">Toolbar Buttons Size</label>
-                        <input type="number" id="size-toolbar-btn" class="size-picker-input" min="8" max="24" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-worker-toolbar">Worker Toolbar Size</label>
-                        <input type="number" id="size-worker-toolbar" class="size-picker-input" min="8" max="24" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size">
-                        </div>
+<label for="size-worker-toolbar">Worker Toolbar</label>
+<span class="size-cell"><input type="number" id="size-worker-toolbar" class="size-picker-input" min="8" max="24" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size"></span>
+<span class="color-cell"></span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-app">Main Background</label>
-                        <span class="color-picker-input-wrap">
+<label for="color-surface-app">Main Background</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<span class="color-picker-input-wrap">
                         <input type="color" id="color-surface-app" class="color-picker-input" title="Main page background">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-app" title="Set to transparent - lets the wallpaper/backdrop show through instead of a solid color">✕</button>
                         </span>
-                        </div>
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-header">Header Bar</label>
-                        <span class="color-picker-input-wrap">
+<label for="color-surface-header">Header Bar</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<span class="color-picker-input-wrap">
                         <input type="color" id="color-surface-header" class="color-picker-input" title="Top header bar background">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-header" title="Set to transparent">✕</button>
                         </span>
-                        </div>
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-tabs">Tab Bar</label>
-                        <span class="color-picker-input-wrap">
+<label for="color-surface-tabs">Tab Bar</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<span class="color-picker-input-wrap">
                         <input type="color" id="color-surface-tabs" class="color-picker-input" title="Tab bar (Overview/GPU's/CPU's/Stats/etc row) background">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-tabs" title="Set to transparent">✕</button>
                         </span>
-                        </div>
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-nav-tab-text">Tab Text</label>
-                        <input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab bar text colour (inactive tabs)">
-                        </div>
+<label for="color-nav-tab-text">Tab Text</label>
+<span class="size-cell"><input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Text size (Tabs): Side panel tab text size"></span>
+<span class="color-cell">
+<input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab bar text colour (inactive tabs)">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-nav-tab-text-active">Tab Text Active</label>
-                        <input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab bar text colour (selected tab)">
-                        </div>
+<label for="color-nav-tab-text-active">Tab Text Active</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab bar text colour (selected tab)">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-nav-tab-text-hover">Tab Text Hover</label>
-                        <input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab bar text colour when hovering a tab">
-                        </div>
+<label for="color-nav-tab-text-hover">Tab Text Hover</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab bar text colour when hovering a tab">
+</span>
+</div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
                         <div class="color-scheme-group-title">Worker list</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
-                        <label for="size-worker-header">Worker List Title Size</label>
-                        <input type="number" id="size-worker-header" class="size-picker-input" min="8" max="24" step="1" title="Column title text size on the Overview, GPU's and CPU's tabs">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-main-list">Worker List Text Size</label>
-                        <input type="number" id="size-main-list" class="size-picker-input" min="8" max="24" step="1" title="Row text size on the Overview, GPU's and CPU's tabs (not the titles)">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-gpu-table">GPU List Text Size</label>
-                        <input type="number" id="size-gpu-table" class="size-picker-input" min="8" max="24" step="1" title="Per-GPU table text size">
-                        </div>
+<label for="size-gpu-table">GPU List Text</label>
+<span class="size-cell"><input type="number" id="size-gpu-table" class="size-picker-input" min="8" max="24" step="1" title="Per-GPU table text size"></span>
+<span class="color-cell"></span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-search-bg">Worker Search Bg</label>
-                        <input type="color" id="color-search-bg" class="color-picker-input" title="Worker name search box background">
-                        </div>
+<label for="color-search-bg">Worker Search Bg</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-search-bg" class="color-picker-input" title="Worker name search box background">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-search-border">Worker Search Border</label>
-                        <input type="color" id="color-search-border" class="color-picker-input" title="Worker name search box border">
-                        </div>
+<label for="color-search-border">Worker Search Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-search-border" class="color-picker-input" title="Worker name search box border">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-panel">Stat Panels</label>
-                        <span class="color-picker-input-wrap">
+<label for="color-surface-panel">Stat Panels</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<span class="color-picker-input-wrap">
                         <input type="color" id="color-surface-panel" class="color-picker-input" title="Top stat panel boxes background">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent">✕</button>
                         </span>
-                        </div>
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-row">Worker Rows</label>
-                        <span class="color-picker-input-wrap">
+<label for="color-surface-row">Worker Rows</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<span class="color-picker-input-wrap">
                         <input type="color" id="color-surface-row" class="color-picker-input" title="Worker row background (color A - rows 2, 4, 6...)">
                         <input type="color" id="color-surface-row-alt" class="color-picker-input" title="Worker row background (color B - rows 1, 3, 5... starting with the first worker row). The x button goes back to the default off-grey.">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-row-alt" title="Clear color B - back to the default off-grey">✕</button>
                         </span>
-                        </div>
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-row-header">Worker List Header</label>
-                        <input type="color" id="color-surface-row-header" class="color-picker-input" title="Sticky worker list title row background">
-                        </div>
+<label for="color-surface-row-header">Worker List Header</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-surface-row-header" class="color-picker-input" title="Sticky worker list title row background">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-text-header">Worker List Header Text</label>
-                        <input type="color" id="color-text-header" class="color-picker-input" title="Worker list title row text color">
-                        </div>
+<label for="color-text-header">Worker List Header Text</label>
+<span class="size-cell"><input type="number" id="size-worker-header" class="size-picker-input" min="8" max="24" step="1" title="Text size (Worker List Title): Column title text size on the Overview, GPU's and CPU's tabs"></span>
+<span class="color-cell">
+<input type="color" id="color-text-header" class="color-picker-input" title="Worker list title row text color">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-text-worker-name">Worker Name Text</label>
-                        <input type="color" id="color-text-worker-name" class="color-picker-input" title="Worker name text color in the data rows">
-                        </div>
+<label for="color-text-worker-name">Worker Name Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-text-worker-name" class="color-picker-input" title="Worker name text color in the data rows">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-text-list">Worker List Text</label>
-                        <input type="color" id="color-text-list" class="color-picker-input" title="Worker data row base text color">
-                        </div>
+<label for="color-text-list">Worker List Text</label>
+<span class="size-cell"><input type="number" id="size-main-list" class="size-picker-input" min="8" max="24" step="1" title="Text size (Worker List Text): Row text size on the Overview, GPU's and CPU's tabs (not the titles)"></span>
+<span class="color-cell">
+<input type="color" id="color-text-list" class="color-picker-input" title="Worker data row base text color">
+</span>
+</div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
                         <div class="color-scheme-group-title">Popouts and modules</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
-                        <label for="size-popover">Popout Details Text Size</label>
-                        <input type="number" id="size-popover" class="size-picker-input" min="8" max="24" step="1" title="Docker/miner details popout text size">
-                        </div>
+<label for="size-list-item">List Item Text</label>
+<span class="size-cell"><input type="number" id="size-list-item" class="size-picker-input" min="8" max="24" step="1" title="Item text size in the Flight Sheets, Wallets and Overclocking lists"></span>
+<span class="color-cell"></span>
+</div>
 <div class="color-picker-row">
-                        <label for="size-label">Labels Size</label>
-                        <input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Field label text size">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-section-header">Section Headers Size</label>
-                        <input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Section header text size">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-input">Input Text Size</label>
-                        <input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text box input text size">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-hint">Hint Text Size</label>
-                        <input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Hint / help text size">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-list-item">List Item Text Size</label>
-                        <input type="number" id="size-list-item" class="size-picker-input" min="8" max="24" step="1" title="Item text size in the Flight Sheets, Wallets and Overclocking lists">
-                        </div>
-<div class="color-picker-row">
-                        <label for="size-list-header">List Item Title Text Size</label>
-                        <input type="number" id="size-list-header" class="size-picker-input" min="8" max="24" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists">
-                        </div>
+<label for="size-list-header">List Item Title Text</label>
+<span class="size-cell"><input type="number" id="size-list-header" class="size-picker-input" min="8" max="24" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists"></span>
+<span class="color-cell"></span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-modal">Module Backgrounds</label>
-                        <input type="color" id="color-surface-modal" class="color-picker-input" title="Modal / module dialog background">
-                        </div>
+<label for="color-surface-modal">Module Backgrounds</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-surface-modal" class="color-picker-input" title="Modal / module dialog background">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-docker-popover-bg">Docker/Miner Popout</label>
-                        <input type="color" id="color-docker-popover-bg" class="color-picker-input" title="Docker container / miner details popout background">
-                        </div>
+<label for="color-docker-popover-bg">Docker/Miner Popout</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-docker-popover-bg" class="color-picker-input" title="Docker container / miner details popout background">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-list-item-hover">Docker Detail Boxes</label>
-                        <input type="color" id="color-list-item-hover" class="color-picker-input" title="Individual docker detail box background">
-                        </div>
+<label for="color-list-item-hover">Docker Detail Boxes</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-list-item-hover" class="color-picker-input" title="Individual docker detail box background">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-surface-popup">Miner Details Bg</label>
-                        <input type="color" id="color-surface-popup" class="color-picker-input" title="Compact miner details strip background">
-                        </div>
+<label for="color-surface-popup">Miner Details Bg</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-surface-popup" class="color-picker-input" title="Compact miner details strip background">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-docker-header-text">Docker Header Text</label>
-                        <input type="color" id="color-docker-header-text" class="color-picker-input" title="Docker popout header text color">
-                        </div>
+<label for="color-docker-header-text">Docker Header Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-docker-header-text" class="color-picker-input" title="Docker popout header text color">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-text-white">Miner Details Text</label>
-                        <input type="color" id="color-text-white" class="color-picker-input" title="Compact miner details strip text color">
-                        </div>
+<label for="color-text-white">Miner Details Text</label>
+<span class="size-cell"><input type="number" id="size-popover" class="size-picker-input" min="8" max="24" step="1" title="Text size (Popout Details Text): Docker/miner details popout text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-white" class="color-picker-input" title="Compact miner details strip text color">
+</span>
+</div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:2">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
                         <div class="color-scheme-group-title">Text</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
                         <div class="color-picker-row">
-                        <label for="color-text-primary">Primary Text</label>
-                        <input type="color" id="color-text-primary" class="color-picker-input" title="Primary text color">
-                        </div>
+<label for="color-text-primary">Primary Text</label>
+<span class="size-cell"><input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text size (Input Text): Text box input text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-primary" class="color-picker-input" title="Primary text color">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-text-secondary">Secondary Text</label>
-                        <input type="color" id="color-text-secondary" class="color-picker-input" title="Secondary / muted text color">
-                        </div>
+<label for="color-text-secondary">Secondary Text</label>
+<span class="size-cell"><input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Text size (Labels): Field label text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-secondary" class="color-picker-input" title="Secondary / muted text color">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-text-accent">Accent Text</label>
-                        <input type="color" id="color-text-accent" class="color-picker-input" title="Accent (links, highlights) text color">
-                        </div>
+<label for="color-text-accent">Accent Text</label>
+<span class="size-cell"><input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Text size (Section Headers): Section header text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-accent" class="color-picker-input" title="Accent (links, highlights) text color">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-text-muted">Muted Text</label>
-                        <input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
-                        </div>
+<label for="color-text-muted">Muted Text</label>
+<span class="size-cell"><input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Text size (Hint Text): Hint / help text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
+</span>
+</div>
                     </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:2">
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
                         <div class="color-scheme-group-title">Watchdog and status</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
-                        <label for="size-status-value">Status Bar Numbers Size</label>
-                        <input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size">
-                        </div>
+<label for="size-status-value">Status Bar Numbers</label>
+<span class="size-cell"><input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size"></span>
+<span class="color-cell"></span>
+</div>
 <div class="color-picker-row">
-                        <label for="size-status-label">Status Bar Labels Size</label>
-                        <input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size">
-                        </div>
+<label for="size-status-label">Status Bar Labels</label>
+<span class="size-cell"><input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size"></span>
+<span class="color-cell"></span>
+</div>
 <div class="color-picker-row">
-                        <label for="size-action-output">Status Output Text Size</label>
-                        <input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="'Mode: GPU' / action status line text size">
-                        </div>
+<label for="size-action-output">Status Output Text</label>
+<span class="size-cell"><input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="'Mode: GPU' / action status line text size"></span>
+<span class="color-cell"></span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-wd-active-text">WD Active Text</label>
-                        <input type="color" id="color-wd-active-text" class="color-picker-input" title="Worker name text color when watchdog is active">
-                        </div>
+<label for="color-wd-active-text">WD Active Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-wd-active-text" class="color-picker-input" title="Worker name text color when watchdog is active">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-wd-paused-text">WD Paused Text</label>
-                        <input type="color" id="color-wd-paused-text" class="color-picker-input" title="Worker name text color when watchdog is standing down / paused">
-                        </div>
+<label for="color-wd-paused-text">WD Paused Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-wd-paused-text" class="color-picker-input" title="Worker name text color when watchdog is standing down / paused">
+</span>
+</div>
                         <div class="color-picker-row">
-                        <label for="color-action-output-bg">Status Output Bg</label>
-                        <span class="color-picker-input-wrap">
+<label for="color-action-output-bg">Status Output Bg</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<span class="color-picker-input-wrap">
                         <input type="color" id="color-action-output-bg" class="color-picker-input" title="Background of the status/action output line at the top">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button>
                         </span>
-                        </div>
+</span>
+</div>
                     </div>
                 </div>
                 </div>

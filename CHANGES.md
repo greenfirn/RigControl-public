@@ -8,13 +8,13 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
-## Themes: Colors and Text Sizes in one tab
+## Themes: Colors and Text Sizes in one tab, text size before the text colour
 
-**What:** the Themes window has one `Colors and Sizes` tab ( Style, Colors and Sizes, Buttons, Ranges ), the `Text Sizes` tab is gone. The 16 text size boxes were moved into the colour boxes they belong with, at the top of each box, above its colours: Page and tabs ( Tabs, Toolbar Buttons, Worker Toolbar ), Worker list ( Worker List Title, Worker List Text, GPU List Text ), Popouts and modules ( Popout Details Text, Labels, Section Headers, Input Text, Hint Text, List Item Text, List Item Title Text ), Watchdog and status ( Status Bar Numbers, Status Bar Labels, Status Output Text ). The Text box keeps only its colours. Each size label now ends with `Size` ( e.g. `Tabs Size` ) so it is not confused with the colour of the same name. All ids are unchanged, so saved themes and sizes work as before.
+**What:** the Themes window has one `Colors and Sizes` tab ( Style, Colors and Sizes, Buttons, Ranges ), the `Text Sizes` tab is gone. Every row has one title; where an item has a text colour its text size input sits in the same row, before the colour. The boxes have `Size` and `Color` columns. Sizes joined to a text colour: Tab Text ( Tabs ), Worker List Header Text ( Worker List Title ), Worker List Text, Miner Details Text ( Popout Details Text ), Primary Text ( Input Text ), Secondary Text ( Labels ), Accent Text ( Section Headers ), Muted Text ( Hint Text ). The size input tooltip starts with the size name, e.g. `Text size (Labels): ...`. The sizes with no text colour are rows with only the size, at the top of their box: Toolbar Buttons, Worker Toolbar, GPU List Text, List Item Text, List Item Title Text, Status Bar Numbers, Status Bar Labels, Status Output Text. Rows without a size leave the Size cell empty. All ids are unchanged, so saved themes and sizes work as before.
 
 **Why:** requested.
 
-**Verified:** all 16 size inputs exist once, div count balanced, a static render shows the tab and the first box with its sizes above its colours. The look of the taller boxes ( Popouts and modules has 7 sizes and 6 colours ) was not checked in a wide window or in the real dashboard.
+**Verified:** all 16 size inputs and all 152 colour pickers exist once, div count balanced, the rows listed were read back from the file, a static render shows the Page and tabs box with the Size and Color columns and Tab Text with its size and colour on one row. The other boxes and the real dashboard were not checked. Which size goes with which text colour is my choice ( from the CSS: labels use the secondary text colour, section headers the accent colour ), say if one should move.
 
 ## Server tab sits before Backups
 

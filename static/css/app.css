@@ -2245,6 +2245,22 @@ h1 {
 .color-scheme-box.color-scheme-group-tight .color-scheme-group-title {
     margin-left: 12px;
 }
+.color-scheme-box.color-scheme-group-tight.color-scheme-box-sizes {
+    grid-template-columns: max-content max-content max-content;
+}
+.color-scheme-box-sizes .size-cell,
+.color-scheme-box-sizes .color-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.color-scheme-box-sizes .size-cell {
+    min-width: 50px;
+}
+.color-scheme-col-caption {
+    font-size: var(--font-size-hint);
+    color: var(--text-muted);
+}
 .color-scheme-box > .color-scheme-group-title {
     margin-left: 12px;
 }
