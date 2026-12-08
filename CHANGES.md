@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## SMS test popup shows the reason it failed
+
+**What:** when the test text sent after turning SMS on fails, the popup now lists the reason under "Reason:" ( for example `HTTP 401 error: Unable to create record: authentication failed, account ... is not active` ). The server keeps the last SMS error ( Twilio's message, "Twilio is not set up" or "Missing phone number" ) and returns it in `sms_test.errors` from `POST /api/notification-settings` and `POST /api/notifications/on` ( cut to 400 characters ); `static/js/app.js` shows it.
+
+**Why:** requested.
+
+**Verified:** both scripts compile and `node --check` passes; ran the new function against a fake Twilio client that raises the 401 error from your log, and with Twilio not set up: the reason came back in `errors`. Popup not seen in a browser; not run against real Twilio. Needs the server restart and the new `app.js`.
+
+## Fix: settings could not be saved in Docker ( Device or resource busy )
+
+**What:** `write_text_atomic` in both server scripts writes a temp file and renames it over the target. `rigcontrol_config.json` ( and `.env` ) are single files bind-mounted into the container, and Docker refuses a rename onto them: `[Config] Error saving settings: [Errno 16] Device or resource busy: '/app/rigcontrol_config.json.tmp' -> '/app/rigcontrol_config.json'`. When the rename fails with busy / cross-device / permission, the text is now written straight into the existing file ( same file kept, so the mount keeps working ) and the temp file is removed. Other errors ( disk full, ... ) still raise. Normal systems still use the rename.
+
+**Why:** reported from the server log - settings changes ( SMS switches, telemetry columns, refresh and notification settings ) were not being written to `rigcontrol_config.json`, so they came back after a restart.
+
+**Verified:** both scripts compile; tested the function on a temp file: normal rename works, a forced busy error falls back to an in-place write with the same file kept and no temp file left, a disk full error is still raised. Not run in Docker. Needs the server restart.
+
 ## README: link to the Twilio sign up / free trial docs
 
 **What:** the email / sms notifications line in `README.md`, `rigcontrol_dashboard_server_pi/README.md` and `rigcontrol_dashboard_server_windows/README.md` now has a link, `Twilio sign up and free trial docs` ( https://www.twilio.com/docs/usage/trials ), next to the note that a paid subscription may be needed after the free trial.

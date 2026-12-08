@@ -8952,7 +8952,8 @@ async function saveNotificationSettingsToServer() {
             updateUIFromServerSettings(data.settings);
         }
         if (data.sms_test && Array.isArray(data.sms_test.failed) && data.sms_test.failed.length) {
-            alert(`The test text failed (${data.sms_test.failed.join(", ")} SMS), so that SMS was turned off again.\n\nCheck the Twilio account and the phone number, then turn it on again.`);
+            const reasons = data.sms_test.failed.map(l => `${l}: ${(data.sms_test.errors && data.sms_test.errors[l]) || "unknown error"}`).join("\n");
+            alert(`The test text failed (${data.sms_test.failed.join(", ")} SMS), so that SMS was turned off again.\n\nReason:\n${reasons}\n\nCheck the Twilio account and the phone number, then turn it on again.`);
         }
         return data;
     } catch (error) {

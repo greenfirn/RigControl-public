@@ -1,3 +1,4 @@
+import errno
 import os
 import asyncio
 import ipaddress
@@ -1197,6 +1198,7 @@ class NotificationService:
     def __init__(self):
         self._sms_fail_count = 0
         self._sms_fail_lock = threading.Lock()
+        self.last_sms_error = ""
         self.load_settings()
     def load_settings(self):
         self.twilio_account_sid = os.getenv("TWILIO_ACCOUNT_SID")
@@ -1292,14 +1294,17 @@ class NotificationService:
         return self._send_twilio_sms(message, to_number, from_number, "secondary")
     def _send_twilio_sms(self, message: str, to_number: str, from_number: Optional[str], notification_type: str) -> bool:
         try:
+            self.last_sms_error = ""
             if not self.twilio_client:
                 log(f"Twilio client not initialized for {notification_type} SMS")
+                self.last_sms_error = "Twilio is not set up ( TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN missing or not accepted )"
                 return False
             if to_number:
                 to_number = to_number.strip()
             from_num = from_number or self.twilio_phone_number
             if not from_num or not to_number:
                 log(f"Missing phone numbers for {notification_type} SMS")
+                self.last_sms_error = "Missing phone number ( TWILIO_PHONE_NUMBER or the SMS number )"
                 return False
             sms = self.twilio_client.messages.create(
                 body=message,
@@ -1312,10 +1317,12 @@ class NotificationService:
             return True
         except TwilioRestException as e:
             log(f"Twilio API error for {notification_type} SMS: {e}")
+            self.last_sms_error = str(e)
             self._sms_note_failure(notification_type, e)
             return False
         except Exception as e:
             log(f"Failed to send {notification_type} SMS: {e}")
+            self.last_sms_error = str(e)
             self._sms_note_failure(notification_type, e)
             return False
     def _sms_note_failure(self, notification_type: str, error: Exception):
@@ -2305,7 +2312,19 @@ def write_text_atomic(path, text: str):
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(tmp, path)
+    try:
+        os.replace(tmp, path)
+    except OSError as e:
+        if e.errno not in (errno.EBUSY, errno.EXDEV, errno.EPERM, errno.EACCES):
+            raise
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
 def set_env_value(key: str, value) -> Path:
     """Sets KEY=value in the .env file ( other lines kept ), blocking file I/O, call it with asyncio.to_thread"""
     env_file = BASE_DIR / ".env"
@@ -4006,7 +4025,7 @@ async def debug_notification_apply(payload: dict):
     }
 def run_sms_enable_test(prev):
     """Blocking ( Twilio call ): texts each number whose SMS switch was just turned on, and turns the switch off again if the text fails"""
-    result = {"tested": [], "failed": []}
+    result = {"tested": [], "failed": [], "errors": {}}
     if not notification_service:
         return result
     channels = (
@@ -4027,6 +4046,7 @@ def run_sms_enable_test(prev):
             for k in newly:
                 notification_settings[k] = False
             result["failed"].append(label)
+            result["errors"][label] = (getattr(notification_service, "last_sms_error", "") or "unknown error")[:400]
             log(f"[Notifications] SMS test ({label}) failed, SMS turned off again")
         else:
             log(f"[Notifications] SMS test ({label}) sent")
