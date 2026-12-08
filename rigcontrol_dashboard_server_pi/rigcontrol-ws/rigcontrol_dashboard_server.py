@@ -4004,9 +4004,42 @@ async def debug_notification_apply(payload: dict):
         "received_payload": payload,
         "current_settings": notification_settings
     }
+def run_sms_enable_test(prev):
+    """Blocking ( Twilio call ): texts each number whose SMS switch was just turned on, and turns the switch off again if the text fails"""
+    result = {"tested": [], "failed": []}
+    if not notification_service:
+        return result
+    channels = (
+        ("primary", ("sms_primary_enabled", "docker_sms_primary_enabled"), notification_service.send_sms, "sms_primary_number"),
+        ("secondary", ("sms_secondary_enabled", "docker_sms_secondary_enabled"), notification_service.send_sms_secondary, "sms_secondary_number"),
+    )
+    for label, flags, send, number_key in channels:
+        newly = [k for k in flags if notification_settings.get(k) and not prev.get(k)]
+        if not newly:
+            continue
+        ok = False
+        try:
+            ok = bool(send("RigControl: SMS notifications were just turned on. If you got this text, SMS is working.", notification_settings.get(number_key)))
+        except Exception as e:
+            log(f"[Notifications] SMS test ({label}) error: {e}")
+        result["tested"].append(label)
+        if not ok:
+            for k in newly:
+                notification_settings[k] = False
+            result["failed"].append(label)
+            log(f"[Notifications] SMS test ({label}) failed, SMS turned off again")
+        else:
+            log(f"[Notifications] SMS test ({label}) sent")
+    if result["failed"]:
+        try:
+            save_all_settings()
+        except Exception as e:
+            log(f"[Notifications] Could not save settings after a failed SMS test: {e}")
+    return result
 @router.post("/api/notification-settings")
 async def update_notification_settings(settings: NotificationSettings):
     global notification_settings
+    prev_settings = dict(notification_settings)
     log(f"[Notifications] Received settings: email_enabled={settings.email_enabled}, "
         f"sms_primary_enabled={settings.sms_primary_enabled}, "
         f"sms_secondary_enabled={settings.sms_secondary_enabled}")
@@ -4033,6 +4066,7 @@ async def update_notification_settings(settings: NotificationSettings):
     log(f"[Notifications] Updating with: {json.dumps(settings_dict, indent=2)}")
     notification_settings.update(settings_dict)
     await save_all_settings_async()
+    sms_test = await asyncio.to_thread(run_sms_enable_test, prev_settings)
     log(f"[Notifications] Settings updated successfully")
     log(f"[Notifications] Current settings: email={notification_settings.get('email_enabled')}, "
         f"sms_primary={notification_settings.get('sms_primary_enabled')} ({notification_settings.get('sms_primary_number')}), "
@@ -4040,6 +4074,7 @@ async def update_notification_settings(settings: NotificationSettings):
     return {
         "status": "success",
         "message": "Notification settings updated",
+        "sms_test": sms_test,
         "settings": notification_settings
     }
 @router.get("/api/notification-status")
@@ -4089,11 +4124,13 @@ async def test_notification():
 @router.post("/api/notifications/on")
 async def turn_notifications_on():
     global notification_settings
+    prev_settings = dict(notification_settings)
     email_configured = bool(notification_service.smtp_username and notification_service.smtp_password) if notification_service else False
     notification_settings["email_enabled"] = email_configured
     notification_settings["sms_primary_enabled"] = bool(notification_settings.get("sms_primary_number"))
     notification_settings["sms_secondary_enabled"] = bool(notification_settings.get("sms_secondary_number"))
     await save_all_settings_async()
+    sms_test = await asyncio.to_thread(run_sms_enable_test, prev_settings)
     enabled_types = []
     if notification_settings["email_enabled"]:
         enabled_types.append("email")
@@ -4107,6 +4144,7 @@ async def turn_notifications_on():
         "status": "success",
         "message": f"Notifications turned ON ({enabled_count} type(s) enabled)",
         "enabled": True,
+        "sms_test": sms_test,
         "enabled_types": enabled_types,
         "settings": {
             "email_enabled": notification_settings.get("email_enabled"),

@@ -8951,6 +8951,9 @@ async function saveNotificationSettingsToServer() {
         if (data.settings) {
             updateUIFromServerSettings(data.settings);
         }
+        if (data.sms_test && Array.isArray(data.sms_test.failed) && data.sms_test.failed.length) {
+            alert(`The test text failed (${data.sms_test.failed.join(", ")} SMS), so that SMS was turned off again.\n\nCheck the Twilio account and the phone number, then turn it on again.`);
+        }
         return data;
     } catch (error) {
         console.error("Error saving notification settings to server:", error);

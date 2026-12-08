@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## SMS test text when SMS is turned on ( turned off again if it fails )
+
+**What:** when a settings save turns an SMS switch on ( primary or secondary, normal or Docker State Change ), both server scripts now send one test text to that number straight away ( `run_sms_enable_test`, used by `POST /api/notification-settings` and `POST /api/notifications/on` ). If the text fails ( Twilio error, Twilio not set up, free credit used up ) the switches that were just turned on are turned off again and saved, and the reply carries `sms_test` with the failed channels. The dashboard ( `static/js/app.js` ) then unticks the boxes and shows "The test text failed ... that SMS was turned off again". Switches that were already on are not tested, and nothing is sent when no SMS switch changed to on.
+
+**Why:** requested - when SMS is enabled, test it and disable right away if it fails.
+
+**Verified:** both scripts compile and `node --check` passes; ran the new function against a fake Twilio client: no change sent nothing, a good test kept the switches on, a failing test turned the new switches off and saved once. Not run against real Twilio, a real server or a browser. Needs the server restart and the new `app.js`.
+
 ## SMS safety: turns SMS off after 3 failed texts in a row
 
 **What:** both server scripts ( Pi `rigcontrol-ws/rigcontrol_dashboard_server.py` and Windows `rigcontrol_dashboard_server.py` ) count Twilio SMS sends that fail ( primary, secondary and test sends together ). A successful send resets the count. After 3 failures in a row the server turns off all four SMS toggles ( primary / secondary, and the Docker State Change primary / secondary ), saves the settings, writes it to the server log and sends one email: "RigControl: SMS notifications turned off" with the last Twilio error. Email notifications are unchanged. Turn SMS back on in Settings > Server and press Apply once the Twilio account is fixed. Sends that never reach Twilio ( no Twilio client, missing number ) are not counted, and the count restarts when the notification settings are refreshed.
