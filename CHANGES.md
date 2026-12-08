@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New theme: christmas - candy cane
+
+**What:** added `themes/christmas - candy cane.json` ( theme name `christmas - candy cane` ): dark cranberry panels and rows, white active tab with red text, white panel borders, red / white / green buttons, and a candy cane wallpaper ( `https://images.unsplash.com/photo-1576025916944-438d601fc0bf?...`, red and white candy canes by Deidre Schlabs, free under the Unsplash License ) at opacity 0.3. Same colour keys as `christmas - colors`.
+
+**Why:** requested.
+
+**Verified:** file loads as JSON, every colour is a valid hex or `transparent`, the theme name is unique. The wallpaper link was found on its Unsplash page ( not loaded in the dashboard ), and the theme was not looked at in a browser, so the colours and contrast are unchecked by eye.
+
+## New theme: christmas - colors
+
+**What:** added `themes/christmas - colors.json` ( theme name `christmas - colors` ): deep evergreen backgrounds, candy cane red active tab / borders / accents, white text, and red, green, white and gold buttons in rotation ( light buttons use dark text ). It has all 157 colour keys the other themes use, transparent page / header / tab bar / action output like the rest, no wallpaper and no toolbar icons. Delivered as a new file only, so `--update --themes` adds it without touching the others.
+
+**Why:** requested.
+
+**Verified:** file loads as JSON, every colour is a valid hex or `transparent`, and the theme name is unique. Not looked at in a browser, so the colours and contrast are unchecked by eye.
+
 ## Picker tooltips: Input / Editor colours
 
 **What:** the tooltips of the Input Background, Input Border, Editor Background and Editor Border pickers in `static/index.html` now say what they colour. Editor colours apply to the raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content ), not to the Send Cmd box.
