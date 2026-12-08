@@ -7159,9 +7159,17 @@ function toggleWdEnabled() {
     document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
     updateActionButtonTooltips();
 }
+let actionOutputNewTimer = null;
+const ACTION_OUTPUT_NEW_MS = 10000;
+function flagActionOutputNew(el) {
+    el.classList.add("has-new");
+    clearTimeout(actionOutputNewTimer);
+    actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new"), ACTION_OUTPUT_NEW_MS);
+}
 function prependActionOutputRow(rowEl) {
     const el = document.getElementById("action-output");
     if (!el || !rowEl) return;
+    flagActionOutputNew(el);
     const stamp = document.createElement("span");
     stamp.className = "action-output-timestamp";
     stamp.textContent = new Date().toLocaleTimeString();
@@ -7183,6 +7191,7 @@ function setActionOutput(text) {
 function clearActionOutput() {
     const el = document.getElementById("action-output");
     if (el) el.innerHTML = "";
+    if (el) el.classList.remove("has-new");
 }
 function showStatusLogLink(evt) {
     if (!evt) return;

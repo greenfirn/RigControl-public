@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Action output shows a colored border for 10 s on new text
+
+**What:** when a line is added to the action output ( a send, a reply, a summary, a status link ), the box gets a 1 px border in the accent color ( `--text-accent` ) for 10 seconds, restarted by each new line, and removed when the output is cleared. It is drawn inside the box ( inset shadow ), so the size does not change, it appears at once and fades out slowly over 3 s when the 10 seconds are over ( the expanded box keeps its drop shadow ).
+
+**Why:** requested - to notice that something new appeared without watching the box.
+
+**Verified:** jsdom run: the border class is added with a new line, removed on clear, the timer is 10000 ms. The look was not checked in a browser.
+
 ## Important update notes: plain update, not --all
 
 **What:** the Dec 7 and Dec 8 notes in `IMPORTANT-UPDATES.md` said to update with `--update --all`. They now say `--update` ( Pi ) or `-Update` ( Windows ): neither change adds new options to `.env`, `docker-compose.yml` or `rigcontrol_config.json`, so `--all` is not needed. The Dec 8 note also no longer lists the static folder separately, a plain update already copies it.
