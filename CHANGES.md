@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New theme: christmas - santa clause
+
+**What:** added `themes/christmas - santa clause.json` ( theme name `christmas - santa clause` ): charcoal panels, Santa suit red active tab and panel border, cream text, gold popout borders and accents, red / white / gold / dark buttons, and a Santa wallpaper ( `https://images.unsplash.com/photo-1511600173735-a896042389cf?...`, Santa Claus beside a lit tree by Tim Mossholder, free under the Unsplash License ) at opacity 0.3. Same colour keys as `christmas - colors`.
+
+**Why:** requested.
+
+**Verified:** file loads as JSON, every colour is a valid hex or `transparent`, the theme name is unique. The wallpaper link was found on its Unsplash page ( not loaded in the dashboard ), and the theme was not looked at in a browser, so the colours and contrast are unchecked by eye.
+
 ## New theme: christmas - candy cane
 
 **What:** added `themes/christmas - candy cane.json` ( theme name `christmas - candy cane` ): dark cranberry panels and rows, white active tab with red text, white panel borders, red / white / green buttons, and a candy cane wallpaper ( `https://images.unsplash.com/photo-1576025916944-438d601fc0bf?...`, red and white candy canes by Deidre Schlabs, free under the Unsplash License ) at opacity 0.3. Same colour keys as `christmas - colors`.
