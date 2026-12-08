@@ -1,5 +1,69 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Predator 1987 wallpaper
+
+**What:** `themes/Predator 1987.json` has a wallpaper address again: `https://i.pinimg.com/1200x/3e/ab/e1/3eabe1e402cc8d1649a9292bae870af0.jpg` ( 1137x640 ).
+
+**Why:** reported - the old `wallpapercave.com` link is gone.
+
+**Verified:** file loads as JSON. The link was not fetched ( not checked that it loads ), and nothing was run in a browser.
+
+## Theme wallpapers: dead wallpapercave.com links
+
+**What:** `wallpaperUrl` removed from `Jurassic World.json`, `Predator 1987.json`, `Predator 1987-2.json` and `Red Ferrari.json` ( `wallpapercave.com` is gone, so the links no longer load ). `Jurassic Park 1993.json` now uses `https://i.pinimg.com/1200x/a0/7d/fa/a07dfa01c79c0ed3c0fc1643a083fe98.jpg` ( 538x810 ). The other wallpaper settings ( opacity, fit, tile ) are unchanged and are ignored while a theme has no wallpaper address.
+
+**Why:** reported - those wallpaper links no longer exist.
+
+**Verified:** all five files load as JSON and no theme links to `wallpapercave.com`. The new Pinterest link was not fetched ( not checked that it loads ), and nothing was run in a browser.
+
+## Removed themes/raccoons_color_scheme.json and themes/looney_tunes_color_scheme.json
+
+**What:** deleted both files. `The Raccoons (Evergreen Forest).json` and `Looney Tunes.json` remain. ( The entry about renaming the names inside these two files no longer applies. )
+
+**Why:** reported - they were near copies of the other two files ( 5 settings differ for the Raccoons ). `--themes` does not remove files, so delete them on the server too.
+
+**Verified:** no other file refers to them; theme names are still unique. Not run on a real server / browser.
+
+## Removed themes/Alien (Nostromo)-icons.json
+
+**What:** deleted `themes/Alien (Nostromo)-icons.json`. The Alien themes are now `ALIEN.json` ( `Alien (Nostromo)`, no icons ) and `ALIEN_icons.json` ( `Alien (Nostromo) - icons` ).
+
+**Why:** reported - only two Alien themes wanted. `--themes` does not remove files, so delete it on the server too.
+
+**Verified:** no other file refers to it. Not run on a real server / browser.
+
+## Alien theme names ( ALIEN.json / ALIEN_icons.json )
+
+**What:** file names unchanged. The theme name inside `themes/ALIEN_icons.json` is now `Alien (Nostromo) - icons` ( was `ALIEN_icons` ). `themes/ALIEN.json` stays `Alien (Nostromo)`. `themes/Alien (Nostromo)-icons.json` keeps its own name `Alien (Nostromo)-icons`.
+
+**Why:** reported - keep the two theme files and only change the theme names: one without `icons` in the name, one with.
+
+**Verified:** files load as JSON, no two themes share a name. Not run on a real server / browser.
+
+## Alien themes: names match file names ( ALIEN_icons restored )
+
+**What:** `themes/ALIEN_icons.json` is back with the theme name `ALIEN_icons` ( was `Alien (Nostromo)` ), and the name inside `themes/Alien (Nostromo)-icons.json` is `Alien (Nostromo)-icons`, so both match their file names. `ALIEN.json` stays `Alien (Nostromo)`. Nothing is removed; `remove-unused-files.bat` no longer lists `ALIEN_icons.json`.
+
+**Why:** reported - update the theme names to match instead of removing files. The clash was two files named `Alien (Nostromo)` inside.
+
+**Verified:** files load as JSON, no two themes share a name. Not run on a real server / browser.
+
+## Alien themes: two only ( Alien (Nostromo), Alien (Nostromo) - icons )
+
+**What:** the icons theme name inside `themes/Alien (Nostromo)-icons.json` is now `Alien (Nostromo) - icons`. `themes/ALIEN_icons.json` is removed again. The Alien themes are now `Alien (Nostromo)` ( `ALIEN.json`, no icons ) and `Alien (Nostromo) - icons` ( icons ).
+
+**Why:** reported - one Alien theme with icons ( `icons` in the name ) and one without.
+
+**Verified:** files load as JSON, no two themes share a name. Not run on a real server / browser. `ALIEN_icons.json` stays on the server until deleted there ( `--themes` never removes files ).
+
+## Restored themes/ALIEN_icons.json ( theme name now ALIEN_icons )
+
+**What:** `themes/ALIEN_icons.json` is back ( same content as before, with the newest colour names ). Its theme name inside the file is now `ALIEN_icons` ( was `Alien (Nostromo)` ), matching the file name. Alien themes in the list: `Alien (Nostromo)` ( `ALIEN.json`, no icons ), `ALIEN_icons` ( icons ) and `Alien (Nostromo) icons` ( `Alien (Nostromo)-icons.json`, icons ).
+
+**Why:** reported - there should be two Alien themes, one with icons and one without, and nothing should be deleted. The earlier delete was wrong; the real problem was the duplicate name. `remove-unused-files.bat` no longer lists it.
+
+**Verified:** file loads as JSON, no two themes share a name. Not run on a real server / browser.
+
 ## Applying a theme resets layout settings to default first
 
 **What:** `resetThemeCustomizationsForLoad` in `static/js/app.js` ( runs before every theme load ) already reset wallpaper, panel images, list opacity, panel style, toolbar button style / icons and all colours and sizes. It now also resets page / tab / toolbar / workers / info alignment, tab layout ( top / side ), hidden info panels and the Action Output indicator checkbox to their defaults. The theme is then applied on top, so a setting the theme does not contain no longer keeps the previous theme's value.
