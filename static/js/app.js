@@ -3099,8 +3099,8 @@ function initColorSchemeControls() {
     document.getElementById("btn-color-scheme-json-close-x")?.addEventListener("click", () => {
         document.getElementById("color-scheme-json-modal")?.classList.add("hidden");
     });
-    document.getElementById("btn-import-color-scheme-json")?.addEventListener("click", () => {
-        if (applyPastedColorSchemeJson()) {
+    document.getElementById("btn-import-color-scheme-json")?.addEventListener("click", async () => {
+        if (await applyPastedColorSchemeJson()) {
             document.getElementById("color-scheme-json-modal")?.classList.add("hidden");
         }
     });
@@ -4008,7 +4008,26 @@ function resetThemeCustomizationsForLoad() {
     Object.values(COLOR_SCHEME_MAP).flat().forEach(varName => root.style.removeProperty(varName));
     Object.values(SIZE_SCHEME_MAP).flat().forEach(varName => root.style.removeProperty(varName));
 }
-function applyPastedColorSchemeJson() {
+function promptValidThemeName(message, initial) {
+    let name = prompt(message, initial || "");
+    if (!name) return null;
+    while (true) {
+        const trimmed = name.trim();
+        const badChars = trimmed ? getInvalidFilenameChars(trimmed) : [];
+        if (!trimmed) {
+            name = prompt("Theme name can't be empty. " + message, "");
+        } else if (badChars.length) {
+            name = prompt(
+                `That name can't contain ${badChars.map(c => `"${c}"`).join(", ")} (not allowed in filenames). ${message}`,
+                trimmed.split("").filter(c => !INVALID_FILENAME_CHARS_RE.test(c)).join("")
+            );
+        } else {
+            return trimmed;
+        }
+        if (!name) return null;
+    }
+}
+async function applyPastedColorSchemeJson() {
     const textarea = document.getElementById("color-scheme-json-paste");
     const raw = (textarea?.value || "").trim();
     if (!raw) {
@@ -4022,10 +4041,24 @@ function applyPastedColorSchemeJson() {
         alert(err.message || "Could not parse that JSON.");
         return false;
     }
-    const { name, data } = parsedResult;
+    let { name, data } = parsedResult;
     if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length === 0) {
         alert("That theme has no color/size entries to apply.");
         return false;
+    }
+    if (typeof name === "string") name = name.trim();
+    if (!name || getInvalidFilenameChars(name).length) {
+        name = promptValidThemeName("Save this imported theme on the server as:", name || "");
+        if (!name) return false;
+    }
+    if (Object.prototype.hasOwnProperty.call(serverColorSchemes, name) && !confirm(`"${name}" already exists on the server. Overwrite it?`)) {
+        return false;
+    }
+    try {
+        await saveColorSchemeToServerAndConfirm(name, data);
+    } catch (err) {
+        console.error("Failed to save imported theme to server", err);
+        alert("Couldn't save the imported theme to the server, it is applied on this browser only.");
     }
     resetThemeCustomizationsForLoad();
     saveColorSchemeOverrides(data);

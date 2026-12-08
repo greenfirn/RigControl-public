@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme JSON import saves the theme on the server
+
+**What:** in the Themes > JSON box the button is now `Import` ( was `Apply` ) and it saves the pasted theme to the server's themes folder, then applies it. The name is taken from the pasted JSON; if there is none ( or it has characters a file name can not have ) you are asked for one. If a theme with that name already exists on the server you are asked before it is overwritten. If the server save fails you get a message and the theme is still applied on this browser only. Changes in `static/js/app.js` ( `applyPastedColorSchemeJson`, new `promptValidThemeName` ) and `static/index.html` ( button text / tooltip ).
+
+**Why:** reported - importing a theme did not save it to the server, you had to press Save afterwards.
+
+**Verified:** `node --check` only. Not run in a browser or against a server. Saving needs the same access as the Save button.
+
 ## SMS test popup shows the reason it failed
 
 **What:** when the test text sent after turning SMS on fails, the popup now lists the reason under "Reason:" ( for example `HTTP 401 error: Unable to create record: authentication failed, account ... is not active` ). The server keeps the last SMS error ( Twilio's message, "Twilio is not set up" or "Missing phone number" ) and returns it in `sms_test.errors` from `POST /api/notification-settings` and `POST /api/notifications/on` ( cut to 400 characters ); `static/js/app.js` shows it.
