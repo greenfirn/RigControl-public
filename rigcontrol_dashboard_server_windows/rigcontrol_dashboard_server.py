@@ -2717,6 +2717,7 @@ def record_rig_report(rig_name: str, data: dict, now: float) -> bool:
             rigs[rig_name] = {
                 "timestamp": int(now),
                 "updated": now,
+                "telemetry_updated": now,
                 "online": True,
                 "data": data,
             }
@@ -2793,7 +2794,8 @@ def no_data_rig_data(rig_name: str, last_update: float) -> dict:
     }
 def build_current_snapshot():
     # while a dashboard is open a worker that missed a refresh is pushed without its old values ( only what was
-    # reported lately is sent ), the stored data and the online / offline state are not touched
+    # reported lately is sent, a lightweight check report does not count ), the stored data and the online / offline
+    # state are not touched
     max_age = BROADCAST_INTERVAL + WS_PUSH_MIN_INTERVAL + 1.0 if dashboard_since > 0 else 0
     with rigs_lock:
         snapshot = {}
@@ -2803,7 +2805,7 @@ def build_current_snapshot():
             if "data" in info_copy:
                 info_copy["data"] = info_copy["data"].copy()
                 last_update = info_copy.get("updated", 0)
-                if max_age and info_copy.get("online", True) and now_ts - last_update > max_age:
+                if max_age and info_copy.get("online", True) and now_ts - info_copy.get("telemetry_updated", 0) > max_age:
                     info_copy["data"] = no_data_rig_data(rig_name, last_update)
             snapshot[rig_name] = info_copy
         with known_rigs_lock:
