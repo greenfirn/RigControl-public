@@ -1,5 +1,53 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info Panels element ids
+
+**What:** the element ids of the info panel controls are renamed in `static/index.html` and `static/js/app.js`: `stat-panel-shape-select`, `stat-panel-size-select`, `stat-panel-layout-select`, `stat-panel-image-fit-select` are now `info-panel-shape-select`, `info-panel-size-select`, `info-panel-layout-select`, `info-panel-image-fit-select`, and `btn-stat-panel-image-clear`, `btn-stat-panel-image-opacity-up`, `btn-stat-panel-image-opacity-down` are now `btn-info-panel-image-clear`, `btn-info-panel-image-opacity-up`, `btn-info-panel-image-opacity-down`. Not changed: CSS class names ( `.stat-panel`, `.stat-panel-value`, ... ), CSS variables ( `--stat-panel-*` ), localStorage keys and the theme-file keys already renamed to `infoPanel*`.
+
+**Why:** reported - use the Info Panels name in the element ids too.
+
+**Verified:** each new id exists in the page and every reference in the script uses it; no old id is left; `node --check` only. Not run in a browser.
+
+## Theme keys renamed to infoPanel* ( themes match Info Panels )
+
+**What:** the info panel settings in theme files are now `infoPanelShape`, `infoPanelSize`, `infoPanelLayout`, `infoPanelImageUrl`, `infoPanelImageOpacity`, `infoPanelImageFit` ( were `statPanel*` ). All 80 files in `themes/` were renamed ( values unchanged ), and theme export writes the new names. The theme loader reads the new names first and still accepts the old `statPanel*` names, so older exported / pasted themes keep working.
+
+**Why:** reported - themes should match the Info Panels name.
+
+**Verified:** every theme file loads as JSON and none has a `statPanel*` key left; `node --check` only for the script. Not run in a browser. Needs the updated `app.js` too: a server with the old `app.js` ignores the new names.
+
+## Info Panels name used everywhere
+
+**What:** the older names "Info Tiles" and "stat panel(s)" in `static/index.html` ( button / field titles, tooltips ) and `static/js/app.js` ( the WP choice prompt, alerts, console messages ) now say "Info Panels" / "info panels". Element ids, storage keys and theme keys ( `stat-panel-*`, `statPanel*` ) are unchanged, so saved settings and themes keep working.
+
+**Why:** reported - use "info panels" wherever the panels are referenced.
+
+**Verified:** `node --check` only; searched the page, script, READMEs and IMPORTANT-UPDATES.md and no visible "info tiles" / "stat panel" text is left. Not run in a browser.
+
+## Update server: "safe to close this window" comment
+
+**What:** the Send Cmd box text for Update server now has a second comment line under `# updating server, please wait for reply details`: `# safe to close this window`.
+
+**Why:** reported - make it clear the window can be closed while the server updates.
+
+**Verified:** `node --check` only. Not run in a browser.
+
+## Removed themes/Jurassic World.json
+
+**What:** deleted `themes/Jurassic World.json`. `--themes` does not remove files, so delete it on the server too.
+
+**Why:** reported - not wanted ( its wallpaper link was dead ).
+
+**Verified:** no other file refers to it. Not run on a real server / browser.
+
+## Red Ferrari wallpaper, removed Predator 1987-2
+
+**What:** `themes/Red Ferrari.json` has a wallpaper address again: `https://i.pinimg.com/1200x/55/0e/71/550e7142138aacbe4e1de7d8e1a8ccef.jpg` ( 784x1168 ). `themes/Predator 1987-2.json` is deleted. `--themes` does not remove files, so delete it on the server too.
+
+**Why:** reported - the old `wallpapercave.com` link is gone, and the second Predator theme is not wanted.
+
+**Verified:** file loads as JSON; no other file refers to `Predator 1987-2`. The link was not fetched ( not checked that it loads ), and nothing was run in a browser.
+
 ## Predator 1987 wallpaper
 
 **What:** `themes/Predator 1987.json` has a wallpaper address again: `https://i.pinimg.com/1200x/3e/ab/e1/3eabe1e402cc8d1649a9292bae870af0.jpg` ( 1137x640 ).

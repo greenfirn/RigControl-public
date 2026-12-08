@@ -315,7 +315,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-stat-panel-image-opacity-up", "btn-stat-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -665,7 +665,7 @@ function loadStatPanelImageSettings() {
         const raw = localStorage.getItem(STAT_PANEL_IMAGE_STORAGE_KEY);
         return raw ? JSON.parse(raw) : null;
     } catch (err) {
-        console.error("Failed to parse saved info tiles background settings, ignoring it", err);
+        console.error("Failed to parse saved info panels background settings, ignoring it", err);
         return null;
     }
 }
@@ -674,7 +674,7 @@ function saveStatPanelImageSettings(settings) {
         localStorage.setItem(STAT_PANEL_IMAGE_STORAGE_KEY, JSON.stringify(settings));
         return true;
     } catch (err) {
-        console.error("Failed to save info tiles background settings", err);
+        console.error("Failed to save info panels background settings", err);
         return false;
     }
 }
@@ -697,15 +697,15 @@ function applyStatPanelImageSettings(settings) {
     root.style.setProperty("--stat-panel-image-opacity", String(opacity));
     root.style.setProperty("--stat-panel-image-size", fitCss.size);
     root.style.setProperty("--stat-panel-image-repeat", fitCss.repeat);
-    const fitSelect = document.getElementById("stat-panel-image-fit-select");
+    const fitSelect = document.getElementById("info-panel-image-fit-select");
     if (fitSelect) fitSelect.value = fit;
 }
 function applyThemeDataStatPanelImage(data) {
-    const url = data?.statPanelImageUrl;
+    const url = data?.infoPanelImageUrl ?? data?.statPanelImageUrl;
     if (!isHttpUrl(url)) return;
     const existing = loadStatPanelImageSettings();
-    const opacity = typeof data.statPanelImageOpacity === "number" ? data.statPanelImageOpacity : (existing?.opacity ?? STAT_PANEL_IMAGE_OPACITY_DEFAULT);
-    const fit = typeof data.statPanelImageFit === "string" ? data.statPanelImageFit : (existing?.fit ?? STAT_PANEL_IMAGE_FIT_DEFAULT);
+    const opacity = typeof (data.infoPanelImageOpacity ?? data.statPanelImageOpacity) === "number" ? (data.infoPanelImageOpacity ?? data.statPanelImageOpacity) : (existing?.opacity ?? STAT_PANEL_IMAGE_OPACITY_DEFAULT);
+    const fit = typeof (data.infoPanelImageFit ?? data.statPanelImageFit) === "string" ? (data.infoPanelImageFit ?? data.statPanelImageFit) : (existing?.fit ?? STAT_PANEL_IMAGE_FIT_DEFAULT);
     const settings = { image: url.trim(), opacity, fit };
     applyStatPanelImageSettings(settings);
     saveStatPanelImageSettings(settings);
@@ -770,20 +770,20 @@ function applyStatPanelStyle(settings) {
     root.style.setProperty("--stat-panel-min-width", metrics.minWidth);
     root.style.setProperty("--stat-panel-gap", metrics.gap);
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-horizontal", layout === "horizontal");
-    const shapeSelect = document.getElementById("stat-panel-shape-select");
+    const shapeSelect = document.getElementById("info-panel-shape-select");
     if (shapeSelect) shapeSelect.value = shape;
-    const sizeSelect = document.getElementById("stat-panel-size-select");
+    const sizeSelect = document.getElementById("info-panel-size-select");
     if (sizeSelect) sizeSelect.value = size;
-    const layoutSelect = document.getElementById("stat-panel-layout-select");
+    const layoutSelect = document.getElementById("info-panel-layout-select");
     if (layoutSelect) layoutSelect.value = layout;
 }
 function applyThemeDataStatPanelStyle(data) {
-    if (!data || (data.statPanelShape === undefined && data.statPanelSize === undefined && data.statPanelLayout === undefined)) return;
+    if (!data || ((data.infoPanelShape ?? data.statPanelShape) === undefined && (data.infoPanelSize ?? data.statPanelSize) === undefined && (data.infoPanelLayout ?? data.statPanelLayout) === undefined)) return;
     const existing = loadStatPanelStyle();
     const settings = {
-        shape: typeof data.statPanelShape === "string" ? data.statPanelShape : existing.shape,
-        size: typeof data.statPanelSize === "string" ? data.statPanelSize : existing.size,
-        layout: typeof data.statPanelLayout === "string" ? data.statPanelLayout : existing.layout,
+        shape: typeof (data.infoPanelShape ?? data.statPanelShape) === "string" ? (data.infoPanelShape ?? data.statPanelShape) : existing.shape,
+        size: typeof (data.infoPanelSize ?? data.statPanelSize) === "string" ? (data.infoPanelSize ?? data.statPanelSize) : existing.size,
+        layout: typeof (data.infoPanelLayout ?? data.statPanelLayout) === "string" ? (data.infoPanelLayout ?? data.statPanelLayout) : existing.layout,
     };
     applyStatPanelStyle(settings);
     saveStatPanelStyle(settings);
@@ -3141,7 +3141,7 @@ function initWallpaperControls() {
     const fileInput = document.getElementById("wallpaper-file-input");
     const targetChoiceText =
         "Click OK to set the Main Page wallpaper (behind the worker list).\n" +
-        "Click Cancel to set the Info Tiles background (the stat panel row) instead.";
+        "Click Cancel to set the Info Panels background (the info panel row) instead.";
     const applyPickedImage = (image, target) => {
         if (target === "tiles") {
             const existing = loadStatPanelImageSettings();
@@ -3152,7 +3152,7 @@ function initWallpaperControls() {
             };
             applyStatPanelImageSettings(settings);
             if (!saveStatPanelImageSettings(settings)) {
-                alert("Info tiles background applied, but couldn't be saved for next time.");
+                alert("Info panels background applied, but couldn't be saved for next time.");
             }
             return;
         }
@@ -3257,7 +3257,7 @@ function initWallpaperControls() {
     const nudgeStatPanelImageOpacity = (delta) => {
         const current = loadStatPanelImageSettings();
         if (!current?.image) {
-            alert("Set an info tiles background image first (WP button, then choose Info Tiles).");
+            alert("Set an info panels background image first (WP button, then choose Info Panels).");
             return;
         }
         const nextOpacity = Math.min(
@@ -3268,24 +3268,24 @@ function initWallpaperControls() {
         applyStatPanelImageSettings(settings);
         saveStatPanelImageSettings(settings);
     };
-    document.getElementById("btn-stat-panel-image-opacity-up")?.addEventListener("click", () => {
+    document.getElementById("btn-info-panel-image-opacity-up")?.addEventListener("click", () => {
         nudgeStatPanelImageOpacity(STAT_PANEL_IMAGE_OPACITY_STEP);
     });
-    document.getElementById("btn-stat-panel-image-opacity-down")?.addEventListener("click", () => {
+    document.getElementById("btn-info-panel-image-opacity-down")?.addEventListener("click", () => {
         nudgeStatPanelImageOpacity(-STAT_PANEL_IMAGE_OPACITY_STEP);
     });
     document.getElementById("btn-worker-list-opacity-up")?.addEventListener("click", () => nudgeWorkerListOpacity(WORKER_LIST_OPACITY_STEP));
     document.getElementById("btn-worker-list-opacity-down")?.addEventListener("click", () => nudgeWorkerListOpacity(-WORKER_LIST_OPACITY_STEP));
-    document.getElementById("btn-stat-panel-image-clear")?.addEventListener("click", () => {
+    document.getElementById("btn-info-panel-image-clear")?.addEventListener("click", () => {
         applyStatPanelImageSettings(null);
         localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);
     });
-    const statPanelImageFitSelect = document.getElementById("stat-panel-image-fit-select");
+    const statPanelImageFitSelect = document.getElementById("info-panel-image-fit-select");
     statPanelImageFitSelect?.addEventListener("change", () => {
         const current = loadStatPanelImageSettings();
         if (!current?.image) {
             statPanelImageFitSelect.value = STAT_PANEL_IMAGE_FIT_DEFAULT;
-            alert("Set an info tiles background image first (WP button, then choose Info Tiles).");
+            alert("Set an info panels background image first (WP button, then choose Info Panels).");
             return;
         }
         const settings = { ...current, fit: statPanelImageFitSelect.value };
@@ -3300,16 +3300,16 @@ function initWallpaperControls() {
 function initStatPanelStyleControls() {
     const readAndApply = () => {
         const settings = {
-            shape: document.getElementById("stat-panel-shape-select")?.value || STAT_PANEL_STYLE_DEFAULT.shape,
-            size: document.getElementById("stat-panel-size-select")?.value || STAT_PANEL_STYLE_DEFAULT.size,
-            layout: document.getElementById("stat-panel-layout-select")?.value || STAT_PANEL_STYLE_DEFAULT.layout,
+            shape: document.getElementById("info-panel-shape-select")?.value || STAT_PANEL_STYLE_DEFAULT.shape,
+            size: document.getElementById("info-panel-size-select")?.value || STAT_PANEL_STYLE_DEFAULT.size,
+            layout: document.getElementById("info-panel-layout-select")?.value || STAT_PANEL_STYLE_DEFAULT.layout,
         };
         applyStatPanelStyle(settings);
         saveStatPanelStyle(settings);
     };
-    document.getElementById("stat-panel-shape-select")?.addEventListener("change", readAndApply);
-    document.getElementById("stat-panel-size-select")?.addEventListener("change", readAndApply);
-    document.getElementById("stat-panel-layout-select")?.addEventListener("change", readAndApply);
+    document.getElementById("info-panel-shape-select")?.addEventListener("change", readAndApply);
+    document.getElementById("info-panel-size-select")?.addEventListener("change", readAndApply);
+    document.getElementById("info-panel-layout-select")?.addEventListener("change", readAndApply);
     applyStatPanelStyle(loadStatPanelStyle());
 }
 const PAGE_ALIGN_STORAGE_KEY = "rigcontrol_page_align";
@@ -3897,14 +3897,14 @@ function buildCurrentColorSchemeData() {
     data.workerListOpacity = currentWorkerListOpacity();
     const statPanelImage = loadStatPanelImageSettings();
     if (isHttpUrl(statPanelImage?.image)) {
-        data.statPanelImageUrl = statPanelImage.image;
-        if (typeof statPanelImage.opacity === "number") data.statPanelImageOpacity = statPanelImage.opacity;
-        if (typeof statPanelImage.fit === "string") data.statPanelImageFit = statPanelImage.fit;
+        data.infoPanelImageUrl = statPanelImage.image;
+        if (typeof statPanelImage.opacity === "number") data.infoPanelImageOpacity = statPanelImage.opacity;
+        if (typeof statPanelImage.fit === "string") data.infoPanelImageFit = statPanelImage.fit;
     }
     const panelStyle = loadStatPanelStyle();
-    data.statPanelShape = panelStyle.shape;
-    data.statPanelSize = panelStyle.size;
-    data.statPanelLayout = panelStyle.layout;
+    data.infoPanelShape = panelStyle.shape;
+    data.infoPanelSize = panelStyle.size;
+    data.infoPanelLayout = panelStyle.layout;
     const toolbarBtnStyle = loadToolbarBtnStyle();
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;
@@ -9645,7 +9645,7 @@ function runUpdateServer() {
     cmdModalRigOverride = [rig];
     openCmdModal();
     const input = document.getElementById("cmd-input");
-    if (input) input.value = `# updating server, please wait for reply details\n${command}`;
+    if (input) input.value = `# updating server, please wait for reply details\n# safe to close this window\n${command}`;
     submitCmd();
 }
 function actionReboot() {
