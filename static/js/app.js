@@ -9144,7 +9144,7 @@ async function sendCommandToSelectedRigs(command, opts) {
         setActionOutput(sendText);
         pendingSendLabel = null;
     }
-    if (!(opts && opts.silent)) startReplyBatch(targets, !!(opts && opts.toCmd), sendText);
+    if (!(opts && opts.silent)) startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note);
     return fetch(`${API}/command`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -9156,8 +9156,8 @@ async function sendCommandToSelectedRigs(command, opts) {
 }
 // every reply is printed as it arrives ( Send Cmd sends in the Send Cmd output, the rest in the action output ); once all workers have replied one summary line follows
 let replyBatches = [];
-function startReplyBatch(targets, toCmd, label) {
-    const batch = { rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd, label };
+function startReplyBatch(targets, toCmd, label, note) {
+    const batch = { rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd, label, note };
     replyBatches = [batch];
 }
 function finishReplyBatch(batch) {
@@ -9165,7 +9165,7 @@ function finishReplyBatch(batch) {
     const result = batch.total === 1
         ? (batch.ok ? "OK" : "failed")
         : `${batch.ok} OK, ${batch.failed} failed`;
-    const summary = `Done: ${batch.label} - ${result}`;
+    const summary = `Done: ${batch.label} - ${result}${batch.note ? `. ${batch.note}.` : ""}`;
     setActionOutput(summary);
 }
 function getActiveCmdText() {
@@ -9199,6 +9199,19 @@ function withCurrentCmdApplyTo(text) {
 }
 function sendDirect(text) {
     return sendCommandToSelectedRigs(withCurrentCmdApplyTo(text)).catch(err => {
+        console.error("Command send failed", err);
+        alert("Failed to send command");
+        return null;
+    });
+}
+function sendToSendCmdPane(text, note) {
+    const cmd = withCurrentCmdApplyTo(text);
+    const out = document.getElementById("cmd-output");
+    if (out) out.textContent = "";
+    return sendCommandToSelectedRigs(cmd, { toCmd: true, note }).then((result) => {
+        if (result !== null) recordCmdHistoryEntry(cmd);
+        return result;
+    }).catch(err => {
         console.error("Command send failed", err);
         alert("Failed to send command");
         return null;
@@ -9485,6 +9498,7 @@ function openUpdateAgentModal() {
 function closeUpdateAgentModal() {
     document.getElementById("update-agent-modal")?.classList.add("hidden");
 }
+const UPDATE_DETAIL_NOTE = "Open Send Cmd to see the detailed reply";
 function runUpdateAgent(pi) {
     const key = pi ? "agent_update_pi" : "agent_update";
     const command = getUpdateCommand(key);
@@ -9498,9 +9512,7 @@ function runUpdateAgent(pi) {
     }
     closeUpdateAgentModal();
     setActionOutputLabel(pi ? "Updating the Pi limited agent on {n}" : "Updating the agent on {n}");
-    openCmdModal();
-    document.getElementById("cmd-input").value = command;
-    submitCmd();
+    sendToSendCmdPane(command, UPDATE_DETAIL_NOTE);
 }
 function handleUpdateServerClick(e) {
     if (e && e.ctrlKey) {
@@ -9573,10 +9585,7 @@ function runUpdateServer() {
     closeUpdateServerModal();
     setActionOutputLabel(`Updating the server on ${rig}`);
     cmdModalRigOverride = [rig];
-    openCmdModal();
-    const input = document.getElementById("cmd-input");
-    if (input) input.value = command;
-    submitCmd();
+    sendToSendCmdPane(command, UPDATE_DETAIL_NOTE);
 }
 function actionReboot() {
     if (!confirmPowerAction("Reboot", "Mining stops and the workers go offline until they boot back up.")) return;

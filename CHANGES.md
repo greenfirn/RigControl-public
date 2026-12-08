@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Update agent / Update server no longer open Send Cmd
+
+**What:** Update agent ( normal and Pi ) and Update server still send through Send Cmd ( recorded in the command history, replies in the Send Cmd output pane ) but the Send Cmd window is no longer opened, and your text in the Send Cmd box is left alone. The action output shows the sending line, then the summary line ending with `Open Send Cmd to see the detailed reply.` on the same line. The Send Cmd output pane is cleared at the start of each of these sends, as opening the window used to do.
+
+**Why:** requested.
+
+**Verified:** jsdom run on Update agent with 2 workers: command sent, one history entry, window stays closed, Send Cmd box unchanged, both replies in the Send Cmd output pane, action output shows the sending line and the summary with the note on the same line. Update server uses the same helper, not run separately. Not run against a real worker.
+
 ## Important update links show the latest date
 
 **What:** the "Important update notes" links in the main, agent, Pi server and Windows server READMEs now say ( Dec 7, 2026 ) instead of ( Dec 6, 2026 ), the date of the newest entry. The date on these links has to be changed whenever a new dated entry is added.
