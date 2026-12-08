@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme names match file names ( Looney Tunes, Raccoons duplicates )
+
+**What:** the theme name inside `themes/looney_tunes_color_scheme.json` is now `looney_tunes_color_scheme` ( was `Looney Tunes` ) and inside `themes/raccoons_color_scheme.json` it is `raccoons_color_scheme` ( was `The Raccoons (Evergreen Forest)` ). File names are unchanged.
+
+**Why:** reported. The server lists themes by the name inside the file, not the file name, so two files with the same inner name showed as one entry ( the later file in name order won ). `Looney Tunes.json` and `The Raccoons (Evergreen Forest).json` already match their file names.
+
+**Verified:** both files load as JSON and no two themes share a name. Not run on a real server / browser.
+
+## Icon theme names ( Alien (Nostromo) icons, Cotton Candy icons )
+
+**What:** the theme name inside `themes/Alien (Nostromo)-icons.json` is now `Alien (Nostromo) icons` ( was `Alien (Nostromo)-icons` ) and inside `themes/Cotton Candy-icons.json` it is `Cotton Candy icons` ( was `Cotton Candy-icons` ). File names are unchanged. Names are unique, so `Alien (Nostromo)` ( no icons ) and `Alien (Nostromo) icons` are separate entries in the list.
+
+**Why:** reported - theme names should be unique and read as `... icons`.
+
+**Verified:** both files load as JSON and no other theme uses these names. Not run on a real server / browser. Remove the old server copies only if the files were renamed there; the file names did not change.
+
 ## Send It with Confirm unchecked no longer uses Send Cmd
 
 **What:** the Send It buttons ( Flightsheet, Overclock, Overclock manual command, Watchdog config, Agent conf, and the worker detail flightsheet / overclock sends ) with Confirm unchecked now send directly, like Start / Stop: the command is not put in the Send Cmd box ( your text there is left alone ), not recorded in the command history, and the replies print in the action output with the summary line. With Confirm checked nothing changes: the command is copied to Send Cmd and the window opens.
@@ -7,6 +23,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **Why:** requested - with Confirm off the Send Cmd window never opened, so its replies went to a hidden pane.
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
+
+## Removed themes/ALIEN_icons.json ( it replaced the Alien theme in the list )
+
+**What:** deleted `themes/ALIEN_icons.json`. Its theme name inside the file is `Alien (Nostromo)`, the same as `ALIEN.json`, and the server loads the files in name order and keeps the last one for a name, so the `Alien (Nostromo)` theme in the list was this file: with the toolbar icons ( including the Send Cmd, Themes and logout icons ) although `Alien (Nostromo)` has no icons. The icons version is `Alien (Nostromo)-icons.json` ( it has its own, newer colours ). `remove-unused-files.bat` lists the file too. Two other pairs have the same clash and were not touched: `Looney Tunes.json` / `looney_tunes_color_scheme.json` and `The Raccoons (Evergreen Forest).json` / `raccoons_color_scheme.json`.
+
+**Why:** reported - the Alien theme without icons in its name was still changing the icons.
+
+**Verified:** inner theme names of all files checked, only these three clashes exist; the loader code read ( `themes[name] = data` in sorted order ). Not run against a server. The file also has to be deleted on your server: `rm <server folder>/rigcontrol-ws/themes/ALIEN_icons.json`, a plain update does not remove files.
 
 ## Themes: removed old keys, main tab bar transparent
 
