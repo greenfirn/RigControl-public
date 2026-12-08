@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Server tab sits before Backups
+
+**What:** the Settings tabs are now Docs, General, Stats, Templates, Server, Backups ( Server was after General ).
+
+**Why:** requested.
+
+**Verified:** tab order read back from the file. Not viewed in a browser.
+
 ## Server tab: footer button text no longer wraps
 
 **What:** the Refresh Now, Ping Now and Test Alert buttons in the Server tab footer wrapped their text because the width rule for those buttons only matched the old Actions group. The footer left buttons now get the same auto width and padding as the right ones, and the text of both sides stays on one line.
