@@ -676,8 +676,7 @@
             <div class="cmd-body color-scheme-4col">
                 <div class="color-scheme-tabs" id="color-scheme-tabs">
                     <button type="button" class="color-scheme-tab-btn active" id="color-scheme-tab-btn-style" data-tab-panel="style" title="Panel shape and size, layout, tab icons and wallpaper">Style &amp; Icons</button>
-                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-colors" data-tab-panel="colors" title="Colour scheme and status colours for every list">Colors</button>
-                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-textsizes" data-tab-panel="textsizes" title="Text sizes for the toolbar, status, lists and details">Text Sizes</button>
+                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-colors" data-tab-panel="colors" title="Colour scheme, status colours and text sizes for every list">Colors and Sizes</button>
                     <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-buttons" data-tab-panel="buttons" title="Toolbar button icons, size and quick actions">Buttons</button>
                     <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-ranges" data-tab-panel="ranges" title="Where each value turns green, yellow or red">Ranges</button>
                 </div>
@@ -1015,6 +1014,18 @@
                 <div class="color-scheme-boxes">
                     <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Page and tabs</div>
+<div class="color-picker-row">
+                        <label for="size-tab">Tabs Size</label>
+                        <input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Side panel tab text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-toolbar-btn">Toolbar Buttons Size</label>
+                        <input type="number" id="size-toolbar-btn" class="size-picker-input" min="8" max="24" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-worker-toolbar">Worker Toolbar Size</label>
+                        <input type="number" id="size-worker-toolbar" class="size-picker-input" min="8" max="24" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size">
+                        </div>
                         <div class="color-picker-row">
                         <label for="color-surface-app">Main Background</label>
                         <span class="color-picker-input-wrap">
@@ -1051,6 +1062,18 @@
                     </div>
                     <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Worker list</div>
+<div class="color-picker-row">
+                        <label for="size-worker-header">Worker List Title Size</label>
+                        <input type="number" id="size-worker-header" class="size-picker-input" min="8" max="24" step="1" title="Column title text size on the Overview, GPU's and CPU's tabs">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-main-list">Worker List Text Size</label>
+                        <input type="number" id="size-main-list" class="size-picker-input" min="8" max="24" step="1" title="Row text size on the Overview, GPU's and CPU's tabs (not the titles)">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-gpu-table">GPU List Text Size</label>
+                        <input type="number" id="size-gpu-table" class="size-picker-input" min="8" max="24" step="1" title="Per-GPU table text size">
+                        </div>
                         <div class="color-picker-row">
                         <label for="color-search-bg">Worker Search Bg</label>
                         <input type="color" id="color-search-bg" class="color-picker-input" title="Worker name search box background">
@@ -1093,6 +1116,34 @@
                     </div>
                     <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
                         <div class="color-scheme-group-title">Popouts and modules</div>
+<div class="color-picker-row">
+                        <label for="size-popover">Popout Details Text Size</label>
+                        <input type="number" id="size-popover" class="size-picker-input" min="8" max="24" step="1" title="Docker/miner details popout text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-label">Labels Size</label>
+                        <input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Field label text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-section-header">Section Headers Size</label>
+                        <input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Section header text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-input">Input Text Size</label>
+                        <input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text box input text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-hint">Hint Text Size</label>
+                        <input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Hint / help text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-list-item">List Item Text Size</label>
+                        <input type="number" id="size-list-item" class="size-picker-input" min="8" max="24" step="1" title="Item text size in the Flight Sheets, Wallets and Overclocking lists">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-list-header">List Item Title Text Size</label>
+                        <input type="number" id="size-list-header" class="size-picker-input" min="8" max="24" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists">
+                        </div>
                         <div class="color-picker-row">
                         <label for="color-surface-modal">Module Backgrounds</label>
                         <input type="color" id="color-surface-modal" class="color-picker-input" title="Modal / module dialog background">
@@ -1139,6 +1190,18 @@
                     </div>
                     <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:2">
                         <div class="color-scheme-group-title">Watchdog and status</div>
+<div class="color-picker-row">
+                        <label for="size-status-value">Status Bar Numbers Size</label>
+                        <input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-status-label">Status Bar Labels Size</label>
+                        <input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size">
+                        </div>
+<div class="color-picker-row">
+                        <label for="size-action-output">Status Output Text Size</label>
+                        <input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="'Mode: GPU' / action status line text size">
+                        </div>
                         <div class="color-picker-row">
                         <label for="color-wd-active-text">WD Active Text</label>
                         <input type="color" id="color-wd-active-text" class="color-picker-input" title="Worker name text color when watchdog is active">
@@ -1157,83 +1220,6 @@
                     </div>
                 </div>
                 </div>
-                </div>
-                <div class="color-scheme-tab-panel hidden" data-tab-panel="textsizes">
-                    <div class="color-scheme-boxes">
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:3">
-                        <div class="color-scheme-group-title">Text sizes: toolbar and status</div>
-                        <div class="color-picker-row">
-                        <label for="size-tab">Tabs</label>
-                        <input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Side panel tab text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-toolbar-btn">Toolbar Buttons</label>
-                        <input type="number" id="size-toolbar-btn" class="size-picker-input" min="8" max="24" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-worker-toolbar">Worker Toolbar</label>
-                        <input type="number" id="size-worker-toolbar" class="size-picker-input" min="8" max="24" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-status-value">Status Bar Numbers</label>
-                        <input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-status-label">Status Bar Labels</label>
-                        <input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-action-output">Status Output Text</label>
-                        <input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="'Mode: GPU' / action status line text size">
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:4">
-                        <div class="color-scheme-group-title">Text sizes: details</div>
-                        <div class="color-picker-row">
-                        <label for="size-label">Labels</label>
-                        <input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Field label text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-section-header">Section Headers</label>
-                        <input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Section header text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-input">Input Text</label>
-                        <input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text box input text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-hint">Hint Text</label>
-                        <input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Hint / help text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-popover">Popout Details Text</label>
-                        <input type="number" id="size-popover" class="size-picker-input" min="8" max="24" step="1" title="Docker/miner details popout text size">
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box" style="--cols:4">
-                        <div class="color-scheme-group-title">Text sizes: lists</div>
-                        <div class="color-picker-row">
-                        <label for="size-gpu-table">GPU List Text</label>
-                        <input type="number" id="size-gpu-table" class="size-picker-input" min="8" max="24" step="1" title="Per-GPU table text size">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-worker-header">Worker List Title</label>
-                        <input type="number" id="size-worker-header" class="size-picker-input" min="8" max="24" step="1" title="Column title text size on the Overview, GPU's and CPU's tabs">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-main-list">Worker List Text</label>
-                        <input type="number" id="size-main-list" class="size-picker-input" min="8" max="24" step="1" title="Row text size on the Overview, GPU's and CPU's tabs (not the titles)">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-list-item">List Item Text</label>
-                        <input type="number" id="size-list-item" class="size-picker-input" min="8" max="24" step="1" title="Item text size in the Flight Sheets, Wallets and Overclocking lists">
-                        </div>
-                        <div class="color-picker-row">
-                        <label for="size-list-header">List Item Title Text</label>
-                        <input type="number" id="size-list-header" class="size-picker-input" min="8" max="24" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists">
-                        </div>
-                    </div>
-                    </div>
                 </div>
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="ranges">
                     <div class="color-ranges-head">
