@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New theme: [Style] Dark
+
+**What:** added `themes/[Style] Dark.json` ( theme name `[Style] Dark` ) from your `dark (1).json` ( was named `dark` ). Your 34 settings are unchanged. The theme only sets the near black surfaces, text sizes and layout, and everything else stays at the dashboard default after the reset on load. Added 12 colours so the borders, inputs, editors and hover / selected backgrounds are neutral grey instead of the default blue grey: `color-border-panel`, `color-border-modal`, `color-border-list`, `color-input-bg`, `color-input-border`, `color-editor-bg`, `color-editor-border`, `color-button-border`, `color-button-hover-bg`, `color-tab-border`, `color-tab-hover-bg`, `color-list-item-selected`. All other keys ( button group colours, status colours, wallpaper ) are left out on purpose.
+
+**Why:** requested - rename and check for missing tags.
+
+**Verified:** file loads as JSON, all colours are valid hex or `transparent`, every key is one the dashboard knows and the name is unique among the themes. Not looked at in a browser; remove the 12 added lines if you prefer the default blue grey borders.
+
 ## Theme JSON import saves the theme on the server
 
 **What:** in the Themes > JSON box the button is now `Import` ( was `Apply` ) and it saves the pasted theme to the server's themes folder, then applies it. The name is taken from the pasted JSON; if there is none ( or it has characters a file name can not have ) you are asked for one. If a theme with that name already exists on the server you are asked before it is overwritten. If the server save fails you get a message and the theme is still applied on this browser only. Changes in `static/js/app.js` ( `applyPastedColorSchemeJson`, new `promptValidThemeName` ) and `static/index.html` ( button text / tooltip ).
