@@ -1463,11 +1463,18 @@ const DataHelper = {
         return data.system_uptime_seconds || 0;
     },
     getFormattedSystemUptime: (seconds) => {
-        if (!seconds || seconds < 60) {
+        if (!seconds) {
+            return {
+                value: "--",
+                class: "uptime-unknown",
+                seconds: 0
+            };
+        }
+        if (seconds < 60) {
             return {
                 value: "0m",
                 class: "uptime-unknown",
-                seconds: seconds || 0
+                seconds: seconds
             };
         }
         const days = Math.floor(seconds / 86400);

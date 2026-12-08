@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Uptime shows -- when there is no data
+
+**What:** the worker uptime shows `--` when the worker has no uptime value ( no data ), instead of `0m`. A real uptime under a minute still shows `0m`.
+
+**Why:** requested - workers pushed without data showed `0m`.
+
+**Verified:** read in the code, `getFormattedSystemUptime(0 / undefined)` returns `--`, `(30)` returns `0m`. Not viewed in a browser.
+
 ## Update server adds a comment line above the command
 
 **What:** the command Update server sends now starts with `# updating server, please wait for reply details`, above the update command, so it shows in the Send Cmd box, the output and the history. It is a comment, the shell ignores it.
