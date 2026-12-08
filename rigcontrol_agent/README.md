@@ -8,7 +8,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 ## Contents
 
-* [important update notes](../IMPORTANT-UPDATES.md) ( Dec 6, 2026 )
+* [important update notes](../IMPORTANT-UPDATES.md) ( Dec 7, 2026 )
 
 **full install ( new worker with certificates and signed commands )**
 

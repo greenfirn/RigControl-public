@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Important update links show the latest date
+
+**What:** the "Important update notes" links in the main, agent, Pi server and Windows server READMEs now say ( Dec 7, 2026 ) instead of ( Dec 6, 2026 ), the date of the newest entry. The date on these links has to be changed whenever a new dated entry is added.
+
+**Why:** requested.
+
+**Verified:** grep shows the four links with the new date and no Dec 6 link left.
+
 ## Important update note for the action output summary
 
 **What:** added a Dec 7, 2026 note at the top of `IMPORTANT-UPDATES.md`: commands sent from the dashboard end with an OK / failed summary line, and Send It with Confirm unchecked sends direct.

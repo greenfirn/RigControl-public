@@ -44,7 +44,7 @@ what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `
 
 ## Contents
 
-* [important update notes](../IMPORTANT-UPDATES.md) ( Dec 6, 2026 )
+* [important update notes](../IMPORTANT-UPDATES.md) ( Dec 7, 2026 )
 
 **full install ( certificates and signed commands )**
 

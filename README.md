@@ -6,7 +6,7 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 
 --> [Design](#design)
 
---> [Important update notes](IMPORTANT-UPDATES.md) ( Dec 6, 2026 )
+--> [Important update notes](IMPORTANT-UPDATES.md) ( Dec 7, 2026 )
 
 ## Feature highlights
 
