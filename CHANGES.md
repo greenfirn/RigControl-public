@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Themes: Info Panels colour moved to Page and tabs
+
+**What:** the `Stat Panels` colour row moved from the Worker list box to the Page and tabs box ( after Tab Bar ) and is called `Info Panels`. The control id is unchanged, so saved themes keep their value.
+
+**Why:** requested.
+
+**Verified:** row positions read back from the file, the colour input exists once, div count balanced. Not viewed in a browser.
+
 ## Themes: box order in Colors and Sizes
 
 **What:** the boxes in `Colors and Sizes` are now in the order Text, Page and tabs, Popouts and modules, Watchdog and status, Worker list ( was Page and tabs, Worker list, Popouts and modules, Text, Watchdog and status ).
