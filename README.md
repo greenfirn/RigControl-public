@@ -6,14 +6,14 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 
 --> [Design](#design)
 
---> [Important update notes](IMPORTANT-UPDATES.md) ( Dec 7, 2026 )
+--> [Important update notes](IMPORTANT-UPDATES.md) ( Dec 8, 2026 )
 
 ## Feature highlights
 
 * **cpu / gpu / aux services:** the dashboard controls three systemd services on each worker, cpu, gpu and aux, for mining or running a node
 * **rental platform details:** shows the docker containers running on each worker and their image names
 * **OctaSpace node stats:** uses OctaSpace's own worker service stats, so the stats are not collected twice, see [OctaSpace node stats](rigcontrol_agent/README.md#6-octaspace-node-stats--optional-)
-* **email / sms notifications:** worker offline, docker state change and watchdog alerts by email and sms, sms uses Twilio and a paid subscription may be needed after the free trial
+* **email / sms notifications:** worker offline, docker state change and watchdog alerts by email and sms, sms uses Twilio and a paid subscription may be needed after the free trial ( [Twilio sign up and free trial docs](https://www.twilio.com/docs/usage/trials) )
 * **remote access with Tailscale:** reach the dashboard from anywhere with no router ports opened, behind a login, and view-only until you unlock it with an emailed code, see [Tailscale](rigcontrol_dashboard_server_pi/guides/tailscale.md) and [2FA](rigcontrol_dashboard_server_pi/guides/2FA.md)
 * **TLS:** the connection between the server and the workers is encrypted, each worker verifies the server's certificate, and the broker requires every worker to present its own certificate, so only your workers connect, see [verified certificates](rigcontrol_dashboard_server_pi/README.md#4-verified-certificates--recommended-)
 * **signed messages:** everything the server sends a worker ( commands, refresh, check, stats requests, settings ) is signed with a key only the server holds, and workers refuse anything that is not signed, see [signed commands](rigcontrol_dashboard_server_pi/README.md#7-signed-commands--optional-)

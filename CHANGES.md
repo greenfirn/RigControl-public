@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## README: link to the Twilio sign up / free trial docs
+
+**What:** the email / sms notifications line in `README.md`, `rigcontrol_dashboard_server_pi/README.md` and `rigcontrol_dashboard_server_windows/README.md` now has a link, `Twilio sign up and free trial docs` ( https://www.twilio.com/docs/usage/trials ), next to the note that a paid subscription may be needed after the free trial.
+
+**Why:** requested.
+
+**Verified:** the link address was taken from Twilio's own search result for the trial docs; I did not open the page in a browser. Text-only change.
+
 ## SMS test text when SMS is turned on ( turned off again if it fails )
 
 **What:** when a settings save turns an SMS switch on ( primary or secondary, normal or Docker State Change ), both server scripts now send one test text to that number straight away ( `run_sms_enable_test`, used by `POST /api/notification-settings` and `POST /api/notifications/on` ). If the text fails ( Twilio error, Twilio not set up, free credit used up ) the switches that were just turned on are turned off again and saved, and the reply carries `sms_test` with the failed channels. The dashboard ( `static/js/app.js` ) then unticks the boxes and shows "The test text failed ... that SMS was turned off again". Switches that were already on are not tested, and nothing is sent when no SMS switch changed to on.
