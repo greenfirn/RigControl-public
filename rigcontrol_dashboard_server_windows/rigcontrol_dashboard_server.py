@@ -2784,13 +2784,27 @@ async def handle_mqtt_message(topic: str, payload: bytes):
         log(f"[MQTT] Invalid JSON in message from {topic}")
     except Exception as e:
         log(f"[MQTT] Error processing message: {e}")
+def no_data_rig_data(rig_name: str, last_update: float) -> dict:
+    return {
+        "rig": rig_name,
+        "no_data": True,
+        "last_seen": last_update,
+        "last_seen_formatted": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(last_update)),
+    }
 def build_current_snapshot():
+    # while a dashboard is open a worker that missed a refresh is pushed without its old values ( only what was
+    # reported lately is sent ), the stored data and the online / offline state are not touched
+    max_age = BROADCAST_INTERVAL + WS_PUSH_MIN_INTERVAL + 1.0 if dashboard_since > 0 else 0
     with rigs_lock:
         snapshot = {}
+        now_ts = time.time()
         for rig_name, info in rigs.items():
             info_copy = info.copy()
             if "data" in info_copy:
                 info_copy["data"] = info_copy["data"].copy()
+                last_update = info_copy.get("updated", 0)
+                if max_age and info_copy.get("online", True) and now_ts - last_update > max_age:
+                    info_copy["data"] = no_data_rig_data(rig_name, last_update)
             snapshot[rig_name] = info_copy
         with known_rigs_lock:
             for rig_name in known_rigs:

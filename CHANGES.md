@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## A worker that missed a refresh is pushed without its old values
+
+**What:** while a dashboard is open, the snapshot pushed to the dashboard no longer carries a worker's last stored values when that worker has not reported for longer than `Broadcast interval` + `WS push min interval` + 1 s ( 14 s with the defaults 10 s and 3 s ), which means it missed the last refresh. That worker is sent as `{ rig, no_data, last_seen, last_seen_formatted }`, so the dashboard shows `--` for its hashrate, power and so on and the totals leave it out, until it reports again. The stored data and the online / offline state are not changed: the offline marking ( `Missed Refresh Threshold` ), alerts and everything else work as before. Workers that are already offline are sent as before. With no dashboard open nothing changes. Both servers ( Pi and Windows ).
+
+**Why:** requested - after the Windows agent was stopped for updates the dashboard kept showing its hashrate and power for 1 - 2 minutes, until the offline rule marked it. Only data that was reported lately is sent now, never an old copy.
+
+**Verified:** called `build_current_snapshot()` on both servers with a fresh worker ( 5 s old ), a worker that missed a refresh ( 30 s old ) and an offline worker: with a dashboard open the fresh one keeps its values, the missed one is `no_data`, the offline one is `offline`, the stored data stays intact; with no dashboard open all are sent as stored. Not run with a live broker and real workers. When a dashboard first opens, workers that have not reported lately show `--` for the first seconds until the refresh replies arrive.
+
 ## Update agent no longer opens Send Cmd
 
 **What:** Update agent ( normal and Pi ) still sends through Send Cmd ( recorded in the command history, replies in the Send Cmd output pane ) but the Send Cmd window is no longer opened, and your text in the Send Cmd box is left alone. The action output shows the sending line, then the summary line ending with `Open Send Cmd to see the detailed reply.` on the same line. The Send Cmd output pane is cleared at the start of the send, as opening the window used to do. Update server is unchanged: it still opens the Send Cmd window, because the server restarts during the update and the dashboard reconnects, so the output has to be on screen while it arrives.
