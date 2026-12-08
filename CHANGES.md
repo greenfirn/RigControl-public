@@ -8,6 +8,30 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Settings: new Server tab with grouped boxes
+
+**What:** the Settings window has a new `Server` tab ( Docs, General, Server, Stats, Templates, Backups ). All the server related settings moved into it and are grouped in boxes with a title, like the themes window: Refresh ( Normal Interval, Offline Ping, WS Push Min Interval ), Offline ( Offline Threshold, Missed Refresh Threshold ), Commands ( Command Ack Timeout, Command Retry Max Age ), SMS Numbers, Notification, Docker State Change, Waiting Commands and Actions ( Refresh Now, Ping Now, Test Alert ). The status line ( Active, Workers, Offline, Last Notification ) is at the bottom of the tab. General now only has Browser Settings ( Reset browser data ). The Advanced Settings tab is gone. Stats, Templates and Backups are unchanged. The two save buttons keep doing what they did: `Apply` saves the intervals, offline threshold, SMS numbers and notifications, `Save Push / Commands` ( was `Save` in Advanced ) saves WS Push, Missed Refresh Threshold and the command settings. No ids and no code changed except the Waiting Commands list loading when the Server tab opens.
+
+**Why:** requested - the server settings were split between General and Advanced.
+
+**Verified:** every input / button id still exists once, the div count is balanced, `node --check` passes, a static render of the Server tab shows the boxed groups with titles ( viewed at a narrow width only, groups wrap there ). Not run in the real dashboard: saving, the Waiting Commands load and the wide layout were not tested. The README caption `Render tuning... Advanced Server Settings` and its screenshot still show the old layout.
+
+## Status output text default size 12
+
+**What:** the default size of the status / action output text ( `Status Output Text` in the themes size settings ) is 12 px, was 10 px. A size you or a theme set is kept. The box height stays 28 px, the line is 16 px, so a 12 px line fits.
+
+**Why:** requested.
+
+**Verified:** the value is changed in `app.css`. Not viewed in a browser.
+
+## Theme option to disable the action output indicator
+
+**What:** in the themes window, next to Toolbar Button Style, a new group `Action Output` with a checkbox `Disable new text indicator`. Checked, the action output box no longer shows the colored border when new text is added. The choice is saved in the browser and, like the tab layout, saved in a theme file as `actionOutputIndicatorOff` and applied when a theme that has it is loaded; a theme without it leaves your setting alone. The existing theme files are not changed.
+
+**Why:** requested.
+
+**Verified:** jsdom run: the checkbox is in the new group, the border is on by default, off when checked ( stored, border removed ), a theme with `actionOutputIndicatorOff: false` turns it back on, a theme without the key keeps the setting. The look of the group was not checked in a browser.
+
 ## Action output summary tracks the command id
 
 **What:** the summary line is now matched by command id. Sending a command returns an id ( the server already did ) and a worker's reply carries it, so each send is a batch with its own id and set of workers. Several batches can be open at once, a new send no longer drops the summary of an earlier one. A reply is matched by id plus worker name, a second reply for the same id and worker ( a retry ) is ignored: not printed and not counted. A reply with an id from no batch ( sent from elsewhere ) prints as a plain row, as before. Before the id has come back from the send, a reply is matched on the worker name. Only the last 20 batches are kept ( finished ones too, they are what recognise duplicates ), older ones are dropped; no timer.

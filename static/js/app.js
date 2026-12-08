@@ -3894,6 +3894,7 @@ function buildCurrentColorSchemeData() {
     const toolbarBtnStyle = loadToolbarBtnStyle();
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;
+    data.actionOutputIndicatorOff = isActionOutputIndicatorOff();
     data.tabLayout = loadTabLayout();
     data.pageAlign = loadPageAlign();
     data.tabAlign = loadTabAlign();
@@ -4009,6 +4010,7 @@ function applyPastedColorSchemeJson() {
     applyThemeDataStatPanelImage(data);
     applyThemeDataStatPanelStyle(data);
     applyThemeDataToolbarBtnStyle(data);
+    applyThemeDataActionOutputIndicator(data);
     applyThemeDataTabLayout(data);
     applyThemeDataPageAlign(data);
     applyThemeDataTabAlign(data);
@@ -4037,6 +4039,7 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataStatPanelImage(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
+        applyThemeDataActionOutputIndicator(data);
         applyThemeDataTabLayout(data);
         applyThemeDataPageAlign(data);
         applyThemeDataTabAlign(data);
@@ -4067,6 +4070,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataStatPanelImage(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
+        applyThemeDataActionOutputIndicator(data);
         applyThemeDataTabLayout(data);
         applyThemeDataPageAlign(data);
         applyThemeDataTabAlign(data);
@@ -7162,7 +7166,31 @@ function toggleWdEnabled() {
 }
 let actionOutputNewTimer = null;
 const ACTION_OUTPUT_NEW_MS = 10000;
+const ACTION_OUTPUT_INDICATOR_OFF_KEY = "rigcontrol_action_output_indicator_off";
+function isActionOutputIndicatorOff() {
+    try { return localStorage.getItem(ACTION_OUTPUT_INDICATOR_OFF_KEY) === "1"; } catch (e) { return false; }
+}
+function setActionOutputIndicatorOff(off) {
+    try {
+        if (off) localStorage.setItem(ACTION_OUTPUT_INDICATOR_OFF_KEY, "1");
+        else localStorage.removeItem(ACTION_OUTPUT_INDICATOR_OFF_KEY);
+    } catch (e) {}
+    const box = document.getElementById("action-output-indicator-off");
+    if (box) box.checked = !!off;
+    if (off) document.getElementById("action-output")?.classList.remove("has-new");
+}
+function applyThemeDataActionOutputIndicator(data) {
+    if (!data || typeof data.actionOutputIndicatorOff !== "boolean") return;
+    setActionOutputIndicatorOff(data.actionOutputIndicatorOff);
+}
+function initActionOutputIndicatorControl() {
+    const box = document.getElementById("action-output-indicator-off");
+    if (!box) return;
+    box.checked = isActionOutputIndicatorOff();
+    box.addEventListener("change", () => setActionOutputIndicatorOff(box.checked));
+}
 function flagActionOutputNew(el) {
+    if (isActionOutputIndicatorOff()) return;
     el.classList.add("has-new");
     clearTimeout(actionOutputNewTimer);
     actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new"), ACTION_OUTPUT_NEW_MS);
@@ -8250,7 +8278,7 @@ function switchSettingsMainTab(tabName) {
         const el = document.getElementById(id);
         if (el) el.textContent = "";
     });
-    if (tabName === "advanced") {
+    if (tabName === "server") {
         loadPendingCmds();
     }
     if (tabName === "agentconf") {
@@ -17269,6 +17297,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initWallpaperControls();
     initStatPanelStyleControls();
     initToolbarBtnStyleControls();
+    initActionOutputIndicatorControl();
     initPageAlignControl();
     initTabAlignControl();
     initToolbarAlignControl();
