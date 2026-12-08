@@ -177,11 +177,20 @@
     --button-save-bg: #2e2e2e;
     --button-save-text: #66bb6a;
     --button-save-hover-bg: #424242;
-    --button-apply-stats-bg: #1c1c1c;
-    --button-apply-stats-border: #333;
-    --button-apply-stats-text: #eee;
-    --button-apply-stats-hover-bg: #2e2e2e;
+    --button-apply-stats-bg: #2e2e2e;
+    --button-apply-stats-border: #4fc3f7;
+    --button-apply-stats-text: #4fc3f7;
+    --button-apply-stats-hover-bg: #2e4a66;
     --button-apply-stats-hover-border: #3a3a3a;
+    --button-apply-server-bg: var(--button-apply-stats-bg);
+    --button-apply-server-border: var(--button-refresh-now-border);
+    --button-apply-server-text: var(--button-refresh-now-text);
+    --button-apply-server-hover-bg: var(--button-apply-stats-hover-bg);
+    --button-json-bg: var(--button-apply-stats-bg);
+    --button-json-border: var(--button-apply-stats-border);
+    --button-json-text: var(--button-apply-stats-text);
+    --button-json-hover-bg: var(--button-apply-stats-hover-bg);
+    --button-json-hover-border: var(--button-apply-stats-hover-border);
     --button-refresh-now-bg: #1c1c1c;
     --button-refresh-now-border: #4fc3f7;
     --button-refresh-now-text: #4fc3f7;
@@ -2535,21 +2544,21 @@ h1 {
     background: var(--button-save-hover-bg);
 }
 #btn-apply-stats-settings {
-    border-color: var(--button-refresh-now-border);
+    border-color: var(--button-apply-stats-border);
     background: var(--button-apply-stats-bg);
-    color: var(--button-refresh-now-text);
+    color: var(--button-apply-stats-text);
 }
 #btn-apply-stats-settings:hover {
     background: var(--button-apply-stats-hover-bg);
 }
 #btn-open-color-scheme-json {
-    border-color: var(--button-apply-stats-border);
-    background: var(--button-apply-stats-bg);
-    color: var(--button-apply-stats-text);
+    border-color: var(--button-json-border);
+    background: var(--button-json-bg);
+    color: var(--button-json-text);
 }
 #btn-open-color-scheme-json:hover {
-    background: var(--button-apply-stats-hover-bg);
-    border-color: var(--button-apply-stats-hover-border);
+    background: var(--button-json-hover-bg);
+    border-color: var(--button-json-hover-border);
 }
 #color-scheme-modal #btn-reset-color-scheme {
     border-color: var(--button-danger-border);
@@ -3054,12 +3063,12 @@ h1 {
     min-width: 0;
 }
 #btn-refresh-save {
-    border-color: var(--button-refresh-now-border);
-    color: var(--button-refresh-now-text);
-    background: var(--button-apply-stats-bg);
+    border-color: var(--button-apply-server-border);
+    color: var(--button-apply-server-text);
+    background: var(--button-apply-server-bg);
 }
 #btn-refresh-save:hover {
-    background: var(--button-apply-stats-hover-bg);
+    background: var(--button-apply-server-hover-bg);
 }
 #btn-refresh-now {
     border-color: transparent;

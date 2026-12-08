@@ -8,6 +8,30 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Themes: removed old keys, main tab bar transparent
+
+**What:** in all theme files ( `themes/*.json` ): the four `color-button-notify-*` keys are removed from the 84 files that had them ( the Apply Notifications colours no longer exist ), and the main tab bar background `color-surface-tabs` ( Tab Bar: the Overview / GPU's / CPU's / Stats row ) is set to `transparent` in the 84 files that had a colour, the other file already was. Nothing else in the files changed. The other keys already use the current names, the new colour and size controls ( toolbar, status bar, list text, worker name, Docker header, Apply Server / JSON buttons ) are not added, they follow the old settings until set. The ALL / CPU / GPU mode tab colours ( `color-tab-bg` ) are not touched.
+
+**Why:** requested.
+
+**Verified:** every file still parses as JSON, each file differs from the uploaded `themes-12-08` only by the removed notify keys and the `color-surface-tabs` value ( checked per file ), no `notify` and no non-transparent `color-surface-tabs` left. The look of the themes was not checked in a browser.
+
+## Stats tab button says Apply
+
+**What:** the button in the Stats tab is labelled `Apply` instead of `Apply Stats`. Its colour row in the Buttons tab keeps the name `Apply Stats`.
+
+**Why:** requested.
+
+**Verified:** label read back from the file. Not viewed in a browser.
+
+## Apply Stats, Server Apply and JSON buttons have their own colours
+
+**What:** the `Apply Stats` row of the Buttons tab was shared by three buttons and only half worked: the Apply Stats button took its background and hover from it but its border and text from the Refresh Now colours, and the Server tab `Apply` and the Themes `JSON` button used the same set. Now: `Apply Stats` has its own full set ( text, background, border, hover ) and the button uses all four, in the same blue style as the other Apply buttons ( dark grey background, blue border and text, blue hover ); new rows `Apply (Server)` ( Server tab Apply ) and `JSON (Themes)` ( the JSON button ) each have text, background, border and hover pickers. The two new sets start as aliases of the old ones ( the Server Apply keeps the Refresh Now border and text ), so a theme that sets the `color-button-apply-stats-*` colours ( 84 of the 86 theme files do ) still colours the Server Apply and JSON buttons as before, until one of the new rows is set. The new control ids are `color-button-apply-server-*` and `color-button-json-*`.
+
+**Why:** requested.
+
+**Verified:** jsdom run: all 12 pickers ( 3 buttons x 4 ) set their CSS variable, no errors; grep of the CSS read back. Not viewed in a browser. With the new blue defaults the Apply Stats button changes from the old look ( dark background `#1c1c1c` ) to `#2e2e2e` with a blue hover, and in themes that set the apply-stats text / border colours the Apply Stats button now shows them ( before they only coloured the JSON button ).
+
 ## Ranges titles smaller and not bold
 
 **What:** the titles of the rows in the Ranges tab of the Themes window ( e.g. the value names ) use the label text size ( `Labels` in the size settings ) instead of the larger inherited size, normal weight instead of bold, and the secondary text colour.

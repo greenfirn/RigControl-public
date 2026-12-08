@@ -3,7 +3,7 @@
     "size-tab": 12,
     "color-surface-row": "#0f0f0f",
     "color-surface-app": "#000000",
-    "color-surface-tabs": "#000000",
+    "color-surface-tabs": "transparent",
     "color-surface-row-alt": "#000000",
     "color-search-border": "#0f0f0f",
     "color-surface-header": "#000000",
