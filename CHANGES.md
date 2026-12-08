@@ -8,6 +8,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Important update notes: plain update, not --all
+
+**What:** the Dec 7 and Dec 8 notes in `IMPORTANT-UPDATES.md` said to update with `--update --all`. They now say `--update` ( Pi ) or `-Update` ( Windows ): neither change adds new options to `.env`, `docker-compose.yml` or `rigcontrol_config.json`, so `--all` is not needed. The Dec 8 note also no longer lists the static folder separately, a plain update already copies it.
+
+**Why:** requested.
+
+**Verified:** read back in the file. The older note that says to update with `--update --all` and rebuild ( it changed the Dockerfile ) is left as it was.
+
+## Important update note: dashboard first open
+
+**What:** a Dec 8, 2026 section at the top of `IMPORTANT-UPDATES.md`: the dashboard could show old data on first open, now workers that have not reported lately show `--` until they reply to the refresh, and a worker that misses a refresh shows `--` on the next update. The four "Important update notes" links in the READMEs now say ( Dec 8, 2026 ).
+
+**Why:** requested.
+
+**Verified:** read back in the files.
+
 ## Uptime shows -- when there is no data
 
 **What:** the worker uptime shows `--` when the worker has no uptime value ( no data ), instead of `0m`. A real uptime under a minute still shows `0m`.
