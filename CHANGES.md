@@ -8,13 +8,13 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
-## Update agent / Update server no longer open Send Cmd
+## Update agent no longer opens Send Cmd
 
-**What:** Update agent ( normal and Pi ) and Update server still send through Send Cmd ( recorded in the command history, replies in the Send Cmd output pane ) but the Send Cmd window is no longer opened, and your text in the Send Cmd box is left alone. The action output shows the sending line, then the summary line ending with `Open Send Cmd to see the detailed reply.` on the same line. The Send Cmd output pane is cleared at the start of each of these sends, as opening the window used to do.
+**What:** Update agent ( normal and Pi ) still sends through Send Cmd ( recorded in the command history, replies in the Send Cmd output pane ) but the Send Cmd window is no longer opened, and your text in the Send Cmd box is left alone. The action output shows the sending line, then the summary line ending with `Open Send Cmd to see the detailed reply.` on the same line. The Send Cmd output pane is cleared at the start of the send, as opening the window used to do. Update server is unchanged: it still opens the Send Cmd window, because the server restarts during the update and the dashboard reconnects, so the output has to be on screen while it arrives.
 
 **Why:** requested.
 
-**Verified:** jsdom run on Update agent with 2 workers: command sent, one history entry, window stays closed, Send Cmd box unchanged, both replies in the Send Cmd output pane, action output shows the sending line and the summary with the note on the same line. Update server uses the same helper, not run separately. Not run against a real worker.
+**Verified:** jsdom run on Update agent with 2 workers: command sent, one history entry, window stays closed, Send Cmd box unchanged, both replies in the Send Cmd output pane, action output shows the sending line and the summary with the note on the same line. Update server not re-run after reverting it to the earlier code. Not run against a real worker.
 
 ## Important update links show the latest date
 

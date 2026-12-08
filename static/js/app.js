@@ -9585,7 +9585,10 @@ function runUpdateServer() {
     closeUpdateServerModal();
     setActionOutputLabel(`Updating the server on ${rig}`);
     cmdModalRigOverride = [rig];
-    sendToSendCmdPane(command, UPDATE_DETAIL_NOTE);
+    openCmdModal();
+    const input = document.getElementById("cmd-input");
+    if (input) input.value = command;
+    submitCmd();
 }
 function actionReboot() {
     if (!confirmPowerAction("Reboot", "Mining stops and the workers go offline until they boot back up.")) return;
