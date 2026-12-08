@@ -205,13 +205,9 @@
     --button-danger-text: #ef8f8f;
     --button-danger-hover-bg: #5a2f35;
     --button-danger-hover-border: #b45a64;
-    --button-notify-hover-bg: rgba(144, 238, 144, 0.1);
-    --button-notify-text: #90ee90;
-    --button-notify-bg: #2e2e2e;
     --button-new-bg: #2e2e2e;
     --button-new-text: #eee;
     --button-new-hover-bg: #424242;
-    --button-notify-border: #90ee90;
     --button-new-border: #555;
     --button-clear-border: #555;
     --button-clear-hover-bg: #555;
@@ -8533,7 +8529,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .color-ranges-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .color-ranges-container { display: flex; flex-direction: column; gap: 12px; }
 .range-row { border: 1px solid var(--border-modal); border-radius: 6px; padding: 8px 10px; background: var(--surface-modal-panel); }
-.range-title { display: flex; align-items: center; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+.range-title { display: flex; align-items: center; justify-content: space-between; font-size: var(--font-size-label); font-weight: 400; color: var(--text-secondary); margin-bottom: 6px; }
 .range-unit { font-weight: 400; color: var(--text-muted); }
 .range-bands { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .range-band { display: inline-flex; align-items: center; gap: 6px; }

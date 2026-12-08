@@ -8,6 +8,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Ranges titles smaller and not bold
+
+**What:** the titles of the rows in the Ranges tab of the Themes window ( e.g. the value names ) use the label text size ( `Labels` in the size settings ) instead of the larger inherited size, normal weight instead of bold, and the secondary text colour.
+
+**Why:** requested.
+
+**Verified:** CSS value read back. Not viewed in a browser.
+
+## Removed the unused Apply Notifications button colours
+
+**What:** the `Apply Notifications` row ( four colour pickers ) is removed from the Buttons tab of the Themes window, with its four entries in the theme maps and its four `--button-notify-*` CSS variables. That button was merged into the single Apply button of the Server tab earlier and nothing used these colours. Saved themes that still contain the `color-button-notify-*` keys ignore them.
+
+**Why:** requested - the colours did nothing.
+
+**Verified:** grep finds no `button-notify` left in the code, `node --check` passes, div count balanced. Not viewed in a browser.
+
 ## Themes: Info Panels colour moved to Page and tabs
 
 **What:** the `Stat Panels` colour row moved from the Worker list box to the Page and tabs box ( after Tab Bar ) and is called `Info Panels`. The control id is unchanged, so saved themes keep their value.
