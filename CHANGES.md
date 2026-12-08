@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Update server adds a comment line above the command
+
+**What:** the command Update server sends now starts with `# updating server, please wait for reply details`, above the update command, so it shows in the Send Cmd box, the output and the history. It is a comment, the shell ignores it.
+
+**Why:** requested - the dashboard restarts during the update and the reply takes a while.
+
+**Verified:** jsdom run: the command sent is `# APPLY_TO=srv1`, the comment line, then the update command. Not run against a real server.
+
 ## A worker that missed a refresh is pushed without its old values
 
 **What:** while a dashboard is open, the snapshot pushed to the dashboard no longer carries a worker's last stored values when that worker has not reported for longer than `Broadcast interval` + `WS push min interval` + 1 s ( 14 s with the defaults 10 s and 3 s ), which means it missed the last refresh. That worker is sent as `{ rig, no_data, last_seen, last_seen_formatted }`, so the dashboard shows `--` for its hashrate, power and so on and the totals leave it out, until it reports again. The stored data and the online / offline state are not changed: the offline marking ( `Missed Refresh Threshold` ), alerts and everything else work as before. The age is counted from the last full report ( new `telemetry_updated` ), not from the last check report: a worker that only answers the offline ping keeps its "last seen" fresh but its old values are not sent, so opening a dashboard no longer shows hours old values. Workers that are already offline are sent as before. With no dashboard open nothing changes. Both servers ( Pi and Windows ).

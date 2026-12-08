@@ -9587,7 +9587,7 @@ function runUpdateServer() {
     cmdModalRigOverride = [rig];
     openCmdModal();
     const input = document.getElementById("cmd-input");
-    if (input) input.value = command;
+    if (input) input.value = `# updating server, please wait for reply details\n${command}`;
     submitCmd();
 }
 function actionReboot() {
