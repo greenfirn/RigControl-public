@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Important update note for the action output summary
+
+**What:** added a Dec 7, 2026 note at the top of `IMPORTANT-UPDATES.md`: commands sent from the dashboard end with an OK / failed summary line, and Send It with Confirm unchecked sends direct.
+
+**Why:** requested.
+
+**Verified:** read back in the file.
+
 ## Action output: summary line after all workers reply
 
 **What:** every reply to a command sent to workers still prints as it arrives, and once all workers have replied one summary line follows naming the action that was sent ( `Done: Rebooting 10 workers - 9 OK, 1 failed` , `Done: Rebooting rig-a - OK` for a single worker ). There is no timer: if a worker never replies, no summary line is printed. A new send replaces the batch being waited on. Replies to a command sent through Send Cmd ( Update agent / server, Restart agent, quick actions, the Send It buttons ) always print in the Send Cmd output pane, whether or not the window is open; only the summary line goes to the action output. Direct sends ( Start / Stop / Restart, Enable / Disable, Reboot / Shutdown ) print their replies in the action output.
