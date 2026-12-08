@@ -1192,8 +1192,11 @@ class LocalWalletDB:
     def close_all(self):
         self._conns.close_all()
 local_wallet_db = LocalWalletDB()
+SMS_FAIL_LIMIT = 3
 class NotificationService:
     def __init__(self):
+        self._sms_fail_count = 0
+        self._sms_fail_lock = threading.Lock()
         self.load_settings()
     def load_settings(self):
         self.twilio_account_sid = os.getenv("TWILIO_ACCOUNT_SID")
@@ -1225,6 +1228,8 @@ class NotificationService:
                 self.twilio_client = None
     def refresh_settings(self):
         self.load_settings()
+        with self._sms_fail_lock:
+            self._sms_fail_count = 0
         log(f"[Notifications] Settings refreshed: email_recipient={len(self.email_recipient)}, twilio_configured={self.twilio_client is not None}")
     def send_email(self, subject: str, body: str, html_body: Optional[str] = None,
                    bypass_enabled_check: bool = False) -> bool:
@@ -1302,13 +1307,47 @@ class NotificationService:
                 to=to_number
             )
             log(f"{notification_type.capitalize()} SMS sent to {to_number}, SID: {sms.sid}")
+            with self._sms_fail_lock:
+                self._sms_fail_count = 0
             return True
         except TwilioRestException as e:
             log(f"Twilio API error for {notification_type} SMS: {e}")
+            self._sms_note_failure(notification_type, e)
             return False
         except Exception as e:
             log(f"Failed to send {notification_type} SMS: {e}")
+            self._sms_note_failure(notification_type, e)
             return False
+    def _sms_note_failure(self, notification_type: str, error: Exception):
+        with self._sms_fail_lock:
+            self._sms_fail_count += 1
+            count = self._sms_fail_count
+            trip = count >= SMS_FAIL_LIMIT
+            if trip:
+                self._sms_fail_count = 0
+        if not trip:
+            log(f"[Notifications] SMS failure {count}/{SMS_FAIL_LIMIT} in a row ( {notification_type} )")
+            return
+        sms_keys = ("sms_primary_enabled", "sms_secondary_enabled", "docker_sms_primary_enabled", "docker_sms_secondary_enabled")
+        was_on = [k for k in sms_keys if notification_settings.get(k)]
+        if not was_on:
+            return
+        for k in sms_keys:
+            notification_settings[k] = False
+        try:
+            save_all_settings()
+        except Exception as save_err:
+            log(f"[Notifications] Could not save settings after turning SMS off: {save_err}")
+        log(f"[Notifications] SMS turned OFF after {SMS_FAIL_LIMIT} failures in a row, last error: {error}")
+        body = (f"RigControl turned SMS notifications off after {SMS_FAIL_LIMIT} failed text messages in a row. "
+                f"This usually means the Twilio free / trial credit is used up or the account is suspended.\n\n"
+                f"Last error: {error}\n\n"
+                f"Email notifications are unchanged. After fixing the Twilio account, turn SMS back on in Settings > Server "
+                f"( SMS Numbers, Docker State Change and Notification ) and press Apply.")
+        try:
+            self.send_email("RigControl: SMS notifications turned off", body, bypass_enabled_check=True)
+        except Exception as mail_err:
+            log(f"[Notifications] Could not send the SMS-off email: {mail_err}")
     def send_notification(self, message: str, subject: Optional[str] = None,
                          email: bool = True, sms_primary: bool = False,
                          sms_secondary: bool = False, sms_primary_number: Optional[str] = None,

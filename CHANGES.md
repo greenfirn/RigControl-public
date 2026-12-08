@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## SMS safety: turns SMS off after 3 failed texts in a row
+
+**What:** both server scripts ( Pi `rigcontrol-ws/rigcontrol_dashboard_server.py` and Windows `rigcontrol_dashboard_server.py` ) count Twilio SMS sends that fail ( primary, secondary and test sends together ). A successful send resets the count. After 3 failures in a row the server turns off all four SMS toggles ( primary / secondary, and the Docker State Change primary / secondary ), saves the settings, writes it to the server log and sends one email: "RigControl: SMS notifications turned off" with the last Twilio error. Email notifications are unchanged. Turn SMS back on in Settings > Server and press Apply once the Twilio account is fixed. Sends that never reach Twilio ( no Twilio client, missing number ) are not counted, and the count restarts when the notification settings are refreshed.
+
+**Why:** requested - a safety for when the Twilio free / trial credit has ended, so the server stops retrying SMS.
+
+**Verified:** both scripts compile; ran the new code against a fake Twilio client: 2 failures changed nothing, a success reset the count, 3 in a row turned all SMS toggles off, saved once and sent one email, and later failures did not repeat it. Not run against real Twilio or on a real server. Needs the server restart ( server program changed ).
+
 ## New theme: christmas - santa clause
 
 **What:** added `themes/christmas - santa clause.json` ( theme name `christmas - santa clause` ): charcoal panels, Santa suit red active tab and panel border, cream text, gold popout borders and accents, red / white / gold / dark buttons, and a Santa wallpaper ( `https://images.unsplash.com/photo-1511600173735-a896042389cf?...`, Santa Claus beside a lit tree by Tim Mossholder, free under the Unsplash License ) at opacity 0.3. Same colour keys as `christmas - colors`.
