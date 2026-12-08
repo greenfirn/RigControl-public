@@ -1530,10 +1530,12 @@ h1 {
 #statuslog-modal .cmd-footer .cmd-btn {
     width: auto;
 }
+#refresh-modal .footer-buttons-left .cmd-btn,
 #refresh-modal .footer-buttons-right .cmd-btn {
     width: auto;
     padding-left: 14px;
     padding-right: 14px;
+    white-space: nowrap;
 }
 .cmd-btn {
     min-width: 3.7em;
@@ -3062,10 +3064,12 @@ h1 {
     background: var(--button-test-alert-hover-bg);
 }
 #refresh-modal .quick-actions-row .cmd-btn,
+#refresh-modal .footer-buttons-left .cmd-btn,
 #refresh-modal .footer-buttons-right .cmd-btn {
     width: auto;
     padding-left: 14px;
     padding-right: 14px;
+    white-space: nowrap;
 }
 #btn-agentconf-reload,
 #btn-templates-config-reload {

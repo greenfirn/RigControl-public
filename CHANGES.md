@@ -8,6 +8,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Server tab: footer button text no longer wraps
+
+**What:** the Refresh Now, Ping Now and Test Alert buttons in the Server tab footer wrapped their text because the width rule for those buttons only matched the old Actions group. The footer left buttons now get the same auto width and padding as the right ones, and the text of both sides stays on one line.
+
+**Why:** reported.
+
+**Verified:** CSS selectors read back, the rules now match `#refresh-modal .footer-buttons-left .cmd-btn`. Not viewed in a browser.
+
+## Server tab: Docker State Change before Notification
+
+**What:** in the Server tab the `Docker State Change` group and the `Notification` group swapped places ( SMS Numbers, Docker State Change, Notification ).
+
+**Why:** requested.
+
+**Verified:** group order and div balance read back from the file. Not viewed in a browser.
+
 ## Server tab: one Apply button
 
 **What:** the Server tab has one `Apply` button that saves everything on the tab: the refresh intervals, offline threshold, SMS numbers and notifications ( as before ) and the WS push, missed refresh and command settings ( was `Save Push / Commands` ). Both groups are checked first, if any value is invalid nothing is sent and the usual message is shown, so the settings are never half saved. Enter in the Normal Interval box applies everything too.
