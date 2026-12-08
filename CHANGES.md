@@ -1,13 +1,5 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Action output box shows two lines
-
-**What:** the small ( collapsed ) action output box is taller, 47 px instead of 28 px, so two lines of text show instead of one. The expanded size is unchanged.
-
-**Why:** requested - the summary line and the latest reply now both fit without expanding.
-
-**Verified:** CSS values checked in the file only. Not viewed in a browser.
-
 ## Send It with Confirm unchecked no longer uses Send Cmd
 
 **What:** the Send It buttons ( Flightsheet, Overclock, Overclock manual command, Watchdog config, Agent conf, and the worker detail flightsheet / overclock sends ) with Confirm unchecked now send directly, like Start / Stop: the command is not put in the Send Cmd box ( your text there is left alone ), not recorded in the command history, and the replies print in the action output with the summary line. With Confirm checked nothing changes: the command is copied to Send Cmd and the window opens.

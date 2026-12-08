@@ -860,8 +860,8 @@ h1 {
 .action-output {
     width: var(--worker-list-width, var(--action-output-width, 100%));
     max-width: 100%;
-    min-height: 47px;
-    max-height: 47px;
+    min-height: 28px;
+    max-height: 28px;
     padding: 6px 14px;
     font-size: var(--font-size-action-output);
     line-height: 16px;
@@ -880,11 +880,11 @@ h1 {
     color: var(--text-muted);
 }
 .action-output.collapsed {
-    min-height: 47px;
-    max-height: 47px;
+    min-height: 28px;
+    max-height: 28px;
 }
 .action-output.expanded {
-    min-height: 47px;
+    min-height: 28px;
     max-height: 200px;
     height: 200px;
     overflow-y: auto;
