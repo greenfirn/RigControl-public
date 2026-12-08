@@ -1042,7 +1042,7 @@ function applyToolbarBtnIcons(overrides) {
 }
 function applyThemeDataToolbarBtnIcons(data) {
     if (loadToolbarBtnLock()) return;
-    if (!data || data.toolbarBtnIcons === undefined) return;
+    if (!data) return;
     const overrides = (data.toolbarBtnIcons && typeof data.toolbarBtnIcons === "object") ? data.toolbarBtnIcons : {};
     applyToolbarBtnIcons(overrides);
     saveToolbarBtnIcons(overrides);
@@ -3994,6 +3994,16 @@ function resetThemeCustomizationsForLoad() {
         localStorage.removeItem(TOOLBAR_BTN_ICON_STORAGE_KEY);
         applyToolbarBtnIcons({});
     }
+    [PAGE_ALIGN_STORAGE_KEY, TAB_ALIGN_STORAGE_KEY, TOOLBAR_ALIGN_STORAGE_KEY, WORKERS_ALIGN_STORAGE_KEY, INFO_ALIGN_STORAGE_KEY, TAB_LAYOUT_STORAGE_KEY, INFO_PANELS_STORAGE_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    applyPageAlign(PAGE_ALIGN_DEFAULT);
+    applyTabAlign("centered");
+    applyToolbarAlign("centered");
+    applyWorkersAlign("centered");
+    applyInfoAlign("centered");
+    applyTabLayout(TAB_LAYOUT_DEFAULT);
+    renderInfoPanelsList();
+    updateActionStats();
+    setActionOutputIndicatorOff(false);
     const root = document.documentElement;
     Object.values(COLOR_SCHEME_MAP).flat().forEach(varName => root.style.removeProperty(varName));
     Object.values(SIZE_SCHEME_MAP).flat().forEach(varName => root.style.removeProperty(varName));

@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Applying a theme resets layout settings to default first
+
+**What:** `resetThemeCustomizationsForLoad` in `static/js/app.js` ( runs before every theme load ) already reset wallpaper, panel images, list opacity, panel style, toolbar button style / icons and all colours and sizes. It now also resets page / tab / toolbar / workers / info alignment, tab layout ( top / side ), hidden info panels and the Action Output indicator checkbox to their defaults. The theme is then applied on top, so a setting the theme does not contain no longer keeps the previous theme's value.
+
+**Why:** reported - applying a new theme should reset to default, then apply. Toolbar button icons are still kept when the toolbar button lock is on ( your choice ).
+
+**Verified:** `node --check` only. Not run in a browser.
+
+## Applying a theme without toolbar icons clears the previous icons
+
+**What:** `applyThemeDataToolbarBtnIcons` in `static/js/app.js` returned early when a theme had no `toolbarBtnIcons` key, so the icons of the previously applied theme stayed. A theme without the key now resets the toolbar button icons to the default text ( same as an empty `toolbarBtnIcons` ). Still skipped when the toolbar button lock is on.
+
+**Why:** reported - `Alien (Nostromo)` ( no icons ) still showed icons after using `Alien (Nostromo) icons`. `ALIEN.json` has no icon settings; the icons were left over.
+
+**Verified:** `node --check` only; the change is a one line removal. Not run in a browser. If the toolbar button lock is on, icons are never changed by a theme.
+
 ## Theme names match file names ( Looney Tunes, Raccoons duplicates )
 
 **What:** the theme name inside `themes/looney_tunes_color_scheme.json` is now `looney_tunes_color_scheme` ( was `Looney Tunes` ) and inside `themes/raccoons_color_scheme.json` it is `raccoons_color_scheme` ( was `The Raccoons (Evergreen Forest)` ). File names are unchanged.
