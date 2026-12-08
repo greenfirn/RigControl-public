@@ -157,12 +157,12 @@
     "color-button-cmd-clear-text": "#dae3ec",
     "color-button-cmd-clear-hover-bg": "#1d2937",
     "wallpaperFit": true,
-    "statPanelLayout": "stacked",
+    "infoPanelLayout": "stacked",
     "wallpaperUrl": "https://media.craiyon.com/2025-12-04/8A3f8IJgSSGIOckeoG-EJA.webp",
-    "statPanelSize": "compact",
+    "infoPanelSize": "compact",
     "wallpaperOpacity": 0.6,
     "wallpaperTile": true,
-    "statPanelShape": "rounded",
+    "infoPanelShape": "rounded",
     "workerListOpacity": 0.2
   }
 }

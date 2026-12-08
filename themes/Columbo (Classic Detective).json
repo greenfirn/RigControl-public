@@ -174,9 +174,9 @@
       "btn-quick-b": "\ud83d\udccbB",
       "btn-quick-c": "\ud83d\udddd\ufe0fC"
     },
-    "statPanelShape": "rounded",
-    "statPanelSize": "compact",
-    "statPanelLayout": "stacked",
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
     "wallpaperFit": true,
     "wallpaperTile": false,
     "workerListOpacity": 0.2

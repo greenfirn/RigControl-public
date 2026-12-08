@@ -160,9 +160,9 @@
     "wallpaperUrl": "https://images.unsplash.com/photo-1724597233378-249fd99848b0?auto=format&fit=crop&w=2400&q=80",
     "wallpaperFit": false,
     "wallpaperTile": false,
-    "statPanelShape": "rounded",
-    "statPanelSize": "compact",
-    "statPanelLayout": "stacked",
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "workerListOpacity": 0.2

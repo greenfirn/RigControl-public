@@ -160,9 +160,9 @@
     "wallpaperOpacity": 0.45,
     "wallpaperFit": true,
     "wallpaperTile": false,
-    "statPanelShape": "rounded",
-    "statPanelSize": "compact",
-    "statPanelLayout": "stacked",
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "workerListOpacity": 0.2

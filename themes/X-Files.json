@@ -157,15 +157,15 @@
     "color-button-cmd-clear-text": "#dbe3ea",
     "color-button-cmd-clear-hover-bg": "#1f2530",
     "wallpaperUrl": "https://images.unsplash.com/photo-1739193704276-01d202eed179?auto=format&fit=crop&w=2400&q=80",
-    "statPanelImageOpacity": 0.3,
+    "infoPanelImageOpacity": 0.3,
     "wallpaperOpacity": 0.65,
-    "statPanelImageUrl": "https://images.unsplash.com/photo-1739193704276-01d202eed179?auto=format&fit=crop&w=2400&q=80",
-    "statPanelImageFit": "cover",
+    "infoPanelImageUrl": "https://images.unsplash.com/photo-1739193704276-01d202eed179?auto=format&fit=crop&w=2400&q=80",
+    "infoPanelImageFit": "cover",
     "wallpaperFit": false,
     "wallpaperTile": false,
-    "statPanelShape": "rounded",
-    "statPanelSize": "compact",
-    "statPanelLayout": "stacked",
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
     "workerListOpacity": 0.2
   }
 }

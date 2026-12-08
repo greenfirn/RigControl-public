@@ -157,9 +157,9 @@
       "btn-quick-b": "\ud83c\udf88B",
       "btn-quick-c": "\ud83c\udf7fC"
     },
-    "statPanelShape": "rounded",
-    "statPanelSize": "compact",
-    "statPanelLayout": "stacked",
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "wallpaperUrl": "https://i.pinimg.com/originals/95/15/ad/9515adbad7a8f10a0a9ba2ca9a04cead.jpg",

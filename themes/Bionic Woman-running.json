@@ -157,15 +157,15 @@
     "color-button-cmd-clear-text": "#dbe4ee",
     "color-button-cmd-clear-hover-bg": "#232b38",
     "wallpaperFit": true,
-    "statPanelLayout": "stacked",
+    "infoPanelLayout": "stacked",
     "wallpaperUrl": "https://13thdimension.com/wp-content/uploads/2017/01/DeadlyRinger.jpg",
-    "statPanelSize": "compact",
-    "statPanelImageOpacity": 0.3,
+    "infoPanelSize": "compact",
+    "infoPanelImageOpacity": 0.3,
     "wallpaperOpacity": 0.45,
-    "statPanelImageUrl": "https://images.unsplash.com/photo-1527167151437-87cf28fb6b38?auto=format&fit=crop&w=2400&q=80",
+    "infoPanelImageUrl": "https://images.unsplash.com/photo-1527167151437-87cf28fb6b38?auto=format&fit=crop&w=2400&q=80",
     "wallpaperTile": true,
-    "statPanelImageFit": "contain",
-    "statPanelShape": "rounded",
+    "infoPanelImageFit": "contain",
+    "infoPanelShape": "rounded",
     "workerListOpacity": 0.2
   }
 }

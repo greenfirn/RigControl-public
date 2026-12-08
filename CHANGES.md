@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Picker tooltips: Input / Editor colours
+
+**What:** the tooltips of the Input Background, Input Border, Editor Background and Editor Border pickers in `static/index.html` now say what they colour. Editor colours apply to the raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content ), not to the Send Cmd box.
+
+**Why:** reported - unclear what `color-input-bg` applies to.
+
+**Verified:** checked against the CSS selectors that use the variables. Not run in a browser.
+
+## Pickers for the colours that had none ( Themes > Colors and Sizes / Buttons )
+
+**What:** 17 theme colours already applied from theme files but had no picker. `static/index.html` now has them: **Page and tabs** - Panel Border; **Popouts and modules** - Popout Border, Input Background, Input Border, Editor Background, Editor Border; **Watchdog and status** - Error / Warning / Muted / Uptime / Shares Good Text; **Worker list** - List Border, Selected Item; **Buttons > Toolbar and tabs** - the WD Toggle text picker ( the row had no text picker, so its colours sat one column off; it still follows WD Active Text unless set ); **Buttons > Hover borders** ( new box ) - Apply Stats, Clear and Delete / Danger hover border. No script change: the existing colour map already binds every picker by id.
+
+**Why:** reported - add pickers.
+
+**Verified:** every id exists once and sits in the intended box and tab ( jsdom check of the page ); CSS variables exist for all 17. The pickers were not clicked in a browser, so the column alignment and the colours shown by the pickers were not checked visually.
+
 ## Info Panels element ids
 
 **What:** the element ids of the info panel controls are renamed in `static/index.html` and `static/js/app.js`: `stat-panel-shape-select`, `stat-panel-size-select`, `stat-panel-layout-select`, `stat-panel-image-fit-select` are now `info-panel-shape-select`, `info-panel-size-select`, `info-panel-layout-select`, `info-panel-image-fit-select`, and `btn-stat-panel-image-clear`, `btn-stat-panel-image-opacity-up`, `btn-stat-panel-image-opacity-down` are now `btn-info-panel-image-clear`, `btn-info-panel-image-opacity-up`, `btn-info-panel-image-opacity-down`. Not changed: CSS class names ( `.stat-panel`, `.stat-panel-value`, ... ), CSS variables ( `--stat-panel-*` ), localStorage keys and the theme-file keys already renamed to `infoPanel*`.

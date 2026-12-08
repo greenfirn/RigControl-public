@@ -1098,6 +1098,13 @@
 </span>
 </div>
                         <div class="color-picker-row">
+<label for="color-border-panel">Panel Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-border-panel" class="color-picker-input" title="Border of the info panels and chart boxes">
+</span>
+</div>
+                        <div class="color-picker-row">
 <label for="color-nav-tab-text">Tab Text</label>
 <span class="size-cell"><input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Text size (Tabs): Side panel tab text size"></span>
 <span class="color-cell">
@@ -1174,6 +1181,41 @@
 <input type="color" id="color-text-white" class="color-picker-input" title="Compact miner details strip text color">
 </span>
 </div>
+                        <div class="color-picker-row">
+<label for="color-border-modal">Popout Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-border-modal" class="color-picker-input" title="Border and divider lines of popouts and modules">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-input-bg">Input Background</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-input-bg" class="color-picker-input" title="Background of text boxes, dropdowns, search and number fields in popouts, Settings and the Send Cmd row. Checkboxes and text areas follow it.">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-input-border">Input Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-input-border" class="color-picker-input" title="Border of those text boxes, dropdowns, search and number fields, the Send Cmd input and resize dividers">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-editor-bg">Editor Background</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-editor-bg" class="color-picker-input" title="Background of the raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-editor-border">Editor Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-editor-border" class="color-picker-input" title="Border of the raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )">
+</span>
+</div>
                     </div>
 <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
                         <div class="color-scheme-group-title">Watchdog and status</div>
@@ -1215,6 +1257,41 @@
                         <input type="color" id="color-action-output-bg" class="color-picker-input" title="Background of the status/action output line at the top">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button>
                         </span>
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-status-error">Error Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-status-error" class="color-picker-input" title="Status text colour for errors">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-status-warning">Warning Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour for warnings">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-status-muted">Muted Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour for muted / idle values">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-status-uptime">Uptime Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour for uptime">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-status-shares-good">Shares Good Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour for good / perfect shares">
 </span>
 </div>
                     </div>
@@ -1279,6 +1356,20 @@
 <input type="color" id="color-text-list" class="color-picker-input" title="Worker data row base text color">
 </span>
 </div>
+                        <div class="color-picker-row">
+<label for="color-border-list">List Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-border-list" class="color-picker-input" title="Borders of the worker list, tables and rows">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-list-item-selected">Selected Item</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-list-item-selected" class="color-picker-input" title="Background of the selected worker / list item">
+</span>
+</div>
                     </div>
                 </div>
                 </div>
@@ -1333,7 +1424,8 @@
                             <input type="color" id="color-tab-active-hover-bg" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab hover background">
                             </div>
                             <div class="btn-color-row">
-                            <span class="btn-color-name" title="Text color follows &quot;WD Active Text&quot; above so it always matches the worker-row active color">WD Toggle</span>
+                            <span class="btn-color-name" title="Text colour follows &quot;WD Active Text&quot; unless you set it here">WD Toggle</span>
+                            <input type="color" id="color-wd-toggle-text" class="color-picker-input" title="Watchdog toggle button text when active ( follows WD Active Text unless set )">
                             <input type="color" id="color-wd-toggle-bg" class="color-picker-input" title="Watchdog toggle button background when active">
                             <input type="color" id="color-wd-toggle-border" class="color-picker-input" title="Watchdog toggle button border when active">
                             <input type="color" id="color-wd-toggle-hover-bg" class="color-picker-input" title="Watchdog toggle button hover background when active">
@@ -1649,6 +1741,39 @@
                             <input type="color" id="color-button-test-alert-bg" class="color-picker-input" title="Test Alert button background">
                             <input type="color" id="color-button-test-alert-border" class="color-picker-input" title="Test Alert button border">
                             <input type="color" id="color-button-test-alert-hover-bg" class="color-picker-input" title="Test Alert button hover background">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-box">
+                        <div class="color-scheme-group-title">Hover borders</div>
+                        <div class="btn-color-table" style="--cols:1">
+                            <div class="btn-color-row btn-color-header">
+                            <span class="btn-color-name"></span>
+                            <span class="btn-color-col-label"></span>
+                            <span class="btn-color-col-label"></span>
+                            <span class="btn-color-col-label"></span>
+                            <span class="btn-color-col-label">Hvr</span>
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Apply Stats</span>
+                            <span class="btn-color-empty"></span>
+                            <span class="btn-color-empty"></span>
+                            <span class="btn-color-empty"></span>
+                            <input type="color" id="color-button-apply-stats-hover-border" class="color-picker-input" title="Apply Stats button hover border">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Clear</span>
+                            <span class="btn-color-empty"></span>
+                            <span class="btn-color-empty"></span>
+                            <span class="btn-color-empty"></span>
+                            <input type="color" id="color-button-clear-hover-border" class="color-picker-input" title="Clear button hover border">
+                            </div>
+                            <div class="btn-color-row">
+                            <span class="btn-color-name">Delete / Danger</span>
+                            <span class="btn-color-empty"></span>
+                            <span class="btn-color-empty"></span>
+                            <span class="btn-color-empty"></span>
+                            <input type="color" id="color-button-danger-hover-border" class="color-picker-input" title="Delete / danger button hover border">
                             </div>
                         </div>
                     </div>

@@ -158,8 +158,8 @@
     "color-button-cmd-clear-hover-bg": "#1a1f2b",
     "wallpaperUrl": "https://images.unsplash.com/photo-1757445060456-c2194994d381?auto=format&fit=crop&w=2400&q=80",
     "wallpaperOpacity": 0.3,
-    "statPanelLayout": "stacked",
-    "statPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelSize": "compact",
     "workerListOpacity": 0.2
   }
 }

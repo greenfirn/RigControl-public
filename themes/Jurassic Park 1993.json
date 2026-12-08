@@ -159,9 +159,9 @@
     "color-editor-border": "#2d4020",
     "wallpaperUrl": "https://i.pinimg.com/1200x/a0/7d/fa/a07dfa01c79c0ed3c0fc1643a083fe98.jpg",
     "wallpaperOpacity": 0.3,
-    "statPanelShape": "rounded",
-    "statPanelSize": "compact",
-    "statPanelLayout": "stacked",
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
     "workerListOpacity": 0.2
   }
 }

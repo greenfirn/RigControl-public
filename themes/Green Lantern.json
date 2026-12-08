@@ -156,9 +156,9 @@
     "color-button-cmd-clear-border": "#1f4a35",
     "color-button-cmd-clear-text": "#d8f5e3",
     "color-button-cmd-clear-hover-bg": "#16301f",
-    "statPanelLayout": "stacked",
-    "statPanelSize": "compact",
-    "statPanelShape": "rounded",
+    "infoPanelLayout": "stacked",
+    "infoPanelSize": "compact",
+    "infoPanelShape": "rounded",
     "wallpaperUrl": "https://i.pinimg.com/originals/bb/71/5f/bb715f4695e0469c9cb298b98677ae55.jpg",
     "wallpaperOpacity": 0.3,
     "workerListOpacity": 0.2
