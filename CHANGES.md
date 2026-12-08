@@ -1,5 +1,85 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output box shows two lines
+
+**What:** the small ( collapsed ) action output box is taller, 47 px instead of 28 px, so two lines of text show instead of one. The expanded size is unchanged.
+
+**Why:** requested - the summary line and the latest reply now both fit without expanding.
+
+**Verified:** CSS values checked in the file only. Not viewed in a browser.
+
+## Send It with Confirm unchecked no longer uses Send Cmd
+
+**What:** the Send It buttons ( Flightsheet, Overclock, Overclock manual command, Watchdog config, Agent conf, and the worker detail flightsheet / overclock sends ) with Confirm unchecked now send directly, like Start / Stop: the command is not put in the Send Cmd box ( your text there is left alone ), not recorded in the command history, and the replies print in the action output with the summary line. With Confirm checked nothing changes: the command is copied to Send Cmd and the window opens.
+
+**Why:** requested - with Confirm off the Send Cmd window never opened, so its replies went to a hidden pane.
+
+**Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
+
+## Action output: summary line after all workers reply
+
+**What:** every reply to a command sent to workers still prints as it arrives, and once all workers have replied one summary line follows ( `Done (10 workers): 9 OK, 1 failed` , `Done: OK` for a single worker ). There is no timer: if a worker never replies, no summary line is printed. A new send replaces the batch being waited on. Replies to a command sent through Send Cmd ( Update agent / server, Restart agent, quick actions, the Send It buttons ) always print in the Send Cmd output pane, whether or not the window is open; only the summary line goes to the action output. Direct sends ( Start / Stop / Restart, Enable / Disable, Reboot / Shutdown ) print their replies in the action output.
+
+**Why:** requested.
+
+**Verified:** jsdom run: 3 workers ( 1 OK, 2 failed ) print their three replies then `Done (3 workers): 1 OK, 2 failed`, single worker prints its reply then `Done: OK`. No jsdom errors, `node --check` passes. Real worker replies were not run.
+
+## Every action with a confirm goes through Send Cmd
+
+**What:** the rule is now: an action that asks for a confirmation sends through Send Cmd ( fills the Send Cmd box, adds the workers line, is recorded in the command history ). Start / Stop / Restart ( CPU, GPU, AUX, ALL, watchdog ) are the exception and stay direct: they send a short keyword ( `gpu.start` ), show only in the action output and are not recorded in the history. Changed: Restart agent ( agent config module ) also goes through Send Cmd. Update agent ( normal and Pi ) and Update server now open the Send Cmd window and run there, so the long install output is read in the Send Cmd output pane. Reboot and Shutdown are direct too: they send `reboot now` / `shutdown now` ( short, nothing to review ), show only in the action output and are not recorded in the history. Already so, unchanged: Quick actions, compare, the Flightsheet / Overclock / Watchdog / config Send It buttons. Without a confirm and not recorded: Enable / Disable, the background loads, Logs, mode and WD buttons.
+
+**Why:** requested.
+
+**Verified:** jsdom run with a fake fetch: Start and Stop ( GPU and ALL mode ) send `gpu.start` / `cpu.stop` with no history entry, Enable sends with no history, Reboot sends with no history entry, Update agent opens the Send Cmd window and records, Restart agent records. No jsdom errors, `node --check` passes. Not run against a real worker.
+
+## Enable / Disable are not recorded in the command history
+
+**What:** the toolbar Enable and Disable buttons now send their `systemctl` command directly, like Start / Stop / Restart, and no longer go through Send Cmd, so they are not added to the command history. They still write their line in the action output and the worker response shows as before. Update agent, Reboot and Shutdown still go through Send Cmd.
+
+**Why:** requested, they are not commands that need to be run again from history.
+
+**Verified:** jsdom run with a fake fetch: Enable and Disable send the `systemctl enable` / `disable` command and no history entry is recorded, Reboot still records one. `node --check` passes. Not run against a real worker.
+
+## Action output lines always say how many workers
+
+**What:** every line written when a command is sent now includes the number of workers it goes to ( the worker name when it is just one: `Starting GPU miners on rig-a`, `Rebooting rig-a` ): `Starting GPU miners on 2 workers`, `Enabling GPU miners (start on boot) on 2 workers`, `Rebooting 2 workers`, `Updating the agent on 2 workers`, `Restarting the agent on 2 workers`, `Sending quick action A to 2 workers`, `Sending flightsheet <id> to 2 workers`, `Sending command to 2 workers`. The server update names the worker it runs on: `Updating the server on <worker>`. A label now holds a `{n}` placeholder and the line is written when the command is really sent ( from `sendCommandToSelectedRigs`, which knows the final target list ), so a send that is cancelled or has no worker selected writes nothing.
+
+**Why:** requested.
+
+**Verified:** jsdom run with a fake fetch, 3 scripts: Start in GPU and ALL mode, Enable, Reboot, silent loads, a raw command, Overclock / Flightsheet Send It, the manual command, the Confirm path and a cancelled Confirm, Quick action A, compare, the Send Cmd box. All lines carry the worker count, no jsdom errors, `node --check` passes. Not run against a real worker.
+
+## Action output names the type of command, not the command text
+
+**What:** the automatic line for a command now says `Sending command to N workers` without the first line of the command, and the actions that have a type say it: `Sending quick action A`, `Sending compare command`, `Sending watchdog config`, `Sending <config name>` ( config editor ), `Sending overclock manual command` ( also in the worker detail ), `Restarting the agent on N workers`. The command text helper is removed.
+
+**Why:** requested, the details of a raw command are not important there.
+
+**Verified:** jsdom run with a fake fetch: Quick action A, compare, a raw command and the Send Cmd box print the lines above, with no command text. No jsdom errors, `node --check` passes. Not run against a real worker.
+
+## Flightsheet and Overclock sends say their ID in the action output
+
+**What:** the action output line for a flightsheet or overclock send now names it: `Sending flightsheet <id> to N workers`, `Sending overclock <id> to N workers`, and for the worker detail flightsheet send `Sending flightsheet <id> ( GPU ) to N workers`. Covers the Flightsheet and Overclock Send It buttons, sending several selected flightsheets ( one line each ), the worker detail flightsheet and overclock send buttons, and the manual py-nvtool command ( `Sending overclock manual command to N workers` ). An unsaved one says `(unsaved)`. When Confirm is checked the line is written when the command is sent from the Send Cmd window, and nothing is written if that window is closed without sending.
+
+**Why:** requested.
+
+**Verified:** jsdom run with a fake fetch: Overclock Send It, Flightsheet Send It, the manual command, the Confirm path ( opens the window, line only after Send ), and a cancelled Confirm followed by a plain send ( generic line, no stale ID ). No jsdom errors, `node --check` passes. Not run against a real worker.
+
+## Every command sent to the workers prints one line in the action output
+
+**What:** a command sent from the dashboard now always writes one line in the action output. Actions that have a label keep it ( `Starting GPU miners…`, `Enabling GPU miners (start on boot)…`, `Rebooting selected workers…`, the update lines ), anything else gets `Sending command to N workers` ( no command text, the line has a time stamp ): the Send Cmd window and raw commands. The rest are named by type: `Sending quick action A`, `Sending compare command`, `Sending watchdog config`, `Sending <config name>` for the config editor, `Sending overclock manual command`, `Restarting the agent on N workers`, and the flightsheet / overclock ID lines below. Background loads that only read a file for a panel ( watchdog config, algo and log term counts, config edit fetch ) and the Logs module stay quiet. Also: Start / Stop / Restart printed their label twice ( once in the button, once in the cpu / gpu / aux / watchdog function ), now only the function prints it, so ALL mode shows a CPU line and a GPU line. The label and the automatic line come from one place ( `sendCommandToSelectedRigs` ), a label is used for the next send only.
+
+**Why:** requested, so every command sent shows something.
+
+**Verified:** jsdom run with a fake fetch: Start in GPU mode prints one line and sends `gpu.start`, ALL mode prints a CPU and a GPU line, Enable and Reboot one line each, a mode switch and the WD toggle print nothing, a silent `cat` prints nothing, a raw command prints `Sending to 2 workers: uptime -p`. No jsdom errors, `node --check` passes. Not run against a real worker.
+
+## Mode buttons and the WD toggle print nothing in the action output
+
+**What:** switching the action mode ( ALL / CPU / GPU / AUX ) no longer writes `Mode: GPU` in the action output, and neither does the page start ( the saved mode is applied on load, which printed it once at every start ). The active mode is still shown on the tab and in the button tooltips. The watchdog toggle ( WD on / off ) prints nothing either now, it is shown by the highlighted WD button and the button tooltips.
+
+**Why:** requested.
+
+**Verified:** `app.js` passes `node --check`, the only `Mode:` output line is gone. Not viewed in a browser.
+
 ## IMPORTANT-UPDATES: Dec 7 bullets, most recent first
 
 **What:** the Dec 7, 2026 bullets are now most recent first, going down: stats days + hours, the agent conf sort script and new layout ( new bullet ), the Overclock manual command ( with the module note added to the same bullet ), then the server improvements.

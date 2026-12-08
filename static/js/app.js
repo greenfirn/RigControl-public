@@ -4486,14 +4486,6 @@ function processRenderQueue() {
         }
     }, 100);
 }
-function isCmdModuleVisible() {
-    const modal = document.getElementById("cmd-modal");
-    if (!modal) return false;
-    const style = window.getComputedStyle(modal);
-    const isDisplayVisible = style.display !== "none";
-    const hasVisibleClass = modal.classList.contains("visible");
-    return isDisplayVisible || hasVisibleClass;
-}
 function handleCommandResponse(response) {
     const r = response;
     if (pendingLogsFetchRig && r.rig === pendingLogsFetchRig) {
@@ -4600,17 +4592,21 @@ function handleCommandResponse(response) {
     if (r.stdout) responseText += stripAnsi(r.stdout) + "\n";
     if (r.stderr) responseText += stripAnsi(r.stderr) + "\n";
     responseText = stripBlankLines(responseText);
-    if (isCmdModuleVisible()) {
-        const cmdOutput = document.getElementById("cmd-output");
-        if (cmdOutput) {
-            cmdOutput.textContent += responseText;
-        }
+    const batch = replyBatches.find((b) => b.rigs.has(r.rig));
+    if (batch) {
+        batch.rigs.delete(r.rig);
+        if (r.returncode === 0) batch.ok++; else batch.failed++;
+    }
+    const cmdOutput = batch && batch.toCmd ? document.getElementById("cmd-output") : null;
+    if (cmdOutput) {
+        cmdOutput.textContent += responseText;
     } else {
         const row = document.createElement("div");
         row.className = "action-output-row cmd-response-row";
         row.textContent = responseText;
         prependActionOutputRow(row);
     }
+    if (batch && batch.rigs.size === 0) finishReplyBatch(batch);
 }
 function cleanupWebSocket() {
     console.log('Cleaning up WebSocket...');
@@ -5964,12 +5960,15 @@ function wdSend(svc) {
     if (!fs) { alert("Select a flightsheet first"); return; }
     const block = wdEffectiveBlock(fs, svc);
     if (!block) { alert(`"${fs.FlightsheetId}" has no ${svc.toUpperCase()} settings`); return; }
-    document.getElementById("cmd-input").value = block;
     cmdModalRigOverride = wdTargets(svc);
+    const sendLabel = `Sending flightsheet ${fs.FlightsheetId} (${svc.toUpperCase()}) to {n}`;
     if (document.getElementById(`wd-confirm-${svc}`)?.checked) {
+        document.getElementById("cmd-input").value = block;
         openCmdModal();
+        pendingSendLabel = sendLabel;
     } else {
-        submitCmd();
+        pendingSendLabel = sendLabel;
+        sendDirect(block);
     }
 }
 function wdFmtSecs(sec) {
@@ -6608,12 +6607,14 @@ function wdOcSendCmd() {
     if (!workerDetailRig || viewOnlyMode) return;
     const raw = (document.getElementById("wd-oc-cmd")?.value || "").trim();
     if (!raw) { alert("No command to send"); return; }
-    document.getElementById("cmd-input").value = raw;
     cmdModalRigOverride = wdTargets("oc");
     if (document.getElementById("wd-confirm-oc")?.checked) {
+        document.getElementById("cmd-input").value = raw;
         openCmdModal();
+        pendingSendLabel = "Sending overclock manual command to {n}";
     } else {
-        submitCmd();
+        pendingSendLabel = "Sending overclock manual command to {n}";
+        sendDirect(raw);
     }
 }
 function wdOcSend() {
@@ -6623,12 +6624,15 @@ function wdOcSend() {
     let text = stripApplyToLine(oc.Value || "").trim();
     if (!text) { alert("Overclock is empty"); return; }
     text = setOcApplyInvokeLine(text, wdOcState.applyAlgo).trim();
-    document.getElementById("cmd-input").value = text;
     cmdModalRigOverride = wdTargets("oc");
+    const sendLabel = `Sending overclock ${oc.OverclockId} to {n}`;
     if (document.getElementById("wd-confirm-oc")?.checked) {
+        document.getElementById("cmd-input").value = text;
         openCmdModal();
+        pendingSendLabel = sendLabel;
     } else {
-        submitCmd();
+        pendingSendLabel = sendLabel;
+        sendDirect(text);
     }
 }
 function wdConfigsTargetRig(rig) {
@@ -7142,17 +7146,11 @@ function setActionMode(mode) {
     });
     document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
     updateActionButtonTooltips();
-    setActionOutput(`Mode: ${mode.toUpperCase()}`);
 }
 function toggleWdEnabled() {
     wdEnabled = !wdEnabled;
     document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
     updateActionButtonTooltips();
-    setActionOutput(
-        wdEnabled
-            ? "Watchdog control ON - Start/Stop/Restart now control the watchdog service"
-            : "Watchdog control OFF - Start/Stop/Restart back to controlling miners"
-    );
 }
 function prependActionOutputRow(rowEl) {
     const el = document.getElementById("action-output");
@@ -7413,6 +7411,7 @@ function closeCmdModal() {
     closeCmdApplyToDropdown();
     cmdModalRigOverride = null;
     cmdApplyToRigs = new Set();
+    pendingSendLabel = null;
 }
 function initCmdMainTabs() {
     const tabBar = document.getElementById("cmd-main-tabs");
@@ -9121,7 +9120,12 @@ function handleOfflinePingIntervalChangeNotification(msg) {
         }
     }
 }
-async function sendCommandToSelectedRigs(command) {
+let pendingSendLabel = null;
+function setActionOutputLabel(text) {
+    pendingSendLabel = text;
+    setTimeout(() => { if (pendingSendLabel === text) pendingSendLabel = null; }, 2000);
+}
+async function sendCommandToSelectedRigs(command, opts) {
     let targets;
     if (cmdModalRigOverride && cmdModalRigOverride.length) {
         targets = cmdModalRigOverride;
@@ -9133,6 +9137,12 @@ async function sendCommandToSelectedRigs(command) {
         alert("No workers selected");
         return null;
     }
+    if (!(opts && opts.silent)) {
+        const workersText = targets.length === 1 ? targets[0] : `${targets.length} workers`;
+        setActionOutput((pendingSendLabel || "Sending command to {n}").replace("{n}", workersText));
+        pendingSendLabel = null;
+    }
+    if (!(opts && opts.silent)) startReplyBatch(targets, !!(opts && opts.toCmd));
     return fetch(`${API}/command`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -9141,6 +9151,23 @@ async function sendCommandToSelectedRigs(command) {
             command
         })
     });
+}
+// every reply is printed as it arrives ( Send Cmd sends in the Send Cmd output, the rest in the action output ); once all workers have replied one summary line follows
+let replyBatches = [];
+function startReplyBatch(targets, toCmd) {
+    const batch = { rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd };
+    replyBatches = [batch];
+}
+function finishReplyBatch(batch) {
+    replyBatches = replyBatches.filter((b) => b !== batch);
+    let summary;
+    if (batch.total === 1) {
+        summary = batch.ok ? "Done: OK" : "Done: failed";
+    } else {
+        const parts = [`${batch.ok} OK`, `${batch.failed} failed`];
+        summary = `Done (${batch.total} workers): ${parts.join(", ")}`;
+    }
+    setActionOutput(summary);
 }
 function getActiveCmdText() {
     if (cmdActiveTab === "history") {
@@ -9171,11 +9198,18 @@ function withCurrentCmdApplyTo(text) {
         ? `# APPLY_TO=${rigs.join(",")}\n${stripped}`
         : stripped;
 }
+function sendDirect(text) {
+    return sendCommandToSelectedRigs(withCurrentCmdApplyTo(text)).catch(err => {
+        console.error("Command send failed", err);
+        alert("Failed to send command");
+        return null;
+    });
+}
 function submitCmd() {
     const raw = getActiveCmdText();
     if (!raw) return Promise.resolve(null);
     const cmd = withCurrentCmdApplyTo(raw);
-    return sendCommandToSelectedRigs(cmd).then((result) => {
+    return sendCommandToSelectedRigs(cmd, { toCmd: true }).then((result) => {
         if (result !== null) {
             recordCmdHistoryEntry(cmd);
         }
@@ -9256,6 +9290,7 @@ function runQuickAction(key) {
         return;
     }
     openCmdModal();
+    pendingSendLabel = `Sending quick action ${key.toUpperCase()} to {n}`;
     document.getElementById("cmd-input").value = command;
     submitCmd();
 }
@@ -9298,7 +9333,6 @@ function actionStart() {
     if (wdEnabled) {
         const label = "Start watchdog";
         if (!confirmAction(label)) return;
-        setActionOutput(label + "…");
         watchdogStart();
         return;
     }
@@ -9308,7 +9342,6 @@ function actionStart() {
                 currentActionMode === "aux" ? "Start AUX service" :
                     "Start ALL miners";
     if (!confirmAction(label)) return;
-    setActionOutput(label + "…");
     if (currentActionMode === "cpu") {
         cpuStart();
     } else if (currentActionMode === "gpu") {
@@ -9324,7 +9357,6 @@ function actionStop() {
     if (wdEnabled) {
         const label = "Stop watchdog";
         if (!confirmAction(label)) return;
-        setActionOutput(label + "…");
         watchdogStop();
         return;
     }
@@ -9334,7 +9366,6 @@ function actionStop() {
                 currentActionMode === "aux" ? "Stop AUX service" :
                     "Stop ALL miners";
     if (!confirmAction(label)) return;
-    setActionOutput(label + "…");
     if (currentActionMode === "cpu") {
         cpuStop();
     } else if (currentActionMode === "gpu") {
@@ -9374,8 +9405,9 @@ function actionEnable() {
         label = "Enabling ALL miners (start on boot)";
         command = 'sudo systemctl enable "${CPU_SERVICE_NAME:-docker_events_cpu.service}" "${GPU_SERVICE_NAME:-docker_events_gpu.service}" "${AUX_SERVICE_NAME:-docker_events_aux.service}"';
     }
-    setActionOutput(label + "…");
-    sendToolbarCommandWithHistory(command);
+    setActionOutputLabel(label + " on {n}");
+    cmdModalRigOverride = null;
+    sendCommandToSelectedRigs(command);
 }
 function actionDisable() {
     if (selectedRigs.size === 0) {
@@ -9399,8 +9431,9 @@ function actionDisable() {
         label = "Disabling ALL miners (won't start on boot)";
         command = 'sudo systemctl disable "${CPU_SERVICE_NAME:-docker_events_cpu.service}" "${GPU_SERVICE_NAME:-docker_events_gpu.service}" "${AUX_SERVICE_NAME:-docker_events_aux.service}"';
     }
-    setActionOutput(label + "…");
-    sendToolbarCommandWithHistory(command);
+    setActionOutputLabel(label + " on {n}");
+    cmdModalRigOverride = null;
+    sendCommandToSelectedRigs(command);
 }
 function confirmPowerAction(verb, detail) {
     const names = Array.from(selectedRigs);
@@ -9424,6 +9457,7 @@ function runCompareCommand(command, rigs) {
     }
     cmdModalRigOverride = (rigs && rigs.length) ? rigs : null;
     openCmdModal();
+    pendingSendLabel = "Sending compare command to {n}";
     const input = document.getElementById("cmd-input");
     if (input) input.value = command;
     submitCmd();
@@ -9464,8 +9498,10 @@ function runUpdateAgent(pi) {
         return;
     }
     closeUpdateAgentModal();
-    setActionOutput(pi ? "Updating the Pi limited agent on selected workers…" : "Updating the agent on selected workers…");
-    sendToolbarCommandWithHistory(command);
+    setActionOutputLabel(pi ? "Updating the Pi limited agent on {n}" : "Updating the agent on {n}");
+    openCmdModal();
+    document.getElementById("cmd-input").value = command;
+    submitCmd();
 }
 function handleUpdateServerClick(e) {
     if (e && e.ctrlKey) {
@@ -9536,27 +9572,27 @@ function runUpdateServer() {
     const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
     if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`)) return;
     closeUpdateServerModal();
-    setActionOutput(`Updating the server on ${rig}…`);
+    setActionOutputLabel(`Updating the server on ${rig}`);
+    cmdModalRigOverride = [rig];
+    openCmdModal();
     const input = document.getElementById("cmd-input");
     if (input) input.value = command;
-    cmdModalRigOverride = [rig];
     submitCmd();
 }
 function actionReboot() {
     if (!confirmPowerAction("Reboot", "Mining stops and the workers go offline until they boot back up.")) return;
-    setActionOutput("Rebooting selected workers…");
-    sendToolbarCommandWithHistory("reboot now");
+    setActionOutputLabel("Rebooting {n}");
+    sendCommandToSelectedRigs("reboot now");
 }
 function actionShutdown() {
     if (!confirmPowerAction("Shut down", "The workers power off and must be turned back on manually.")) return;
-    setActionOutput("Shutting down selected workers…");
-    sendToolbarCommandWithHistory("shutdown now");
+    setActionOutputLabel("Shutting down {n}");
+    sendCommandToSelectedRigs("shutdown now");
 }
 function actionRestart() {
     if (wdEnabled) {
         const label = "Restart watchdog";
         if (!confirmAction(label)) return;
-        setActionOutput(label + "…");
         watchdogRestart();
         return;
     }
@@ -9566,7 +9602,6 @@ function actionRestart() {
                 currentActionMode === "aux" ? "Restart AUX service" :
                     "Restart ALL miners";
     if (!confirmAction(label)) return;
-    setActionOutput(label + "…");
     if (currentActionMode === "cpu") {
         cpuRestart();
     } else if (currentActionMode === "gpu") {
@@ -9579,51 +9614,51 @@ function actionRestart() {
     }
 }
 async function gpuStart() {
-    setActionOutput("Starting GPU miners…");
+    setActionOutputLabel("Starting GPU miners on {n}");
     await sendCommandToSelectedRigs("gpu.start");
 }
 async function gpuStop() {
-    setActionOutput("Stopping GPU miners…");
+    setActionOutputLabel("Stopping GPU miners on {n}");
 	await sendCommandToSelectedRigs("gpu.stop");
 }
 async function gpuRestart() {
-    setActionOutput("Restarting GPU miners…");
+    setActionOutputLabel("Restarting GPU miners on {n}");
     await sendCommandToSelectedRigs("gpu.restart");
 }
 async function cpuStart() {
-    setActionOutput("Starting CPU miners…");
+    setActionOutputLabel("Starting CPU miners on {n}");
     await sendCommandToSelectedRigs("cpu.start");
 }
 async function cpuStop() {
-    setActionOutput("Stopping CPU miners…");
+    setActionOutputLabel("Stopping CPU miners on {n}");
     await sendCommandToSelectedRigs("cpu.stop");
 }
 async function cpuRestart() {
-    setActionOutput("Restarting CPU miners…");
+    setActionOutputLabel("Restarting CPU miners on {n}");
     await sendCommandToSelectedRigs("cpu.restart");
 }
 async function auxStart() {
-    setActionOutput("Starting AUX service…");
+    setActionOutputLabel("Starting AUX service on {n}");
     await sendCommandToSelectedRigs("aux.start");
 }
 async function auxStop() {
-    setActionOutput("Stopping AUX service…");
+    setActionOutputLabel("Stopping AUX service on {n}");
     await sendCommandToSelectedRigs("aux.stop");
 }
 async function auxRestart() {
-    setActionOutput("Restarting AUX service…");
+    setActionOutputLabel("Restarting AUX service on {n}");
     await sendCommandToSelectedRigs("aux.restart");
 }
 async function watchdogStart() {
-    setActionOutput("Starting watchdog…");
+    setActionOutputLabel("Starting watchdog on {n}");
     await sendCommandToSelectedRigs("watchdog.start");
 }
 async function watchdogStop() {
-    setActionOutput("Stopping watchdog…");
+    setActionOutputLabel("Stopping watchdog on {n}");
     await sendCommandToSelectedRigs("watchdog.stop");
 }
 async function watchdogRestart() {
-    setActionOutput("Restarting watchdog…");
+    setActionOutputLabel("Restarting watchdog on {n}");
     await sendCommandToSelectedRigs("watchdog.restart");
 }
 function runRawShell(commandText) {
@@ -12484,17 +12519,17 @@ async function sendSelectedFlightsheets(ids) {
         const names = prepared.map(p => p.id).join(", ");
         if (!confirm(`Send ${prepared.length} flightsheets?\n\n${names}`)) return;
     }
-    const input = document.getElementById("cmd-input");
     if (prepared.length === 1 && document.getElementById("confirm-fs")?.checked) {
-        input.value = prepared[0].raw;
+        document.getElementById("cmd-input").value = prepared[0].raw;
         cmdModalRigOverride = prepared[0].workers.length > 0 ? prepared[0].workers : null;
         openCmdModal();
+        pendingSendLabel = `Sending flightsheet ${prepared[0].id} to {n}`;
         return;
     }
     for (const p of prepared) {
-        input.value = p.raw;
         cmdModalRigOverride = p.workers.length > 0 ? p.workers : null;
-        await submitCmd();
+        pendingSendLabel = `Sending flightsheet ${p.id} to {n}`;
+        await sendDirect(p.raw);
     }
     const status = document.getElementById("fs-status");
     if (status) status.textContent = `Sent ${prepared.length} flightsheet${prepared.length === 1 ? "" : "s"}`;
@@ -12510,12 +12545,15 @@ function sendItFs() {
         alert("Flightsheet is empty");
         return;
     }
-    document.getElementById("cmd-input").value = raw;
     cmdModalRigOverride = fsApplyToRigs.size > 0 ? Array.from(fsApplyToRigs) : null;
+    const sendLabel = `Sending flightsheet ${fsCurrentFlightsheetId || selectedFlightsheetId || "(unsaved)"} to {n}`;
     if (document.getElementById("confirm-fs")?.checked) {
+        document.getElementById("cmd-input").value = raw;
         openCmdModal();
+        pendingSendLabel = sendLabel;
     } else {
-        submitCmd();
+        pendingSendLabel = sendLabel;
+        sendDirect(raw);
     }
 }
 async function deleteFlightsheet() {
@@ -13357,12 +13395,15 @@ function sendOcCmdPreview() {
         alert("No command to send");
         return;
     }
-    document.getElementById("cmd-input").value = raw;
     cmdModalRigOverride = ocApplyToRigs.size > 0 ? Array.from(ocApplyToRigs) : null;
+    const sendLabel = "Sending overclock manual command to {n}";
     if (document.getElementById("confirm-oc")?.checked) {
+        document.getElementById("cmd-input").value = raw;
         openCmdModal();
+        pendingSendLabel = sendLabel;
     } else {
-        submitCmd();
+        pendingSendLabel = sendLabel;
+        sendDirect(raw);
     }
 }
 function initOcFanCurveExampleButton() {
@@ -13574,12 +13615,15 @@ function sendItOc() {
         alert("Overclock is empty");
         return;
     }
-    document.getElementById("cmd-input").value = raw;
     cmdModalRigOverride = ocApplyToRigs.size > 0 ? Array.from(ocApplyToRigs) : null;
+    const sendLabel = `Sending overclock ${selectedOverclockId || "(unsaved)"} to {n}`;
     if (document.getElementById("confirm-oc")?.checked) {
+        document.getElementById("cmd-input").value = raw;
         openCmdModal();
+        pendingSendLabel = sendLabel;
     } else {
-        submitCmd();
+        pendingSendLabel = sendLabel;
+        sendDirect(raw);
     }
 }
 async function deleteOverclock() {
@@ -15169,13 +15213,15 @@ function sendItWd() {
     const command = buildWdConfigCommand();
     if (command === null) return;
     closeWdConfigModal();
-    const input = document.getElementById("cmd-input");
-    if (input) input.value = command;
     cmdModalRigOverride = wdApplyToRigs.size > 0 ? Array.from(wdApplyToRigs) : null;
     if (document.getElementById("confirm-wd")?.checked) {
+        const input = document.getElementById("cmd-input");
+        if (input) input.value = command;
         openCmdModal();
+        pendingSendLabel = "Sending watchdog config to {n}";
     } else {
-        submitCmd();
+        pendingSendLabel = "Sending watchdog config to {n}";
+        sendDirect(command);
     }
 }
 function autoLoadWdConfigForSelectedRig() {
@@ -15185,7 +15231,7 @@ function autoLoadWdConfigForSelectedRig() {
     const statusEl = document.getElementById("wdconfig-status");
     pendingWdConfigFetchRig = rig;
     if (statusEl) statusEl.textContent = `Loading current config from ${rig}…`;
-    sendCommandToSelectedRigs(`cat ${TEMPLATES_CONFIG.watchdog.conf_path}`).catch(err => {
+    sendCommandToSelectedRigs(`cat ${TEMPLATES_CONFIG.watchdog.conf_path}`, { silent: true }).catch(err => {
         console.error("Failed to request current watchdog config", err);
         if (pendingWdConfigFetchRig === rig) pendingWdConfigFetchRig = null;
         if (statusEl) statusEl.textContent = "";
@@ -15223,7 +15269,7 @@ function refreshMiningAlgoCounts() {
     const [rig] = selectedRigs;
     pendingMiningCountsFetchRig = rig;
     if (statusEl) statusEl.textContent = `Fetching algo counts from ${rig}…`;
-    sendCommandToSelectedRigs(`cat ${MINING_ALGO_COUNTS_PATH}`).catch(err => {
+    sendCommandToSelectedRigs(`cat ${MINING_ALGO_COUNTS_PATH}`, { silent: true }).catch(err => {
         console.error("Failed to request mining algo counts", err);
         if (pendingMiningCountsFetchRig === rig) pendingMiningCountsFetchRig = null;
         if (statusEl) statusEl.textContent = "";
@@ -15239,7 +15285,7 @@ function refreshLogWatcherTermCounts() {
     const [rig] = selectedRigs;
     pendingLogWatcherCountsFetchRig = rig;
     if (statusEl) statusEl.textContent = `Fetching term counts from ${rig}…`;
-    sendCommandToSelectedRigs(`cat ${LOG_WATCHER_TERM_COUNTS_PATH}`).catch(err => {
+    sendCommandToSelectedRigs(`cat ${LOG_WATCHER_TERM_COUNTS_PATH}`, { silent: true }).catch(err => {
         console.error("Failed to request log watcher term counts", err);
         if (pendingLogWatcherCountsFetchRig === rig) pendingLogWatcherCountsFetchRig = null;
         if (statusEl) statusEl.textContent = "";
@@ -15401,7 +15447,7 @@ function autoLoadConfForSelectedRig() {
     if (statusEl) statusEl.textContent = `Loading current ${confLabel} from ${rig}…`;
     const catCmd = LOGS_COMMAND_BUILDERS[confType]?.() || `cat ${CONF_EDIT_TYPES[confType]?.path() ?? ""}`;
     cmdModalRigOverride = [rig];
-    sendCommandToSelectedRigs(catCmd).catch(err => {
+    sendCommandToSelectedRigs(catCmd, { silent: true }).catch(err => {
         console.error(`Failed to request current ${confLabel}`, err);
         if (pendingAgentConfFetchRig === rig) pendingAgentConfFetchRig = null;
         if (statusEl) statusEl.textContent = "";
@@ -15419,7 +15465,9 @@ function restartAgentOnTargetRigs() {
     const cmd = TEMPLATES_CONFIG.agentconf.restart_command;
     cmdModalRigOverride = targetRigs;
     if (statusEl) statusEl.textContent = `Restarting agent on ${targetRigs.join(", ")}…`;
-    sendCommandToSelectedRigs(cmd).then((res) => {
+    setActionOutputLabel("Restarting the agent on {n}");
+    document.getElementById("cmd-input").value = cmd;
+    submitCmd().then((res) => {
         if (res === null) { if (statusEl) statusEl.textContent = ""; return; }
         if (statusEl) statusEl.textContent = `Agent restart sent to ${targetRigs.join(", ")} (the worker reconnects in a few seconds)`;
     }).catch(err => {
@@ -15447,13 +15495,14 @@ function sendItConfEdit() {
     if (document.getElementById("confirm-agentconf")?.checked) {
         if (input) input.value = command;
         openCmdModal();
+        pendingSendLabel = `Sending ${confLabel} to {n}`;
     } else {
         const targetRigsForReply = overrideRigs || Array.from(selectedRigs);
         pendingAgentConfApplyRigs = new Set(targetRigsForReply);
         pendingAgentConfApplyLabel = confLabel;
         if (statusEl) statusEl.textContent = `Sending ${confLabel} to ${targetLabel}…`;
-        if (input) input.value = command;
-        submitCmd().then((result) => {
+        pendingSendLabel = `Sending ${confLabel} to {n}`;
+        sendDirect(command).then((result) => {
             if (result === null) {
                 pendingAgentConfApplyRigs.clear();
             }
