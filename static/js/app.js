@@ -4599,7 +4599,8 @@ function handleCommandResponse(response) {
     if (r.stdout) responseText += stripAnsi(r.stdout) + "\n";
     if (r.stderr) responseText += stripAnsi(r.stderr) + "\n";
     responseText = stripBlankLines(responseText);
-    const batch = replyBatches.find((b) => b.rigs.has(r.rig));
+    const batch = findReplyBatch(r);
+    if (batch && !batch.rigs.has(r.rig)) return;
     if (batch) {
         batch.rigs.delete(r.rig);
         if (r.returncode === 0) batch.ok++; else batch.failed++;
@@ -9160,8 +9161,8 @@ async function sendCommandToSelectedRigs(command, opts) {
         setActionOutput(sendText);
         pendingSendLabel = null;
     }
-    if (!(opts && opts.silent)) startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note);
-    return fetch(`${API}/command`, {
+    const batch = (opts && opts.silent) ? null : startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note);
+    const request = fetch(`${API}/command`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -9169,15 +9170,34 @@ async function sendCommandToSelectedRigs(command, opts) {
             command
         })
     });
+    if (batch) {
+        request.then((res) => (res && typeof res.clone === "function" ? res.clone().json() : null))
+            .then((body) => { if (body && body.id) batch.id = body.id; })
+            .catch(() => {});
+    }
+    return request;
 }
 // every reply is printed as it arrives ( Send Cmd sends in the Send Cmd output, the rest in the action output ); once all workers have replied one summary line follows
+const REPLY_BATCH_LIMIT = 20;
 let replyBatches = [];
 function startReplyBatch(targets, toCmd, label, note) {
-    const batch = { rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd, label, note };
-    replyBatches = [batch];
+    const batch = { id: null, targets: new Set(targets), rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd, label, note };
+    replyBatches.push(batch);
+    if (replyBatches.length > REPLY_BATCH_LIMIT) replyBatches.shift();
+    return batch;
+}
+function findReplyBatch(r) {
+    if (r.id) {
+        const byId = replyBatches.find((b) => b.id === r.id && b.targets.has(r.rig));
+        if (byId) return byId;
+    }
+    for (let i = replyBatches.length - 1; i >= 0; i--) {
+        const b = replyBatches[i];
+        if (!b.id && b.rigs.has(r.rig)) return b;
+    }
+    return null;
 }
 function finishReplyBatch(batch) {
-    replyBatches = replyBatches.filter((b) => b !== batch);
     const result = batch.total === 1
         ? (batch.ok ? "OK" : "failed")
         : `${batch.ok} OK, ${batch.failed} failed`;

@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** jsdom run on the overclock manual command Send It: unchecked sends the command, leaves the Send Cmd box and window untouched, no history entry, reply and `Done: OK` in the action output; checked fills the box and opens the window. The other Send It buttons use the same helper but were not run one by one. No jsdom errors, `node --check` passes. Not run against a real worker.
 
+## Action output summary tracks the command id
+
+**What:** the summary line is now matched by command id. Sending a command returns an id ( the server already did ) and a worker's reply carries it, so each send is a batch with its own id and set of workers. Several batches can be open at once, a new send no longer drops the summary of an earlier one. A reply is matched by id plus worker name, a second reply for the same id and worker ( a retry ) is ignored: not printed and not counted. A reply with an id from no batch ( sent from elsewhere ) prints as a plain row, as before. Before the id has come back from the send, a reply is matched on the worker name. Only the last 20 batches are kept ( finished ones too, they are what recognise duplicates ), older ones are dropped; no timer.
+
+**Why:** requested - the summary was matched on the worker name only.
+
+**Verified:** jsdom run: two overlapping sends to the same two workers with interleaved replies give two correct summaries ( `1 OK, 1 failed` and `2 OK, 0 failed` ), duplicate replies are ignored, a reply with an unknown id prints as a plain row, 25 sends keep 20 batches. A send whose response has no id ( worker name matching ) still gives its summary. The older jsdom scripts were lost with the sandbox and were not re-run. Not run against real workers.
+
 ## Action output shows a colored border for 10 s on new text
 
 **What:** when a line is added to the action output ( a send, a reply, a summary, a status link ), the box gets a 1 px border in the accent color ( `--text-accent` ) for 10 seconds, restarted by each new line, and removed when the output is cleared. It is drawn inside the box ( inset shadow ), so the size does not change, it appears at once and fades out slowly over 3 s when the 10 seconds are over ( the expanded box keeps its drop shadow ).
