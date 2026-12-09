@@ -5,17 +5,17 @@ const TEMPLATES_CONFIG = {
             "tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'\n" +
             "%RIG_GPU_JSON%\n" +
             "EOF\n" +
-            "sudo systemctl restart docker_events_cpu",
+            "sudo systemctl restart miner-control_cpu",
         gpu_template:
             "tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'\n" +
             "%RIG_GPU_JSON%\n" +
             "EOF\n" +
-            "sudo systemctl restart docker_events_gpu",
+            "sudo systemctl restart miner-control_gpu",
         aux_template:
             "tee /etc/rigcontrol/rig-aux.json > /dev/null <<'EOF'\n" +
             "%RIG_GPU_JSON%\n" +
             "EOF\n" +
-            "sudo systemctl restart docker_events_aux",
+            "sudo systemctl restart miner-control_aux",
     },
     overclocking: {
         apply_script_header:
@@ -1233,8 +1233,8 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "STATS_DB_MAX_HISTORY_DAYS=7\n" +
     "STATS_DB_INTERVAL_SECONDS=10\n" +
     "# --- services ---\n" +
-    "#CPU_SERVICE_NAME=docker_events_cpu.service\n" +
-    "#GPU_SERVICE_NAME=docker_events_gpu.service\n" +
+    "#CPU_SERVICE_NAME=miner-control_cpu.service\n" +
+    "#GPU_SERVICE_NAME=miner-control_gpu.service\n" +
     "#AUX_SERVICE_NAME=keryxd.service\n" +
     "#WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service\n" +
     "# --- custom miners ---\n" +
@@ -1342,9 +1342,9 @@ const LOGS_COMMAND_BUILDERS = {
     "cpu.conf": () => "cat /etc/rigcontrol/rig-cpu.json",
     "gpu.conf": () => "cat /etc/rigcontrol/rig-gpu.json",
     "aux.conf": () => "cat /etc/rigcontrol/rig-aux.json",
-    "cpu.svc": () => "cat /etc/systemd/system/docker_events_cpu.service",
-    "gpu.svc": () => "cat /etc/systemd/system/docker_events_gpu.service",
-    "aux.svc": () => "cat /etc/systemd/system/docker_events_aux.service",
+    "cpu.svc": () => "cat /etc/systemd/system/miner-control_cpu.service",
+    "gpu.svc": () => "cat /etc/systemd/system/miner-control_gpu.service",
+    "aux.svc": () => "cat /etc/systemd/system/miner-control_aux.service",
     "agent.conf": () => "cat /etc/rigcontrol/rigcontrol-agent.conf",
     "agent.svclog": (n) => `journalctl -u rigcontrol-agent.service -n ${n} --no-pager`,
     "watchdog.conf": () => "cat /etc/rigcontrol/rigcontrol-watchdog.conf",
@@ -1368,35 +1368,35 @@ const CONF_EDIT_TYPES = {
     "cpu.conf": {
         dir: () => "/etc/rigcontrol",
         path: () => "/etc/rigcontrol/rig-cpu.json",
-        restartCmd: () => "sudo systemctl restart docker_events_cpu",
+        restartCmd: () => "sudo systemctl restart miner-control_cpu",
     },
     "gpu.conf": {
         dir: () => "/etc/rigcontrol",
         path: () => "/etc/rigcontrol/rig-gpu.json",
-        restartCmd: () => "sudo systemctl restart docker_events_gpu",
+        restartCmd: () => "sudo systemctl restart miner-control_gpu",
     },
     "aux.conf": {
         dir: () => "/etc/rigcontrol",
         path: () => "/etc/rigcontrol/rig-aux.json",
-        restartCmd: () => "sudo systemctl restart docker_events_aux",
+        restartCmd: () => "sudo systemctl restart miner-control_aux",
     },
     "cpu.svc": {
         dir: () => "/etc/systemd/system",
-        path: () => "/etc/systemd/system/docker_events_cpu.service",
+        path: () => "/etc/systemd/system/miner-control_cpu.service",
         reloadCmd: () => "sudo systemctl daemon-reload",
-        restartCmd: () => "sudo systemctl restart docker_events_cpu",
+        restartCmd: () => "sudo systemctl restart miner-control_cpu",
     },
     "gpu.svc": {
         dir: () => "/etc/systemd/system",
-        path: () => "/etc/systemd/system/docker_events_gpu.service",
+        path: () => "/etc/systemd/system/miner-control_gpu.service",
         reloadCmd: () => "sudo systemctl daemon-reload",
-        restartCmd: () => "sudo systemctl restart docker_events_gpu",
+        restartCmd: () => "sudo systemctl restart miner-control_gpu",
     },
     "aux.svc": {
         dir: () => "/etc/systemd/system",
-        path: () => "/etc/systemd/system/docker_events_aux.service",
+        path: () => "/etc/systemd/system/miner-control_aux.service",
         reloadCmd: () => "sudo systemctl daemon-reload",
-        restartCmd: () => "sudo systemctl restart docker_events_aux",
+        restartCmd: () => "sudo systemctl restart miner-control_aux",
     },
     "watchdog.conf": {
         dir: () => TEMPLATES_CONFIG.watchdog.conf_dir,
@@ -5860,7 +5860,7 @@ function wdPopulateApplyList(svc) {
         container.appendChild(row);
     });
 }
-const WD_SVC_TAIL_RE = (svc, verb) => new RegExp(`\\n?sudo systemctl ${verb} docker_events_${svc}[ \\t]*(?=\\n|$)`, "g");
+const WD_SVC_TAIL_RE = (svc, verb) => new RegExp(`\\n?sudo systemctl ${verb} miner-control_${svc}[ \\t]*(?=\\n|$)`, "g");
 function wdBlockBodyMatch(block) {
     return block.match(/(<<'EOF'\n)([\s\S]*?)(\n[ \t]*EOF[ \t]*(?=\n|$))/);
 }
@@ -5873,9 +5873,9 @@ function wdOptsFromBlock(block, svc) {
         o.restart = wdFlag(it.restart); o.enable = wdFlag(it.enable); o.disable = wdFlag(it.disable);
         o.apply_oc = wdFlag(it.apply_oc); o.reset_oc = wdFlag(it.reset_oc);
     }
-    if (new RegExp(`sudo systemctl restart docker_events_${svc}\\s*$`, "m").test(block)) o.restart = true;
-    if (new RegExp(`sudo systemctl enable docker_events_${svc}\\s*$`, "m").test(block)) o.enable = true;
-    if (new RegExp(`sudo systemctl disable docker_events_${svc}\\s*$`, "m").test(block)) o.disable = true;
+    if (new RegExp(`sudo systemctl restart miner-control_${svc}\\s*$`, "m").test(block)) o.restart = true;
+    if (new RegExp(`sudo systemctl enable miner-control_${svc}\\s*$`, "m").test(block)) o.enable = true;
+    if (new RegExp(`sudo systemctl disable miner-control_${svc}\\s*$`, "m").test(block)) o.disable = true;
     return o;
 }
 function wdEffectiveBlock(fs, svc) {
@@ -5896,9 +5896,9 @@ function wdEffectiveBlock(fs, svc) {
     let out = block.replace(m[0], () => m[1] + JSON.stringify(body, null, 2) + m[3]);
     ["restart", "enable", "disable"].forEach((v) => { out = out.replace(WD_SVC_TAIL_RE(svc, v), ""); });
     out = out.replace(/\s+$/, "");
-    if (o.restart) out += `\nsudo systemctl restart docker_events_${svc}`;
-    if (o.enable) out += `\nsudo systemctl enable docker_events_${svc}`;
-    if (o.disable) out += `\nsudo systemctl disable docker_events_${svc}`;
+    if (o.restart) out += `\nsudo systemctl restart miner-control_${svc}`;
+    if (o.enable) out += `\nsudo systemctl enable miner-control_${svc}`;
+    if (o.disable) out += `\nsudo systemctl disable miner-control_${svc}`;
     return out;
 }
 function wdSyncOptCheckboxes(svc) {
@@ -9572,16 +9572,16 @@ function actionEnable() {
         command = 'sudo systemctl enable "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"';
     } else if (currentActionMode === "cpu") {
         label = "Enabling CPU miners (start on boot)";
-        command = 'sudo systemctl enable "${CPU_SERVICE_NAME:-docker_events_cpu.service}"';
+        command = 'sudo systemctl enable "${CPU_SERVICE_NAME:-miner-control_cpu.service}"';
     } else if (currentActionMode === "gpu") {
         label = "Enabling GPU miners (start on boot)";
-        command = 'sudo systemctl enable "${GPU_SERVICE_NAME:-docker_events_gpu.service}"';
+        command = 'sudo systemctl enable "${GPU_SERVICE_NAME:-miner-control_gpu.service}"';
     } else if (currentActionMode === "aux") {
         label = "Enabling AUX service (starts on boot)";
-        command = 'sudo systemctl enable "${AUX_SERVICE_NAME:-docker_events_aux.service}"';
+        command = 'sudo systemctl enable "${AUX_SERVICE_NAME:-miner-control_aux.service}"';
     } else {
         label = "Enabling ALL miners (start on boot)";
-        command = 'sudo systemctl enable "${CPU_SERVICE_NAME:-docker_events_cpu.service}" "${GPU_SERVICE_NAME:-docker_events_gpu.service}" "${AUX_SERVICE_NAME:-docker_events_aux.service}"';
+        command = 'sudo systemctl enable "${CPU_SERVICE_NAME:-miner-control_cpu.service}" "${GPU_SERVICE_NAME:-miner-control_gpu.service}" "${AUX_SERVICE_NAME:-miner-control_aux.service}"';
     }
     setActionOutputLabel(label + " on {n}");
     cmdModalRigOverride = null;
@@ -9598,16 +9598,16 @@ function actionDisable() {
         command = 'sudo systemctl disable "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"';
     } else if (currentActionMode === "cpu") {
         label = "Disabling CPU miners (won't start on boot)";
-        command = 'sudo systemctl disable "${CPU_SERVICE_NAME:-docker_events_cpu.service}"';
+        command = 'sudo systemctl disable "${CPU_SERVICE_NAME:-miner-control_cpu.service}"';
     } else if (currentActionMode === "gpu") {
         label = "Disabling GPU miners (won't start on boot)";
-        command = 'sudo systemctl disable "${GPU_SERVICE_NAME:-docker_events_gpu.service}"';
+        command = 'sudo systemctl disable "${GPU_SERVICE_NAME:-miner-control_gpu.service}"';
     } else if (currentActionMode === "aux") {
         label = "Disabling AUX service (won't start on boot)";
-        command = 'sudo systemctl disable "${AUX_SERVICE_NAME:-docker_events_aux.service}"';
+        command = 'sudo systemctl disable "${AUX_SERVICE_NAME:-miner-control_aux.service}"';
     } else {
         label = "Disabling ALL miners (won't start on boot)";
-        command = 'sudo systemctl disable "${CPU_SERVICE_NAME:-docker_events_cpu.service}" "${GPU_SERVICE_NAME:-docker_events_gpu.service}" "${AUX_SERVICE_NAME:-docker_events_aux.service}"';
+        command = 'sudo systemctl disable "${CPU_SERVICE_NAME:-miner-control_cpu.service}" "${GPU_SERVICE_NAME:-miner-control_gpu.service}" "${AUX_SERVICE_NAME:-miner-control_aux.service}"';
     }
     setActionOutputLabel(label + " on {n}");
     cmdModalRigOverride = null;
@@ -11752,16 +11752,16 @@ function fsFieldsFromRigGpuJsonItem(item) {
     };
 }
 function fsApplyRestartLine(blockText, svc, restartOn) {
-    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl restart docker_events_${svc}\\s*$`), "");
-    return restartOn ? `${stripped}\nsudo systemctl restart docker_events_${svc}` : stripped;
+    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl restart miner-control_${svc}\\s*$`), "");
+    return restartOn ? `${stripped}\nsudo systemctl restart miner-control_${svc}` : stripped;
 }
 function fsApplyEnableLine(blockText, svc, enableOn) {
-    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl enable docker_events_${svc}\\s*$`), "");
-    return enableOn ? `${stripped}\nsudo systemctl enable docker_events_${svc}` : stripped;
+    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl enable miner-control_${svc}\\s*$`), "");
+    return enableOn ? `${stripped}\nsudo systemctl enable miner-control_${svc}` : stripped;
 }
 function fsApplyDisableLine(blockText, svc, disableOn) {
-    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl disable docker_events_${svc}\\s*$`), "");
-    return disableOn ? `${stripped}\nsudo systemctl disable docker_events_${svc}` : stripped;
+    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl disable miner-control_${svc}\\s*$`), "");
+    return disableOn ? `${stripped}\nsudo systemctl disable miner-control_${svc}` : stripped;
 }
 function fsTemplateForService(svc) {
     const fsCfg = TEMPLATES_CONFIG.flightsheet;

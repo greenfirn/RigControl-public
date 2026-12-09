@@ -15,9 +15,9 @@ save escrow file/models/etc outside of current:
 copy/move models before updating
 
 ```
-sudo systemctl stop docker_events_gpu.service
+sudo systemctl stop miner-control_gpu.service
 sudo mv -v /opt/miners/custom/keryx-miner/current/models /opt/miners/
-sudo systemctl start docker_events_gpu.service
+sudo systemctl start miner-control_gpu.service
 ```
 
 add to args/cmd to save escrow file outside of current:
@@ -44,8 +44,7 @@ grep -oP '(?<=Accepted\s)\d+(?=\s+blocks?)' /run/rigcontrol/aux_miner.log | awk 
 
 best for keryx-miner with screen session and logs:
 
-- [no-docker_launcher.sh](../no-docker_launcher.sh)
-- [no-container-docker_events_monitor-log.sh](../archived/Docker-Events/no-container-docker_events_monitor-log.sh)
+- [miner-control.sh](../Miner-control/miner-control.sh) ( `SCREEN_SESSION=true` )
 
 ## moving an existing install to the custom folder
 

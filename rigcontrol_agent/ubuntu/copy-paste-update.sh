@@ -40,8 +40,8 @@ STATS_DB_INTERVAL_SECONDS=10
 #MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel
 MINER_LATEST_VERSIONS=1
 # --- services ---
-#CPU_SERVICE_NAME=docker_events_cpu.service
-#GPU_SERVICE_NAME=docker_events_gpu.service
+#CPU_SERVICE_NAME=miner-control_cpu.service
+#GPU_SERVICE_NAME=miner-control_gpu.service
 #AUX_SERVICE_NAME=keryxd.service
 #WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service
 # --- custom miners ---
@@ -149,10 +149,10 @@ import shutil
 EXCLUDE_FROM_TOTALS = False
 OVERRIDE_LIST = []
 CUSTOM_MINER_BASE_DIR = "/opt/miners"
-CPU_SERVICE_NAME = os.environ.get("CPU_SERVICE_NAME", "docker_events_cpu.service")
-GPU_SERVICE_NAME = os.environ.get("GPU_SERVICE_NAME", "docker_events_gpu.service")
+CPU_SERVICE_NAME = os.environ.get("CPU_SERVICE_NAME", "miner-control_cpu.service")
+GPU_SERVICE_NAME = os.environ.get("GPU_SERVICE_NAME", "miner-control_gpu.service")
 WATCHDOG_SERVICE_NAME = os.environ.get("WATCHDOG_SERVICE_NAME", "rigcontrol_watchdog.service")
-AUX_SERVICE_NAME = os.environ.get("AUX_SERVICE_NAME", "docker_events_aux.service")
+AUX_SERVICE_NAME = os.environ.get("AUX_SERVICE_NAME", "miner-control_aux.service")
 GPU_TOOL_PAUSE_SECONDS = 30
 GPU_TOOL_TIMEOUT_SECONDS = 5
 AGENT_CONF_PATH = "/etc/rigcontrol/rigcontrol-agent.conf"
@@ -3601,9 +3601,9 @@ set -e
 {
 LOG="/var/lib/rigcontrol/rigcontrol_cmd.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
-GPU_SERVICE="${GPU_SERVICE_NAME:-docker_events_gpu.service}"
-CPU_SERVICE="${CPU_SERVICE_NAME:-docker_events_cpu.service}"
-AUX_SERVICE="${AUX_SERVICE_NAME:-docker_events_aux.service}"
+GPU_SERVICE="${GPU_SERVICE_NAME:-miner-control_gpu.service}"
+CPU_SERVICE="${CPU_SERVICE_NAME:-miner-control_cpu.service}"
+AUX_SERVICE="${AUX_SERVICE_NAME:-miner-control_aux.service}"
 WATCHDOG_SERVICE="${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"
 rc_miner_api_fetch() {
     local prefix="$1"
@@ -3987,10 +3987,10 @@ log(f"[Config] Local stats DB enabled = {STATS_DB_ENABLED}")
 log(f"[Config] Local stats DB max history days = {STATS_DB_MAX_HISTORY_DAYS}")
 log(f"[Config] Local stats DB periodic save interval = {STATS_DB_INTERVAL_SECONDS}s")
 log(f"[Config] Minimum telemetry pull interval = {MIN_TELEMETRY_PULL_INTERVAL_SECONDS}s")
-CPU_SERVICE_NAME = cfg.get("CPU_SERVICE_NAME", "").strip() or "docker_events_cpu.service"
-GPU_SERVICE_NAME = cfg.get("GPU_SERVICE_NAME", "").strip() or "docker_events_gpu.service"
+CPU_SERVICE_NAME = cfg.get("CPU_SERVICE_NAME", "").strip() or "miner-control_cpu.service"
+GPU_SERVICE_NAME = cfg.get("GPU_SERVICE_NAME", "").strip() or "miner-control_gpu.service"
 WATCHDOG_SERVICE_NAME = cfg.get("WATCHDOG_SERVICE_NAME", "").strip() or "rigcontrol_watchdog.service"
-AUX_SERVICE_NAME = cfg.get("AUX_SERVICE_NAME", "").strip() or "docker_events_aux.service"
+AUX_SERVICE_NAME = cfg.get("AUX_SERVICE_NAME", "").strip() or "miner-control_aux.service"
 log(f"[Config] CPU_SERVICE_NAME = {CPU_SERVICE_NAME}")
 log(f"[Config] GPU_SERVICE_NAME = {GPU_SERVICE_NAME}")
 log(f"[Config] WATCHDOG_SERVICE_NAME = {WATCHDOG_SERVICE_NAME}")

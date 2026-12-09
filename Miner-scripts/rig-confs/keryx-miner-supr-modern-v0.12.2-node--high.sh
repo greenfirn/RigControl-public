@@ -37,4 +37,4 @@ tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
   ]
 }
 EOF
-sudo systemctl restart docker_events_gpu
+sudo systemctl restart miner-control_gpu

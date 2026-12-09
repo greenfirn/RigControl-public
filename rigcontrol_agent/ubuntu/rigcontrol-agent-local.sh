@@ -40,8 +40,8 @@ STATS_DB_INTERVAL_SECONDS=10
 #MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel
 MINER_LATEST_VERSIONS=1
 # --- services ---
-#CPU_SERVICE_NAME=docker_events_cpu.service
-#GPU_SERVICE_NAME=docker_events_gpu.service
+#CPU_SERVICE_NAME=miner-control_cpu.service
+#GPU_SERVICE_NAME=miner-control_gpu.service
 #AUX_SERVICE_NAME=keryxd.service
 #WATCHDOG_SERVICE_NAME=rigcontrol_watchdog.service
 # --- custom miners ---

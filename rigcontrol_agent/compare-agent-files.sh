@@ -26,9 +26,9 @@ FILES=(
     "rigcontrol_agent/ubuntu/rigcontrol_cmd.sh"
     "rigcontrol_agent/ubuntu/rigcontrol_agent-service.sh"
     "rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh"
-    "Miner-scripts/archived/Docker-Events/service-files/docker_events_cpu-service.sh"
-    "Miner-scripts/archived/Docker-Events/service-files/docker_events_gpu-service.sh"
-    "Miner-scripts/archived/Docker-Events/service-files/docker_events_aux-service.sh"
+    "Miner-scripts/Miner-control/service-files/miner-control_cpu-service.sh"
+    "Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh"
+    "Miner-scripts/Miner-control/service-files/miner-control_aux-service.sh"
 )
 echo "downloading the files from GitHub ..."
 for f in "${FILES[@]}"; do
@@ -42,7 +42,7 @@ import difflib, hashlib, os, re, sys
 dl, conf, show_diff = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
 PFX = os.environ.get("RIGCONTROL_ROOT", "")   # only for testing: look for the installed files under this folder
 files = sys.argv[4:]
-UNITS = ("docker_events_cpu.service", "docker_events_gpu.service", "docker_events_aux.service")
+UNITS = ("miner-control_cpu.service", "miner-control_gpu.service", "miner-control_aux.service")
 
 def installed_venv():
     try:

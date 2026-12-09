@@ -2604,7 +2604,7 @@ async def restore_services(rig_name: str, check=None):
             bad.setdefault("gpu", f"overclock profile '{exp}' was applied from the dashboard but the worker has '{check.get('overclocking') or 'none'}'")
     for svc in bad:
         key = f"{svc}_service"
-        states.setdefault(key, {"service": f"docker_events_{svc}.service"})["enabled"] = "disabled"
+        states.setdefault(key, {"service": f"miner-control_{svc}.service"})["enabled"] = "disabled"
     if bad:
         await asyncio.to_thread(save_all_settings)
     cmd = build_service_restore_cmd(states)

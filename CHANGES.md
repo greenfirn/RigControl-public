@@ -1,5 +1,31 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Service names are now miner-control_gpu / _cpu / _aux everywhere
+
+**What:** every `docker_events_gpu|cpu|aux` service name outside `Miner-scripts/archived` is now `miner-control_gpu|cpu|aux`: the three Miner-control service files ( unit names ), the dashboard ( restart / enable / disable commands, Send Cmd `cpu.svc` / `gpu.svc` / `aux.svc` unit paths, the flightsheet service-tail parsing, `templates.json`, both server .py files and migrate scripts, tooltips in `static/index.html` ), the ubuntu / rasp agent scripts and `rigcontrol_agent/README.md`, the Windows agent ( `rigcontrol_cmd.bat`, `README-windows-services.txt` - NSSM service names ), the watchdog ( `.py` and `.sh` defaults ), `compare-agent-files.sh`, `update_miner_versions.sh`, the keryx rig-confs and docs, and the READMEs. This undoes the "unit names back to docker_events_*" part of the previous change, as requested. The archived scripts still write `docker_events_*` units.
+
+**Why:** requested - the service names follow the Miner-control files.
+
+**Migrating a worker:** the old units keep running next to the new ones. On each worker: `sudo systemctl disable --now docker_events_gpu docker_events_cpu docker_events_aux` ( the ones that exist ), then `sudo rm /etc/systemd/system/docker_events_*.service`, install the new service files, `sudo systemctl daemon-reload` and `sudo systemctl enable --now miner-control_gpu`. Saved flightsheets / configs that contain `sudo systemctl restart docker_events_gpu` lines are not rewritten and will not match the new restart toggles; a worker whose agent conf sets `CPU_SERVICE_NAME` / `GPU_SERVICE_NAME` / `AUX_SERVICE_NAME` keeps using that value.
+
+**Verified:** grep shows no `docker_events` left outside CHANGES.md and `archived/`; `node --check` on app.js; py_compile on both servers and migrate scripts; `bash -n` on the watchdog, compare, cmd and update scripts; `templates.json` parses. Not run on a worker, the dashboard in a browser, or the Windows agent.
+
+## Miner-control moved into Miner-scripts, docs link to it only
+
+**What:** `Miner-control/` moved to `Miner-scripts/Miner-control/` and got a short `README.md` ( files, install commands, settings ). `Miner-scripts/README.md` now has a single "Miner-control" section instead of the launcher / manual install / platform-specific sections and the platform monitors table. The root README, `keryx.md`, the Pi and Windows server READMEs ( the `add_api_flags` example, which also still linked the removed `no-docker_launcher.sh` ), `rigcontrol_agent/compare-agent-files.sh` ( service-file check ) and the Docs tab in `static/index.html` ( update miner-control, write the conf, service files ) point at Miner-control only; nothing links to `archived/` any more. The Docs tab ids changed ( `docs-miner-control`, `docs-miner-control-conf`; the service-file ids are unchanged ). **Fixed:** the service files I added earlier named the units `miner-control_*.service`; the dashboard, agent, watchdog and `compare-agent-files.sh` all use `docker_events_gpu|cpu|aux`, so the units are named `docker_events_*` again ( the files keep the `miner-control_*-service.sh` names ). Old folders: `remove-moved-miner-control.bat`.
+
+**Why:** requested.
+
+**Verified:** grep shows no `archived` / `Docker-Events` / `no-docker_launcher` link left in the READMEs, Docs tab or compare script; unit names and `ExecStart` in the three service files re-read. Docs tab not viewed in a browser; compare-agent-files.sh not run.
+
+## Removed the no-docker launchers and service files
+
+**What:** deleted `Miner-scripts/no-docker_launcher.sh`, `Miner-scripts/no-docker_launcher--no-screen-aux.sh` and `Miner-scripts/no-docker-service-files/`. Their links were removed from `Miner-scripts/README.md` ( including the empty "no docker" heading ), `Miner-scripts/keryx/keryx.md` and the archived Docker-Events README, and the "No docker" install commands ( launchers and service files ) were removed from the Docs tab in `static/index.html`. Use `Miner-control` with `DOCKER=false` and `PODMAN=false` instead. Delete them from an existing checkout with `remove-no-docker-scripts.bat`.
+
+**Why:** requested - `miner-control.sh` covers running the miner with no docker / podman.
+
+**Verified:** grep shows no remaining reference to the removed files; `static/index.html` div tags still balance ( 799 / 799 ). Docs tab not viewed in a browser.
+
 ## Docker-Events moved to Miner-scripts/archived
 
 **What:** the whole `Miner-scripts/Docker-Events/` folder ( monitor scripts, service-files, manual install, platform-specific incl. clore / vast / podman, idle-image, its README ) moved to `Miner-scripts/archived/Docker-Events/`, since `Miner-control/miner-control.sh` replaces it. Everything in `Miner-scripts/` itself ( lib, write-api.conf, write-miner_conf.sh, write-script-files.sh, rig-confs, keryx, launchers ) stays. Links and curl URLs updated to the new path in `README.md`, `Miner-scripts/README.md`, `Miner-scripts/keryx/keryx.md`, the Pi and Windows server READMEs, `static/index.html` ( Docs tab install commands ) and `rigcontrol_agent/compare-agent-files.sh`; the archived README's relative links gained one `../`. Scripts themselves are unchanged. The old folder must be deleted from an existing checkout ( `remove-moved-docker-events.bat` ).

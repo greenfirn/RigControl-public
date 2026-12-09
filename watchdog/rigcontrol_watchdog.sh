@@ -524,9 +524,9 @@ def collect_snapshot():
             name = (entry.get("algorithm") or "unknown").strip().lower()
             algo_totals[name] = algo_totals.get(name, 0.0) + algo_combined_hashrate(entry)
     return total_gpu_watts, algo_totals
-CPU_SERVICE_DEFAULT = "docker_events_cpu.service"
-GPU_SERVICE_DEFAULT = "docker_events_gpu.service"
-AUX_SERVICE_DEFAULT = "docker_events_aux.service"
+CPU_SERVICE_DEFAULT = "miner-control_cpu.service"
+GPU_SERVICE_DEFAULT = "miner-control_gpu.service"
+AUX_SERVICE_DEFAULT = "miner-control_aux.service"
 FAN_SERVICE = "fan-curve.service"
 def service_is_active(service_name):
     try:
@@ -818,7 +818,7 @@ fi
 sudo tee /etc/systemd/system/rigcontrol_watchdog.service > /dev/null <<EOF
 [Unit]
 Description=RigControl Mining & Log Watchdog
-After=docker_events_gpu.service docker_events_cpu.service rigcontrol-agent.service
+After=miner-control_gpu.service miner-control_cpu.service rigcontrol-agent.service
 Wants=rigcontrol-agent.service
 [Service]
 Type=simple

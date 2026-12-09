@@ -1,9 +1,9 @@
 @echo off
 setlocal enabledelayedexpansion
 set LOG="%USERPROFILE%\rigcontrol_cmd.log"
-set GPU_SERVICE="docker_events_gpu"
-set CPU_SERVICE="docker_events_cpu"
-set AUX_SERVICE="docker_events_aux"
+set GPU_SERVICE="miner-control_gpu"
+set CPU_SERVICE="miner-control_cpu"
+set AUX_SERVICE="miner-control_aux"
 set STATE_DIR="%ProgramData%\RigControl"
 if not exist %STATE_DIR% mkdir %STATE_DIR% > nul 2>&1
 set GPU_STOP_FLAG="%ProgramData%\RigControl\stop_gpu.flag"

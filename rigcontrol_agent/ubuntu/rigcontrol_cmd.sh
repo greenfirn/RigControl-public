@@ -4,9 +4,9 @@ set -e
 {
 LOG="/var/lib/rigcontrol/rigcontrol_cmd.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
-GPU_SERVICE="${GPU_SERVICE_NAME:-docker_events_gpu.service}"
-CPU_SERVICE="${CPU_SERVICE_NAME:-docker_events_cpu.service}"
-AUX_SERVICE="${AUX_SERVICE_NAME:-docker_events_aux.service}"
+GPU_SERVICE="${GPU_SERVICE_NAME:-miner-control_gpu.service}"
+CPU_SERVICE="${CPU_SERVICE_NAME:-miner-control_cpu.service}"
+AUX_SERVICE="${AUX_SERVICE_NAME:-miner-control_aux.service}"
 WATCHDOG_SERVICE="${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"
 rc_miner_api_fetch() {
     local prefix="$1"

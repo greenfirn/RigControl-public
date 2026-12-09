@@ -255,10 +255,10 @@ def collect_gminer_stats():
 def collect_xmrig_stats():
     return {"status": "offline"}
 OVERRIDE_LIST = []
-CPU_SERVICE_NAME = os.environ.get("CPU_SERVICE_NAME", "docker_events_cpu.service")
-GPU_SERVICE_NAME = os.environ.get("GPU_SERVICE_NAME", "docker_events_gpu.service")
+CPU_SERVICE_NAME = os.environ.get("CPU_SERVICE_NAME", "miner-control_cpu.service")
+GPU_SERVICE_NAME = os.environ.get("GPU_SERVICE_NAME", "miner-control_gpu.service")
 WATCHDOG_SERVICE_NAME = os.environ.get("WATCHDOG_SERVICE_NAME", "rigcontrol_watchdog.service")
-AUX_SERVICE_NAME = os.environ.get("AUX_SERVICE_NAME", "docker_events_aux.service")
+AUX_SERVICE_NAME = os.environ.get("AUX_SERVICE_NAME", "miner-control_aux.service")
 _BUILTIN_MINER_PROCESS_MAP = {}
 def set_custom_miner_process_name(slot, name):
     pass

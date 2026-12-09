@@ -241,5 +241,5 @@ echo "$(date): Complete command with the new versions (copy/paste to update mine
 echo "----------------------------------------"
 print_tee_cmd
 echo "----------------------------------------"
-echo "$(date): Services NOT restarted automatically - restart docker_events_cpu/gpu manually to pick up the new version(s)."
+echo "$(date): Services NOT restarted automatically - restart miner-control_cpu/gpu manually to pick up the new version(s)."
 echo "$(date): Done."

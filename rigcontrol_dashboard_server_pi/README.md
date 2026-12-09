@@ -381,7 +381,7 @@ xmrig gpu     --http-host=127.0.0.1 --http-port=18081
 t-rex         --api-bind 127.0.0.1:4067
 ```
 
-the flags are added by the `add_api_flags` function in the launcher scripts, for example [no-container-docker_events_monitor-log.sh](../Miner-scripts/archived/Docker-Events/no-container-docker_events_monitor-log.sh), [idle-image-docker_events_monitor.sh](../Miner-scripts/archived/Docker-Events/idle-image-docker_events_monitor.sh) and [no-docker_launcher.sh](../Miner-scripts/no-docker_launcher.sh) (the other launchers in [Miner-scripts](../Miner-scripts) have the same function). on ubuntu workers the api host and port for each miner come from only two files. `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the launchers and the agent both read them this way, environment variables are not used. there are no api values built into the scripts. `api.conf` is written on the worker with write-api.conf (step 6 in the agent readme). if a miner is in neither file, the launcher adds no api flags and the agent shows no stats for it.
+the flags are added by the `add_api_flags` function in [miner-control.sh](../Miner-scripts/Miner-control/miner-control.sh). on ubuntu workers the api host and port for each miner come from only two files. `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the launchers and the agent both read them this way, environment variables are not used. there are no api values built into the scripts. `api.conf` is written on the worker with write-api.conf (step 6 in the agent readme). if a miner is in neither file, the launcher adds no api flags and the agent shows no stats for it.
 
 ### srbminer as custom miner, multi algo raw flightsheet code example
 
@@ -415,7 +415,7 @@ tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
   ]
 }
 EOF
-sudo systemctl restart docker_events_gpu
+sudo systemctl restart miner-control_gpu
 ```
 
 ### srbminer multi algo, known miner raw flightsheet code example
@@ -452,5 +452,5 @@ tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'
   ]
 }
 EOF
-sudo systemctl restart docker_events_gpu
+sudo systemctl restart miner-control_gpu
 ```

@@ -90,13 +90,13 @@ DEFAULT_CPU_TEMPLATE = (
     "tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'\n"
     "%RIG_GPU_JSON%\n"
     "EOF\n"
-    "sudo systemctl restart docker_events_cpu"
+    "sudo systemctl restart miner-control_cpu"
 )
 DEFAULT_GPU_TEMPLATE = (
     "tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'\n"
     "%RIG_GPU_JSON%\n"
     "EOF\n"
-    "sudo systemctl restart docker_events_gpu"
+    "sudo systemctl restart miner-control_gpu"
 )
 LEGACY_WRAPPER_RE = re.compile(
     r"tee\s+/etc/rigcontrol/rig-(cpu|gpu)\.conf\s*>\s*/dev/null\s*<<'EOF'"

@@ -1,16 +1,14 @@
-# miner-control_gpu.service - runs /usr/local/bin/miner-control.sh (written by the monitor script) for GPU
-sudo tee /etc/systemd/system/miner-control_gpu.service > /dev/null <<'EOF'
+# miner-control_cpu.service - runs /usr/local/bin/miner-control.sh (written by miner-control.sh) for CPU
+sudo tee /etc/systemd/system/miner-control_cpu.service > /dev/null <<'EOF'
 [Unit]
-Description=Miner Control GPU Miner Monitor
+Description=Miner Control CPU Miner Monitor
 After=network.target docker.service podman.socket rigcontrol-agent.service
 Wants=docker.service
 [Service]
 Type=simple
 User=root
-Environment="OC_FILE=/etc/rigcontrol/rig-gpu.json"
+Environment="OC_FILE=/etc/rigcontrol/rig-cpu.json"
 Environment="MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf"
-Environment="POWER_LIMIT="
-ExecStopPost=/usr/local/bin/gpu_reset_poststop.sh
 ExecStartPre=/bin/chmod +x /usr/local/bin/miner-control.sh
 ExecStart=/usr/local/bin/miner-control.sh
 Restart=always

@@ -275,7 +275,7 @@
                 <div class="wdconfig-main-tab-panel hidden" data-tab-panel="mining">
                 <div class="fs-editor-panel">
                     <div class="wdconfig-mining-pause-note" title="Checked once per Mining Watchdog cycle, independently of the Log Watcher loop.">
-                        Mining checks pause automatically (fail counters reset, nothing flagged) whenever no CPU/GPU/AUX docker_events service is active, or whenever a Docker container is currently running - checks resume on their own once a slot goes back to active with no container running.
+                        Mining checks pause automatically (fail counters reset, nothing flagged) whenever no CPU/GPU/AUX miner-control service is active, or whenever a Docker container is currently running - checks resume on their own once a slot goes back to active with no container running.
                     </div>
                     <div class="wdconfig-settings-panel" id="wdconfig-settings-panel">
                         <div class="wdconfig-upper-panel">
@@ -2443,15 +2443,15 @@ nvidia-smi
                                 <input type="checkbox" id="fs-field-reset-oc" checked>
                                 <span class="checkbox-text">RESET_OC</span>
                             </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Disable the docker_events service for this tab after applying">
+                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Disable the miner-control service for this tab after applying">
                                 <input type="checkbox" id="fs-field-disable" disabled>
                                 <span class="checkbox-text">DISABLE</span>
                             </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Enable the docker_events service for this tab after applying">
+                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Enable the miner-control service for this tab after applying">
                                 <input type="checkbox" id="fs-field-enable" disabled>
                                 <span class="checkbox-text">ENABLE</span>
                             </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Restart the docker_events service for this tab after applying">
+                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Restart the miner-control service for this tab after applying">
                                 <input type="checkbox" id="fs-field-restart" disabled>
                                 <span class="checkbox-text">RESTART</span>
                             </label>
@@ -2527,7 +2527,7 @@ nvidia-smi
                         <div class="fs-item-grid">
                             <span class="fs-item-col fs-item-col-name">Flightsheet Name</span>
                             <span class="fs-item-col fs-item-col-applyto" title="Which worker(s) this flightsheet applies to when saved">Apply To</span>
-                            <span class="fs-item-col fs-item-col-restart" title="Which service(s) restart docker_events after apply - GPU/CPU/AUX">Restart</span>
+                            <span class="fs-item-col fs-item-col-restart" title="Which service(s) restart miner-control after apply - GPU/CPU/AUX">Restart</span>
                             <span class="fs-item-col fs-item-col-coin">Algo</span>
                             <span class="fs-item-col fs-item-col-miner">Miner</span>
                             <span class="fs-item-col fs-item-col-pool">Pool</span>
@@ -3233,59 +3233,35 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                         <pre class="docs-code" id="docs-api-conf-cmd">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-api-conf-cmd" id="btn-docs-copy-api-conf" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
-                    <div class="section-header docs-code-header">Update the launcher scripts</div>
-                    <div class="input-help">Over ssh or from Send Cmd. The scripts only write <code>/usr/local/bin/docker_events_universal.sh</code>, they do not write or restart any service. After an update restart the service from the dashboard.</div>
-                    <div class="input-help">No container ( docker events monitor ), with screen session:</div>
+                    <div class="section-header docs-code-header">Update miner-control</div>
+                    <div class="input-help">Over ssh or from Send Cmd. Writes <code>/usr/local/bin/miner-control.sh</code>, it does not write or restart any service. After an update restart the service from the dashboard.</div>
+                    <div class="input-help">miner-control.sh:</div>
                     <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-launcher-nc-screen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/archived/Docker-Events/no-container-docker_events_monitor-log.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nc-screen" id="btn-docs-copy-launcher-nc-screen" title="Copy the command to the clipboard">&#128203;</button>
+                        <pre class="docs-code" id="docs-miner-control">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/miner-control.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control" id="btn-docs-copy-miner-control" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
-                    <div class="input-help">No container ( docker events monitor ), no screen:</div>
+                    <div class="section-header docs-code-header">Write the miner-control conf</div>
+                    <div class="input-help">Over ssh or from Send Cmd. Writes <code>/etc/rigcontrol/miner-control.conf</code> ( docker / podman, watch lists, ignored images, screen session ), an existing file is overwritten.</div>
+                    <div class="input-help">miner-control.conf:</div>
                     <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-launcher-nc-noscreen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/archived/Docker-Events/no-container-docker_events_monitor--no-screen-log-aux.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nc-noscreen" id="btn-docs-copy-launcher-nc-noscreen" title="Copy the command to the clipboard">&#128203;</button>
+                        <pre class="docs-code" id="docs-miner-control-conf">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/miner-control.conf.sh" | bash</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-conf" id="btn-docs-copy-miner-control-conf" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
-                    <div class="input-help">No docker, with screen session:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-launcher-nd-screen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker_launcher.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nd-screen" id="btn-docs-copy-launcher-nd-screen" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">No docker, no screen:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-launcher-nd-noscreen">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker_launcher--no-screen-aux.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-launcher-nd-noscreen" id="btn-docs-copy-launcher-nd-noscreen" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="section-header docs-code-header">Service files for the no container scripts ( write the unit and reload systemd )</div>
+                    <div class="section-header docs-code-header">Service files ( write the unit and reload systemd )</div>
                     <div class="input-help">GPU:</div>
                     <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-container-service-gpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/archived/Docker-Events/service-files/docker_events_gpu-service.sh" | bash</pre>
+                        <pre class="docs-code" id="docs-container-service-gpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-gpu" id="btn-docs-copy-container-service-gpu" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="input-help">CPU:</div>
                     <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-container-service-cpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/archived/Docker-Events/service-files/docker_events_cpu-service.sh" | bash</pre>
+                        <pre class="docs-code" id="docs-container-service-cpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_cpu-service.sh" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-cpu" id="btn-docs-copy-container-service-cpu" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="input-help">AUX:</div>
                     <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-container-service-aux">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/archived/Docker-Events/service-files/docker_events_aux-service.sh" | bash</pre>
+                        <pre class="docs-code" id="docs-container-service-aux">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_aux-service.sh" | bash</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-aux" id="btn-docs-copy-container-service-aux" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="section-header docs-code-header">Service files for the no docker scripts ( write the unit and reload systemd )</div>
-                    <div class="input-help">GPU:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-nodocker-service-gpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker-service-files/no-docker_gpu-service.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-nodocker-service-gpu" id="btn-docs-copy-nodocker-service-gpu" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">CPU:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-nodocker-service-cpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker-service-files/no-docker_cpu-service.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-nodocker-service-cpu" id="btn-docs-copy-nodocker-service-cpu" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">AUX:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-nodocker-service-aux">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/no-docker-service-files/no-docker_aux-service.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-nodocker-service-aux" id="btn-docs-copy-nodocker-service-aux" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                 </div>
             </div>

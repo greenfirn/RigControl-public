@@ -544,7 +544,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Mi
 
 2. send quick action C to one worker only. the command response shows the version checks and, between the dashed lines, the complete command with the latest versions
 3. copy that command from the response (the `sudo mkdir -p /etc/rigcontrol` and `sudo tee /etc/rigcontrol/miner.conf ... EOF` lines), paste it into send cmd and send it to any workers needing updating
-4. the miner services are not restarted by the update, restart `docker_events_cpu` / `docker_events_gpu` on the workers to pick up the new versions
+4. the miner services are not restarted by the update, restart `miner-control_cpu` / `miner-control_gpu` on the workers to pick up the new versions
 
 ## Update notes
 

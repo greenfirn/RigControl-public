@@ -9,7 +9,7 @@
 ## What the scripts can do
 
 - Watch Docker/Podman container events on a worker and automatically start/stop mining and/or apply overclocks based on container state — Clore, Octaspace, Nosana (Podman), VastAI (CPU mining only, testing)
-- easiest to use 'no-container-docker_events_monitor'
+- one script for it all: [Miner-control](Miner-control)
 - Start/stop mining when no containers are running / when an active idle container appears or disappears
 - Apply or reset GPU overclocks based on container state
 - for testing: start, stop, or pause an idle job on platform, watch logs etc to confirm expected behavior
@@ -29,33 +29,11 @@ run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` ) from gi
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
 
-> The new docker-events scripts ignore a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`.
+> miner-control ignores a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`.
 
-## Launcher scripts
+## Miner-control
 
-the launcher scripts only write the script ( `/usr/local/bin/docker_events_universal.sh` ), the services are written once with the service files for the type of launcher. restart the service from the dashboard after an update.
-
-### no container ( docker events monitor )
-
-- with screen session: [no-container-docker_events_monitor-log.sh](archived/Docker-Events/no-container-docker_events_monitor-log.sh), best for keryx-miner, see [keryx.md](keryx/keryx.md)
-- no screen ( logs in service ): [no-container-docker_events_monitor--no-screen-log-aux.sh](archived/Docker-Events/no-container-docker_events_monitor--no-screen-log-aux.sh)
-- service files: [gpu](archived/Docker-Events/service-files/docker_events_gpu-service.sh), [cpu](archived/Docker-Events/service-files/docker_events_cpu-service.sh), [aux](archived/Docker-Events/service-files/docker_events_aux-service.sh)
-
-### no docker
-
-- with screen session: [no-docker_launcher.sh](no-docker_launcher.sh)
-- no screen ( logs in service ): [no-docker_launcher--no-screen-aux.sh](no-docker_launcher--no-screen-aux.sh)
-- service files: [gpu](no-docker-service-files/no-docker_gpu-service.sh), [cpu](no-docker-service-files/no-docker_cpu-service.sh), [aux](no-docker-service-files/no-docker_aux-service.sh)
-
-### manual install ( one script per cpu / gpu, docker / podman )
-
-- scripts: [manual install](<archived/Docker-Events/manual install/>) ( write `docker_events_cpu.sh` / `docker_events_gpu.sh` )
-- service files: [cpu](<archived/Docker-Events/manual install/service-files/docker_events_cpu-manual-service.sh>), [cpu podman](<archived/Docker-Events/manual install/service-files/docker_events_cpu-podman-manual-service.sh>), [gpu](<archived/Docker-Events/manual install/service-files/docker_events_gpu-manual-service.sh>), [gpu podman](<archived/Docker-Events/manual install/service-files/docker_events_gpu-podman-manual-service.sh>)
-
-### platform specific ( clore, vast, nosana / podman, idle image )
-
-- scripts: [platform-specific](archived/Docker-Events/platform-specific/), [idle-image](archived/Docker-Events/idle-image-docker_events_monitor.sh) ( naming/layout may have changed for platform specific clore, nosana, etc )
-- service files: the no container ones above
+[Miner-control](Miner-control) is the one script that starts / stops the miner: `miner-control.sh` ( written to `/usr/local/bin/miner-control.sh` ), its settings `miner-control.conf` ( `/etc/rigcontrol/miner-control.conf` ) and one service per type ( gpu, cpu, aux ). see [Miner-control/README.md](Miner-control/README.md) for the settings and install commands.
 
 keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
 
@@ -98,17 +76,6 @@ set power limit for rentals, applies when gpu reset is called or gpu service is 
 
 ![set-power-limit](/images/set-power-limit.png)
 
-## Platform-specific monitors
-
-| Platform | Script | `TARGET_NAME` |
-|---|---|---|
-| VastAI (CPU mining only, testing) | [no-container-docker_events_monitor--no-screen-vast.sh](archived/Docker-Events/platform-specific/no-container-docker_events_monitor--no-screen-vast.sh), [no-container-docker_events_monitor-vast.sh](archived/Docker-Events/platform-specific/no-container-docker_events_monitor-vast.sh) | `vast` |
-| Nosana / Podman (testing) | [podman_events_monitor--no-screen.sh](archived/Docker-Events/platform-specific/podman_events_monitor--no-screen.sh), [podman_events_monitor.sh](archived/Docker-Events/platform-specific/podman_events_monitor.sh) | `podman` |
-
-> VastAI Note: gpu idle mining not possible using this method, will interfere with benchmarking... a short server test seems to run around benchmark time — likely the platform confirming host specs.
-
-For Podman idle detection, keep `PODMAN_IDLE_CONFIRM_LOOPS` and `IDLE_CONFIRMATION_THRESHOLD` at **4 or higher** to safely cover the gap between container load/unload.
-
 ---
 
 ## Useful commands
@@ -118,10 +85,10 @@ For Podman idle detection, keep `PODMAN_IDLE_CONFIRM_LOOPS` and `IDLE_CONFIRMATI
 sudo docker ps
 
 # Follow live logs
-sudo journalctl -u docker_events_gpu.service -f
+sudo journalctl -u miner-control_gpu.service -f
 
 # Show more log history
-sudo journalctl -u docker_events_gpu.service -e
+sudo journalctl -u miner-control_gpu.service -e
 # (Ctrl+C to exit logs)
 
 # GPU monitoring

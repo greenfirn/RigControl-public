@@ -42,10 +42,10 @@ import shutil
 EXCLUDE_FROM_TOTALS = True
 OVERRIDE_LIST = []
 CUSTOM_MINER_BASE_DIR = "/opt/miners"
-CPU_SERVICE_NAME = os.environ.get("CPU_SERVICE_NAME", "docker_events_cpu.service")
-GPU_SERVICE_NAME = os.environ.get("GPU_SERVICE_NAME", "docker_events_gpu.service")
+CPU_SERVICE_NAME = os.environ.get("CPU_SERVICE_NAME", "miner-control_cpu.service")
+GPU_SERVICE_NAME = os.environ.get("GPU_SERVICE_NAME", "miner-control_gpu.service")
 WATCHDOG_SERVICE_NAME = os.environ.get("WATCHDOG_SERVICE_NAME", "rigcontrol_watchdog.service")
-AUX_SERVICE_NAME = os.environ.get("AUX_SERVICE_NAME", "docker_events_aux.service")
+AUX_SERVICE_NAME = os.environ.get("AUX_SERVICE_NAME", "miner-control_aux.service")
 GPU_TOOL_PAUSE_SECONDS = 30
 GPU_TOOL_TIMEOUT_SECONDS = 5
 AGENT_CONF_PATH = "/etc/rigcontrol/rigcontrol-agent.conf"

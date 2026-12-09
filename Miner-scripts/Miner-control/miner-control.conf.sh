@@ -4,7 +4,7 @@ sudo tee /etc/rigcontrol/miner-control.conf > /dev/null <<'MINER_CONTROL_CONF_EO
 # Written by miner-control.conf.sh to /etc/rigcontrol/miner-control.conf ( re-run it to reset, or edit the file in place ).
 # Loaded by miner-control.sh at start (path override: Environment="MINER_CONTROL_CONF=..." in the service).
 # Every value uses ${VAR:-default}, so a value set in the systemd service Environment= wins over this file.
-# Restart after editing:  sudo systemctl restart miner-control_gpu.service   (or _cpu / _aux)
+# Restart after editing:  sudo systemctl restart miner-control_gpu   (or _cpu / _aux)
 #
 # Default ( idle mining ): miner stops as soon as any non-ignored container starts, and starts again
 # once none has been running for IDLE_CONFIRM_LOOPS checks in a row. See the watch lists to invert this.
