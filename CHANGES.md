@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: token note shortened again
+
+**What:** removed "which many workers behind one IP can hit" from the optional `GITHUB_TOKEN` note in `Miner-scripts/README.md`.
+
+**Why:** requested.
+
+**Verified:** read back. Text only.
+
+## Miner-scripts README: token note without the fallback remark
+
+**What:** removed "( the installed version is kept, sha256 shows `UNVERIFIED` )" from the optional `GITHUB_TOKEN` note in `Miner-scripts/README.md`.
+
+**Why:** requested - it does not belong there.
+
+**Verified:** read back. Text only.
+
 ## Miner-scripts README: install locations joined to the redesigned install paths note
 
 **What:** the standard Linux ( FHS ) locations line ( configs, miner installs, persistent state, runtime logs ) is now part of the "redesigned install paths... use binary short names etc" note under "What the scripts can do", and the separate "Install locations" section is removed.
