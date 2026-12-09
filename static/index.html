@@ -1091,24 +1091,44 @@
 <div class="color-picker-row">
 <label for="color-surface-panel">Info Panels</label>
 <span class="size-cell"></span>
-<span class="color-cell">
-<span class="color-picker-input-wrap">
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap">
                         <input type="color" id="color-surface-panel" class="color-picker-input" title="Top info panel boxes background">
                         <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent">✕</button>
-                        </span>
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-border-panel">Panel Border</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-border-panel" class="color-picker-input" title="Border of the info panels and chart boxes">
-</span>
+                        </span></span><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-border-panel" class="color-picker-input" title="Info panel border ( also the chart boxes )"></span></span>
 </div>
 <div class="color-picker-row">
 <label for="size-tab">Tab Text</label>
 <span class="size-cell"><input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Text size (Tabs): Side panel tab text size"></span>
 <span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Color</span><input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab text colour ( inactive tabs )"></span><span class="color-pick"><span class="color-pick-cap">Active</span><input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab text colour ( selected tab )"></span><span class="color-pick"><span class="color-pick-cap">Hover</span><input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab text colour ( on hover )"></span></span>
+</div>
+                    </div>
+<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
+                        <div class="color-scheme-group-title">Watchdog and status</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
+<div class="color-picker-row">
+<label for="size-status-value">Status Bar Numbers</label>
+<span class="size-cell"><input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size"></span>
+<span class="color-cell"><input type="color" id="color-status-value-text" class="color-picker-input" title="Text colour of the numbers in the main status bar"></span>
+</div>
+<div class="color-picker-row">
+<label for="size-status-label">Status Bar Labels</label>
+<span class="size-cell"><input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size"></span>
+<span class="color-cell"><input type="color" id="color-status-label-text" class="color-picker-input" title="Text colour of the labels in the main status bar"></span>
+</div>
+<div class="color-picker-row">
+<label for="size-action-output">Action Output</label>
+<span class="size-cell"><input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="Action output text size ( the 'Mode: GPU' line )"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input type="color" id="color-action-output-text" class="color-picker-input" title="Action output text colour ( and its time )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input type="color" id="color-action-output-bg" class="color-picker-input" title="Action output background ( the line at the top )"><button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button></span></span></span>
+</div>
+<div class="color-picker-row">
+<label for="color-wd-active-text">WD Text</label>
+<span class="size-cell"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Active</span><input type="color" id="color-wd-active-text" class="color-picker-input" title="WD text colour ( worker name, watchdog active )"></span><span class="color-pick"><span class="color-pick-cap">Paused</span><input type="color" id="color-wd-paused-text" class="color-picker-input" title="WD text colour ( worker name, watchdog paused / standing down )"></span></span>
+</div>
+<div class="color-picker-row">
+<label for="color-status-error">Status Text</label>
+<span class="size-cell"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Error</span><input type="color" id="color-status-error" class="color-picker-input" title="Status text colour ( errors )"></span><span class="color-pick"><span class="color-pick-cap">Warn</span><input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour ( warnings )"></span><span class="color-pick"><span class="color-pick-cap">Muted</span><input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour ( muted / idle values )"></span><span class="color-pick"><span class="color-pick-cap">Uptime</span><input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour ( uptime )"></span><span class="color-pick"><span class="color-pick-cap">Shares</span><input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour ( good / perfect shares )"></span></span>
 </div>
                     </div>
 </div>
@@ -1175,62 +1195,15 @@
 <input type="color" id="color-border-modal" class="color-picker-input" title="Border and divider lines of popouts and modules">
 </span>
 </div>
-                        <div class="color-picker-row">
-<label for="color-input-bg">Input Background</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-input-bg" class="color-picker-input" title="Background of text boxes, dropdowns, search and number fields in popouts, Settings and the Send Cmd row. Checkboxes and text areas follow it.">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-input-border">Input Border</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-input-border" class="color-picker-input" title="Border of those text boxes, dropdowns, search and number fields, the Send Cmd input and resize dividers">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-editor-bg">Editor Background</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-editor-bg" class="color-picker-input" title="Background of the raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-editor-border">Editor Border</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-editor-border" class="color-picker-input" title="Border of the raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )">
-</span>
-</div>
-                    </div>
-<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
-                        <div class="color-scheme-group-title">Watchdog and status</div>
-<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
-<label for="size-status-value">Status Bar Numbers</label>
-<span class="size-cell"><input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size"></span>
-<span class="color-cell"><input type="color" id="color-status-value-text" class="color-picker-input" title="Text colour of the numbers in the main status bar"></span>
+<label for="color-input-bg">Input</label>
+<span class="size-cell"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-input-bg" class="color-picker-input" title="Input background: text boxes, dropdowns, search and number fields in popouts, Settings and the Send Cmd row ( checkboxes and text areas follow it )"></span><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-input-border" class="color-picker-input" title="Input border: those text boxes, dropdowns, search and number fields, the Send Cmd input and resize dividers"></span></span>
 </div>
 <div class="color-picker-row">
-<label for="size-status-label">Status Bar Labels</label>
-<span class="size-cell"><input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size"></span>
-<span class="color-cell"><input type="color" id="color-status-label-text" class="color-picker-input" title="Text colour of the labels in the main status bar"></span>
-</div>
-<div class="color-picker-row">
-<label for="size-action-output">Action Output</label>
-<span class="size-cell"><input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="Action output text size ( the 'Mode: GPU' line )"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input type="color" id="color-action-output-text" class="color-picker-input" title="Action output text colour ( and its time )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input type="color" id="color-action-output-bg" class="color-picker-input" title="Action output background ( the line at the top )"><button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button></span></span></span>
-</div>
-<div class="color-picker-row">
-<label for="color-wd-active-text">WD Text</label>
+<label for="color-editor-bg">Editor</label>
 <span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Active</span><input type="color" id="color-wd-active-text" class="color-picker-input" title="WD text colour ( worker name, watchdog active )"></span><span class="color-pick"><span class="color-pick-cap">Paused</span><input type="color" id="color-wd-paused-text" class="color-picker-input" title="WD text colour ( worker name, watchdog paused / standing down )"></span></span>
-</div>
-<div class="color-picker-row">
-<label for="color-status-error">Status Text</label>
-<span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Error</span><input type="color" id="color-status-error" class="color-picker-input" title="Status text colour ( errors )"></span><span class="color-pick"><span class="color-pick-cap">Warn</span><input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour ( warnings )"></span><span class="color-pick"><span class="color-pick-cap">Muted</span><input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour ( muted / idle values )"></span><span class="color-pick"><span class="color-pick-cap">Uptime</span><input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour ( uptime )"></span><span class="color-pick"><span class="color-pick-cap">Shares</span><input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour ( good / perfect shares )"></span></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-editor-bg" class="color-picker-input" title="Editor background: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-editor-border" class="color-picker-input" title="Editor border: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span></span>
 </div>
                     </div>
 </div>
@@ -1243,19 +1216,10 @@
 <span class="size-cell"><input type="number" id="size-gpu-table" class="size-picker-input" min="8" max="24" step="1" title="Per-GPU table text size"></span>
 <span class="color-cell"><input type="color" id="color-gpu-table-text" class="color-picker-input" title="Text colour of the GPU list rows"></span>
 </div>
-                        <div class="color-picker-row">
-<label for="color-search-bg">Worker Search Bg</label>
+<div class="color-picker-row">
+<label for="color-search-bg">Worker Search</label>
 <span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-search-bg" class="color-picker-input" title="Worker name search box background">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-search-border">Worker Search Border</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-search-border" class="color-picker-input" title="Worker name search box border">
-</span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-search-bg" class="color-picker-input" title="Worker search box background"></span><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-search-border" class="color-picker-input" title="Worker search box border"></span></span>
 </div>
                         <div class="color-picker-row">
 <label for="color-surface-row">Worker Rows</label>

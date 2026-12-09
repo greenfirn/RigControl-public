@@ -1,5 +1,37 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: Worker Search background and border on one row
+
+**What:** in Themes > Colors and Sizes `Worker Search Bg` and `Worker Search Border` are now one row `Worker Search` with Bg and Border ( names above the pickers ). `static/index.html` only; ids and theme keys unchanged ( `color-search-bg`, `color-search-border` ).
+
+**Why:** requested.
+
+**Verified:** jsdom check: both ids exist once, in the one row under their captions; all 49 colour pickers still there. Not opened in a browser.
+
+## Themes: Info Panels background and border on one row
+
+**What:** in Themes > Colors and Sizes `Info Panels` ( with its transparent ✕ ) and `Panel Border` are now one row `Info Panels` with Bg ( + ✕ ) and Border. `static/index.html` only; ids and theme keys unchanged ( `color-surface-panel`, `color-border-panel` ).
+
+**Why:** requested.
+
+**Verified:** jsdom check: the three ids exist once each, in the one row; all 49 colour pickers still there. Not opened in a browser.
+
+## Themes: Input and Editor colours on one row each
+
+**What:** in Themes > Colors and Sizes `Input Background` + `Input Border` are now one row `Input` ( Bg, Border ), and `Editor Background` + `Editor Border` one row `Editor` ( Bg, Border ), with the colour names above the pickers. `static/index.html` only; ids and theme keys unchanged.
+
+**Why:** reported - these should not be separate titles.
+
+**Verified:** jsdom check: each of the four ids exists once, sits in its row under the right caption, all 49 colour pickers are still there. Not opened in a browser.
+
+## Themes: Watchdog and status moved under Page and tabs
+
+**What:** in Colors and Sizes the first column is now `Text`, `Page and tabs`, `Watchdog and status`; `Popouts and modules` is the second column and `Worker list` the third. `static/index.html` only ( the box moved, nothing inside it changed ).
+
+**Why:** requested.
+
+**Verified:** jsdom check of the page: the columns hold the boxes above, all 49 colour pickers are still there and the div tags are balanced. Not opened in a browser.
+
 ## Themes: Page and tabs moved under Text
 
 **What:** the Colors and Sizes boxes are now in three columns: `Text` with `Page and tabs` under it, `Popouts and modules` with `Watchdog and status` under it, and `Worker list`. ( Before, they flowed across in rows, so Watchdog and status sat under Text. ) `static/index.html` wraps the boxes in three `color-scheme-col` columns and `static/css/app.css` styles them ( the box rules now match boxes inside a column ). Nothing inside the boxes changed.
