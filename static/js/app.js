@@ -1314,20 +1314,21 @@ const LOGS_TYPE_LABELS = {
     "gpu.svc": "GPU service file",
     "aux.conf": "AUX rig conf",
     "aux.svc": "AUX service file",
+    "mc.conf": "Miner-control conf",
     "agent.conf": "Agent conf",
     "agent.svclog": "Agent log",
     "watchdog.conf": "Watchdog conf",
     "watchdog.svclog": "Watchdog log",
     "fancurve.conf": "Fan curve conf",
+    "fancurve.svclog": "Fan curve log",
     "oc.conf": "Overclock script",
     "gpureset.conf": "GPU reset script",
-    "fancurve.svclog": "Fan curve log",
     "sys.nvidiasmi": "nvidia-smi",
     "sys.rocmsmi": "rocm-smi",
     "sys.df": "Disk usage (df -h)",
     "sys.top": "Processes (ps, by CPU)",
 };
-const LOGS_TYPES_WITHOUT_LINES = new Set(["cpu.api", "gpu.api", "aux.api", "cpu.conf", "gpu.conf", "aux.conf", "cpu.svc", "gpu.svc", "aux.svc", "agent.conf", "watchdog.conf", "fancurve.conf", "oc.conf", "gpureset.conf", "sys.nvidiasmi", "sys.rocmsmi", "sys.df"]);
+const LOGS_TYPES_WITHOUT_LINES = new Set(["cpu.api", "gpu.api", "aux.api", "cpu.conf", "gpu.conf", "aux.conf", "cpu.svc", "gpu.svc", "aux.svc", "agent.conf", "mc.conf", "watchdog.conf", "fancurve.conf", "oc.conf", "gpureset.conf", "sys.nvidiasmi", "sys.rocmsmi", "sys.df"]);
 const LOGS_TYPES_PRESERVE_SCROLL = new Set(["sys.top"]);
 const LOGS_COMMAND_BUILDERS = {
     "cpu.log": (n) => `tail -n ${n} /run/rigcontrol/cpu_miner.log`,
@@ -1345,14 +1346,15 @@ const LOGS_COMMAND_BUILDERS = {
     "cpu.svc": () => "cat /etc/systemd/system/miner-control_cpu.service",
     "gpu.svc": () => "cat /etc/systemd/system/miner-control_gpu.service",
     "aux.svc": () => "cat /etc/systemd/system/miner-control_aux.service",
+    "mc.conf": () => "cat /etc/rigcontrol/miner-control.conf",
     "agent.conf": () => "cat /etc/rigcontrol/rigcontrol-agent.conf",
     "agent.svclog": (n) => `journalctl -u rigcontrol-agent.service -n ${n} --no-pager`,
     "watchdog.conf": () => "cat /etc/rigcontrol/rigcontrol-watchdog.conf",
     "watchdog.svclog": (n) => `journalctl -u "$WATCHDOG_SERVICE_NAME" -n ${n} --no-pager`,
     "fancurve.conf": () => "cat /etc/systemd/system/fan-curve.service",
+    "fancurve.svclog": (n) => `journalctl -u fan-curve.service -n ${n} --no-pager`,
     "oc.conf": () => "cat /usr/local/bin/gpu_apply_ocs.sh",
     "gpureset.conf": () => "cat /usr/local/bin/gpu_reset_poststop.sh",
-    "fancurve.svclog": (n) => `journalctl -u fan-curve.service -n ${n} --no-pager`,
     "sys.nvidiasmi": () => "nvidia-smi",
     "sys.rocmsmi": () => "rocm-smi",
     "sys.df": () => "df -h",
@@ -1397,6 +1399,10 @@ const CONF_EDIT_TYPES = {
         path: () => "/etc/systemd/system/miner-control_aux.service",
         reloadCmd: () => "sudo systemctl daemon-reload",
         restartCmd: () => "sudo systemctl restart miner-control_aux",
+    },
+    "mc.conf": {
+        dir: () => "/etc/rigcontrol",
+        path: () => "/etc/rigcontrol/miner-control.conf",
     },
     "watchdog.conf": {
         dir: () => TEMPLATES_CONFIG.watchdog.conf_dir,

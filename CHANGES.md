@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Logs / Config and the conf editor: Miner-control conf, fan curve entries together
+
+**What:** `Miner-control conf` ( `cat /etc/rigcontrol/miner-control.conf` ) is a new entry in the Logs / Config window, after `AUX rig conf`, and in the conf editor list in Settings ( view, edit, write; no restart command because the conf is shared by the gpu, cpu and aux services, restart them from the dashboard ). In the Logs / Config list `Fan curve log` now sits right after `Fan curve conf`, before the overclock and GPU reset scripts. `static/index.html`, `static/js/app.js`.
+
+**Why:** requested.
+
+**Verified:** `node --check`; the option lists were read back ( order, ids ); the label and the command of the new entry were evaluated from the app.js tables. Not clicked through in a browser or run against a worker.
+
 ## Miner-control: install.sh keeps the current settings
 
 **What:** `install.sh` no longer resets the conf. With an existing `/etc/rigcontrol/miner-control.conf` a setting that is not given as an option keeps its current value; only the given options change. With no conf yet a setting that is not given is empty ( = the `miner-control.sh` default ), as before. A setting given as an empty value ( `--docker-watch-images ""` ) is cleared. New `--reset-conf` ignores the existing conf. The old conf is saved as `miner-control.conf.bak-<date>` before every rewrite ( hand-added lines such as `MINER_CONF` stay only in the .bak ). The old `WATCH_CONTAINERS` / `WATCH_IMAGES` lines are reported and not carried over ( the lists are per engine now ). `install.sh` with no options is now the plain update ( the update-only block in the README and the Docs tab uses it; `--no-conf` still skips the conf completely ).
