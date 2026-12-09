@@ -39,28 +39,16 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 > **Get a GitHub token.** The latest-version check and the sha256 check both call api.github.com, which allows only about 60 requests an hour per IP without a token. Several workers behind one IP, or miners that restart often, will hit that and the check falls back ( kept installed version / sha256 `UNVERIFIED` ). Create a token at github.com > Settings > Developer settings > Personal access tokens ( no scopes needed, public read only ), then add `GITHUB_TOKEN=your_token` to `/etc/rigcontrol/rigcontrol-agent.conf` on each worker ( an environment variable of the same name overrides the file ). Restart the miner service to use it. Keep the token private, it is stored in plain text in that file.
 
-on by default. each time a miner service starts, the latest GitHub release of the miner is compared with the installed version and installed when it differs. `miner.conf` is only a fallback.
+| `MINER_LATEST_VERSIONS` ( in `/etc/rigcontrol/rigcontrol-agent.conf` ) | what happens when a miner service starts |
+|---|---|
+| `1` ( on, the default, also when the line is missing ) | the latest GitHub release is installed when it differs from the installed version, `miner.conf` is not needed |
+| `0` ( off ) | the version in `miner.conf` is installed when it differs from the installed version |
 
-which version is used, first match wins:
-
-1. **the flightsheet's Version field**, when the miner being installed is the flightsheet's miner. it overrides everything below, `MINER_LATEST_VERSIONS` and `miner.conf` included
-2. **the latest GitHub release** ( `MINER_LATEST_VERSIONS=1`, the default )
-   * installed version equals the latest and the binary is there: nothing is downloaded, the log shows `latest version check: ...: up to date` and then `already installed ... skipping`
-   * installed version differs, or the miner is not installed: the latest is downloaded, checked ( sha256 ) and installed, the log shows `latest version check: ...: installing the latest ( miner.conf has <version> )`
-3. **the installed version**, when the lookup fails ( rate limit, no network ): nothing is downloaded, the log shows `... keeping the installed version`
-4. **`miner.conf`**, only for a miner that is not installed yet when the lookup fails
-
-to turn the lookup off set `MINER_LATEST_VERSIONS=0` in `/etc/rigcontrol/rigcontrol-agent.conf` ( an environment variable of the same name overrides the file ). then the version in `miner.conf` is used and compared with the installed one, as before, and the flightsheet version still wins. the line is added as `MINER_LATEST_VERSIONS=1` by new installs and `install.sh --update`, a worker that already set it keeps its value, a worker with no line counts as on.
-
-notes:
-
-* `miner.conf` is never changed by this
-* `miner-control` ignores a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`
-* `miner.conf` is not required while the lookup is on ( the default ): a worker without the file starts normally. a miner with no version anywhere ( no flightsheet version, GitHub not reachable, not installed, no line in `miner.conf` ) stops with `ERROR: no version for <miner>`. with `MINER_LATEST_VERSIONS=0` the version has to come from the flightsheet or `miner.conf`
-* the flightsheet version is only used when the installer runs for the flightsheet's miner ( the normal service start ), a manual `01-miner_install.sh <miner>` with a name ignores it
-* the latest release is GitHub's "latest" ( not a pre-release or a draft ). the leading `v` is removed for xmrig, onezerominer and teamredminer
-* `GITHUB_TOKEN` ( agent conf or environment ) is used for the lookup when set, see the note at the top of this section
-* if a new release renames its Linux file the download fails and there is no fallback to the `miner.conf` version, set the flag to `0` or fix `miner.conf`, or put the version you want in the flightsheet
+* the flightsheet's Version field always wins, with the lookup on or off ( only for the flightsheet's miner )
+* lookup fails ( rate limit, no network ): the installed version is kept, `miner.conf` is used only for a miner that is not installed yet
+* no version anywhere: the miner stops with `ERROR: no version for <miner>`
+* the latest release is GitHub's "latest" ( no pre-release or draft ), if a new release renames its Linux file the download fails: set `MINER_LATEST_VERSIONS=0` or put a version in the flightsheet
+* `miner.conf` is never changed by this, `GITHUB_TOKEN` ( agent conf or environment ) is used for the lookup when set
 
 ## Overclock and power limit
 

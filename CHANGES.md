@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: "Miner latest version" shortened
+
+**What:** the "Miner latest version" section of `Miner-scripts/README.md` ( about 25 lines ) is now a small on / off table for `MINER_LATEST_VERSIONS` ( 1 = install the latest GitHub release when it differs, `miner.conf` not needed; 0 = install the `miner.conf` version ) and five short bullets: the flightsheet Version always wins, a failed lookup keeps the installed version, no version anywhere is an error, the "latest" release / renamed file note, and `miner.conf` / `GITHUB_TOKEN`. The GitHub token note at the top of the section is unchanged. Dropped: the log lines, the numbered 1-4 list, the manual installer note and the `v` prefix note, the line about how the flag gets into the agent conf.
+
+**Why:** requested - the note was far too long.
+
+**Verified:** compared with the previous text for anything that changes behaviour ( nothing is changed in code ). Text only.
+
 ## Miner-scripts README: notes tidied
 
 **What:** `Miner-scripts/README.md`: the "What the scripts can do" list had the Miner-control link and the start / stop idle mining point in two places, now one bullet; the `-retry-on-failure` bullet ( about the removed example scripts, no longer anywhere in the repo ) was dropped. The "Miner-control" section moved to right after that list, before "Install and update", and no longer repeats the install details ( they are in `Miner-control/README.md` ); the keryx note moved into it. The "miner-control ignores a missing miner.conf" line moved from under the update command into the notes of "Miner latest version", where `miner.conf` is explained.
