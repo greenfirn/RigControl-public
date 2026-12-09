@@ -12,7 +12,7 @@
 - apply or reset GPU overclocks based on container state
 - for testing: start, stop, or pause an idle job on platform, watch logs etc to confirm expected behavior
 
-> redesigned install paths... use binary short names etc
+> redesigned install paths... use binary short names etc. standard Linux (FHS) locations: configs in `/etc/rigcontrol/`, miner installs in `/opt/miners/`, persistent state (stats DB, cmd log) in `/var/lib/rigcontrol/`, PID/runtime miner logs in `/run/rigcontrol/`.
 
 ### Update the miner scripts
 
@@ -25,10 +25,6 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 ## Miner-control
 
 `miner-control.sh` ( `/usr/local/bin/miner-control.sh` ), its settings `/etc/rigcontrol/miner-control.conf` and one service per type ( gpu, cpu, aux ). the install commands and every flag with its default are in [Miner-control/README.md](Miner-control/README.md). keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
-
-## Install locations
-
-standard Linux (FHS) locations: configs in `/etc/rigcontrol/`, miner installs in `/opt/miners/`, persistent state (stats DB, cmd log) in `/var/lib/rigcontrol/`, PID/runtime miner logs in `/run/rigcontrol/`.
 
 ## Miner downloads
 

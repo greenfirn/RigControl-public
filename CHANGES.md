@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: install locations joined to the redesigned install paths note
+
+**What:** the standard Linux ( FHS ) locations line ( configs, miner installs, persistent state, runtime logs ) is now part of the "redesigned install paths... use binary short names etc" note under "What the scripts can do", and the separate "Install locations" section is removed.
+
+**Why:** requested - it is the same note.
+
+**Verified:** read back; no link pointed at the removed heading. Text only.
+
 ## Miner-scripts README: "Update the miner scripts" moved under "What the scripts can do"
 
 **What:** in `Miner-scripts/README.md` "Update the miner scripts" ( the `write-script-files.sh` command ) is now a subsection of "What the scripts can do", before "Miner-control", with a line that it is run first, as the prerequisite for Miner-control. The remaining "Install and update" section only held the folder locations, so it is renamed "Install locations". The anchor `#update-the-miner-scripts` ( linked from the Docs tab ) is unchanged.
