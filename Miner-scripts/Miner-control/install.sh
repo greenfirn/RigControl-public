@@ -1,7 +1,7 @@
 #!/bin/bash
 # Miner-control install / update: curl -fsSL <raw url>/install.sh | bash -s -- [options]
 # Installs /usr/local/bin/miner-control.sh, writes /etc/rigcontrol/miner-control.conf from the options
-# ( an option that is not given is written empty, so the script default applies ) and optionally the services.
+# ( a setting that is not given keeps its current value in an existing conf, with no conf yet it is empty = the script default ) and optionally the services.
 set -Eeuo pipefail
 RAW="${MINER_CONTROL_RAW:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control}"
 CONF_PATH="${MINER_CONTROL_CONF_PATH:-/etc/rigcontrol/miner-control.conf}"
@@ -11,7 +11,7 @@ Miner-control install / update
 
   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh | bash -s -- [options]
 
-conf options ( not given = empty = the miner-control.sh default ):
+conf options ( not given = keep the current value in the existing conf, or empty = the miner-control.sh default when there is no conf yet ):
   --docker true|false              watch docker ( default true )
   --podman true|false              watch podman ( default false ), both false = just run the miner while the service is active
   --screen true|false              run the miner in a screen session ( default true )
@@ -34,6 +34,7 @@ install options:
   --rm-old                         first stop, disable and remove the old docker_events_gpu / _cpu / _aux services ( files in /etc/systemd/system )
   --no-script                      do not install / update miner-control.sh, only the conf
   --no-conf                        do not write the conf
+  --reset-conf                     ignore the existing conf: settings not given are empty ( the defaults ), the old conf is kept as a .bak
   --dry-run                        print the conf and what would run, change nothing
   -h, --help                       this text
 
@@ -43,7 +44,7 @@ USAGE
 }
 die() { echo "install.sh: $*" >&2; exit 1; }
 declare -A V=()
-SERVICES=""; ENABLE=0; RM_OLD=0; DO_SCRIPT=1; DO_CONF=1; DRY=0
+SERVICES=""; ENABLE=0; RM_OLD=0; RESET=0; DO_SCRIPT=1; DO_CONF=1; DRY=0
 need() { [[ $# -ge 2 ]] || die "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -67,6 +68,7 @@ while [[ $# -gt 0 ]]; do
         --rm-old) RM_OLD=1; shift ;;
         --no-script) DO_SCRIPT=0; shift ;;
         --no-conf) DO_CONF=0; shift ;;
+        --reset-conf) RESET=1; shift ;;
         --dry-run) DRY=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; die "unknown option: $1" ;;
@@ -81,6 +83,31 @@ done
 for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
+SCALARS=(ALWAYS_LOGS SCREEN_SESSION DOCKER PODMAN IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
+ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES)
+declare -A OLD=()
+load_existing() {
+    local line k v
+    while IFS=$'\t' read -r k v; do
+        [[ -n "$k" ]] && OLD[$k]="$v"
+    done < <(env -i bash -c '
+        source "$1" > /dev/null 2>&1 || true
+        for k in '"${SCALARS[*]}"'; do printf "%s\t%s\n" "$k" "${!k-}"; done
+        for a in '"${ARRAYS[*]}"'; do declare -n r="$a" 2> /dev/null || continue; printf "%s\t%s\n" "$a" "$(IFS=,; echo "${r[*]-}")"; done
+        for o in WATCH_CONTAINERS WATCH_IMAGES; do declare -n r="$o" 2> /dev/null || continue; v="$(IFS=,; echo "${r[*]-}")"; [ -n "$v" ] && printf "OLD_%s\t%s\n" "$o" "$v"; done
+    ' _ "$CONF_PATH")
+}
+HAVE_OLD=0
+if [[ $DO_CONF -eq 1 && $RESET -eq 0 && -f "$CONF_PATH" ]]; then
+    load_existing
+    HAVE_OLD=1
+    for k in "${SCALARS[@]}" "${ARRAYS[@]}"; do
+        [[ -v "V[$k]" ]] || V[$k]="${OLD[$k]:-}"
+    done
+    for o in WATCH_CONTAINERS WATCH_IMAGES; do
+        [[ -n "${OLD[OLD_$o]:-}" ]] && echo "[miner-control] the old $o ( ${OLD[OLD_$o]} ) is not carried over, the watch lists are per engine now: use --docker-watch-* / --podman-watch-*"
+    done
+fi
 SVC_LIST=()
 if [[ -n "$SERVICES" ]]; then
     IFS=',' read -ra SVC_LIST <<< "$SERVICES"
@@ -96,7 +123,7 @@ arr() {
 q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-}"; }
 build_conf() {
 cat <<CONF
-# miner-control.conf - written by install.sh ( re-run it to change values, an option left out is empty = the miner-control.sh default )
+# miner-control.conf - written by install.sh ( re-run it with options to change values, the others keep their value, empty = the miner-control.sh default )
 # a value set in the service Environment= wins over this file
 $(q ALWAYS_LOGS)
 $(q SCREEN_SESSION)
@@ -147,6 +174,11 @@ if [[ $DO_CONF -eq 1 ]]; then
     if [[ $DRY -eq 1 ]]; then build_conf
     else
         $SUDO mkdir -p "$(dirname "$CONF_PATH")"
+        if [[ -f "$CONF_PATH" ]]; then
+            BAK="$CONF_PATH.bak-$(date +%Y%m%d-%H%M%S)"
+            $SUDO cp -p "$CONF_PATH" "$BAK"
+            echo "[miner-control] old conf kept as $BAK"
+        fi
         build_conf | $SUDO tee "$CONF_PATH" > /dev/null
     fi
 fi

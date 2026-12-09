@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: install.sh keeps the current settings
+
+**What:** `install.sh` no longer resets the conf. With an existing `/etc/rigcontrol/miner-control.conf` a setting that is not given as an option keeps its current value; only the given options change. With no conf yet a setting that is not given is empty ( = the `miner-control.sh` default ), as before. A setting given as an empty value ( `--docker-watch-images ""` ) is cleared. New `--reset-conf` ignores the existing conf. The old conf is saved as `miner-control.conf.bak-<date>` before every rewrite ( hand-added lines such as `MINER_CONF` stay only in the .bak ). The old `WATCH_CONTAINERS` / `WATCH_IMAGES` lines are reported and not carried over ( the lists are per engine now ). `install.sh` with no options is now the plain update ( the update-only block in the README and the Docs tab uses it; `--no-conf` still skips the conf completely ).
+
+**Why:** requested - a normal install run should keep the current settings like any other install script.
+
+**Verified:** ran against a conf in /tmp with a fake `sudo`: first run with options, re-run with one option ( the others kept ), plain re-run ( all kept ), clearing one with an empty value, `--reset-conf` ( empty, backup made ), a conf with the old `WATCH_IMAGES` ( message shown, old line dropped ), `--dry-run` with an existing conf. Not run on a worker.
+
+## Miner-control: update-only code block ( --no-conf )
+
+**What:** a code block with `install.sh --no-conf` in the Miner-control README and the Docs tab: updates `miner-control.sh` and leaves `miner-control.conf` and the services alone ( the service keeps running ). Both say that `install.sh` with no options rewrites the conf with every setting empty ( = the defaults ).
+
+**Why:** requested - an update that changes no settings.
+
+**Verified:** `--no-conf --dry-run` prints no conf and only the script install; text only otherwise.
+
 ## Miner-control: miner-control.sh is replaced atomically, update without a restart
 
 **What:** the installer in `Miner-scripts/Miner-control/miner-control.sh` now writes `/usr/local/bin/miner-control.sh.new`, makes it executable and moves it over `miner-control.sh`, instead of overwriting the file in place. A running service keeps its old file ( bash reads a script while it runs, rewriting the same file under it can break the running copy ). So `install.sh` without `--enable` / `--rm-old` updates the files and leaves the gpu service and the miner running; the new script and conf are used at the next restart. Noted in the README and the Docs tab.

@@ -12,9 +12,9 @@ one script that starts and stops the miner on a worker. replaces the separate do
 
 ## Install / update
 
-one command installs or updates `miner-control.sh`, writes the conf from options and writes the services. an option that is not given is written empty, which means the `miner-control.sh` default.
+one command installs or updates `miner-control.sh`, writes the conf from options and writes the services. a setting that is not given keeps its current value in an existing conf, with no conf yet it is empty, which means the `miner-control.sh` default.
 
-defaults ( what an option you leave out becomes ):
+defaults ( what a setting is when it was never set, empty = the default ):
 
 - `--docker` true, `--podman` false
 - `--screen` true, `--always-logs` true
@@ -41,7 +41,7 @@ options ( `--help` lists them ):
 - `--idle-confirm-loops`, `--idle-check-interval`, `--stop-event-delay`, `--max-log-bytes`, `--log-check-interval` ( numbers )
 - `--service gpu[,cpu,aux]` writes the services, `--enable` enables and restarts them
 - `--rm-old` first stops, disables and removes the old `docker_events_gpu` / `_cpu` / `_aux` services ( run it once when moving to miner-control )
-- `--no-script`, `--no-conf` skip that part, `--dry-run` prints the conf and what would run
+- `--no-script`, `--no-conf` skip that part, `--reset-conf` start the conf from the defaults, `--dry-run` prints the conf and what would run
 
 example - no container ( idle mining: docker is watched, the miner runs only while no container does ), always write the miner log, run the miner in a screen session ( `sudo screen -r gpu` ), gpu service:
 
@@ -73,7 +73,15 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 update while the gpu service keeps running: run it without `--enable` ( and without `--rm-old` ). `miner-control.sh` is written to a new file and moved over the old one, so the running service keeps running the old script and the old conf, the miner is not stopped and nothing restarts. the new script and conf are used at the next restart of the service ( from the dashboard, or `sudo systemctl restart miner-control_gpu` ), a restart stops the miner and the service starts it again as the conf says.
 
-re-running it with different options rewrites the conf, options from the earlier run are not kept. the three scripts can also be run one by one:
+update with no changes to the settings ( the current conf values are kept, the old conf is saved as `miner-control.conf.bak-<date>`, the service keeps running; `--no-conf` leaves the conf file completely alone ):
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash
+```
+
+give an option to change only that setting, a setting given as an empty value ( `--docker-watch-images ""` ) is cleared, `--reset-conf` ignores the existing conf and starts from the defaults.
+
+a hand-added line in the conf ( for example `MINER_CONF` ) is not carried over, it stays in the saved `.bak` file. the three scripts can also be run one by one:
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/miner-control.sh" | bash
