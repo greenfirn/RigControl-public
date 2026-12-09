@@ -18292,8 +18292,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         actionBox.addEventListener("blur", () => {
             actionBox.classList.remove("expanded");
             actionBox.classList.add("collapsed");
+            actionBox.scrollTop = 0;
         });
     }
+    document.getElementById("btn-action-output-clear")?.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+    });
     document.getElementById("btn-action-output-clear")?.addEventListener("click", (ev) => {
         ev.stopPropagation();
         clearActionOutput();

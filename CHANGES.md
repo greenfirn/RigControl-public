@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action Output: scrolls to the top when closed, X works while expanded
+
+**What:** `static/js/app.js`. ( 1 ) When the expanded Action Output closes ( it loses focus ) it is scrolled back to the top, so the newest line is what shows in the one line view. ( 2 ) The X ( clear ) button now works while the box is expanded: pressing the button used to take focus away from the box, the box collapsed and shrank before the click landed, so the click missed. The button no longer takes focus on mouse down, so the box stays open and the click clears it ( the box closes as before when you click anywhere else ).
+
+**Why:** reported.
+
+**Verified:** `node --check` only. Reasoned from the focus based expand / collapse code; not tested in a browser.
+
 ## Server settings output shows the saved SMS numbers
 
 **What:** the `# Server settings` block in Action Output has a new line after Notifications: `# SMS numbers: primary 17057902895, secondary not set - OK`. The numbers come from the settings the server sends back after saving ( not from the boxes on the page ), so it shows what is stored. `static/js/app.js` only.
