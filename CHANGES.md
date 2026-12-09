@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs tab: service files commands back at the bottom
+
+**What:** the "Service files ( write the unit and reload systemd )" commands ( GPU, CPU, AUX ) are back at the bottom of the miner-control part of the Docs tab, after the options table. `static/index.html`.
+
+**Why:** requested - they were removed with the other notes in the previous change.
+
+**Verified:** div tags balance; the three URLs point at `Miner-scripts/Miner-control/service-files/miner-control_<type>-service.sh`. Not viewed in a browser.
+
 ## Docs tab: miner-control notes cut down to the install command and the options table
 
 **What:** the miner-control part of the Docs tab ( `static/index.html` ) is now one short note, the plain install command ( `install.sh | bash`, keeps the current settings ) and the table of options with their defaults. Removed: the `--rm-old` versions, the two example commands, the update-while-running and update-only notes, the separate script / conf / service-file commands and the table of settings without an install option ( the note names `--service gpu --enable`, `--rm-old`, `--reset-conf` and `--help` ). The README still has all of them.
