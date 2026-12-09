@@ -10,7 +10,29 @@ one script that starts and stops the miner on a worker. replaces the separate do
 - [miner-control.conf.sh](miner-control.conf.sh) - writes `/etc/rigcontrol/miner-control.conf` ( the settings )
 - [service-files](service-files) - writes the `miner-control_gpu` / `_cpu` / `_aux` services, run once per type
 
-## Install
+## Install / update
+
+one command installs or updates `miner-control.sh`, writes the conf from options and writes the services. an option that is not given is written empty, which means the `miner-control.sh` default.
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable --docker true --podman false
+```
+
+options ( `--help` lists them ):
+
+- `--docker`, `--podman`, `--screen`, `--always-logs` ( true / false )
+- `--watch-containers`, `--watch-images`, `--docker-ignored-images`, `--podman-ignored-images` ( comma separated )
+- `--idle-confirm-loops`, `--idle-check-interval`, `--stop-event-delay`, `--max-log-bytes`, `--log-check-interval` ( numbers )
+- `--service gpu[,cpu,aux]` writes the services, `--enable` enables and restarts them
+- `--no-script`, `--no-conf` skip that part, `--dry-run` prints the conf and what would run
+
+example - no container ( no docker / podman watching, the miner just runs while the service is active ), always write the miner log, run the miner in a screen session ( `sudo screen -r gpu` ), gpu service:
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --always-logs true --screen true --service gpu --enable
+```
+
+re-running it with different options rewrites the conf, options from the earlier run are not kept. the three scripts can also be run one by one:
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/miner-control.sh" | bash
@@ -18,8 +40,6 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh" | bash
 sudo systemctl enable --now miner-control_gpu
 ```
-
-use `_cpu` / `_aux` for the other types. the miner-control.sh command is also the update, then restart the service. the conf command overwrites an existing conf.
 
 ## Settings ( `/etc/rigcontrol/miner-control.conf` )
 

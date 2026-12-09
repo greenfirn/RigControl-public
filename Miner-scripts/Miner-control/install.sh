@@ -1,0 +1,144 @@
+#!/bin/bash
+# Miner-control install / update: curl -fsSL <raw url>/install.sh | bash -s -- [options]
+# Installs /usr/local/bin/miner-control.sh, writes /etc/rigcontrol/miner-control.conf from the options
+# ( an option that is not given is written empty, so the script default applies ) and optionally the services.
+set -Eeuo pipefail
+RAW="${MINER_CONTROL_RAW:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control}"
+CONF_PATH="${MINER_CONTROL_CONF_PATH:-/etc/rigcontrol/miner-control.conf}"
+usage() {
+cat <<'USAGE'
+Miner-control install / update
+
+  curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh | bash -s -- [options]
+
+conf options ( not given = empty = the miner-control.sh default ):
+  --docker true|false              watch docker ( default true )
+  --podman true|false              watch podman ( default false ), both false = just run the miner while the service is active
+  --screen true|false              run the miner in a screen session ( default true )
+  --always-logs true|false         always write the miner log file ( default true )
+  --watch-containers a,b           run the miner only while one of these container names runs
+  --watch-images a,b               run the miner only while a container with one of these image prefixes runs
+  --docker-ignored-images a,b      docker image prefixes that never start / stop the miner
+  --podman-ignored-images a,b      same for podman
+  --idle-confirm-loops N           idle checks in a row before the miner starts ( default 7 )
+  --idle-check-interval N          seconds between those checks ( default 2 )
+  --stop-event-delay N             seconds to wait after a container stops ( default 3 )
+  --max-log-bytes N                miner log size limit ( default 10485760 )
+  --log-check-interval N           seconds between log size checks ( default 10 )
+
+install options:
+  --service gpu[,cpu,aux]          also write these services ( miner-control_<type>.service )
+  --enable                         enable and start the services given with --service ( restart if running )
+  --no-script                      do not install / update miner-control.sh, only the conf
+  --no-conf                        do not write the conf
+  --dry-run                        print the conf and what would run, change nothing
+  -h, --help                       this text
+
+example:
+  ... | bash -s -- --service gpu --enable --docker true --podman false --idle-confirm-loops 7
+USAGE
+}
+die() { echo "install.sh: $*" >&2; exit 1; }
+declare -A V=()
+SERVICES=""; ENABLE=0; DO_SCRIPT=1; DO_CONF=1; DRY=0
+need() { [[ $# -ge 2 ]] || die "$1 needs a value"; }
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --docker) need "$@"; V[DOCKER]="$2"; shift 2 ;;
+        --podman) need "$@"; V[PODMAN]="$2"; shift 2 ;;
+        --screen) need "$@"; V[SCREEN_SESSION]="$2"; shift 2 ;;
+        --always-logs) need "$@"; V[ALWAYS_LOGS]="$2"; shift 2 ;;
+        --watch-containers) need "$@"; V[WATCH_CONTAINERS]="$2"; shift 2 ;;
+        --watch-images) need "$@"; V[WATCH_IMAGES]="$2"; shift 2 ;;
+        --docker-ignored-images) need "$@"; V[DOCKER_IGNORED_IMAGES]="$2"; shift 2 ;;
+        --podman-ignored-images) need "$@"; V[PODMAN_IGNORED_IMAGES]="$2"; shift 2 ;;
+        --idle-confirm-loops) need "$@"; V[IDLE_CONFIRM_LOOPS]="$2"; shift 2 ;;
+        --idle-check-interval) need "$@"; V[IDLE_CHECK_INTERVAL]="$2"; shift 2 ;;
+        --stop-event-delay) need "$@"; V[STOP_EVENT_DELAY]="$2"; shift 2 ;;
+        --max-log-bytes) need "$@"; V[MAX_LOG_BYTES]="$2"; shift 2 ;;
+        --log-check-interval) need "$@"; V[LOG_CHECK_INTERVAL]="$2"; shift 2 ;;
+        --service) need "$@"; SERVICES="$2"; shift 2 ;;
+        --enable) ENABLE=1; shift ;;
+        --no-script) DO_SCRIPT=0; shift ;;
+        --no-conf) DO_CONF=0; shift ;;
+        --dry-run) DRY=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; die "unknown option: $1" ;;
+    esac
+done
+for k in DOCKER PODMAN SCREEN_SESSION ALWAYS_LOGS; do
+    [[ -z "${V[$k]:-}" || "${V[$k]}" == "true" || "${V[$k]}" == "false" ]] || die "$k must be true or false ( got: ${V[$k]} )"
+done
+for k in IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL; do
+    [[ -z "${V[$k]:-}" || "${V[$k]}" =~ ^[0-9]+$ ]] || die "$k must be a whole number ( got: ${V[$k]} )"
+done
+for k in WATCH_CONTAINERS WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES; do
+    [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
+done
+SVC_LIST=()
+if [[ -n "$SERVICES" ]]; then
+    IFS=',' read -ra SVC_LIST <<< "$SERVICES"
+    for s in "${SVC_LIST[@]}"; do [[ "$s" == gpu || "$s" == cpu || "$s" == aux ]] || die "--service takes gpu, cpu or aux ( got: $s )"; done
+fi
+[[ $ENABLE -eq 0 || ${#SVC_LIST[@]} -gt 0 ]] || die "--enable needs --service"
+arr() {
+    local out="" item
+    IFS=',' read -ra items <<< "${1:-}"
+    for item in "${items[@]}"; do [[ -n "$item" ]] && out+="\"$item\" "; done
+    printf '(%s)' "${out% }"
+}
+q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-}"; }
+build_conf() {
+cat <<CONF
+# miner-control.conf - written by install.sh ( re-run it to change values, an option left out is empty = the miner-control.sh default )
+# a value set in the service Environment= wins over this file
+$(q ALWAYS_LOGS)
+$(q SCREEN_SESSION)
+$(q DOCKER)
+DOCKER_IGNORED_IMAGES=$(arr "${V[DOCKER_IGNORED_IMAGES]:-}")
+$(q PODMAN)
+PODMAN_IGNORED_IMAGES=$(arr "${V[PODMAN_IGNORED_IMAGES]:-}")
+WATCH_CONTAINERS=$(arr "${V[WATCH_CONTAINERS]:-}")
+WATCH_IMAGES=$(arr "${V[WATCH_IMAGES]:-}")
+$(q IDLE_CONFIRM_LOOPS)
+$(q IDLE_CHECK_INTERVAL)
+$(q STOP_EVENT_DELAY)
+$(q MAX_LOG_BYTES)
+$(q LOG_CHECK_INTERVAL)
+CONF
+}
+SUDO=""; [[ $EUID -eq 0 ]] || SUDO="sudo"
+run() { if [[ $DRY -eq 1 ]]; then echo "[dry-run] $*"; else "$@"; fi; }
+fetch_run() {
+    local url="$1"
+    if [[ $DRY -eq 1 ]]; then echo "[dry-run] curl -fsSL $url | bash"; return 0; fi
+    local tmp; tmp="$(mktemp)"
+    curl -fsSL "$url" -o "$tmp" || { rm -f "$tmp"; die "download failed: $url"; }
+    bash "$tmp"; rm -f "$tmp"
+}
+if [[ $DO_SCRIPT -eq 1 ]]; then
+    echo "[miner-control] installing miner-control.sh"
+    fetch_run "$RAW/miner-control.sh"
+fi
+if [[ $DO_CONF -eq 1 ]]; then
+    echo "[miner-control] writing $CONF_PATH"
+    if [[ $DRY -eq 1 ]]; then build_conf
+    else
+        $SUDO mkdir -p "$(dirname "$CONF_PATH")"
+        build_conf | $SUDO tee "$CONF_PATH" > /dev/null
+    fi
+fi
+for s in "${SVC_LIST[@]}"; do
+    echo "[miner-control] writing miner-control_$s.service"
+    fetch_run "$RAW/service-files/miner-control_$s-service.sh"
+done
+if [[ $ENABLE -eq 1 ]]; then
+    for s in "${SVC_LIST[@]}"; do
+        echo "[miner-control] enable + restart miner-control_$s"
+        run $SUDO systemctl enable "miner-control_$s"
+        run $SUDO systemctl restart "miner-control_$s"
+    done
+else
+    echo "[miner-control] restart the services from the dashboard ( or: sudo systemctl restart miner-control_<gpu|cpu|aux> ) to use the new script / conf"
+fi
+echo "[miner-control] done"

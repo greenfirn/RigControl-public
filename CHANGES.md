@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: install.sh with options for the conf
+
+**What:** new `Miner-scripts/Miner-control/install.sh`, run with `curl ... | bash -s -- [options]`. It installs / updates `/usr/local/bin/miner-control.sh`, writes `/etc/rigcontrol/miner-control.conf` and optionally the services. Options for every conf setting ( `--docker`, `--podman`, `--screen`, `--always-logs`, `--watch-containers`, `--watch-images`, `--docker-ignored-images`, `--podman-ignored-images`, `--idle-confirm-loops`, `--idle-check-interval`, `--stop-event-delay`, `--max-log-bytes`, `--log-check-interval` ); one that is not given is written empty, so `miner-control.sh` uses its default. Values written with `${VAR:-value}`, so a service `Environment=` still wins. Also `--service gpu,cpu,aux`, `--enable`, `--no-script`, `--no-conf`, `--dry-run`, `--help`. Booleans, numbers and list characters are validated. Added to `Miner-control/README.md`, the Docs tab ( `static/index.html` ) and the Dec 9 important update note. An example command ( no container, always logs, screen session, gpu service ) was added to the README and the Docs tab. `miner-control.conf.sh` is unchanged ( the fully commented template ).
+
+**Why:** requested - one install / update command with the conf flags as command line options.
+
+**Verified:** `bash -n`; `--help`; `--dry-run` output; rejected bad values ( yes, a quote in a list, `--enable` without `--service`, unknown option ); wrote a conf to /tmp with a fake `sudo`, sourced it the way `miner-control.sh` does ( empty values fall back to the defaults, set values and arrays come through, an environment value wins ); service download via a file:// copy reached the `tee` ( sandbox can not write /etc/systemd ). Not run against GitHub, with a real systemd, or on a worker.
+
 ## Important update note: new service names and dashboard control
 
 **What:** a Dec 9, 2026 entry at the top of `IMPORTANT-UPDATES.md` with a bold title ( "New dashboard service control ..." ): the services are now `miner-control_gpu|cpu|aux`, the dashboard controls those by default, and before updating each worker should stop / disable the old `docker_events_*` services and rm the old service files, then install the Miner-control files. Also covers `*_SERVICE_NAME` overrides, saved flightsheets with old restart lines and the Windows NSSM names. The update links in the main, agent, Pi server and Windows server READMEs now say ( Dec 9, 2026 ).
