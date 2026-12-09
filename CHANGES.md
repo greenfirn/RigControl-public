@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: GitHub token note shortened
+
+**What:** the "Get a GitHub token" note in `Miner-scripts/README.md` ( how to create the token, where to add it, keep it private ) is now one optional line: `GITHUB_TOKEN` in the agent conf ( no scopes ) raises GitHub's 60 requests an hour per IP limit, the effect when the limit is hit, restart the miner service. The same hint was repeated in the last bullet of the section and is removed there.
+
+**Why:** requested - it is an option, not a long explanation.
+
+**Verified:** read back. Text only.
+
 ## Miner-scripts README: "Miner latest version" shortened
 
 **What:** the "Miner latest version" section of `Miner-scripts/README.md` ( about 25 lines ) is now a small on / off table for `MINER_LATEST_VERSIONS` ( 1 = install the latest GitHub release when it differs, `miner.conf` not needed; 0 = install the `miner.conf` version ) and five short bullets: the flightsheet Version always wins, a failed lookup keeps the installed version, no version anywhere is an error, the "latest" release / renamed file note, and `miner.conf` / `GITHUB_TOKEN`. The GitHub token note at the top of the section is unchanged. Dropped: the log lines, the numbered 1-4 list, the manual installer note and the `v` prefix note, the line about how the flag gets into the agent conf.

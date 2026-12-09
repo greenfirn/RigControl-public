@@ -37,7 +37,7 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 ### Miner latest version
 
-> **Get a GitHub token.** The latest-version check and the sha256 check both call api.github.com, which allows only about 60 requests an hour per IP without a token. Several workers behind one IP, or miners that restart often, will hit that and the check falls back ( kept installed version / sha256 `UNVERIFIED` ). Create a token at github.com > Settings > Developer settings > Personal access tokens ( no scopes needed, public read only ), then add `GITHUB_TOKEN=your_token` to `/etc/rigcontrol/rigcontrol-agent.conf` on each worker ( an environment variable of the same name overrides the file ). Restart the miner service to use it. Keep the token private, it is stored in plain text in that file.
+> **Optional: `GITHUB_TOKEN`** in `/etc/rigcontrol/rigcontrol-agent.conf` ( a token with no scopes ) raises GitHub's limit of about 60 requests an hour per IP, which many workers behind one IP can hit ( the installed version is kept, sha256 shows `UNVERIFIED` ). restart the miner service after adding it.
 
 | `MINER_LATEST_VERSIONS` ( in `/etc/rigcontrol/rigcontrol-agent.conf` ) | what happens when a miner service starts |
 |---|---|
@@ -48,7 +48,7 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 * lookup fails ( rate limit, no network ): the installed version is kept, `miner.conf` is used only for a miner that is not installed yet
 * no version anywhere: the miner stops with `ERROR: no version for <miner>`
 * the latest release is GitHub's "latest" ( no pre-release or draft ), if a new release renames its Linux file the download fails: set `MINER_LATEST_VERSIONS=0` or put a version in the flightsheet
-* `miner.conf` is never changed by this, `GITHUB_TOKEN` ( agent conf or environment ) is used for the lookup when set
+* `miner.conf` is never changed by this
 
 ## Overclock and power limit
 
