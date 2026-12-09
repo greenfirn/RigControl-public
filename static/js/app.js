@@ -16313,25 +16313,23 @@ async function runBackupsPreview(opts) {
     }
 }
 async function runBackupsCheckConfig() {
-    setBackupsStatus("Checking config...", false, true);
     try {
         const res = await fetch(`${API}/api/backups/check-config`);
         const data = await res.json();
-        setBackupsStatus(data.message, !data.ok, true);
+        alert(data.message);
     } catch (e) {
         console.error("Error checking config:", e);
-        setBackupsStatus("Check config failed - see console", true, true);
+        alert("Check config failed - see console");
     }
 }
 async function runBackupsTestConnection() {
-    setBackupsStatus("Testing DynamoDB connection...", false, true);
     try {
         const res = await fetch(`${API}/api/backups/test-connection`, { method: "POST" });
         const data = await res.json();
-        setBackupsStatus(data.message, !data.ok, true);
+        alert(data.message);
     } catch (e) {
         console.error("Error testing connection:", e);
-        setBackupsStatus("Test connection failed - see console", true, true);
+        alert("Test connection failed - see console");
     }
 }
 async function importAccessKeysFile(file) {

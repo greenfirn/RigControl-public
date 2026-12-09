@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backups: Check Config and Test DB Connection show as popups only
+
+**What:** the result of Check Config and of Test DB Connection ( success or failure ) is shown as a popup only. They no longer write to the Backups tab status text or to Action Output, and the "Checking config..." / "Testing DynamoDB connection..." progress texts are gone. `static/js/app.js`.
+
+**Why:** requested.
+
+**Verified:** `node --check` only. Not run in a browser. A slow DynamoDB test now gives no sign of progress until the popup appears.
+
 ## Backups: Import Access Keys stays in the Backups tab only
 
 **What:** the Import Access Keys messages ( uploading, result, failure ) no longer go to Action Output; they show in the Backups tab status text ( and the alert for errors ) only. Action Output now only gets Backup, Restore and Delete progress and results from the Backups tab, plus the "Select at least one file first" / "deleting LOCAL server files is not allowed" messages. `static/js/app.js`.
