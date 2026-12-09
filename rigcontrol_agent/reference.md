@@ -44,6 +44,17 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 * the compare script ( `compare-agent-files.sh` ) compares the telemetry file with the full one, on a Pi it always shows `rigcontrol_telemetry.py` as different
 
 
+## Rename the miner services in the agent conf
+
+changes `docker_events_cpu` / `_gpu` / `_aux` to `miner-control_cpu` / `_gpu` / `_aux` in `/etc/rigcontrol/rigcontrol-agent.conf`, in the commented example lines ( `#GPU_SERVICE_NAME=...` ) and in an active `CPU_` / `GPU_` / `AUX_SERVICE_NAME` value. an agent update does not touch an existing conf. add `--restart` to restart the agent ( and the watchdog when it runs ) so the new names are reported, `--dry-run` only shows the changed lines.
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/update-service-names.sh | sudo bash -s -- --restart
+```
+
+* the old file is kept as `rigcontrol-agent.conf.bak-names-<date>`
+* the services themselves are not touched, see [Miner-control](../Miner-scripts/Miner-control/README.md) ( `--rm-old` )
+
 ## Sort the agent conf
 
 sort an older or messy `/etc/rigcontrol/rigcontrol-agent.conf`: the flags first in the same order as the current config template, the commented descriptions at the bottom. values are not changed and no restart is needed:

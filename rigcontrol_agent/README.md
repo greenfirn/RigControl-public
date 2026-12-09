@@ -176,6 +176,12 @@ to update without any questions, add `-y` (replaces all the agent files, also us
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
 ```
 
+the miner services are now named `miner-control_gpu` / `_cpu` / `_aux` ( was `docker_events_*` ). an agent update does not change an existing agent conf, this renames the service names in it ( the commented example lines and any `*_SERVICE_NAME` value, the old conf is kept as `.bak-names-<date>`, `--restart` restarts the agent so it reports the new names, `--dry-run` only shows the changed lines ):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/update-service-names.sh | sudo bash -s -- --restart
+```
+
 to check whether a worker has the latest agent files, run the compare script on it (nothing is changed, it downloads the files from GitHub to a temp folder and compares them with the installed ones, add `--diff` to see what is different). from the dashboard, Ctrl+click the orange update agent button to run it on the selected workers:
 
 ```
