@@ -80,6 +80,21 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 sudo systemctl enable --now miner-control_gpu
 ```
 
+## Check
+
+confirm the old services are gone, the new gpu service is active and show the last 15 lines of its log ( `cpu` / `aux` the same ):
+
+```
+# old services gone: both should show nothing ( "0 unit files listed" / "No such file" )
+systemctl list-unit-files 'docker_events_*' --no-legend
+ls /etc/systemd/system/docker_events_* 2>&1
+# new gpu service: should print "active" and "enabled"
+systemctl is-active miner-control_gpu
+systemctl is-enabled miner-control_gpu
+# last 15 lines of the gpu service log
+sudo journalctl -u miner-control_gpu.service -n 15 --no-pager
+```
+
 ## Settings ( `/etc/rigcontrol/miner-control.conf` )
 
 - `ALWAYS_LOGS`, `SCREEN_SESSION` - miner log file, screen session ( true ) or no screen with output in the service journal ( false )

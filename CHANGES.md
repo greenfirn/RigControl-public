@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Check code block for the new services
+
+**What:** a code block in `Miner-scripts/Miner-control/README.md` ( new "Check" section ) and the Dec 9 important update note: lists any `docker_events_*` unit ( should be none ), `is-active` / `is-enabled` for `miner-control_gpu`, and the last 15 lines of its journal.
+
+**Why:** requested.
+
+**Verified:** text only; the commands were not run on a worker.
+
 ## Agent: update-service-names.sh renames the service names in the agent conf
 
 **What:** new `rigcontrol_agent/update-service-names.sh`, run on a worker with `curl ... | sudo bash [-s -- --restart]`. It changes `docker_events_cpu|gpu|aux` to `miner-control_cpu|gpu|aux` in `/etc/rigcontrol/rigcontrol-agent.conf`, both the commented example lines ( `#GPU_SERVICE_NAME=docker_events_gpu.service` ) and an active `*_SERVICE_NAME` value, keeps the old file as `rigcontrol-agent.conf.bak-names-<date>`, and prints the changed lines. `--dry-run` writes nothing, `--restart` restarts `rigcontrol-agent` ( and `rigcontrol_watchdog` when running ). Documented in `rigcontrol_agent/reference.md`, as a code block in the agent README ( install / update section ) and in the Dec 9 important update note.
