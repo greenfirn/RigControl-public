@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: latest version table replaced by bullets
+
+**What:** the two-row on / off table in "Miner latest version" in `Miner-scripts/README.md` is now one line naming `MINER_LATEST_VERSIONS` and two bullets ( `1` on, the default; `0` off ), followed by the same bullets as before.
+
+**Why:** requested - the table did not look good.
+
+**Verified:** read back. Text only.
+
 ## Miner-scripts README: token note shortened again
 
 **What:** removed "which many workers behind one IP can hit" from the optional `GITHUB_TOKEN` note in `Miner-scripts/README.md`.

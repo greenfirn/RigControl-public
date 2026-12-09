@@ -35,10 +35,10 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 > **Optional: `GITHUB_TOKEN`** in `/etc/rigcontrol/rigcontrol-agent.conf` ( a token with no scopes ) raises GitHub's limit of about 60 requests an hour per IP. restart the miner service after adding it.
 
-| `MINER_LATEST_VERSIONS` ( in `/etc/rigcontrol/rigcontrol-agent.conf` ) | what happens when a miner service starts |
-|---|---|
-| `1` ( on, the default, also when the line is missing ) | the latest GitHub release is installed when it differs from the installed version, `miner.conf` is not needed |
-| `0` ( off ) | the version in `miner.conf` is installed when it differs from the installed version |
+`MINER_LATEST_VERSIONS` in `/etc/rigcontrol/rigcontrol-agent.conf`, checked each time a miner service starts:
+
+* `1` ( on, the default, also when the line is missing ): installs the latest GitHub release when it differs from the installed version, `miner.conf` is not needed
+* `0` ( off ): installs the version in `miner.conf` when it differs from the installed version
 
 * the flightsheet's Version field always wins, with the lookup on or off ( only for the flightsheet's miner )
 * lookup fails ( rate limit, no network ): the installed version is kept, `miner.conf` is used only for a miner that is not installed yet
