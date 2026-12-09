@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: Page and tabs moved under Text
+
+**What:** the Colors and Sizes boxes are now in three columns: `Text` with `Page and tabs` under it, `Popouts and modules` with `Watchdog and status` under it, and `Worker list`. ( Before, they flowed across in rows, so Watchdog and status sat under Text. ) `static/index.html` wraps the boxes in three `color-scheme-col` columns and `static/css/app.css` styles them ( the box rules now match boxes inside a column ). Nothing inside the boxes changed.
+
+**Why:** requested.
+
+**Verified:** jsdom check of the page ( the three columns hold the boxes above, all 49 colour pickers still there, div tags balanced ) and a static render of the tab in the preview panel ( Page and tabs sits directly under Text ). Not opened in the full dashboard.
+
+## Themes: colour names written above each picker in the multi colour rows
+
+**What:** in Themes > Colors and Sizes the rows with several colours now show the name of each colour in small text above its picker: `Tab Text` ( Color, Active, Hover ), `WD Text` ( Active, Paused ), `Status Text` ( Error, Warn, Muted, Uptime, Shares ) and `Action Output` ( Text, Bg ). `static/index.html` ( new `color-pick` / `color-pick-cap` wrappers ) and `static/css/app.css`. Ids and theme keys unchanged.
+
+**Why:** requested - write the colour names along the top ( color, active, hover ... ).
+
+**Verified:** jsdom check: every picker id is unique and sits under its caption; static render of the Colors tab checked in the preview panel ( captions sit above the pickers, those rows are a little taller ). The full dashboard was not opened in a browser.
+
 ## Themes: all colours of one text type on one row with one label
 
 **What:** in Themes > Colors and Sizes the text rows that were split by state / kind are merged, each into one row with one label ( `static/index.html` ): `Tab Text` ( size, normal, selected, hover ), `WD Text` ( active, paused ), `Status Text` ( error, warning, muted, uptime, shares good ). With `Action Output` ( size, text, background ) from before. Each picker keeps its own tooltip saying which colour it is. Ids and theme keys are unchanged, so existing themes work as before.

@@ -1012,7 +1012,8 @@
                 <div class="color-scheme-tab-panel hidden" data-tab-panel="colors">
                 <div class="color-scheme-scroll-wrap">
                 <div class="color-scheme-boxes">
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
+                    <div class="color-scheme-col">
+<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
                         <div class="color-scheme-group-title">Text</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
                         <div class="color-picker-row">
@@ -1107,9 +1108,11 @@
 <div class="color-picker-row">
 <label for="size-tab">Tab Text</label>
 <span class="size-cell"><input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Text size (Tabs): Side panel tab text size"></span>
-<span class="color-cell"><input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab text colour ( inactive tabs )"><input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab text colour ( selected tab )"><input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab text colour ( on hover )"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Color</span><input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab text colour ( inactive tabs )"></span><span class="color-pick"><span class="color-pick-cap">Active</span><input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab text colour ( selected tab )"></span><span class="color-pick"><span class="color-pick-cap">Hover</span><input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab text colour ( on hover )"></span></span>
 </div>
                     </div>
+</div>
+<div class="color-scheme-col">
 <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
                         <div class="color-scheme-group-title">Popouts and modules</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
@@ -1217,19 +1220,21 @@
 <div class="color-picker-row">
 <label for="size-action-output">Action Output</label>
 <span class="size-cell"><input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="Action output text size ( the 'Mode: GPU' line )"></span>
-<span class="color-cell"><input type="color" id="color-action-output-text" class="color-picker-input" title="Action output text colour ( and its time )"><span class="color-picker-input-wrap"><input type="color" id="color-action-output-bg" class="color-picker-input" title="Action output background ( the line at the top )"><button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button></span></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input type="color" id="color-action-output-text" class="color-picker-input" title="Action output text colour ( and its time )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input type="color" id="color-action-output-bg" class="color-picker-input" title="Action output background ( the line at the top )"><button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button></span></span></span>
 </div>
 <div class="color-picker-row">
 <label for="color-wd-active-text">WD Text</label>
 <span class="size-cell"></span>
-<span class="color-cell"><input type="color" id="color-wd-active-text" class="color-picker-input" title="WD text colour ( worker name, watchdog active )"><input type="color" id="color-wd-paused-text" class="color-picker-input" title="WD text colour ( worker name, watchdog paused / standing down )"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Active</span><input type="color" id="color-wd-active-text" class="color-picker-input" title="WD text colour ( worker name, watchdog active )"></span><span class="color-pick"><span class="color-pick-cap">Paused</span><input type="color" id="color-wd-paused-text" class="color-picker-input" title="WD text colour ( worker name, watchdog paused / standing down )"></span></span>
 </div>
 <div class="color-picker-row">
 <label for="color-status-error">Status Text</label>
 <span class="size-cell"></span>
-<span class="color-cell"><input type="color" id="color-status-error" class="color-picker-input" title="Status text colour ( errors )"><input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour ( warnings )"><input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour ( muted / idle values )"><input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour ( uptime )"><input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour ( good / perfect shares )"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Error</span><input type="color" id="color-status-error" class="color-picker-input" title="Status text colour ( errors )"></span><span class="color-pick"><span class="color-pick-cap">Warn</span><input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour ( warnings )"></span><span class="color-pick"><span class="color-pick-cap">Muted</span><input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour ( muted / idle values )"></span><span class="color-pick"><span class="color-pick-cap">Uptime</span><input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour ( uptime )"></span><span class="color-pick"><span class="color-pick-cap">Shares</span><input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour ( good / perfect shares )"></span></span>
 </div>
                     </div>
+</div>
+<div class="color-scheme-col">
 <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
                         <div class="color-scheme-group-title">Worker list</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
@@ -1306,6 +1311,7 @@
 </span>
 </div>
                     </div>
+</div>
                 </div>
                 </div>
                 </div>
