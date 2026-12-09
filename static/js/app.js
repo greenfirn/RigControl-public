@@ -11773,47 +11773,6 @@ function fsTemplateForService(svc) {
     const fsCfg = TEMPLATES_CONFIG.flightsheet;
     return svc === "cpu" ? fsCfg.cpu_template : svc === "aux" ? fsCfg.aux_template : fsCfg.gpu_template;
 }
-const FS_MINER_VERSION_KEY_MAP = {
-    "xmrig": "XMRIG",
-    "wildrig-multi": "WILDRIG",
-    "wildrig": "WILDRIG",
-    "t-rex": "TREXMINER",
-    "trex": "TREXMINER",
-    "rigel": "RIGEL",
-    "bzminer": "BZMINER",
-    "gminer": "GMINER",
-    "lolminer": "LOLMINER",
-    "teamredminer": "TEAMREDMINER",
-    "onezerominer": "ONEZEROMINER",
-    "srbminer": "SRBMINER",
-    "srbminer-multi": "SRBMINER",
-    "srbminer-gpu": "SRBMINER",
-    "srbminer-cpu": "SRBMINER-CPU",
-    "srbminer-multi-cpu": "SRBMINER-CPU",
-    "nbminer": "NBMINER",
-};
-function fsMinerVersionKey(minerName) {
-    const lower = (minerName || "").trim().toLowerCase();
-    if (FS_MINER_VERSION_KEY_MAP[lower]) return FS_MINER_VERSION_KEY_MAP[lower];
-    const fallback = lower.replace(/[^a-z0-9]+/g, "").toUpperCase();
-    return fallback || "MINER";
-}
-function fsApplyVersionBlock(blockText, version, minerName) {
-    const v = (version || "").trim().replace(/'/g, "");
-    if (!v) return blockText;
-    const key = `${fsMinerVersionKey(minerName)}_VERSION`;
-    const line = `${key} "${v}"`;
-    const sedReplacement = line.replace(/[\\/&]/g, "\\$&");
-    const confBlock =
-        "sudo mkdir -p /etc/rigcontrol\n" +
-        "sudo touch /etc/rigcontrol/miner.conf\n" +
-        `if sudo grep -q '^${key} ' /etc/rigcontrol/miner.conf; then\n` +
-        `    sudo sed -i 's/^${key} .*/${sedReplacement}/' /etc/rigcontrol/miner.conf\n` +
-        "else\n" +
-        `    echo '${line}' | tee -a /etc/rigcontrol/miner.conf > /dev/null\n` +
-        "fi";
-    return `${confBlock}\n${blockText}`;
-}
 function buildFsBlock(mode) {
     const values = collectFsFieldValues();
     const block = fillPlaceholders(fsTemplateForService(mode), {
@@ -11822,7 +11781,7 @@ function buildFsBlock(mode) {
     const withRestart = fsApplyRestartLine(block, mode, values.RESTART === "true");
     const withEnable = fsApplyEnableLine(withRestart, mode, values.ENABLE === "true");
     const withDisable = fsApplyDisableLine(withEnable, mode, values.DISABLE === "true");
-    return withApplyToLine(fsApplyVersionBlock(withDisable, values.VERSION, values.MINER), fsApplyToRigs);
+    return withApplyToLine(withDisable, fsApplyToRigs);
 }
 function buildFsCombinedBlock() {
     const activeService = getCurrentFsServiceType();
@@ -11837,7 +11796,7 @@ function buildFsCombinedBlock() {
             const withRestart = fsApplyRestartLine(block, svc, values.RESTART === "true");
             const withEnable = fsApplyEnableLine(withRestart, svc, values.ENABLE === "true");
             const withDisable = fsApplyDisableLine(withEnable, svc, values.DISABLE === "true");
-            blocks.push(fsApplyVersionBlock(withDisable, values.VERSION, values.MINER));
+            blocks.push(withDisable);
             continue;
         }
         const slot = fsDualModeSlots[svc];
@@ -11850,7 +11809,7 @@ function buildFsCombinedBlock() {
         const withRestart = fsApplyRestartLine(block, svc, slot.values.RESTART === "true");
         const withEnable = fsApplyEnableLine(withRestart, svc, slot.values.ENABLE === "true");
         const withDisable = fsApplyDisableLine(withEnable, svc, slot.values.DISABLE === "true");
-        blocks.push(fsApplyVersionBlock(withDisable, slot.values.VERSION, slot.values.MINER));
+        blocks.push(withDisable);
     }
     if (blocks.length === 0) return "";
     return withApplyToLine(blocks.join("\n"), fsApplyToRigs);

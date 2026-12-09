@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet Version is no longer written to miner.conf
+
+**What:** applying a flightsheet from the dashboard no longer adds a `MINERNAME_VERSION` line to `/etc/rigcontrol/miner.conf` ( the `sudo touch` / `grep` / `sed` block put before the JSON ). The Version is only in the flightsheet JSON ( `version` -> `MINER_VERSION`, read first by `01-miner_install.sh` ), so it applies to that flightsheet only and `miner.conf` stays as it is. `fsApplyVersionBlock`, `fsMinerVersionKey` and the miner key map were removed from `static/js/app.js`; the three places that built the apply command use the block directly. The Version tooltip in `static/index.html` says so.
+
+**Why:** requested - the Version should be used by that flightsheet only, not written to `miner.conf`.
+
+**Verified:** `node --check`; no other reference to the removed functions. The apply command with a Version was not generated in a browser or run on a worker. A `MINERNAME_VERSION` line already written to a worker's `miner.conf` stays there ( it is only the fallback ).
+
+## Flightsheet Version tooltip matches how the version is used
+
+**What:** the tooltip of the Version field in the miner configuration window ( `static/index.html` ) only said it writes `MINERNAME_VERSION` to `/etc/rigcontrol/miner.conf`. It now says the version is used on the worker instead of the latest release and instead of `miner.conf`, that it is also saved as `MINERNAME_VERSION` in `miner.conf`, and what a blank field means. No code change: the Version goes into the flightsheet JSON ( `MINER_VERSION`, read first by `01-miner_install.sh` ) and the apply command still also writes the `miner.conf` line ( redundant while the flightsheet has the version, it is the fallback if the flightsheet version is later cleared ).
+
+**Why:** reported - the tooltip contradicted "the flightsheet's Version field always wins".
+
+**Verified:** read `fsApplyVersionBlock`, `buildRigGpuJsonBody` / `00-get_rig_conf.sh` ( `MINER_VERSION: $it.version` ) and `resolve_version` in `01-miner_install.sh`; the tooltip text was changed only. Not run on a worker.
+
 ## Miner-scripts README: latest version table replaced by bullets
 
 **What:** the two-row on / off table in "Miner latest version" in `Miner-scripts/README.md` is now one line naming `MINER_LATEST_VERSIONS` and two bullets ( `1` on, the default; `0` off ), followed by the same bullets as before.
