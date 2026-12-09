@@ -123,23 +123,69 @@ arr() {
 q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-}"; }
 build_conf() {
 cat <<CONF
-# miner-control.conf - written by install.sh ( re-run it with options to change values, the others keep their value, empty = the miner-control.sh default )
-# a value set in the service Environment= wins over this file
+# miner-control.conf - settings for miner-control.sh ( idle miner watcher, docker / podman, no-container )
+# Written by install.sh ( re-run it with options to change values, the others keep their value, empty = the miner-control.sh default ).
+# Loaded by miner-control.sh at start ( path override: Environment="MINER_CONTROL_CONF=..." in the service ).
+# Every value uses \${VAR:-default}, so a value set in the systemd service Environment= wins over this file.
+# Restart after editing:  sudo systemctl restart miner-control_gpu   ( or _cpu / _aux )
+#
+# Default ( idle mining ): miner stops as soon as any non-ignored container starts, and starts again
+# once none has been running for IDLE_CONFIRM_LOOPS checks in a row. See the watch lists to invert this.
+
+# Always write the miner log file ( /run/rigcontrol/<type>_miner.log ), also for miners with an api.
 $(q ALWAYS_LOGS)
+
+# true = miner runs in a screen session named after the service ( view: sudo screen -r <gpu|cpu|aux> ), stopped with Ctrl+C then quit.
+# false = no screen: miner runs in its own process group, output goes to the service journal ( journalctl -u <service> -f ), stopped with SIGINT then SIGKILL.
 $(q SCREEN_SESSION)
+
+# --- Mode ---
+# Idle mining ( miner runs only while no container is running ) is the default: leave the watch lists below empty.
+# Which container engines to watch ( both can be true ). Needs the engine installed.
+# Both false = no container watching: the miner just runs while the service is active ( watch lists and ignored images unused ).
 $(q DOCKER)
+# Images starting with one of these are always ignored on docker ( never start/stop the miner ), checked before the watch lists.
+# DOCKER_IGNORED_IMAGES=("octaspace/idle" "nosana/helper")
 DOCKER_IGNORED_IMAGES=$(arr "${V[DOCKER_IGNORED_IMAGES]:-}")
+# Watch lists, see "Watch for container / image" below. Container names ( exact ) / image prefixes on docker.
+# DOCKER_WATCH_CONTAINERS=("octa-job" "clore-job")
+# DOCKER_WATCH_IMAGES=("octaspace/" "cloreai/")
 DOCKER_WATCH_CONTAINERS=$(arr "${V[DOCKER_WATCH_CONTAINERS]:-}")
 DOCKER_WATCH_IMAGES=$(arr "${V[DOCKER_WATCH_IMAGES]:-}")
+
 $(q PODMAN)
+# Same for podman.
 PODMAN_IGNORED_IMAGES=$(arr "${V[PODMAN_IGNORED_IMAGES]:-}")
+# Same for podman.
 PODMAN_WATCH_CONTAINERS=$(arr "${V[PODMAN_WATCH_CONTAINERS]:-}")
 PODMAN_WATCH_IMAGES=$(arr "${V[PODMAN_WATCH_IMAGES]:-}")
+
+# --- Watch for container / image ---
+# All four watch lists above empty = idle mining: miner runs only while NO container is running ( ignored images excluded ).
+# Any of them filled = miner runs only while a matching container IS running ( matched on the engine it runs on ), stops when none are.
+# Other containers are ignored. An engine with empty lists matches nothing while another engine has a list.
+
+# Consecutive "no containers" checks required before the miner is started ( idle mining only )
 $(q IDLE_CONFIRM_LOOPS)
+
+# Seconds between those checks
 $(q IDLE_CHECK_INTERVAL)
+
+# Seconds to wait after a container stops ( stop / die / kill / destroy event ) before deciding what to do.
+# A container restart sends a stop event then a start event a second or two later; this pause lets
+# the restart finish so the miner is not stopped / started needlessly. 0 = act immediately.
+# Idle mining: after the pause the idle checks above begin and the miner starts if none are running.
+# Watch lists: after the pause the miner stops if no watched container is running.
 $(q STOP_EVENT_DELAY)
+
+# Log rotation for the miner log
 $(q MAX_LOG_BYTES)
 $(q LOG_CHECK_INTERVAL)
+
+# Other paths ( defaults shown, only uncomment to change )
+# MINER_CONF=/etc/rigcontrol/miner.conf
+# API_CONF=/etc/rigcontrol/api.conf
+# AGENT_CONF=/etc/rigcontrol/rigcontrol-agent.conf
 CONF
 }
 SUDO=""; [[ $EUID -eq 0 ]] || SUDO="sudo"

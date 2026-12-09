@@ -9,6 +9,7 @@ sudo tee /etc/rigcontrol/miner-control.conf > /dev/null <<'MINER_CONTROL_CONF_EO
 # Default ( idle mining ): miner stops as soon as any non-ignored container starts, and starts again
 # once none has been running for IDLE_CONFIRM_LOOPS checks in a row. See the watch lists to invert this.
 
+# Always write the miner log file ( /run/rigcontrol/<type>_miner.log ), also for miners with an api.
 ALWAYS_LOGS="${ALWAYS_LOGS:-true}"
 
 # true = miner runs in a screen session named after the service ( view: sudo screen -r <gpu|cpu|aux> ), stopped with Ctrl+C then quit.

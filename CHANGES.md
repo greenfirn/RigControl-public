@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: install.sh writes the commented conf again
+
+**What:** the conf written by `install.sh` had only two header lines, all the explanation and example comment lines ( the `# DOCKER_IGNORED_IMAGES=(...)` / `# DOCKER_WATCH_*=(...)` examples, the mode and watch list notes, the STOP_EVENT_DELAY explanation, the commented `MINER_CONF` / `API_CONF` / `AGENT_CONF` paths ) were only in `miner-control.conf.sh`. `install.sh` now writes the same commented layout with the values filled in; `miner-control.conf.sh` got a comment line above `ALWAYS_LOGS`. Cause: when `install.sh` was added its conf template was written without the comments.
+
+**Why:** reported.
+
+**Verified:** `bash -n`; the `install.sh` conf compared with the `miner-control.conf.sh` one ( same lines, three spacing differences in comments ); sourced the written conf, re-ran with one option ( other values kept ). Not run on a worker.
+
 ## Logs / Config and the conf editor: Miner-control conf, fan curve entries together
 
 **What:** `Miner-control conf` ( `cat /etc/rigcontrol/miner-control.conf` ) is a new entry in the Logs / Config window, after `AUX rig conf`, and in the conf editor list in Settings ( view, edit, write; no restart command because the conf is shared by the gpu, cpu and aux services, restart them from the dashboard ). In the Logs / Config list `Fan curve log` now sits right after `Fan curve conf`, before the overclock and GPU reset scripts. `static/index.html`, `static/js/app.js`.
