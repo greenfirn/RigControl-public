@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Important update note: new service names and dashboard control
+
+**What:** a Dec 9, 2026 entry at the top of `IMPORTANT-UPDATES.md` with a bold title ( "New dashboard service control ..." ): the services are now `miner-control_gpu|cpu|aux`, the dashboard controls those by default, and before updating each worker should stop / disable the old `docker_events_*` services and rm the old service files, then install the Miner-control files. Also covers `*_SERVICE_NAME` overrides, saved flightsheets with old restart lines and the Windows NSSM names. The update links in the main, agent, Pi server and Windows server READMEs now say ( Dec 9, 2026 ).
+
+**Why:** requested.
+
+**Verified:** text only; the links and file paths in the note exist in the repo.
+
 ## Service names are now miner-control_gpu / _cpu / _aux everywhere
 
 **What:** every `docker_events_gpu|cpu|aux` service name outside `Miner-scripts/archived` is now `miner-control_gpu|cpu|aux`: the three Miner-control service files ( unit names ), the dashboard ( restart / enable / disable commands, Send Cmd `cpu.svc` / `gpu.svc` / `aux.svc` unit paths, the flightsheet service-tail parsing, `templates.json`, both server .py files and migrate scripts, tooltips in `static/index.html` ), the ubuntu / rasp agent scripts and `rigcontrol_agent/README.md`, the Windows agent ( `rigcontrol_cmd.bat`, `README-windows-services.txt` - NSSM service names ), the watchdog ( `.py` and `.sh` defaults ), `compare-agent-files.sh`, `update_miner_versions.sh`, the keryx rig-confs and docs, and the READMEs. This undoes the "unit names back to docker_events_*" part of the previous change, as requested. The archived scripts still write `docker_events_*` units.

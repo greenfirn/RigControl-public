@@ -37,7 +37,7 @@ what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10
 
 ## Contents
 
-* [important update notes](../IMPORTANT-UPDATES.md) ( Dec 8, 2026 )
+* [important update notes](../IMPORTANT-UPDATES.md) ( Dec 9, 2026 )
 
 **server install ( start here )**
 

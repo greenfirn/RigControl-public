@@ -4,6 +4,13 @@
 
 newest first.
 
+* **Dec 9, 2026**
+  * **New dashboard service control: the miner services are now `miner-control_gpu`, `miner-control_cpu` and `miner-control_aux`.** the dashboard ( start / stop / restart / enable / disable, flightsheet and overclock restart, boot safety ), the agent, the watchdog and the update scripts now control these names by default, they no longer touch `docker_events_gpu` / `_cpu` / `_aux`. the miner script is [Miner-control](Miner-scripts/Miner-control/README.md) ( one script for docker, podman or no container, replacing the separate docker events, podman and no docker scripts, those are in `Miner-scripts/archived` ). update the server and the agents together, then do this on each worker:
+    * **before updating, stop / disable the old services and rm the old service files:** `sudo systemctl disable --now docker_events_gpu docker_events_cpu docker_events_aux` ( names that do not exist just print an error, ignore it ), then `sudo rm -f /etc/systemd/system/docker_events_*.service` and `sudo systemctl daemon-reload`. if the old service is left running next to the new one two miners start on the same gpu
+    * update the server ( `--update` Pi, `-Update` Windows ) and the agent, then install the new files from [Miner-control](Miner-scripts/Miner-control/README.md): the script, the conf and the service file for the type of the worker ( gpu / cpu / aux ), then `sudo systemctl enable --now miner-control_gpu`. the dashboard Docs tab has the commands
+    * a worker that sets `CPU_SERVICE_NAME`, `GPU_SERVICE_NAME` or `AUX_SERVICE_NAME` in `/etc/rigcontrol/rigcontrol-agent.conf` keeps that value, change it or remove the line
+    * flightsheets and overclock scripts you saved with `sudo systemctl restart docker_events_gpu` lines keep the old name, edit them to `miner-control_gpu` ( or apply the flightsheet again from the dashboard )
+    * Windows workers: the NSSM services have to be named `miner-control_cpu` / `_gpu` / `_aux`, see `rigcontrol_agent/windows/README-windows-services.txt`
 * **Dec 8, 2026**
   * Dashboard: on first open it could show old data ( up to hours old ) before the workers had reported. now it only shows what the workers reported lately: workers that have not reported in show `--` ( uptime too ) until their reply to the refresh arrives, about 3 seconds, and a worker that misses a refresh shows `--` on the next update instead of its old values. update the server with `--update` ( Pi ) or `-Update` ( Windows ), no agent change needed
 * **Dec 7, 2026**

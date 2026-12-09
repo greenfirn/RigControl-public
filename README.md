@@ -6,7 +6,7 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 
 --> [Design](#design)
 
---> [Important update notes](IMPORTANT-UPDATES.md) ( Dec 8, 2026 )
+--> [Important update notes](IMPORTANT-UPDATES.md) ( Dec 9, 2026 )
 
 ## Feature highlights
 
@@ -41,7 +41,7 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 - [rigcontrol_dashboard_server_windows](rigcontrol_dashboard_server_windows) ( for testing )
 - [rigcontrol_agent](rigcontrol_agent)
 - [Miner-scripts](Miner-scripts)
-- [Docker-Events](Miner-scripts/archived/Docker-Events)
+- [Miner-control](Miner-scripts/Miner-control)
 - [py-nvtool](py-nvtool/py-nvtool-install-usage.txt)
 - [Overclocks](Overclocks)
 - [gpu-vram-temps](py-nvtool/gpu-vram-temps)
