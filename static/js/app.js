@@ -15989,6 +15989,11 @@ function setBackupsActionOutput(msg) {
     lastBackupsActionOutput = text;
     setActionOutput(text);
 }
+function backupStepResultText(r, countable) {
+    if (!r.ok) return `${r.id} - FAILED (${r.error || "unknown error"})`;
+    if (!countable) return `${r.id} - deleted`;
+    return `${r.id} - ${r.count} item${r.count === 1 ? "" : "s"}`;
+}
 function formatBackupBytes(n) {
     if (n === null || n === undefined) return "-";
     if (n < 1024) return `${n} B`;
@@ -16083,16 +16088,20 @@ function getSelectedBackupFileIds() {
 }
 function summarizeBackupResults(results) {
     return results.map(r => {
-        if (r.ok) return `${r.id}: ${r.count} item(s)`;
-        return `${r.id}: FAILED (${r.error || "unknown error"})`;
-    }).join(" | ");
+        if (r.ok) return `${r.id} OK`;
+        return `${r.id} FAILED (${r.error || "unknown error"})`;
+    }).join(", ");
 }
 async function backupsRunEach(ids, opts) {
     const results = [];
+    let reported = 0;
+    const reportSteps = () => {
+        while (reported < results.length) setBackupsActionOutput(backupStepResultText(results[reported++], true));
+    };
     for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
-        const done = results.length ? " | " + opts.summarize(results) : "";
-        setBackupsActionOutput(`${opts.verb} (${i + 1}/${ids.length}): ${id}...${done}`);
+        reportSteps();
+        setBackupsActionOutput(`${opts.verb} (${i + 1}/${ids.length}): ${id}...`);
         try {
             const res = await fetch(`${API}${opts.url}`, {
                 method: "POST",
@@ -16111,6 +16120,7 @@ async function backupsRunEach(ids, opts) {
             results.push({ id, ok: false, count: 0, error: "request failed" });
         }
     }
+    reportSteps();
     return results;
 }
 async function runBackupsBackup() {
@@ -16126,11 +16136,9 @@ async function runBackupsBackup() {
             body: (id) => ({ files: [id] }),
             summarize: summarizeBackupResults,
         });
-        const allOk = results.length > 0 && results.every(r => r.ok);
-        const prefix = allOk ? "Backup successful \u2014 " : "Backup finished with errors \u2014 ";
-        const summary = prefix + summarizeBackupResults(results);
+        const summary = `Done: Backup - ${summarizeBackupResults(results)}`;
         await loadBackupFiles();
-        setBackupsActionOutput(summary);
+        setActionOutput(summary);
     } catch (e) {
         console.error("Error backing up:", e);
         setBackupsActionOutput("Backup failed - see console");
@@ -16168,11 +16176,9 @@ async function runBackupsRestore() {
             body: (id) => ({ files: [id], missing_only: missingOnly }),
             summarize: summarizeBackupResults,
         });
-        const allOk = results.length > 0 && results.every(r => r.ok);
-        const prefix = allOk ? "Restore successful \u2014 " : "Restore finished with errors \u2014 ";
-        const summary = prefix + summarizeBackupResults(results);
+        const summary = `Done: Restore - ${summarizeBackupResults(results)}`;
         await loadBackupFiles();
-        setBackupsActionOutput(summary);
+        setActionOutput(summary);
     } catch (e) {
         console.error("Error restoring:", e);
         setBackupsActionOutput("Restore failed - see console");
@@ -16180,9 +16186,9 @@ async function runBackupsRestore() {
 }
 function summarizeBackupDeleteResults(results) {
     return results.map(r => {
-        if (r.ok) return `${r.id}: deleted`;
-        return `${r.id}: FAILED (${r.error || "unknown error"})`;
-    }).join(" | ");
+        if (r.ok) return `${r.id} OK`;
+        return `${r.id} FAILED (${r.error || "unknown error"})`;
+    }).join(", ");
 }
 async function runBackupsDelete() {
     const ids = getSelectedBackupFileIds();
@@ -16207,10 +16213,14 @@ async function runBackupsDelete() {
     if (!confirmed) return;
     const results = [];
     try {
+        let reported = 0;
+        const reportSteps = () => {
+            while (reported < results.length) setBackupsActionOutput(backupStepResultText(results[reported++], false));
+        };
         for (let i = 0; i < ids.length; i++) {
             const id = ids[i];
-            const done = results.length ? " | " + summarizeBackupDeleteResults(results) : "";
-            setBackupsActionOutput(`Deleting ${scopeLabel} (${i + 1}/${ids.length}): ${id}...${done}`);
+            reportSteps();
+            setBackupsActionOutput(`Deleting ${scopeLabel} (${i + 1}/${ids.length}): ${id}...`);
             try {
                 const res = await fetch(`${API}/api/backups/delete`, {
                     method: "POST",
@@ -16230,15 +16240,14 @@ async function runBackupsDelete() {
                 results.push({ id, ok: false, error: "request failed" });
             }
         }
-        const allOk = results.length > 0 && results.every(r => r.ok);
-        const prefix = allOk ? "Delete successful \u2014 " : "Delete finished with errors \u2014 ";
-        const summary = prefix + summarizeBackupDeleteResults(results);
+        reportSteps();
+        const summary = `Done: Delete - ${summarizeBackupDeleteResults(results)}`;
         await loadBackupFiles();
         if (backupsPreviewItems.length > 0) {
-            setBackupsActionOutput(summary + " | refreshing item list...");
+            setBackupsActionOutput("Refreshing item list...");
             await runBackupsPreview({ quiet: true });
         }
-        setBackupsActionOutput(summary);
+        setActionOutput(summary);
     } catch (e) {
         console.error("Error deleting:", e);
         setBackupsActionOutput("Delete failed - see console");

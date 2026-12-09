@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backups: item count after each Backup / Restore step
+
+**What:** in Action Output each Backup and Restore step now has a second line when it finishes, with the number of items the server reported for that file, for example `Backups: Backing up to DynamoDB (1/3): wallets...` then `Backups: wallets - 65 items` ( or `wallets - FAILED (AccessDenied)` ). Delete shows `wallets - deleted` or the failure the same way. The final `Done: Backup - wallets OK, ...` line stays OK / FAILED only, without counts. `static/js/app.js`.
+
+**Why:** requested - item counts for each step.
+
+**Verified:** `node --check`; ran the Backup step loop with a fake server ( 65 items, a failure, 1 item ): the step, count and summary lines came out as above. Not run in a browser or against DynamoDB.
+
+## Backups: shorter Action Output messages for Backup, Restore and Delete
+
+**What:** each step line now only names what is being done, for example `Backups: Backing up to DynamoDB (2/5): wallets...` ( before, it also repeated the results of the earlier steps ). The result is one summary line with each item and OK or FAILED, for example `Done: Backup - wallets OK, overclocks FAILED (AccessDenied), flightsheets OK`; Restore and Delete the same with `Done: Restore - ...` / `Done: Delete - ...`. The item counts are no longer in the text. Delete shows `Backups: Refreshing item list...` while it reloads the preview. `static/js/app.js`.
+
+**Why:** requested.
+
+**Verified:** `node --check`; ran the summary function on sample results. Not run in a browser or against DynamoDB.
+
 ## Backups: Check Config and Test DB Connection show as popups only
 
 **What:** the result of Check Config and of Test DB Connection ( success or failure ) is shown as a popup only. They no longer write to the Backups tab status text or to Action Output, and the "Checking config..." / "Testing DynamoDB connection..." progress texts are gone. `static/js/app.js`.
