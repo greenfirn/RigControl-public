@@ -26,9 +26,9 @@ FILES=(
     "rigcontrol_agent/ubuntu/rigcontrol_cmd.sh"
     "rigcontrol_agent/ubuntu/rigcontrol_agent-service.sh"
     "rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh"
-    "Miner-scripts/Docker-Events/service-files/docker_events_cpu-service.sh"
-    "Miner-scripts/Docker-Events/service-files/docker_events_gpu-service.sh"
-    "Miner-scripts/Docker-Events/service-files/docker_events_aux-service.sh"
+    "Miner-scripts/archived/Docker-Events/service-files/docker_events_cpu-service.sh"
+    "Miner-scripts/archived/Docker-Events/service-files/docker_events_gpu-service.sh"
+    "Miner-scripts/archived/Docker-Events/service-files/docker_events_aux-service.sh"
 )
 echo "downloading the files from GitHub ..."
 for f in "${FILES[@]}"; do

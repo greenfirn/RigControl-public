@@ -1,5 +1,77 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docker-Events moved to Miner-scripts/archived
+
+**What:** the whole `Miner-scripts/Docker-Events/` folder ( monitor scripts, service-files, manual install, platform-specific incl. clore / vast / podman, idle-image, its README ) moved to `Miner-scripts/archived/Docker-Events/`, since `Miner-control/miner-control.sh` replaces it. Everything in `Miner-scripts/` itself ( lib, write-api.conf, write-miner_conf.sh, write-script-files.sh, rig-confs, keryx, launchers ) stays. Links and curl URLs updated to the new path in `README.md`, `Miner-scripts/README.md`, `Miner-scripts/keryx/keryx.md`, the Pi and Windows server READMEs, `static/index.html` ( Docs tab install commands ) and `rigcontrol_agent/compare-agent-files.sh`; the archived README's relative links gained one `../`. Scripts themselves are unchanged. The old folder must be deleted from an existing checkout ( `remove-moved-docker-events.bat` ).
+
+**Why:** requested.
+
+**Verified:** link check over the edited .md files ( only two links that were already broken before: `/images/set-power-limit.png`, `keryx-miner%20--help.txt` ); grep shows no remaining old-path reference outside CHANGES.md. The raw.githubusercontent curl URLs only work once this is pushed. The static/index.html edit was not viewed in a browser.
+
+## Miner-control: SCREEN_SESSION option and "no engine" mode
+
+**What:** `Miner-control/miner-control.conf.sh` has `SCREEN_SESSION` true/false after `ALWAYS_LOGS`. true = miner in a screen session as before. false = no screen, miner in its own process group with output in the service journal ( the start/stop code from `no-container-docker_events_monitor--no-screen-log-aux.sh` is now inside `miner-control.sh` ). Also, `DOCKER=false` and `PODMAN=false` together is now valid: nothing is watched, the miner starts with the service, is restarted if it dies, and stops when the service stops. Previously that combination exited with an error.
+
+**Why:** requested.
+
+**Verified:** `bash -n`; ran the no-screen start / stop functions with a fake `sleep` miner ( started, alive, stopped ). Not run: the screen path after the refactor, the no-engine loop, or anything on a real worker or under systemd.
+
+## Miner-control: clearer STOP_EVENT_DELAY comment
+
+**What:** the comment above `STOP_EVENT_DELAY` in `Miner-control/miner-control.conf.sh` now explains what the pause is for ( container restarts ) and what happens after it in idle and watch mode. No code change.
+
+**Why:** requested.
+
+**Verified:** `bash -n`.
+
+## Miner-control: ALWAYS_LOGS moved above Mode
+
+**What:** `ALWAYS_LOGS` is now the first setting in `Miner-control/miner-control.conf.sh`, above `# --- Mode ---`. Value unchanged.
+
+**Why:** requested.
+
+**Verified:** file re-read; `bash -n`. Not run on a worker.
+
+## Miner-control: per-engine ignored images, conf is now a sudo tee .sh
+
+**What:** `IGNORED_IMAGES` is replaced by `DOCKER_IGNORED_IMAGES` ( under `DOCKER` ) and `PODMAN_IGNORED_IMAGES` ( under `PODMAN` ); an image is ignored only on the engine it is listed under. `Miner-control/miner-control.conf` is now `Miner-control/miner-control.conf.sh`, which runs `sudo tee /etc/rigcontrol/miner-control.conf` ( same style as `write-api.conf` ); the script still reads `/etc/rigcontrol/miner-control.conf`. `miner-control.sh` updated to pass the engine to the ignore check.
+
+**Why:** requested.
+
+**Verified:** `bash -n`; ran the wrapper with paths pointed at /tmp and sourced the result; tested the ignore function per engine ( 3 cases ). Not run on a real worker or with podman.
+
+## Miner-control: POWER_LIMIT removed from the conf
+
+**What:** `POWER_LIMIT` is no longer in `Miner-control/miner-control.conf`; it stays in the gpu service file ( `Environment="POWER_LIMIT="` ) as before. The script default ( empty ) is unchanged.
+
+**Why:** requested - the conf is shared by the gpu, cpu and aux services, and a power limit is GPU only.
+
+**Verified:** conf re-read, no `POWER_LIMIT` left in it. Not run on a worker.
+
+## Miner-control: watch lists run the miner only while a watched container / image exists
+
+**What:** corrected the meaning of `WATCH_CONTAINERS` / `WATCH_IMAGES`. Empty = idle mining ( miner runs only while no container does ). Filled = the miner starts when a matching container starts and stops once none match; other containers are ignored. Startup check follows the same rule. `Miner-control/miner-control.sh` and `miner-control.conf`.
+
+**Why:** reported - my first version used the lists to stop the miner, the opposite of what was meant.
+
+**Verified:** `bash -n`; the match function was tested earlier. The start/stop flow in watch mode was not run on a real worker.
+
+## Miner-control: conf starts with docker / podman / no-container flags and a container / image watch list
+
+**What:** `miner-control.conf` now opens with `DOCKER` and `PODMAN` ( true/false ), replacing `CONTAINER_RUNTIME`; then `WATCH_CONTAINERS` ( exact names ) and `WATCH_IMAGES` ( image prefixes ). With both watch lists empty any container counts ( minus `IGNORED_IMAGES` ); with entries only matching containers stop the miner. `miner-control.sh` watches every enabled engine ( docker and podman together if both true ), exits with a message if neither is true or an enabled one isn't installed. There is no no-container flag: empty watch lists already mean idle mining ( miner runs only while no container does ). Ignore list is checked first.
+
+**Why:** requested.
+
+**Verified:** `bash -n`; ran the ignore/watch matching function on 5 cases. The multi-engine event loop was not run on a real worker or with podman.
+
+## New Miner-control folder: universal docker / podman idle watcher
+
+**What:** new `Miner-control/` at the repo root. `miner-control.sh` is a copy of `Miner-scripts/Docker-Events/no-container-docker_events_monitor-log.sh` (still an installer that writes `/usr/local/bin/miner-control.sh`) with: runtime selection (`CONTAINER_RUNTIME` auto / docker / podman, all `docker` calls go through it), `/etc/rigcontrol/miner-control.conf` loaded at start, and `IDLE_CHECK_INTERVAL` / `STOP_EVENT_DELAY` tunables ( were fixed 2 s / 3 s ). `service-files/` are copies of the Docker-Events ones with the script changed to `miner-control.sh`, renamed `miner-control_{gpu,cpu,aux}`, and `Requires=docker.service` changed to `Wants=` plus `podman.socket` in `After=` so they also start on podman hosts. `miner-control.conf` holds runtime, idle loops/interval, stop delay, `IGNORED_IMAGES`, power limit and log settings; values use `${VAR:-default}` so service `Environment=` still wins. The old `IDLE_CONFIRM_LOOPS=7` line in the services moved to the conf ( default 7 ). Originals in Docker-Events untouched.
+
+**Why:** requested - one script for docker and podman that stops the miner while a container runs and starts it when idle.
+
+**Verified:** `bash -n` on the script only. Not run on a real worker, with podman, or under systemd.
+
 ## Backups: Delete summary is just OK / failed counts
 
 **What:** the last line of a Delete in Action Output is now `Done: Delete - 3 OK, 1 failed`, the same as Backup and Restore. The step lines before it still show each item as `deleted` or `FAILED (reason)`. `static/js/app.js`.

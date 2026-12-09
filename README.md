@@ -41,7 +41,7 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 - [rigcontrol_dashboard_server_windows](rigcontrol_dashboard_server_windows) ( for testing )
 - [rigcontrol_agent](rigcontrol_agent)
 - [Miner-scripts](Miner-scripts)
-- [Docker-Events](Miner-scripts/Docker-Events)
+- [Docker-Events](Miner-scripts/archived/Docker-Events)
 - [py-nvtool](py-nvtool/py-nvtool-install-usage.txt)
 - [Overclocks](Overclocks)
 - [gpu-vram-temps](py-nvtool/gpu-vram-temps)

@@ -1,4 +1,4 @@
-[Get started](../../README.md#get-started)
+[Get started](../../../README.md#get-started)
 
 # Docker Events
 
@@ -8,9 +8,9 @@
 
 # Important
 
-keryx-miner notes ( escrow files, updating ): [keryx.md](../keryx/keryx.md)
+keryx-miner notes ( escrow files, updating ): [keryx.md](../../keryx/keryx.md)
 
-[update_miner_versions.sh](../update_miner_versions.sh) miner-name miner-name -- no options for all -- do not spam run this script uses github api, you will get rate limited
+[update_miner_versions.sh](../../update_miner_versions.sh) miner-name miner-name -- no options for all -- do not spam run this script uses github api, you will get rate limited
 
 ## Setup
 
@@ -21,14 +21,14 @@ keryx-miner notes ( escrow files, updating ): [keryx.md](../keryx/keryx.md)
 - most recent updated, others may not work as is
 - naming/layout may have changed for clore, nosana, etc
 
-1. [write-script-files.sh](../write-script-files.sh) (see [lib](../lib/) to explore original seperate files)
-2. [write-api.conf](../write-api.conf) -- miner api settings
-3. [write-miner_conf.sh](../write-miner_conf.sh) -- miner versions
+1. [write-script-files.sh](../../write-script-files.sh) (see [lib](../../lib/) to explore original seperate files)
+2. [write-api.conf](../../write-api.conf) -- miner api settings
+3. [write-miner_conf.sh](../../write-miner_conf.sh) -- miner versions
 4. miner start/stop scripts:
-   - [keryx-miner.service.sh](../keryx/keryx-miner.service.sh)
+   - [keryx-miner.service.sh](../../keryx/keryx-miner.service.sh)
    - using flightsheets:
-   - [no-docker_launcher.sh](../no-docker_launcher.sh) -- same miner conf,api,etc for systems without docker
-   - [no-docker service files](../no-docker-service-files/) -- gpu, cpu, aux services for the no docker launchers ( they only write the script )
+   - [no-docker_launcher.sh](../../no-docker_launcher.sh) -- same miner conf,api,etc for systems without docker
+   - [no-docker service files](../../no-docker-service-files/) -- gpu, cpu, aux services for the no docker launchers ( they only write the script )
    - [no-container-docker_events_monitor--no-screen-log-aux.sh](no-container-docker_events_monitor--no-screen-log-aux.sh) -- no screen, logs in service
    - [no-container-docker_events_monitor-log.sh](no-container-docker_events_monitor-log.sh) -- with miner screen session
    - clore, etc
@@ -37,15 +37,15 @@ keryx-miner notes ( escrow files, updating ): [keryx.md](../keryx/keryx.md)
    - [docker_events_gpu-service.sh](service-files/docker_events_gpu-service.sh)
    - [docker_events_cpu-service.sh](service-files/docker_events_cpu-service.sh)
    - [docker_events_aux-service.sh](service-files/docker_events_aux-service.sh)
-5. [rig-confs](../rig-confs/) -- "flightsheets"
-6. [py-nvtool-install-usage.txt](../../py-nvtool/py-nvtool-install-usage.txt) -- 'overclocks' Reset / Apply
-7. [update_miner_versions.sh](../update_miner_versions.sh) -- see warning in # Important above
+5. [rig-confs](../../rig-confs/) -- "flightsheets"
+6. [py-nvtool-install-usage.txt](../../../py-nvtool/py-nvtool-install-usage.txt) -- 'overclocks' Reset / Apply
+7. [update_miner_versions.sh](../../update_miner_versions.sh) -- see warning in # Important above
 
 ** show last 20 lines of service log... journalctl -u docker_events_gpu.service -n 20 --no-pager **
 
 [no-container-docker_events_monitor--no-screen-log-aux.sh](no-container-docker_events_monitor--no-screen-log-aux.sh) or [no-container-docker_events_monitor-log.sh](no-container-docker_events_monitor-log.sh) for octaspace
 
-[manual_start_gpu.sh](../manual_start_gpu.sh), [manual_stop_gpu.sh](../manual_stop_gpu.sh) (in Miner-scripts/) another option for octaspace start/stop idle miner (sudo manual_...)
+[manual_start_gpu.sh](../../manual_start_gpu.sh), [manual_stop_gpu.sh](../../manual_stop_gpu.sh) (in Miner-scripts/) another option for octaspace start/stop idle miner (sudo manual_...)
 
 [no-container-docker_events_monitor--no-screen-clore.sh](platform-specific/no-container-docker_events_monitor--no-screen-clore.sh), [no-container-docker_events_monitor-clore.sh](platform-specific/no-container-docker_events_monitor-clore.sh) ... run idle job parallel with clore idle job (empty script ubuntu image etc)
 

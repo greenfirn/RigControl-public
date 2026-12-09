@@ -37,9 +37,9 @@ the launcher scripts only write the script ( `/usr/local/bin/docker_events_unive
 
 ### no container ( docker events monitor )
 
-- with screen session: [no-container-docker_events_monitor-log.sh](Docker-Events/no-container-docker_events_monitor-log.sh), best for keryx-miner, see [keryx.md](keryx/keryx.md)
-- no screen ( logs in service ): [no-container-docker_events_monitor--no-screen-log-aux.sh](Docker-Events/no-container-docker_events_monitor--no-screen-log-aux.sh)
-- service files: [gpu](Docker-Events/service-files/docker_events_gpu-service.sh), [cpu](Docker-Events/service-files/docker_events_cpu-service.sh), [aux](Docker-Events/service-files/docker_events_aux-service.sh)
+- with screen session: [no-container-docker_events_monitor-log.sh](archived/Docker-Events/no-container-docker_events_monitor-log.sh), best for keryx-miner, see [keryx.md](keryx/keryx.md)
+- no screen ( logs in service ): [no-container-docker_events_monitor--no-screen-log-aux.sh](archived/Docker-Events/no-container-docker_events_monitor--no-screen-log-aux.sh)
+- service files: [gpu](archived/Docker-Events/service-files/docker_events_gpu-service.sh), [cpu](archived/Docker-Events/service-files/docker_events_cpu-service.sh), [aux](archived/Docker-Events/service-files/docker_events_aux-service.sh)
 
 ### no docker
 
@@ -49,12 +49,12 @@ the launcher scripts only write the script ( `/usr/local/bin/docker_events_unive
 
 ### manual install ( one script per cpu / gpu, docker / podman )
 
-- scripts: [manual install](<Docker-Events/manual install/>) ( write `docker_events_cpu.sh` / `docker_events_gpu.sh` )
-- service files: [cpu](<Docker-Events/manual install/service-files/docker_events_cpu-manual-service.sh>), [cpu podman](<Docker-Events/manual install/service-files/docker_events_cpu-podman-manual-service.sh>), [gpu](<Docker-Events/manual install/service-files/docker_events_gpu-manual-service.sh>), [gpu podman](<Docker-Events/manual install/service-files/docker_events_gpu-podman-manual-service.sh>)
+- scripts: [manual install](<archived/Docker-Events/manual install/>) ( write `docker_events_cpu.sh` / `docker_events_gpu.sh` )
+- service files: [cpu](<archived/Docker-Events/manual install/service-files/docker_events_cpu-manual-service.sh>), [cpu podman](<archived/Docker-Events/manual install/service-files/docker_events_cpu-podman-manual-service.sh>), [gpu](<archived/Docker-Events/manual install/service-files/docker_events_gpu-manual-service.sh>), [gpu podman](<archived/Docker-Events/manual install/service-files/docker_events_gpu-podman-manual-service.sh>)
 
 ### platform specific ( clore, vast, nosana / podman, idle image )
 
-- scripts: [platform-specific](Docker-Events/platform-specific/), [idle-image](Docker-Events/idle-image-docker_events_monitor.sh) ( naming/layout may have changed for platform specific clore, nosana, etc )
+- scripts: [platform-specific](archived/Docker-Events/platform-specific/), [idle-image](archived/Docker-Events/idle-image-docker_events_monitor.sh) ( naming/layout may have changed for platform specific clore, nosana, etc )
 - service files: the no container ones above
 
 keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
@@ -102,8 +102,8 @@ set power limit for rentals, applies when gpu reset is called or gpu service is 
 
 | Platform | Script | `TARGET_NAME` |
 |---|---|---|
-| VastAI (CPU mining only, testing) | [no-container-docker_events_monitor--no-screen-vast.sh](Docker-Events/platform-specific/no-container-docker_events_monitor--no-screen-vast.sh), [no-container-docker_events_monitor-vast.sh](Docker-Events/platform-specific/no-container-docker_events_monitor-vast.sh) | `vast` |
-| Nosana / Podman (testing) | [podman_events_monitor--no-screen.sh](Docker-Events/platform-specific/podman_events_monitor--no-screen.sh), [podman_events_monitor.sh](Docker-Events/platform-specific/podman_events_monitor.sh) | `podman` |
+| VastAI (CPU mining only, testing) | [no-container-docker_events_monitor--no-screen-vast.sh](archived/Docker-Events/platform-specific/no-container-docker_events_monitor--no-screen-vast.sh), [no-container-docker_events_monitor-vast.sh](archived/Docker-Events/platform-specific/no-container-docker_events_monitor-vast.sh) | `vast` |
+| Nosana / Podman (testing) | [podman_events_monitor--no-screen.sh](archived/Docker-Events/platform-specific/podman_events_monitor--no-screen.sh), [podman_events_monitor.sh](archived/Docker-Events/platform-specific/podman_events_monitor.sh) | `podman` |
 
 > VastAI Note: gpu idle mining not possible using this method, will interfere with benchmarking... a short server test seems to run around benchmark time — likely the platform confirming host specs.
 

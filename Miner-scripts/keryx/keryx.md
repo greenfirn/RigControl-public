@@ -45,7 +45,7 @@ grep -oP '(?<=Accepted\s)\d+(?=\s+blocks?)' /run/rigcontrol/aux_miner.log | awk 
 best for keryx-miner with screen session and logs:
 
 - [no-docker_launcher.sh](../no-docker_launcher.sh)
-- [no-container-docker_events_monitor-log.sh](../Docker-Events/no-container-docker_events_monitor-log.sh)
+- [no-container-docker_events_monitor-log.sh](../archived/Docker-Events/no-container-docker_events_monitor-log.sh)
 
 ## moving an existing install to the custom folder
 
