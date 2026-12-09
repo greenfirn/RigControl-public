@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: Worker Rows A / B captions
+
+**What:** the `Worker Rows` row in Themes > Colors and Sizes now has `A` and `B` written above its two pickers ( B keeps its ✕ after it ), like the other multi colour rows. The tooltips are unchanged. `static/index.html` only; ids and theme keys unchanged.
+
+**Why:** requested.
+
+**Verified:** jsdom check: both ids and the ✕ exist once, A and B under their captions, tags balanced. Not opened in a browser.
+
 ## Themes: Bg last in the Bg / Border rows
 
 **What:** in Themes > Colors and Sizes the rows with a background and a border now list the border first and the background last, with the transparent ✕ after the background where there is one: `Info Panels` ( Border, Bg ✕ ), `Input`, `Editor`, `Worker Search` ( Border, Bg ). `Action Output` already ended with Bg ✕. `static/index.html` only; ids and theme keys unchanged.
