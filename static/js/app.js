@@ -8786,7 +8786,7 @@ function saveAdvancedServerSettings(validateOnly) {
         });
 }
 let serverSettingsReport = null;
-const SERVER_SETTINGS_ORDER = ["Refresh interval", "Offline ping interval", "Offline threshold", "Notifications", "SMS test", "WS push min interval", "Missed refresh threshold", "Command ack timeout", "Command retry max age"];
+const SERVER_SETTINGS_ORDER = ["Refresh interval", "Offline ping interval", "Offline threshold", "Notifications", "SMS numbers", "SMS test", "WS push min interval", "Missed refresh threshold", "Command ack timeout", "Command retry max age"];
 function trackServerSetting(label, detail, promise) {
     const report = serverSettingsReport;
     if (!report) return promise;
@@ -8805,6 +8805,10 @@ function serverSettingsReportText(report) {
     report.rows.forEach(r => {
         if (r.label === "Notifications" && r.ok && r.data && r.data.settings) r.detail = describeNotificationSettings(r.data.settings);
         rows.push(r);
+        if (r.label === "Notifications" && r.ok && r.data && r.data.settings) {
+            const n = r.data.settings;
+            rows.push({ label: "SMS numbers", detail: `primary ${n.sms_primary_number || "not set"}, secondary ${n.sms_secondary_number || "not set"}`, ok: true });
+        }
         const test = r.label === "Notifications" && r.ok && r.data ? r.data.sms_test : null;
         if (test && Array.isArray(test.failed)) {
             test.failed.forEach(l => rows.push({ label: "SMS test", detail: `${l} SMS, turned off again`, ok: false, reason: (test.errors && test.errors[l]) || "unknown error" }));

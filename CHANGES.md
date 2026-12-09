@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server settings output shows the saved SMS numbers
+
+**What:** the `# Server settings` block in Action Output has a new line after Notifications: `# SMS numbers: primary 17057902895, secondary not set - OK`. The numbers come from the settings the server sends back after saving ( not from the boxes on the page ), so it shows what is stored. `static/js/app.js` only.
+
+**Why:** reported - the saved SMS numbers were not shown.
+
+**Verified:** `node --check` and the report code run on sample data ( both numbers set, secondary empty ). Not seen in a browser or against a server.
+
 ## Server settings block starts on a new line after the timestamp
 
 **What:** the `# Server settings` block in Action Output now starts on its own line under the timestamp ( the block text begins with a line break, like the worker reply rows ), so the first `# Server settings` line is no longer on the same line as the time. `static/js/app.js` only.
