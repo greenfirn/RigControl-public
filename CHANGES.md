@@ -1,5 +1,45 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backups: Import Access Keys stays in the Backups tab only
+
+**What:** the Import Access Keys messages ( uploading, result, failure ) no longer go to Action Output; they show in the Backups tab status text ( and the alert for errors ) only. Action Output now only gets Backup, Restore and Delete progress and results from the Backups tab, plus the "Select at least one file first" / "deleting LOCAL server files is not allowed" messages. `static/js/app.js`.
+
+**Why:** requested.
+
+**Verified:** `node --check`; all three messages of `importAccessKeysFile` keep the message in the Backups tab. Not run in a browser.
+
+## Backups: list loading and Preview stay in the Backups tab only
+
+**What:** the messages of loading the file list and of Preview ( loading, item count, failures, "Select at least one file first" for Preview ) no longer go to Action Output; they show in the Backups tab status text ( and the alert for errors ) only. Now in Action Output: Backup, Restore and Delete progress and results, and Import Access Keys. Check Config and Test DB Connection are also Backups tab only. `static/js/app.js`.
+
+**Why:** requested.
+
+**Verified:** `node --check`; checked every `setBackupsStatus` call in `loadBackupFiles` and `runBackupsPreview` now keeps the message in the Backups tab. Not run in a browser.
+
+## Backups: Backup, Restore and Delete progress and results only in Action Output
+
+**What:** the progress ( `Backing up to DynamoDB (2/5): file...` ), the results and the failures of Backup, Restore and Delete are now written only to Action Output ( `Backups: ... ` ); they no longer go to the status text of the Backups tab and no longer open an alert, including the "finished with errors" result. Kept as before: the confirmation questions, the "Select at least one file first" and "deleting LOCAL server files is not allowed" messages ( status text + alert + Action Output ), and the other Backups messages ( list loading, Preview ) which show in both. Check Config and Test DB Connection still stay in the Backups tab only. `static/js/app.js` ( new `setBackupsActionOutput` ).
+
+**Why:** requested.
+
+**Verified:** `node --check` and a run of the new helper with sample messages ( repeats are not written twice ). Not run in a browser or against DynamoDB. A failed Backup / Restore / Delete now has no popup, so check Action Output for the result.
+
+## Backups: Check Config and Test DB Connection stay in the Backups tab only
+
+**What:** the messages of the Check Config and Test DB Connection buttons ( progress, result and failure ) are no longer written to Action Output; they only show in the Backups tab status text ( errors still show the alert ). Everything else on the Backups tab still goes to Action Output. `static/js/app.js` ( `setBackupsStatus` has a third argument that keeps a message in the Backups tab ).
+
+**Why:** requested.
+
+**Verified:** `node --check` and a run of `setBackupsStatus` with sample messages ( normal messages reach Action Output, the Backups-only ones do not ). Not run in a browser.
+
+## Backups: status messages also go to Action Output
+
+**What:** every status message of the Backups tab ( loading the file list, Backup / Restore / Delete progress and results, Preview, Check Config, Test DB Connection, Import Access Keys, and the errors ) is now also written to Action Output as `Backups: <message>`, newest on top. A message that repeats the previous one is not written twice. The status text under the Backups tab and the error alerts are unchanged. `static/js/app.js` ( `setBackupsStatus` ).
+
+**Why:** requested - any status changes should show in Action Output.
+
+**Verified:** `node --check` only. Not run in a browser or against a DynamoDB backup. A Backup / Restore / Delete of many files writes one row per file step ( `Backup (2/5): file... ` ), so those runs add several rows.
+
 ## Apply Stats shows the result in Action Output
 
 **What:** pressing Apply on the Stats tab now writes to Action Output, in the same style as the server settings: a `# Stats settings` block ( collection on / off, interval, max history, the workers it was sent to ) between two `# Stats settings` lines, then `Done: Stats settings - sent to N workers. Workers do not send a reply`. On a failure the block shows `failed (reason)` and the summary says `Done: Stats settings - failed (reason)`. The values shown are the ones the server sent on to the workers. `static/js/app.js` ( new helper `addActionOutputBlock`, also used by the server settings block ). The `Applied to N workers` status text and the failure alert are unchanged.

@@ -15962,8 +15962,19 @@ function openBackupsModal() {
     switchViewTab("settings");
     switchSettingsMainTab("backups");
 }
-function setBackupsStatus(msg, isError) {
+let lastBackupsActionOutput = "";
+function setBackupsStatus(msg, isError, backupsOnly) {
     const el = document.getElementById("backups-status");
+    if (backupsOnly) {
+    } else if (msg) {
+        const text = `Backups: ${msg}`;
+        if (text !== lastBackupsActionOutput) {
+            lastBackupsActionOutput = text;
+            setActionOutput(text);
+        }
+    } else {
+        lastBackupsActionOutput = "";
+    }
     if (isError) {
         if (el) el.textContent = "";
         if (msg) alert(msg);
@@ -15971,6 +15982,12 @@ function setBackupsStatus(msg, isError) {
     }
     if (!el) return;
     el.textContent = msg || "";
+}
+function setBackupsActionOutput(msg) {
+    const text = `Backups: ${msg}`;
+    if (text === lastBackupsActionOutput) return;
+    lastBackupsActionOutput = text;
+    setActionOutput(text);
 }
 function formatBackupBytes(n) {
     if (n === null || n === undefined) return "-";
@@ -15987,11 +16004,11 @@ function updateBackupsListSourceLabel() {
 }
 async function loadBackupFiles() {
     updateBackupsListSourceLabel();
-    setBackupsStatus("Loading...");
+    setBackupsStatus("Loading...", false, true);
     try {
         const res = await fetch(`${API}/api/backups/files?source=${getBackupsPreviewSource()}`);
         if (!res.ok) {
-            setBackupsStatus("Failed to load backup files", true);
+            setBackupsStatus("Failed to load backup files", true, true);
             return;
         }
         const files = await res.json();
@@ -15999,15 +16016,15 @@ async function loadBackupFiles() {
         const wantedDb = getBackupsPreviewSource() === "dynamo";
         const firstErr = files.find(f => f.error);
         if (wantedDb && !files.some(f => f.source === "dynamo")) {
-            setBackupsStatus("Server is running an old version - DynamoDB counts need the updated rigcontrol_dashboard_server.py (replace it and restart the server)", true);
+            setBackupsStatus("Server is running an old version - DynamoDB counts need the updated rigcontrol_dashboard_server.py (replace it and restart the server)", true, true);
         } else if (firstErr) {
-            setBackupsStatus(`DynamoDB count failed for ${firstErr.label}: ${firstErr.error}`, true);
+            setBackupsStatus(`DynamoDB count failed for ${firstErr.label}: ${firstErr.error}`, true, true);
         } else {
-            setBackupsStatus("");
+            setBackupsStatus("", false, true);
         }
     } catch (e) {
         console.error("Error loading backup files:", e);
-        setBackupsStatus("Failed to load backup files", true);
+        setBackupsStatus("Failed to load backup files", true, true);
     }
 }
 function renderBackupFilesList(files) {
@@ -16075,7 +16092,7 @@ async function backupsRunEach(ids, opts) {
     for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
         const done = results.length ? " | " + opts.summarize(results) : "";
-        setBackupsStatus(`${opts.verb} (${i + 1}/${ids.length}): ${id}...${done}`);
+        setBackupsActionOutput(`${opts.verb} (${i + 1}/${ids.length}): ${id}...${done}`);
         try {
             const res = await fetch(`${API}${opts.url}`, {
                 method: "POST",
@@ -16113,10 +16130,10 @@ async function runBackupsBackup() {
         const prefix = allOk ? "Backup successful \u2014 " : "Backup finished with errors \u2014 ";
         const summary = prefix + summarizeBackupResults(results);
         await loadBackupFiles();
-        setBackupsStatus(summary, !allOk);
+        setBackupsActionOutput(summary);
     } catch (e) {
         console.error("Error backing up:", e);
-        setBackupsStatus("Backup failed - see console", true);
+        setBackupsActionOutput("Backup failed - see console");
     }
 }
 const BACKUP_SERVER_FILE_TARGET_IDS = new Set(["server_config", "templates"]);
@@ -16155,10 +16172,10 @@ async function runBackupsRestore() {
         const prefix = allOk ? "Restore successful \u2014 " : "Restore finished with errors \u2014 ";
         const summary = prefix + summarizeBackupResults(results);
         await loadBackupFiles();
-        setBackupsStatus(summary, !allOk);
+        setBackupsActionOutput(summary);
     } catch (e) {
         console.error("Error restoring:", e);
-        setBackupsStatus("Restore failed - see console", true);
+        setBackupsActionOutput("Restore failed - see console");
     }
 }
 function summarizeBackupDeleteResults(results) {
@@ -16193,7 +16210,7 @@ async function runBackupsDelete() {
         for (let i = 0; i < ids.length; i++) {
             const id = ids[i];
             const done = results.length ? " | " + summarizeBackupDeleteResults(results) : "";
-            setBackupsStatus(`Deleting ${scopeLabel} (${i + 1}/${ids.length}): ${id}...${done}`);
+            setBackupsActionOutput(`Deleting ${scopeLabel} (${i + 1}/${ids.length}): ${id}...${done}`);
             try {
                 const res = await fetch(`${API}/api/backups/delete`, {
                     method: "POST",
@@ -16218,13 +16235,13 @@ async function runBackupsDelete() {
         const summary = prefix + summarizeBackupDeleteResults(results);
         await loadBackupFiles();
         if (backupsPreviewItems.length > 0) {
-            setBackupsStatus(summary + " | refreshing item list...", !allOk);
+            setBackupsActionOutput(summary + " | refreshing item list...");
             await runBackupsPreview({ quiet: true });
         }
-        setBackupsStatus(summary, !allOk);
+        setBackupsActionOutput(summary);
     } catch (e) {
         console.error("Error deleting:", e);
-        setBackupsStatus("Delete failed - see console", true);
+        setBackupsActionOutput("Delete failed - see console");
     }
 }
 let backupsPreviewItems = [];
@@ -16252,11 +16269,11 @@ async function runBackupsPreview(opts) {
     const textareaEl = document.getElementById("backups-preview-textarea");
     if (!listEl || !textareaEl) return;
     if (ids.length === 0) {
-        if (!quiet) setBackupsStatus("Select at least one file first", true);
+        if (!quiet) setBackupsStatus("Select at least one file first", true, true);
         return;
     }
     const source = getBackupsPreviewSource();
-    if (!quiet) setBackupsStatus(source === "dynamo" ? "Loading preview from DynamoDB..." : "Loading preview from local files...");
+    if (!quiet) setBackupsStatus(source === "dynamo" ? "Loading preview from DynamoDB..." : "Loading preview from local files...", false, true);
     try {
         backupsPreviewItems = [];
         listEl.innerHTML = "";
@@ -16287,38 +16304,39 @@ async function runBackupsPreview(opts) {
         const sourceLabel = source === "dynamo" ? "DynamoDB" : "local";
         if (!quiet) setBackupsStatus(
             `${backupsPreviewItems.length} item(s) from ${sourceLabel}${anyFailed ? " (one or more files failed to load)" : ""}`,
-            anyFailed
+            anyFailed,
+            true
         );
     } catch (e) {
         console.error("Error loading preview:", e);
-        if (!quiet) setBackupsStatus("Preview failed - see console", true);
+        if (!quiet) setBackupsStatus("Preview failed - see console", true, true);
     }
 }
 async function runBackupsCheckConfig() {
-    setBackupsStatus("Checking config...");
+    setBackupsStatus("Checking config...", false, true);
     try {
         const res = await fetch(`${API}/api/backups/check-config`);
         const data = await res.json();
-        setBackupsStatus(data.message, !data.ok);
+        setBackupsStatus(data.message, !data.ok, true);
     } catch (e) {
         console.error("Error checking config:", e);
-        setBackupsStatus("Check config failed - see console", true);
+        setBackupsStatus("Check config failed - see console", true, true);
     }
 }
 async function runBackupsTestConnection() {
-    setBackupsStatus("Testing DynamoDB connection...");
+    setBackupsStatus("Testing DynamoDB connection...", false, true);
     try {
         const res = await fetch(`${API}/api/backups/test-connection`, { method: "POST" });
         const data = await res.json();
-        setBackupsStatus(data.message, !data.ok);
+        setBackupsStatus(data.message, !data.ok, true);
     } catch (e) {
         console.error("Error testing connection:", e);
-        setBackupsStatus("Test connection failed - see console", true);
+        setBackupsStatus("Test connection failed - see console", true, true);
     }
 }
 async function importAccessKeysFile(file) {
     if (!file) return;
-    setBackupsStatus(`Uploading ${file.name}...`);
+    setBackupsStatus(`Uploading ${file.name}...`, false, true);
     try {
         const formData = new FormData();
         formData.append("file", file);
@@ -16327,10 +16345,10 @@ async function importAccessKeysFile(file) {
             body: formData,
         });
         const data = await res.json();
-        setBackupsStatus(data.message, !data.ok);
+        setBackupsStatus(data.message, !data.ok, true);
     } catch (e) {
         console.error("Error importing accessKeys.csv:", e);
-        setBackupsStatus("Import failed - see console", true);
+        setBackupsStatus("Import failed - see console", true, true);
     }
 }
 function openStatusLogModal(autoSelectId) {
