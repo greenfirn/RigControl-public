@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: notes tidied
+
+**What:** `Miner-scripts/README.md`: the "What the scripts can do" list had the Miner-control link and the start / stop idle mining point in two places, now one bullet; the `-retry-on-failure` bullet ( about the removed example scripts, no longer anywhere in the repo ) was dropped. The "Miner-control" section moved to right after that list, before "Install and update", and no longer repeats the install details ( they are in `Miner-control/README.md` ); the keryx note moved into it. The "miner-control ignores a missing miner.conf" line moved from under the update command into the notes of "Miner latest version", where `miner.conf` is explained.
+
+**Why:** requested - duplicated notes and notes in different places.
+
+**Verified:** read back; the links were checked to exist. Text only.
+
 ## Docs tab: the two README example commands
 
 **What:** the miner-control part of the Docs tab ( `static/index.html` ) now has the same two example commands as `Miner-scripts/Miner-control/README.md` above the table: install / update ( `--service gpu --enable` ) and no docker, no podman, just run the miner ( `--docker false --podman false --service gpu --enable` ), each with a one-line caption, replacing the single plain command.

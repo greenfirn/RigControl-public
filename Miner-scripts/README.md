@@ -8,14 +8,15 @@
 
 ## What the scripts can do
 
-- Watch Docker/Podman container events on a worker and automatically start/stop mining and/or apply overclocks based on container state — Clore, Octaspace, Nosana (Podman), VastAI (CPU mining only, testing)
-- one script for it all: [Miner-control](Miner-control)
-- Start/stop mining when no containers are running / when an active idle container appears or disappears
-- Apply or reset GPU overclocks based on container state
+- [Miner-control](Miner-control) watches Docker / Podman container events on a worker and starts / stops mining based on container state ( idle mining when no container runs, or only while a watched container runs ), Clore, Octaspace, Nosana (Podman), VastAI (CPU mining only, testing ). or just runs the miner while the service is active, no docker / podman needed
+- apply or reset GPU overclocks based on container state
 - for testing: start, stop, or pause an idle job on platform, watch logs etc to confirm expected behavior
-- Includes `-retry-on-failure` in most examples that loop on Docker events in case of disconnects/failures
 
 > redesigned install paths... use binary short names etc
+
+## Miner-control
+
+`miner-control.sh` ( `/usr/local/bin/miner-control.sh` ), its settings `/etc/rigcontrol/miner-control.conf` and one service per type ( gpu, cpu, aux ). the install commands and every flag with its default are in [Miner-control/README.md](Miner-control/README.md). keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
 
 ## Install and update
 
@@ -28,14 +29,6 @@ run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` ) from gi
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
-
-> miner-control ignores a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`.
-
-## Miner-control
-
-[Miner-control](Miner-control) is the one script that starts / stops the miner: `miner-control.sh` ( written to `/usr/local/bin/miner-control.sh` ), its settings `miner-control.conf` ( `/etc/rigcontrol/miner-control.conf` ) and one service per type ( gpu, cpu, aux ). see [Miner-control/README.md](Miner-control/README.md) for the settings and install commands.
-
-keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
 
 ## Miner downloads
 
@@ -62,6 +55,7 @@ to turn the lookup off set `MINER_LATEST_VERSIONS=0` in `/etc/rigcontrol/rigcont
 notes:
 
 * `miner.conf` is never changed by this
+* `miner-control` ignores a missing `miner.conf` when `MINER_LATEST_VERSIONS=1`
 * `miner.conf` is not required while the lookup is on ( the default ): a worker without the file starts normally. a miner with no version anywhere ( no flightsheet version, GitHub not reachable, not installed, no line in `miner.conf` ) stops with `ERROR: no version for <miner>`. with `MINER_LATEST_VERSIONS=0` the version has to come from the flightsheet or `miner.conf`
 * the flightsheet version is only used when the installer runs for the flightsheet's miner ( the normal service start ), a manual `01-miner_install.sh <miner>` with a name ignores it
 * the latest release is GitHub's "latest" ( not a pre-release or a draft ). the leading `v` is removed for xmrig, onezerominer and teamredminer
