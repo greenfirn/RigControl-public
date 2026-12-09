@@ -29,6 +29,7 @@ conf options ( not given = empty = the miner-control.sh default ):
 install options:
   --service gpu[,cpu,aux]          also write these services ( miner-control_<type>.service )
   --enable                         enable and start the services given with --service ( restart if running )
+  --rm-old                         first stop, disable and remove the old docker_events_gpu / _cpu / _aux services ( files in /etc/systemd/system )
   --no-script                      do not install / update miner-control.sh, only the conf
   --no-conf                        do not write the conf
   --dry-run                        print the conf and what would run, change nothing
@@ -40,7 +41,7 @@ USAGE
 }
 die() { echo "install.sh: $*" >&2; exit 1; }
 declare -A V=()
-SERVICES=""; ENABLE=0; DO_SCRIPT=1; DO_CONF=1; DRY=0
+SERVICES=""; ENABLE=0; RM_OLD=0; DO_SCRIPT=1; DO_CONF=1; DRY=0
 need() { [[ $# -ge 2 ]] || die "$1 needs a value"; }
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -59,6 +60,7 @@ while [[ $# -gt 0 ]]; do
         --log-check-interval) need "$@"; V[LOG_CHECK_INTERVAL]="$2"; shift 2 ;;
         --service) need "$@"; SERVICES="$2"; shift 2 ;;
         --enable) ENABLE=1; shift ;;
+        --rm-old) RM_OLD=1; shift ;;
         --no-script) DO_SCRIPT=0; shift ;;
         --no-conf) DO_CONF=0; shift ;;
         --dry-run) DRY=1; shift ;;
@@ -116,6 +118,20 @@ fetch_run() {
     curl -fsSL "$url" -o "$tmp" || { rm -f "$tmp"; die "download failed: $url"; }
     bash "$tmp"; rm -f "$tmp"
 }
+UNIT_DIR="${MINER_CONTROL_UNIT_DIR:-/etc/systemd/system}"
+if [[ $RM_OLD -eq 1 ]]; then
+    for t in gpu cpu aux; do
+        old="docker_events_$t"
+        if [[ -f "$UNIT_DIR/$old.service" ]] || $SUDO systemctl cat "$old.service" > /dev/null 2>&1; then
+            echo "[miner-control] stop, disable and remove $old.service"
+            run $SUDO systemctl disable --now "$old" || echo "[miner-control] could not stop / disable $old, continuing"
+            run $SUDO rm -f "$UNIT_DIR/$old.service"
+        else
+            echo "[miner-control] $old.service not found, skipping"
+        fi
+    done
+    run $SUDO systemctl daemon-reload
+fi
 if [[ $DO_SCRIPT -eq 1 ]]; then
     echo "[miner-control] installing miner-control.sh"
     fetch_run "$RAW/miner-control.sh"

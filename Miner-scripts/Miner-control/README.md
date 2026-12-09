@@ -24,9 +24,16 @@ options ( `--help` lists them ):
 - `--watch-containers`, `--watch-images`, `--docker-ignored-images`, `--podman-ignored-images` ( comma separated )
 - `--idle-confirm-loops`, `--idle-check-interval`, `--stop-event-delay`, `--max-log-bytes`, `--log-check-interval` ( numbers )
 - `--service gpu[,cpu,aux]` writes the services, `--enable` enables and restarts them
+- `--rm-old` first stops, disables and removes the old `docker_events_gpu` / `_cpu` / `_aux` services ( run it once when moving to miner-control )
 - `--no-script`, `--no-conf` skip that part, `--dry-run` prints the conf and what would run
 
-example - no container ( no docker / podman watching, the miner just runs while the service is active ), always write the miner log, run the miner in a screen session ( `sudo screen -r gpu` ), gpu service:
+example - no container ( idle mining: docker is watched, the miner runs only while no container does ), always write the miner log, run the miner in a screen session ( `sudo screen -r gpu` ), gpu service:
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --always-logs true --screen true --service gpu --enable
+```
+
+example - without docker and podman, just run the miner while the service is active ( no watching ), always write the miner log, screen session, gpu service:
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --always-logs true --screen true --service gpu --enable
