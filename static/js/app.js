@@ -15989,6 +15989,14 @@ function setBackupsActionOutput(msg) {
     lastBackupsActionOutput = text;
     setActionOutput(text);
 }
+function backupSelectedText(ids) {
+    const labels = ids.map(id => {
+        const row = Array.from(document.querySelectorAll("#backups-list .backups-item")).find(r => r.dataset.id === id);
+        const label = row && row.children[1] ? row.children[1].textContent.trim() : "";
+        return label || id;
+    });
+    return `${labels.length} item${labels.length === 1 ? "" : "s"} selected:\n${labels.join("\n")}`;
+}
 function backupStepResultText(r, countable) {
     if (!r.ok) return `${r.id} - FAILED (${r.error || "unknown error"})`;
     if (!countable) return `${r.id} - deleted`;
@@ -16129,6 +16137,7 @@ async function runBackupsBackup() {
         setBackupsStatus("Select at least one file first", true);
         return;
     }
+    if (!confirm(`Back up the selected LOCAL files to DynamoDB?\n\n${backupSelectedText(ids)}\n\nContinue?`)) return;
     try {
         const results = await backupsRunEach(ids, {
             verb: "Backing up to DynamoDB",
@@ -16153,10 +16162,11 @@ async function runBackupsRestore() {
     }
     const missingOnly = !!document.getElementById("backups-restore-missing-only")?.checked;
     const names = ids.join(", ");
+    const restoreSelected = backupSelectedText(ids);
     const serverFileIds = ids.filter(id => BACKUP_SERVER_FILE_TARGET_IDS.has(id));
     if (serverFileIds.length > 0) {
         const confirmed1 = confirm(
-            `Restore server file(s): ${serverFileIds.join(", ")}?\n\nThis pulls the backed-up JSON from DynamoDB and writes it to the local file(s) the server reads its configuration from. Continue?`
+            `Restore server file(s): ${serverFileIds.join(", ")}?\n\n${restoreSelected}\n\nThis pulls the backed-up JSON from DynamoDB and writes it to the local file(s) the server reads its configuration from. Continue?`
         );
         if (!confirmed1) return;
         const confirmed2 = confirm(
@@ -16165,9 +16175,11 @@ async function runBackupsRestore() {
         if (!confirmed2) return;
     } else if (!missingOnly) {
         const confirmed = confirm(
-            `This replaces the LOCAL data for: ${names}\n\nEverything currently in these local files will be overwritten with what's in DynamoDB. Check "Import missing entries only" first if you want to merge instead. Continue?`
+            `This replaces the LOCAL data for: ${names}\n\n${restoreSelected}\n\nEverything currently in these local files will be overwritten with what's in DynamoDB. Check "Import missing entries only" first if you want to merge instead. Continue?`
         );
         if (!confirmed) return;
+    } else if (!confirm(`Import the missing entries from DynamoDB for: ${names}\n\n${restoreSelected}\n\nExisting local rows are kept. Continue?`)) {
+        return;
     }
     try {
         const results = await backupsRunEach(ids, {
@@ -16207,8 +16219,9 @@ async function runBackupsDelete() {
     }
     const scopeLabel = source === "dynamo" ? "DynamoDB backup" : "LOCAL data";
     const names = ids.join(", ");
+    const deleteSelected = backupSelectedText(ids);
     const confirmed = confirm(
-        `This PERMANENTLY deletes the ${scopeLabel} for: ${names}\n\nThis cannot be undone. Continue?`
+        `This PERMANENTLY deletes the ${scopeLabel} for: ${names}\n\n${deleteSelected}\n\nThis cannot be undone. Continue?`
     );
     if (!confirmed) return;
     const results = [];

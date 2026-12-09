@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backups: confirm popups list the selected items ( replaces the record counts )
+
+**What:** the Backup, Restore and Delete confirmation popups now say how many list items are selected and name them, for example `2 items selected:` then `Wallets` and `Overclocks`. The record counts read from the server that the previous change added to these popups are gone ( no extra server request before the popup ). Backup still asks, Restore with `Import missing entries only` still asks, and the existing warnings are unchanged. `static/js/app.js` ( `backupSelectedText` replaces `backupItemCountText` ).
+
+**Why:** reported - the count meant the items selected in the list, not the rows inside the files.
+
+**Verified:** `node --check`; ran the helper on a sample list. Popups not seen in a browser.
+
+## Backups: confirm popups with item counts
+
+**What:** Backup now asks for confirmation ( it did not before ), and the Restore and Delete confirmations list the item count of each selected file and the total, for example `Wallets: 65 items`, `Total: 66 items`. Backup shows the counts of the LOCAL files, Restore the counts in DynamoDB, Delete the counts of the source being deleted ( Local files or the DynamoDB backup ). A restore with `Import missing entries only` ticked now also asks ( it did not before ). The counts are read from the server just before the popup; a count that can not be read shows `?` and the total says so. The existing warnings ( server file restore, delete can not be undone ) are unchanged. `static/js/app.js` ( new `backupItemCountText` ).
+
+**Why:** requested.
+
+**Verified:** `node --check`; ran the count function with a fake server ( counts, a missing count, a failed request ). The popups were not seen in a browser and nothing was run against DynamoDB. The Restore count needs the DynamoDB connection, so with no connection it shows `?`.
+
 ## Backups: item count after each Backup / Restore step
 
 **What:** in Action Output each Backup and Restore step now has a second line when it finishes, with the number of items the server reported for that file, for example `Backups: Backing up to DynamoDB (1/3): wallets...` then `Backups: wallets - 65 items` ( or `wallets - FAILED (AccessDenied)` ). Delete shows `wallets - deleted` or the failure the same way. The final `Done: Backup - wallets OK, ...` line stays OK / FAILED only, without counts. `static/js/app.js`.
