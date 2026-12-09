@@ -1,7 +1,7 @@
 #!/bin/bash
 # Miner-control install / update: curl -fsSL <raw url>/install.sh | bash -s -- [options]
 # Installs /usr/local/bin/miner-control.sh, writes /etc/rigcontrol/miner-control.conf from the options
-# ( a setting that is not given keeps its current value in an existing conf, with no conf yet it is empty = the script default ) and optionally the services.
+# ( a setting that is not given keeps its current value in an existing conf, with no value yet the default is written ) and optionally the services.
 set -Eeuo pipefail
 RAW="${MINER_CONTROL_RAW:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control}"
 CONF_PATH="${MINER_CONTROL_CONF_PATH:-/etc/rigcontrol/miner-control.conf}"
@@ -11,7 +11,7 @@ Miner-control install / update
 
   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh | bash -s -- [options]
 
-conf options ( not given = keep the current value in the existing conf, or empty = the miner-control.sh default when there is no conf yet ):
+conf options ( not given = keep the current value in the existing conf, or the default when there is none; an empty value = the default ):
   --docker true|false              watch docker ( default true )
   --podman true|false              watch podman ( default false ), both false = just run the miner while the service is active
   --screen true|false              run the miner in a screen session ( default true )
@@ -34,7 +34,7 @@ install options:
   --rm-old                         first stop, disable and remove the old docker_events_gpu / _cpu / _aux services ( files in /etc/systemd/system )
   --no-script                      do not install / update miner-control.sh, only the conf
   --no-conf                        do not write the conf
-  --reset-conf                     ignore the existing conf: settings not given are empty ( the defaults ), the old conf is kept as a .bak
+  --reset-conf                     ignore the existing conf: settings not given are written with their defaults, the old conf is kept as a .bak
   --dry-run                        print the conf and what would run, change nothing
   -h, --help                       this text
 
@@ -120,11 +120,12 @@ arr() {
     for item in "${items[@]}"; do [[ -n "$item" ]] && out+="\"$item\" "; done
     printf '(%s)' "${out% }"
 }
-q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-}"; }
+declare -A DEF=([ALWAYS_LOGS]=true [SCREEN_SESSION]=true [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
+q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-${DEF[$1]}}"; }
 build_conf() {
 cat <<CONF
 # miner-control.conf - settings for miner-control.sh ( idle miner watcher, docker / podman, no-container )
-# Written by install.sh ( re-run it with options to change values, the others keep their value, empty = the miner-control.sh default ).
+# Written by install.sh ( re-run it with options to change values, the others keep their value, an empty value = the miner-control.sh default ).
 # Loaded by miner-control.sh at start ( path override: Environment="MINER_CONTROL_CONF=..." in the service ).
 # Every value uses \${VAR:-default}, so a value set in the systemd service Environment= wins over this file.
 # Restart after editing:  sudo systemctl restart miner-control_gpu   ( or _cpu / _aux )

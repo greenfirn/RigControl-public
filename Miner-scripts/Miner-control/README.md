@@ -12,9 +12,9 @@ one script that starts and stops the miner on a worker. replaces the separate do
 
 ## Install / update
 
-one command installs or updates `miner-control.sh`, writes the conf from options and writes the services. a setting that is not given keeps its current value in an existing conf, with no conf yet it is empty, which means the `miner-control.sh` default.
+one command installs or updates `miner-control.sh`, writes the conf from options and writes the services. a setting that is not given keeps its current value in an existing conf, with no value yet its default is written ( an empty value also means the default ).
 
-defaults ( what a setting is when it was never set, empty = the default ):
+defaults ( written for a setting that was never set, an empty value also means the default ):
 
 - `--docker` true, `--podman` false
 - `--screen` true, `--always-logs` true
@@ -79,7 +79,7 @@ update with no changes to the settings ( the current conf values are kept, the o
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash
 ```
 
-give an option to change only that setting, a setting given as an empty value ( `--docker-watch-images ""` ) is cleared, `--reset-conf` ignores the existing conf and starts from the defaults.
+give an option to change only that setting, a list given as an empty value ( `--docker-watch-images ""` ) is cleared ( a true / false or number given empty gets its default ), `--reset-conf` ignores the existing conf and writes the defaults.
 
 a hand-added line in the conf ( for example `MINER_CONF` ) is not carried over, it stays in the saved `.bak` file. the three scripts can also be run one by one:
 

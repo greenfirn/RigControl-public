@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: install.sh writes the default values, not empty ones
+
+**What:** a setting that is not given and has no value yet is now written with its default ( `ALWAYS_LOGS="${ALWAYS_LOGS:-true}"`, `SCREEN_SESSION` true, `DOCKER` true, `PODMAN` false, `IDLE_CONFIRM_LOOPS` 7, `IDLE_CHECK_INTERVAL` 2, `STOP_EVENT_DELAY` 3, `MAX_LOG_BYTES` 10485760, `LOG_CHECK_INTERVAL` 10 ) instead of `${VAR:-}`. The same for an empty value in an existing conf ( written by the earlier version ) and for `--reset-conf`; the lists stay `()`. An empty value is still read as the default by `miner-control.sh`. Help text, README and Docs tab say so.
+
+**Why:** reported - the written conf showed empty values for most settings.
+
+**Verified:** `bash -n`; ran it on an empty path and on a conf with `${VAR:-}` lines ( defaults filled in ), and a re-run with one option ( other values kept ). Not run on a worker.
+
 ## Miner-control: install.sh writes the commented conf again
 
 **What:** the conf written by `install.sh` had only two header lines, all the explanation and example comment lines ( the `# DOCKER_IGNORED_IMAGES=(...)` / `# DOCKER_WATCH_*=(...)` examples, the mode and watch list notes, the STOP_EVENT_DELAY explanation, the commented `MINER_CONF` / `API_CONF` / `AGENT_CONF` paths ) were only in `miner-control.conf.sh`. `install.sh` now writes the same commented layout with the values filled in; `miner-control.conf.sh` got a comment line above `ALWAYS_LOGS`. Cause: when `install.sh` was added its conf template was written without the comments.
