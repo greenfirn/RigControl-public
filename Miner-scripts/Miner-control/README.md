@@ -97,11 +97,34 @@ sudo journalctl -u miner-control_gpu.service -n 15 --no-pager
 
 ## Settings ( `/etc/rigcontrol/miner-control.conf` )
 
-- `ALWAYS_LOGS`, `SCREEN_SESSION` - miner log file, screen session ( true ) or no screen with output in the service journal ( false )
-- `DOCKER`, `PODMAN` - which engines to watch, both can be true. both false = no watching, the miner runs while the service is active
-- `DOCKER_IGNORED_IMAGES`, `PODMAN_IGNORED_IMAGES` - image prefixes that never start / stop the miner
-- `WATCH_CONTAINERS`, `WATCH_IMAGES` - empty = idle mining ( miner runs while no container does ). filled = miner runs only while a matching container runs
-- `IDLE_CONFIRM_LOOPS`, `IDLE_CHECK_INTERVAL`, `STOP_EVENT_DELAY` - idle timing, see the comments in the conf
+every setting, the `install.sh` option that writes it and the default ( used when the setting is empty or missing ):
+
+| setting | install.sh option | default | what it does |
+|---|---|---|---|
+| `ALWAYS_LOGS` | `--always-logs` | `true` | always write the miner log file ( `/run/rigcontrol/<type>_miner.log` ), also for miners with an api |
+| `SCREEN_SESSION` | `--screen` | `true` | `true` = miner in a screen session ( `sudo screen -r gpu` ), `false` = no screen, output in the service journal |
+| `DOCKER` | `--docker` | `true` | watch docker containers |
+| `DOCKER_IGNORED_IMAGES` | `--docker-ignored-images` | empty | docker image prefixes that never start / stop the miner |
+| `PODMAN` | `--podman` | `false` | watch podman containers. `DOCKER` and `PODMAN` both `false` = no watching, the miner runs while the service is active |
+| `PODMAN_IGNORED_IMAGES` | `--podman-ignored-images` | empty | podman image prefixes that never start / stop the miner |
+| `WATCH_CONTAINERS` | `--watch-containers` | empty | container names ( exact ). see below |
+| `WATCH_IMAGES` | `--watch-images` | empty | image name prefixes. see below |
+| `IDLE_CONFIRM_LOOPS` | `--idle-confirm-loops` | `7` | idle mining: checks in a row with no container before the miner starts |
+| `IDLE_CHECK_INTERVAL` | `--idle-check-interval` | `2` | seconds between those checks |
+| `STOP_EVENT_DELAY` | `--stop-event-delay` | `3` | seconds to wait after a container stops ( stop / die / kill / destroy ) before acting, lets a restart finish. `0` = act at once |
+| `MAX_LOG_BYTES` | `--max-log-bytes` | `10485760` | miner log size limit ( 10 MB ), the oldest part is cut |
+| `LOG_CHECK_INTERVAL` | `--log-check-interval` | `10` | seconds between log size checks |
+
+`WATCH_CONTAINERS` and `WATCH_IMAGES` both empty = idle mining: the miner runs only while no container does ( ignored images do not count ). either filled = the miner runs only while a matching container runs and stops when none does, other containers are ignored. the ignored images are checked first.
+
+set only in `miner-control.conf.sh` / by hand, not an `install.sh` option ( defaults shown ):
+
+| setting | default | what it does |
+|---|---|---|
+| `MINER_CONTROL_CONF` | `/etc/rigcontrol/miner-control.conf` | path of this conf, set in the service `Environment=` |
+| `MINER_CONF` | `/etc/rigcontrol/miner.conf` | miner versions, not needed while the latest version lookup is on |
+| `API_CONF` | `/etc/rigcontrol/api.conf` | miner api host / port |
+| `AGENT_CONF` | `/etc/rigcontrol/rigcontrol-agent.conf` | agent conf, its api values override `api.conf` |
 
 values set in the service `Environment=` override the conf. restart the service after editing.
 
