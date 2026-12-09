@@ -8668,10 +8668,22 @@ async function applyStatsSettingsToSelectedRigs() {
             body: JSON.stringify(body)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json().catch(() => ({}));
+        const sent = data.settings || body;
+        const lines = ["# Stats settings"];
+        if (sent.enabled !== undefined) lines.push(`# Stats collection: ${sent.enabled ? "on" : "off"}`);
+        if (sent.interval_seconds !== undefined) lines.push(`# Interval: ${sent.interval_seconds}s`);
+        if (sent.max_history_days !== undefined) lines.push(`# Max history: ${sent.max_history_days} day${sent.max_history_days === 1 ? "" : "s"}`);
+        lines.push(`# Sent to: ${(data.rigs || rigs).join(", ")}`);
+        lines.push("# Stats settings");
+        addActionOutputBlock("\n" + lines.join("\n"));
+        setActionOutput(`Done: Stats settings - sent to ${rigs.length} worker${rigs.length === 1 ? "" : "s"}. Workers do not send a reply`);
         const statusEl = document.getElementById("general-settings-status");
         if (statusEl) statusEl.textContent = `Applied to ${rigs.length} worker${rigs.length === 1 ? "" : "s"}`;
     } catch (err) {
         console.error("Failed to apply stats settings", err);
+        addActionOutputBlock(`\n# Stats settings\n# Sent to: ${rigs.join(", ")} - failed (${err.message})\n# Stats settings`);
+        setActionOutput(`Done: Stats settings - failed (${err.message})`);
         alert(`Failed to apply stats settings: ${err.message}\n\nModal will remain open.`);
     }
 }
@@ -8785,6 +8797,12 @@ function saveAdvancedServerSettings(validateOnly) {
             alert("Failed to save advanced server settings: " + error.message);
         });
 }
+function addActionOutputBlock(text) {
+    const row = document.createElement("div");
+    row.className = "action-output-row cmd-response-row";
+    row.textContent = text;
+    prependActionOutputRow(row);
+}
 let serverSettingsReport = null;
 const SERVER_SETTINGS_ORDER = ["Refresh interval", "Offline ping interval", "Offline threshold", "Notifications", "SMS numbers", "SMS test", "WS push min interval", "Missed refresh threshold", "Command ack timeout", "Command retry max age"];
 function trackServerSetting(label, detail, promise) {
@@ -8831,10 +8849,7 @@ async function applyServerSettings() {
         serverSettingsReport = null;
     }
     const { block, failed, total } = serverSettingsReportText(report);
-    const row = document.createElement("div");
-    row.className = "action-output-row cmd-response-row";
-    row.textContent = block;
-    prependActionOutputRow(row);
+    addActionOutputBlock(block);
     setActionOutput(`Done: Server settings - ${failed ? `${failed} of ${total} failed` : "OK"}`);
 }
 function saveRefreshSettings(validateOnly) {

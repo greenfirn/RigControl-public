@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Apply Stats shows the result in Action Output
+
+**What:** pressing Apply on the Stats tab now writes to Action Output, in the same style as the server settings: a `# Stats settings` block ( collection on / off, interval, max history, the workers it was sent to ) between two `# Stats settings` lines, then `Done: Stats settings - sent to N workers. Workers do not send a reply`. On a failure the block shows `failed (reason)` and the summary says `Done: Stats settings - failed (reason)`. The values shown are the ones the server sent on to the workers. `static/js/app.js` ( new helper `addActionOutputBlock`, also used by the server settings block ). The `Applied to N workers` status text and the failure alert are unchanged.
+
+**Why:** requested.
+
+**Verified:** `node --check`; ran the function with a fake server reply: the block and summary for a success and for an HTTP 500. Not run in a browser or against a server. The server only publishes the setting to each worker, it does not wait for one, so `sent` means published, not applied by the worker.
+
 ## Themes: colour names centred above their pickers
 
 **What:** `static/css/app.css`. The small names above the pickers ( Bg, Border, A, B, Active ... ) were centred over the picker plus its ✕ where there is one, so they sat off to the side of the colour. The ✕ is now placed beside the picker without taking width ( room is kept at the right ), so the name is centred over the colour itself. The caption width also matches the picker width ( 36px ).
