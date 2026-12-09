@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: all colours of one text type on one row with one label
+
+**What:** in Themes > Colors and Sizes the text rows that were split by state / kind are merged, each into one row with one label ( `static/index.html` ): `Tab Text` ( size, normal, selected, hover ), `WD Text` ( active, paused ), `Status Text` ( error, warning, muted, uptime, shares good ). With `Action Output` ( size, text, background ) from before. Each picker keeps its own tooltip saying which colour it is. Ids and theme keys are unchanged, so existing themes work as before.
+
+**Why:** reported - all the colours for a text type are meant to be on one line with one label.
+
+**Verified:** jsdom check of the page: every moved id exists once, each sits in the merged row, and every colour / size key the script knows still has a control. Row width not seen in a browser ( the 5 pickers of Status Text make that row the widest ).
+
+## Themes: Action Output size, text colour and background on one row
+
+**What:** in Themes > Colors and Sizes the two rows `Action Output Text` and `Action Output Bg` are now one row, `Action Output`: text size, text colour and background colour ( with its transparent ✕ button ) side by side. Ids and theme keys are unchanged ( `size-action-output`, `color-action-output-text`, `color-action-output-bg` ). `static/index.html` only.
+
+**Why:** requested.
+
+**Verified:** each id exists once in the page ( jsdom check ) and the script still finds them. Layout not seen in a browser: the two colour pickers share the row's colour column, so that column is wider on this row.
+
+## Themes: "Status Output" renamed to "Action Output"
+
+**What:** in Themes > Colors and Sizes the rows `Status Output Text` and `Status Output Bg` are now `Action Output Text` and `Action Output Bg`, and their tooltips say action output ( `static/index.html` ). Ids and theme keys are unchanged.
+
+**Why:** requested - same name as the Action Output box.
+
+**Verified:** searched the page, READMEs and IMPORTANT-UPDATES.md; no "status output" text is left. Text-only change, not seen in a browser.
+
 ## Action Output: scrolls to the top when closed, X works while expanded
 
 **What:** `static/js/app.js`. ( 1 ) When the expanded Action Output closes ( it loses focus ) it is scrolled back to the top, so the newest line is what shows in the one line view. ( 2 ) The X ( clear ) button now works while the box is expanded: pressing the button used to take focus away from the box, the box collapsed and shrank before the click landed, so the click missed. The button no longer takes focus on mouse down, so the box stays open and the click clears it ( the box closes as before when you click anywhere else ).

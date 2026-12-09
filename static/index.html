@@ -1104,26 +1104,10 @@
 <input type="color" id="color-border-panel" class="color-picker-input" title="Border of the info panels and chart boxes">
 </span>
 </div>
-                        <div class="color-picker-row">
-<label for="color-nav-tab-text">Tab Text</label>
+<div class="color-picker-row">
+<label for="size-tab">Tab Text</label>
 <span class="size-cell"><input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Text size (Tabs): Side panel tab text size"></span>
-<span class="color-cell">
-<input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab bar text colour (inactive tabs)">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-nav-tab-text-active">Tab Text Active</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab bar text colour (selected tab)">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-nav-tab-text-hover">Tab Text Hover</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab bar text colour when hovering a tab">
-</span>
+<span class="color-cell"><input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab text colour ( inactive tabs )"><input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab text colour ( selected tab )"><input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab text colour ( on hover )"></span>
 </div>
                     </div>
 <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
@@ -1231,68 +1215,19 @@
 <span class="color-cell"><input type="color" id="color-status-label-text" class="color-picker-input" title="Text colour of the labels in the main status bar"></span>
 </div>
 <div class="color-picker-row">
-<label for="size-action-output">Status Output Text</label>
-<span class="size-cell"><input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="'Mode: GPU' / action status line text size"></span>
-<span class="color-cell"><input type="color" id="color-action-output-text" class="color-picker-input" title="Text colour of the status output line ( and its time )"></span>
+<label for="size-action-output">Action Output</label>
+<span class="size-cell"><input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="Action output text size ( the 'Mode: GPU' line )"></span>
+<span class="color-cell"><input type="color" id="color-action-output-text" class="color-picker-input" title="Action output text colour ( and its time )"><span class="color-picker-input-wrap"><input type="color" id="color-action-output-bg" class="color-picker-input" title="Action output background ( the line at the top )"><button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button></span></span>
 </div>
-                        <div class="color-picker-row">
-<label for="color-wd-active-text">WD Active Text</label>
+<div class="color-picker-row">
+<label for="color-wd-active-text">WD Text</label>
 <span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-wd-active-text" class="color-picker-input" title="Worker name text color when watchdog is active">
-</span>
+<span class="color-cell"><input type="color" id="color-wd-active-text" class="color-picker-input" title="WD text colour ( worker name, watchdog active )"><input type="color" id="color-wd-paused-text" class="color-picker-input" title="WD text colour ( worker name, watchdog paused / standing down )"></span>
 </div>
-                        <div class="color-picker-row">
-<label for="color-wd-paused-text">WD Paused Text</label>
+<div class="color-picker-row">
+<label for="color-status-error">Status Text</label>
 <span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-wd-paused-text" class="color-picker-input" title="Worker name text color when watchdog is standing down / paused">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-action-output-bg">Status Output Bg</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<span class="color-picker-input-wrap">
-                        <input type="color" id="color-action-output-bg" class="color-picker-input" title="Background of the status/action output line at the top">
-                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button>
-                        </span>
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-status-error">Error Text</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-status-error" class="color-picker-input" title="Status text colour for errors">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-status-warning">Warning Text</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour for warnings">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-status-muted">Muted Text</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour for muted / idle values">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-status-uptime">Uptime Text</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour for uptime">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-status-shares-good">Shares Good Text</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour for good / perfect shares">
-</span>
+<span class="color-cell"><input type="color" id="color-status-error" class="color-picker-input" title="Status text colour ( errors )"><input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour ( warnings )"><input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour ( muted / idle values )"><input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour ( uptime )"><input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour ( good / perfect shares )"></span>
 </div>
                     </div>
 <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
