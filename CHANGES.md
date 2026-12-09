@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control README cut down to two examples and one table
+
+**What:** `Miner-scripts/Miner-control/README.md` is now the warning, a short description, two example commands ( install / update, and no docker / no podman just run the miner ) and one table of every flag with its default and what it does ( the conf flags, plus `--service`, `--enable`, `--rm-old`, `--reset-conf`, `--no-script` / `--no-conf`, `--dry-run` ). Removed: the `--rm-old` / plain pairs, the defaults and options lists, the extra examples, the update-only and update-while-running notes, the one-by-one commands, the Check block, the second settings table. The note on `--rm-old` for the first time and the update-while-running hint moved into the table and the first example. The check block is still in the Dec 9 important update note.
+
+**Why:** requested - the README was too long.
+
+**Verified:** table rows compared with the `install.sh` options and the defaults in the script. Text only.
+
 ## Docs tab: service files commands back at the bottom
 
 **What:** the "Service files ( write the unit and reload systemd )" commands ( GPU, CPU, AUX ) are back at the bottom of the miner-control part of the Docs tab, after the options table. `static/index.html`.
