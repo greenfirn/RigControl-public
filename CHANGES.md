@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: colour names centred above their pickers
+
+**What:** `static/css/app.css`. The small names above the pickers ( Bg, Border, A, B, Active ... ) were centred over the picker plus its ✕ where there is one, so they sat off to the side of the colour. The ✕ is now placed beside the picker without taking width ( room is kept at the right ), so the name is centred over the colour itself. The caption width also matches the picker width ( 36px ).
+
+**Why:** reported - some of the Bg etc. names were not centred above their colours.
+
+**Verified:** static render of the Colors tab in the preview panel: Info Panels ( Border, Bg ✕ ), Action Output ( Text, Bg ✕ ), Worker Rows ( A, B ✕ ), Worker Search, Tab Text, WD Text all show the names centred over the pickers. Not opened in the full dashboard. The group's `Size` / `Color` header names are unchanged ( left aligned over their column ).
+
+**Note:** the ✕ uses `:has()` to reserve its space, which needs a current Chrome / Edge / Firefox ( 2023 or later ).
+
 ## Themes: Worker Rows A / B captions
 
 **What:** the `Worker Rows` row in Themes > Colors and Sizes now has `A` and `B` written above its two pickers ( B keeps its ✕ after it ), like the other multi colour rows. The tooltips are unchanged. `static/index.html` only; ids and theme keys unchanged.
