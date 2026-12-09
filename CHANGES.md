@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs tab: miner-control notes cut down to the install command and the options table
+
+**What:** the miner-control part of the Docs tab ( `static/index.html` ) is now one short note, the plain install command ( `install.sh | bash`, keeps the current settings ) and the table of options with their defaults. Removed: the `--rm-old` versions, the two example commands, the update-while-running and update-only notes, the separate script / conf / service-file commands and the table of settings without an install option ( the note names `--service gpu --enable`, `--rm-old`, `--reset-conf` and `--help` ). The README still has all of them.
+
+**Why:** requested.
+
+**Verified:** the table in the Docs tab has a default for every setting ( 15 rows ); div / table tags balance. Not viewed in a browser.
+
 ## Miner-control: install.sh writes the default values, not empty ones
 
 **What:** a setting that is not given and has no value yet is now written with its default ( `ALWAYS_LOGS="${ALWAYS_LOGS:-true}"`, `SCREEN_SESSION` true, `DOCKER` true, `PODMAN` false, `IDLE_CONFIRM_LOOPS` 7, `IDLE_CHECK_INTERVAL` 2, `STOP_EVENT_DELAY` 3, `MAX_LOG_BYTES` 10485760, `LOG_CHECK_INTERVAL` 10 ) instead of `${VAR:-}`. The same for an empty value in an existing conf ( written by the earlier version ) and for `--reset-conf`; the lists stay `()`. An empty value is still read as the default by `miner-control.sh`. Help text, README and Docs tab say so.
