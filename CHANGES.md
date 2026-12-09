@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: "Update the miner scripts" moved under "What the scripts can do"
+
+**What:** in `Miner-scripts/README.md` "Update the miner scripts" ( the `write-script-files.sh` command ) is now a subsection of "What the scripts can do", before "Miner-control", with a line that it is run first, as the prerequisite for Miner-control. The remaining "Install and update" section only held the folder locations, so it is renamed "Install locations". The anchor `#update-the-miner-scripts` ( linked from the Docs tab ) is unchanged.
+
+**Why:** requested.
+
+**Verified:** read back the order of the headings; no other file links to `#install-and-update`. Text only.
+
 ## Miner-scripts README: GitHub token note shortened
 
 **What:** the "Get a GitHub token" note in `Miner-scripts/README.md` ( how to create the token, where to add it, keep it private ) is now one optional line: `GITHUB_TOKEN` in the agent conf ( no scopes ) raises GitHub's 60 requests an hour per IP limit, the effect when the limit is hit, restart the miner service. The same hint was repeated in the last bullet of the section and is removed there.

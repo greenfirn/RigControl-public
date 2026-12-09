@@ -14,21 +14,21 @@
 
 > redesigned install paths... use binary short names etc
 
-## Miner-control
-
-`miner-control.sh` ( `/usr/local/bin/miner-control.sh` ), its settings `/etc/rigcontrol/miner-control.conf` and one service per type ( gpu, cpu, aux ). the install commands and every flag with its default are in [Miner-control/README.md](Miner-control/README.md). keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
-
-## Install and update
-
-standard Linux (FHS) locations: configs in `/etc/rigcontrol/`, miner installs in `/opt/miners/`, persistent state (stats DB, cmd log) in `/var/lib/rigcontrol/`, PID/runtime miner logs in `/run/rigcontrol/`.
-
 ### Update the miner scripts
 
-run on each worker to rewrite the miner scripts ( `/usr/local/bin/lib` ) from github. then restart the miner services.
+run this first on each worker ( before [Miner-control](#miner-control) ): it rewrites the miner scripts ( `/usr/local/bin/lib` ) from github, which miner-control uses. then restart the miner services.
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
+
+## Miner-control
+
+`miner-control.sh` ( `/usr/local/bin/miner-control.sh` ), its settings `/etc/rigcontrol/miner-control.conf` and one service per type ( gpu, cpu, aux ). the install commands and every flag with its default are in [Miner-control/README.md](Miner-control/README.md). keryx-miner and keryxd notes ( escrow files, updating, logs ): [keryx.md](keryx/keryx.md)
+
+## Install locations
+
+standard Linux (FHS) locations: configs in `/etc/rigcontrol/`, miner installs in `/opt/miners/`, persistent state (stats DB, cmd log) in `/var/lib/rigcontrol/`, PID/runtime miner logs in `/run/rigcontrol/`.
 
 ## Miner downloads
 
