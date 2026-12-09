@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs tab: miner-control.conf settings table
+
+**What:** the Docs tab ( `static/index.html` ) has the same settings tables as the Miner-control README: every conf setting with its install option and default, the note on the watch lists, and the settings that have no install option. New `.docs-table` style in `static/css/app.css` ( theme colors, no new theme keys ).
+
+**Why:** requested.
+
+**Verified:** div / table tags balance; the table rows match the README. Not viewed in a browser, so the look of the table ( widths on a narrow window ) was not checked.
+
 ## Miner-control README: Settings lists every flag and default
 
 **What:** the Settings section of `Miner-scripts/Miner-control/README.md` is now a table of every conf setting with its `install.sh` option, default and meaning ( ALWAYS_LOGS, SCREEN_SESSION, DOCKER, DOCKER_IGNORED_IMAGES, PODMAN, PODMAN_IGNORED_IMAGES, WATCH_CONTAINERS, WATCH_IMAGES, IDLE_CONFIRM_LOOPS, IDLE_CHECK_INTERVAL, STOP_EVENT_DELAY, MAX_LOG_BYTES, LOG_CHECK_INTERVAL ), plus the settings that have no install option ( MINER_CONTROL_CONF, MINER_CONF, API_CONF, AGENT_CONF ).

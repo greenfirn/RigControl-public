@@ -8717,6 +8717,26 @@ body.info-align-left #action-stats-bar {
 .docs-link-list a {
     color: var(--text-accent);
 }
+.docs-table {
+    width: 100%;
+    margin-top: 6px;
+    border-collapse: collapse;
+    font-size: var(--font-size-label);
+    color: var(--text-primary);
+}
+.docs-table th,
+.docs-table td {
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+    border: 1px solid var(--border-modal);
+}
+.docs-table th {
+    background: var(--surface-modal-panel);
+}
+.docs-table code {
+    word-break: break-all;
+}
 .docs-code-header {
     margin-top: 16px;
 }

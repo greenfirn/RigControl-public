@@ -3264,6 +3264,37 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                         <pre class="docs-code" id="docs-miner-control-example-run">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --always-logs true --screen true --service gpu --enable</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-run" id="btn-docs-copy-miner-control-example-run" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
+                    <div class="section-header docs-code-header">miner-control.conf settings ( install options and defaults )</div>
+                    <div class="input-help">Every setting in <code>/etc/rigcontrol/miner-control.conf</code>, the install option that writes it and the default used when it is empty or missing. A value set in the service <code>Environment=</code> overrides the conf.</div>
+                    <table class="docs-table">
+                        <thead><tr><th>Setting</th><th>Install option</th><th>Default</th><th>What it does</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>ALWAYS_LOGS</code></td><td><code>--always-logs</code></td><td>true</td><td>always write the miner log file ( /run/rigcontrol/&lt;type&gt;_miner.log ), also for miners with an api</td></tr>
+                            <tr><td><code>SCREEN_SESSION</code></td><td><code>--screen</code></td><td>true</td><td>true = miner in a screen session ( sudo screen -r gpu ), false = no screen, output in the service journal</td></tr>
+                            <tr><td><code>DOCKER</code></td><td><code>--docker</code></td><td>true</td><td>watch docker containers</td></tr>
+                            <tr><td><code>DOCKER_IGNORED_IMAGES</code></td><td><code>--docker-ignored-images</code></td><td>empty</td><td>docker image prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>PODMAN</code></td><td><code>--podman</code></td><td>false</td><td>watch podman containers. DOCKER and PODMAN both false = no watching, the miner runs while the service is active</td></tr>
+                            <tr><td><code>PODMAN_IGNORED_IMAGES</code></td><td><code>--podman-ignored-images</code></td><td>empty</td><td>podman image prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>WATCH_CONTAINERS</code></td><td><code>--watch-containers</code></td><td>empty</td><td>container names ( exact ), see the note below the table</td></tr>
+                            <tr><td><code>WATCH_IMAGES</code></td><td><code>--watch-images</code></td><td>empty</td><td>image name prefixes, see the note below the table</td></tr>
+                            <tr><td><code>IDLE_CONFIRM_LOOPS</code></td><td><code>--idle-confirm-loops</code></td><td>7</td><td>idle mining: checks in a row with no container before the miner starts</td></tr>
+                            <tr><td><code>IDLE_CHECK_INTERVAL</code></td><td><code>--idle-check-interval</code></td><td>2</td><td>seconds between those checks</td></tr>
+                            <tr><td><code>STOP_EVENT_DELAY</code></td><td><code>--stop-event-delay</code></td><td>3</td><td>seconds to wait after a container stops before acting, lets a restart finish. 0 = act at once</td></tr>
+                            <tr><td><code>MAX_LOG_BYTES</code></td><td><code>--max-log-bytes</code></td><td>10485760</td><td>miner log size limit ( 10 MB ), the oldest part is cut</td></tr>
+                            <tr><td><code>LOG_CHECK_INTERVAL</code></td><td><code>--log-check-interval</code></td><td>10</td><td>seconds between log size checks</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="input-help">WATCH_CONTAINERS and WATCH_IMAGES both empty = idle mining: the miner runs only while no container does ( ignored images do not count ). Either filled = the miner runs only while a matching container runs and stops when none does, other containers are ignored. Ignored images are checked first.</div>
+                    <div class="input-help">Not an install option, set by hand ( defaults shown ):</div>
+                    <table class="docs-table">
+                        <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>MINER_CONTROL_CONF</code></td><td><code>/etc/rigcontrol/miner-control.conf</code></td><td>path of this conf, set in the service Environment=</td></tr>
+                            <tr><td><code>MINER_CONF</code></td><td><code>/etc/rigcontrol/miner.conf</code></td><td>miner versions, not needed while the latest version lookup is on</td></tr>
+                            <tr><td><code>API_CONF</code></td><td><code>/etc/rigcontrol/api.conf</code></td><td>miner api host / port</td></tr>
+                            <tr><td><code>AGENT_CONF</code></td><td><code>/etc/rigcontrol/rigcontrol-agent.conf</code></td><td>agent conf, its api values override api.conf</td></tr>
+                        </tbody>
+                    </table>
                     <div class="section-header docs-code-header">Update miner-control</div>
                     <div class="input-help">Over ssh or from Send Cmd. Writes <code>/usr/local/bin/miner-control.sh</code>, it does not write or restart any service. After an update restart the service from the dashboard.</div>
                     <div class="input-help">miner-control.sh:</div>
