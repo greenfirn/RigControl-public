@@ -3236,29 +3236,41 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-api-conf-cmd" id="btn-docs-copy-api-conf" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="section-header docs-code-header">Install / update miner-control</div>
-                    <div class="input-help">Over ssh or from Send Cmd. Installs or updates <code>miner-control.sh</code>, keeps the current conf values ( defaults are written for settings never set ). Add options from the table to change a setting. Other options: <code>--service gpu --enable</code>, <code>--rm-old</code>, <code>--reset-conf</code>, <code>--help</code>.</div>
+                    <div class="input-help">Over ssh or from Send Cmd. Installs or updates <code>miner-control.sh</code>, keeps the current conf values ( a setting never set gets its default ). Add flags from the table to change a setting, add <code>--rm-old</code> the first time when the worker still has the old <code>docker_events_*</code> services. <code>--help</code> lists the flags.</div>
+                    <div class="input-help">Install / update, enables and restarts the GPU service ( <code>cpu</code> / <code>aux</code> for the other types ):</div>
                     <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-miner-control-install">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash</pre>
+                        <pre class="docs-code" id="docs-miner-control-install">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-install" id="btn-docs-copy-miner-control-install" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
+                    <div class="input-help">No docker, no podman, just run the miner ( no container watching, the miner runs while the service is active ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-miner-control-example-run">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --service gpu --enable</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-run" id="btn-docs-copy-miner-control-example-run" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <table class="docs-table">
-                        <thead><tr><th>Setting</th><th>Install option</th><th>Default</th><th>What it does</th></tr></thead>
+                        <thead><tr><th>Flag</th><th>Conf setting</th><th>Default</th><th>What it does</th></tr></thead>
                         <tbody>
-                            <tr><td><code>ALWAYS_LOGS</code></td><td><code>--always-logs</code></td><td>true</td><td>always write the miner log file ( /run/rigcontrol/&lt;type&gt;_miner.log ), also for miners with an api</td></tr>
-                            <tr><td><code>SCREEN_SESSION</code></td><td><code>--screen</code></td><td>true</td><td>true = miner in a screen session ( sudo screen -r gpu ), false = no screen, output in the service journal</td></tr>
-                            <tr><td><code>DOCKER</code></td><td><code>--docker</code></td><td>true</td><td>watch docker containers</td></tr>
-                            <tr><td><code>DOCKER_IGNORED_IMAGES</code></td><td><code>--docker-ignored-images</code></td><td>empty</td><td>docker image prefixes that never start / stop the miner</td></tr>
-                            <tr><td><code>DOCKER_WATCH_CONTAINERS</code></td><td><code>--docker-watch-containers</code></td><td>empty</td><td>docker container names ( exact ), see the note below the table</td></tr>
-                            <tr><td><code>DOCKER_WATCH_IMAGES</code></td><td><code>--docker-watch-images</code></td><td>empty</td><td>docker image name prefixes, see the note below the table</td></tr>
-                            <tr><td><code>PODMAN</code></td><td><code>--podman</code></td><td>false</td><td>watch podman containers. DOCKER and PODMAN both false = no watching, the miner runs while the service is active</td></tr>
-                            <tr><td><code>PODMAN_IGNORED_IMAGES</code></td><td><code>--podman-ignored-images</code></td><td>empty</td><td>podman image prefixes that never start / stop the miner</td></tr>
-                            <tr><td><code>PODMAN_WATCH_CONTAINERS</code></td><td><code>--podman-watch-containers</code></td><td>empty</td><td>podman container names ( exact ), see the note below the table</td></tr>
-                            <tr><td><code>PODMAN_WATCH_IMAGES</code></td><td><code>--podman-watch-images</code></td><td>empty</td><td>podman image name prefixes, see the note below the table</td></tr>
-                            <tr><td><code>IDLE_CONFIRM_LOOPS</code></td><td><code>--idle-confirm-loops</code></td><td>7</td><td>idle mining: checks in a row with no container before the miner starts</td></tr>
-                            <tr><td><code>IDLE_CHECK_INTERVAL</code></td><td><code>--idle-check-interval</code></td><td>2</td><td>seconds between those checks</td></tr>
-                            <tr><td><code>STOP_EVENT_DELAY</code></td><td><code>--stop-event-delay</code></td><td>3</td><td>seconds to wait after a container stops before acting, lets a restart finish. 0 = act at once</td></tr>
-                            <tr><td><code>MAX_LOG_BYTES</code></td><td><code>--max-log-bytes</code></td><td>10485760</td><td>miner log size limit ( 10 MB ), the oldest part is cut</td></tr>
-                            <tr><td><code>LOG_CHECK_INTERVAL</code></td><td><code>--log-check-interval</code></td><td>10</td><td>seconds between log size checks</td></tr>
+                            <tr><td><code>--docker</code></td><td><code>DOCKER</code></td><td><code>true</code></td><td>watch docker containers</td></tr>
+                            <tr><td><code>--podman</code></td><td><code>PODMAN</code></td><td><code>false</code></td><td>watch podman containers. docker and podman both <code>false</code> = no watching, the miner runs while the service is active</td></tr>
+                            <tr><td><code>--screen</code></td><td><code>SCREEN_SESSION</code></td><td><code>true</code></td><td><code>true</code> = miner in a screen session ( <code>sudo screen -r gpu</code> ), <code>false</code> = no screen, output in the service journal</td></tr>
+                            <tr><td><code>--always-logs</code></td><td><code>ALWAYS_LOGS</code></td><td><code>true</code></td><td>always write the miner log file ( <code>/run/rigcontrol/&lt;type&gt;_miner.log</code> )</td></tr>
+                            <tr><td><code>--docker-ignored-images</code></td><td><code>DOCKER_IGNORED_IMAGES</code></td><td>empty</td><td>docker image prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>--podman-ignored-images</code></td><td><code>PODMAN_IGNORED_IMAGES</code></td><td>empty</td><td>podman image prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>--docker-watch-containers</code></td><td><code>DOCKER_WATCH_CONTAINERS</code></td><td>empty</td><td>docker container names ( exact ). all four watch lists empty = idle mining ( the miner runs only while no container does ), any filled = the miner runs only while a matching container runs</td></tr>
+                            <tr><td><code>--docker-watch-images</code></td><td><code>DOCKER_WATCH_IMAGES</code></td><td>empty</td><td>docker image name prefixes, same as above</td></tr>
+                            <tr><td><code>--podman-watch-containers</code></td><td><code>PODMAN_WATCH_CONTAINERS</code></td><td>empty</td><td>podman container names ( exact ), same as above</td></tr>
+                            <tr><td><code>--podman-watch-images</code></td><td><code>PODMAN_WATCH_IMAGES</code></td><td>empty</td><td>podman image name prefixes, same as above</td></tr>
+                            <tr><td><code>--idle-confirm-loops</code></td><td><code>IDLE_CONFIRM_LOOPS</code></td><td><code>7</code></td><td>idle mining: checks in a row with no container before the miner starts</td></tr>
+                            <tr><td><code>--idle-check-interval</code></td><td><code>IDLE_CHECK_INTERVAL</code></td><td><code>2</code></td><td>seconds between those checks</td></tr>
+                            <tr><td><code>--stop-event-delay</code></td><td><code>STOP_EVENT_DELAY</code></td><td><code>3</code></td><td>seconds to wait after a container stops before acting, lets a restart finish. <code>0</code> = act at once</td></tr>
+                            <tr><td><code>--max-log-bytes</code></td><td><code>MAX_LOG_BYTES</code></td><td><code>10485760</code></td><td>miner log size limit ( 10 MB )</td></tr>
+                            <tr><td><code>--log-check-interval</code></td><td><code>LOG_CHECK_INTERVAL</code></td><td><code>10</code></td><td>seconds between log size checks</td></tr>
+                            <tr><td><code>--service gpu,cpu,aux</code></td><td>-</td><td>none</td><td>also write these services</td></tr>
+                            <tr><td><code>--enable</code></td><td>-</td><td>off</td><td>enable and restart the services given with <code>--service</code> ( leave it out to update while the service keeps running, the new script and conf are used at the next restart )</td></tr>
+                            <tr><td><code>--rm-old</code></td><td>-</td><td>off</td><td>first stop, disable and remove the old <code>docker_events_gpu</code> / <code>_cpu</code> / <code>_aux</code> services</td></tr>
+                            <tr><td><code>--reset-conf</code></td><td>-</td><td>off</td><td>ignore the existing conf and write the defaults ( the old conf is always saved as <code>.bak-&lt;date&gt;</code> )</td></tr>
+                            <tr><td><code>--no-script</code> / <code>--no-conf</code></td><td>-</td><td>off</td><td>skip installing the script / writing the conf</td></tr>
+                            <tr><td><code>--dry-run</code></td><td>-</td><td>off</td><td>print the conf and what would run, change nothing</td></tr>
                         </tbody>
                     </table>
                     <div class="section-header docs-code-header">Service files ( write the unit and reload systemd )</div>

@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs tab: the two README example commands
+
+**What:** the miner-control part of the Docs tab ( `static/index.html` ) now has the same two example commands as `Miner-scripts/Miner-control/README.md` above the table: install / update ( `--service gpu --enable` ) and no docker, no podman, just run the miner ( `--docker false --podman false --service gpu --enable` ), each with a one-line caption, replacing the single plain command.
+
+**Why:** requested.
+
+**Verified:** the two commands match the README text; div tags balance. Not viewed in a browser.
+
+## Docs tab: miner-control table shows all flags
+
+**What:** the options table in the miner-control part of the Docs tab ( `static/index.html` ) is now the same table as the README: flag, conf setting, default and what it does, with every flag including `--service`, `--enable`, `--rm-old`, `--reset-conf`, `--no-script` / `--no-conf` and `--dry-run` ( before only the conf settings were listed ). The note above it mentions `--rm-old` and `--help`.
+
+**Why:** requested.
+
+**Verified:** the rows were generated from the README table; div / table tags balance. Not viewed in a browser.
+
 ## Miner-control README cut down to two examples and one table
 
 **What:** `Miner-scripts/Miner-control/README.md` is now the warning, a short description, two example commands ( install / update, and no docker / no podman just run the miner ) and one table of every flag with its default and what it does ( the conf flags, plus `--service`, `--enable`, `--rm-old`, `--reset-conf`, `--no-script` / `--no-conf`, `--dry-run` ). Removed: the `--rm-old` / plain pairs, the defaults and options lists, the extra examples, the update-only and update-while-running notes, the one-by-one commands, the Check block, the second settings table. The note on `--rm-old` for the first time and the update-while-running hint moved into the table and the first example. The check block is still in the Dec 9 important update note.
