@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: Bg last in the Bg / Border rows
+
+**What:** in Themes > Colors and Sizes the rows with a background and a border now list the border first and the background last, with the transparent ✕ after the background where there is one: `Info Panels` ( Border, Bg ✕ ), `Input`, `Editor`, `Worker Search` ( Border, Bg ). `Action Output` already ended with Bg ✕. `static/index.html` only; ids and theme keys unchanged.
+
+**Why:** requested - Bg last with the clear ✕ after it, like the other rows.
+
+**Verified:** jsdom check: the order in each row as above, all 49 colour pickers still there, div and span tags balanced. Not opened in a browser.
+
 ## Themes: Worker Search background and border on one row
 
 **What:** in Themes > Colors and Sizes `Worker Search Bg` and `Worker Search Border` are now one row `Worker Search` with Bg and Border ( names above the pickers ). `static/index.html` only; ids and theme keys unchanged ( `color-search-bg`, `color-search-border` ).
