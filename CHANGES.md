@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server settings block starts on a new line after the timestamp
+
+**What:** the `# Server settings` block in Action Output now starts on its own line under the timestamp ( the block text begins with a line break, like the worker reply rows ), so the first `# Server settings` line is no longer on the same line as the time. `static/js/app.js` only.
+
+**Why:** requested.
+
+**Verified:** `node --check` only. The line break works the same way as the worker replies ( `pre-wrap` rows ); not seen in a browser.
+
 ## Server settings Apply shows details and a summary in Action Output
 
 **What:** pressing Apply on the Server tab ( or Enter in the refresh interval box ) now writes a block to Action Output, one commented line per setting between two `# Server settings` lines, for example `# Offline threshold: 300s - OK` or `# Command ack timeout: 10s - failed (HTTP 500)`, followed by a summary line `Done: Server settings - OK` or `Done: Server settings - 2 of 7 failed`. Lines: Refresh interval ( `unchanged` when it was not changed ), Offline ping interval, Offline threshold, Notifications ( shows the email / SMS / Docker switches that were saved ), SMS test ( only when the test text failed and SMS was turned off again, with the reason ), WS push min interval, Missed refresh threshold, Command ack timeout, Command retry max age. The block is one row so the lines read top to bottom, the summary is the newest row ( above it ), like the other `Done:` lines. Existing behaviour is unchanged: the `Saved` status text and the alert on a failure. Change in `static/js/app.js` ( `applyServerSettings`, new `trackServerSetting`, `serverSettingsReportText`; the two save functions now return their promise ).

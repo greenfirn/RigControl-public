@@ -8813,7 +8813,7 @@ function serverSettingsReportText(report) {
     rows.sort((a, b) => SERVER_SETTINGS_ORDER.indexOf(a.label) - SERVER_SETTINGS_ORDER.indexOf(b.label));
     const lines = rows.map(r => `# ${r.label}${r.detail ? `: ${r.detail}` : ""} - ${r.ok ? "OK" : `failed (${r.reason})`}`);
     const failed = rows.filter(r => !r.ok).length;
-    return { block: ["# Server settings", ...lines, "# Server settings"].join("\n"), failed, total: rows.length };
+    return { block: "\n" + ["# Server settings", ...lines, "# Server settings"].join("\n"), failed, total: rows.length };
 }
 async function applyServerSettings() {
     if (!saveRefreshSettings(true) || !saveAdvancedServerSettings(true)) return;
