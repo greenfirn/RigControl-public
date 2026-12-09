@@ -16,8 +16,10 @@ conf options ( not given = empty = the miner-control.sh default ):
   --podman true|false              watch podman ( default false ), both false = just run the miner while the service is active
   --screen true|false              run the miner in a screen session ( default true )
   --always-logs true|false         always write the miner log file ( default true )
-  --watch-containers a,b           run the miner only while one of these container names runs
-  --watch-images a,b               run the miner only while a container with one of these image prefixes runs
+  --docker-watch-containers a,b    run the miner only while one of these docker container names runs
+  --docker-watch-images a,b        run the miner only while a docker container with one of these image prefixes runs
+  --podman-watch-containers a,b    same for podman container names
+  --podman-watch-images a,b        same for podman image prefixes
   --docker-ignored-images a,b      docker image prefixes that never start / stop the miner
   --podman-ignored-images a,b      same for podman
   --idle-confirm-loops N           idle checks in a row before the miner starts ( default 7 )
@@ -49,8 +51,10 @@ while [[ $# -gt 0 ]]; do
         --podman) need "$@"; V[PODMAN]="$2"; shift 2 ;;
         --screen) need "$@"; V[SCREEN_SESSION]="$2"; shift 2 ;;
         --always-logs) need "$@"; V[ALWAYS_LOGS]="$2"; shift 2 ;;
-        --watch-containers) need "$@"; V[WATCH_CONTAINERS]="$2"; shift 2 ;;
-        --watch-images) need "$@"; V[WATCH_IMAGES]="$2"; shift 2 ;;
+        --docker-watch-containers) need "$@"; V[DOCKER_WATCH_CONTAINERS]="$2"; shift 2 ;;
+        --docker-watch-images) need "$@"; V[DOCKER_WATCH_IMAGES]="$2"; shift 2 ;;
+        --podman-watch-containers) need "$@"; V[PODMAN_WATCH_CONTAINERS]="$2"; shift 2 ;;
+        --podman-watch-images) need "$@"; V[PODMAN_WATCH_IMAGES]="$2"; shift 2 ;;
         --docker-ignored-images) need "$@"; V[DOCKER_IGNORED_IMAGES]="$2"; shift 2 ;;
         --podman-ignored-images) need "$@"; V[PODMAN_IGNORED_IMAGES]="$2"; shift 2 ;;
         --idle-confirm-loops) need "$@"; V[IDLE_CONFIRM_LOOPS]="$2"; shift 2 ;;
@@ -74,7 +78,7 @@ done
 for k in IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL; do
     [[ -z "${V[$k]:-}" || "${V[$k]}" =~ ^[0-9]+$ ]] || die "$k must be a whole number ( got: ${V[$k]} )"
 done
-for k in WATCH_CONTAINERS WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES; do
+for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
 SVC_LIST=()
@@ -98,10 +102,12 @@ $(q ALWAYS_LOGS)
 $(q SCREEN_SESSION)
 $(q DOCKER)
 DOCKER_IGNORED_IMAGES=$(arr "${V[DOCKER_IGNORED_IMAGES]:-}")
+DOCKER_WATCH_CONTAINERS=$(arr "${V[DOCKER_WATCH_CONTAINERS]:-}")
+DOCKER_WATCH_IMAGES=$(arr "${V[DOCKER_WATCH_IMAGES]:-}")
 $(q PODMAN)
 PODMAN_IGNORED_IMAGES=$(arr "${V[PODMAN_IGNORED_IMAGES]:-}")
-WATCH_CONTAINERS=$(arr "${V[WATCH_CONTAINERS]:-}")
-WATCH_IMAGES=$(arr "${V[WATCH_IMAGES]:-}")
+PODMAN_WATCH_CONTAINERS=$(arr "${V[PODMAN_WATCH_CONTAINERS]:-}")
+PODMAN_WATCH_IMAGES=$(arr "${V[PODMAN_WATCH_IMAGES]:-}")
 $(q IDLE_CONFIRM_LOOPS)
 $(q IDLE_CHECK_INTERVAL)
 $(q STOP_EVENT_DELAY)

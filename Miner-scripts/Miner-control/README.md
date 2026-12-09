@@ -18,7 +18,7 @@ defaults ( what an option you leave out becomes ):
 
 - `--docker` true, `--podman` false
 - `--screen` true, `--always-logs` true
-- `--watch-containers`, `--watch-images`, `--docker-ignored-images`, `--podman-ignored-images` empty ( idle mining: the miner runs only while no container does )
+- `--docker-ignored-images`, `--podman-ignored-images`, `--docker-watch-containers`, `--docker-watch-images`, `--podman-watch-containers`, `--podman-watch-images` empty ( idle mining: the miner runs only while no container does )
 - `--idle-confirm-loops` 7, `--idle-check-interval` 2 seconds, `--stop-event-delay` 3 seconds
 - `--max-log-bytes` 10485760, `--log-check-interval` 10 seconds
 
@@ -37,7 +37,7 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 options ( `--help` lists them ):
 
 - `--docker`, `--podman`, `--screen`, `--always-logs` ( true / false )
-- `--watch-containers`, `--watch-images`, `--docker-ignored-images`, `--podman-ignored-images` ( comma separated )
+- `--docker-ignored-images`, `--podman-ignored-images`, `--docker-watch-containers`, `--docker-watch-images`, `--podman-watch-containers`, `--podman-watch-images` ( comma separated )
 - `--idle-confirm-loops`, `--idle-check-interval`, `--stop-event-delay`, `--max-log-bytes`, `--log-check-interval` ( numbers )
 - `--service gpu[,cpu,aux]` writes the services, `--enable` enables and restarts them
 - `--rm-old` first stops, disables and removes the old `docker_events_gpu` / `_cpu` / `_aux` services ( run it once when moving to miner-control )
@@ -105,17 +105,19 @@ every setting, the `install.sh` option that writes it and the default ( used whe
 | `SCREEN_SESSION` | `--screen` | `true` | `true` = miner in a screen session ( `sudo screen -r gpu` ), `false` = no screen, output in the service journal |
 | `DOCKER` | `--docker` | `true` | watch docker containers |
 | `DOCKER_IGNORED_IMAGES` | `--docker-ignored-images` | empty | docker image prefixes that never start / stop the miner |
+| `DOCKER_WATCH_CONTAINERS` | `--docker-watch-containers` | empty | docker container names ( exact ), see below |
+| `DOCKER_WATCH_IMAGES` | `--docker-watch-images` | empty | docker image name prefixes, see below |
 | `PODMAN` | `--podman` | `false` | watch podman containers. `DOCKER` and `PODMAN` both `false` = no watching, the miner runs while the service is active |
 | `PODMAN_IGNORED_IMAGES` | `--podman-ignored-images` | empty | podman image prefixes that never start / stop the miner |
-| `WATCH_CONTAINERS` | `--watch-containers` | empty | container names ( exact ). see below |
-| `WATCH_IMAGES` | `--watch-images` | empty | image name prefixes. see below |
+| `PODMAN_WATCH_CONTAINERS` | `--podman-watch-containers` | empty | podman container names ( exact ), see below |
+| `PODMAN_WATCH_IMAGES` | `--podman-watch-images` | empty | podman image name prefixes, see below |
 | `IDLE_CONFIRM_LOOPS` | `--idle-confirm-loops` | `7` | idle mining: checks in a row with no container before the miner starts |
 | `IDLE_CHECK_INTERVAL` | `--idle-check-interval` | `2` | seconds between those checks |
 | `STOP_EVENT_DELAY` | `--stop-event-delay` | `3` | seconds to wait after a container stops ( stop / die / kill / destroy ) before acting, lets a restart finish. `0` = act at once |
 | `MAX_LOG_BYTES` | `--max-log-bytes` | `10485760` | miner log size limit ( 10 MB ), the oldest part is cut |
 | `LOG_CHECK_INTERVAL` | `--log-check-interval` | `10` | seconds between log size checks |
 
-`WATCH_CONTAINERS` and `WATCH_IMAGES` both empty = idle mining: the miner runs only while no container does ( ignored images do not count ). either filled = the miner runs only while a matching container runs and stops when none does, other containers are ignored. the ignored images are checked first.
+the four watch lists ( `DOCKER_WATCH_*`, `PODMAN_WATCH_*` ) all empty = idle mining: the miner runs only while no container does ( ignored images do not count ). any of them filled = the miner runs only while a matching container runs, matched on the engine it runs on, and stops when none does, other containers are ignored ( an engine with empty lists matches nothing while the other engine has a list ). the ignored images are checked first.
 
 set only in `miner-control.conf.sh` / by hand, not an `install.sh` option ( defaults shown ):
 

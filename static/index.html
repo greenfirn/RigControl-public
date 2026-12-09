@@ -3273,10 +3273,12 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                             <tr><td><code>SCREEN_SESSION</code></td><td><code>--screen</code></td><td>true</td><td>true = miner in a screen session ( sudo screen -r gpu ), false = no screen, output in the service journal</td></tr>
                             <tr><td><code>DOCKER</code></td><td><code>--docker</code></td><td>true</td><td>watch docker containers</td></tr>
                             <tr><td><code>DOCKER_IGNORED_IMAGES</code></td><td><code>--docker-ignored-images</code></td><td>empty</td><td>docker image prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>DOCKER_WATCH_CONTAINERS</code></td><td><code>--docker-watch-containers</code></td><td>empty</td><td>docker container names ( exact ), see the note below the table</td></tr>
+                            <tr><td><code>DOCKER_WATCH_IMAGES</code></td><td><code>--docker-watch-images</code></td><td>empty</td><td>docker image name prefixes, see the note below the table</td></tr>
                             <tr><td><code>PODMAN</code></td><td><code>--podman</code></td><td>false</td><td>watch podman containers. DOCKER and PODMAN both false = no watching, the miner runs while the service is active</td></tr>
                             <tr><td><code>PODMAN_IGNORED_IMAGES</code></td><td><code>--podman-ignored-images</code></td><td>empty</td><td>podman image prefixes that never start / stop the miner</td></tr>
-                            <tr><td><code>WATCH_CONTAINERS</code></td><td><code>--watch-containers</code></td><td>empty</td><td>container names ( exact ), see the note below the table</td></tr>
-                            <tr><td><code>WATCH_IMAGES</code></td><td><code>--watch-images</code></td><td>empty</td><td>image name prefixes, see the note below the table</td></tr>
+                            <tr><td><code>PODMAN_WATCH_CONTAINERS</code></td><td><code>--podman-watch-containers</code></td><td>empty</td><td>podman container names ( exact ), see the note below the table</td></tr>
+                            <tr><td><code>PODMAN_WATCH_IMAGES</code></td><td><code>--podman-watch-images</code></td><td>empty</td><td>podman image name prefixes, see the note below the table</td></tr>
                             <tr><td><code>IDLE_CONFIRM_LOOPS</code></td><td><code>--idle-confirm-loops</code></td><td>7</td><td>idle mining: checks in a row with no container before the miner starts</td></tr>
                             <tr><td><code>IDLE_CHECK_INTERVAL</code></td><td><code>--idle-check-interval</code></td><td>2</td><td>seconds between those checks</td></tr>
                             <tr><td><code>STOP_EVENT_DELAY</code></td><td><code>--stop-event-delay</code></td><td>3</td><td>seconds to wait after a container stops before acting, lets a restart finish. 0 = act at once</td></tr>
@@ -3284,7 +3286,7 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                             <tr><td><code>LOG_CHECK_INTERVAL</code></td><td><code>--log-check-interval</code></td><td>10</td><td>seconds between log size checks</td></tr>
                         </tbody>
                     </table>
-                    <div class="input-help">WATCH_CONTAINERS and WATCH_IMAGES both empty = idle mining: the miner runs only while no container does ( ignored images do not count ). Either filled = the miner runs only while a matching container runs and stops when none does, other containers are ignored. Ignored images are checked first.</div>
+                    <div class="input-help">The four watch lists ( DOCKER_WATCH_*, PODMAN_WATCH_* ) all empty = idle mining: the miner runs only while no container does ( ignored images do not count ). Any of them filled = the miner runs only while a matching container runs, matched on the engine it runs on, and stops when none does, other containers are ignored ( an engine with empty lists matches nothing while the other engine has a list ). Ignored images are checked first.</div>
                     <div class="input-help">Not an install option, set by hand ( defaults shown ):</div>
                     <table class="docs-table">
                         <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>

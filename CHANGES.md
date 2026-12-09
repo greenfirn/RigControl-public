@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: watch lists per engine
+
+**What:** `WATCH_CONTAINERS` / `WATCH_IMAGES` are replaced by `DOCKER_WATCH_CONTAINERS`, `DOCKER_WATCH_IMAGES`, `PODMAN_WATCH_CONTAINERS` and `PODMAN_WATCH_IMAGES`, next to the ignored images of each engine. A container is matched against the lists of the engine it runs on. All four empty = idle mining as before; any filled = the miner runs only while a matching container runs, and an engine with empty lists matches nothing while the other engine has a list. `install.sh` options `--docker-watch-containers`, `--docker-watch-images`, `--podman-watch-containers`, `--podman-watch-images` replace `--watch-containers` / `--watch-images` ( the old options now report an unknown option ). `miner-control.sh`, `miner-control.conf.sh`, `install.sh`, the README tables and the Docs tab tables updated.
+
+**Why:** requested.
+
+**Verified:** `bash -n` on the three scripts; ran the match function with docker and podman lists ( 5 cases: image match, no match, name match on the other engine, other engine ignored, ignored image wins ) and the idle case; `install.sh --dry-run` writes the four arrays and rejects the old option. An existing conf with the old `WATCH_*` lines is not read any more ( the lists would be empty = idle mining ), re-run `install.sh` or edit it. Not run on a worker.
+
 ## Docs tab: miner-control.conf settings table
 
 **What:** the Docs tab ( `static/index.html` ) has the same settings tables as the Miner-control README: every conf setting with its install option and default, the note on the watch lists, and the settings that have no install option. New `.docs-table` style in `static/css/app.css` ( theme colors, no new theme keys ).

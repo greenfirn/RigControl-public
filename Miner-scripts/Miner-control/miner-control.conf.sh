@@ -23,19 +23,23 @@ DOCKER="${DOCKER:-true}"
 # Images starting with one of these are always ignored on docker ( never start/stop the miner ), checked before the watch lists.
 # DOCKER_IGNORED_IMAGES=("octaspace/idle" "nosana/helper")
 DOCKER_IGNORED_IMAGES=()
+# Watch lists, see "Watch for container / image" below. Container names ( exact ) / image prefixes on docker.
+# DOCKER_WATCH_CONTAINERS=("octa-job" "clore-job")
+# DOCKER_WATCH_IMAGES=("octaspace/" "cloreai/")
+DOCKER_WATCH_CONTAINERS=()
+DOCKER_WATCH_IMAGES=()
 
 PODMAN="${PODMAN:-false}"
 # Same for podman.
 PODMAN_IGNORED_IMAGES=()
+# Same for podman.
+PODMAN_WATCH_CONTAINERS=()
+PODMAN_WATCH_IMAGES=()
 
 # --- Watch for container / image ---
-# Leave both empty = idle mining: miner runs only while NO container is running ( ignored images excluded ).
-# Fill in either = miner runs only while a matching container IS running, stops when none are. Other containers are ignored.
-# WATCH_CONTAINERS: exact container names.  WATCH_IMAGES: image name prefixes.
-# WATCH_CONTAINERS=("octa-job" "clore-job")
-# WATCH_IMAGES=("octaspace/" "cloreai/")
-WATCH_CONTAINERS=()
-WATCH_IMAGES=()
+# All four watch lists above empty = idle mining: miner runs only while NO container is running ( ignored images excluded ).
+# Any of them filled = miner runs only while a matching container IS running ( matched on the engine it runs on ), stops when none are.
+# Other containers are ignored. An engine with empty lists matches nothing while another engine has a list.
 
 # Consecutive "no containers" checks required before the miner is started ( idle mining only )
 IDLE_CONFIRM_LOOPS="${IDLE_CONFIRM_LOOPS:-7}"

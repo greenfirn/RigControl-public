@@ -278,19 +278,26 @@ is_docker_running() {
     done
     return 0
 }
-declare -p WATCH_CONTAINERS > /dev/null 2>&1 || WATCH_CONTAINERS=()
-declare -p WATCH_IMAGES > /dev/null 2>&1 || WATCH_IMAGES=()
+WATCH_MODE=0
+for _w in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES; do
+    declare -p "$_w" > /dev/null 2>&1 || declare -a "$_w=()"
+    declare -n _wl="$_w"
+    [[ ${#_wl[@]} -gt 0 ]] && WATCH_MODE=1
+    unset -n _wl
+done
 should_ignore_image() {
     local image="$1" name="${2:-}" engine="${3:-docker}" p
     local -n ignored="${engine^^}_IGNORED_IMAGES"
+    local -n wcont="${engine^^}_WATCH_CONTAINERS"
+    local -n wimg="${engine^^}_WATCH_IMAGES"
     for p in "${ignored[@]}"; do
         [[ "$image" == "$p"* ]] && return 0
     done
-    if [[ ${#WATCH_CONTAINERS[@]} -gt 0 || ${#WATCH_IMAGES[@]} -gt 0 ]]; then
-        for p in "${WATCH_CONTAINERS[@]}"; do
+    if [[ $WATCH_MODE -eq 1 ]]; then
+        for p in "${wcont[@]}"; do
             [[ "$name" == "$p" ]] && return 1
         done
-        for p in "${WATCH_IMAGES[@]}"; do
+        for p in "${wimg[@]}"; do
             [[ "$image" == "$p"* ]] && return 1
         done
         return 0
@@ -353,8 +360,6 @@ confirm_no_containers_running() {
     echo "$(date): Confirmed no containers running after $loops consecutive checks"
     return 0
 }
-WATCH_MODE=0
-[[ ${#WATCH_CONTAINERS[@]} -gt 0 || ${#WATCH_IMAGES[@]} -gt 0 ]] && WATCH_MODE=1
 process_docker_event() {
     local container_name="$1"
     local status="$2"
