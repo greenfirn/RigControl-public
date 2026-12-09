@@ -8754,7 +8754,7 @@ function saveAdvancedServerSettings(validateOnly) {
     }
     if (validateOnly === true) return true;
     if (statusEl) statusEl.textContent = "Saving...";
-    fetch(`${API}/api/set-advanced-server-settings`, {
+    const request = fetch(`${API}/api/set-advanced-server-settings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -8769,7 +8769,12 @@ function saveAdvancedServerSettings(validateOnly) {
                 throw new Error(`HTTP ${response.status}`);
             }
             return response.json();
-        })
+        });
+    trackServerSetting("WS push min interval", `${wsPushMinInterval}s`, request);
+    trackServerSetting("Missed refresh threshold", String(missedRefreshThreshold), request);
+    trackServerSetting("Command ack timeout", `${cmdAckTimeout}s`, request);
+    trackServerSetting("Command retry max age", cmdRetryMaxAge === 0 ? "no limit" : `${cmdRetryMaxAge}s`, request);
+    return request
         .then(data => {
             console.log("Advanced server settings saved:", data.message);
             if (statusEl) statusEl.textContent = "Saved.";
@@ -8780,10 +8785,53 @@ function saveAdvancedServerSettings(validateOnly) {
             alert("Failed to save advanced server settings: " + error.message);
         });
 }
-function applyServerSettings() {
+let serverSettingsReport = null;
+const SERVER_SETTINGS_ORDER = ["Refresh interval", "Offline ping interval", "Offline threshold", "Notifications", "SMS test", "WS push min interval", "Missed refresh threshold", "Command ack timeout", "Command retry max age"];
+function trackServerSetting(label, detail, promise) {
+    const report = serverSettingsReport;
+    if (!report) return promise;
+    report.pending.push(promise.then(
+        data => { report.rows.push({ label, detail, ok: true, data }); },
+        err => { report.rows.push({ label, detail, ok: false, reason: (err && err.message ? err.message : String(err)).replace(`${label}: `, "") }); }
+    ));
+    return promise;
+}
+function describeNotificationSettings(s) {
+    const on = v => (v ? "on" : "off");
+    return `email ${on(s.email_enabled)}, SMS ${on(s.sms_primary_enabled)}/${on(s.sms_secondary_enabled)}, Docker email ${on(s.docker_email_enabled)}, Docker SMS ${on(s.docker_sms_primary_enabled)}/${on(s.docker_sms_secondary_enabled)}`;
+}
+function serverSettingsReportText(report) {
+    const rows = [];
+    report.rows.forEach(r => {
+        if (r.label === "Notifications" && r.ok && r.data && r.data.settings) r.detail = describeNotificationSettings(r.data.settings);
+        rows.push(r);
+        const test = r.label === "Notifications" && r.ok && r.data ? r.data.sms_test : null;
+        if (test && Array.isArray(test.failed)) {
+            test.failed.forEach(l => rows.push({ label: "SMS test", detail: `${l} SMS, turned off again`, ok: false, reason: (test.errors && test.errors[l]) || "unknown error" }));
+        }
+    });
+    rows.sort((a, b) => SERVER_SETTINGS_ORDER.indexOf(a.label) - SERVER_SETTINGS_ORDER.indexOf(b.label));
+    const lines = rows.map(r => `# ${r.label}${r.detail ? `: ${r.detail}` : ""} - ${r.ok ? "OK" : `failed (${r.reason})`}`);
+    const failed = rows.filter(r => !r.ok).length;
+    return { block: ["# Server settings", ...lines, "# Server settings"].join("\n"), failed, total: rows.length };
+}
+async function applyServerSettings() {
     if (!saveRefreshSettings(true) || !saveAdvancedServerSettings(true)) return;
-    saveRefreshSettings();
-    saveAdvancedServerSettings();
+    const report = { rows: [], pending: [] };
+    serverSettingsReport = report;
+    try {
+        const saves = [saveRefreshSettings(), saveAdvancedServerSettings()];
+        await Promise.all(report.pending);
+        await Promise.all(saves);
+    } finally {
+        serverSettingsReport = null;
+    }
+    const { block, failed, total } = serverSettingsReportText(report);
+    const row = document.createElement("div");
+    row.className = "action-output-row cmd-response-row";
+    row.textContent = block;
+    prependActionOutputRow(row);
+    setActionOutput(`Done: Server settings - ${failed ? `${failed} of ${total} failed` : "OK"}`);
 }
 function saveRefreshSettings(validateOnly) {
     console.log("saveRefreshSettings called - sending all updates to server");
@@ -8934,8 +8982,12 @@ function saveRefreshSettings(validateOnly) {
         );
     } else {
         console.log("Main interval unchanged - skipping update");
+        if (serverSettingsReport) serverSettingsReport.rows.push({ label: "Refresh interval", detail: `${seconds}s ( unchanged )`, ok: true });
     }
-    Promise.all(promises)
+    const refreshLabels = [["Notifications", ""], ["Offline ping interval", `${offlineSeconds}s`], ["Offline threshold", `${thresholdSeconds}s`]];
+    if (seconds !== currentInterval) refreshLabels.push(["Refresh interval", `${seconds}s`]);
+    promises.forEach((p, i) => trackServerSetting(refreshLabels[i][0], refreshLabels[i][1], p));
+    return Promise.all(promises)
         .then(results => {
             console.log("All server updates completed successfully");
             updateRefreshTimerUI();
