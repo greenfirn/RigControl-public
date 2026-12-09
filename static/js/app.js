@@ -16145,7 +16145,7 @@ async function runBackupsBackup() {
             body: (id) => ({ files: [id] }),
             summarize: summarizeBackupResults,
         });
-        const summary = `Done: Backup - ${summarizeBackupResults(results)}`;
+        const summary = `Done: Backup - ${summarizeBackupCounts(results)}`;
         await loadBackupFiles();
         setActionOutput(summary);
     } catch (e) {
@@ -16188,13 +16188,17 @@ async function runBackupsRestore() {
             body: (id) => ({ files: [id], missing_only: missingOnly }),
             summarize: summarizeBackupResults,
         });
-        const summary = `Done: Restore - ${summarizeBackupResults(results)}`;
+        const summary = `Done: Restore - ${summarizeBackupCounts(results)}`;
         await loadBackupFiles();
         setActionOutput(summary);
     } catch (e) {
         console.error("Error restoring:", e);
         setBackupsActionOutput("Restore failed - see console");
     }
+}
+function summarizeBackupCounts(results) {
+    const ok = results.filter(r => r.ok).length;
+    return `${ok} OK, ${results.length - ok} failed`;
 }
 function summarizeBackupDeleteResults(results) {
     return results.map(r => {
@@ -16254,7 +16258,7 @@ async function runBackupsDelete() {
             }
         }
         reportSteps();
-        const summary = `Done: Delete - ${summarizeBackupDeleteResults(results)}`;
+        const summary = `Done: Delete - ${summarizeBackupCounts(results)}`;
         await loadBackupFiles();
         if (backupsPreviewItems.length > 0) {
             setBackupsActionOutput("Refreshing item list...");

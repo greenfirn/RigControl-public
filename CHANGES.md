@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backups: Delete summary is just OK / failed counts
+
+**What:** the last line of a Delete in Action Output is now `Done: Delete - 3 OK, 1 failed`, the same as Backup and Restore. The step lines before it still show each item as `deleted` or `FAILED (reason)`. `static/js/app.js`.
+
+**Why:** requested.
+
+**Verified:** `node --check`; uses the same count helper as Backup and Restore. Not run in a browser or against DynamoDB.
+
+## Backups: Backup and Restore summary is just OK / failed counts
+
+**What:** the last line of a Backup or Restore in Action Output is now `Done: Backup - 3 OK, 1 failed` ( `Done: Restore - ...` ), the same style as the other summaries, instead of listing each item. The step lines before it still show each item with its result and any failure reason. Delete's summary is unchanged ( `Done: Delete - wallets OK, ...` ). `static/js/app.js`.
+
+**Why:** requested.
+
+**Verified:** `node --check`; ran the count helper on sample results. Not run in a browser or against DynamoDB.
+
 ## Backups: confirm popups list the selected items ( replaces the record counts )
 
 **What:** the Backup, Restore and Delete confirmation popups now say how many list items are selected and name them, for example `2 items selected:` then `Wallets` and `Overclocks`. The record counts read from the server that the previous change added to these popups are gone ( no extra server request before the popup ). Backup still asks, Restore with `Import missing entries only` still asks, and the existing warnings are unchanged. `static/js/app.js` ( `backupSelectedText` replaces `backupItemCountText` ).
