@@ -7,7 +7,7 @@
 # https://docs.octa.space/idle-jobs  (section: Do not run workloads outside idle jobs)
 # Use at your own risk.
 ################################################################################
-sudo tee /usr/local/bin/miner-control.sh > /dev/null <<'EOF'
+sudo tee /usr/local/bin/miner-control.sh.new > /dev/null <<'EOF'
 #!/bin/bash
 ################################################################################
 # WARNING - FOR TESTING / EXPERIMENTAL PURPOSES ONLY
@@ -813,4 +813,5 @@ echo "$(date): Performing final cleanup..."
 stop_miner || true
 echo "$(date): Container event monitor stopped gracefully"
 EOF
-sudo chmod +x /usr/local/bin/miner-control.sh
+sudo chmod +x /usr/local/bin/miner-control.sh.new
+sudo mv -f /usr/local/bin/miner-control.sh.new /usr/local/bin/miner-control.sh

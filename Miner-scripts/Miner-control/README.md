@@ -71,6 +71,8 @@ without:
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --always-logs true --screen true --service gpu --enable
 ```
 
+update while the gpu service keeps running: run it without `--enable` ( and without `--rm-old` ). `miner-control.sh` is written to a new file and moved over the old one, so the running service keeps running the old script and the old conf, the miner is not stopped and nothing restarts. the new script and conf are used at the next restart of the service ( from the dashboard, or `sudo systemctl restart miner-control_gpu` ), a restart stops the miner and the service starts it again as the conf says.
+
 re-running it with different options rewrites the conf, options from the earlier run are not kept. the three scripts can also be run one by one:
 
 ```

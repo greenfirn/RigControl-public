@@ -3297,6 +3297,7 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                             <tr><td><code>AGENT_CONF</code></td><td><code>/etc/rigcontrol/rigcontrol-agent.conf</code></td><td>agent conf, its api values override api.conf</td></tr>
                         </tbody>
                     </table>
+                    <div class="input-help">To update while the service keeps running, leave out <code>--enable</code> and <code>--rm-old</code>: the running service keeps the old script and conf, the miner is not stopped, the new ones are used at the next restart of the service.</div>
                     <div class="section-header docs-code-header">Update miner-control</div>
                     <div class="input-help">Over ssh or from Send Cmd. Writes <code>/usr/local/bin/miner-control.sh</code>, it does not write or restart any service. After an update restart the service from the dashboard.</div>
                     <div class="input-help">miner-control.sh:</div>

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: miner-control.sh is replaced atomically, update without a restart
+
+**What:** the installer in `Miner-scripts/Miner-control/miner-control.sh` now writes `/usr/local/bin/miner-control.sh.new`, makes it executable and moves it over `miner-control.sh`, instead of overwriting the file in place. A running service keeps its old file ( bash reads a script while it runs, rewriting the same file under it can break the running copy ). So `install.sh` without `--enable` / `--rm-old` updates the files and leaves the gpu service and the miner running; the new script and conf are used at the next restart. Noted in the README and the Docs tab.
+
+**Why:** asked whether the update can leave the gpu service running.
+
+**Verified:** ran the installer with the path pointed at /tmp: the file is replaced by a new one ( new inode ), is executable and passes `bash -n`, no `.new` file is left. Not tested with a running service on a worker.
+
 ## Miner-control: watch lists per engine
 
 **What:** `WATCH_CONTAINERS` / `WATCH_IMAGES` are replaced by `DOCKER_WATCH_CONTAINERS`, `DOCKER_WATCH_IMAGES`, `PODMAN_WATCH_CONTAINERS` and `PODMAN_WATCH_IMAGES`, next to the ignored images of each engine. A container is matched against the lists of the engine it runs on. All four empty = idle mining as before; any filled = the miner runs only while a matching container runs, and an engine with empty lists matches nothing while the other engine has a list. `install.sh` options `--docker-watch-containers`, `--docker-watch-images`, `--podman-watch-containers`, `--podman-watch-images` replace `--watch-containers` / `--watch-images` ( the old options now report an unknown option ). `miner-control.sh`, `miner-control.conf.sh`, `install.sh`, the README tables and the Docs tab tables updated.
