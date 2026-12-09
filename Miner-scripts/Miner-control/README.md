@@ -14,6 +14,22 @@ one script that starts and stops the miner on a worker. replaces the separate do
 
 one command installs or updates `miner-control.sh`, writes the conf from options and writes the services. an option that is not given is written empty, which means the `miner-control.sh` default.
 
+defaults ( what an option you leave out becomes ):
+
+- `--docker` true, `--podman` false
+- `--screen` true, `--always-logs` true
+- `--watch-containers`, `--watch-images`, `--docker-ignored-images`, `--podman-ignored-images` empty ( idle mining: the miner runs only while no container does )
+- `--idle-confirm-loops` 7, `--idle-check-interval` 2 seconds, `--stop-event-delay` 3 seconds
+- `--max-log-bytes` 10485760, `--log-check-interval` 10 seconds
+
+with `--rm-old` ( the worker still has the old `docker_events_*` services ):
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --rm-old --service gpu --enable --docker true --podman false
+```
+
+without:
+
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable --docker true --podman false
 ```
@@ -29,11 +45,27 @@ options ( `--help` lists them ):
 
 example - no container ( idle mining: docker is watched, the miner runs only while no container does ), always write the miner log, run the miner in a screen session ( `sudo screen -r gpu` ), gpu service:
 
+with `--rm-old` ( the worker still has the old `docker_events_*` services ):
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --rm-old --docker true --podman false --always-logs true --screen true --service gpu --enable
+```
+
+without:
+
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --always-logs true --screen true --service gpu --enable
 ```
 
 example - without docker and podman, just run the miner while the service is active ( no watching ), always write the miner log, screen session, gpu service:
+
+with `--rm-old` ( the worker still has the old `docker_events_*` services ):
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --rm-old --docker false --podman false --always-logs true --screen true --service gpu --enable
+```
+
+without:
 
 ```
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --always-logs true --screen true --service gpu --enable

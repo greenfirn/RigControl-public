@@ -3235,16 +3235,31 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                     </div>
                     <div class="section-header docs-code-header">Install / update miner-control with options</div>
                     <div class="input-help">Over ssh or from Send Cmd. One command: installs <code>miner-control.sh</code>, writes <code>/etc/rigcontrol/miner-control.conf</code> from the options ( an option left out is empty = the script default ) and writes / enables the services. Add <code>--rm-old</code> once to stop, disable and remove the old <code>docker_events_*</code> services first. Run it with <code>--help</code> for all options.</div>
+                    <div class="input-help">With <code>--rm-old</code> ( first removes the old <code>docker_events_*</code> services ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-miner-control-install-rm">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --rm-old --service gpu --enable --docker true --podman false</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-install-rm" id="btn-docs-copy-miner-control-install-rm" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <div class="docs-code-wrap">
                         <pre class="docs-code" id="docs-miner-control-install">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable --docker true --podman false</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-install" id="btn-docs-copy-miner-control-install" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="input-help">Example: no container ( idle mining, docker watched ), always logs, screen session, GPU service:</div>
+                    <div class="input-help">With <code>--rm-old</code> ( first removes the old <code>docker_events_*</code> services ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-miner-control-example-rm">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --rm-old --docker true --podman false --always-logs true --screen true --service gpu --enable</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-rm" id="btn-docs-copy-miner-control-example-rm" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <div class="docs-code-wrap">
                         <pre class="docs-code" id="docs-miner-control-example">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --always-logs true --screen true --service gpu --enable</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example" id="btn-docs-copy-miner-control-example" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="input-help">Example: without docker and podman, just run the miner while the service is active, always logs, screen session, GPU service:</div>
+                    <div class="input-help">With <code>--rm-old</code> ( first removes the old <code>docker_events_*</code> services ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-miner-control-example-run-rm">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --rm-old --docker false --podman false --always-logs true --screen true --service gpu --enable</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-run-rm" id="btn-docs-copy-miner-control-example-run-rm" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <div class="docs-code-wrap">
                         <pre class="docs-code" id="docs-miner-control-example-run">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --always-logs true --screen true --service gpu --enable</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-run" id="btn-docs-copy-miner-control-example-run" title="Copy the command to the clipboard">&#128203;</button>
