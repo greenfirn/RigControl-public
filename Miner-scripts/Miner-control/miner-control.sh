@@ -5,6 +5,7 @@
 # other way keeps running during a rental and takes the GPU, CPU or memory the
 # renter paid for, and a node caught doing this can be taken off the marketplace.
 # https://docs.octa.space/idle-jobs  (section: Do not run workloads outside idle jobs)
+# On OctaSpace run the miner as an idle job instead: Miner-scripts/Container-images/wildrig-ng/1 ( wildrig-ng container image ).
 # Use at your own risk.
 ################################################################################
 sudo tee /usr/local/bin/miner-control.sh.new > /dev/null <<'EOF'
@@ -16,6 +17,7 @@ sudo tee /usr/local/bin/miner-control.sh.new > /dev/null <<'EOF'
 # other way keeps running during a rental and takes the GPU, CPU or memory the
 # renter paid for, and a node caught doing this can be taken off the marketplace.
 # https://docs.octa.space/idle-jobs  (section: Do not run workloads outside idle jobs)
+# On OctaSpace run the miner as an idle job instead: Miner-scripts/Container-images/wildrig-ng/1 ( wildrig-ng container image ).
 # Use at your own risk.
 ################################################################################
 set -Eeuo pipefail

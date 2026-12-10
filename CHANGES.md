@@ -10,6 +10,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `bash -n`; entrypoint tested with stub `curl` and fake miners ( upgrade, up to date, lookup failure, pinned version, env mode with `--api-port` ). The image was not built ( no docker in the sandbox ) and not run on a GPU or OctaSpace; that the archive has one folder level, that the CUDA runtime base is enough for wildrig-ng and the real GitHub redirect are unchecked. The real wildrig-ng API output was checked from the rig ( same format as wildrig-multi ). NVIDIA only. Each start needs GitHub reachable to update, otherwise it runs the built-in version.
 
+## OctaSpace warning points to the wildrig-ng image
+
+**What:** the OctaSpace warning in `Miner-scripts/README.md`, `Miner-scripts/Miner-control/README.md` and the header of `Miner-control/miner-control.sh` ( both copies ) now adds: on OctaSpace run the miner as an idle job instead, with a link to `Container-images/wildrig-ng/1`. The other script headers with the warning are unchanged.
+
+**Why:** requested.
+
+**Verified:** `bash -n`; read back. Text only.
+
 ## Agent update: one action output line per worker
 
 **What:** `static/js/app.js` - when a command sent through the Send Cmd pane carries a note ( the Update agent buttons ), each worker's reply also writes `<worker>: OK` or `<worker>: failed (exit N)` in the action output as it arrives. The full reply stays in the Send Cmd output and the final `Done: ...` summary is unchanged.

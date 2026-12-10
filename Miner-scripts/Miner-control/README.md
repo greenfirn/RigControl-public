@@ -2,7 +2,7 @@
 
 # Miner-control
 
-> ⚠️ **For testing / experimental purposes only. Use extreme caution with any custom scripts — you're risking your host or account being banned.** OctaSpace gives a clear warning about mining outside of its own idle mining platform, see the header of [miner-control.sh](miner-control.sh).
+> ⚠️ **For testing / experimental purposes only. Use extreme caution with any custom scripts — you're risking your host or account being banned.** OctaSpace gives a clear warning about mining outside of its own idle mining platform, see the header of [miner-control.sh](miner-control.sh). On OctaSpace run the miner as an idle job instead, wildrig-ng image: [Container-images/wildrig-ng/1](../Container-images/wildrig-ng/1).
 
 one script that starts and stops the miner on a worker ( docker, podman or no container ). replaces the separate docker events, podman, no docker and manual install scripts. [install.sh](install.sh) installs / updates `miner-control.sh`, writes `/etc/rigcontrol/miner-control.conf` and the `miner-control_gpu` / `_cpu` / `_aux` services.
 
