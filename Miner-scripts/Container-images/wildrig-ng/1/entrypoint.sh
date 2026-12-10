@@ -4,8 +4,12 @@ DIR="${WILDRIG_NG_DIR:-/opt/wildrig-ng}"
 REPO="https://github.com/andru-kun/wildrig-ng/releases"
 if [ "${WILDRIG_NG_UPDATE:-1}" != "0" ]; then
     ver="${WILDRIG_NG_VERSION:-}"
-    if [ -z "$ver" ]; then
+    if [ -n "$ver" ]; then
+        echo "[wildrig-ng] version set to $ver"
+    else
+        echo "[wildrig-ng] checking github version..."
         ver="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$REPO/latest" 2>/dev/null | sed 's|.*/||')" || ver=""
+        [ -n "$ver" ] && echo "[wildrig-ng] github reports version $ver"
     fi
     have="$(cat "$DIR/.installed_version" 2>/dev/null || true)"
     if [ -z "$ver" ]; then
@@ -14,10 +18,17 @@ if [ "${WILDRIG_NG_UPDATE:-1}" != "0" ]; then
         echo "[wildrig-ng] $ver is up to date"
     else
         echo "[wildrig-ng] installing $ver ( installed: ${have:-none} )"
+        url="$REPO/download/$ver/wildrig-ng-linux-$ver.tar.gz"
         tmp="$(mktemp /tmp/wildrig-ng.XXXXXX.tar.gz)"
-        if curl -fsSL -o "$tmp" "$REPO/download/$ver/wildrig-ng-linux-$ver.tar.gz" \
-           && tar -xzf "$tmp" --strip-components=1 -C "$DIR" && [ -x "$DIR/wildrig-ng" ]; then
-            echo "$ver" > "$DIR/.installed_version"
+        echo "[wildrig-ng] downloading $url"
+        if curl -fsSL -o "$tmp" "$url"; then
+            echo "[wildrig-ng] extracting to $DIR ( --strip-components=1 )"
+            if tar -xzf "$tmp" --strip-components=1 -C "$DIR" && [ -x "$DIR/wildrig-ng" ]; then
+                echo "$ver" > "$DIR/.installed_version"
+                echo "[wildrig-ng] installed $ver"
+            else
+                echo "[wildrig-ng] extracting $ver failed, using ${have:-the installed version}" >&2
+            fi
         else
             echo "[wildrig-ng] download of $ver failed, using ${have:-the installed version}" >&2
         fi
