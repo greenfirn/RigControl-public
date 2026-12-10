@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner scripts: worker name no longer upper-cased
+
+**What:** the three lines that turned `x`, `t` and `s` in the host name into `X`, `T` and `S` are commented out in `Miner-scripts/lib/02-load_configs.sh` and in its copy inside `Miner-scripts/write-script-files.sh`. `WORKER_NAME` is now the host name as it is ( `5900x-3-4070tis` stays `5900x-3-4070tis` ). The archived scripts and the description in `rig-confs/README.md` are not changed.
+
+**Why:** the worker name sent to the pool should match the host name, the same as the container images ( `%WORKER_NAME%` = host name ).
+
+**Verified:** `bash -n` on both scripts; the lines checked in the files. Not run on a worker. Rigs have to re-run the install / update of the miner scripts to get the new `/usr/local/bin` copies, and a pool worker name that was upper-cased before shows up as a new worker name.
+
 ## bzminer image README: not tested note
 
 **What:** a note at the top of `Miner-scripts/Container-images/bzminer/README.md`: not tested, built from the wildrig-multi example.
