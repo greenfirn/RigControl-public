@@ -1,0 +1,42 @@
+#!/bin/bash
+set -e
+DIR="${WILDRIG_NG_DIR:-/opt/wildrig-ng}"
+REPO="https://github.com/andru-kun/wildrig-ng/releases"
+if [ "${WILDRIG_NG_UPDATE:-1}" != "0" ]; then
+    ver="${WILDRIG_NG_VERSION:-}"
+    if [ -z "$ver" ]; then
+        ver="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$REPO/latest" 2>/dev/null | sed 's|.*/||')" || ver=""
+    fi
+    have="$(cat "$DIR/.installed_version" 2>/dev/null || true)"
+    if [ -z "$ver" ]; then
+        echo "[wildrig-ng] latest version lookup failed, using ${have:-the installed version}"
+    elif [ "$ver" = "$have" ] && [ -x "$DIR/wildrig-ng" ]; then
+        echo "[wildrig-ng] $ver is up to date"
+    else
+        echo "[wildrig-ng] installing $ver ( installed: ${have:-none} )"
+        tmp="$(mktemp /tmp/wildrig-ng.XXXXXX.tar.gz)"
+        if curl -fsSL -o "$tmp" "$REPO/download/$ver/wildrig-ng-linux-$ver.tar.gz" \
+           && tar -xzf "$tmp" --strip-components=1 -C "$DIR" && [ -x "$DIR/wildrig-ng" ]; then
+            echo "$ver" > "$DIR/.installed_version"
+        else
+            echo "[wildrig-ng] download of $ver failed, using ${have:-the installed version}" >&2
+        fi
+        rm -f "$tmp"
+    fi
+fi
+[ -x "$DIR/wildrig-ng" ] || { echo "ERROR: $DIR/wildrig-ng not found" >&2; exit 1; }
+export PATH="$DIR:$PATH"
+api=()
+[ -n "${API_PORT:-}" ] && api=(--api-port "$API_PORT")
+if [ "$#" -gt 0 ]; then
+    case "$1" in
+        -*) exec wildrig-ng "$@" "${api[@]}" ;;
+        *)  exec "$@" ;;
+    esac
+fi
+for v in ALGO POOL WALLET; do
+    [ -n "${!v:-}" ] || { echo "ERROR: set $v, or pass the miner arguments as the command" >&2; exit 1; }
+done
+user="$WALLET"
+[ -n "${WORKER:-}" ] && user="$WALLET.$WORKER"
+exec wildrig-ng --algo "$ALGO" --url "$POOL" --user "$user" --pass "${PASS:-x}" "${api[@]}" ${EXTRA:-}
