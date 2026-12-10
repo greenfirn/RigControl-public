@@ -4690,6 +4690,12 @@ function handleCommandResponse(response) {
     const cmdOutput = batch && batch.toCmd ? document.getElementById("cmd-output") : null;
     if (cmdOutput) {
         cmdOutput.textContent += responseText;
+        if (batch.note) {
+            const line = document.createElement("div");
+            line.className = "action-output-row single-line";
+            line.textContent = `${r.rig}: ${r.returncode === 0 ? "OK" : `failed (exit ${r.returncode})`}`;
+            prependActionOutputRow(line);
+        }
     } else {
         const row = document.createElement("div");
         row.className = "action-output-row cmd-response-row";

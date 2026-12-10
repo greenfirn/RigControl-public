@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent update: one action output line per worker
+
+**What:** `static/js/app.js` - when a command sent through the Send Cmd pane carries a note ( the Update agent buttons ), each worker's reply also writes `<worker>: OK` or `<worker>: failed (exit N)` in the action output as it arrives. The full reply stays in the Send Cmd output and the final `Done: ...` summary is unchanged.
+
+**Why:** requested - the action output showed only the start line until every worker had replied, so a long agent update looked like nothing was happening.
+
+**Verified:** `node --check`. Not run in a browser. A worker whose agent restarts before it can reply still gives no line.
+
 ## Miner-control: stop leaves `docker events` and a subshell running
 
 **What:** `Miner-scripts/Miner-control/miner-control.sh` - on stop ( TERM / INT / HUP ), on an events-stream restart and at the final cleanup it now kills the whole process tree under the script ( `kill_tree` / `kill_children` ) instead of `pkill -P $$`, which only reached direct children.
