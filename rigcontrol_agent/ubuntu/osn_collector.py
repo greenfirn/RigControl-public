@@ -83,6 +83,10 @@ def collect_osn(timeout=2):
     res["version"] = info.get("version")
     res["driver"] = info.get("gpu_driver")
     res["cuda"] = info.get("cuda")
+    res["os"] = info.get("os")
+    res["arch"] = info.get("arch")
+    res["virt"] = info.get("virt")
+    res["gpu_vendor"] = info.get("gpu_vendor")
 
     start = flat.get("osn_start_time_seconds")
     res["uptime_s"] = int(time.time() - start) if start else None

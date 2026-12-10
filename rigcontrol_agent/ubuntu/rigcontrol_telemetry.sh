@@ -3045,6 +3045,9 @@ def collect_osn(timeout=2):
     res["version"] = info.get("version")
     res["driver"] = info.get("gpu_driver")
     res["cuda"] = info.get("cuda")
+    res["os"] = info.get("os")
+    res["arch"] = info.get("arch")
+    res["virt"] = info.get("virt")
     start = flat.get("osn_start_time_seconds")
     res["uptime_s"] = int(time.time() - start) if start else None
     res["activity"] = _osn_num(flat.get("osn_activity", 0))
@@ -3453,6 +3456,12 @@ def collect_full_stats(visible_groups=None):
         print(f"[Telemetry] osn apply failed: {e}")
     if _osn_primary and _osn is not None:
         stats["osn_activity"] = _osn.get("activity", 0)
+    if _osn is not None:
+        stats["osn_info"] = {
+            "version": _osn.get("version"), "os": _osn.get("os"), "arch": _osn.get("arch"),
+            "virt": _osn.get("virt"), "gpu_vendor": _osn.get("gpu_vendor"),
+            "gpu_driver": _osn.get("driver"), "cuda": _osn.get("cuda"),
+        }
     stats["cpu_service"] = collect_service_uptime(CPU_SERVICE_NAME) if "cpu_service" in active_groups else None
     stats["gpu_service"] = collect_service_uptime(GPU_SERVICE_NAME) if "gpu_service" in active_groups else None
     stats["aux_service"] = collect_service_uptime(AUX_SERVICE_NAME) if "aux_service" in active_groups else None
