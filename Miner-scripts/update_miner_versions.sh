@@ -12,6 +12,7 @@ declare -A REPO=(
     [XMRIG_VERSION]="xmrig/xmrig"
     [BZMINER_VERSION]="bzminer/bzminer"
     [WILDRIG_VERSION]="andru-kun/wildrig-multi"
+    [WILDRIG_NG_VERSION]="andru-kun/wildrig-ng"
     [SRBMINER_VERSION]="doktor83/SRBMiner-Multi"
     [SRBMINER-CPU_VERSION]="doktor83/SRBMiner-Multi"
     [RIGEL_VERSION]="rigelminer/rigel"
@@ -25,6 +26,7 @@ KEY_ORDER=(
     XMRIG_VERSION
     BZMINER_VERSION
     WILDRIG_VERSION
+    WILDRIG_NG_VERSION
     SRBMINER_VERSION
     SRBMINER-CPU_VERSION
     RIGEL_VERSION
@@ -40,6 +42,7 @@ declare -A NAME_TO_KEY=(
     [xmrig-gpu]="XMRIG_VERSION"
     [bzminer]="BZMINER_VERSION"
     [wildrig]="WILDRIG_VERSION"
+    [wildrig-ng]="WILDRIG_NG_VERSION"
     [srbminer]="SRBMINER_VERSION"
     [srbminer-gpu]="SRBMINER_VERSION"
     [srbminer-multi]="SRBMINER_VERSION"
@@ -71,7 +74,7 @@ usage() {
     echo "  --output          - only show the copy/paste miner.conf command, never write $MINER_CONF (no question asked)"
     echo "                      without --output, when versions changed, you are asked: update miner.conf or just show the output"
     echo ""
-    echo "Valid miner names: xmrig, bzminer, wildrig, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, t-rex (aliases: trex, trexminer)"
+    echo "Valid miner names: xmrig, bzminer, wildrig, wildrig-ng, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, t-rex (aliases: trex, trexminer)"
 }
 if [[ $# -eq 1 && ( "$1" == "-h" || "$1" == "--help" ) ]]; then
     usage
@@ -225,6 +228,7 @@ tee "$MINER_CONF" > /dev/null <<CONF
 XMRIG_VERSION "${NEW_VERSION[XMRIG_VERSION]}"
 BZMINER_VERSION "${NEW_VERSION[BZMINER_VERSION]}"
 WILDRIG_VERSION "${NEW_VERSION[WILDRIG_VERSION]}"
+WILDRIG_NG_VERSION "${NEW_VERSION[WILDRIG_NG_VERSION]}"
 SRBMINER_VERSION "${NEW_VERSION[SRBMINER_VERSION]}"
 SRBMINER-CPU_VERSION "${NEW_VERSION[SRBMINER-CPU_VERSION]}"
 RIGEL_VERSION "${NEW_VERSION[RIGEL_VERSION]}"

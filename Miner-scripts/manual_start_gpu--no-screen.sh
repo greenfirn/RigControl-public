@@ -156,7 +156,7 @@ add_api_flags() {
         "lolminer")
             echo "$current_args --apiport $api_port --apihost $api_host"
             ;;
-        "wildrig"|"wildrig-multi")
+        "wildrig"|"wildrig-multi"|"wildrig-ng")
             echo "$current_args --api-port $api_port"
             ;;
         "gminer")

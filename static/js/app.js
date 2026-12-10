@@ -179,6 +179,12 @@ const TEMPLATES_CONFIG = {
             pool_join: "repeat",
             pool_template: "--url %POOL% --user %WALLET% --pass %PASS%",
         },
+        "wildrig-ng": {
+            algo_flag: "--algo",
+            url_mode: "full",
+            pool_join: "repeat",
+            pool_template: "--url %POOL% --user %WALLET% --pass %PASS%",
+        },
         wildrig: {
             algo_flag: "--algo",
             url_mode: "full",
@@ -1122,7 +1128,7 @@ const NOTES_URL_REGEX = /(https?:\/\/[^\s<]+)/g;
 const FS_WALLET_SUGGESTIONS_MAX = 8;
 const FS_MINER_LIST = [
     "custom",
-    "xmrig", "wildrig-multi", "bzminer", "srbminer", "srbminer-gpu", "srbminer-cpu", "rigel",
+    "xmrig", "wildrig-multi", "wildrig-ng", "bzminer", "srbminer", "srbminer-gpu", "srbminer-cpu", "rigel",
     "lolMiner", "onezerominer", "gminer", "teamredminer", "t-rex"
 ];
 const FS_PASS_LIST = ["x", "%WORKER_NAME%"];
@@ -10476,6 +10482,7 @@ function buildFsPoolCmdPreview(minerName, urls) {
         case "xmrig":
             return list.map((h) => `-o ${h} -u ${W} -p ${P}`).join(" ");
         case "wildrig-multi":
+        case "wildrig-ng":
         case "wildrig":
             return list.map((h) => `--url ${h} --user ${W} --pass ${P}`).join(" ");
         case "trex":
@@ -11211,7 +11218,7 @@ function parseNativeRigGpuItemsFromRaw(rawText) {
     return null;
 }
 const FS_KNOWN_MINER_NAMES = [
-    "xmrig", "wildrig-multi", "wildrig", "t-rex", "trex", "rigel", "bzminer", "gminer",
+    "xmrig", "wildrig-multi", "wildrig-ng", "wildrig", "t-rex", "trex", "rigel", "bzminer", "gminer",
     "lolminer", "teamredminer", "onezerominer",
     "srbminer-multi-cpu", "srbminer-cpu", "srbminer-gpu", "srbminer-multi", "srbminer",
     "nbminer", "keryx",

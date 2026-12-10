@@ -17,6 +17,7 @@ get_miner_bin() {
     case "$name" in
         bzminer)      echo "$BZMINER_BIN" ;;
         wildrig-multi) echo "$WILDRIG_BIN" ;;
+        wildrig-ng)   echo "$WILDRIG_NG_BIN" ;;
         xmrig)        echo "$XMRIG_BIN" ;;
         srbminer|srbminer-gpu) echo "$SRBMINER_BIN" ;;
         srbminer-cpu) echo "$SRBMINER_CPU_BIN" ;;
@@ -81,7 +82,7 @@ get_start_cmd() {
             apply_xmrig_hugepages "$HUGEPAGES"
             cmd="$MINER_BIN $MINER_COMMAND $xmrig_args"
             ;;
-        bzminer|wildrig-multi|srbminer|srbminer-cpu|srbminer-gpu|rigel|lolminer|onezerominer|gminer|teamredminer|trex)
+        bzminer|wildrig-multi|wildrig-ng|srbminer|srbminer-cpu|srbminer-gpu|rigel|lolminer|onezerominer|gminer|teamredminer|trex)
             if [[ -z "$MINER_COMMAND" ]]; then
                 echo "[ERROR] MINER_COMMAND is empty for $name - re-save the flightsheet in the dashboard." >&2
                 return

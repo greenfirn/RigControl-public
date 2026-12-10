@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New known miner: wildrig-ng ( beta channel )
+
+**What:** `wildrig-ng` added next to `wildrig-multi`. `Miner-scripts/lib/01-miner_install.sh` and `write-script-files.sh` install it from `andru-kun/wildrig-ng` releases ( `wildrig-ng-linux-<version>.tar.gz`, e.g. 1.0.10 ) into `wildrig-ng/current/wildrig-ng`, version key `WILDRIG_NG_VERSION` ( flightsheet version, latest release or miner.conf, same as the others ), `WILDRIG_NG_BIN` in `miner_paths.env`, accepted in `MINER_SHA256_REQUIRE`. `lib/02-load_configs.sh` runs it with `MINER_COMMAND`, `manual_start_gpu*.sh` add the API port, `update_miner_versions.sh` tracks `WILDRIG_NG_VERSION`. Dashboard: `wildrig-ng` in the flightsheet miner list, known miners ( `templates.json` and the built-in defaults, same pool / algo flags as wildrig-multi ) and the pool command preview. The agent already mapped `wildrig-ng` to its WildRig stats.
+
+**Why:** requested - wildrig-ng is a separate beta repo and binary, so it is its own miner and the stable `wildrig-multi` is untouched.
+
+**Verified:** `bash -n` on the changed scripts, `node --check`, templates.json parses. Not run: I did not download the tarball, so the binary name `wildrig-ng` inside it is assumed ( the release page lists Linux `wildrig-ng-linux-1.0.10.tar.gz` ); not tested on a worker.
+
 ## Flightsheet and conf restart / enable / disable lines use the service name variable
 
 **What:** `static/js/app.js`, `static/config/templates.json` - flightsheet templates, the flightsheet Restart / Enable / Disable options, the worker-panel flightsheet options and the conf editors' restart commands now write `sudo systemctl <verb> "${GPU_SERVICE_NAME:-miner-control_gpu.service}"` ( CPU / AUX the same ), the form the dashboard Enable / Disable buttons already use. The worker resolves the name from its agent conf. Loading a flightsheet converts `miner-control_*` and `docker_events_*` lines to that form, and detection of the options accepts either form.

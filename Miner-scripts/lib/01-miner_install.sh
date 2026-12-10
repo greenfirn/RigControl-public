@@ -10,6 +10,7 @@
 XMRIG_VERSION=$(get_rig_conf "$MINER_CONF" "XMRIG_VERSION" "0")
 BZMINER_VERSION=$(get_rig_conf "$MINER_CONF" "BZMINER_VERSION" "0")
 WILDRIG_VERSION=$(get_rig_conf "$MINER_CONF" "WILDRIG_VERSION" "0")
+WILDRIG_NG_VERSION=$(get_rig_conf "$MINER_CONF" "WILDRIG_NG_VERSION" "0")
 SRBMINER_VERSION=$(get_rig_conf "$MINER_CONF" "SRBMINER_VERSION" "0")
 SRBMINER_CPU_VERSION=$(get_rig_conf "$MINER_CONF" "SRBMINER-CPU_VERSION" "0")
 RIGEL_VERSION=$(get_rig_conf "$MINER_CONF" "RIGEL_VERSION" "0")
@@ -52,6 +53,7 @@ echo "==============================================="
 echo "  XMRig:        $XMRIG_VERSION"
 echo "  BzMiner:      $BZMINER_VERSION"
 echo "  WildRig:      $WILDRIG_VERSION"
+echo "  WildRig-ng:   $WILDRIG_NG_VERSION"
 echo "  SRBMiner:     $SRBMINER_VERSION"
 echo "  SRBMiner-CPU: $SRBMINER_CPU_VERSION"
 echo "  Rigel:        $RIGEL_VERSION"
@@ -97,7 +99,7 @@ fi
 MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-none}"
 for _w in $(echo "$MINER_SHA256_REQUIRE" | tr 'A-Z,' 'a-z '); do
     case "$_w" in
-        all|1|true|0|off|none|custom|xmrig|wildrig-multi|wildrig|bzminer|srbminer|srbminer-cpu|rigel|lolminer|onezerominer|gminer|teamredminer|trexminer|trex) ;;
+        all|1|true|0|off|none|custom|xmrig|wildrig-multi|wildrig|wildrig-ng|bzminer|srbminer|srbminer-cpu|rigel|lolminer|onezerominer|gminer|teamredminer|trexminer|trex) ;;
         *) echo "WARNING: MINER_SHA256_REQUIRE: unknown miner '$_w', ignored" ;;
     esac
 done
@@ -405,6 +407,13 @@ if should_install "wildrig-multi"; then
       "https://github.com/andru-kun/wildrig-multi/releases/download/${WILDRIG_VERSION}/${WILDRIG_TAR}" \
       "$WILDRIG_TAR" "" "wildrig-multi"
 fi
+if should_install "wildrig-ng"; then
+    WILDRIG_NG_VERSION="$(resolve_version andru-kun/wildrig-ng "$WILDRIG_NG_VERSION" 0 wildrig-ng)"
+    WILDRIG_NG_TAR="wildrig-ng-linux-${WILDRIG_NG_VERSION}.tar.gz"
+    install_miner "wildrig-ng" "$WILDRIG_NG_VERSION" \
+      "https://github.com/andru-kun/wildrig-ng/releases/download/${WILDRIG_NG_VERSION}/${WILDRIG_NG_TAR}" \
+      "$WILDRIG_NG_TAR" "" "wildrig-ng"
+fi
 if should_install "bzminer"; then
     BZMINER_VERSION="$(resolve_version bzminer/bzminer "$BZMINER_VERSION" 0 bzminer)"
     BZ_TAR="bzminer_${BZMINER_VERSION}_linux.tar.gz"
@@ -481,6 +490,7 @@ fi
 cat <<EXPORTS > "$BASE_DIR/miner_paths.env"
 $(if [ -f "$BASE_DIR/xmrig/current/xmrig" ]; then echo 'XMRIG_BIN="$BASE_DIR/xmrig/current/xmrig"'; fi)
 $(if [ -f "$BASE_DIR/wildrig-multi/current/wildrig-multi" ]; then echo 'WILDRIG_BIN="$BASE_DIR/wildrig-multi/current/wildrig-multi"'; fi)
+$(if [ -f "$BASE_DIR/wildrig-ng/current/wildrig-ng" ]; then echo 'WILDRIG_NG_BIN="$BASE_DIR/wildrig-ng/current/wildrig-ng"'; fi)
 $(if [ -f "$BASE_DIR/bzminer/current/bzminer" ]; then echo 'BZMINER_BIN="$BASE_DIR/bzminer/current/bzminer"'; fi)
 $(if [ -f "$BASE_DIR/srbminer/current/SRBMiner-MULTI" ]; then echo 'SRBMINER_BIN="$BASE_DIR/srbminer/current/SRBMiner-MULTI"'; fi)
 $(if [ -f "$BASE_DIR/srbminer-cpu/current/SRBMiner-MULTI" ]; then echo 'SRBMINER_CPU_BIN="$BASE_DIR/srbminer-cpu/current/SRBMiner-MULTI"'; fi)

@@ -111,6 +111,12 @@
             "pool_join": "repeat",
             "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%"
         },
+        "wildrig-ng": {
+            "algo_flag": "--algo",
+            "url_mode": "full",
+            "pool_join": "repeat",
+            "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%"
+        },
         "wildrig": {
             "algo_flag": "--algo",
             "url_mode": "full",
