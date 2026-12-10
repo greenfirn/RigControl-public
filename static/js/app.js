@@ -10033,7 +10033,13 @@ async function loadFlightsheets() {
         return;
     }
     flightsheets = await res.json();
+    flightsheets.forEach((fs) => {
+        if (fs && typeof fs.Value === "string") fs.Value = renameOldServiceNames(fs.Value);
+    });
     renderFlightsheets();
+}
+function renameOldServiceNames(text) {
+    return text.replace(/(systemctl[ \t]+\w+[ \t]+)docker_events_(cpu|gpu|aux)\b/g, "$1miner-control_$2");
 }
 function extractFsRawValue(rawText, key) {
     if (!rawText) return "";

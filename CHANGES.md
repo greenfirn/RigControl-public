@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Important updates: older days condensed
+
+**What:** `IMPORTANT-UPDATES.md` - removed Dec 8, Dec 7 and Dec 6 ( dashboard, stats, ack notice, sha256 and Windows agent items, none break the server / agent connection ). Dec 5, 4 and 3 cut to the update order and connection points ( boot safety needs both updated, offline re-send, signed messages and `COMMAND_SIGN_REQUIRE=1`, workers first then server ).
+
+**Why:** requested - drop days with nothing that breaks the agent / server connection.
+
+**Verified:** read back. Text only.
+
+## Important update note ( Dec 9 ) condensed to the server and agent changes
+
+**What:** the Dec 9, 2026 entry in `IMPORTANT-UPDATES.md` is now the bold title line plus two points: **server** ( update, edit the restart lines in your `templates.json`, saved flightsheets are renamed on load, overclock scripts / watchdog configs need editing ) and **agent, on each worker** ( two commands: the Miner-control `install.sh --rm-old --service gpu --enable`, then `update-service-names.sh --restart`; update the agent; `*_SERVICE_NAME` override; Windows NSSM names ). Removed: the long explanation, the separate stop / disable / rm commands ( `--rm-old` does it ) and the check code block.
+
+**Why:** requested - only what the server and the agent need to change.
+
+**Verified:** the two commands match the scripts in the repo; read back. Text only.
+
+## Saved flightsheets: old service names renamed when loaded
+
+**What:** saved flightsheets keep their full command text and Send sends it as saved, so `sudo systemctl restart docker_events_gpu` lines kept the old name. `loadFlightsheets` ( `static/js/app.js` ) now renames `systemctl <verb> docker_events_cpu|gpu|aux` to `miner-control_cpu|gpu|aux` in every flightsheet's text when the list is loaded, so Send and the editor use the new name; the stored copy is updated the next time the flightsheet is saved. Only `systemctl` lines are changed ( not notes or other text ). The Dec 9 important update note says this ( templates.json, overclock scripts and watchdog configs are still not renamed ).
+
+**Why:** asked whether the restart lines in flightsheets update when loaded - they did not.
+
+**Verified:** `node --check`; ran the rename function on a sample flightsheet ( restart / enable / disable lines, `.service` suffix, a comment line and an existing `miner-control_gpu` line ). Not run in a browser against saved flightsheets.
+
 ## Miner-control: podman inside a docker container, ignored containers, Nosana and Clore examples
 
 **What:** new settings and `install.sh` flags: `PODMAN_IN_DOCKER_CONTAINER` ( `--podman-in-docker NAME`: podman is reached with `docker exec NAME podman ...`, as the old Nosana script did with the container `podman`; empty = podman on the host ) and `DOCKER_IGNORED_CONTAINERS` / `PODMAN_IGNORED_CONTAINERS` ( `--docker-ignored-containers`, `--podman-ignored-containers`: container name prefixes that never start / stop the miner, e.g. `tunnel-api-`, `frpc-api-` ). In `miner-control.sh` every engine call goes through a `ctr` wrapper, podman events use podman's own format ( `{{.Type}} {{.Status}} {{.Name}} {{.Image}}`, docker's `{{.Action}}` / `{{.Actor.Attributes...}}` fields are not valid for podman ), and `remove` counts as a stop event ( podman ). README and Docs tab: two new examples, Nosana ( podman ): `--docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5`, and Clore: `--docker true --podman false --docker-ignored-images cloreai/monitoring`; the flags table has the three new flags.
