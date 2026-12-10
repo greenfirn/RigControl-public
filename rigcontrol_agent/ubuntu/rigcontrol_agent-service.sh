@@ -38,4 +38,8 @@ WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
 sudo systemctl enable rigcontrol-agent.service
-sudo systemctl restart rigcontrol-agent.service
+if [ -n "${RIGCONTROL_SKIP_AGENT_RESTART:-}" ]; then
+    echo "the agent is not restarted here, the caller restarts it"
+else
+    sudo systemctl restart rigcontrol-agent.service
+fi

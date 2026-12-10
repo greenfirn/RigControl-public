@@ -578,9 +578,17 @@ if [ "$PER_FILE" -ne 1 ]; then
     fi
 fi
 echo "== running rigcontrol_agent-service.sh (venv + systemd service) =="
-if ! ( cd "$WORK_DIR" && bash ./rigcontrol_agent-service.sh ); then
+if ! ( cd "$WORK_DIR" && RIGCONTROL_SKIP_AGENT_RESTART=1 bash ./rigcontrol_agent-service.sh ); then
     echo "error: rigcontrol_agent-service.sh failed (files are in $WORK_DIR)" >&2
     exit 1
+fi
+
+if [ ! -t 1 ] && command -v systemd-run >/dev/null 2>&1 && systemctl is-active --quiet rigcontrol-agent.service \
+   && systemd-run --quiet --on-active=15 --unit="rigcontrol-agent-restart-$$" systemctl restart rigcontrol-agent.service; then
+    echo "== agent restart scheduled in 15 seconds ( run from the dashboard: the reply is sent first, the worker is offline for a few seconds ) =="
+else
+    echo "== restarting rigcontrol-agent.service =="
+    systemctl restart rigcontrol-agent.service
 fi
 
 echo "== verifying service status =="

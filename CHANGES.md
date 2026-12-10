@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent update: the agent restarts after the result is sent
+
+**What:** `rigcontrol_agent/install.sh` now restarts the agent itself, at the end, with the pattern `install-certs.sh` already has: from a non terminal ( an update sent from the dashboard ) with `systemd-run` available and the agent already running, `systemd-run --on-active=15 --unit=rigcontrol-agent-restart-$$ systemctl restart rigcontrol-agent.service` schedules the restart 15 seconds later and logs `agent restart scheduled in 15 seconds ...`; from a terminal, on a first install ( service not running ) or without `systemd-run` it restarts at once. To let it, `install.sh` runs `rigcontrol_agent-service.sh` with `RIGCONTROL_SKIP_AGENT_RESTART=1`; the service script ( and its copy in `copy-paste-update.sh` ) skips its own restart when that is set and restarts as before otherwise.
+
+**Why:** the update command runs inside the agent, and the restart at the end of the install killed the agent ( and the install script ) before it could send the result, so on 10 workers the action output showed only the `Updating the agent on 10 workers` line and one or no replies. Now each worker's result ( the per worker `OK` / `failed` line and the `Done` summary ) is sent first and the restart follows.
+
+**Verified:** `bash -n` on the three scripts; the new end block of `install.sh` run with stub `systemctl` / `systemd-run` ( scheduled when not a terminal and running, immediate restart when not running ). Not run under systemd or from the dashboard. The update runs `install.sh` from GitHub, so it takes effect once these files are pushed there.
+
 ## Worker list popout: driver and OctaSpace node details in a middle column
 
 **What:** `static/js/app.js`, `static/css/app.css` - the popout has a new middle column ( `pop-driver` ) between Docker and Miners. It holds the NVIDIA driver version ( from the GPU stats, shown also when nothing is mining, falling back to `osn_info.gpu_driver` as `GPU driver` ) and, when the worker sends `osn_info`, `CUDA`, `GPU vendor`, `OctaSpace node` ( version ), `OS`, `Arch` and `Virtualization`; the header says `Driver / OctaSpace node` then. Values are escaped, missing ones are left out and the column is not drawn when there is nothing to show. The `Miners - NVIDIA DRIVER x` header and the `No miners running` text from the previous popout change are gone: the Miners side is `Miners` and only appears when a miner runs.
