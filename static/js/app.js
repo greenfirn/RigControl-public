@@ -1,6 +1,9 @@
 function svcRef(svc) {
     return `"\${${svc.toUpperCase()}_SERVICE_NAME:-miner-control_${svc}.service}"`;
 }
+function svcUnit(svc) {
+    return `\${${svc.toUpperCase()}_SERVICE_NAME:-miner-control_${svc}.service}`;
+}
 function svcRefPattern(svc) {
     return `(?:"\\$\\{${svc.toUpperCase()}_SERVICE_NAME:-[^}]*\\}"|(?:miner-control|docker_events)_${svc}(?:\\.service)?)`;
 }
@@ -1340,23 +1343,23 @@ const LOGS_COMMAND_BUILDERS = {
     "cpu.log": (n) => `tail -n ${n} /run/rigcontrol/cpu_miner.log`,
     "gpu.log": (n) => `tail -n ${n} /run/rigcontrol/gpu_miner.log`,
     "aux.log": (n) => `tail -n ${n} /run/rigcontrol/aux_miner.log`,
-    "cpu.svclog": (n) => `journalctl -u "$CPU_SERVICE_NAME" -n ${n} --no-pager`,
-    "gpu.svclog": (n) => `journalctl -u "$GPU_SERVICE_NAME" -n ${n} --no-pager`,
-    "aux.svclog": (n) => `journalctl -u "$AUX_SERVICE_NAME" -n ${n} --no-pager`,
+    "cpu.svclog": (n) => `journalctl -u ${svcRef("cpu")} -n ${n} --no-pager`,
+    "gpu.svclog": (n) => `journalctl -u ${svcRef("gpu")} -n ${n} --no-pager`,
+    "aux.svclog": (n) => `journalctl -u ${svcRef("aux")} -n ${n} --no-pager`,
     "cpu.api": () => "cpu.api",
     "gpu.api": () => "gpu.api",
     "aux.api": () => "aux.api",
     "cpu.conf": () => "cat /etc/rigcontrol/rig-cpu.json",
     "gpu.conf": () => "cat /etc/rigcontrol/rig-gpu.json",
     "aux.conf": () => "cat /etc/rigcontrol/rig-aux.json",
-    "cpu.svc": () => "cat /etc/systemd/system/miner-control_cpu.service",
-    "gpu.svc": () => "cat /etc/systemd/system/miner-control_gpu.service",
-    "aux.svc": () => "cat /etc/systemd/system/miner-control_aux.service",
+    "cpu.svc": () => "cat /etc/systemd/system/" + svcUnit("cpu"),
+    "gpu.svc": () => "cat /etc/systemd/system/" + svcUnit("gpu"),
+    "aux.svc": () => "cat /etc/systemd/system/" + svcUnit("aux"),
     "mc.conf": () => "cat /etc/rigcontrol/miner-control.conf",
     "agent.conf": () => "cat /etc/rigcontrol/rigcontrol-agent.conf",
     "agent.svclog": (n) => `journalctl -u rigcontrol-agent.service -n ${n} --no-pager`,
     "watchdog.conf": () => "cat /etc/rigcontrol/rigcontrol-watchdog.conf",
-    "watchdog.svclog": (n) => `journalctl -u "$WATCHDOG_SERVICE_NAME" -n ${n} --no-pager`,
+    "watchdog.svclog": (n) => `journalctl -u "\${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}" -n ${n} --no-pager`,
     "fancurve.conf": () => "cat /etc/systemd/system/fan-curve.service",
     "fancurve.svclog": (n) => `journalctl -u fan-curve.service -n ${n} --no-pager`,
     "oc.conf": () => "cat /usr/local/bin/gpu_apply_ocs.sh",
@@ -1390,19 +1393,19 @@ const CONF_EDIT_TYPES = {
     },
     "cpu.svc": {
         dir: () => "/etc/systemd/system",
-        path: () => "/etc/systemd/system/miner-control_cpu.service",
+        path: () => "/etc/systemd/system/" + svcUnit("cpu"),
         reloadCmd: () => "sudo systemctl daemon-reload",
         restartCmd: () => "sudo systemctl restart " + svcRef("cpu"),
     },
     "gpu.svc": {
         dir: () => "/etc/systemd/system",
-        path: () => "/etc/systemd/system/miner-control_gpu.service",
+        path: () => "/etc/systemd/system/" + svcUnit("gpu"),
         reloadCmd: () => "sudo systemctl daemon-reload",
         restartCmd: () => "sudo systemctl restart " + svcRef("gpu"),
     },
     "aux.svc": {
         dir: () => "/etc/systemd/system",
-        path: () => "/etc/systemd/system/miner-control_aux.service",
+        path: () => "/etc/systemd/system/" + svcUnit("aux"),
         reloadCmd: () => "sudo systemctl daemon-reload",
         restartCmd: () => "sudo systemctl restart " + svcRef("aux"),
     },
@@ -1413,7 +1416,7 @@ const CONF_EDIT_TYPES = {
     "watchdog.conf": {
         dir: () => TEMPLATES_CONFIG.watchdog.conf_dir,
         path: () => TEMPLATES_CONFIG.watchdog.conf_path,
-        restartCmd: () => "sudo systemctl restart rigcontrol_watchdog.service",
+        restartCmd: () => "sudo systemctl restart \"${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}\"",
     },
     "fancurve.conf": {
         dir: () => "/etc/systemd/system",

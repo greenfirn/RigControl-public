@@ -4,6 +4,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **What:** `static/js/app.js`, `static/config/templates.json` - flightsheet templates, the flightsheet Restart / Enable / Disable options, the worker-panel flightsheet options and the conf editors' restart commands now write `sudo systemctl <verb> "${GPU_SERVICE_NAME:-miner-control_gpu.service}"` ( CPU / AUX the same ), the form the dashboard Enable / Disable buttons already use. The worker resolves the name from its agent conf. Loading a flightsheet converts `miner-control_*` and `docker_events_*` lines to that form, and detection of the options accepts either form.
 
+**Also:** service log commands ( `journalctl -u` for cpu / gpu / aux / watchdog ) now have the same default instead of a bare `$GPU_SERVICE_NAME` ( empty if unset ), the service file view / edit paths use `/etc/systemd/system/${GPU_SERVICE_NAME:-miner-control_gpu.service}`, and the watchdog restart uses `${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}`. Left as is: the server's fallback name when a worker has not reported one, and the legacy flightsheet migrate scripts.
+
 **Why:** requested - consistent with the enable / disable buttons; workers with their own service names need no per-worker rewrite on the dashboard.
 
 **Verified:** `node --check`; rename, restart line add / remove and a second rename ( unchanged ) tested on sample text. Not tested in a browser or on real workers. A `templates.json` you edited keeps its old lines; they are converted when a flightsheet is built.
