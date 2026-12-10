@@ -68,6 +68,25 @@ update_bzminer() {
 }
 update_bzminer
 
+# %WORKER_NAME% in the arguments is replaced with WORKER_NAME if set, otherwise the
+# container's hostname ( a container's hostname is its own id unless the platform
+# shares the host's ).
+name="${WORKER_NAME:-$(hostname)}"
+esc="$(printf '%s' "$name" | sed 's/[\\&|]/\\&/g')"
+subst=0
+n=$#
+i=0
+while [ "$i" -lt "$n" ]; do
+    a="$1"
+    shift
+    case "$a" in
+        *%WORKER_NAME%*) subst=1; a="$(printf '%s' "$a" | sed "s|%WORKER_NAME%|$esc|g")" ;;
+    esac
+    set -- "$@" "$a"
+    i=$((i + 1))
+done
+[ "$subst" = 1 ] && echo "[bzminer] %WORKER_NAME% = $name"
+
 quickstart() {
     cat <<'EOF'
 bzminer - no arguments, and no config.txt in /data.

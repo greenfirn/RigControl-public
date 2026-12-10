@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read back. The wildrig-ng port publishing was confirmed by you on the node; the bzminer port and `http_address` note follow its documentation and were not run.
 
+## bzminer image: %WORKER_NAME% replaced in the Command
+
+**What:** `Miner-scripts/Container-images/bzminer/entrypoint.sh` replaces `%WORKER_NAME%` in the arguments with `WORKER_NAME` if set, otherwise `hostname`, and logs `[bzminer] %WORKER_NAME% = <name>`; plain `sh` ( no arrays ), special characters in the name are escaped. The readme says so.
+
+**Why:** requested - same as the wildrig-ng image.
+
+**Verified:** `sh -n`; run with a fake miner under `sh` ( placeholder in arguments, arguments with spaces kept, no placeholder, another command, `&` `/` `|` in the name ). Not tested in a container or on the node.
+
 ## wildrig-ng image: %WORKER_NAME% replaced in the Command
 
 **What:** `Miner-scripts/Container-images/wildrig-ng/entrypoint.sh` replaces `%WORKER_NAME%` in the arguments ( and in `WALLET`, `WORKER`, `EXTRA` ) with `WORKER_NAME` if set, otherwise `hostname`, and logs `[wildrig-ng] %WORKER_NAME% = <name>`. The readme says so and that the container hostname may be its id.

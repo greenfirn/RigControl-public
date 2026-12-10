@@ -35,11 +35,14 @@ Another bzminer version baked in: `--build-arg BZMINER_VERSION=v100.95`. Run it 
 | Network Host | on, as in the wildrig-ng job that works ( not tried with bzminer ) |
 | Privileged | only for overclocking, MSR tuning and huge pages, see [DOCKER.md](DOCKER.md) |
 
+`%WORKER_NAME%` in the Command is replaced with the worker name: the `WORKER_NAME` environment variable if set, otherwise the container's hostname. The start log shows it ( `[bzminer] %WORKER_NAME% = <name>` ). A container's hostname is its own id unless the platform shares the host's hostname, so check that line on the node and set `WORKER_NAME` as an environment variable if it is not the name you want.
+
 The agent on the node reads the miner API on port 4014, so that port has to be added to **Port publishing** for the dashboard to show stats. If the stats stay empty, add `--set http_address=0.0.0.0` to the Command ( see the dashboard section of [DOCKER.md](DOCKER.md) ). Arguments starting with `-` go straight to bzminer. With no command it runs `/data/config.txt` if there is one.
 
 | Variable | Description |
 |---|---|
 | `BZMINER_VERSION` | run this version instead of the latest ( e.g. `v100.94` ) |
+| `WORKER_NAME` | the name used for `%WORKER_NAME%`, default the container's hostname |
 | `BZMINER_UPDATE` | `0` = no version check or download, run what is in the image |
 
 The start log shows each step ( **Show Logs** of the job ):
