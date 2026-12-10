@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker list popout: driver and OctaSpace node details in a middle column
+
+**What:** `static/js/app.js`, `static/css/app.css` - the popout has a new middle column ( `pop-driver` ) between Docker and Miners. It holds the NVIDIA driver version ( from the GPU stats, shown also when nothing is mining, falling back to `osn_info.gpu_driver` as `GPU driver` ) and, when the worker sends `osn_info`, `CUDA`, `GPU vendor`, `OctaSpace node` ( version ), `OS`, `Arch` and `Virtualization`; the header says `Driver / OctaSpace node` then. Values are escaped, missing ones are left out and the column is not drawn when there is nothing to show. The `Miners - NVIDIA DRIVER x` header and the `No miners running` text from the previous popout change are gone: the Miners side is `Miners` and only appears when a miner runs.
+
+**Why:** requested.
+
+**Verified:** `node --check`; read back. Not looked at in a browser; the column width ( min 220px ) and the three-column layout on a narrow window are unchecked.
+
+## osn_info values in the telemetry
+
+**What:** whenever osn is reachable ( not only with `OSN_PRIMARY=1` ) the agent sends `osn_info` in the stats: `version`, `os`, `arch`, `virt`, `gpu_vendor`, `gpu_driver` and `cuda`, the labels of osn's `osn_info` metric ( e.g. `1.0.16`, `Ubuntu 24.04.5 LTS`, `x86_64`, `none`, `nvidia`, `595.112.07`, `13.2` ). `collect_osn()` now also reads `os`, `arch` and `virt`. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and the standalone `osn_collector.py`.
+
+**Why:** requested.
+
+**Verified:** the embedded python of both telemetry scripts compiles, `bash -n` on `copy-paste-update.sh`, `osn_collector.py` compiles; the label parser run on your `osn_info` line gives all seven values. Not run on a worker. The dashboard does not show `osn_info` yet.
+
 ## Worker name darker while osn_activity is 1
 
 **What:** `static/js/app.js`, `static/css/app.css` - when a worker sends `osn_activity` = 1 ( OctaSpace verification or benchmark running, needs `OSN_PRIMARY=1` on the agent ) the worker name text in the list gets the class `rig-name-osn-busy`, `filter: brightness(0.5)`, so it is a darker shade of whatever its colour is ( normal, selected, watchdog colours ). The name's hover title also says `OctaSpace verification / benchmark running`. The status log badge next to the name is not dimmed.

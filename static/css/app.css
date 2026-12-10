@@ -4833,6 +4833,13 @@ h1 {
     overflow-y: auto;
 	color: var(--text-primary);
 }
+.pop-driver {
+    flex: 0 0 auto;
+    min-width: 220px;
+    max-height: 400px;
+    overflow-y: auto;
+	color: var(--text-primary);
+}
 .pop-miners {
     flex: 1;
     max-height: 400px;

@@ -5433,20 +5433,41 @@ function render() {
         });
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         const nvidiaDriver = DataHelper.getNvidiaDriverVersion(d);
-        if (nvidiaDriver && nvidiaDriver !== "--") {
-            const driverHeader = `<div class="docker-header">Miners - NVIDIA DRIVER ${DataHelper.getFormattedDriver(nvidiaDriver)}</div>`;
-            if (minerRight !== "") {
-                minerRight = driverHeader + minerRight;
-            } else {
-                minerRight = driverHeader + "<div style='padding: 10px; color: var(--text-muted); font-style: italic;'>No miners running</div>";
-            }
-        } else {
-            if (minerRight !== "") {
-                minerRight =
-                    `<div class="docker-header">Miners</div>` +
-                    minerRight;
-            }
+        if (minerRight !== "") {
+            minerRight =
+                `<div class="docker-header">Miners</div>` +
+                minerRight;
         }
+        const osnInfo = d.osn_info && typeof d.osn_info === "object" ? d.osn_info : null;
+        const driverItems = [];
+        const driverItem = (label, value) => {
+            if (value === undefined || value === null || value === "" || value === "--") return;
+            driverItems.push(`
+                            <div class="docker-detail-item">
+                                <div class="docker-detail-label">${escapeHtml(label)}</div>
+                                <div class="docker-detail-value">${escapeHtml(String(value))}</div>
+                            </div>`);
+        };
+        if (nvidiaDriver && nvidiaDriver !== "--") {
+            driverItem("NVIDIA driver", DataHelper.getFormattedDriver(nvidiaDriver));
+        } else if (osnInfo && osnInfo.gpu_driver) {
+            driverItem("GPU driver", DataHelper.getFormattedDriver(osnInfo.gpu_driver));
+        }
+        if (osnInfo) {
+            driverItem("CUDA", osnInfo.cuda);
+            driverItem("GPU vendor", osnInfo.gpu_vendor);
+            driverItem("OctaSpace node", osnInfo.version);
+            driverItem("OS", osnInfo.os);
+            driverItem("Arch", osnInfo.arch);
+            driverItem("Virtualization", osnInfo.virt);
+        }
+        const driverMiddle = driverItems.length
+            ? `<div class="docker-header">Driver${osnInfo ? " / OctaSpace node" : ""}</div>
+                    <div class="docker-container">
+                        <div class="docker-details-grid">${driverItems.join("")}
+                        </div>
+                    </div>`
+            : "";
         const row = document.createElement("div");
         row.className = "rig-row";
         if (selectedRigs.has(rigName)) {
@@ -5607,6 +5628,7 @@ function render() {
                 <div class="pop-docker">
                     ${dockerLeft}
                 </div>
+                ${driverMiddle ? `<div class="pop-driver">${driverMiddle}</div>` : ""}
                 <div class="pop-miners">
                     ${minerRight ? `<div class="pop-miners-inner">${minerRight}</div>` : ""}
                 </div>
