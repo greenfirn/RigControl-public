@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read back. The wildrig-ng port publishing was confirmed by you on the node; the bzminer port and `http_address` note follow its documentation and were not run.
 
+## wildrig-ng image: %WORKER_NAME% replaced in the Command
+
+**What:** `Miner-scripts/Container-images/wildrig-ng/entrypoint.sh` replaces `%WORKER_NAME%` in the arguments ( and in `WALLET`, `WORKER`, `EXTRA` ) with `WORKER_NAME` if set, otherwise `hostname`, and logs `[wildrig-ng] %WORKER_NAME% = <name>`. The readme says so and that the container hostname may be its id.
+
+**Why:** requested - the same `%WORKER_NAME%` placeholder as the flightsheets.
+
+**Verified:** `bash -n`; tested with a fake miner ( placeholder in args, `WORKER_NAME` set, env mode, no placeholder ). Not tested in a container: whether the OctaSpace node's container hostname is the host's name is unknown, check the log line.
+
 ## wildrig-ng image readme: example Command with an overclock
 
 **What:** `Miner-scripts/Container-images/wildrig-ng/README.md` - an example Command for pearlhash on an RTX 5070 Ti ( `--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 2860 --gpu-core-offset 499 --gpu-memory-clock 405 --api-port 4000` with a placeholder wallet ) and one line on what each flag does.

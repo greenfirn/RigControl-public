@@ -37,6 +37,18 @@ if [ "${WILDRIG_NG_UPDATE:-1}" != "0" ]; then
 fi
 [ -x "$DIR/wildrig-ng" ] || { echo "ERROR: $DIR/wildrig-ng not found" >&2; exit 1; }
 export PATH="$DIR:$PATH"
+name="${WORKER_NAME:-$(hostname)}"
+args=()
+subst=0
+for a in "$@"; do
+    case "$a" in *%WORKER_NAME%*) subst=1 ;; esac
+    args+=("${a//%WORKER_NAME%/$name}")
+done
+set -- "${args[@]}"
+for v in WALLET WORKER EXTRA; do
+    case "${!v:-}" in *%WORKER_NAME%*) subst=1; export "$v=${!v//%WORKER_NAME%/$name}" ;; esac
+done
+[ "$subst" = 1 ] && echo "[wildrig-ng] %WORKER_NAME% = $name"
 api=()
 [ -n "${API_PORT:-}" ] && api=(--api-port "$API_PORT")
 if [ "$#" -gt 0 ]; then
