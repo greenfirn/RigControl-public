@@ -3182,23 +3182,34 @@ def collect_host_info(allow_smi=True):
             pass
         try:
             with open("/proc/driver/nvidia/version") as fh:
-                m = re.search(r"Kernel Module\s+([0-9][0-9.]*)", fh.read())
+                m = re.search(r"NVRM version:.*?\s(\d+\.\d+(?:\.\d+)?)\s", fh.read())
             if m:
                 v["gpu_driver"] = m.group(1)
         except Exception:
             pass
         c["base"] = v
     out = dict(c["base"])
-    if not c["cuda_tried"] and allow_smi and "nvidia" in (out.get("gpu_vendor") or "") and shutil.which("nvidia-smi") and _gpu_tool_allowed("nvidia-smi"):
-        c["cuda_tried"] = True
+    if not c["cuda_tried"] and "nvidia" in (out.get("gpu_vendor") or ""):
         try:
-            rc = subprocess.run(["nvidia-smi"], capture_output=True, text=True, timeout=GPU_TOOL_TIMEOUT_SECONDS)
-            m = re.search(r"CUDA Version:\s*([0-9.]+)", rc.stdout or "")
-            c["cuda"] = m.group(1) if m else None
-        except subprocess.TimeoutExpired:
-            _gpu_tool_record("nvidia-smi", False, "timeout reading the CUDA version", timed_out=True)
+            import ctypes
+            ver = ctypes.c_int(0)
+            if ctypes.CDLL("libcuda.so.1").cuDriverGetVersion(ctypes.byref(ver)) == 0 and ver.value:
+                c["cuda"] = "%d.%d" % (ver.value // 1000, (ver.value % 1000) // 10)
+                c["cuda_tried"] = True
         except Exception:
             pass
+    if not c["cuda_tried"] and allow_smi and "nvidia" in (out.get("gpu_vendor") or "") and _gpu_tool_allowed("nvidia-smi"):
+        smi = shutil.which("nvidia-smi") or ("/usr/bin/nvidia-smi" if os.path.exists("/usr/bin/nvidia-smi") else None)
+        if smi:
+            c["cuda_tried"] = True
+            try:
+                rc = subprocess.run([smi], capture_output=True, text=True, timeout=GPU_TOOL_TIMEOUT_SECONDS)
+                m = re.search(r"CUDA Version:\s*([0-9.]+)", rc.stdout or "")
+                c["cuda"] = m.group(1) if m else None
+            except subprocess.TimeoutExpired:
+                _gpu_tool_record("nvidia-smi", False, "timeout reading the CUDA version", timed_out=True)
+            except Exception:
+                pass
     if c["cuda"]:
         out["cuda"] = c["cuda"]
     return out

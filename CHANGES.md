@@ -2,11 +2,11 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Local host details for the popout when osn is not used
 
-**What:** the agent sends `host_info` with values read on the worker: `os` ( /etc/os-release ), `arch`, `virt` ( systemd-detect-virt ), `gpu_vendor` ( PCI display devices in sysfs ), `gpu_driver` ( /proc/driver/nvidia/version ) and `cuda` ( one `nvidia-smi` call, once per agent start, only when GPU tools are allowed and osn is not the primary source ). The popout column uses `host_info` and lets `osn_info` values replace them when osn reports them. "OctaSpace node" still needs osn. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and `static/js/app.js`.
+**What:** the agent sends `host_info` with values read on the worker, once per agent start: `os` ( /etc/os-release ), `arch`, `virt` ( systemd-detect-virt ), `gpu_vendor` ( PCI display devices in sysfs ), `gpu_driver` ( the version in the `NVRM version:` line of /proc/driver/nvidia/version ) and `cuda` ( `cuDriverGetVersion` from libcuda through ctypes, `nvidia-smi` only as a fallback when osn is not the primary source and GPU tools are allowed ). The popout column uses `host_info` and lets `osn_info` values replace them when osn reports them. "OctaSpace node" still needs osn. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and `static/js/app.js`.
 
-**Why:** workers without osn showed nothing in the Driver column except the NVIDIA driver.
+**Why:** workers without osn showed nothing in the Driver column except the NVIDIA driver. A first version missed the driver and CUDA on a real worker: the driver pattern did not match the `NVRM version:` line and `nvidia-smi` gave no CUDA value there.
 
-**Verified:** `collect_host_info` run in the sandbox ( os, arch, virt read; no GPU here so vendor / driver / cuda not exercised ); embedded python compiles; `node --check static/js/app.js`. Not run on a worker with a GPU or in a browser.
+**Verified:** `collect_host_info` run in the sandbox ( os, arch, virt ); the driver pattern checked on a `Open Kernel Module for x86_64  595.58.03` line and an older `Kernel Module  550.120` line; embedded python compiles; `node --check static/js/app.js`. Not run on a worker with a GPU, so the libcuda read is untested, and not in a browser.
 
 ## IMPORTANT-UPDATES: standing warning above the dated sections
 
