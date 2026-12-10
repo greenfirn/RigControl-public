@@ -29,15 +29,15 @@ Another CUDA base: `--build-arg CUDA_IMAGE=nvidia/cuda:12.4.0-runtime-ubuntu22.0
 | Field | Value |
 |---|---|
 | Container image | `YOUR_DOCKERHUB_USER/wildrig-ng:latest` |
-| Command | the miner arguments, e.g. `--algo pearlhash --url stratum+ssl://pearl-us-1.pearlhash.io:9443 --user WALLET.WORKER` |
+| Command | the miner arguments, e.g. `--algo pearlhash --url stratum+ssl://pearl-us-1.pearlhash.io:9443 --user WALLET.%WORKER_NAME%` |
 | Port publishing | `4000` to `4000`, the miner API port. Without it the dashboard shows no stats |
 | Network Host | on |
 | Privileged | on, needed for the GPU clock settings in the Command ( `--gpu-core-clock` ... ) |
 
-Example Command, pearlhash with an overclock on an RTX 5070 Ti ( replace `WALLET.WORKER`, tune the clocks for your card ):
+Example Command, pearlhash with an overclock on an RTX 5070 Ti ( replace `WALLET`, tune the clocks for your card ), `%WORKER_NAME%` is the hostname:
 
 ```
---ui-plain --algo pearlhash --url stratum+ssl://pearl-us-1.pearlhash.io:9443 --user WALLET.WORKER --gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 2860 --gpu-core-offset 499 --gpu-memory-clock 405 --api-port 4000
+--ui-plain --algo pearlhash --url stratum+ssl://pearl-us-1.pearlhash.io:9443 --user WALLET.%WORKER_NAME% --gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 2860 --gpu-core-offset 499 --gpu-memory-clock 405 --api-port 4000
 ```
 
 `--gpu-reset-oc` starts from default clocks, `--gpu-delay-oc 5` applies the core offset 5 seconds after start, `--gpu-core-clock` and `--gpu-memory-clock` lock the clocks ( MHz ), `--gpu-core-offset` is the core offset ( MHz ). The GPU clock settings need **Privileged**.

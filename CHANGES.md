@@ -10,7 +10,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## wildrig-ng image readme: RTX 4070 Ti SUPER example
 
-**What:** `Miner-scripts/Container-images/wildrig-ng/README.md` - both example Commands start with `--ui-plain`; a second example Command, pearlhash on an RTX 4070 Ti SUPER ( `--ui-plain`, core clock 2580, core offset 150, memory clock 405, `--api-port 4000`, `WALLET.%WORKER_NAME%` with a placeholder wallet ).
+**What:** `Miner-scripts/Container-images/wildrig-ng/README.md` - both example Commands start with `--ui-plain` and use `WALLET.%WORKER_NAME%` ( the job fields table example too ); a second example Command, pearlhash on an RTX 4070 Ti SUPER ( `--ui-plain`, core clock 2580, core offset 150, memory clock 405, `--api-port 4000`, `WALLET.%WORKER_NAME%` with a placeholder wallet ).
 
 **Why:** requested.
 
