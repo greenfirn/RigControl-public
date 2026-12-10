@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Dashboard: difficulty shown with a unit
+
+**What:** `static/js/app.js` - the `Diff:` value in the worker list miner panel uses `fmtDifficulty()`: from 1,000,000 up it shows 4 significant digits and the unit M / G / T / P / E ( `4,503,599,627,370,496` becomes `4.504P`, the same as the miner's own log ), below that the number as before. The hover title still holds the full number.
+
+**Why:** requested - the full number is too long for pearlhash.
+
+**Verified:** `node --check`; the formatter run on sample values ( 5, 999999, 1000000, 1234567, 8e9, 4503599627370496, 1.657e17 ). Not looked at in a browser. Every algo with a difficulty of a million or more now shows the short form.
+
+## osn_activity in the telemetry and the worker list Docker popout
+
+**What:** with `OSN_PRIMARY=1` and osn reachable the agent adds `osn_activity` to the stats ( `0` when idle, `1` while OCS runs a verification or a benchmark on the node; osn emits no sample when idle, read as 0 ). In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and the copy inside `copy-paste-update.sh`. The worker list popout Docker panel ( `static/js/app.js` ) gets an `OctaSpace node` entry with `osn_activity` `1 - verification / benchmark running` or `0 - none` when the worker sends the field; workers without it show nothing extra.
+
+**Why:** requested.
+
+**Verified:** the embedded python of both telemetry scripts compiles, `bash -n` on `copy-paste-update.sh`, `node --check` on `app.js`. Not run on a worker with osn or in a browser. The field is only sent with `OSN_PRIMARY=1`, as asked.
+
 ## Container image readmes: API port needs Port publishing
 
 **What:** the wildrig-ng and bzminer image readmes now list **Port publishing** in the idle job fields ( `4000` to `4000` for wildrig-ng, `4014` to `4014` for bzminer ) with a note that the dashboard shows no stats without it. Network Host stays on and Privileged is listed ( the working wildrig-ng job has Network Host, Privileged and Port publishing 4000 to 4000 ). The bzminer one also says to add `--set http_address=0.0.0.0` to the Command if the stats stay empty.

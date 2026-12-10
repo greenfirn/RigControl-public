@@ -3558,6 +3558,8 @@ def collect_full_stats(visible_groups=None):
             _apply_osn_stats(stats, _osn_src, (active_groups - {"gpu"}) if _gpu_blocked else active_groups)
     except Exception as e:
         print(f"[Telemetry] osn apply failed: {e}")
+    if _osn_primary and _osn is not None:
+        stats["osn_activity"] = _osn.get("activity", 0)
     stats["cpu_service"] = collect_service_uptime(CPU_SERVICE_NAME) if "cpu_service" in active_groups else None
     stats["gpu_service"] = collect_service_uptime(GPU_SERVICE_NAME) if "gpu_service" in active_groups else None
     stats["aux_service"] = collect_service_uptime(AUX_SERVICE_NAME) if "aux_service" in active_groups else None

@@ -1473,6 +1473,15 @@ function getRangeThresholds(id) {
         return Number.isFinite(v) ? v : dflt;
     });
 }
+function fmtDifficulty(v) {
+    const n = Number(v);
+    if (!isFinite(n) || n < 1e6) return n.toLocaleString();
+    const units = ["K", "M", "G", "T", "P", "E"];
+    let i = -1;
+    let x = n;
+    while (x >= 1000 && i < units.length - 1) { x /= 1000; i++; }
+    return `${Number(x.toPrecision(4))}${units[i]}`;
+}
 const DataHelper = {
     getCpuTemp: (data) => {
         return data.cpu_temp !== null ? Number(data.cpu_temp) : null;
@@ -5158,6 +5167,18 @@ function render() {
                     </div>`;
             });
         }
+        if (d.osn_activity !== undefined && d.osn_activity !== null) {
+            dockerLeft += `
+                    <div class="docker-container">
+                        <div class="docker-name-row">OctaSpace node</div>
+                        <div class="docker-details-grid">
+                            <div class="docker-detail-item">
+                                <div class="docker-detail-label">osn_activity</div>
+                                <div class="docker-detail-value">${d.osn_activity ? "1 - verification / benchmark running" : "0 - none"}</div>
+                            </div>
+                        </div>
+                    </div>`;
+        }
         let minerRight = "";
         const minerSummary = DataHelper.getMinerSummary(d);
         const minersByType = {};
@@ -5304,7 +5325,7 @@ function render() {
             let algorithmDisplay = "";
             minerInfo.algorithms.forEach((algo, index) => {
                 const difficultyInfo = algo.difficulty > 0 ?
-                    `<span class="difficulty" title="Current Difficulty">Diff: ${algo.difficulty.toLocaleString()}</span>` : "";
+                    `<span class="difficulty" title="Current Difficulty: ${algo.difficulty.toLocaleString()}">Diff: ${fmtDifficulty(algo.difficulty)}</span>` : "";
                 const latencyInfo = algo.poolLatency ?
                     `<span class="latency" title="Pool Latency">${algo.poolLatency}ms</span>` : "";
                 algorithmDisplay += `
