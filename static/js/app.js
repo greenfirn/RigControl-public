@@ -5174,9 +5174,13 @@ function render() {
                         <div class="docker-details-grid">
                             <div class="docker-detail-item">
                                 <div class="docker-detail-label">osn_activity</div>
-                                <div class="docker-detail-value">${d.osn_activity ? "1 - verification / benchmark running" : "0 - none"}</div>
+                                <div class="docker-detail-value">${d.osn_activity ? "1 - verification / benchmark running" + (typeof d.osn_busy_seconds === "number" ? " " + fmtHms(d.osn_busy_seconds) : "") : "0 - none"}</div>
                             </div>
-                        </div>
+${typeof d.osn_busy_today_seconds === "number" ? `                            <div class="docker-detail-item">
+                                <div class="docker-detail-label">busy today</div>
+                                <div class="docker-detail-value">${fmtHms(d.osn_busy_today_seconds)}</div>
+                            </div>
+` : ""}                        </div>
                     </div>`;
         }
         let minerRight = "";
@@ -5494,7 +5498,7 @@ function render() {
         nameTextEl.classList.toggle("rig-name-osn-busy", osnBusy);
         nameEl.appendChild(nameTextEl);
         nameEl.dataset.rigName = rigName;
-        nameEl.title = `Open config for ${rigName}` + (osnBusy ? " - OctaSpace verification / benchmark running" : "");
+        nameEl.title = `Open config for ${rigName}` + (osnBusy ? " - OctaSpace verification / benchmark running" + (typeof d.osn_busy_seconds === "number" ? " " + fmtHms(d.osn_busy_seconds) : "") : "");
         main.title = "Show details";
         nameEl.classList.toggle("rig-name-watchdog-active", watchdogActive && !watchdogStandingDown);
         nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);
@@ -6453,6 +6457,11 @@ function wdRenderGpus() {
     if (!el) return;
     const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
     el.innerHTML = (d && buildGpuSectionsHtml(d, true)) || `<div class="worker-detail-placeholder">No GPUs reported</div>`;
+}
+function fmtHms(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const p = (n) => String(n).padStart(2, "0");
+    return `${p(Math.floor(s / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
 }
 function rigHostDetails(d) {
     const osnInfo = d.osn_info && typeof d.osn_info === "object" ? d.osn_info : null;

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## osn busy timer and daily total next to osn_activity
+
+**What:** with `OSN_PRIMARY=1` the agent notes when `osn_activity` turns 1 and sends `osn_busy_seconds` ( seconds since then, reset when it goes back to 0 or osn is not reachable ) and `osn_busy_today_seconds` ( the busy time added up over the local day, reset at midnight, kept in `/var/lib/rigcontrol/osn_busy_today.json` so an agent restart keeps it ). The popout's OctaSpace node entry shows `1 - verification / benchmark running hh:mm:ss` and a "busy today" tile `hh:mm:ss`; the worker name tooltip shows the running time. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and `static/js/app.js` ( `fmtHms` ).
+
+**Why:** to see how long a verification / benchmark has been running and how much of the day the node was busy.
+
+**Verified:** `fmtHms` run in node; the tracker run with a fake clock ( counts only while busy, 30 s steps added up to 60 s, file written, value reloaded after a simulated restart ); embedded python compiles; `bash -n` on the three scripts; `node --check`. Time between two reports is added when the node was busy at both, up to 300 s, so a gap in reports is not counted. Updates on each telemetry report, not every second. Not run on a worker or in a browser.
+
 ## Worker panel GPUs tab: driver and CUDA
 
 **What:** the GPU details in the worker panel show "Driver / CUDA" ( was "Driver" ). The driver is the GPU's own `driver_version`, or the host driver ( `host_info` / `osn_info` ) when the GPU stats have none, and the CUDA version comes from the same host details. `rigHostDetails(d)` in `static/js/app.js` also returns `hostInfo` for this.

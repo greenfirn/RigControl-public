@@ -3033,6 +3033,44 @@ def _osn_gpus(samples):
             d["pstate"] = labels.get("pstate")
     return gpus
 _host_info_cache = {"base": None, "cuda_tried": False, "cuda": None}
+OSN_BUSY_FILE = "/var/lib/rigcontrol/osn_busy_today.json"
+_osn_busy = {"since": None, "last": None, "day": None, "secs": 0.0, "dirty": False}
+def _osn_busy_track(active):
+    """Busy time of the osn node: seconds since osn_activity turned 1 and a total for today ( kept in a file across agent restarts )"""
+    st = _osn_busy
+    now = time.time()
+    today = time.strftime("%Y-%m-%d")
+    if st["day"] is None:
+        st["day"] = today
+        try:
+            with open(OSN_BUSY_FILE) as fh:
+                j = json.load(fh)
+            if j.get("day") == today:
+                st["secs"] = float(j.get("secs", 0))
+        except Exception:
+            pass
+    if st["day"] != today:
+        st["day"] = today
+        st["secs"] = 0.0
+    if active:
+        if st["since"] is None:
+            st["since"] = now
+        if st["last"] is not None:
+            st["secs"] += min(now - st["last"], 300)
+        st["last"] = now
+        st["dirty"] = True
+    else:
+        st["since"] = None
+        st["last"] = None
+    if st["dirty"]:
+        try:
+            tmp = OSN_BUSY_FILE + ".tmp"
+            with open(tmp, "w") as fh:
+                json.dump({"day": st["day"], "secs": int(st["secs"])}, fh)
+            os.replace(tmp, OSN_BUSY_FILE)
+        except Exception:
+            pass
+        st["dirty"] = bool(active)
 def collect_host_info(allow_smi=True):
     """Host details read locally (no osn needed): os, arch, virt, gpu_vendor, gpu_driver, cuda. Read once per agent start"""
     c = _host_info_cache
@@ -3530,6 +3568,12 @@ def collect_full_stats(visible_groups=None):
         print(f"[Telemetry] osn apply failed: {e}")
     if _osn_primary and _osn is not None:
         stats["osn_activity"] = _osn.get("activity", 0)
+        _osn_busy_track(bool(stats["osn_activity"]))
+        if stats["osn_activity"] and _osn_busy["since"] is not None:
+            stats["osn_busy_seconds"] = int(time.time() - _osn_busy["since"])
+        stats["osn_busy_today_seconds"] = int(_osn_busy["secs"])
+    else:
+        _osn_busy_track(False)
     if _osn is not None:
         stats["osn_info"] = {
             "version": _osn.get("version"), "os": _osn.get("os"), "arch": _osn.get("arch"),
