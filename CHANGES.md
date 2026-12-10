@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## wildrig-ng: API settings
+
+**What:** `Miner-scripts/write-api.conf` gets `WILDRIG_NG_API_HOST` / `WILDRIG_NG_API_PORT` ( 127.0.0.1 / 4000 ), the names miner-control looks up for `wildrig-ng`, like `WILDRIG_MULTI_API_*` for wildrig-multi. The agent keeps reading `WILDRIG_API_*` for every WildRig, so keep the two ports the same.
+
+**Why:** the worker logged `No WILDRIG_NG_API_PORT found ... API disabled` and started the miner with `API: :0`.
+
+**Verified:** read back. Not run on a worker. Existing workers need the two lines added to `/etc/rigcontrol/api.conf`.
+
 ## wildrig-ng: missed the copies inside write-script-files.sh and miner-control.sh
 
 **What:** `write-script-files.sh` carries its own copy of the loader ( binary path and command-run lists ) and `Miner-control/miner-control.sh` its own API-port case; both now include `wildrig-ng`. Only `lib/02-load_configs.sh` had it before.
