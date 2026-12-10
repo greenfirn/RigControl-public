@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read back. The wildrig-ng port publishing was confirmed by you on the node; the bzminer port and `http_address` note follow its documentation and were not run.
 
+## wildrig-ng image readme: RTX 4070 Ti SUPER example
+
+**What:** `Miner-scripts/Container-images/wildrig-ng/README.md` - a second example Command, pearlhash on an RTX 4070 Ti SUPER ( `--ui-plain`, core clock 2580, core offset 150, memory clock 405, `--api-port 4000`, `WALLET.%WORKER_NAME%` with a placeholder wallet ).
+
+**Why:** requested.
+
+**Verified:** the flags are the ones from your 4070 Ti SUPER idle job ( it started and mined ). `--ui-plain` is described from its name and the miner's start log; not checked against the miner's help.
+
 ## bzminer image: %WORKER_NAME% replaced in the Command
 
 **What:** `Miner-scripts/Container-images/bzminer/entrypoint.sh` replaces `%WORKER_NAME%` in the arguments with `WORKER_NAME` if set, otherwise `hostname`, and logs `[bzminer] %WORKER_NAME% = <name>`; plain `sh` ( no arrays ), special characters in the name are escaped. The readme says so.
