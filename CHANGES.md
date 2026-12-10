@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## wildrig-ng: missed the copies inside write-script-files.sh and miner-control.sh
+
+**What:** `write-script-files.sh` carries its own copy of the loader ( binary path and command-run lists ) and `Miner-control/miner-control.sh` its own API-port case; both now include `wildrig-ng`. Only `lib/02-load_configs.sh` had it before.
+
+**Why:** the worker installed wildrig-ng but then stopped with `Unknown miner 'wildrig-ng', no binary path available`.
+
+**Verified:** `bash -n`; grep shows no remaining `wildrig-multi` list without `wildrig-ng` outside conversion maps. Not run on a worker.
+
 ## wildrig-ng: strip the archive folder
 
 **What:** the wildrig-ng install now passes `--strip-components=1` ( like xmrig ), in `Miner-scripts/lib/01-miner_install.sh` and `write-script-files.sh`. The first version passed no strip, copied from wildrig-multi whose archive is flat.
