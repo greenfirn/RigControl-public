@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker list popout: docker and driver boxes use the miner details background
+
+**What:** `.docker-detail-item` in `static/css/app.css` uses `var(--surface-popover)` instead of `var(--surface-docker-detail)`, the same background as the miner details (`.miner-details-compact`). It covers the docker entries and the driver / OctaSpace node entries.
+
+**Why:** the docker and driver boxes were a different shade than the mining details next to them.
+
+**Verified:** the rule checked in the file; not looked at in a browser.
+
 ## Agent update: the agent restarts after the result is sent
 
 **What:** `rigcontrol_agent/install.sh` now restarts the agent itself, at the end, with the pattern `install-certs.sh` already has: from a non terminal ( an update sent from the dashboard ) with `systemd-run` available and the agent already running, `systemd-run --on-active=15 --unit=rigcontrol-agent-restart-$$ systemctl restart rigcontrol-agent.service` schedules the restart 15 seconds later and logs `agent restart scheduled in 15 seconds ...`; from a terminal, on a first install ( service not running ) or without `systemd-run` it restarts at once. To let it, `install.sh` runs `rigcontrol_agent-service.sh` with `RIGCONTROL_SKIP_AGENT_RESTART=1`; the service script ( and its copy in `copy-paste-update.sh` ) skips its own restart when that is set and restarts as before otherwise.
