@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker panel GPUs tab: driver and CUDA
+
+**What:** the GPU details in the worker panel show "Driver / CUDA" ( was "Driver" ). The driver is the GPU's own `driver_version`, or the host driver ( `host_info` / `osn_info` ) when the GPU stats have none, and the CUDA version comes from the same host details. `rigHostDetails(d)` in `static/js/app.js` also returns `hostInfo` for this.
+
+**Why:** when GPU stats are skipped or osn is the source, the Driver field was empty even though the driver and CUDA are known.
+
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
+## Worker panel System tab: driver and host details
+
+**What:** the worker panel's System tab has a "Driver / system" section ( "Driver / OctaSpace node" when the worker reports osn ) with NVIDIA driver, CUDA, GPU vendor, OctaSpace node, OS, Arch and Virtualization. The popout and the panel now build these from one function, `rigHostDetails(d)` in `static/js/app.js`, so they always show the same values.
+
+**Why:** the details were only in the worker list popout.
+
+**Verified:** `node --check static/js/app.js`; `rigHostDetails` run in node with sample data ( no osn, with osn, empty ). Not looked at in a browser.
+
 ## Local host details for the popout when osn is not used
 
 **What:** the agent sends `host_info` with values read on the worker, once per agent start: `os` ( /etc/os-release ), `arch`, `virt` ( systemd-detect-virt ), `gpu_vendor` ( PCI display devices in sysfs ), `gpu_driver` ( the version in the `NVRM version:` line of /proc/driver/nvidia/version ) and `cuda` ( `cuDriverGetVersion` from libcuda through ctypes, `nvidia-smi` only as a fallback when osn is not the primary source and GPU tools are allowed ). The popout column uses `host_info` and lets `osn_info` values replace them when osn reports them. "OctaSpace node" still needs osn. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and `static/js/app.js`.

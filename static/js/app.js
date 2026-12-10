@@ -5432,37 +5432,19 @@ function render() {
             }
         });
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
-        const nvidiaDriver = DataHelper.getNvidiaDriverVersion(d);
         if (minerRight !== "") {
             minerRight =
                 `<div class="docker-header">Miners</div>` +
                 minerRight;
         }
-        const osnInfo = d.osn_info && typeof d.osn_info === "object" ? d.osn_info : null;
-        const hostInfo = Object.assign({}, d.host_info && typeof d.host_info === "object" ? d.host_info : {}, ...(osnInfo ? [Object.fromEntries(Object.entries(osnInfo).filter(([, v]) => v !== undefined && v !== null && v !== ""))] : []));
-        const hasHostInfo = Object.keys(hostInfo).length > 0;
-        const driverItems = [];
-        const driverItem = (label, value) => {
-            if (value === undefined || value === null || value === "" || value === "--") return;
-            driverItems.push(`
+        const hostDetails = rigHostDetails(d);
+        const osnInfo = hostDetails.osnInfo;
+        const hasHostInfo = hostDetails.hasHostInfo;
+        const driverItems = hostDetails.items.map(([label, value]) => `
                             <div class="docker-detail-item">
                                 <div class="docker-detail-label">${escapeHtml(label)}</div>
                                 <div class="docker-detail-value">${escapeHtml(String(value))}</div>
                             </div>`);
-        };
-        if (nvidiaDriver && nvidiaDriver !== "--") {
-            driverItem("NVIDIA driver", DataHelper.getFormattedDriver(nvidiaDriver));
-        } else if (hostInfo.gpu_driver) {
-            driverItem("GPU driver", DataHelper.getFormattedDriver(hostInfo.gpu_driver));
-        }
-        if (hasHostInfo) {
-            driverItem("CUDA", hostInfo.cuda);
-            driverItem("GPU vendor", hostInfo.gpu_vendor);
-            if (osnInfo) driverItem("OctaSpace node", osnInfo.version);
-            driverItem("OS", hostInfo.os);
-            driverItem("Arch", hostInfo.arch);
-            driverItem("Virtualization", hostInfo.virt);
-        }
         const driverMiddle = driverItems.length
             ? `<div class="docker-header">Driver${osnInfo ? " / OctaSpace node" : hasHostInfo ? " / system" : ""}</div>
                     <div class="docker-container">
@@ -6363,6 +6345,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
     const algoHrMap = DataHelper.getGpuAlgoHashrateMap(d);
     const accMap = DataHelper.getGpuAcceptedSharesMap(d);
     const rejMap = DataHelper.getGpuRejectedSharesMap(d);
+    const hostInfo = rigHostDetails(d).hostInfo;
     const miners = DataHelper.getActiveMiners(d);
     const singleGpu = gpus.length === 1;
     const gpuAlgos = singleGpu ? DataHelper.getAllAlgorithms(d).filter((a) => {
@@ -6404,7 +6387,8 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const pmax = gpu.power_limit_max;
         const pwr = (pmin != null || pdef != null || pmax != null) ? `${watts(pmin)} - ${watts(pmax)} (default ${watts(pdef)})` : "--";
         const fName = wdFieldHtml(rigLabel || "Name", DataHelper.getGpuName(gpu));
-        const fDriver = wdFieldHtml("Driver", gpu.driver_version || "--");
+        const drvText = gpu.driver_version || hostInfo.gpu_driver || "";
+        const fDriver = wdFieldHtml("Driver / CUDA", drvText || hostInfo.cuda ? `${drvText || "--"} / ${hostInfo.cuda || "--"}` : "--");
         const fRange = wdFieldHtml("Power limit range", pwr);
         const powerCls = powerLoadClass(drawW, gpu.power_limit);
         const fPower = wdFieldHtml("Power / limit", (drawStr === "--" && limStr === "--") ? "--" : `${drawStr} / ${limStr} W`);
@@ -6470,6 +6454,31 @@ function wdRenderGpus() {
     const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
     el.innerHTML = (d && buildGpuSectionsHtml(d, true)) || `<div class="worker-detail-placeholder">No GPUs reported</div>`;
 }
+function rigHostDetails(d) {
+    const osnInfo = d.osn_info && typeof d.osn_info === "object" ? d.osn_info : null;
+    const hostInfo = Object.assign({}, d.host_info && typeof d.host_info === "object" ? d.host_info : {}, ...(osnInfo ? [Object.fromEntries(Object.entries(osnInfo).filter(([, v]) => v !== undefined && v !== null && v !== ""))] : []));
+    const hasHostInfo = Object.keys(hostInfo).length > 0;
+    const items = [];
+    const add = (label, value) => {
+        if (value === undefined || value === null || value === "" || value === "--") return;
+        items.push([label, value]);
+    };
+    const nvidiaDriver = DataHelper.getNvidiaDriverVersion(d);
+    if (nvidiaDriver && nvidiaDriver !== "--") {
+        add("NVIDIA driver", DataHelper.getFormattedDriver(nvidiaDriver));
+    } else if (hostInfo.gpu_driver) {
+        add("GPU driver", DataHelper.getFormattedDriver(hostInfo.gpu_driver));
+    }
+    if (hasHostInfo) {
+        add("CUDA", hostInfo.cuda);
+        add("GPU vendor", hostInfo.gpu_vendor);
+        if (osnInfo) add("OctaSpace node", osnInfo.version);
+        add("OS", hostInfo.os);
+        add("Arch", hostInfo.arch);
+        add("Virtualization", hostInfo.virt);
+    }
+    return { items, osnInfo, hasHostInfo, hostInfo };
+}
 function wdRenderSystem() {
     const el = document.getElementById("wd-system-info");
     if (!el) return;
@@ -6499,6 +6508,9 @@ function wdRenderSystem() {
         + wdFieldHtml("GPUs", d.gpu_count !== undefined && d.gpu_count !== null ? String(d.gpu_count) : "")
         + wdFieldHtml("Excluded from totals", d.exclude_from_totals ? "Yes" : "")
         + wdFieldHtml("Last report", d.timestamp ? new Date(d.timestamp * 1000).toLocaleString() : ""));
+    const hostDetails = rigHostDetails(d);
+    html += wdSection(hostDetails.osnInfo ? "Driver / OctaSpace node" : "Driver / system",
+        hostDetails.items.map(([label, value]) => wdFieldHtml(label, value)).join(""));
     html += wdSection("Network",
         wdFieldHtml("Download", num(net.rx_mbps, " Mbps", 2))
         + wdFieldHtml("Upload", num(net.tx_mbps, " Mbps", 2))
