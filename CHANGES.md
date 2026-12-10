@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## bzminer image README: not tested note
+
+**What:** a note at the top of `Miner-scripts/Container-images/bzminer/README.md`: not tested, built from the wildrig-multi example.
+
+**Why:** the bzminer image has not been run as an OctaSpace idle job, unlike the wildrig-ng one.
+
+**Verified:** text only.
+
 ## wildrig-ng image README: miner log example
 
 **What:** `Miner-scripts/Container-images/wildrig-ng/README.md` ends with a "Miner log example" section that shows `images/wildrig-ng-worker-name.png`.

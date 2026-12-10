@@ -1,5 +1,7 @@
 # bzminer container image ( OctaSpace idle job, NVIDIA / AMD / Intel )
 
+> **Not tested.** This image was built from the wildrig-multi example and has not been run as an OctaSpace idle job.
+
 [Main README](../../../README.md)
 
 An image with bzminer and the GPU runtimes it needs for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). Based on the bzminer docker package, changed so the container updates itself to the latest bzminer on every start. [DOCKER.md](DOCKER.md) is the bzminer image documentation ( GPU flags per vendor, config, dashboard ).
