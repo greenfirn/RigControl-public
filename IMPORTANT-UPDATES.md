@@ -4,6 +4,8 @@
 
 newest first.
 
+> **Always, before any update:** stop the workers ( miner services ) before making any changes to the mining script files ( `Miner-scripts`, `miner-control.sh` ), or a reboot may be necessary to clear an orphaned running miner.
+
 * **Dec 9, 2026**
   * **New dashboard service control: the miner services are now `miner-control_gpu`, `miner-control_cpu` and `miner-control_aux` ( were `docker_events_*` ).** the dashboard, agent and watchdog control these names by default, the miner script is [Miner-control](Miner-scripts/Miner-control/README.md). update the server and the agents together.
     * **server:** update with `--update` ( Pi ) or `-Update` ( Windows ). your `templates.json` is kept, edit the restart lines in Settings > Templates from `docker_events_` to `miner-control_`. saved flightsheets are renamed when the dashboard loads them, overclock scripts and watchdog configs with `docker_events_` lines have to be edited

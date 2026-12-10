@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES: standing warning above the dated sections
+
+**What:** a note above the dated sections: stop the workers ( miner services ) before making any changes to the mining script files, or a reboot may be necessary to clear an orphaned running miner.
+
+**Why:** changing the scripts while a miner runs can leave it orphaned, and only a reboot clears it. The note is not tied to a date, so it stays when old dated sections are removed.
+
+**Verified:** the file read back; text only.
+
 ## Worker list popout: docker and driver tiles and headers match the miner details
 
 **What:** in the popout's dark console scheme (`.docker-popover`) the tiles (`.docker-detail-item`) use `#1c2128` with the `#2a2f36` border and square corners, and the section headers (`.docker-header`) use the popout background `#16191d`. The general `.docker-detail-item` rule is unchanged.
