@@ -1,3 +1,9 @@
+function svcRef(svc) {
+    return `"\${${svc.toUpperCase()}_SERVICE_NAME:-miner-control_${svc}.service}"`;
+}
+function svcRefPattern(svc) {
+    return `(?:"\\$\\{${svc.toUpperCase()}_SERVICE_NAME:-[^}]*\\}"|(?:miner-control|docker_events)_${svc}(?:\\.service)?)`;
+}
 const TEMPLATES_CONFIG_URL = "./static/config/templates.json";
 const TEMPLATES_CONFIG = {
     flightsheet: {
@@ -5,17 +11,17 @@ const TEMPLATES_CONFIG = {
             "tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'\n" +
             "%RIG_GPU_JSON%\n" +
             "EOF\n" +
-            "sudo systemctl restart miner-control_cpu",
+            "sudo systemctl restart " + svcRef("cpu"),
         gpu_template:
             "tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'\n" +
             "%RIG_GPU_JSON%\n" +
             "EOF\n" +
-            "sudo systemctl restart miner-control_gpu",
+            "sudo systemctl restart " + svcRef("gpu"),
         aux_template:
             "tee /etc/rigcontrol/rig-aux.json > /dev/null <<'EOF'\n" +
             "%RIG_GPU_JSON%\n" +
             "EOF\n" +
-            "sudo systemctl restart miner-control_aux",
+            "sudo systemctl restart " + svcRef("aux"),
     },
     overclocking: {
         apply_script_header:
@@ -1370,35 +1376,35 @@ const CONF_EDIT_TYPES = {
     "cpu.conf": {
         dir: () => "/etc/rigcontrol",
         path: () => "/etc/rigcontrol/rig-cpu.json",
-        restartCmd: () => "sudo systemctl restart miner-control_cpu",
+        restartCmd: () => "sudo systemctl restart " + svcRef("cpu"),
     },
     "gpu.conf": {
         dir: () => "/etc/rigcontrol",
         path: () => "/etc/rigcontrol/rig-gpu.json",
-        restartCmd: () => "sudo systemctl restart miner-control_gpu",
+        restartCmd: () => "sudo systemctl restart " + svcRef("gpu"),
     },
     "aux.conf": {
         dir: () => "/etc/rigcontrol",
         path: () => "/etc/rigcontrol/rig-aux.json",
-        restartCmd: () => "sudo systemctl restart miner-control_aux",
+        restartCmd: () => "sudo systemctl restart " + svcRef("aux"),
     },
     "cpu.svc": {
         dir: () => "/etc/systemd/system",
         path: () => "/etc/systemd/system/miner-control_cpu.service",
         reloadCmd: () => "sudo systemctl daemon-reload",
-        restartCmd: () => "sudo systemctl restart miner-control_cpu",
+        restartCmd: () => "sudo systemctl restart " + svcRef("cpu"),
     },
     "gpu.svc": {
         dir: () => "/etc/systemd/system",
         path: () => "/etc/systemd/system/miner-control_gpu.service",
         reloadCmd: () => "sudo systemctl daemon-reload",
-        restartCmd: () => "sudo systemctl restart miner-control_gpu",
+        restartCmd: () => "sudo systemctl restart " + svcRef("gpu"),
     },
     "aux.svc": {
         dir: () => "/etc/systemd/system",
         path: () => "/etc/systemd/system/miner-control_aux.service",
         reloadCmd: () => "sudo systemctl daemon-reload",
-        restartCmd: () => "sudo systemctl restart miner-control_aux",
+        restartCmd: () => "sudo systemctl restart " + svcRef("aux"),
     },
     "mc.conf": {
         dir: () => "/etc/rigcontrol",
@@ -5866,7 +5872,7 @@ function wdPopulateApplyList(svc) {
         container.appendChild(row);
     });
 }
-const WD_SVC_TAIL_RE = (svc, verb) => new RegExp(`\\n?sudo systemctl ${verb} miner-control_${svc}[ \\t]*(?=\\n|$)`, "g");
+const WD_SVC_TAIL_RE = (svc, verb) => new RegExp(`\\n?sudo systemctl ${verb} ${svcRefPattern(svc)}[ \\t]*(?=\\n|$)`, "g");
 function wdBlockBodyMatch(block) {
     return block.match(/(<<'EOF'\n)([\s\S]*?)(\n[ \t]*EOF[ \t]*(?=\n|$))/);
 }
@@ -5879,9 +5885,9 @@ function wdOptsFromBlock(block, svc) {
         o.restart = wdFlag(it.restart); o.enable = wdFlag(it.enable); o.disable = wdFlag(it.disable);
         o.apply_oc = wdFlag(it.apply_oc); o.reset_oc = wdFlag(it.reset_oc);
     }
-    if (new RegExp(`sudo systemctl restart miner-control_${svc}\\s*$`, "m").test(block)) o.restart = true;
-    if (new RegExp(`sudo systemctl enable miner-control_${svc}\\s*$`, "m").test(block)) o.enable = true;
-    if (new RegExp(`sudo systemctl disable miner-control_${svc}\\s*$`, "m").test(block)) o.disable = true;
+    if (new RegExp(`sudo systemctl restart ${svcRefPattern(svc)}\\s*$`, "m").test(block)) o.restart = true;
+    if (new RegExp(`sudo systemctl enable ${svcRefPattern(svc)}\\s*$`, "m").test(block)) o.enable = true;
+    if (new RegExp(`sudo systemctl disable ${svcRefPattern(svc)}\\s*$`, "m").test(block)) o.disable = true;
     return o;
 }
 function wdEffectiveBlock(fs, svc) {
@@ -5902,9 +5908,9 @@ function wdEffectiveBlock(fs, svc) {
     let out = block.replace(m[0], () => m[1] + JSON.stringify(body, null, 2) + m[3]);
     ["restart", "enable", "disable"].forEach((v) => { out = out.replace(WD_SVC_TAIL_RE(svc, v), ""); });
     out = out.replace(/\s+$/, "");
-    if (o.restart) out += `\nsudo systemctl restart miner-control_${svc}`;
-    if (o.enable) out += `\nsudo systemctl enable miner-control_${svc}`;
-    if (o.disable) out += `\nsudo systemctl disable miner-control_${svc}`;
+    if (o.restart) out += `\nsudo systemctl restart ${svcRef(svc)}`;
+    if (o.enable) out += `\nsudo systemctl enable ${svcRef(svc)}`;
+    if (o.disable) out += `\nsudo systemctl disable ${svcRef(svc)}`;
     return out;
 }
 function wdSyncOptCheckboxes(svc) {
@@ -10039,7 +10045,7 @@ async function loadFlightsheets() {
     renderFlightsheets();
 }
 function renameOldServiceNames(text) {
-    return text.replace(/(systemctl[ \t]+\w+[ \t]+)docker_events_(cpu|gpu|aux)\b/g, "$1miner-control_$2");
+    return text.replace(/(systemctl[ \t]+\w+[ \t]+)(?:miner-control|docker_events)_(cpu|gpu|aux)(?:\.service)?(?=[ \t]*(?:\n|$))/g, (m, pre, svc) => pre + svcRef(svc));
 }
 function extractFsRawValue(rawText, key) {
     if (!rawText) return "";
@@ -11764,16 +11770,16 @@ function fsFieldsFromRigGpuJsonItem(item) {
     };
 }
 function fsApplyRestartLine(blockText, svc, restartOn) {
-    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl restart miner-control_${svc}\\s*$`), "");
-    return restartOn ? `${stripped}\nsudo systemctl restart miner-control_${svc}` : stripped;
+    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl restart ${svcRefPattern(svc)}\\s*$`), "");
+    return restartOn ? `${stripped}\nsudo systemctl restart ${svcRef(svc)}` : stripped;
 }
 function fsApplyEnableLine(blockText, svc, enableOn) {
-    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl enable miner-control_${svc}\\s*$`), "");
-    return enableOn ? `${stripped}\nsudo systemctl enable miner-control_${svc}` : stripped;
+    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl enable ${svcRefPattern(svc)}\\s*$`), "");
+    return enableOn ? `${stripped}\nsudo systemctl enable ${svcRef(svc)}` : stripped;
 }
 function fsApplyDisableLine(blockText, svc, disableOn) {
-    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl disable miner-control_${svc}\\s*$`), "");
-    return disableOn ? `${stripped}\nsudo systemctl disable miner-control_${svc}` : stripped;
+    const stripped = blockText.replace(new RegExp(`\\n?sudo systemctl disable ${svcRefPattern(svc)}\\s*$`), "");
+    return disableOn ? `${stripped}\nsudo systemctl disable ${svcRef(svc)}` : stripped;
 }
 function fsTemplateForService(svc) {
     const fsCfg = TEMPLATES_CONFIG.flightsheet;

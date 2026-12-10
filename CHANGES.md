@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet and conf restart / enable / disable lines use the service name variable
+
+**What:** `static/js/app.js`, `static/config/templates.json` - flightsheet templates, the flightsheet Restart / Enable / Disable options, the worker-panel flightsheet options and the conf editors' restart commands now write `sudo systemctl <verb> "${GPU_SERVICE_NAME:-miner-control_gpu.service}"` ( CPU / AUX the same ), the form the dashboard Enable / Disable buttons already use. The worker resolves the name from its agent conf. Loading a flightsheet converts `miner-control_*` and `docker_events_*` lines to that form, and detection of the options accepts either form.
+
+**Why:** requested - consistent with the enable / disable buttons; workers with their own service names need no per-worker rewrite on the dashboard.
+
+**Verified:** `node --check`; rename, restart line add / remove and a second rename ( unchanged ) tested on sample text. Not tested in a browser or on real workers. A `templates.json` you edited keeps its old lines; they are converted when a flightsheet is built.
+
 ## Important updates: older days condensed
 
 **What:** `IMPORTANT-UPDATES.md` - removed Dec 8, Dec 7 and Dec 6 ( dashboard, stats, ack notice, sha256 and Windows agent items, none break the server / agent connection ). Dec 5, 4 and 3 cut to the update order and connection points ( boot safety needs both updated, offline re-send, signed messages and `COMMAND_SIGN_REQUIRE=1`, workers first then server ).

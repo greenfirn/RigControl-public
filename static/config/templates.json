@@ -1,8 +1,8 @@
 {
     "flightsheet": {
-        "cpu_template": "tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'\n%RIG_GPU_JSON%\nEOF\nsudo systemctl restart miner-control_cpu",
-        "gpu_template": "tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'\n%RIG_GPU_JSON%\nEOF\nsudo systemctl restart miner-control_gpu",
-        "aux_template": "tee /etc/rigcontrol/rig-aux.json > /dev/null <<'EOF'\n%RIG_GPU_JSON%\nEOF\nsudo systemctl restart miner-control_aux"
+        "cpu_template": "tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'\n%RIG_GPU_JSON%\nEOF\nsudo systemctl restart \"${CPU_SERVICE_NAME:-miner-control_cpu.service}\"",
+        "gpu_template": "tee /etc/rigcontrol/rig-gpu.json > /dev/null <<'EOF'\n%RIG_GPU_JSON%\nEOF\nsudo systemctl restart \"${GPU_SERVICE_NAME:-miner-control_gpu.service}\"",
+        "aux_template": "tee /etc/rigcontrol/rig-aux.json > /dev/null <<'EOF'\n%RIG_GPU_JSON%\nEOF\nsudo systemctl restart \"${AUX_SERVICE_NAME:-miner-control_aux.service}\""
     },
     "overclocking": {
         "apply_script_header": "tee /usr/local/bin/gpu_apply_ocs.sh > /dev/null <<'EOF'\n#!/bin/bash\n# gpu_apply_ocs.sh <algo_name> / <custom miner name>\n# Generated from the dashboard's Overclock module - edit there, not by hand.\n# Note: a row's Algorithm field can list multiple comma-separated algo names\n# (e.g. keryxhash,keryx-miner,keryx-minerx) - they're combined into one case\n# pattern below, joined by '|', so they all share this row's OC settings.\n\nALGO=\"${1:-}\"\nif [[ -z \"$ALGO\" ]]; then\n    echo \"Usage: $0 <algo_name>\"\n    exit 1\nfi\n\nALGO_LOWER=$(echo \"$ALGO\" | tr '[:upper:]' '[:lower:]')\n\ncase \"$ALGO_LOWER\" in\n",
