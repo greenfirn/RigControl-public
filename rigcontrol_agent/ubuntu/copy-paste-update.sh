@@ -3139,6 +3139,69 @@ def _osn_gpus(samples):
         elif f == "info":
             d["pstate"] = labels.get("pstate")
     return gpus
+_host_info_cache = {"base": None, "cuda_tried": False, "cuda": None}
+def collect_host_info(allow_smi=True):
+    """Host details read locally (no osn needed): os, arch, virt, gpu_vendor, gpu_driver, cuda. Read once per agent start"""
+    c = _host_info_cache
+    if c["base"] is None:
+        v = {}
+        try:
+            with open("/etc/os-release") as fh:
+                for line in fh:
+                    if line.startswith("PRETTY_NAME="):
+                        v["os"] = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except Exception:
+            pass
+        try:
+            import platform
+            v["arch"] = platform.machine()
+        except Exception:
+            pass
+        try:
+            rc, out, _ = run("systemd-detect-virt")
+            if out:
+                v["virt"] = out.splitlines()[0].strip()
+        except Exception:
+            pass
+        try:
+            names = {"0x10de": "nvidia", "0x1002": "amd", "0x8086": "intel"}
+            found = []
+            base = "/sys/bus/pci/devices"
+            for d in sorted(os.listdir(base)):
+                with open(os.path.join(base, d, "class")) as fh:
+                    if not fh.read().strip().startswith("0x03"):
+                        continue
+                with open(os.path.join(base, d, "vendor")) as fh:
+                    n = names.get(fh.read().strip())
+                if n and n not in found:
+                    found.append(n)
+            if found:
+                v["gpu_vendor"] = ",".join(found)
+        except Exception:
+            pass
+        try:
+            with open("/proc/driver/nvidia/version") as fh:
+                m = re.search(r"Kernel Module\s+([0-9][0-9.]*)", fh.read())
+            if m:
+                v["gpu_driver"] = m.group(1)
+        except Exception:
+            pass
+        c["base"] = v
+    out = dict(c["base"])
+    if not c["cuda_tried"] and allow_smi and "nvidia" in (out.get("gpu_vendor") or "") and shutil.which("nvidia-smi") and _gpu_tool_allowed("nvidia-smi"):
+        c["cuda_tried"] = True
+        try:
+            rc = subprocess.run(["nvidia-smi"], capture_output=True, text=True, timeout=GPU_TOOL_TIMEOUT_SECONDS)
+            m = re.search(r"CUDA Version:\s*([0-9.]+)", rc.stdout or "")
+            c["cuda"] = m.group(1) if m else None
+        except subprocess.TimeoutExpired:
+            _gpu_tool_record("nvidia-smi", False, "timeout reading the CUDA version", timed_out=True)
+        except Exception:
+            pass
+    if c["cuda"]:
+        out["cuda"] = c["cuda"]
+    return out
 def collect_osn(timeout=2):
     """Returns the osn stats dict, or None if osn's metrics endpoint isn't reachable"""
     try:
@@ -3569,6 +3632,10 @@ def collect_full_stats(visible_groups=None):
             "virt": _osn.get("virt"), "gpu_vendor": _osn.get("gpu_vendor"),
             "gpu_driver": _osn.get("driver"), "cuda": _osn.get("cuda"),
         }
+    try:
+        stats["host_info"] = collect_host_info(allow_smi=not _gpu_blocked and not _osn_primary)
+    except Exception as e:
+        print(f"[Telemetry] host info failed: {e}")
     stats["cpu_service"] = collect_service_uptime(CPU_SERVICE_NAME) if "cpu_service" in active_groups else None
     stats["gpu_service"] = collect_service_uptime(GPU_SERVICE_NAME) if "gpu_service" in active_groups else None
     stats["aux_service"] = collect_service_uptime(AUX_SERVICE_NAME) if "aux_service" in active_groups else None

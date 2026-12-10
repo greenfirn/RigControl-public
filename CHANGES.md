@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Local host details for the popout when osn is not used
+
+**What:** the agent sends `host_info` with values read on the worker: `os` ( /etc/os-release ), `arch`, `virt` ( systemd-detect-virt ), `gpu_vendor` ( PCI display devices in sysfs ), `gpu_driver` ( /proc/driver/nvidia/version ) and `cuda` ( one `nvidia-smi` call, once per agent start, only when GPU tools are allowed and osn is not the primary source ). The popout column uses `host_info` and lets `osn_info` values replace them when osn reports them. "OctaSpace node" still needs osn. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and `static/js/app.js`.
+
+**Why:** workers without osn showed nothing in the Driver column except the NVIDIA driver.
+
+**Verified:** `collect_host_info` run in the sandbox ( os, arch, virt read; no GPU here so vendor / driver / cuda not exercised ); embedded python compiles; `node --check static/js/app.js`. Not run on a worker with a GPU or in a browser.
+
 ## IMPORTANT-UPDATES: standing warning above the dated sections
 
 **What:** a note above the dated sections: stop the workers ( miner services ) before making any changes to the mining script files, or a reboot may be necessary to clear an orphaned running miner.

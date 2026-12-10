@@ -5439,6 +5439,8 @@ function render() {
                 minerRight;
         }
         const osnInfo = d.osn_info && typeof d.osn_info === "object" ? d.osn_info : null;
+        const hostInfo = Object.assign({}, d.host_info && typeof d.host_info === "object" ? d.host_info : {}, ...(osnInfo ? [Object.fromEntries(Object.entries(osnInfo).filter(([, v]) => v !== undefined && v !== null && v !== ""))] : []));
+        const hasHostInfo = Object.keys(hostInfo).length > 0;
         const driverItems = [];
         const driverItem = (label, value) => {
             if (value === undefined || value === null || value === "" || value === "--") return;
@@ -5450,19 +5452,19 @@ function render() {
         };
         if (nvidiaDriver && nvidiaDriver !== "--") {
             driverItem("NVIDIA driver", DataHelper.getFormattedDriver(nvidiaDriver));
-        } else if (osnInfo && osnInfo.gpu_driver) {
-            driverItem("GPU driver", DataHelper.getFormattedDriver(osnInfo.gpu_driver));
+        } else if (hostInfo.gpu_driver) {
+            driverItem("GPU driver", DataHelper.getFormattedDriver(hostInfo.gpu_driver));
         }
-        if (osnInfo) {
-            driverItem("CUDA", osnInfo.cuda);
-            driverItem("GPU vendor", osnInfo.gpu_vendor);
-            driverItem("OctaSpace node", osnInfo.version);
-            driverItem("OS", osnInfo.os);
-            driverItem("Arch", osnInfo.arch);
-            driverItem("Virtualization", osnInfo.virt);
+        if (hasHostInfo) {
+            driverItem("CUDA", hostInfo.cuda);
+            driverItem("GPU vendor", hostInfo.gpu_vendor);
+            if (osnInfo) driverItem("OctaSpace node", osnInfo.version);
+            driverItem("OS", hostInfo.os);
+            driverItem("Arch", hostInfo.arch);
+            driverItem("Virtualization", hostInfo.virt);
         }
         const driverMiddle = driverItems.length
-            ? `<div class="docker-header">Driver${osnInfo ? " / OctaSpace node" : ""}</div>
+            ? `<div class="docker-header">Driver${osnInfo ? " / OctaSpace node" : hasHostInfo ? " / system" : ""}</div>
                     <div class="docker-container">
                         <div class="docker-details-grid">${driverItems.join("")}
                         </div>
