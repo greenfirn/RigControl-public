@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## wildrig-ng container image for an OctaSpace idle job
+
+**What:** new `Miner-scripts/Container-images/wildrig-ng/` - `Dockerfile` ( `nvidia/cuda:12.8.1-runtime-ubuntu22.04`, wildrig-ng `WILDRIG_NG_VERSION` build arg default 1.0.10 downloaded from the GitHub release and extracted with `--strip-components=1` ), `entrypoint.sh` ( arguments starting with `-` go to wildrig-ng; no command builds the line from `ALGO` / `POOL` / `WALLET` / `WORKER` / `PASS` / `EXTRA`; `API_PORT` adds `--api-port` ), `ENV ALGO= POOL= WALLET= WORKER=` declared like `octaspace/wildrig-multi` ( checked with `docker inspect` on that image: entrypoint `/entrypoint.sh`, no Cmd, those four variables, CUDA 12.4 runtime base; mine uses 12.8.1 for Blackwell cards ) and a `README.md` with the build / push commands ( Docker Hub user `crossedwires` ) and the custom idle job fields from OctaSpace's idle jobs docs.
+
+**Why:** requested - an image for a custom OctaSpace idle job, the supported way to mine between rentals.
+
+**Verified:** `bash -n` and the entrypoint tested with a fake `wildrig-ng` ( arguments, env mode, missing variable, other command ). The image was not built ( no docker in the sandbox ) and not run on a GPU or on OctaSpace: that the archive extracts with one folder level to `wildrig-ng`, that the CUDA runtime base is enough for wildrig-ng and that it accepts `--api-port` are unchecked. NVIDIA only.
+
 ## Agent update: one action output line per worker
 
 **What:** `static/js/app.js` - when a command sent through the Send Cmd pane carries a note ( the Update agent buttons ), each worker's reply also writes `<worker>: OK` or `<worker>: failed (exit N)` in the action output as it arrives. The full reply stays in the Send Cmd output and the final `Done: ...` summary is unchanged.
