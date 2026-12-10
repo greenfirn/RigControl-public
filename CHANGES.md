@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read back. The wildrig-ng port publishing was confirmed by you on the node; the bzminer port and `http_address` note follow its documentation and were not run.
 
+## wildrig-ng image readme: example Command with an overclock
+
+**What:** `Miner-scripts/Container-images/wildrig-ng/README.md` - an example Command for pearlhash on an RTX 5070 Ti ( `--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 2860 --gpu-core-offset 499 --gpu-memory-clock 405 --api-port 4000` with a placeholder wallet ) and one line on what each flag does.
+
+**Why:** requested.
+
+**Verified:** the flags are the ones from your idle job log ( clock locked, offsets reset, mining ). Not run here; the flag descriptions follow the miner's start log.
+
 ## wildrig-ng container image: one self-updating image, `latest` tag
 
 **What:** `Miner-scripts/Container-images/wildrig-ng/` is now one image: the self-updating `Dockerfile` and `entrypoint.sh` that were in the `1` folder are at the top of the folder ( the fixed version example is gone ) and the `1` folder is removed. The tag is `latest`: `YOUR_DOCKERHUB_USER/wildrig-ng:latest`. On every start the entrypoint logs `checking github version...`, `github reports version <v>` ( or `version set to <v>` when pinned ), `installing`, `downloading <url>`, `extracting ... ( --strip-components=1 )`, `installed <v>`, or the failure and the version used instead; the latest version comes from the redirect of `github.com/andru-kun/wildrig-ng/releases/latest`. `WILDRIG_NG_VERSION` pins a version, `WILDRIG_NG_UPDATE=0` skips the check. The image: `nvidia/cuda:12.8.1-runtime-ubuntu22.04`, wildrig-ng 1.0.10 baked in as the fallback, `ENV ALGO= POOL= WALLET= WORKER=` like `octaspace/wildrig-multi`. Arguments starting with `-` go to wildrig-ng ( the idle job Command field ); with no command the line is built from `ALGO` / `POOL` / `WALLET` / `WORKER` / `PASS` / `EXTRA`; `API_PORT` adds `--api-port`. The readme has one code block ( download the two files, log in, build, push ), the custom idle job fields, the variables, the start log and the commands to inspect any Docker Hub image.

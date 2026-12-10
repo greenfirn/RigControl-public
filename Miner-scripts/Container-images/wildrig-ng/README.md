@@ -34,6 +34,14 @@ Another CUDA base: `--build-arg CUDA_IMAGE=nvidia/cuda:12.4.0-runtime-ubuntu22.0
 | Network Host | on |
 | Privileged | on, needed for the GPU clock settings in the Command ( `--gpu-core-clock` ... ) |
 
+Example Command, pearlhash with an overclock on an RTX 5070 Ti ( replace `WALLET.WORKER`, tune the clocks for your card ):
+
+```
+--algo pearlhash --url stratum+ssl://pearl-us-1.pearlhash.io:9443 --user WALLET.WORKER --gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 2860 --gpu-core-offset 499 --gpu-memory-clock 405 --api-port 4000
+```
+
+`--gpu-reset-oc` starts from default clocks, `--gpu-delay-oc 5` applies the core offset 5 seconds after start, `--gpu-core-clock` and `--gpu-memory-clock` lock the clocks ( MHz ), `--gpu-core-offset` is the core offset ( MHz ). The GPU clock settings need **Privileged**.
+
 The agent on the node reads the miner API on the API port ( `--api-port 4000` in the Command, or `API_PORT=4000` ), so that port has to be added to **Port publishing** for the dashboard to show stats.
 
 The command can be left empty and set with environment variables instead:
