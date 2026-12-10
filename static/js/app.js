@@ -5434,10 +5434,11 @@ function render() {
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         const nvidiaDriver = DataHelper.getNvidiaDriverVersion(d);
         if (nvidiaDriver && nvidiaDriver !== "--") {
+            const driverHeader = `<div class="docker-header">Miners - NVIDIA DRIVER ${DataHelper.getFormattedDriver(nvidiaDriver)}</div>`;
             if (minerRight !== "") {
-                minerRight =
-                    `<div class="docker-header">Miners - NVIDIA DRIVER ${DataHelper.getFormattedDriver(nvidiaDriver)}</div>` +
-                    minerRight;
+                minerRight = driverHeader + minerRight;
+            } else {
+                minerRight = driverHeader + "<div style='padding: 10px; color: var(--text-muted); font-style: italic;'>No miners running</div>";
             }
         } else {
             if (minerRight !== "") {
@@ -5484,9 +5485,11 @@ function render() {
         }
         const nameTextEl = document.createElement("span");
         nameTextEl.textContent = rigName + (boardPartner ? " " + boardPartner : "");
+        const osnBusy = !!d.osn_activity;
+        nameTextEl.classList.toggle("rig-name-osn-busy", osnBusy);
         nameEl.appendChild(nameTextEl);
         nameEl.dataset.rigName = rigName;
-        nameEl.title = `Open config for ${rigName}`;
+        nameEl.title = `Open config for ${rigName}` + (osnBusy ? " - OctaSpace verification / benchmark running" : "");
         main.title = "Show details";
         nameEl.classList.toggle("rig-name-watchdog-active", watchdogActive && !watchdogStandingDown);
         nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);

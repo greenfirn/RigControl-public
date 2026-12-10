@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker name darker while osn_activity is 1
+
+**What:** `static/js/app.js`, `static/css/app.css` - when a worker sends `osn_activity` = 1 ( OctaSpace verification or benchmark running, needs `OSN_PRIMARY=1` on the agent ) the worker name text in the list gets the class `rig-name-osn-busy`, `filter: brightness(0.5)`, so it is a darker shade of whatever its colour is ( normal, selected, watchdog colours ). The name's hover title also says `OctaSpace verification / benchmark running`. The status log badge next to the name is not dimmed.
+
+**Why:** requested - to see at a glance which workers are busy.
+
+**Verified:** `node --check`; read back. Not looked at in a browser, the 0.5 brightness is a first guess and is one number in `app.css` to change. On a light theme the text gets darker too, which may be less visible than on a dark one.
+
+## Worker list popout: NVIDIA driver shown when not mining
+
+**What:** `static/js/app.js` - the popout's Miners side showed `Miners - NVIDIA DRIVER <version>` only while a miner was running. With a driver version in the worker's GPU stats and no miner, it now shows the same header with `No miners running` below it. Workers without a driver version, and without miners, show nothing there as before.
+
+**Why:** requested.
+
+**Verified:** `node --check`. Not looked at in a browser. The version is the GPU stats `driver_version`, so it needs GPU stats to be collected ( not skipped by passthrough or a block list ).
+
 ## Dashboard: difficulty shown with a unit
 
 **What:** `static/js/app.js` - the `Diff:` value in the worker list miner panel uses `fmtDifficulty()`: from 1,000,000 up it shows 4 significant digits and the unit M / G / T / P / E ( `4,503,599,627,370,496` becomes `4.504P`, the same as the miner's own log ), below that the number as before. The hover title still holds the full number.

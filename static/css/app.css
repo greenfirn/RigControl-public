@@ -4498,6 +4498,9 @@ h1 {
     gap: 6px;
     font-size: var(--font-size-worker-name);
 }
+.rig-name .rig-name-osn-busy {
+    filter: brightness(0.5);
+}
 .rig-name.rig-name-watchdog-active,
 .rig-row.selected .rig-name.rig-name-watchdog-active {
     color: var(--rig-name-watchdog-active-text);
