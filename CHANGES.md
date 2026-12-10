@@ -18,6 +18,22 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** read back. Not run ( no docker in the sandbox ); the `inspect` command is the one that worked on your rig.
 
+## OctaSpace warning points to the Container-images folder
+
+**What:** the idle job sentence added to the OctaSpace warning ( `Miner-scripts/README.md`, `Miner-scripts/Miner-control/README.md`, both header copies in `Miner-control/miner-control.sh` ) now links to `Container-images` ( miner container images ) instead of the wildrig-ng `1` folder.
+
+**Why:** requested - the folder now holds more than one image ( wildrig-ng, bzminer ).
+
+**Verified:** `bash -n`; grep shows no remaining `wildrig-ng/1` link in those files. Text only.
+
+## bzminer container image ( self-updating ) in Container-images
+
+**What:** new `Miner-scripts/Container-images/bzminer/` - the uploaded bzminer docker package changed to fetch the latest release: `Dockerfile` ( ubuntu 24.04 with the AMD ROCm / Intel NEO / OpenCL ICD stack as before; bzminer downloaded from the GitHub release at build time with `--strip-components=1`, `BZMINER_VERSION` default v100.94 ), `entrypoint.sh` ( on every start: `checking github version...`, `github reports version ...`, `installing`, `downloading`, `extracting`, `installed`, or the failure and the version used instead; `BZMINER_VERSION` pins, `BZMINER_UPDATE=0` skips; the update runs before the `exec` so bzminer stays PID 1 ), `DOCKER.md` ( the package's README, updating section rewritten ) and a `README.md` laid out like the wildrig-ng one ( code block to download the files, log in, build and push to Docker Hub with a placeholder user, the custom idle job fields, variables, the log ). `build.sh`, `BUILDING.md` and `docker-compose.yml` of the package are not included.
+
+**Why:** requested - same layout as the wildrig-ng image folder.
+
+**Verified:** `sh -n`; the entrypoint tested with stub `curl` and a fake miner ( upgrade, up to date, offline, failed download, `BZMINER_UPDATE=0`, pinned version ). The image was not built ( no docker in the sandbox ) and not run on a GPU or OctaSpace; the real GitHub redirect, the archive layout ( one folder level, `bzminer` and `THIRD_PARTY_NOTICES.txt` at its top ) and bzminer's API on 4014 with Network Host are unchecked.
+
 ## OctaSpace warning points to the wildrig-ng image
 
 **What:** the OctaSpace warning in `Miner-scripts/README.md`, `Miner-scripts/Miner-control/README.md` and the header of `Miner-control/miner-control.sh` ( both copies ) now adds: on OctaSpace run the miner as an idle job instead, with a link to `Container-images/wildrig-ng/1`. The other script headers with the warning are unchanged.

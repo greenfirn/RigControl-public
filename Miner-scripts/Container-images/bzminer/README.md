@@ -1,0 +1,59 @@
+# bzminer container image ( OctaSpace idle job, NVIDIA / AMD / Intel )
+
+[Main README](../../../README.md)
+
+An image with bzminer and the GPU runtimes it needs for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). Based on the bzminer docker package, changed so the container updates itself to the latest bzminer on every start. [DOCKER.md](DOCKER.md) is the bzminer image documentation ( GPU flags per vendor, config, dashboard ).
+
+On every start `entrypoint.sh` looks up the latest release on GitHub and, when it differs from the installed one, downloads it and extracts it with `--strip-components=1`. If the lookup or download fails it runs the version already in the image ( v100.94, the `BZMINER_VERSION` build argument ).
+
+## Create the image on Docker Hub
+
+Docker Desktop running, a free Docker Hub account ( replace `YOUR_DOCKERHUB_USER` with your Docker Hub user name ). Windows cmd, or a Linux shell ( add `sudo` before `docker` ):
+
+```
+mkdir bzminer-image
+cd bzminer-image
+curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/bzminer/Dockerfile
+curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/bzminer/entrypoint.sh
+curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/bzminer/DOCKER.md
+docker login -u YOUR_DOCKERHUB_USER
+docker build -t YOUR_DOCKERHUB_USER/bzminer:latest .
+docker push YOUR_DOCKERHUB_USER/bzminer:latest
+```
+
+`docker login` asks for the password, or an access token ( Docker Hub > Account settings > Personal access tokens, Read & Write ). The repository must be public, the node pulls it without a login. `entrypoint.sh` must keep Unix ( LF ) line endings.
+
+Another bzminer version baked in: `--build-arg BZMINER_VERSION=v100.95`. Run it again with the same tag to replace the image; the node keeps its local copy, so disable and enable the idle job or run `docker pull YOUR_DOCKERHUB_USER/bzminer:latest` on the node.
+
+## Idle job ( CUBE > Hosting > Idle Jobs > Custom )
+
+| Field | Value |
+|---|---|
+| Container image | `YOUR_DOCKERHUB_USER/bzminer:latest` |
+| Command | the bzminer arguments, e.g. `-a pearl -o stratum+tcp://pool:port -w WALLET.WORKER` |
+| Network Host | on, to reach the miner API from the host ( bzminer's API is on port 4014 ) |
+| Privileged | only for overclocking, MSR tuning and huge pages, see [DOCKER.md](DOCKER.md) |
+
+Arguments starting with `-` go straight to bzminer. With no command it runs `/data/config.txt` if there is one.
+
+| Variable | Description |
+|---|---|
+| `BZMINER_VERSION` | run this version instead of the latest ( e.g. `v100.94` ) |
+| `BZMINER_UPDATE` | `0` = no version check or download, run what is in the image |
+
+The start log shows each step ( **Show Logs** of the job ):
+
+```
+[bzminer] checking github version...
+[bzminer] github reports version v100.95
+[bzminer] installing v100.95 ( installed: v100.94 )
+[bzminer] downloading https://github.com/bzminer/bzminer/releases/download/v100.95/bzminer_v100.95_linux.tar.gz
+[bzminer] extracting to /opt/bzminer ( --strip-components=1 )
+[bzminer] installed v100.95
+```
+
+An update lives in the container's writable layer, so a new container ( a restarted idle job ) downloads it again; rebuild the image to bake a newer version in.
+
+Test it on your own machine first: `docker run --rm --gpus all YOUR_DOCKERHUB_USER/bzminer:latest -a ...`.
+
+How to look at another image's entrypoint and variables: see the [wildrig-ng image readme](../wildrig-ng/README.md#inspect-any-docker-hub-image--entrypoint-command-variables-).
