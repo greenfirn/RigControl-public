@@ -4887,7 +4887,7 @@ h1 {
 .docker-detail-item {
     display: flex;
     flex-direction: column;
-    background: var(--surface-popover);
+    background: var(--surface-docker-detail);
     border: 1px solid var(--border-modal);
     border-radius: 3px;
     padding: 4px 6px;
@@ -8021,6 +8021,14 @@ body.tabs-top .view-tabs .view-tab {
 .docker-popover .miner-details-compact {
     background: #1c2128;
     border: 1px solid #2a2f36;
+    border-radius: 0;
+}
+.docker-popover .docker-header {
+    background: #16191d;
+}
+.docker-popover .docker-detail-item {
+    background: #1c2128;
+    border-color: #2a2f36;
     border-radius: 0;
 }
 .docker-popover .docker-name-row,

@@ -1,12 +1,12 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Worker list popout: docker and driver boxes use the miner details background
+## Worker list popout: docker and driver tiles and headers match the miner details
 
-**What:** `.docker-detail-item` in `static/css/app.css` uses `var(--surface-popover)` instead of `var(--surface-docker-detail)`, the same background as the miner details (`.miner-details-compact`). It covers the docker entries and the driver / OctaSpace node entries.
+**What:** in the popout's dark console scheme (`.docker-popover`) the tiles (`.docker-detail-item`) use `#1c2128` with the `#2a2f36` border and square corners, and the section headers (`.docker-header`) use the popout background `#16191d`. The general `.docker-detail-item` rule is unchanged.
 
-**Why:** the docker and driver boxes were a different shade than the mining details next to them.
+**Why:** the docker and driver / OctaSpace node tiles and the three section headers were a lighter grey than the miner details next to them.
 
-**Verified:** the rule checked in the file; not looked at in a browser.
+**Verified:** the rules checked in the file; not looked at in a browser.
 
 ## Agent update: the agent restarts after the result is sent
 
