@@ -412,7 +412,7 @@ if should_install "wildrig-ng"; then
     WILDRIG_NG_TAR="wildrig-ng-linux-${WILDRIG_NG_VERSION}.tar.gz"
     install_miner "wildrig-ng" "$WILDRIG_NG_VERSION" \
       "https://github.com/andru-kun/wildrig-ng/releases/download/${WILDRIG_NG_VERSION}/${WILDRIG_NG_TAR}" \
-      "$WILDRIG_NG_TAR" "" "wildrig-ng"
+      "$WILDRIG_NG_TAR" "--strip-components=1" "wildrig-ng"
 fi
 if should_install "bzminer"; then
     BZMINER_VERSION="$(resolve_version bzminer/bzminer "$BZMINER_VERSION" 0 bzminer)"

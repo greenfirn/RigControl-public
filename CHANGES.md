@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## wildrig-ng: strip the archive folder
+
+**What:** the wildrig-ng install now passes `--strip-components=1` ( like xmrig ), in `Miner-scripts/lib/01-miner_install.sh` and `write-script-files.sh`. The first version passed no strip, copied from wildrig-multi whose archive is flat.
+
+**Why:** the wildrig-ng tarball has the binary in a folder, install failed with `Expected binary 'wildrig-ng' not found`.
+
+**Verified:** `bash -n`. Not run against the real tarball.
+
 ## New known miner: wildrig-ng ( beta channel )
 
 **What:** `wildrig-ng` added next to `wildrig-multi`. `Miner-scripts/lib/01-miner_install.sh` and `write-script-files.sh` install it from `andru-kun/wildrig-ng` releases ( `wildrig-ng-linux-<version>.tar.gz`, e.g. 1.0.10 ) into `wildrig-ng/current/wildrig-ng`, version key `WILDRIG_NG_VERSION` ( flightsheet version, latest release or miner.conf, same as the others ), `WILDRIG_NG_BIN` in `miner_paths.env`, accepted in `MINER_SHA256_REQUIRE`. `lib/02-load_configs.sh` runs it with `MINER_COMMAND`, `manual_start_gpu*.sh` add the API port, `update_miner_versions.sh` tracks `WILDRIG_NG_VERSION`. Dashboard: `wildrig-ng` in the flightsheet miner list, known miners ( `templates.json` and the built-in defaults, same pool / algo flags as wildrig-multi ) and the pool command preview. The agent already mapped `wildrig-ng` to its WildRig stats.
