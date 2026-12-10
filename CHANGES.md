@@ -10,6 +10,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** `bash -n`; entrypoint tested with stub `curl` and fake miners ( upgrade, up to date, lookup failure, pinned version, env mode with `--api-port` ). The image was not built ( no docker in the sandbox ) and not run on a GPU or OctaSpace; that the archive has one folder level, that the CUDA runtime base is enough for wildrig-ng and the real GitHub redirect are unchecked. The real wildrig-ng API output was checked from the rig ( same format as wildrig-multi ). NVIDIA only. Each start needs GitHub reachable to update, otherwise it runs the built-in version.
 
+## Container image readme: inspect any Docker Hub image
+
+**What:** `Miner-scripts/Container-images/wildrig-ng/README.md` - new section with the `docker pull` / `docker inspect --format` commands that print an image's entrypoint, command and environment variables, and a `docker run --entrypoint cat` line that prints `/entrypoint.sh`; Windows cmd quoting noted.
+
+**Why:** requested - the commands used to look at `octaspace/wildrig-multi`.
+
+**Verified:** read back. Not run ( no docker in the sandbox ); the `inspect` command is the one that worked on your rig.
+
 ## OctaSpace warning points to the wildrig-ng image
 
 **What:** the OctaSpace warning in `Miner-scripts/README.md`, `Miner-scripts/Miner-control/README.md` and the header of `Miner-control/miner-control.sh` ( both copies ) now adds: on OctaSpace run the miner as an idle job instead, with a link to `Container-images/wildrig-ng/1`. The other script headers with the warning are unchanged.

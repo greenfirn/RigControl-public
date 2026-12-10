@@ -37,3 +37,15 @@ The command can be left empty and set with environment variables instead:
 `ALGO`, `POOL`, `WALLET` and `WORKER` are the same variable names as `octaspace/wildrig-multi` ( entrypoint `/entrypoint.sh`, no default command, NVIDIA CUDA runtime base ), so a job set up for that image only needs the image name changed.
 
 Test it on your own machine first: `docker run --rm --gpus all YOUR_DOCKERHUB_USER/wildrig-ng:1.0.10 --algo ...`.
+
+## Inspect any Docker Hub image ( entrypoint, command, variables )
+
+Replace `octaspace/wildrig-multi:latest` with the image, Linux ( without `sudo` in Windows cmd ):
+
+```
+sudo docker pull octaspace/wildrig-multi:latest
+sudo docker inspect octaspace/wildrig-multi:latest --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}} {{json .Config.Env}}'
+sudo docker run --rm --entrypoint cat octaspace/wildrig-multi:latest /entrypoint.sh
+```
+
+The first line of output is the entrypoint, then the default command and the environment variables. The last command prints the entrypoint script itself, when the entrypoint is `/entrypoint.sh`. In Windows cmd use double quotes around the `--format` text: `--format "{{json .Config.Entrypoint}} {{json .Config.Cmd}} {{json .Config.Env}}"`.
