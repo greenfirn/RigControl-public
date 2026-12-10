@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## wildrig-ng image README: miner log example
+
+**What:** `Miner-scripts/Container-images/wildrig-ng/README.md` ends with a "Miner log example" section that shows `images/wildrig-ng-worker-name.png`.
+
+**Why:** shows the `%WORKER_NAME%` replacement in a real miner log.
+
+**Verified:** the link path checked against the `/images/...` style used in `Miner-scripts/README.md`. The png itself is not in my copy, it is the file you added to `images/` in your repo, so the image shows only once it is in the repo.
+
 ## osn busy timer, daily total and busy count next to osn_activity
 
 **What:** with `OSN_PRIMARY=1` the agent notes when `osn_activity` turns 1 and sends `osn_busy_seconds` ( seconds since then, reset when it goes back to 0 or osn is not reachable ), `osn_busy_today_seconds` ( busy time added up over the worker's local day ) and `osn_busy_count_today` ( how many times it went busy today ). Day, total and count are kept in `/var/lib/rigcontrol/osn_busy_today.json` and reset at the worker's local midnight; a busy flag in the file stops an agent restart during a busy period from counting it twice. The popout's OctaSpace node entry shows `1 - verification / benchmark running hh:mm:ss` and a "busy today" tile `hh:mm:ss (count)`; the worker name tooltip shows the running time. In `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` and `static/js/app.js` ( `fmtHms` ).

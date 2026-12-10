@@ -94,3 +94,9 @@ sudo docker run --rm --entrypoint cat octaspace/wildrig-multi:latest /entrypoint
 ```
 
 The first line of output is the entrypoint, then the default command and the environment variables. The last command prints the entrypoint script itself, when the entrypoint is `/entrypoint.sh`. In Windows cmd use double quotes around the `--format` text: `--format "{{json .Config.Entrypoint}} {{json .Config.Cmd}} {{json .Config.Env}}"`.
+
+## Miner log example
+
+`%WORKER_NAME%` in the Command replaced with the host name, in the miner log of the idle job:
+
+![wildrig-ng-worker-name](/images/wildrig-ng-worker-name.png)
