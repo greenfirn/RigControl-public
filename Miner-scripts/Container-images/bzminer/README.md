@@ -31,10 +31,11 @@ Another bzminer version baked in: `--build-arg BZMINER_VERSION=v100.95`. Run it 
 |---|---|
 | Container image | `YOUR_DOCKERHUB_USER/bzminer:latest` |
 | Command | the bzminer arguments, e.g. `-a pearl -o stratum+tcp://pool:port -w WALLET.WORKER` |
-| Network Host | on, to reach the miner API from the host ( bzminer's API is on port 4014 ) |
+| Port publishing | `4014` to `4014`, bzminer's API port. Without it the dashboard shows no stats |
+| Network Host | on, as in the wildrig-ng job that works ( not tried with bzminer ) |
 | Privileged | only for overclocking, MSR tuning and huge pages, see [DOCKER.md](DOCKER.md) |
 
-Arguments starting with `-` go straight to bzminer. With no command it runs `/data/config.txt` if there is one.
+The agent on the node reads the miner API on port 4014, so that port has to be added to **Port publishing** for the dashboard to show stats. If the stats stay empty, add `--set http_address=0.0.0.0` to the Command ( see the dashboard section of [DOCKER.md](DOCKER.md) ). Arguments starting with `-` go straight to bzminer. With no command it runs `/data/config.txt` if there is one.
 
 | Variable | Description |
 |---|---|

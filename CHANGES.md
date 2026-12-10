@@ -1,12 +1,52 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Container image readmes: API port needs Port publishing
+
+**What:** the wildrig-ng and bzminer image readmes now list **Port publishing** in the idle job fields ( `4000` to `4000` for wildrig-ng, `4014` to `4014` for bzminer ) with a note that the dashboard shows no stats without it. Network Host stays on and Privileged is listed ( the working wildrig-ng job has Network Host, Privileged and Port publishing 4000 to 4000 ). The bzminer one also says to add `--set http_address=0.0.0.0` to the Command if the stats stay empty.
+
+**Why:** requested - the API port has to be published for the agent to read the stats.
+
+**Verified:** read back. The wildrig-ng port publishing was confirmed by you on the node; the bzminer port and `http_address` note follow its documentation and were not run.
+
 ## wildrig-ng container image: one self-updating image, `latest` tag
 
 **What:** `Miner-scripts/Container-images/wildrig-ng/` is now one image: the self-updating `Dockerfile` and `entrypoint.sh` that were in the `1` folder are at the top of the folder ( the fixed version example is gone ) and the `1` folder is removed. The tag is `latest`: `YOUR_DOCKERHUB_USER/wildrig-ng:latest`. On every start the entrypoint logs `checking github version...`, `github reports version <v>` ( or `version set to <v>` when pinned ), `installing`, `downloading <url>`, `extracting ... ( --strip-components=1 )`, `installed <v>`, or the failure and the version used instead; the latest version comes from the redirect of `github.com/andru-kun/wildrig-ng/releases/latest`. `WILDRIG_NG_VERSION` pins a version, `WILDRIG_NG_UPDATE=0` skips the check. The image: `nvidia/cuda:12.8.1-runtime-ubuntu22.04`, wildrig-ng 1.0.10 baked in as the fallback, `ENV ALGO= POOL= WALLET= WORKER=` like `octaspace/wildrig-multi`. Arguments starting with `-` go to wildrig-ng ( the idle job Command field ); with no command the line is built from `ALGO` / `POOL` / `WALLET` / `WORKER` / `PASS` / `EXTRA`; `API_PORT` adds `--api-port`. The readme has one code block ( download the two files, log in, build, push ), the custom idle job fields, the variables, the start log and the commands to inspect any Docker Hub image.
 
 **Why:** requested - just a `latest` tag that downloads the latest version, no `1` folder.
 
-**Verified:** `bash -n`; the entrypoint tested with stub `curl` and fake miners ( upgrade, up to date, lookup failure, failed download, corrupt archive, pinned version, env mode with `--api-port` ). The image of this layout was built and pushed once as `:1` and its `--api-port` and API stats were seen working on a rig; the `latest` tag build and the OctaSpace job were not run. NVIDIA only.
+**Verified:** `bash -n`; the entrypoint tested with stub `curl` and fake miners ( upgrade, up to date, lookup failure, failed download, corrupt archive, pinned version, env mode with `--api-port` ). Built and pushed as `crossedwires/wildrig-ng:latest` and run as an OctaSpace idle job: the log showed `checking github version...`, `github reports version 1.0.10`, `1.0.10 is up to date`, then wildrig-ng 1.0.10 mining with accepted shares and the API on port 4000. The download / extract path was not triggered ( no newer release yet ). NVIDIA only.
+
+## Container image readme: inspect any Docker Hub image
+
+**What:** `Miner-scripts/Container-images/wildrig-ng/README.md` - new section with the `docker pull` / `docker inspect --format` commands that print an image's entrypoint, command and environment variables, and a `docker run --entrypoint cat` line that prints `/entrypoint.sh`; Windows cmd quoting noted.
+
+**Why:** requested - the commands used to look at `octaspace/wildrig-multi`.
+
+**Verified:** read back. Not run ( no docker in the sandbox ); the `inspect` command is the one that worked on your rig.
+
+## OctaSpace warning points to the Container-images folder
+
+**What:** the idle job sentence added to the OctaSpace warning ( `Miner-scripts/README.md`, `Miner-scripts/Miner-control/README.md`, both header copies in `Miner-control/miner-control.sh` ) now links to `Container-images` ( miner container images ) instead of the wildrig-ng `1` folder.
+
+**Why:** requested - the folder now holds more than one image ( wildrig-ng, bzminer ).
+
+**Verified:** `bash -n`; grep shows no remaining `wildrig-ng/1` link in those files. Text only.
+
+## bzminer container image ( self-updating ) in Container-images
+
+**What:** new `Miner-scripts/Container-images/bzminer/` - the uploaded bzminer docker package changed to fetch the latest release: `Dockerfile` ( ubuntu 24.04 with the AMD ROCm / Intel NEO / OpenCL ICD stack as before; bzminer downloaded from the GitHub release at build time with `--strip-components=1`, `BZMINER_VERSION` default v100.94 ), `entrypoint.sh` ( on every start: `checking github version...`, `github reports version ...`, `installing`, `downloading`, `extracting`, `installed`, or the failure and the version used instead; `BZMINER_VERSION` pins, `BZMINER_UPDATE=0` skips; the update runs before the `exec` so bzminer stays PID 1 ), `DOCKER.md` ( the package's README, updating section rewritten ) and a `README.md` laid out like the wildrig-ng one ( code block to download the files, log in, build and push to Docker Hub with a placeholder user, the custom idle job fields, variables, the log ). `build.sh`, `BUILDING.md` and `docker-compose.yml` of the package are not included.
+
+**Why:** requested - same layout as the wildrig-ng image folder.
+
+**Verified:** `sh -n`; the entrypoint tested with stub `curl` and a fake miner ( upgrade, up to date, offline, failed download, `BZMINER_UPDATE=0`, pinned version ). The image was not built ( no docker in the sandbox ) and not run on a GPU or OctaSpace; the real GitHub redirect, the archive layout ( one folder level, `bzminer` and `THIRD_PARTY_NOTICES.txt` at its top ) and bzminer's API on 4014 with Network Host are unchecked.
+
+## OctaSpace warning points to the wildrig-ng image
+
+**What:** the OctaSpace warning in `Miner-scripts/README.md`, `Miner-scripts/Miner-control/README.md` and the header of `Miner-control/miner-control.sh` ( both copies ) now adds: on OctaSpace run the miner as an idle job instead, with a link to `Container-images/wildrig-ng/1`. The other script headers with the warning are unchanged.
+
+**Why:** requested.
+
+**Verified:** `bash -n`; read back. Text only.
 
 ## Agent update: one action output line per worker
 

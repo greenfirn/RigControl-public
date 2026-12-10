@@ -30,7 +30,11 @@ Another CUDA base: `--build-arg CUDA_IMAGE=nvidia/cuda:12.4.0-runtime-ubuntu22.0
 |---|---|
 | Container image | `YOUR_DOCKERHUB_USER/wildrig-ng:latest` |
 | Command | the miner arguments, e.g. `--algo pearlhash --url stratum+ssl://pearl-us-1.pearlhash.io:9443 --user WALLET.WORKER` |
-| Network Host | on, to reach the miner API from the host ( the agent reads it ) |
+| Port publishing | `4000` to `4000`, the miner API port. Without it the dashboard shows no stats |
+| Network Host | on |
+| Privileged | on, needed for the GPU clock settings in the Command ( `--gpu-core-clock` ... ) |
+
+The agent on the node reads the miner API on the API port ( `--api-port 4000` in the Command, or `API_PORT=4000` ), so that port has to be added to **Port publishing** for the dashboard to show stats.
 
 The command can be left empty and set with environment variables instead:
 
