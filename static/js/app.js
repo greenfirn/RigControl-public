@@ -5178,7 +5178,7 @@ function render() {
                             </div>
 ${typeof d.osn_busy_today_seconds === "number" ? `                            <div class="docker-detail-item">
                                 <div class="docker-detail-label">busy today</div>
-                                <div class="docker-detail-value">${fmtHms(d.osn_busy_today_seconds)}</div>
+                                <div class="docker-detail-value">${fmtHms(d.osn_busy_today_seconds)}${typeof d.osn_busy_count_today === "number" ? ` (${d.osn_busy_count_today})` : ""}</div>
                             </div>
 ` : ""}                        </div>
                     </div>`;

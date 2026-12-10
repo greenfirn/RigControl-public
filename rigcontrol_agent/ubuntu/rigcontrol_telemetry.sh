@@ -3034,9 +3034,9 @@ def _osn_gpus(samples):
     return gpus
 _host_info_cache = {"base": None, "cuda_tried": False, "cuda": None}
 OSN_BUSY_FILE = "/var/lib/rigcontrol/osn_busy_today.json"
-_osn_busy = {"since": None, "last": None, "day": None, "secs": 0.0, "dirty": False}
+_osn_busy = {"since": None, "last": None, "day": None, "secs": 0.0, "count": 0, "prev_busy": False, "dirty": False}
 def _osn_busy_track(active):
-    """Busy time of the osn node: seconds since osn_activity turned 1 and a total for today ( kept in a file across agent restarts )"""
+    """Busy time of the osn node: seconds since osn_activity turned 1, plus the busy seconds and the number of times it went busy today ( kept in a file across agent restarts )"""
     st = _osn_busy
     now = time.time()
     today = time.strftime("%Y-%m-%d")
@@ -3047,26 +3047,34 @@ def _osn_busy_track(active):
                 j = json.load(fh)
             if j.get("day") == today:
                 st["secs"] = float(j.get("secs", 0))
+                st["count"] = int(j.get("count", 0))
+            st["prev_busy"] = bool(j.get("busy"))
         except Exception:
             pass
     if st["day"] != today:
         st["day"] = today
         st["secs"] = 0.0
+        st["count"] = 1 if active else 0
     if active:
         if st["since"] is None:
             st["since"] = now
+            if not st["prev_busy"]:
+                st["count"] += 1
         if st["last"] is not None:
             st["secs"] += min(now - st["last"], 300)
         st["last"] = now
         st["dirty"] = True
     else:
+        if st["prev_busy"]:
+            st["dirty"] = True
         st["since"] = None
         st["last"] = None
+    st["prev_busy"] = bool(active)
     if st["dirty"]:
         try:
             tmp = OSN_BUSY_FILE + ".tmp"
             with open(tmp, "w") as fh:
-                json.dump({"day": st["day"], "secs": int(st["secs"])}, fh)
+                json.dump({"day": st["day"], "secs": int(st["secs"]), "count": st["count"], "busy": bool(active)}, fh)
             os.replace(tmp, OSN_BUSY_FILE)
         except Exception:
             pass
@@ -3572,6 +3580,7 @@ def collect_full_stats(visible_groups=None):
         if stats["osn_activity"] and _osn_busy["since"] is not None:
             stats["osn_busy_seconds"] = int(time.time() - _osn_busy["since"])
         stats["osn_busy_today_seconds"] = int(_osn_busy["secs"])
+        stats["osn_busy_count_today"] = _osn_busy["count"]
     else:
         _osn_busy_track(False)
     if _osn is not None:
