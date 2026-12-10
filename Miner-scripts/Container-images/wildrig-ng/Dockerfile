@@ -8,6 +8,7 @@ RUN apt-get update \
  && curl -fsSL "https://github.com/andru-kun/wildrig-ng/releases/download/${WILDRIG_NG_VERSION}/wildrig-ng-linux-${WILDRIG_NG_VERSION}.tar.gz" \
   | tar -xz --strip-components=1 -C /opt/wildrig-ng \
  && test -x /opt/wildrig-ng/wildrig-ng \
+ && echo "${WILDRIG_NG_VERSION}" > /opt/wildrig-ng/.installed_version \
  && ln -s /opt/wildrig-ng/wildrig-ng /usr/local/bin/wildrig-ng
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
