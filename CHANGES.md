@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: stop leaves `docker events` and a subshell running
+
+**What:** `Miner-scripts/Miner-control/miner-control.sh` - on stop ( TERM / INT / HUP ), on an events-stream restart and at the final cleanup it now kills the whole process tree under the script ( `kill_tree` / `kill_children` ) instead of `pkill -P $$`, which only reached direct children.
+
+**Why:** the event watchers run as `watch_events <engine> &`, so `docker events` and the read loop sit one level below the script. They survived a stop, stayed in the unit's cgroup and, with `SendSIGKILL=no` in the unit, systemd refused to start it again ( `Will not start SendSIGKILL=no service ... while processes exist`, `Failed with result 'resources'` ). The archived script ran the pipeline directly so it did not show this.
+
+**Verified:** `bash -n`; the tree kill tested with two backgrounded `sleep | while read` pipelines, all gone after one call. Not run under systemd with docker. The unit files are unchanged ( `SendSIGKILL=no` kept ).
+
 ## wildrig-ng: API settings
 
 **What:** `Miner-scripts/write-api.conf` gets `WILDRIG_NG_API_HOST` / `WILDRIG_NG_API_PORT` ( 127.0.0.1 / 4000 ), the names miner-control looks up for `wildrig-ng`, like `WILDRIG_MULTI_API_*` for wildrig-multi. The agent keeps reading `WILDRIG_API_*` for every WildRig, so keep the two ports the same.

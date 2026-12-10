@@ -36,6 +36,19 @@ SHUTDOWN_REQUESTED=0
 : "${LOG_CHECK_INTERVAL:=10}"
 : "${ALWAYS_LOGS:=true}"
 : "${SCREEN_SESSION:=true}"
+kill_tree() {
+    local sig="$1" pid="$2" c
+    for c in $(pgrep -P "$pid" 2>/dev/null); do
+        kill_tree "$sig" "$c"
+    done
+    kill "-$sig" "$pid" 2>/dev/null || true
+}
+kill_children() {
+    local sig="$1" c
+    for c in $(pgrep -P $$ 2>/dev/null); do
+        kill_tree "$sig" "$c"
+    done
+}
 handle_signal() {
     local sig=$1
     echo "$(date): Received signal $sig - initiating graceful shutdown..."
@@ -43,9 +56,9 @@ handle_signal() {
     echo "$(date): Stopping miner if running..."
     stop_miner || true
 
-    pkill -TERM -P $$ 2>/dev/null || true
+    kill_children TERM
     sleep 0.3
-    pkill -KILL -P $$ 2>/dev/null || true
+    kill_children KILL
     exit 0
 }
 trap 'handle_signal TERM' TERM
@@ -819,7 +832,7 @@ while [[ $SHUTDOWN_REQUESTED -eq 0 ]]; do
         break
     fi
     kill "${EVENT_PIDS[@]}" 2>/dev/null || true
-    pkill -TERM -P $$ -f " events --format" 2>/dev/null || true
+    for _p in "${EVENT_PIDS[@]}"; do kill_tree TERM "$_p"; done
     wait "${EVENT_PIDS[@]}" 2>/dev/null || true
     if ! is_docker_running; then
         echo "$(date): ERROR: Container runtime (${CTRS[*]}) not responding. Waiting 30 seconds..."
@@ -831,6 +844,7 @@ while [[ $SHUTDOWN_REQUESTED -eq 0 ]]; do
 done
 echo "$(date): Performing final cleanup..."
 stop_miner || true
+kill_children TERM
 echo "$(date): Container event monitor stopped gracefully"
 EOF
 sudo chmod +x /usr/local/bin/miner-control.sh.new
