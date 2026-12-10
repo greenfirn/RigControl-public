@@ -24,6 +24,8 @@ DOCKER="${DOCKER:-true}"
 # Images starting with one of these are always ignored on docker ( never start/stop the miner ), checked before the watch lists.
 # DOCKER_IGNORED_IMAGES=("octaspace/idle" "nosana/helper")
 DOCKER_IGNORED_IMAGES=()
+# Container name prefixes that are always ignored on docker, e.g. ("tunnel-api-" "frpc-api-").
+DOCKER_IGNORED_CONTAINERS=()
 # Watch lists, see "Watch for container / image" below. Container names ( exact ) / image prefixes on docker.
 # DOCKER_WATCH_CONTAINERS=("octa-job" "clore-job")
 # DOCKER_WATCH_IMAGES=("octaspace/" "cloreai/")
@@ -33,6 +35,9 @@ DOCKER_WATCH_IMAGES=()
 PODMAN="${PODMAN:-false}"
 # Same for podman.
 PODMAN_IGNORED_IMAGES=()
+PODMAN_IGNORED_CONTAINERS=()
+# Name of a docker container that runs podman inside ( Nosana: podman ), podman is then reached with docker exec. Empty = podman on the host.
+PODMAN_IN_DOCKER_CONTAINER="${PODMAN_IN_DOCKER_CONTAINER:-}"
 # Same for podman.
 PODMAN_WATCH_CONTAINERS=()
 PODMAN_WATCH_IMAGES=()

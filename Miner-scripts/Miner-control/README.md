@@ -22,6 +22,22 @@ no container watching, the miner runs while the service is active.
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --service gpu --enable
 ```
 
+## Nosana ( podman )
+
+Nosana runs podman inside a docker container named `podman`. idle mining: the miner runs while no job container runs in it, its `tunnel-api-*` / `frpc-api-*` containers are ignored, checks every 5 seconds.
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5 --service gpu --enable
+```
+
+## Clore
+
+idle mining: the miner runs while no container runs, Clore's `cloreai/monitoring` container does not stop it.
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable
+```
+
 ## Options
 
 every flag with its default. a list option takes comma separated values.
@@ -33,7 +49,10 @@ every flag with its default. a list option takes comma separated values.
 | `--screen` | `SCREEN_SESSION` | `true` | `true` = miner in a screen session ( `sudo screen -r gpu` ), `false` = no screen, output in the service journal |
 | `--always-logs` | `ALWAYS_LOGS` | `true` | always write the miner log file ( `/run/rigcontrol/<type>_miner.log` ) |
 | `--docker-ignored-images` | `DOCKER_IGNORED_IMAGES` | empty | docker image prefixes that never start / stop the miner |
+| `--docker-ignored-containers` | `DOCKER_IGNORED_CONTAINERS` | empty | docker container name prefixes that never start / stop the miner |
 | `--podman-ignored-images` | `PODMAN_IGNORED_IMAGES` | empty | podman image prefixes that never start / stop the miner |
+| `--podman-ignored-containers` | `PODMAN_IGNORED_CONTAINERS` | empty | podman container name prefixes that never start / stop the miner |
+| `--podman-in-docker` | `PODMAN_IN_DOCKER_CONTAINER` | empty | name of a docker container that runs podman inside ( Nosana: `podman` ), podman is reached with `docker exec`. empty = podman on the host |
 | `--docker-watch-containers` | `DOCKER_WATCH_CONTAINERS` | empty | docker container names ( exact ). all four watch lists empty = idle mining ( the miner runs only while no container does ), any filled = the miner runs only while a matching container runs |
 | `--docker-watch-images` | `DOCKER_WATCH_IMAGES` | empty | docker image name prefixes, same as above |
 | `--podman-watch-containers` | `PODMAN_WATCH_CONTAINERS` | empty | podman container names ( exact ), same as above |

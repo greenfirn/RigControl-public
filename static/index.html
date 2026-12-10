@@ -3247,6 +3247,16 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                         <pre class="docs-code" id="docs-miner-control-example-run">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --service gpu --enable</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-run" id="btn-docs-copy-miner-control-example-run" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
+                    <div class="input-help">Nosana ( podman runs inside the docker container <code>podman</code>, its tunnel-api- / frpc-api- containers are ignored, checks every 5 seconds ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-miner-control-example-nosana">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5 --service gpu --enable</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-nosana" id="btn-docs-copy-miner-control-example-nosana" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
+                    <div class="input-help">Clore ( the <code>cloreai/monitoring</code> container never stops the miner ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-miner-control-example-clore">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-clore" id="btn-docs-copy-miner-control-example-clore" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <table class="docs-table">
                         <thead><tr><th>Flag</th><th>Conf setting</th><th>Default</th><th>What it does</th></tr></thead>
                         <tbody>
@@ -3255,7 +3265,10 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                             <tr><td><code>--screen</code></td><td><code>SCREEN_SESSION</code></td><td><code>true</code></td><td><code>true</code> = miner in a screen session ( <code>sudo screen -r gpu</code> ), <code>false</code> = no screen, output in the service journal</td></tr>
                             <tr><td><code>--always-logs</code></td><td><code>ALWAYS_LOGS</code></td><td><code>true</code></td><td>always write the miner log file ( <code>/run/rigcontrol/&lt;type&gt;_miner.log</code> )</td></tr>
                             <tr><td><code>--docker-ignored-images</code></td><td><code>DOCKER_IGNORED_IMAGES</code></td><td>empty</td><td>docker image prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>--docker-ignored-containers</code></td><td><code>DOCKER_IGNORED_CONTAINERS</code></td><td>empty</td><td>docker container name prefixes that never start / stop the miner</td></tr>
                             <tr><td><code>--podman-ignored-images</code></td><td><code>PODMAN_IGNORED_IMAGES</code></td><td>empty</td><td>podman image prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>--podman-ignored-containers</code></td><td><code>PODMAN_IGNORED_CONTAINERS</code></td><td>empty</td><td>podman container name prefixes that never start / stop the miner</td></tr>
+                            <tr><td><code>--podman-in-docker</code></td><td><code>PODMAN_IN_DOCKER_CONTAINER</code></td><td>empty</td><td>name of a docker container that runs podman inside ( Nosana: <code>podman</code> ), podman is reached with <code>docker exec</code>. empty = podman on the host</td></tr>
                             <tr><td><code>--docker-watch-containers</code></td><td><code>DOCKER_WATCH_CONTAINERS</code></td><td>empty</td><td>docker container names ( exact ). all four watch lists empty = idle mining ( the miner runs only while no container does ), any filled = the miner runs only while a matching container runs</td></tr>
                             <tr><td><code>--docker-watch-images</code></td><td><code>DOCKER_WATCH_IMAGES</code></td><td>empty</td><td>docker image name prefixes, same as above</td></tr>
                             <tr><td><code>--podman-watch-containers</code></td><td><code>PODMAN_WATCH_CONTAINERS</code></td><td>empty</td><td>podman container names ( exact ), same as above</td></tr>

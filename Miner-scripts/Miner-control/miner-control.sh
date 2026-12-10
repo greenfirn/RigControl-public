@@ -64,9 +64,21 @@ CTRS=()
 if [[ ${#CTRS[@]} -eq 0 ]]; then
     echo "[init] DOCKER and PODMAN are both false - no container watching, miner runs while this service is active"
 fi
+: "${PODMAN_IN_DOCKER_CONTAINER:=}"
 for c in "${CTRS[@]}"; do
-    command -v "$c" > /dev/null 2>&1 || { echo "[init] $c enabled in conf but not installed"; exit 1; }
+    need="$c"
+    [[ "$c" == podman && -n "$PODMAN_IN_DOCKER_CONTAINER" ]] && need=docker
+    command -v "$need" > /dev/null 2>&1 || { echo "[init] $need needed for $c but not installed"; exit 1; }
 done
+ctr() {
+    local e="$1"; shift
+    if [[ "$e" == podman && -n "$PODMAN_IN_DOCKER_CONTAINER" ]]; then
+        docker exec "$PODMAN_IN_DOCKER_CONTAINER" podman "$@"
+    else
+        "$e" "$@"
+    fi
+}
+[[ -n "$PODMAN_IN_DOCKER_CONTAINER" ]] && echo "[init] podman runs inside the docker container $PODMAN_IN_DOCKER_CONTAINER"
 [[ ${#CTRS[@]} -gt 0 ]] && echo "[init] Watching: ${CTRS[*]}"
 
 : "${OC_FILE:?OC_FILE is not set}"
@@ -108,6 +120,8 @@ _read_agent_conf_val() {
 }
 
 declare -p DOCKER_IGNORED_IMAGES > /dev/null 2>&1 || DOCKER_IGNORED_IMAGES=()
+declare -p DOCKER_IGNORED_CONTAINERS > /dev/null 2>&1 || DOCKER_IGNORED_CONTAINERS=()
+declare -p PODMAN_IGNORED_CONTAINERS > /dev/null 2>&1 || PODMAN_IGNORED_CONTAINERS=()
 declare -p PODMAN_IGNORED_IMAGES > /dev/null 2>&1 || PODMAN_IGNORED_IMAGES=()
 MINER_LOOKUP_BASE=$(echo "$API_LOOKUP_NAME" | sed -E 's/-linux-x86_64$//I; s/-[0-9][0-9A-Za-z_.]*$//')
 MINER_UPPER=$(printf '%s' "$MINER_LOOKUP_BASE" | tr '[:lower:]' '[:upper:]' | tr -c '[:alnum:]' '_')
@@ -274,7 +288,7 @@ kill_by_pid() {
 is_docker_running() {
     local c
     for c in "${CTRS[@]}"; do
-        "$c" ps > /dev/null 2>&1 || return 1
+        ctr "$c" ps > /dev/null 2>&1 || return 1
     done
     return 0
 }
@@ -288,10 +302,14 @@ done
 should_ignore_image() {
     local image="$1" name="${2:-}" engine="${3:-docker}" p
     local -n ignored="${engine^^}_IGNORED_IMAGES"
+    local -n ignc="${engine^^}_IGNORED_CONTAINERS"
     local -n wcont="${engine^^}_WATCH_CONTAINERS"
     local -n wimg="${engine^^}_WATCH_IMAGES"
     for p in "${ignored[@]}"; do
-        [[ "$image" == "$p"* ]] && return 0
+        [[ -n "$image" && "$image" == "$p"* ]] && return 0
+    done
+    for p in "${ignc[@]}"; do
+        [[ -n "$name" && "$name" == "$p"* ]] && return 0
     done
     if [[ $WATCH_MODE -eq 1 ]]; then
         for p in "${wcont[@]}"; do
@@ -309,7 +327,7 @@ any_container_running() {
     for c in "${CTRS[@]}"; do
         while IFS= read -r line; do
             [[ -n "$line" ]] && containers+="$c|$line"$'\n'
-        done < <("$c" ps --format "{{.Names}}:{{.Image}}" 2>/dev/null)
+        done < <(ctr "$c" ps --format "{{.Names}}:{{.Image}}" 2>/dev/null)
     done
     containers="${containers%$'\n'}"
     if [ -z "$containers" ]; then
@@ -371,7 +389,7 @@ process_docker_event() {
                 echo "$(date): Watched container started ($container_name) → start_miner"
                 start_miner || true
                 ;;
-            kill|destroy|stop|die|died|pause)
+            kill|destroy|remove|stop|die|died|pause)
                 sleep "${STOP_EVENT_DELAY:-3}"
                 if any_container_running; then
                     echo "$(date): Watched container still running → no action"
@@ -388,7 +406,7 @@ process_docker_event() {
             echo "$(date): ANY Docker START event ($status) → IMMEDIATE stop_miner"
             stop_miner || true
             ;;
-        kill|destroy|stop|die|died|pause)
+        kill|destroy|remove|stop|die|died|pause)
             echo "$(date): Docker STOP event ($status) → Checking if all containers stopped..."
             sleep "${STOP_EVENT_DELAY:-3}"
             if confirm_no_containers_running $IDLE_CONFIRM_LOOPS; then
@@ -770,7 +788,9 @@ fi
 watch_events() {
     local c="$1"
     echo "$(date): Connecting to $c events stream..."
-    "$c" events --format "{{.Type}} {{.Action}} {{.Actor.Attributes.name}} {{.Actor.Attributes.image}}" 2>&1 | \
+    local fmt='{{.Type}} {{.Action}} {{.Actor.Attributes.name}} {{.Actor.Attributes.image}}'
+    [[ "$c" == podman ]] && fmt='{{.Type}} {{.Status}} {{.Name}} {{.Image}}'
+    ctr "$c" events --format "$fmt" 2>&1 | \
     while read -r type action name image; do
         if [[ $SHUTDOWN_REQUESTED -eq 1 ]]; then
             echo "$(date): Shutdown requested, breaking event loop..."

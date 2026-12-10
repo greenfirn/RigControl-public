@@ -16,6 +16,9 @@ conf options ( not given = keep the current value in the existing conf, or the d
   --podman true|false              watch podman ( default false ), both false = just run the miner while the service is active
   --screen true|false              run the miner in a screen session ( default true )
   --always-logs true|false         always write the miner log file ( default true )
+  --docker-ignored-containers a,b  docker container name prefixes that never start / stop the miner
+  --podman-ignored-containers a,b  same for podman
+  --podman-in-docker NAME          podman runs inside the docker container NAME ( docker exec NAME podman ... ), Nosana
   --docker-watch-containers a,b    run the miner only while one of these docker container names runs
   --docker-watch-images a,b        run the miner only while a docker container with one of these image prefixes runs
   --podman-watch-containers a,b    same for podman container names
@@ -52,6 +55,9 @@ while [[ $# -gt 0 ]]; do
         --podman) need "$@"; V[PODMAN]="$2"; shift 2 ;;
         --screen) need "$@"; V[SCREEN_SESSION]="$2"; shift 2 ;;
         --always-logs) need "$@"; V[ALWAYS_LOGS]="$2"; shift 2 ;;
+        --docker-ignored-containers) need "$@"; V[DOCKER_IGNORED_CONTAINERS]="$2"; shift 2 ;;
+        --podman-ignored-containers) need "$@"; V[PODMAN_IGNORED_CONTAINERS]="$2"; shift 2 ;;
+        --podman-in-docker) need "$@"; V[PODMAN_IN_DOCKER_CONTAINER]="$2"; shift 2 ;;
         --docker-watch-containers) need "$@"; V[DOCKER_WATCH_CONTAINERS]="$2"; shift 2 ;;
         --docker-watch-images) need "$@"; V[DOCKER_WATCH_IMAGES]="$2"; shift 2 ;;
         --podman-watch-containers) need "$@"; V[PODMAN_WATCH_CONTAINERS]="$2"; shift 2 ;;
@@ -80,11 +86,11 @@ done
 for k in IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL; do
     [[ -z "${V[$k]:-}" || "${V[$k]}" =~ ^[0-9]+$ ]] || die "$k must be a whole number ( got: ${V[$k]} )"
 done
-for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES; do
+for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS PODMAN_IGNORED_CONTAINERS; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
-SCALARS=(ALWAYS_LOGS SCREEN_SESSION DOCKER PODMAN IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
-ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES)
+SCALARS=(ALWAYS_LOGS SCREEN_SESSION DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
+ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_IGNORED_CONTAINERS PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES)
 declare -A OLD=()
 load_existing() {
     local line k v
@@ -108,6 +114,7 @@ if [[ $DO_CONF -eq 1 && $RESET -eq 0 && -f "$CONF_PATH" ]]; then
         [[ -n "${OLD[OLD_$o]:-}" ]] && echo "[miner-control] the old $o ( ${OLD[OLD_$o]} ) is not carried over, the watch lists are per engine now: use --docker-watch-* / --podman-watch-*"
     done
 fi
+[[ "${V[PODMAN_IN_DOCKER_CONTAINER]:-}" =~ ^[A-Za-z0-9._-]*$ ]] || die "--podman-in-docker has a character that is not allowed ( letters, digits . _ - only )"
 SVC_LIST=()
 if [[ -n "$SERVICES" ]]; then
     IFS=',' read -ra SVC_LIST <<< "$SERVICES"
@@ -121,7 +128,7 @@ arr() {
     printf '(%s)' "${out% }"
 }
 declare -A DEF=([ALWAYS_LOGS]=true [SCREEN_SESSION]=true [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
-q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-${DEF[$1]}}"; }
+q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-${DEF[$1]:-}}"; }
 build_conf() {
 cat <<CONF
 # miner-control.conf - settings for miner-control.sh ( idle miner watcher, docker / podman, no-container )
@@ -148,6 +155,8 @@ $(q DOCKER)
 # Images starting with one of these are always ignored on docker ( never start/stop the miner ), checked before the watch lists.
 # DOCKER_IGNORED_IMAGES=("octaspace/idle" "nosana/helper")
 DOCKER_IGNORED_IMAGES=$(arr "${V[DOCKER_IGNORED_IMAGES]:-}")
+# Container name prefixes that are always ignored on docker, e.g. ("tunnel-api-" "frpc-api-").
+DOCKER_IGNORED_CONTAINERS=$(arr "${V[DOCKER_IGNORED_CONTAINERS]:-}")
 # Watch lists, see "Watch for container / image" below. Container names ( exact ) / image prefixes on docker.
 # DOCKER_WATCH_CONTAINERS=("octa-job" "clore-job")
 # DOCKER_WATCH_IMAGES=("octaspace/" "cloreai/")
@@ -157,6 +166,9 @@ DOCKER_WATCH_IMAGES=$(arr "${V[DOCKER_WATCH_IMAGES]:-}")
 $(q PODMAN)
 # Same for podman.
 PODMAN_IGNORED_IMAGES=$(arr "${V[PODMAN_IGNORED_IMAGES]:-}")
+PODMAN_IGNORED_CONTAINERS=$(arr "${V[PODMAN_IGNORED_CONTAINERS]:-}")
+# Name of a docker container that runs podman inside ( Nosana: podman ), podman is then reached with docker exec. Empty = podman on the host.
+$(q PODMAN_IN_DOCKER_CONTAINER)
 # Same for podman.
 PODMAN_WATCH_CONTAINERS=$(arr "${V[PODMAN_WATCH_CONTAINERS]:-}")
 PODMAN_WATCH_IMAGES=$(arr "${V[PODMAN_WATCH_IMAGES]:-}")
