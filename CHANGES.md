@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings Docs tab: watchdog clean install
+
+**What:** a "Install the watchdog, clean ( fresh config )" code block with copy button right under "[ FOR EXPERIMENTAL USE, TESTING ]": the installer with `--clean` ( the installer already runs `daemon-reload`, nothing else needed ).
+
+**Why:** the Dec 11 update note tells to run `--clean`, the command is now one click away.
+
+**Verified:** the copy button uses the existing generic `.docs-copy-btn` handler, markup compared with the neighbouring blocks. Not seen in a browser.
+
 ## Send Cmd: output is no longer cleared automatically
 
 **What:** the Send Cmd output box is no longer cleared when the window opens ( replies are added below what is there, Clear / Clear All / Clear & Send still clear it ). Every send whose reply goes to Send Cmd ( the Send button, agent update, server update, compare commands, watchdog / flightsheet / overclock copies ) clears it once, when the send starts, after the worker check; the replies of each worker are then added one after the other.

@@ -3213,6 +3213,12 @@ nvidia-smi
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-pi-update-cmd" id="btn-docs-copy-pi-update" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
                     <div class="docs-code-header"><strong>[ FOR EXPERIMENTAL USE, TESTING ]</strong></div>
+                    <div class="section-header docs-code-header">Install the watchdog, clean ( fresh config )</div>
+                    <div class="input-help">Over ssh or from Send Cmd. Overwrites everything: a new empty watchdog config, no backup, the action counts reset.</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-wd-clean-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-wd-clean-cmd" id="btn-docs-copy-wd-clean" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <div class="section-header docs-code-header">Install py-nvtool ( NVIDIA )</div>
                     <div class="input-help">Source: <a href="https://github.com/Akisoft41/py-nvtool" target="_blank" rel="noopener noreferrer">github.com/Akisoft41/py-nvtool</a> ( v0.2.0 ). Over ssh or from Send Cmd.</div>
                     <div class="docs-code-wrap">
