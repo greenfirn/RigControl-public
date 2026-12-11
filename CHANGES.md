@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## WD Text Active follows the worker name hover colour, with a reset
 
-**What:** the default of the WD Text "Active" colour ( the worker name while the watchdog is active ) is now the theme's worker name mouse over colour ( `--rig-row-not-selected-has-rig-name-hover-rig-name-text` ) instead of a fixed yellow, until it is changed with the picker. A new ✕ button next to the Active picker removes the changed colour again ( same reset as the other colour overrides ) so it follows the theme's mouse over colour again. The watchdog toggle button text keeps its own default ( yellow, its own picker ), it no longer follows this colour.
+**What:** the default of the WD Text "Active" colour ( the worker name while the watchdog is active ) is now the theme's worker name mouse over colour ( `--rig-row-not-selected-has-rig-name-hover-rig-name-text` ) instead of a fixed yellow, until it is changed with the picker. A new ✕ button next to the Active picker removes the changed colour again ( same reset as the other colour overrides ) so it follows the theme's mouse over colour again. The button sits inside a `color-picker-input-wrap` like the other ✕ buttons, outside it the css had nothing to place it against and it was not shown. The watchdog toggle button text keeps its own default ( yellow, its own picker ), it no longer follows this colour.
 
 **Why:** requested - the default should come from the theme instead of a fixed colour.
 
