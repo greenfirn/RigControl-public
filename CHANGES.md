@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## WD Text Active follows the worker name hover colour, with a reset
+
+**What:** the default of the WD Text "Active" colour ( the worker name while the watchdog is active ) is now the theme's worker name mouse over colour ( `--rig-row-not-selected-has-rig-name-hover-rig-name-text` ) instead of a fixed yellow, until it is changed with the picker. A new ✕ button next to the Active picker removes the changed colour again ( same reset as the other colour overrides ) so it follows the theme's mouse over colour again. The watchdog toggle button text keeps its own default ( yellow, its own picker ), it no longer follows this colour.
+
+**Why:** requested - the default should come from the theme instead of a fixed colour.
+
+**Verified:** `node --check` passes, the css variable chain and the existing clear / reset code read through. Not seen in a browser. A theme that was saved with a WD Text Active colour keeps that colour, press ✕ to drop it. Because of the hover rule the name already used this colour while hovered.
+
+## Fix: WD Text colours ( Active / Paused ) did not apply to the worker name
+
+**What:** the worker-name colours for a running watchdog ( Active ) and a paused / standing down one ( Paused ) are now set with the selector `.rig-row .rig-name.rig-name-watchdog-active` / `-standby`, so they win over `.rig-row .rig-name { color: #c9d1d9 }`.
+
+**Why:** that general rule is later in the stylesheet and has the same weight as the old selector `.rig-name.rig-name-watchdog-active`, so on a row that is not selected the grey-white colour won and the chosen WD Text colour never showed ( selected rows were not affected ).
+
+**Verified:** selector weights compared by reading the css ( 0,3,0 against 0,2,0 ). Not seen in a browser.
+
 ## Agent and watchdog share one telemetry collection
 
 **What:** `collect_full_stats()` ( in `rigcontrol_telemetry.sh`, `-exclude.sh` and `copy-paste-update.sh` ) now takes a file lock ( `/run/rigcontrol/telemetry_share.lock` ) and reuses the last collection ( `/run/rigcontrol/telemetry_share.json` ) when it is newer than `TELEMETRY_SHARE_SECONDS` ( agent conf, default 5, 0 = off ) and was collected for the same telemetry groups. Otherwise it collects, writes the file ( atomically ) and releases the lock. The agent and the watchdog are separate processes that both collect, so only one of them runs `nvidia-smi`, docker and the miner API reads at a time, and the second one waits for the lock and takes the result. If the lock cannot be taken within 15 s, or `/run/rigcontrol` can not be used, it collects on its own as before. Each call logs one line, in the agent and in the watchdog journal: `[Telemetry] share: using the shared collection ( 1.2s old, collected by pid N, nothing collected here )`, `[Telemetry] share: collected here and wrote the shared collection ( pid N, reused for 5s )`, or `share: lock busy for 15s - collecting without it, not shared`.

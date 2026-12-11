@@ -3130,6 +3130,9 @@ function initColorSchemeControls() {
     document.getElementById("btn-clear-color-surface-header")?.addEventListener("click", () => {
         setColorSchemeOverrideTransparent("color-surface-header");
     });
+    document.getElementById("btn-reset-color-wd-active-text")?.addEventListener("click", () => {
+        clearColorSchemeOverride("color-wd-active-text");
+    });
     document.getElementById("btn-clear-color-surface-row-alt")?.addEventListener("click", () => {
         clearColorSchemeOverride("color-surface-row-alt");
     });
