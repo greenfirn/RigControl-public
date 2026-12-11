@@ -14934,9 +14934,9 @@ function renderWatchdogProfiles() {
             <div class="fs-item-grid">
                 <span class="fs-item-col fs-item-col-name">${escapeHtml(p.WatchdogProfileId)}</span>
                 <span class="fs-item-col fs-item-col-applyto" title="${escapeHtml(applyToDisplay)}">${escapeHtml(applyToDisplay)}</span>
+                <span class="fs-item-col fs-item-col-logs" title="Log Watcher ${logsOn ? `enabled, scans every ${logsInterval || WD_LOG_WATCHER_INTERVAL_DEFAULT}s` : "disabled"}">${logsDisplay}</span>
                 <span class="fs-item-col fs-item-col-slots" title="${escapeHtml(slotsDisplay)}">${escapeHtml(slotsDisplay)}</span>
                 <span class="fs-item-col fs-item-col-mining" title="Mining Watchdog ${miningOn ? `enabled, checks every ${miningInterval || WD_MINING_INTERVAL_DEFAULT}s` : "disabled"}">${miningDisplay}</span>
-                <span class="fs-item-col fs-item-col-logs" title="Log Watcher ${logsOn ? `enabled, scans every ${logsInterval || WD_LOG_WATCHER_INTERVAL_DEFAULT}s` : "disabled"}">${logsDisplay}</span>
                 <span class="fs-item-col fs-item-col-miner" title="${escapeHtml(minerDisplay)}">${escapeHtml(minerDisplay)}</span>
                 <span class="fs-item-col fs-item-col-algo" title="${escapeHtml(algoDisplay)}">${escapeHtml(algoDisplay)}</span>
             </div>
@@ -15001,7 +15001,7 @@ function syncWdListColumnWidths() {
         const letterSpacing = parseFloat(cs.letterSpacing) || 0;
         return ctx.measureText(text).width + Math.max(0, text.length - 1) * letterSpacing;
     }
-    const cols = ["name", "applyto", "slots", "mining", "logs", "miner"];
+    const cols = ["name", "applyto", "logs", "slots", "mining", "miner"];
     const widths = {};
     for (const col of cols) {
         const headerEl = document.querySelector(`#wdconfig-modal .fs-list-header .fs-item-col-${col}`);

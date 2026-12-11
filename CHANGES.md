@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog saved list: column order
+
+**What:** the saved profile list columns are now Watchdog Profile Name, Apply To, Logs, Slots, Mining, Miner, Algo ( header, rows, width sync and grid in the same order ).
+
+**Why:** Logs and its Slots belong together, then the mining columns.
+
+**Verified:** `node --check` passes, header / row / grid column order compared in the code. Not seen in a browser.
+
 ## Watchdog tab warning text
 
 **What:** the popup shown when the Watchdog tab opens now reads "warning still in development !", "testing octaspace container miners (idle jobs) email notify only" and "wd pauses when container no longer exists / rental starts" ( separate lines ).
