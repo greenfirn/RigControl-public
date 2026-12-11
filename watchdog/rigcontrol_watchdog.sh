@@ -514,16 +514,41 @@ def collect_snapshot():
             total_gpu_watts += float(gpu.get("power_watts") or 0)
         except (TypeError, ValueError):
             pass
-    algo_totals = {}
+    pairs = []
     for key, val in stats.items():
         if not key.startswith("miner_") or not isinstance(val, dict):
             continue
         if val.get("status") != "ok":
             continue
+        ids = {_norm_miner(key[len("miner_"):]), _norm_miner(val.get("miner"))} - {""}
         for entry in val.get("algorithms", []) or []:
             name = (entry.get("algorithm") or "unknown").strip().lower()
-            algo_totals[name] = algo_totals.get(name, 0.0) + algo_combined_hashrate(entry)
-    return total_gpu_watts, algo_totals
+            pairs.append((ids, name, algo_combined_hashrate(entry)))
+    return total_gpu_watts, pairs
+def _norm_miner(name):
+    return re.sub(r"[^a-z0-9]", "", str(name or "").lower())
+def split_miner_key(key):
+    """A config block header is [algo] or [miner:algo]: returns (normalized miner or "", algo)"""
+    miner, sep, algo = key.partition(":")
+    return (_norm_miner(miner), algo.strip()) if sep and miner.strip() and algo.strip() else ("", key)
+def monitored_items(conf, pairs):
+    """A running miner + algo uses its own [miner:algo] block when there is one ( the miner name is matched
+    without case, dashes or spaces, and a longer name such as wildrig-ng matches the wildrig stats ), the
+    other algo hashrates are added up under the plain [algo] block"""
+    specific = []
+    for ckey in conf:
+        m, a = split_miner_key(ckey)
+        if m:
+            specific.append((ckey, m, a.lower()))
+    items = {}
+    for ids, algo, hr in pairs:
+        key = algo
+        for ckey, m, a in specific:
+            if a == algo and any(m == i or m.startswith(i) for i in ids):
+                key = ckey
+                break
+        items[key] = items.get(key, 0.0) + hr
+    return items
 CPU_SERVICE_DEFAULT = "miner-control_cpu.service"
 GPU_SERVICE_DEFAULT = "miner-control_gpu.service"
 AUX_SERVICE_DEFAULT = "miner-control_aux.service"
@@ -694,7 +719,8 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             log(f"[skip] Neither {cpu_service}, {gpu_service}, nor {aux_service} is active - resetting fail counters")
         consecutive_fails.clear()
         return sleep_seconds
-    total_gpu_watts, algo_totals = collect_snapshot()
+    total_gpu_watts, pairs = collect_snapshot()
+    algo_totals = monitored_items(conf, pairs)
     if not algo_totals:
         algo_totals = {"(none detected)": 0.0}
     restarted_this_cycle = set()

@@ -1159,8 +1159,8 @@ const WD_LOG_WATCHER_SEVERITY_LABELS = { good: "Good", warn: "Warn", important: 
 const WD_LOG_TERM_ACTION_DEFS = [
     ["cpu", "ACTION_RESTART_CPU", "CPU"],
     ["gpu", "ACTION_RESTART_GPU", "GPU"],
-    ["fan", "ACTION_RESTART_FAN", "Fan"],
     ["aux", "ACTION_RESTART_AUX", "AUX"],
+    ["fan", "ACTION_RESTART_FAN", "Fan"],
     ["email", "ACTION_EMAIL_NOTIFY", "Email"],
     ["sms", "ACTION_SMS_NOTIFY", "SMS"],
     ["reboot", "ACTION_REBOOT_RIG", "Reboot"],
@@ -14469,6 +14469,8 @@ function openWdConfigModal() {
     updateWdHashrateUnitLabel();
     loadWallets();
     populateWdAlgoSuggestions();
+    const minerList = document.getElementById("wdconfig-miner-list");
+    if (minerList) minerList.innerHTML = [...new Set(Object.values(DataHelper.MINER_NAMES))].map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
     const tbody = document.getElementById("wdconfig-rows");
     if (tbody && tbody.children.length === 0) {
         addWdConfigRow();
@@ -14529,7 +14531,9 @@ function updateWdEditingAlgoLabel() {
         return;
     }
     const tr = document.querySelector(`#wdconfig-rows .wdconfig-row[data-wd-row-id="${selectedWdRowId}"]`);
-    const algoName = tr?.querySelector(".wdconfig-algo")?.value.trim();
+    const algoOnly = tr?.querySelector(".wdconfig-algo")?.value.trim();
+    const minerOnly = tr?.querySelector(".wdconfig-miner")?.value.trim();
+    const algoName = algoOnly && minerOnly ? `${minerOnly} ${algoOnly}` : algoOnly;
     if (label) label.textContent = `— editing "${algoName || "(unnamed algorithm)"}"`;
     if (scriptLabel) scriptLabel.textContent = `(${algoName || "unnamed algorithm"})`;
     if (triggerLabel) triggerLabel.textContent = `(${algoName || "unnamed algorithm"})`;
@@ -14602,7 +14606,7 @@ function stepWdInterval(inputId, direction) {
     rebuildWdRawFromSettings();
 }
 function addWdConfigRow(row, opts) {
-    const r = row || { algo: "", minHashrate: 1, minWatts: 20, maxWatts: 0, grace: 3, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT };
+    const r = row || { miner: "", algo: "", minHashrate: 1, minWatts: 20, maxWatts: 0, grace: 3, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT };
     const tbody = document.getElementById("wdconfig-rows");
     if (!tbody) return;
     const rowId = String(++wdRowIdCounter);
@@ -14611,6 +14615,7 @@ function addWdConfigRow(row, opts) {
     tr.className = "wdconfig-row";
     tr.dataset.wdRowId = rowId;
     tr.innerHTML = `
+        <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex." autocomplete="off" /></td>
         <td>
             <span class="wdconfig-algo-autocomplete">
                 <input type="text" class="wdconfig-input wdconfig-algo" value="${escapeHtml(r.algo)}" placeholder="e.g. kheavyhash" autocomplete="off" />
@@ -14639,6 +14644,10 @@ function addWdConfigRow(row, opts) {
     });
     tr.addEventListener("click", () => selectWdRow(rowId));
     const algoInput = tr.querySelector(".wdconfig-algo");
+    tr.querySelector(".wdconfig-miner").addEventListener("input", () => {
+        if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
+        rebuildWdRawFromSettings();
+    });
     algoInput.addEventListener("input", () => {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         if (!algoInput.dataset.suppressSuggestions) renderWdAlgoSuggestions(algoInput);
@@ -14661,6 +14670,7 @@ function collectWdConfigRows() {
             return null;
         }
         rows.push({
+            miner: (tr.querySelector(".wdconfig-miner")?.value || "").trim(),
             algo,
             minHashrate: nums[0] * getWdHashrateMultiplier(),
             minWatts: nums[1],
@@ -14893,8 +14903,11 @@ function renderWatchdogProfiles() {
         const slotsDisplay = slotsRaw
             ? slotsRaw.split(",").filter(Boolean).map(s => s.toUpperCase()).join(", ")
             : "-";
-        const algoNames = [...raw.matchAll(/^\[(.+?)\]\s*$/gm)].map(m => m[1].trim()).filter(Boolean);
+        const blockHeaders = [...raw.matchAll(/^\[(.+?)\]\s*$/gm)].map(m => m[1].trim()).filter(Boolean);
+        const algoNames = blockHeaders.map(h => (h.indexOf(":") > 0 ? h.slice(h.indexOf(":") + 1).trim() : h)).filter(Boolean);
+        const minerNames = [...new Set(blockHeaders.filter(h => h.indexOf(":") > 0).map(h => h.slice(0, h.indexOf(":")).trim()).filter(Boolean))];
         const algoDisplay = algoNames.length ? algoNames.join(", ") : "-";
+        const minerDisplay = minerNames.length ? minerNames.join(", ") : "-";
         const applyToWorkers = getWdApplyToFromScript(raw);
         const applyToDisplay = applyToWorkers.length > 0 ? applyToWorkers.join(", ") : "Workers";
         row.innerHTML = `
@@ -14904,6 +14917,7 @@ function renderWatchdogProfiles() {
                 <span class="fs-item-col fs-item-col-slots" title="${escapeHtml(slotsDisplay)}">${escapeHtml(slotsDisplay)}</span>
                 <span class="fs-item-col fs-item-col-mining" title="Mining Watchdog ${miningOn ? `enabled, checks every ${miningInterval || WD_MINING_INTERVAL_DEFAULT}s` : "disabled"}">${miningDisplay}</span>
                 <span class="fs-item-col fs-item-col-logs" title="Log Watcher ${logsOn ? `enabled, scans every ${logsInterval || WD_LOG_WATCHER_INTERVAL_DEFAULT}s` : "disabled"}">${logsDisplay}</span>
+                <span class="fs-item-col fs-item-col-miner" title="${escapeHtml(minerDisplay)}">${escapeHtml(minerDisplay)}</span>
                 <span class="fs-item-col fs-item-col-algo" title="${escapeHtml(algoDisplay)}">${escapeHtml(algoDisplay)}</span>
             </div>
         `;
@@ -14967,7 +14981,7 @@ function syncWdListColumnWidths() {
         const letterSpacing = parseFloat(cs.letterSpacing) || 0;
         return ctx.measureText(text).width + Math.max(0, text.length - 1) * letterSpacing;
     }
-    const cols = ["name", "applyto", "slots", "mining", "logs"];
+    const cols = ["name", "applyto", "slots", "mining", "logs", "miner"];
     const widths = {};
     for (const col of cols) {
         const headerEl = document.querySelector(`#wdconfig-modal .fs-list-header .fs-item-col-${col}`);
@@ -15211,7 +15225,8 @@ function buildWdConfigRawFromSettings() {
         const settings = wdRowSettings.get(tr.dataset.wdRowId) || createDefaultWdRowSettings();
         const scriptLines = (settings.customScript || "").split("\n");
         const trueHashrateHs = Math.round((Number(inputs[1].value) || 0) * getWdHashrateMultiplier());
-        lines.push(`[${algo}]`);
+        const minerName = (tr.querySelector(".wdconfig-miner")?.value || "").trim().replace(/[\[\]:\n]/g, "");
+        lines.push(minerName ? `[${minerName}:${algo}]` : `[${algo}]`);
         lines.push(`MIN_HASHRATE_HS "${trueHashrateHs}"`);
         lines.push(`MIN_WATTS_TOTAL "${inputs[2].value}"`);
         lines.push(`MAX_WATTS_TOTAL "${inputs[3].value}"`);
@@ -15373,11 +15388,16 @@ function populateWdSettingsFromRaw(rawText) {
     }
     if (blockStarts.length > 0) {
         for (let i = 0; i < blockStarts.length; i++) {
-            const { algo, headerEnd } = blockStarts[i];
+            const { algo: headerText, headerEnd } = blockStarts[i];
+            if (!headerText) continue;
+            const colon = headerText.indexOf(":");
+            const miner = colon > 0 ? headerText.slice(0, colon).trim() : "";
+            const algo = colon > 0 && miner ? headerText.slice(colon + 1).trim() : headerText;
             if (!algo) continue;
             const blockEnd = i + 1 < blockStarts.length ? blockStarts[i + 1].headerIndex : rawText.length;
             const parsed = parseWdAlgoBlock(rawText.slice(headerEnd, blockEnd));
             addWdConfigRow({
+                miner,
                 algo,
                 minHashrate: parsed.minHashrate,
                 minWatts: parsed.minWatts,
@@ -15493,7 +15513,9 @@ function applyMiningAlgoCounts(countsObj) {
     const lowerCounts = {};
     for (const [k, v] of Object.entries(countsObj)) lowerCounts[k.toLowerCase()] = v;
     document.querySelectorAll("#wdconfig-rows .wdconfig-row").forEach(tr => {
-        const algo = tr.querySelector(".wdconfig-algo")?.value.trim().toLowerCase();
+        const algoOnly = tr.querySelector(".wdconfig-algo")?.value.trim().toLowerCase();
+        const minerOnly = (tr.querySelector(".wdconfig-miner")?.value || "").trim().toLowerCase();
+        const algo = algoOnly && minerOnly ? `${minerOnly}:${algoOnly}` : algoOnly;
         const cell = tr.querySelector(".wdconfig-taken");
         if (!algo || !cell) return;
         if (lowerCounts[algo] !== undefined) cell.textContent = lowerCounts[algo];

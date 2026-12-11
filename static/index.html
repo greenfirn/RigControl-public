@@ -293,12 +293,12 @@
                                         <span class="checkbox-text">GPU</span>
                                     </label>
                                     <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-restart-fan">
-                                        <span class="checkbox-text">Fan</span>
-                                    </label>
-                                    <label class="checkbox-label">
                                         <input type="checkbox" id="wdconfig-action-restart-aux">
                                         <span class="checkbox-text">AUX</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-action-restart-fan">
+                                        <span class="checkbox-text">Fan</span>
                                     </label>
                                     <span class="wdconfig-action-group-label">Notify:</span>
                                     <label class="checkbox-label">
@@ -334,9 +334,11 @@
                             <span class="wdconfig-editing-algo-label" id="wdconfig-editing-algo-label"></span>
                         </div>
                         <div class="wdconfig-table-wrap">
+                            <datalist id="wdconfig-miner-list"></datalist>
                             <table class="wdconfig-table">
                                 <thead>
                                     <tr>
+                                        <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row.">Miner</th>
                                         <th>Algorithm</th>
                                         <th title="Minimum acceptable combined hashrate across every GPU/thread mining this algo, typed in whatever unit is selected via the toggle above (always converted to/from H/s under the hood). 0 disables this check.">Min <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span></th>
                                         <th title="Minimum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Min Watts</th>
@@ -382,12 +384,12 @@
                                         <span class="checkbox-text">GPU</span>
                                     </label>
                                     <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-restart-fan">
-                                        <span class="checkbox-text">Fan</span>
-                                    </label>
-                                    <label class="checkbox-label">
                                         <input type="checkbox" id="wdconfig-logterm-action-restart-aux">
                                         <span class="checkbox-text">AUX</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-logterm-action-restart-fan">
+                                        <span class="checkbox-text">Fan</span>
                                     </label>
                                     <span class="wdconfig-action-group-label">Notify:</span>
                                     <label class="checkbox-label">
@@ -450,20 +452,6 @@
                 </div>
                 <div class="wdconfig-loops-row" title="Mining Watchdog and Log Watcher run as two fully independent loops on the worker, each on its own enable state and cadence. Applies regardless of which tab is open.">
                     <div class="wdconfig-loops-group">
-                        <label class="checkbox-label" title="When off, the mining health-check watchdog (hashrate/watts monitoring and its restart/notify actions) is skipped entirely on the worker.">
-                            <input type="checkbox" id="wdconfig-mining-enabled">
-                            <span class="checkbox-text">Enable Mining Watchdog</span>
-                        </label>
-                        <div class="field-group wdconfig-interval-group" title="How often Mining Watchdog checks (seconds)">
-                            <label for="wdconfig-mining-interval">Check Interval (s)</label>
-                            <span class="wdconfig-interval-stepper">
-                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-mining-interval-down" title="Decrease">▼</button>
-                                <input type="number" id="wdconfig-mining-interval" min="5" step="1" value="30" class="wdconfig-narrow-input" title="How often Mining Watchdog checks (seconds)" />
-                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-mining-interval-up" title="Increase">▲</button>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="wdconfig-loops-group">
                         <label class="checkbox-label" title="When off, log lines are not scanned and nothing is added to the Status Log.">
                             <input type="checkbox" id="wdconfig-logwatcher-enabled">
                             <span class="checkbox-text">Enable Log Watcher</span>
@@ -474,6 +462,20 @@
                                 <button type="button" class="wdconfig-unit-btn" id="wdconfig-logwatcher-interval-down" title="Decrease">▼</button>
                                 <input type="number" id="wdconfig-logwatcher-interval" min="5" step="1" value="10" class="wdconfig-narrow-input" title="How often Log Watcher scans (seconds)" />
                                 <button type="button" class="wdconfig-unit-btn" id="wdconfig-logwatcher-interval-up" title="Increase">▲</button>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="wdconfig-loops-group">
+                        <label class="checkbox-label" title="When off, the mining health-check watchdog (hashrate/watts monitoring and its restart/notify actions) is skipped entirely on the worker.">
+                            <input type="checkbox" id="wdconfig-mining-enabled">
+                            <span class="checkbox-text">Enable Mining Watchdog</span>
+                        </label>
+                        <div class="field-group wdconfig-interval-group" title="How often Mining Watchdog checks (seconds)">
+                            <label for="wdconfig-mining-interval">Check Interval (s)</label>
+                            <span class="wdconfig-interval-stepper">
+                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-mining-interval-down" title="Decrease">▼</button>
+                                <input type="number" id="wdconfig-mining-interval" min="5" step="1" value="30" class="wdconfig-narrow-input" title="How often Mining Watchdog checks (seconds)" />
+                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-mining-interval-up" title="Increase">▲</button>
                             </span>
                         </div>
                     </div>
@@ -551,6 +553,7 @@
                             <span class="fs-item-col fs-item-col-slots" title="Log Watcher slot(s) watched">Slots</span>
                             <span class="fs-item-col fs-item-col-mining" title="Mining Watchdog enabled">Mining</span>
                             <span class="fs-item-col fs-item-col-logs" title="Log Watcher enabled">Logs</span>
+                            <span class="fs-item-col fs-item-col-miner" title="Mining Watchdog miner(s) configured, blank rows apply to any miner">Miner</span>
                             <span class="fs-item-col fs-item-col-algo" title="Mining Watchdog algorithm(s) configured">Algo</span>
                         </div>
                     </div>

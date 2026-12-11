@@ -1,5 +1,31 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog saved profile list: Miner column
+
+**What:** the saved watchdog profile list has a Miner column before Algo. It shows the miners of the `[miner:algo]` rows of each profile ( `-` when none ). The Algo column and the algo filter now show the algorithm names only, without the `miner:` part. Column width follows the content like the other columns ( `--wd-col-miner` in `static/css/app.css`, header in `static/index.html`, rows and `syncWdListColumnWidths` in `static/js/app.js` ).
+
+**Why:** a profile can have rows for one miner, and the list should show which.
+
+**Verified:** `node --check static/js/app.js`; the header split logic follows the one used for the table and was run in node earlier. Not looked at in a browser.
+
+## Watchdog: Log Watcher before Mining Watchdog in the enable / interval row
+
+**What:** in `static/index.html` the row under the Mining / Logs tabs now reads Enable Log Watcher, its Check Interval, Enable Mining Watchdog, its Check Interval ( was mining first ). Element ids are unchanged.
+
+**Why:** the Logs tab is the first tab, so its settings come first.
+
+**Verified:** the two groups checked in the file, each id appears once; not looked at in a browser.
+
+## Watchdog Mining tab: Miner column before Algorithm
+
+**What:** the per-algorithm table has an optional Miner column ( with a list of the dashboard's miner names ) before Algorithm. A row with a miner is written as `[miner:algo]` in `rigcontrol-watchdog.conf`, a row without one stays `[algo]` as before. On the worker ( `watchdog/rigcontrol_watchdog.py` and its copy in `rigcontrol_watchdog.sh` ), a running miner + algo uses its own `[miner:algo]` block when there is one, and the other hashrates of that algo are added up under the plain `[algo]` block, so nothing is monitored twice. The miner is matched without case, dashes or spaces against the miner stats name, and a longer name matches the shorter stats name ( `wildrig-ng` matches `wildrig`, `T-Rex` matches `trex` ). The Taken count of a miner row is kept under `miner:algo`. The three `wdconfig` number columns in `static/css/app.css` moved one column over. Existing configs and workers without the change keep working: they only see rows without a miner.
+
+**Also:** the Restart checkboxes ( When Triggered and the log watcher term row ) are now ordered CPU, GPU, AUX, Fan.
+
+**Why:** to give a miner its own hashrate / watts thresholds for the same algorithm.
+
+**Verified:** `monitored_items` run on sample data ( specific miner row, plain algo row summing the other miners, no config ); the watchdog `.py` compiles and its copy in the `.sh` is identical and passes `bash -n`; `node --check static/js/app.js`; the header write / read logic run in node. Not run on a worker or in a browser. The miner is the telemetry stats name, so wildrig-multi and wildrig-ng both show as `wildrig` and cannot be told apart. Workers need the new watchdog script to use a miner row, an older watchdog reads `[miner:algo]` as an algorithm name that never matches.
+
 ## Miner scripts: worker name no longer upper-cased
 
 **What:** the three lines that turned `x`, `t` and `s` in the host name into `X`, `T` and `S` are commented out in `Miner-scripts/lib/02-load_configs.sh` and in its copy inside `Miner-scripts/write-script-files.sh`. `WORKER_NAME` is now the host name as it is ( `5900x-3-4070tis` stays `5900x-3-4070tis` ). The archived scripts and the description in `rig-confs/README.md` are not changed.
