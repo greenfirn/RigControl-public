@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog tabs: Mining first
+
+**What:** the Mining tab is now the first tab and the one shown when the Watchdog tab opens ( Logs second ), and in the enable / check interval row the Mining Watchdog group comes before the Log Watcher group ( back to the original order ).
+
+**Why:** the mining watchdog is the one used most.
+
+**Verified:** markup order and the active / hidden classes compared by reading; the tab switch code is by `data-tab-panel`, unchanged. Not seen in a browser.
+
 ## Log watcher: warning when a watched log is not written to
 
 **What:** new global `LOG_WATCHER_STALE_SECONDS "300"` ( 0 = off, missing = 300 ) in the watchdog conf, with a "Stale Log (s)" field in a Global Settings box at the top of the Logs tab. When a watched slot's log file has not been written to for that long while the slot's miner service ( cpu / gpu / aux ) is active, the watchdog logs `[log-watcher] <slot>: <path> not written to for Ns ( limit Ls ) - warning only` and sends a red Action output line. Warning only: no restart, email or other action, and not a Status Log event. Once per stale spell, `... is being written to again` when it recovers. Works with the log watcher enabled and a slot selected, also when there are no terms. The installer merge adds the line to existing confs and the sample conf lists it.

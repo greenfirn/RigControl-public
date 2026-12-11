@@ -269,10 +269,10 @@
             </div>
             <div class="cmd-body">
                 <div class="wdconfig-main-tabs" id="wdconfig-main-tabs">
-                    <button type="button" class="wdconfig-main-tab-btn active" id="wdconfig-main-tab-btn-logs" data-tab-panel="logs">Logs</button>
-                    <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-mining" data-tab-panel="mining">Mining</button>
+                    <button type="button" class="wdconfig-main-tab-btn active" id="wdconfig-main-tab-btn-mining" data-tab-panel="mining">Mining</button>
+                    <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-logs" data-tab-panel="logs">Logs</button>
                 </div>
-                <div class="wdconfig-main-tab-panel hidden" data-tab-panel="mining">
+                <div class="wdconfig-main-tab-panel" data-tab-panel="mining">
                 <div class="fs-editor-panel">
                     <div class="wdconfig-mining-pause-note" title="Checked once per Mining Watchdog cycle, independently of the Log Watcher loop.">
                         Mining checks pause automatically (fail counters reset, nothing flagged) whenever no CPU/GPU/AUX miner-control service is active, or whenever a Docker container is currently running - checks resume on their own once a slot goes back to active with no container running.
@@ -388,7 +388,7 @@
                     </div>
                 </div>
                 </div>
-                <div class="wdconfig-main-tab-panel" data-tab-panel="logs">
+                <div class="wdconfig-main-tab-panel hidden" data-tab-panel="logs">
                     <div class="wdconfig-logwatcher-panel" id="wdconfig-logwatcher-panel">
                         <div class="settings-section">
                             <div class="color-scheme-group wdconfig-global-box">
@@ -483,20 +483,6 @@
                 </div>
                 <div class="wdconfig-loops-row" title="Mining Watchdog and Log Watcher run as two fully independent loops on the worker, each on its own enable state and cadence. Applies regardless of which tab is open.">
                     <div class="wdconfig-loops-group">
-                        <label class="checkbox-label" title="When off, log lines are not scanned and nothing is added to the Status Log.">
-                            <input type="checkbox" id="wdconfig-logwatcher-enabled">
-                            <span class="checkbox-text">Enable Log Watcher</span>
-                        </label>
-                        <div class="field-group wdconfig-interval-group" title="How often Log Watcher scans (seconds)">
-                            <label for="wdconfig-logwatcher-interval">Check Interval (s)</label>
-                            <span class="wdconfig-interval-stepper">
-                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-logwatcher-interval-down" title="Decrease">▼</button>
-                                <input type="number" id="wdconfig-logwatcher-interval" min="5" step="1" value="10" class="wdconfig-narrow-input" title="How often Log Watcher scans (seconds)" />
-                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-logwatcher-interval-up" title="Increase">▲</button>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="wdconfig-loops-group">
                         <label class="checkbox-label" title="When off, the mining health-check watchdog (hashrate/watts monitoring and its restart/notify actions) is skipped entirely on the worker.">
                             <input type="checkbox" id="wdconfig-mining-enabled">
                             <span class="checkbox-text">Enable Mining Watchdog</span>
@@ -507,6 +493,20 @@
                                 <button type="button" class="wdconfig-unit-btn" id="wdconfig-mining-interval-down" title="Decrease">▼</button>
                                 <input type="number" id="wdconfig-mining-interval" min="5" step="1" value="30" class="wdconfig-narrow-input" title="How often Mining Watchdog checks (seconds)" />
                                 <button type="button" class="wdconfig-unit-btn" id="wdconfig-mining-interval-up" title="Increase">▲</button>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="wdconfig-loops-group">
+                        <label class="checkbox-label" title="When off, log lines are not scanned and nothing is added to the Status Log.">
+                            <input type="checkbox" id="wdconfig-logwatcher-enabled">
+                            <span class="checkbox-text">Enable Log Watcher</span>
+                        </label>
+                        <div class="field-group wdconfig-interval-group" title="How often Log Watcher scans (seconds)">
+                            <label for="wdconfig-logwatcher-interval">Check Interval (s)</label>
+                            <span class="wdconfig-interval-stepper">
+                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-logwatcher-interval-down" title="Decrease">▼</button>
+                                <input type="number" id="wdconfig-logwatcher-interval" min="5" step="1" value="10" class="wdconfig-narrow-input" title="How often Log Watcher scans (seconds)" />
+                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-logwatcher-interval-up" title="Increase">▲</button>
                             </span>
                         </div>
                     </div>
