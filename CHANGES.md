@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: failing checks shown live in Action output
+
+**What:** each failing mining check below the grace limit ( `FAIL (1/3)`, `(2/3)` ... ) is published by the watchdog on `rigcontrol/<rig>/watchdog_log` and both servers push it to the dashboards as an Action output row ( `<rig>: [watchdog] <algo> FAIL (n/m): reasons` ). The server ignores a message whose rig does not match the topic rig. The check that reaches the limit is not sent this way: it already creates a Status Log event ( link row in Action output ), as does every log watcher hit. The send runs in its own thread, so a slow broker never delays a check.
+
+**Why:** fails before the limit were only in the watchdog journal.
+
+**Verified:** simulated 3 failing cycles ( 2 lines sent, the third left to the alert path ), both servers compile, `.sh` copy identical. Not run against a live broker or dashboard. The broker ACL ( `rigcontrol/%u/#` ) already allows the topic. Needs the watchdog installer + restart, and a server update ( the dashboard code is unchanged ).
+
 ## Watchdog: resume delay after a miner service restart ( non-docker )
 
 **What:** new global `MINER_RESUME_DELAY_SECONDS "30"` in the watchdog conf ( missing = 30, 0 = no wait ). When a miner-control service ( cpu / gpu / aux ) is started or restarted while the watchdog runs, nothing is checked for that long (`[paused] ... waiting 30s`, then `[check] miner settled - monitoring resumed`). The first cycle after the watchdog starts has no delay, and docker mode is unaffected. Added to existing confs by the installer merge, listed in the sample conf, kept by the dashboard on save ( no field ).

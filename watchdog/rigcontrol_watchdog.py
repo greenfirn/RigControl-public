@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from datetime import datetime, timezone
 sys.path.insert(0, "/usr/local/bin")
@@ -19,6 +20,7 @@ import rigcontrol_telemetry as telemetry
 RIG_NAME = socket.gethostname()
 TOPIC_PREFIX = "rigcontrol"
 WATCHDOG_ALERT_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/watchdog_alert"
+WATCHDOG_LOG_TOPIC = f"{TOPIC_PREFIX}/{RIG_NAME}/watchdog_log"
 _ANSI_ESCAPE_RE = re.compile(r'\x1B(?:\[[0-9;]*[a-zA-Z]|\][^\x07]*\x07|[@-Z\\-_])')
 def _normalize_ws(text):
     return re.sub(r'\s+', " ", (text or "")).strip()
@@ -332,17 +334,21 @@ def publish_alert(rig, algo, reasons, actions, source="mining_watchdog"):
         "source": source,
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     })
+    _publish_once(WATCHDOG_ALERT_TOPIC, payload_text, 1, True)
+def _publish_once(topic, payload_text, qos, warn):
     login = load_mqtt_login()
     if not login:
-        log("[mqtt] No local broker configured in rigcontrol-agent.conf (or AWS IoT mode) - "
-            "skipping watchdog_alert publish; ACTION_EMAIL_NOTIFY/ACTION_SMS_NOTIFY (if set) will not be delivered")
+        if warn:
+            log("[mqtt] No local broker configured in rigcontrol-agent.conf (or AWS IoT mode) - "
+                "skipping watchdog_alert publish; ACTION_EMAIL_NOTIFY/ACTION_SMS_NOTIFY (if set) will not be delivered")
         return
     host, port, user, password = login
     try:
         import paho.mqtt.client as mqtt
     except ImportError:
-        log("[mqtt] paho-mqtt not installed - skipping alert publish (pip3 install paho-mqtt). "
-            "ACTION_EMAIL_NOTIFY/ACTION_SMS_NOTIFY (if set) will not be delivered without it")
+        if warn:
+            log("[mqtt] paho-mqtt not installed - skipping alert publish (pip3 install paho-mqtt). "
+                "ACTION_EMAIL_NOTIFY/ACTION_SMS_NOTIFY (if set) will not be delivered without it")
         return
     try:
         client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
@@ -357,12 +363,17 @@ def publish_alert(rig, algo, reasons, actions, source="mining_watchdog"):
                 client.tls_insecure_set(True)
         client.connect(host, port, keepalive=10)
         client.loop_start()
-        client.publish(WATCHDOG_ALERT_TOPIC, payload_text, qos=1)
+        client.publish(topic, payload_text, qos=qos)
         time.sleep(0.5)
         client.loop_stop()
         client.disconnect()
     except Exception as e:
-        log(f"[mqtt] Error publishing alert: {e}")
+        if warn:
+            log(f"[mqtt] Error publishing alert: {e}")
+def send_fail_line(text):
+    """Sends a failing-check line to the dashboard's Action output ( own thread, never held up by the broker )"""
+    payload = json.dumps({"rig": RIG_NAME, "text": text[:400]})
+    threading.Thread(target=_publish_once, args=(WATCHDOG_LOG_TOPIC, payload, 0, False), daemon=True).start()
 _log_watcher_offsets = {}
 # Per-term action-taken counts, keyed by the term's position in LOG_WATCHER_TERMS. In-memory
 # only (by design - resets to 0 on every watchdog service restart, not persisted across them);
@@ -868,6 +879,8 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             continue
         consecutive_fails[algo] = consecutive_fails.get(algo, 0) + 1
         log(f"[check] '{algo}' FAIL ({consecutive_fails[algo]}/{settings['grace_checks']}): {'; '.join(reasons)}")
+        if consecutive_fails[algo] < settings["grace_checks"]:
+            send_fail_line(f"[watchdog] {algo} FAIL ({consecutive_fails[algo]}/{settings['grace_checks']}): {'; '.join(reasons)}")
         if consecutive_fails[algo] < settings["grace_checks"]:
             continue
         since_last = time.time() - last_action_ts.get(algo, 0.0)

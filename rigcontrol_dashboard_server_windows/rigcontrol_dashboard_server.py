@@ -2837,6 +2837,11 @@ async def handle_mqtt_message(topic: str, payload: bytes):
             await handle_stats_response_chunk(data)
         elif topic.endswith("/watchdog_alert"):
             spawn_bg(handle_watchdog_alert(data, now))
+        elif topic.endswith("/watchdog_log"):
+            topic_rig = topic.split("/")[-2] if topic.count("/") >= 2 else None
+            text = data.get("text")
+            if data.get("rig") == topic_rig and isinstance(text, str) and text:
+                spawn_bg(push_action_notice_to_ws(f"{topic_rig}: {text[:400]}"))
         else:
             await handle_rig_report(data, now)
     except json.JSONDecodeError:
