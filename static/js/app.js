@@ -4483,7 +4483,7 @@ function initWebSocket() {
                 }
                 if (msg.action_notice) {
                     const noticeAge = msg.ts ? Date.now() / 1000 - msg.ts : 0;
-                    setActionOutput(noticeAge > 60 ? `[${new Date(msg.ts * 1000).toLocaleString()}] ${msg.action_notice}` : msg.action_notice);
+                    setActionOutput(noticeAge > 60 ? `[${new Date(msg.ts * 1000).toLocaleString()}] ${msg.action_notice}` : msg.action_notice, !!msg.fail);
                     return;
                 }
                 if (msg.stats_response) {
@@ -7345,16 +7345,17 @@ function initActionOutputIndicatorControl() {
     box.checked = isActionOutputIndicatorOff();
     box.addEventListener("change", () => setActionOutputIndicatorOff(box.checked));
 }
-function flagActionOutputNew(el) {
+function flagActionOutputNew(el, fail) {
     if (isActionOutputIndicatorOff()) return;
     el.classList.add("has-new");
+    el.classList.toggle("has-new-fail", !!fail);
     clearTimeout(actionOutputNewTimer);
-    actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new"), ACTION_OUTPUT_NEW_MS);
+    actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new", "has-new-fail"), ACTION_OUTPUT_NEW_MS);
 }
-function prependActionOutputRow(rowEl) {
+function prependActionOutputRow(rowEl, fail) {
     const el = document.getElementById("action-output");
     if (!el || !rowEl) return;
-    flagActionOutputNew(el);
+    flagActionOutputNew(el, fail);
     const stamp = document.createElement("span");
     stamp.className = "action-output-timestamp";
     stamp.textContent = new Date().toLocaleTimeString();
@@ -7367,16 +7368,16 @@ function prependActionOutputRow(rowEl) {
         }
     }
 }
-function setActionOutput(text) {
+function setActionOutput(text, fail) {
     const row = document.createElement("div");
     row.className = "action-output-row single-line";
     row.textContent = text;
-    prependActionOutputRow(row);
+    prependActionOutputRow(row, fail);
 }
 function clearActionOutput() {
     const el = document.getElementById("action-output");
     if (el) el.innerHTML = "";
-    if (el) el.classList.remove("has-new");
+    if (el) el.classList.remove("has-new", "has-new-fail");
 }
 function showStatusLogLink(evt) {
     if (!evt) return;

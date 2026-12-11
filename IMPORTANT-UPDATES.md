@@ -6,6 +6,18 @@ newest first.
 
 > **Always, before any update:** stop the workers ( miner services ) before making any changes to the mining script files ( `Miner-scripts`, `miner-control.sh` ), or a reboot may be necessary to clear an orphaned running miner.
 
+* **Dec 11, 2026**
+  * **Watchdog: testing the miner container ( OctaSpace idle jobs ).** new in the watchdog: a Docker column in the Mining tab to watch a miner running in a docker container ( matched by a word in the container name, for example `octa_idle_job` ), a Miner column before Algorithm, a pause when the container is gone, resume delays after a miner start ( `MINER_RESUME_DELAY_SECONDS`, `DOCKER_RESUME_DELAY_SECONDS`, 30 s by default ) and failing checks shown live in Action output ( red border ). the container rows are only tested on a few workers so far.
+    * **watchdog, on each worker:** run the installer with `--clean` ( a fresh empty config, no backup, so the old watchdog config and its action counts are removed ), then restart it. build the config again in the dashboard and apply it
+
+      ```
+      curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean
+      sudo systemctl restart rigcontrol_watchdog.service
+      ```
+
+      just run it with `--clean`, do not try to keep or reuse an old watchdog config
+    * **server:** update it ( [Pi server](rigcontrol_dashboard_server_pi/README.md#update-the-server-from-github) or [Windows server](rigcontrol_dashboard_server_windows/README.md#update) ), then Ctrl+F5 in the browser. needed for the new columns and the live fail lines
+    * **agent:** update it too ( [update an installed agent](rigcontrol_agent/README.md#1-install-the-agent) ), the watchdog uses the agent's telemetry file, then restart the watchdog
 * **Dec 9, 2026**
   * **New dashboard service control: the miner services are now `miner-control_gpu`, `miner-control_cpu` and `miner-control_aux` ( were `docker_events_*` ).** the dashboard, agent and watchdog control these names by default, the miner script is [Miner-control](Miner-scripts/Miner-control/README.md). update the server and the agents together.
     * **server:** update with `--update` ( Pi ) or `-Update` ( Windows ). your `templates.json` is kept, edit the restart lines in Settings > Templates from `docker_events_` to `miner-control_`. saved flightsheets are renamed when the dashboard loads them, overclock scripts and watchdog configs with `docker_events_` lines have to be edited

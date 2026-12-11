@@ -2841,7 +2841,7 @@ async def handle_mqtt_message(topic: str, payload: bytes):
             topic_rig = topic.split("/")[-2] if topic.count("/") >= 2 else None
             text = data.get("text")
             if data.get("rig") == topic_rig and isinstance(text, str) and text:
-                spawn_bg(push_action_notice_to_ws(f"{topic_rig}: {text[:400]}"))
+                spawn_bg(push_action_notice_to_ws(f"{topic_rig}: {text[:400]}", fail=True))
         else:
             await handle_rig_report(data, now)
     except json.JSONDecodeError:
@@ -3005,13 +3005,13 @@ async def _close_ws_quietly(ws):
         await ws.close()
     except Exception:
         pass
-async def push_action_notice_to_ws(text: str, persist: bool = False):
+async def push_action_notice_to_ws(text: str, persist: bool = False, fail: bool = False):
     ts = time.time()
     if persist:
         action_notices.append({"text": text, "ts": ts})
         del action_notices[:-20]
         log(f"[Notice] {text}")
-    await ws_send_all({"action_notice": text, "ts": ts})
+    await ws_send_all({"action_notice": text, "ts": ts, "fail": True} if fail else {"action_notice": text, "ts": ts})
 async def push_cmd_response_to_ws(resp: dict):
     message = {"cmd_response": resp}
     await ws_send_all(message)

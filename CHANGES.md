@@ -1,12 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Important update note: watchdog docker rows
+
+**What:** a Dec 11 entry in `IMPORTANT-UPDATES.md`: watchdog docker / miner rows ( OctaSpace idle jobs, testing ), run the installer with `--clean`, update the server ( Ctrl+F5 ) and the agent, restart the watchdog.
+
+**Why:** the new config columns and options need fresh workers' configs, and the live fail lines need the server.
+
+**Verified:** text only, the two server README anchors and the agent README anchor checked to exist.
+
 ## Watchdog: failing checks shown live in Action output
 
-**What:** each failing mining check below the grace limit ( `FAIL (1/3)`, `(2/3)` ... ) is published by the watchdog on `rigcontrol/<rig>/watchdog_log` and both servers push it to the dashboards as an Action output row ( `<rig>: [watchdog] <algo> FAIL (n/m): reasons` ). The server ignores a message whose rig does not match the topic rig. The check that reaches the limit is not sent this way: it already creates a Status Log event ( link row in Action output ), as does every log watcher hit. The send runs in its own thread, so a slow broker never delays a check.
+**What:** each failing mining check below the grace limit ( `FAIL (1/3)`, `(2/3)` ... ) is published by the watchdog on `rigcontrol/<rig>/watchdog_log` and both servers push it to the dashboards as an Action output row ( `<rig>: [watchdog] <algo> FAIL (n/m): reasons` ). The server ignores a message whose rig does not match the topic rig. The check that reaches the limit is not sent this way: it already creates a Status Log event ( link row in Action output ), as does every log watcher hit. The send runs in its own thread, so a slow broker never delays a check. These rows flash the Action output border red ( `has-new-fail`, the same 10 s indicator, still off with the existing "indicator off" option ) instead of the accent color; the server marks them with `fail: true` in the notice message.
 
 **Why:** fails before the limit were only in the watchdog journal.
 
-**Verified:** simulated 3 failing cycles ( 2 lines sent, the third left to the alert path ), both servers compile, `.sh` copy identical. Not run against a live broker or dashboard. The broker ACL ( `rigcontrol/%u/#` ) already allows the topic. Needs the watchdog installer + restart, and a server update ( the dashboard code is unchanged ).
+**Verified:** simulated 3 failing cycles ( 2 lines sent, the third left to the alert path ), both servers compile, `.sh` copy identical. Not run against a live broker or dashboard. The broker ACL ( `rigcontrol/%u/#` ) already allows the topic. Needs the watchdog installer + restart, a server update and Ctrl+F5 ( dashboard code and css changed for the red border ). The red border is not checked in a browser.
 
 ## Watchdog: resume delay after a miner service restart ( non-docker )
 

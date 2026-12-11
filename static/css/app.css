@@ -901,6 +901,12 @@ h1 {
 .action-output.expanded.has-new {
     box-shadow: inset 0 0 0 1px var(--text-accent), 0 8px 24px var(--action-output-expanded-shadow);
 }
+.action-output.has-new-fail {
+    box-shadow: inset 0 0 0 1px #e5534b;
+}
+.action-output.expanded.has-new-fail {
+    box-shadow: inset 0 0 0 1px #e5534b, 0 8px 24px var(--action-output-expanded-shadow);
+}
 .action-output:empty::before {
     content: attr(data-placeholder);
     color: var(--text-muted);
