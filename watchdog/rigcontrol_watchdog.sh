@@ -54,6 +54,7 @@ DEFAULT_ALGO_SETTINGS = {
 DEFAULT_GLOBAL_SETTINGS = {
     "mining_watchdog_enabled": True,  # False skips hashrate/watts monitoring entirely
     "mining_interval_seconds": 30,  # how often the mining watchdog re-checks health
+    "docker_resume_delay_seconds": 30,  # wait after a miner service restart, following a gone docker container, before checking resumes
     "log_watcher_enabled": False,
     "log_watcher_interval_seconds": 10,  # how often the log watcher re-scans its log(s)
     "log_watcher_slots": [],  # e.g. ["cpu", "gpu", "aux"]
@@ -231,6 +232,9 @@ def load_global_watchdog_settings(path):
             settings["mining_interval_seconds"] = max(5, int(m.group(1)))
         except ValueError:
             pass
+    m = re.search(r'^DOCKER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
+    if m:
+        settings["docker_resume_delay_seconds"] = int(m.group(1))
     m = re.search(r'^LOG_WATCHER_ENABLED\s+"(\d)"\s*$', text, re.MULTILINE)
     if m:
         settings["log_watcher_enabled"] = m.group(1) == "1"
@@ -595,6 +599,14 @@ CPU_SERVICE_DEFAULT = "miner-control_cpu.service"
 GPU_SERVICE_DEFAULT = "miner-control_gpu.service"
 AUX_SERVICE_DEFAULT = "miner-control_aux.service"
 FAN_SERVICE = "fan-curve.service"
+def service_start_stamp(service_name):
+    """When the service last became active ( changes when it is restarted ), '' when unknown"""
+    try:
+        result = subprocess.run(["systemctl", "show", "-p", "ActiveEnterTimestampMonotonic", service_name],
+                                capture_output=True, text=True, timeout=5)
+        return result.stdout.strip()
+    except Exception:
+        return ""
 def service_is_active(service_name):
     try:
         result = subprocess.run(
@@ -771,6 +783,32 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
     cpu_service = agent_service_names["cpu_service"]
     gpu_service = agent_service_names["gpu_service"]
     aux_service = agent_service_names["aux_service"]
+    stamps = {n: service_start_stamp(n) for n in (cpu_service, gpu_service, aux_service)}
+    if docker_mode:
+        last_conf_state["docker_was_on"] = True
+        last_conf_state.pop("docker_paused", None)
+    elif last_conf_state.pop("docker_was_on", None):
+        last_conf_state["docker_paused"] = stamps
+        consecutive_fails.clear()
+        log("[docker mode] container gone - monitoring paused until a miner service is restarted or a docker row container starts")
+    paused = last_conf_state.get("docker_paused")
+    resume_delay = global_settings.get("docker_resume_delay_seconds", 30)
+    if paused is not None and not docker_mode:
+        if any(stamps.get(n) != v for n, v in paused.items()) and (
+                service_is_active(cpu_service) or service_is_active(gpu_service) or service_is_active(aux_service)):
+            if "resume_at" not in last_conf_state:
+                last_conf_state["resume_at"] = time.time() + resume_delay
+                log(f"[paused] a miner service was restarted - waiting {resume_delay}s for the miner to settle")
+            if time.time() < last_conf_state["resume_at"]:
+                consecutive_fails.clear()
+                return sleep_seconds
+            log("[docker mode] miner settled - monitoring resumed")
+            last_conf_state.pop("docker_paused", None)
+            last_conf_state.pop("resume_at", None)
+        else:
+            log("[paused] docker container gone - waiting for a miner service restart or a docker container, nothing is checked")
+            consecutive_fails.clear()
+            return sleep_seconds
     if not docker_mode and not service_is_active(cpu_service) and not service_is_active(gpu_service) and not service_is_active(aux_service):
         if consecutive_fails:
             log(f"[skip] Neither {cpu_service}, {gpu_service}, nor {aux_service} is active - resetting fail counters")
@@ -853,6 +891,7 @@ def _merge_defaults():
     global_keys = [
         ("MINING_WATCHDOG_ENABLED", "1" if g["mining_watchdog_enabled"] else "0"),
         ("MINING_INTERVAL_SECONDS", num(g["mining_interval_seconds"])),
+        ("DOCKER_RESUME_DELAY_SECONDS", num(g["docker_resume_delay_seconds"])),
         ("LOG_WATCHER_ENABLED", "1" if g["log_watcher_enabled"] else "0"),
         ("LOG_WATCHER_INTERVAL_SECONDS", num(g["log_watcher_interval_seconds"])),
         ("LOG_WATCHER_SLOTS", ""),

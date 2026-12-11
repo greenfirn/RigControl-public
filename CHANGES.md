@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: pause when the docker container is gone
+
+**What:** when a container that a docker row was watching disappears, the watchdog logs `[docker mode] container gone - monitoring paused ...`, clears the fail counters and checks nothing (`[paused]` line each cycle) until a miner-control service is restarted ( its start time changes ) or a docker row container starts again. After the restart it waits for the miner to settle ( global `DOCKER_RESUME_DELAY_SECONDS "30"` in the watchdog conf, 0 = no wait; added to existing confs by the installer merge; the dashboard keeps the value when it saves the conf, there is no field for it ), then logs `monitoring resumed` and the normal rows apply.
+
+**Why:** without a pause the normal rows were checked right after the container ended, against stale or zero hashrate, which could count fails and restart miners.
+
+**Verified:** simulated cycles ( docker on -> container gone -> still gone -> service restarted ): paused with no fail or trigger, resumed on the restart; `.sh` embedded copy identical to `.py`, `bash -n` and compile pass. Not run on a real worker.
+
 ## Agent README contents: link to the watchdog
 
 **What:** a "watchdog" group in the contents of `rigcontrol_agent/README.md` linking to `watchdog/README.md`, which now starts with the install / update command, the start and restart commands, and the `--clean` command ( the old notes about the venv follow ).
