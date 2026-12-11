@@ -1156,6 +1156,7 @@ const WD_LOG_WATCHER_INTERVAL_DEFAULT = 10;
 const WD_MINING_INTERVAL_DEFAULT = 30;
 const WD_DOCKER_RESUME_DELAY_DEFAULT = 30;
 let wdDockerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
+let wdMinerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
 const WD_LOG_WATCHER_SEVERITIES = ["good", "warn", "important", "critical"];
 const WD_LOG_WATCHER_SEVERITY_LABELS = { good: "Good", warn: "Warn", important: "Important", critical: "Critical" };
 const WD_LOG_TERM_ACTION_DEFS = [
@@ -15152,6 +15153,7 @@ function clearWdConfigFields() {
     const miningIntervalEl = document.getElementById("wdconfig-mining-interval");
     if (miningIntervalEl) miningIntervalEl.value = WD_MINING_INTERVAL_DEFAULT;
     wdDockerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
+    wdMinerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
     const logWatcherEnabledEl = document.getElementById("wdconfig-logwatcher-enabled");
     if (logWatcherEnabledEl) logWatcherEnabledEl.checked = false;
     const logWatcherIntervalEl = document.getElementById("wdconfig-logwatcher-interval");
@@ -15175,6 +15177,7 @@ function resetWdSettingsToDefaults() {
     const miningIntervalEl = document.getElementById("wdconfig-mining-interval");
     if (miningIntervalEl) miningIntervalEl.value = WD_MINING_INTERVAL_DEFAULT;
     wdDockerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
+    wdMinerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
     const logWatcherEnabledEl = document.getElementById("wdconfig-logwatcher-enabled");
     if (logWatcherEnabledEl) logWatcherEnabledEl.checked = false;
     const logWatcherIntervalEl = document.getElementById("wdconfig-logwatcher-interval");
@@ -15226,6 +15229,7 @@ function buildWdConfigRawFromSettings() {
         "",
         `MINING_WATCHDOG_ENABLED "${miningEnabled ? "1" : "0"}"`,
         `MINING_INTERVAL_SECONDS "${miningInterval}"`,
+        `MINER_RESUME_DELAY_SECONDS "${wdMinerResumeDelay}"`,
         `DOCKER_RESUME_DELAY_SECONDS "${wdDockerResumeDelay}"`,
         `LOG_WATCHER_ENABLED "${logWatcherEnabled ? "1" : "0"}"`,
         `LOG_WATCHER_INTERVAL_SECONDS "${logWatcherInterval}"`,
@@ -15334,6 +15338,8 @@ function populateWdSettingsFromRaw(rawText) {
         if (mm) miningEnabledEl.checked = mm[1] === "1";
     }
     const drm = rawText.match(/^DOCKER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$/m);
+    const mrm = rawText.match(/^MINER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$/m);
+    wdMinerResumeDelay = mrm ? Number(mrm[1]) : WD_DOCKER_RESUME_DELAY_DEFAULT;
     wdDockerResumeDelay = drm ? Number(drm[1]) : WD_DOCKER_RESUME_DELAY_DEFAULT;
     const miningIntervalEl = document.getElementById("wdconfig-mining-interval");
     if (miningIntervalEl) {

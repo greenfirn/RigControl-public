@@ -53,6 +53,7 @@ DEFAULT_ALGO_SETTINGS = {
 DEFAULT_GLOBAL_SETTINGS = {
     "mining_watchdog_enabled": True,  # False skips hashrate/watts monitoring entirely
     "mining_interval_seconds": 30,  # how often the mining watchdog re-checks health
+    "miner_resume_delay_seconds": 30,  # wait after a miner service ( re )start before checking it
     "docker_resume_delay_seconds": 30,  # wait after a miner service restart, following a gone docker container, before checking resumes
     "log_watcher_enabled": False,
     "log_watcher_interval_seconds": 10,  # how often the log watcher re-scans its log(s)
@@ -231,6 +232,9 @@ def load_global_watchdog_settings(path):
             settings["mining_interval_seconds"] = max(5, int(m.group(1)))
         except ValueError:
             pass
+    m = re.search(r'^MINER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
+    if m:
+        settings["miner_resume_delay_seconds"] = int(m.group(1))
     m = re.search(r'^DOCKER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
     if m:
         settings["docker_resume_delay_seconds"] = int(m.group(1))
@@ -783,6 +787,8 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
     gpu_service = agent_service_names["gpu_service"]
     aux_service = agent_service_names["aux_service"]
     stamps = {n: service_start_stamp(n) for n in (cpu_service, gpu_service, aux_service)}
+    prev_stamps = last_conf_state.get("svc_stamps")
+    last_conf_state["svc_stamps"] = stamps
     if docker_mode:
         last_conf_state["docker_was_on"] = True
         last_conf_state.pop("docker_paused", None)
@@ -813,6 +819,18 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             log(f"[skip] Neither {cpu_service}, {gpu_service}, nor {aux_service} is active - resetting fail counters")
         consecutive_fails.clear()
         return sleep_seconds
+    if docker_mode:
+        last_conf_state.pop("miner_resume_at", None)
+    else:
+        miner_delay = global_settings.get("miner_resume_delay_seconds", 30)
+        if prev_stamps is not None and prev_stamps != stamps and miner_delay > 0:
+            last_conf_state["miner_resume_at"] = time.time() + miner_delay
+            log(f"[paused] a miner service was started or restarted - waiting {miner_delay}s for the miner to settle")
+        if time.time() < last_conf_state.get("miner_resume_at", 0):
+            consecutive_fails.clear()
+            return sleep_seconds
+        if last_conf_state.pop("miner_resume_at", None):
+            log("[check] miner settled - monitoring resumed")
     total_gpu_watts, pairs = collect_snapshot()
     if docker_mode:
         watched = []
@@ -890,6 +908,7 @@ def _merge_defaults():
     global_keys = [
         ("MINING_WATCHDOG_ENABLED", "1" if g["mining_watchdog_enabled"] else "0"),
         ("MINING_INTERVAL_SECONDS", num(g["mining_interval_seconds"])),
+        ("MINER_RESUME_DELAY_SECONDS", num(g["miner_resume_delay_seconds"])),
         ("DOCKER_RESUME_DELAY_SECONDS", num(g["docker_resume_delay_seconds"])),
         ("LOG_WATCHER_ENABLED", "1" if g["log_watcher_enabled"] else "0"),
         ("LOG_WATCHER_INTERVAL_SECONDS", num(g["log_watcher_interval_seconds"])),

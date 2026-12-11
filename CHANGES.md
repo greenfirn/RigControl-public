@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: resume delay after a miner service restart ( non-docker )
+
+**What:** new global `MINER_RESUME_DELAY_SECONDS "30"` in the watchdog conf ( missing = 30, 0 = no wait ). When a miner-control service ( cpu / gpu / aux ) is started or restarted while the watchdog runs, nothing is checked for that long (`[paused] ... waiting 30s`, then `[check] miner settled - monitoring resumed`). The first cycle after the watchdog starts has no delay, and docker mode is unaffected. Added to existing confs by the installer merge, listed in the sample conf, kept by the dashboard on save ( no field ).
+
+**Why:** a freshly started miner reads 0 hashrate for a while, which counted as fails.
+
+**Verified:** simulated cycles ( start -> service restart -> settling -> after delay ): paused, then resumed; `.sh` copy identical, compile / `bash -n` / `node --check` pass. Not run on a real worker.
+
 ## Watchdog: pause when the docker container is gone
 
 **What:** when a container that a docker row was watching disappears, the watchdog logs `[docker mode] container gone - monitoring paused ...`, clears the fail counters and checks nothing (`[paused]` line each cycle) until a miner-control service is restarted ( its start time changes ) or a docker row container starts again. After the restart it waits for the miner to settle ( global `DOCKER_RESUME_DELAY_SECONDS "30"` in the watchdog conf, 0 = no wait; added to existing confs by the installer merge; the dashboard keeps the value when it saves the conf, there is no field for it ); missing from the conf = 30 s; the sample `watchdog/rigcontrol-watchdog.conf` now lists it with the other global options, then logs `monitoring resumed` and the normal rows apply.
