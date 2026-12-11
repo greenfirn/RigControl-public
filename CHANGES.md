@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog installer: --clean
+
+**What:** `watchdog/rigcontrol_watchdog.sh --clean` starts fresh and overwrites everything, with no backup: the existing `rigcontrol-watchdog.conf` is removed so a new empty config is written ( nothing monitored until a profile is applied from the dashboard ), the saved action counts in `/run/rigcontrol` ( `mining_watchdog_algo_counts.json`, `log_watcher_term_counts.json` ) are removed, and the program and the service file are written new as on every run. The config merge is skipped. Run it with `curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean`. Any other option is reported and ignored.
+
+**Why:** a way to throw the old config away without deleting files by hand.
+
+**Verified:** the new block run against a temporary directory with a stub `sudo`: with `--clean` the old config is gone and a new empty one is written, the counts file is gone, no backup file is made; `bash -n`; the python part of the `.sh` is unchanged. Not run on a worker. The venv shared with the agent is not touched, and the service is not restarted: `sudo systemctl restart rigcontrol_watchdog.service` if it is running.
+
 ## Watchdog log: current readings every check
 
 **What:** in `rigcontrol_watchdog.py` ( and its copy in the `.sh` ) every mining check now logs the readings: `[reading] GPU 215.3W | wildrig pearlhash 100.20 MH/s | bzminer pearlhash 50.00 MH/s` ( every miner + algo the agent reports, or `no miner stats from the agent` ), and per checked row `[reading] docker=octa_idle_job_:wildrig-ng:pearlhash: 100.20 MH/s (min 1 H/s), GPU 215.3W (min 20W, max off) - ok` ( or `FAIL` ), so the hashrate and watts are visible with their limits for healthy and failing rows alike. `[docker mode] on - container(s) running: ...` and `... off ...` are logged when docker mode starts and ends. Every check in docker mode also logs `[docker] watching octa_idle_job_286 (word 'octa_idle_job_') | other running, not watched: nginx`, and when containers run but no docker row matches them `[docker] running: ... - no docker row matches them, nothing is checked`. The existing `[check] OK` and `[check] ... FAIL` lines are unchanged.

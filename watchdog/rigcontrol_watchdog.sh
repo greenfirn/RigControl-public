@@ -992,6 +992,18 @@ if __name__ == "__main__":
         log("Shutdown requested by user")
 EOF
 sudo chmod +x /usr/local/bin/rigcontrol_watchdog.py
+CLEAN=0
+for arg in "$@"; do
+    case "$arg" in
+        --clean) CLEAN=1 ;;
+        *) echo "Unknown option '$arg' - ignored ( options: --clean )" ;;
+    esac
+done
+if [[ "$CLEAN" == "1" ]]; then
+    echo "--clean: starting fresh - the old config is overwritten with a new empty one ( no backup ), the program and the service file are written new, the action counts are reset."
+    sudo rm -f /etc/rigcontrol/rigcontrol-watchdog.conf
+    sudo rm -f /run/rigcontrol/log_watcher_term_counts.json /run/rigcontrol/mining_watchdog_algo_counts.json
+fi
 CONF_EXISTED=1
 if [[ ! -f /etc/rigcontrol/rigcontrol-watchdog.conf ]]; then
     CONF_EXISTED=0
