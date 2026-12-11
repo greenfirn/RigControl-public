@@ -338,7 +338,8 @@
                             <table class="wdconfig-table">
                                 <thead>
                                     <tr>
-                                        <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row.">Miner</th>
+                                        <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row. ">Miner</th>
+                                        <th title="Optional. A word in the name of the docker container the miner runs in, for example octa_idle_job_ ( matched anywhere in the name, no case ). Blank = not a docker row. While a container with that word is running only the docker rows are checked ( the miner is read from the container's published API port ), when none is running the docker rows are ignored. With a Miner as well, the row is for that miner in the container.">Docker</th>
                                         <th>Algorithm</th>
                                         <th title="Minimum acceptable combined hashrate across every GPU/thread mining this algo, typed in whatever unit is selected via the toggle above (always converted to/from H/s under the hood). 0 disables this check.">Min <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span></th>
                                         <th title="Minimum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Min Watts</th>

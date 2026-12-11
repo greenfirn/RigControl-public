@@ -14532,7 +14532,9 @@ function updateWdEditingAlgoLabel() {
     }
     const tr = document.querySelector(`#wdconfig-rows .wdconfig-row[data-wd-row-id="${selectedWdRowId}"]`);
     const algoOnly = tr?.querySelector(".wdconfig-algo")?.value.trim();
-    const minerOnly = tr?.querySelector(".wdconfig-miner")?.value.trim();
+    const dockerOnly = tr?.querySelector(".wdconfig-docker")?.value.trim();
+    const minerPart = tr?.querySelector(".wdconfig-miner")?.value.trim();
+    const minerOnly = [dockerOnly ? `docker ${dockerOnly}` : "", minerPart].filter(Boolean).join(" ");
     const algoName = algoOnly && minerOnly ? `${minerOnly} ${algoOnly}` : algoOnly;
     if (label) label.textContent = `— editing "${algoName || "(unnamed algorithm)"}"`;
     if (scriptLabel) scriptLabel.textContent = `(${algoName || "unnamed algorithm"})`;
@@ -14606,7 +14608,7 @@ function stepWdInterval(inputId, direction) {
     rebuildWdRawFromSettings();
 }
 function addWdConfigRow(row, opts) {
-    const r = row || { miner: "", algo: "", minHashrate: 1, minWatts: 20, maxWatts: 0, grace: 3, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT };
+    const r = row || { miner: "", docker: "", algo: "", minHashrate: 1, minWatts: 20, maxWatts: 0, grace: 3, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT };
     const tbody = document.getElementById("wdconfig-rows");
     if (!tbody) return;
     const rowId = String(++wdRowIdCounter);
@@ -14615,7 +14617,8 @@ function addWdConfigRow(row, opts) {
     tr.className = "wdconfig-row";
     tr.dataset.wdRowId = rowId;
     tr.innerHTML = `
-        <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex." autocomplete="off" /></td>
+        <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex. With a Docker word: the miner running in that container." autocomplete="off" /></td>
+        <td><input type="text" class="wdconfig-docker" value="${escapeHtml(r.docker || "")}" placeholder="off" title="Word in the name of the docker container the miner runs in, e.g. octa_idle_job_ ( anywhere in the name, no case ). Blank = not a docker row. While a container with that word is running only the docker rows are checked, otherwise they are ignored." autocomplete="off" /></td>
         <td>
             <span class="wdconfig-algo-autocomplete">
                 <input type="text" class="wdconfig-input wdconfig-algo" value="${escapeHtml(r.algo)}" placeholder="e.g. kheavyhash" autocomplete="off" />
@@ -14644,7 +14647,13 @@ function addWdConfigRow(row, opts) {
     });
     tr.addEventListener("click", () => selectWdRow(rowId));
     const algoInput = tr.querySelector(".wdconfig-algo");
-    tr.querySelector(".wdconfig-miner").addEventListener("input", () => {
+    const wdMinerInput = tr.querySelector(".wdconfig-miner");
+    const wdDockerInput = tr.querySelector(".wdconfig-docker");
+    wdMinerInput.addEventListener("input", () => {
+        if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
+        rebuildWdRawFromSettings();
+    });
+    wdDockerInput.addEventListener("input", () => {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         rebuildWdRawFromSettings();
     });
@@ -14671,6 +14680,7 @@ function collectWdConfigRows() {
         }
         rows.push({
             miner: (tr.querySelector(".wdconfig-miner")?.value || "").trim(),
+            docker: (tr.querySelector(".wdconfig-docker")?.value || "").trim(),
             algo,
             minHashrate: nums[0] * getWdHashrateMultiplier(),
             minWatts: nums[1],
@@ -14904,8 +14914,14 @@ function renderWatchdogProfiles() {
             ? slotsRaw.split(",").filter(Boolean).map(s => s.toUpperCase()).join(", ")
             : "-";
         const blockHeaders = [...raw.matchAll(/^\[(.+?)\]\s*$/gm)].map(m => m[1].trim()).filter(Boolean);
-        const algoNames = blockHeaders.map(h => (h.indexOf(":") > 0 ? h.slice(h.indexOf(":") + 1).trim() : h)).filter(Boolean);
-        const minerNames = [...new Set(blockHeaders.filter(h => h.indexOf(":") > 0).map(h => h.slice(0, h.indexOf(":")).trim()).filter(Boolean))];
+        const algoNames = blockHeaders.map(h => (h.indexOf(":") > 0 ? h.slice(h.lastIndexOf(":") + 1).trim() : h)).filter(Boolean);
+        const minerNames = [...new Set(blockHeaders.filter(h => h.indexOf(":") > 0).map(h => {
+            const first = h.indexOf(":");
+            const last = h.lastIndexOf(":");
+            const head = h.slice(0, first).trim();
+            const mid = last > first ? h.slice(first + 1, last).trim() : "";
+            return /^docker=/i.test(head) ? `docker: ${head.slice(7).trim()}${mid ? " " + mid : ""}` : head;
+        }).filter(Boolean))];
         const algoDisplay = algoNames.length ? algoNames.join(", ") : "-";
         const minerDisplay = minerNames.length ? minerNames.join(", ") : "-";
         const applyToWorkers = getWdApplyToFromScript(raw);
@@ -15226,7 +15242,8 @@ function buildWdConfigRawFromSettings() {
         const scriptLines = (settings.customScript || "").split("\n");
         const trueHashrateHs = Math.round((Number(inputs[1].value) || 0) * getWdHashrateMultiplier());
         const minerName = (tr.querySelector(".wdconfig-miner")?.value || "").trim().replace(/[\[\]:\n]/g, "");
-        lines.push(minerName ? `[${minerName}:${algo}]` : `[${algo}]`);
+        const dockerName = (tr.querySelector(".wdconfig-docker")?.value || "").trim().replace(/[\[\]:\n]/g, "");
+        lines.push(dockerName ? (minerName ? `[docker=${dockerName}:${minerName}:${algo}]` : `[docker=${dockerName}:${algo}]`) : minerName ? `[${minerName}:${algo}]` : `[${algo}]`);
         lines.push(`MIN_HASHRATE_HS "${trueHashrateHs}"`);
         lines.push(`MIN_WATTS_TOTAL "${inputs[2].value}"`);
         lines.push(`MAX_WATTS_TOTAL "${inputs[3].value}"`);
@@ -15391,13 +15408,19 @@ function populateWdSettingsFromRaw(rawText) {
             const { algo: headerText, headerEnd } = blockStarts[i];
             if (!headerText) continue;
             const colon = headerText.indexOf(":");
-            const miner = colon > 0 ? headerText.slice(0, colon).trim() : "";
-            const algo = colon > 0 && miner ? headerText.slice(colon + 1).trim() : headerText;
+            const head = colon > 0 ? headerText.slice(0, colon).trim() : "";
+            const isDocker = /^docker=/i.test(head) && head.length > 7;
+            const docker = isDocker ? head.slice(7).trim() : "";
+            const afterHead = colon > 0 && head ? headerText.slice(colon + 1).trim() : headerText;
+            const innerColon = isDocker ? afterHead.indexOf(":") : -1;
+            const miner = isDocker ? (innerColon > 0 ? afterHead.slice(0, innerColon).trim() : "") : head;
+            const algo = innerColon > 0 ? afterHead.slice(innerColon + 1).trim() : afterHead;
             if (!algo) continue;
             const blockEnd = i + 1 < blockStarts.length ? blockStarts[i + 1].headerIndex : rawText.length;
             const parsed = parseWdAlgoBlock(rawText.slice(headerEnd, blockEnd));
             addWdConfigRow({
                 miner,
+                docker,
                 algo,
                 minHashrate: parsed.minHashrate,
                 minWatts: parsed.minWatts,
@@ -15515,7 +15538,8 @@ function applyMiningAlgoCounts(countsObj) {
     document.querySelectorAll("#wdconfig-rows .wdconfig-row").forEach(tr => {
         const algoOnly = tr.querySelector(".wdconfig-algo")?.value.trim().toLowerCase();
         const minerOnly = (tr.querySelector(".wdconfig-miner")?.value || "").trim().toLowerCase();
-        const algo = algoOnly && minerOnly ? `${minerOnly}:${algoOnly}` : algoOnly;
+        const dockerOnly = (tr.querySelector(".wdconfig-docker")?.value || "").trim().toLowerCase();
+        const algo = algoOnly && dockerOnly ? `docker=${dockerOnly}:${minerOnly ? minerOnly + ":" : ""}${algoOnly}` : algoOnly && minerOnly ? `${minerOnly}:${algoOnly}` : algoOnly;
         const cell = tr.querySelector(".wdconfig-taken");
         if (!algo || !cell) return;
         if (lowerCounts[algo] !== undefined) cell.textContent = lowerCounts[algo];

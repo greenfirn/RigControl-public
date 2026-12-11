@@ -5883,7 +5883,8 @@ h1 {
 .wdconfig-input.wdconfig-algo {
     min-width: 60px;
 }
-.wdconfig-miner {
+.wdconfig-miner,
+.wdconfig-docker {
     width: 100%;
     min-width: 70px;
     box-sizing: border-box;
@@ -5935,12 +5936,12 @@ h1 {
     flex: 0 0 auto;
     cursor: pointer;
 }
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(3) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(4) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(5) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(6) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(7) .wdconfig-input,
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(8) .wdconfig-input {
+.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(8) .wdconfig-input,
+.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(9) .wdconfig-input {
     max-width: 77px;
 }
 .wdconfig-logterm-table td .wdconfig-input {

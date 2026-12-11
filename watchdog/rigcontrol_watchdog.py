@@ -526,20 +526,62 @@ def collect_snapshot():
     return total_gpu_watts, pairs
 def _norm_miner(name):
     return re.sub(r"[^a-z0-9]", "", str(name or "").lower())
-def split_miner_key(key):
-    """A config block header is [algo] or [miner:algo]: returns (normalized miner or "", algo)"""
-    miner, sep, algo = key.partition(":")
-    return (_norm_miner(miner), algo.strip()) if sep and miner.strip() and algo.strip() else ("", key)
-def monitored_items(conf, pairs):
+def split_conf_key(key):
+    """A config block header is [algo], [miner:algo], [docker=keyword:algo] or [docker=keyword:miner:algo]:
+    returns (normalized miner or "", lower case container name keyword or "", algo)"""
+    head, sep, rest = key.partition(":")
+    head, rest = head.strip(), rest.strip()
+    if not (sep and head and rest):
+        return "", "", key
+    if head.lower().startswith("docker="):
+        kw = head[len("docker="):].strip().lower()
+        if not kw:
+            return "", "", key
+        miner, sep2, algo = rest.partition(":")
+        if sep2 and miner.strip() and algo.strip():
+            return _norm_miner(miner), kw, algo.strip()
+        return "", kw, rest
+    return _norm_miner(head), "", rest
+def docker_container_names():
+    """Names of the running docker containers ( empty when there are none or docker is not available )"""
+    try:
+        result = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=5)
+    except Exception:
+        return []
+    if result.returncode != 0:
+        return []
+    return [n.strip() for n in result.stdout.split("\n") if n.strip()]
+def active_docker_rows(conf, container_names):
+    """[docker=keyword:algo] blocks whose keyword is in the name of a running container ( no case, anywhere in the name )"""
+    names = [n.lower() for n in container_names]
+    rows = []
+    for ckey in conf:
+        m, kw, a = split_conf_key(ckey)
+        if kw and any(kw in n for n in names):
+            rows.append((ckey, kw, a.lower(), m))
+    rows.sort(key=lambda r: not r[3])
+    return rows
+def monitored_items(conf, pairs, container_names=()):
     """A running miner + algo uses its own [miner:algo] block when there is one ( the miner name is matched
     without case, dashes or spaces, and a longer name such as wildrig-ng matches the wildrig stats ), the
-    other algo hashrates are added up under the plain [algo] block"""
+    other algo hashrates are added up under the plain [algo] block. A [docker=keyword:algo] block is for the
+    miner in a docker container whose name has the keyword: while such a container is running only those
+    blocks are checked, a [docker=keyword:miner:algo] block for its miner first, then [docker=keyword:algo]
+    ( the hashrates of the algo are added up ), otherwise they are ignored"""
+    docker_rows = active_docker_rows(conf, container_names)
+    items = {}
+    if docker_rows:
+        for ids, algo, hr in pairs:
+            for ckey, kw, a, m in docker_rows:
+                if a == algo and (not m or any(m == i or m.startswith(i) for i in ids)):
+                    items[ckey] = items.get(ckey, 0.0) + hr
+                    break
+        return items
     specific = []
     for ckey in conf:
-        m, a = split_miner_key(ckey)
-        if m:
+        m, kw, a = split_conf_key(ckey)
+        if m and not kw:
             specific.append((ckey, m, a.lower()))
-    items = {}
     for ids, algo, hr in pairs:
         key = algo
         for ckey, m, a in specific:
@@ -548,10 +590,6 @@ def monitored_items(conf, pairs):
                 break
         items[key] = items.get(key, 0.0) + hr
     return items
-CPU_SERVICE_DEFAULT = "miner-control_cpu.service"
-GPU_SERVICE_DEFAULT = "miner-control_gpu.service"
-AUX_SERVICE_DEFAULT = "miner-control_aux.service"
-FAN_SERVICE = "fan-curve.service"
 def service_is_active(service_name):
     try:
         result = subprocess.run(
@@ -705,21 +743,25 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
     if last_conf_state.get("summary") != conf_summary:
         log(f"[config] Currently monitored algorithm(s) from {conf_path}:\n{conf_summary}")
         last_conf_state["summary"] = conf_summary
-    if docker_status() == "containers_running":
-        if consecutive_fails:
-            log("[skip] Docker container(s) running - docker workload has taken over, resetting fail counters")
-        consecutive_fails.clear()
-        return sleep_seconds
+    docker_mode = False
+    container_names = docker_container_names()
+    if container_names:
+        if not active_docker_rows(conf, container_names):
+            if consecutive_fails:
+                log("[skip] Docker container(s) running - docker workload has taken over, resetting fail counters")
+            consecutive_fails.clear()
+            return sleep_seconds
+        docker_mode = True
     cpu_service = agent_service_names["cpu_service"]
     gpu_service = agent_service_names["gpu_service"]
     aux_service = agent_service_names["aux_service"]
-    if not service_is_active(cpu_service) and not service_is_active(gpu_service) and not service_is_active(aux_service):
+    if not docker_mode and not service_is_active(cpu_service) and not service_is_active(gpu_service) and not service_is_active(aux_service):
         if consecutive_fails:
             log(f"[skip] Neither {cpu_service}, {gpu_service}, nor {aux_service} is active - resetting fail counters")
         consecutive_fails.clear()
         return sleep_seconds
     total_gpu_watts, pairs = collect_snapshot()
-    algo_totals = monitored_items(conf, pairs)
+    algo_totals = monitored_items(conf, pairs, container_names)
     if not algo_totals:
         algo_totals = {"(none detected)": 0.0}
     restarted_this_cycle = set()
