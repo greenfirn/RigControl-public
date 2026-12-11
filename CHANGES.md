@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog install: service in its own script, missing config options added
+
+**What:** `watchdog/rigcontrol_watchdog-service.sh` is new, a `sudo tee` script that writes `rigcontrol_watchdog.service` ( same unit as before ) and runs `daemon-reload`. `watchdog/rigcontrol_watchdog.sh` no longer writes the unit: after the program, the config and the venv it runs the service script, the one next to it when run from a file, otherwise the one on GitHub ( `RIGCONTROL_WATCHDOG_RAW_BASE` changes the location ). When `/etc/rigcontrol/rigcontrol-watchdog.conf` already exists, the installer runs `rigcontrol_watchdog.py --merge-conf`, which adds the options the file does not have yet and keeps every existing line: the global ones ( `MINING_WATCHDOG_ENABLED`, `MINING_INTERVAL_SECONDS`, `LOG_WATCHER_ENABLED`, `LOG_WATCHER_INTERVAL_SECONDS`, `LOG_WATCHER_SLOTS`, `LOG_WATCHER_TERMS` ) and in every `[algo]` / `[miner:algo]` block `MIN_HASHRATE_HS`, `MIN_WATTS_TOTAL`, `MAX_WATTS_TOTAL`, `GRACE_CHECKS`, `COOLDOWN_SECONDS`, `STOP_AFTER_FAILS` and the `ACTION_*` keys, before the block's custom script. The added values are the watchdog's built-in defaults, so how it behaves does not change. The old file is kept as `rigcontrol-watchdog.conf.bak-<time>`.
+
+**Why:** the service file and the install were one script, and an older config never got the options added later ( for example `STOP_AFTER_FAILS`, `ACTION_RESTART_AUX` ).
+
+**Verified:** `merge_conf_text` run on a sample config ( old keys kept, custom scripts with `[ -f ... ]` lines not mistaken for blocks, a second run adds nothing, empty file untouched ); the `.py` compiles, its copy in the `.sh` is identical, both new scripts pass `bash -n`; the service script run with a stub `sudo` ( unit text as before ); the installer end run both from a file and piped ( stub `curl` used for the service script ). Not run on a worker, not run under systemd. The service is still not started or restarted by the install, restart it after an update: `sudo systemctl restart rigcontrol_watchdog.service`.
+
 ## Watchdog saved profile list: Miner column
 
 **What:** the saved watchdog profile list has a Miner column before Algo. It shows the miners of the `[miner:algo]` rows of each profile ( `-` when none ). The Algo column and the algo filter now show the algorithm names only, without the `miner:` part. Column width follows the content like the other columns ( `--wd-col-miner` in `static/css/app.css`, header in `static/index.html`, rows and `syncWdListColumnWidths` in `static/js/app.js` ).

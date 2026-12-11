@@ -765,10 +765,113 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         log(f"[check] OK - {ok_summary}, GPU watts: {total_gpu_watts:.1f}W")
     return sleep_seconds
 MAIN_TICK_SECONDS = 5  # housekeeping tick - each subsystem still only actually runs on its own interval
+_SCRIPT_BEGIN_RE = re.compile(r'^[A-Z_]*SCRIPT_BEGIN\b')
+_SCRIPT_END_RE = re.compile(r'^[A-Z_]*SCRIPT_END\b')
+_KEY_LINE_RE = re.compile(r'^([A-Z_]+)\s+"')
+def _merge_defaults():
+    def num(v):
+        return "%g" % v
+    g = DEFAULT_GLOBAL_SETTINGS
+    a = DEFAULT_ALGO_SETTINGS
+    global_keys = [
+        ("MINING_WATCHDOG_ENABLED", "1" if g["mining_watchdog_enabled"] else "0"),
+        ("MINING_INTERVAL_SECONDS", num(g["mining_interval_seconds"])),
+        ("LOG_WATCHER_ENABLED", "1" if g["log_watcher_enabled"] else "0"),
+        ("LOG_WATCHER_INTERVAL_SECONDS", num(g["log_watcher_interval_seconds"])),
+        ("LOG_WATCHER_SLOTS", ""),
+        ("LOG_WATCHER_TERMS", ""),
+    ]
+    block_keys = [
+        ("MIN_HASHRATE_HS", num(a["min_hashrate_hs"])),
+        ("MIN_WATTS_TOTAL", num(a["min_watts_total"])),
+        ("MAX_WATTS_TOTAL", num(a["max_watts_total"])),
+        ("GRACE_CHECKS", num(a["grace_checks"])),
+        ("COOLDOWN_SECONDS", num(a["cooldown_seconds"])),
+        ("STOP_AFTER_FAILS", num(a["stop_after_fails"])),
+    ] + [(k, "1" if v else "0") for k, v in DEFAULT_ACTIONS.items()]
+    return global_keys, block_keys
+def merge_conf_text(text):
+    """Adds the options a config does not have yet ( with their built-in defaults, so nothing changes in how it
+    behaves ) and leaves every existing line as it is. Returns (new text, list of what was added)"""
+    global_keys, block_keys = _merge_defaults()
+    lines = text.split("\n")
+    in_script = False
+    sections = []  # [name, start, end, last key line, custom script line, keys]
+    cur = ["", 0, None, None, None, set()]
+    for i, line in enumerate(lines):
+        if in_script:
+            if _SCRIPT_END_RE.match(line):
+                in_script = False
+            continue
+        if _SCRIPT_BEGIN_RE.match(line):
+            if cur[4] is None and line.startswith("CUSTOM_SCRIPT_BEGIN"):
+                cur[4] = i
+            in_script = True
+            continue
+        hm = _BLOCK_HEADER_RE.match(line)
+        if hm:
+            cur[2] = i
+            sections.append(cur)
+            cur = [hm.group(1).strip(), i, None, None, None, set()]
+            continue
+        km = _KEY_LINE_RE.match(line)
+        if km:
+            cur[3] = i
+            cur[5].add(km.group(1))
+    cur[2] = len(lines)
+    sections.append(cur)
+    inserts = []  # (line index to insert before, [lines])
+    added = []
+    for name, start, end, last_key, script_at, keys in sections:
+        wanted = block_keys if name else global_keys
+        missing = [(k, v) for k, v in wanted if k not in keys]
+        if not missing:
+            continue
+        if name:
+            at = script_at if script_at is not None else end
+            while script_at is None and at > start + 1 and not lines[at - 1].strip():
+                at -= 1
+        else:
+            at = last_key + 1 if last_key is not None else end
+        inserts.append((at, [f'{k} "{v}"' for k, v in missing]))
+        added.extend(f"[{name}] {k}" if name else k for k, _ in missing)
+    for at, new in sorted(inserts, key=lambda t: t[0], reverse=True):
+        lines[at:at] = new
+    return "\n".join(lines), added
+def merge_conf_file(path):
+    try:
+        with open(path, "r") as f:
+            text = f.read()
+    except Exception as e:
+        print(f"[merge] cannot read {path}: {e}")
+        return 1
+    if not text.strip():
+        print(f"[merge] {path} is empty - nothing to merge")
+        return 0
+    new_text, added = merge_conf_text(text)
+    if not added:
+        print(f"[merge] {path} already has every option - nothing added")
+        return 0
+    backup = f"{path}.bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+    try:
+        with open(backup, "w") as f:
+            f.write(text)
+        tmp = f"{path}.tmp"
+        with open(tmp, "w") as f:
+            f.write(new_text)
+        os.replace(tmp, path)
+    except Exception as e:
+        print(f"[merge] could not write {path}: {e}")
+        return 1
+    print(f"[merge] added {len(added)} missing option(s) to {path} ( old file kept as {backup} ): " + ", ".join(added))
+    return 0
 def main():
     ap = argparse.ArgumentParser(description="RigControl per-algorithm mining watchdog")
     ap.add_argument("--conf", default="/etc/rigcontrol/rigcontrol-watchdog.conf")
+    ap.add_argument("--merge-conf", action="store_true", help="add the options --conf does not have yet ( built-in defaults ), keep every existing line, then exit")
     args = ap.parse_args()
+    if args.merge_conf:
+        sys.exit(merge_conf_file(args.conf))
     log(f"Starting - conf={args.conf}")
     _log_watcher_term_state.clear()
     _write_log_watcher_counts()  # per-term action counts are in-memory only - zero them out on every start
