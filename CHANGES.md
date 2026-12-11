@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd: output is no longer cleared automatically
+
+**What:** the Send Cmd output box is no longer cleared when the window opens ( replies are added below what is there, Clear / Clear All / Clear & Send still clear it ). Every send whose reply goes to Send Cmd ( the Send button, agent update, server update, compare commands, watchdog / flightsheet / overclock copies ) clears it once, when the send starts, after the worker check; the replies of each worker are then added one after the other.
+
+**Why:** opening Send Cmd wiped the detailed reply that "Open Send Cmd to see the detailed reply" points to.
+
+**Verified:** `node --check` passes, no other code clears the box. Not tried in a browser.
+
 ## Watchdog saved list: column order
 
 **What:** the saved profile list columns are now Watchdog Profile Name, Apply To, Logs, Slots, Mining, Miner, Algo ( header, rows, width sync and grid in the same order ).

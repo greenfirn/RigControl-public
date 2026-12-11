@@ -7599,8 +7599,6 @@ function openCmdModal() {
     updateCmdApplyToToggleLabel();
     updateCmdTargetCount();
     const input = document.getElementById("cmd-input");
-    const out = document.getElementById("cmd-output");
-    if (out) out.textContent = "";
     document.getElementById("cmd-modal")?.classList.remove("hidden");
     initCmdMainTabs();
     switchCmdMainTab("send");
@@ -9384,6 +9382,10 @@ async function sendCommandToSelectedRigs(command, opts) {
         alert("No workers selected");
         return null;
     }
+    if (opts && opts.toCmd) {
+        const cmdOut = document.getElementById("cmd-output");
+        if (cmdOut) cmdOut.textContent = "";
+    }
     let sendText = "";
     if (!(opts && opts.silent)) {
         const workersText = targets.length === 1 ? targets[0] : `${targets.length} workers`;
@@ -9472,8 +9474,6 @@ function sendDirect(text) {
 }
 function sendToSendCmdPane(text, note) {
     const cmd = withCurrentCmdApplyTo(text);
-    const out = document.getElementById("cmd-output");
-    if (out) out.textContent = "";
     return sendCommandToSelectedRigs(cmd, { toCmd: true, note }).then((result) => {
         if (result !== null) recordCmdHistoryEntry(cmd);
         return result;
