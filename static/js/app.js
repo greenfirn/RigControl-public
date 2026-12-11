@@ -1264,6 +1264,7 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "# ===== END SERVER SETTINGS =====\n" +
     "# --- telemetry ---\n" +
     "MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5\n" +
+    "TELEMETRY_SHARE_SECONDS=5\n" +
     "OSN_PRIMARY=0\n" +
     "#OSN_ALLOW_MISSING_GPU_STATS=1\n" +
     "#DOCKER_SKIP_GPU_STATS=0\n" +
@@ -1305,6 +1306,7 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "# MQTT_TLS_INSECURE: (default 0) 1 = skip certificate/hostname verification (testing only)\n" +
     "# --- telemetry ---\n" +
     "# MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls\n" +
+    "# TELEMETRY_SHARE_SECONDS: (default 5, 0 = off) the agent and the watchdog share one telemetry collection newer than this many seconds, one lock so only one of them runs the GPU tools at a time\n" +
     "# OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally\n" +
     "# OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless\n" +
     "# DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running\n" +

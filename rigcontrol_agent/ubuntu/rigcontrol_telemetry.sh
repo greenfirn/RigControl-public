@@ -30,6 +30,7 @@ import shutil
 # MQTT_TLS (default 1): 1 = encrypted broker connection (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883); MQTT_CA_FILE, MQTT_CLIENT_CERT / MQTT_CLIENT_KEY, MQTT_TLS_INSECURE
 # API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate and save it to api.conf if the miner has no setting; 0 = only the ports in api.conf / rigcontrol-agent.conf
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
+# TELEMETRY_SHARE_SECONDS (default 5, 0 = off): the agent and the watchdog share one telemetry collection newer than this many seconds ( one lock, one GPU tool call at a time )
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
 # DOCKER_SKIP_GPU_STATS (default 0): 1 = skip GPU stats while a non-miner docker container is running
 # BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)
@@ -3473,7 +3474,75 @@ def _stats_source_summary(osn_primary, osn, stats, fill_note="", gpu_skip_reason
             gpu = f"GPU=osn v{osn.get('version') or '?'} [{n_gpu} gpus]{fill_note}"
         sysrc = "CPU/mem=osn"
     return f"[Telemetry] Stats source: {gpu} | {sysrc} | miners=local API/logs | load/net/uptime/docker=local"
+TELEMETRY_SHARE_PATH = "/run/rigcontrol/telemetry_share.json"
+TELEMETRY_SHARE_LOCK_PATH = "/run/rigcontrol/telemetry_share.lock"
+TELEMETRY_SHARE_LOCK_WAIT_SECONDS = 15
+def _telemetry_share_seconds():
+    """TELEMETRY_SHARE_SECONDS ( conf, default 5, 0 = off ): a collection newer than this is shared between the agent and the watchdog"""
+    v = (_read_agent_conf_val("TELEMETRY_SHARE_SECONDS") or os.environ.get("TELEMETRY_SHARE_SECONDS", "")).strip().strip("\"'")
+    try:
+        return max(0, int(float(v))) if v else 5
+    except ValueError:
+        return 5
+def _telemetry_share_read(max_age, want):
+    try:
+        with open(TELEMETRY_SHARE_PATH) as f:
+            rec = json.load(f)
+        if time.time() - float(rec["ts"]) < max_age and set(rec["groups"]) == want:
+            return rec["stats"], time.time() - float(rec["ts"]), rec.get("pid")
+    except Exception:
+        pass
+    return None, 0.0, None
 def collect_full_stats(visible_groups=None):
+    """Agent and watchdog are separate processes that both collect: one lock file makes only one of them run the GPU tools,
+    docker and miner API reads at a time, and a collection newer than TELEMETRY_SHARE_SECONDS with the same groups is reused"""
+    share = _telemetry_share_seconds()
+    if share <= 0:
+        return _collect_full_stats(visible_groups)
+    want = set(ALL_TELEMETRY_GROUPS) if visible_groups is None else (set(visible_groups) & ALL_TELEMETRY_GROUPS)
+    try:
+        import fcntl
+        os.makedirs(os.path.dirname(TELEMETRY_SHARE_LOCK_PATH), exist_ok=True)
+        lock = open(TELEMETRY_SHARE_LOCK_PATH, "a")
+    except Exception:
+        return _collect_full_stats(visible_groups)
+    got = False
+    try:
+        deadline = time.time() + TELEMETRY_SHARE_LOCK_WAIT_SECONDS
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                got = True
+                break
+            except OSError:
+                if time.time() > deadline:
+                    break
+                time.sleep(0.1)
+        if not got:
+            print(f"[Telemetry] share: lock busy for {TELEMETRY_SHARE_LOCK_WAIT_SECONDS}s - collecting without it, not shared")
+            return _collect_full_stats(visible_groups)
+        cached, age, by_pid = _telemetry_share_read(share, want)
+        if cached is not None:
+            print(f"[Telemetry] share: using the shared collection ( {age:.1f}s old, collected by pid {by_pid}, nothing collected here )")
+            return cached
+        stats = _collect_full_stats(visible_groups)
+        try:
+            tmp = TELEMETRY_SHARE_PATH + f".{os.getpid()}.tmp"
+            with open(tmp, "w") as f:
+                json.dump({"ts": time.time(), "groups": sorted(want), "pid": os.getpid(), "stats": stats}, f)
+            os.replace(tmp, TELEMETRY_SHARE_PATH)
+            print(f"[Telemetry] share: collected here and wrote the shared collection ( pid {os.getpid()}, reused for {share}s )")
+        except Exception as e:
+            print(f"[Telemetry] share: collected here, could not write the shared collection: {e}")
+        return stats
+    finally:
+        if got:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+            except Exception:
+                pass
+        lock.close()
+def _collect_full_stats(visible_groups=None):
     global gpu_present, gpu_type
     if visible_groups is None:
         active_groups = set(ALL_TELEMETRY_GROUPS)

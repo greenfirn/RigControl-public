@@ -16,7 +16,7 @@ newest first.
 
       just run it with `--clean`, do not try to keep or reuse an old watchdog config
     * **server:** update it ( [Pi server](rigcontrol_dashboard_server_pi/README.md#update-the-server-from-github) or [Windows server](rigcontrol_dashboard_server_windows/README.md#update) ), then Ctrl+F5 in the browser. needed for the new columns and the live fail lines
-    * **agent:** update it too ( [update an installed agent](rigcontrol_agent/README.md#1-install-the-agent) ), the watchdog uses the agent's telemetry file, then restart the watchdog
+    * **agent:** update it too ( [update an installed agent](rigcontrol_agent/README.md#1-install-the-agent) ), the watchdog uses the agent's telemetry file. new: the agent and the watchdog share one telemetry collection ( `TELEMETRY_SHARE_SECONDS`, default 5, 0 = off ), so a worker only shares it once both run the new telemetry file
 * **Dec 9, 2026**
   * **New dashboard service control: the miner services are now `miner-control_gpu`, `miner-control_cpu` and `miner-control_aux` ( were `docker_events_*` ).** the dashboard, agent and watchdog control these names by default, the miner script is [Miner-control](Miner-scripts/Miner-control/README.md). update the server and the agents together.
     * **server:** update with `--update` ( Pi ) or `-Update` ( Windows ). your `templates.json` is kept, edit the restart lines in Settings > Templates from `docker_events_` to `miner-control_`. saved flightsheets are renamed when the dashboard loads them, overclock scripts and watchdog configs with `docker_events_` lines have to be edited
