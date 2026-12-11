@@ -35,9 +35,6 @@ else
 fi
 if [ "$RESTART" -eq 1 ] && [ "$DRY" -eq 0 ]; then
     systemctl restart rigcontrol-agent && echo "restarted rigcontrol-agent"
-    if systemctl is-active --quiet rigcontrol_watchdog 2>/dev/null; then
-        systemctl restart rigcontrol_watchdog && echo "restarted rigcontrol_watchdog"
-    fi
 else
     echo "restart the agent ( sudo systemctl restart rigcontrol-agent ) to report the new names"
 fi

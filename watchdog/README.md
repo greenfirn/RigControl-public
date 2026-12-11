@@ -8,7 +8,7 @@ Install or update ( your config is kept, options it does not have yet are added 
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash
 ```
 
-Start it from the WD button in the dashboard, or `sudo systemctl enable --now rigcontrol_watchdog.service`. After an update restart it: `sudo systemctl restart rigcontrol_watchdog.service`.
+Start it from the WD button in the dashboard, or `sudo systemctl enable --now rigcontrol_watchdog.service`.
 
 Start fresh ( overwrites everything: a new empty config, no backup, the action counts reset ):
 

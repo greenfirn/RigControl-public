@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## update-service-names.sh: no watchdog restart
+
+**What:** with `--restart` the script restarts only the agent now, it no longer restarts the watchdog service when it is active.
+
+**Why:** the watchdog is not assumed to be running or to need a restart. It reads the service names from the agent conf on every check, so it picks up the renamed values by itself.
+
+**Verified:** `bash -n` passes; the other lines of the script are unchanged. Not run on a worker.
+
+## Important update note: no restart line
+
+**What:** the `sudo systemctl restart rigcontrol_watchdog.service` line is removed from the watchdog code block in the Dec 11 entry of `IMPORTANT-UPDATES.md`, and "then restart it" from the sentence above it. The inline mention in `watchdog/README.md` ( "After an update restart it ..." ) is removed as well, and the restart hint in the message the service script prints: the watchdog is not assumed to be running.
+
+**Why:** the installer already reloads the service, the block only needs the `--clean` command.
+
+**Verified:** text only.
+
 ## Send Cmd: sending from History switches to the Send tab
 
 **What:** sending a command from the History tab of the Send Cmd window ( Send / Clear & Send ) now switches to the Send tab, where the reply output is.

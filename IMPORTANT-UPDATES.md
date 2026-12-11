@@ -8,11 +8,10 @@ newest first.
 
 * **Dec 11, 2026**
   * **Watchdog: testing the miner container ( OctaSpace idle jobs ).** new in the watchdog: a Docker column in the Mining tab to watch a miner running in a docker container ( matched by a word in the container name, for example `octa_idle_job` ), a Miner column before Algorithm, a pause when the container is gone, resume delays after a miner start ( `MINER_RESUME_DELAY_SECONDS`, `DOCKER_RESUME_DELAY_SECONDS`, 30 s by default ) and failing checks shown live in Action output ( red border ). the container rows are only tested on a few workers so far.
-    * **watchdog, on each worker:** run the installer with `--clean` ( a fresh empty config, no backup, so the old watchdog config and its action counts are removed ), then restart it. build the config again in the dashboard and apply it
+    * **watchdog, on each worker:** run the installer with `--clean` ( a fresh empty config, no backup, so the old watchdog config and its action counts are removed ). build the config again in the dashboard and apply it
 
       ```
       curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean
-      sudo systemctl restart rigcontrol_watchdog.service
       ```
 
       just run it with `--clean`, do not try to keep or reuse an old watchdog config

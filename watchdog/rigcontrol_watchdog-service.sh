@@ -17,4 +17,4 @@ StandardError=journal
 WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
-echo "rigcontrol_watchdog.service installed but not started - configure real thresholds from the dashboard's Watchdog Config module, then start it from the WD button (or: sudo systemctl enable --now rigcontrol_watchdog.service). After an update of the watchdog program, restart it: sudo systemctl restart rigcontrol_watchdog.service"
+echo "rigcontrol_watchdog.service installed but not started - configure real thresholds from the dashboard's Watchdog Config module, then start it from the WD button (or: sudo systemctl enable --now rigcontrol_watchdog.service)."
