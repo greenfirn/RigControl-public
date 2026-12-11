@@ -5538,7 +5538,7 @@ ${typeof d.osn_busy_today_seconds === "number" ? `                            <d
         const rigEffStr = (rigSingleAlgo && rigSingleAlgo.hs > 0 && gpuAgg.power > 0)
             ? fmtEfficiency(rigSingleAlgo.hs / gpuAgg.power, rigSingleAlgo.name)
             : "--";
-        const dockerNoStats = dockerList.length > 0 && rowMinerSummary.length === 0;
+        const dockerNoStats = dockerList.length > 0 && rowMinerSummary.length === 0 && !d.exclude_from_totals;
         const dockerImages = Array.from(new Set(dockerList.map(c => c.image).filter(Boolean)));
         const dockerMore = (n) => (n > 1 ? ` +${n - 1}` : "");
         const dockerEffText = (dockerList[0]?.name || "") + dockerMore(dockerList.length);

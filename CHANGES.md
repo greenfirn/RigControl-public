@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Worker list: docker container and image when there are no miner stats
 
-**What:** when a worker has docker containers running but no miner reports stats ( no hashrate entry in the Miner column ), the Efficiency column shows the container name and the Miner column its image name ( `name +N` when there are more, the full list in the tooltip ). With miner stats the columns are as before.
+**What:** when a worker has docker containers running but no miner reports stats ( no hashrate entry in the Miner column ), the Efficiency column shows the container name and the Miner column its image name ( `name +N` when there are more, the full list in the tooltip ). With miner stats the columns are as before, and workers marked "Excluded from totals" always show them as before.
 
 **Why:** a miner inside a container ( OctaSpace idle jobs ) with no readable stats left both cells empty.
 
