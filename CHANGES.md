@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd: sending from History switches to the Send tab
+
+**What:** sending a command from the History tab of the Send Cmd window ( Send / Clear & Send ) now switches to the Send tab, where the reply output is.
+
+**Why:** the output box is on the Send tab, a history send showed nothing.
+
+**Verified:** `node --check` passes; one added line in `submitCmd`, which every send button goes through. Not tried in a browser.
+
 ## Watchdog Mining tab: pause note updated
 
 **What:** the note at the top of the Mining tab now says: checks pause when no miner-control service is active or when a docker container runs that no Docker row matches, only the Docker rows are checked while a matching container runs, and after that container is gone checks stay paused until a miner-control service is restarted, then resume after the settle wait.
