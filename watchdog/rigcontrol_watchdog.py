@@ -60,6 +60,7 @@ DEFAULT_GLOBAL_SETTINGS = {
     "docker_resume_delay_seconds": 30,  # wait after a miner service restart, following a gone docker container, before checking resumes
     "log_watcher_enabled": False,
     "log_watcher_interval_seconds": 10,  # how often the log watcher re-scans its log(s)
+    "log_watcher_stale_seconds": 300,  # warn when a watched log file was not written to for this long ( 0 = off )
     "log_watcher_slots": [],  # e.g. ["cpu", "gpu", "aux"]
     "log_watcher_terms": [],  # parsed from LOG_WATCHER_TERMS; each entry is a dict (contains/not_contains/severity/actions/custom_script/slot)
     "log_watcher_custom_script": "",  # legacy shared-script fallback (pre-per-term profiles)
@@ -253,6 +254,9 @@ def load_global_watchdog_settings(path):
             settings["log_watcher_interval_seconds"] = max(5, int(m.group(1)))
         except ValueError:
             pass
+    m = re.search(r'^LOG_WATCHER_STALE_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
+    if m:
+        settings["log_watcher_stale_seconds"] = int(m.group(1))
     m = re.search(r'^LOG_WATCHER_SLOTS\s+"([^"]*)"\s*$', text, re.MULTILINE)
     if m:
         settings["log_watcher_slots"] = [
@@ -420,6 +424,32 @@ def trigger_log_watcher_term_actions(label, actions, line, restarted_this_cycle,
     publish_alert(RIG_NAME, label, line, [k for k, v in actions.items() if v], source="log_watcher")
     if actions.get("ACTION_REBOOT_RIG"):
         reboot_rig()
+_stale_log_warned = {}
+def check_stale_logs(slots, stale_seconds, agent_service_names):
+    """Warns once ( log line + Action output line, no actions ) when a watched log has not been written to for
+    stale_seconds while the slot's miner service is active, and again after it was written to in between"""
+    if stale_seconds <= 0:
+        _stale_log_warned.clear()
+        return
+    for slot in slots:
+        path = LOG_WATCHER_SLOT_LOG_PATHS.get(slot)
+        if not path or not os.path.isfile(path):
+            continue
+        try:
+            age = time.time() - os.path.getmtime(path)
+        except OSError:
+            continue
+        warned = _stale_log_warned.get(path, False)
+        if age > stale_seconds and service_is_active(agent_service_names.get(f"{slot}_service", "")):
+            if not warned:
+                _stale_log_warned[path] = True
+                log(f"[log-watcher] {slot}: {path} not written to for {int(age)}s ( limit {stale_seconds}s ) - warning only")
+                send_fail_line(f"[watchdog] {slot} log not written to for {int(age)}s ( limit {stale_seconds}s )")
+        elif warned and age <= stale_seconds:
+            _stale_log_warned[path] = False
+            log(f"[log-watcher] {slot}: {path} is being written to again")
+        elif warned:
+            _stale_log_warned[path] = False
 def run_log_watcher_cycle(global_settings):
     """Tails each configured slot log; each term (its own contains/not-contains, slot filter,
     grace/cooldown, and script) fires its own actions and publishes to the Status Log once it's
@@ -434,9 +464,12 @@ def run_log_watcher_cycle(global_settings):
         return True
     slots = global_settings.get("log_watcher_slots") or []
     terms = global_settings.get("log_watcher_terms") or []
-    if not slots or not terms:
+    if not slots:
         return True
     agent_service_names = load_agent_service_names()
+    check_stale_logs(slots, global_settings.get("log_watcher_stale_seconds", 300), agent_service_names)
+    if not terms:
+        return True
     restarted_this_cycle = set()
     # First pass: just figure out which terms matched *something* this cycle (and remember one
     # matching line/slot per term for the log message) - actual grace/cooldown gating and action
@@ -956,6 +989,7 @@ def _merge_defaults():
         ("DOCKER_RESUME_DELAY_SECONDS", num(g["docker_resume_delay_seconds"])),
         ("LOG_WATCHER_ENABLED", "1" if g["log_watcher_enabled"] else "0"),
         ("LOG_WATCHER_INTERVAL_SECONDS", num(g["log_watcher_interval_seconds"])),
+        ("LOG_WATCHER_STALE_SECONDS", num(g["log_watcher_stale_seconds"])),
         ("LOG_WATCHER_SLOTS", ""),
         ("LOG_WATCHER_TERMS", ""),
     ]

@@ -1159,6 +1159,7 @@ const WD_GLOBAL_NUMBER_FIELDS = [
     ["wdconfig-no-stats-checks", "NO_STATS_CHECKS", 10],
     ["wdconfig-miner-resume-delay", "MINER_RESUME_DELAY_SECONDS", WD_DOCKER_RESUME_DELAY_DEFAULT],
     ["wdconfig-docker-resume-delay", "DOCKER_RESUME_DELAY_SECONDS", WD_DOCKER_RESUME_DELAY_DEFAULT],
+    ["wdconfig-log-stale-seconds", "LOG_WATCHER_STALE_SECONDS", 300],
 ];
 function resetWdGlobalNumberFields() {
     for (const [id, , def] of WD_GLOBAL_NUMBER_FIELDS) {

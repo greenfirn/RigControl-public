@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Log watcher: warning when a watched log is not written to
+
+**What:** new global `LOG_WATCHER_STALE_SECONDS "300"` ( 0 = off, missing = 300 ) in the watchdog conf, with a "Stale Log (s)" field in a Global Settings box at the top of the Logs tab. When a watched slot's log file has not been written to for that long while the slot's miner service ( cpu / gpu / aux ) is active, the watchdog logs `[log-watcher] <slot>: <path> not written to for Ns ( limit Ls ) - warning only` and sends a red Action output line. Warning only: no restart, email or other action, and not a Status Log event. Once per stale spell, `... is being written to again` when it recovers. Works with the log watcher enabled and a slot selected, also when there are no terms. The installer merge adds the line to existing confs and the sample conf lists it.
+
+**Why:** a miner that stopped writing its log ( hung ) was not noticed by the log terms, there is nothing to match.
+
+**Verified:** simulated ( fresh, stale, no repeat, written again, service off, limit 0 ); `.sh` copy identical, compile / `bash -n` / `node --check` pass. Not run on a real worker or in a browser. The default of 300 s is a guess, a miner that logs rarely needs a larger value.
+
 ## Watchdog Mining tab: Global Settings box
 
 **What:** a "Global Settings" group box ( title style of the theme groups ) above When Triggered on the Mining tab, with number fields for No Stats Checks, Miner Settle ( s ) and Docker Settle ( s ) ( `NO_STATS_CHECKS`, `MINER_RESUME_DELAY_SECONDS`, `DOCKER_RESUME_DELAY_SECONDS` ). They are read from the conf when it is loaded, reset to 10 / 30 / 30 by the reset actions, and written into the conf on every change. The hidden values the dashboard kept before are gone.

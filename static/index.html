@@ -391,6 +391,17 @@
                 <div class="wdconfig-main-tab-panel" data-tab-panel="logs">
                     <div class="wdconfig-logwatcher-panel" id="wdconfig-logwatcher-panel">
                         <div class="settings-section">
+                            <div class="color-scheme-group wdconfig-global-box">
+                                <div class="color-scheme-group-title">Global Settings</div>
+                                <div class="wdconfig-global-row">
+                                    <div class="field-group wdconfig-interval-group" title="Warns ( watchdog log and a red Action output line, no restart or other action ) when a watched log file has not been written to for this many seconds while its miner service is active. Warned once until the log is written to again. 0 = off.">
+                                        <label for="wdconfig-log-stale-seconds">Stale Log (s)</label>
+                                        <input type="number" id="wdconfig-log-stale-seconds" min="0" step="1" value="300" class="wdconfig-narrow-input" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-section">
                             <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-logterm-when-triggered-label"></span></div>
                             <div class="wdconfig-timing-triggers-row">
                                 <div class="wdconfig-actions-row">
