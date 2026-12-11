@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent README contents: link to the watchdog
+
+**What:** a "watchdog" group in the contents of `rigcontrol_agent/README.md` linking to `watchdog/README.md`, which now starts with the install / update command, the start and restart commands, and the `--clean` command ( the old notes about the venv follow ).
+
+**Why:** the watchdog install was not documented or linked anywhere.
+
+**Verified:** the link path ( `../watchdog/README.md` ) checked against the folder layout; text only.
+
 ## Watchdog installer: --clean
 
 **What:** `watchdog/rigcontrol_watchdog.sh --clean` starts fresh and overwrites everything, with no backup: the existing `rigcontrol-watchdog.conf` is removed so a new empty config is written ( nothing monitored until a profile is applied from the dashboard ), the saved action counts in `/run/rigcontrol` ( `mining_watchdog_algo_counts.json`, `log_watcher_term_counts.json` ) are removed, and the program and the service file are written new as on every run. The config merge is skipped. Run it with `curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean`. Any other option is reported and ignored.

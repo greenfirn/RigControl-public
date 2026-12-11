@@ -45,6 +45,10 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 * [update miner versions on workers](#update-miner-versions-on-workers)
 * [custom api / logs](#custom-api--logs)
 
+**watchdog**
+
+* [watchdog ( install, update, --clean )](../watchdog/README.md)
+
 **reference**
 
 * [update notes](#update-notes)
