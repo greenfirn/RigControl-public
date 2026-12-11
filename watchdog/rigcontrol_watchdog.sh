@@ -56,6 +56,7 @@ DEFAULT_ALGO_SETTINGS = {
 DEFAULT_GLOBAL_SETTINGS = {
     "mining_watchdog_enabled": True,  # False skips hashrate/watts monitoring entirely
     "mining_interval_seconds": 30,  # how often the mining watchdog re-checks health
+    "no_stats_checks": 10,  # a block that was reporting and has no stats for this many checks in a row counts as a fail, 0 = off
     "miner_resume_delay_seconds": 30,  # wait after a miner service ( re )start before checking it
     "docker_resume_delay_seconds": 30,  # wait after a miner service restart, following a gone docker container, before checking resumes
     "log_watcher_enabled": False,
@@ -235,6 +236,9 @@ def load_global_watchdog_settings(path):
             settings["mining_interval_seconds"] = max(5, int(m.group(1)))
         except ValueError:
             pass
+    m = re.search(r'^NO_STATS_CHECKS\s+"(\d+)"\s*$', text, re.MULTILINE)
+    if m:
+        settings["no_stats_checks"] = int(m.group(1))
     m = re.search(r'^MINER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
     if m:
         settings["miner_resume_delay_seconds"] = int(m.group(1))
@@ -771,6 +775,9 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
     """Runs one mining health-check cycle - independent cadence from run_log_watcher_cycle()."""
     if last_conf_state is None:
         last_conf_state = {}
+    if not last_conf_state.pop("ns_reached", False):
+        last_conf_state.pop("ns_seen", None)
+        last_conf_state.pop("ns_missed", None)
     conf = load_watchdog_conf(conf_path)
     if global_settings is None:
         global_settings = load_global_watchdog_settings(conf_path)
@@ -861,6 +868,24 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         f"{'/'.join(sorted(ids)) or '?'} {algo} {format_hashrate(hr)}" for ids, algo, hr in pairs
     ) if pairs else "no miner stats from the agent"))
     algo_totals = monitored_items(conf, pairs, container_names)
+    last_conf_state["ns_reached"] = True
+    ns_limit = global_settings.get("no_stats_checks", 10)
+    no_stats = {}
+    if ns_limit > 0:
+        seen = last_conf_state.setdefault("ns_seen", {}).setdefault("docker" if docker_mode else "native", set())
+        missed = last_conf_state.setdefault("ns_missed", {})
+        for key in algo_totals:
+            seen.add(key)
+            missed[key] = 0
+        for key in seen:
+            if key not in algo_totals:
+                missed[key] = missed.get(key, 0) + 1
+                if missed[key] >= ns_limit:
+                    no_stats[key] = missed[key]
+                else:
+                    log(f"[reading] {key}: no stats from the miner ({missed[key]}/{ns_limit} checks)")
+    algo_totals = dict(algo_totals)
+    algo_totals.update({k: None for k in no_stats})
     if not algo_totals:
         algo_totals = {"(none detected)": 0.0}
     restarted_this_cycle = set()
@@ -871,8 +896,13 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             if consecutive_fails.pop(algo, None):
                 log(f"[check] '{algo}' no longer has a config block - clearing its fail counter, not monitoring it")
             continue
-        reasons = evaluate_algo(algo, hashrate, total_gpu_watts, settings)
-        log(f"[reading] {algo}: {format_hashrate(hashrate)} ({_limit_text(settings['min_hashrate_hs'], 'H/s')}), "
+        if hashrate is None:
+            reasons = [f"no miner stats for {no_stats[algo]} checks in a row"]
+            log(f"[reading] {algo}: no stats for {no_stats[algo]} checks - FAIL")
+        else:
+            reasons = evaluate_algo(algo, hashrate, total_gpu_watts, settings)
+        if hashrate is not None:
+            log(f"[reading] {algo}: {format_hashrate(hashrate)} ({_limit_text(settings['min_hashrate_hs'], 'H/s')}), "
             f"GPU {total_gpu_watts:.1f}W ({_limit_text(settings['min_watts_total'], 'W', 'min')}, "
             f"{_limit_text(settings['max_watts_total'], 'W', 'max')}) - {'FAIL' if reasons else 'ok'}")
         if not reasons:
@@ -922,6 +952,7 @@ def _merge_defaults():
     global_keys = [
         ("MINING_WATCHDOG_ENABLED", "1" if g["mining_watchdog_enabled"] else "0"),
         ("MINING_INTERVAL_SECONDS", num(g["mining_interval_seconds"])),
+        ("NO_STATS_CHECKS", num(g["no_stats_checks"])),
         ("MINER_RESUME_DELAY_SECONDS", num(g["miner_resume_delay_seconds"])),
         ("DOCKER_RESUME_DELAY_SECONDS", num(g["docker_resume_delay_seconds"])),
         ("LOG_WATCHER_ENABLED", "1" if g["log_watcher_enabled"] else "0"),

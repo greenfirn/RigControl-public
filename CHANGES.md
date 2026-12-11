@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog Mining tab: Global Settings box
+
+**What:** a "Global Settings" group box ( title style of the theme groups ) above When Triggered on the Mining tab, with number fields for No Stats Checks, Miner Settle ( s ) and Docker Settle ( s ) ( `NO_STATS_CHECKS`, `MINER_RESUME_DELAY_SECONDS`, `DOCKER_RESUME_DELAY_SECONDS` ). They are read from the conf when it is loaded, reset to 10 / 30 / 30 by the reset actions, and written into the conf on every change. The hidden values the dashboard kept before are gone.
+
+**Why:** the three new global options had no field, they could only be edited by hand.
+
+**Verified:** `node --check` passes, the conf line regex and the field list checked in node. Not seen in a browser.
+
+## Watchdog: no stats for N checks in a row counts as a fail
+
+**What:** new global `NO_STATS_CHECKS "10"` ( 0 = off, missing = 10 ) in the watchdog conf. A config block that was reporting stats and then has none for that many checks in a row ( the miner API failing, timing out or the miner hung ) gets a FAIL with the reason `no miner stats for N checks in a row`, and then goes through that block's own grace checks, cooldown and actions. It works for plain / `[miner:algo]` rows and for docker rows ( each mode has its own list of blocks that were seen ). Until the limit each missed check logs `[reading] <block>: no stats from the miner (n/N checks)`. A block that never reported since the watchdog started ( or since the last pause, stop or settle delay ) is never failed this way, so a miner without an API is not restarted over and over. The counters start fresh after any skipped cycle ( services stopped, paused, settling, docker without a row ). The installer merge adds the line to existing confs, the sample conf lists it, the Watchdog Mining tab has a field for it in the Global Settings box.
+
+**Why:** a dead miner API made the miner invisible, so no hashrate check could fail and nothing was restarted.
+
+**Verified:** simulated: native ( stats vanish: counted 1 and 2, FAIL at 3, action after the grace checks, cleared when stats come back ) and docker ( same, action at the limit ); `.sh` copy identical, compile / `bash -n` / `node --check` pass. Not run on a real worker. The default of 10 checks is about 5 minutes at the 30 s check interval.
+
 ## Settings Docs tab: watchdog clean install
 
 **What:** a "Install the watchdog, clean ( fresh config )" code block with copy button right under "[ FOR EXPERIMENTAL USE, TESTING ]": the installer with `--clean` ( the installer already runs `daemon-reload`, nothing else needed ).
@@ -50,7 +66,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Watchdog: resume delay after a miner service restart ( non-docker )
 
-**What:** new global `MINER_RESUME_DELAY_SECONDS "30"` in the watchdog conf ( missing = 30, 0 = no wait ). When a miner-control service ( cpu / gpu / aux ) is started or restarted while the watchdog runs, nothing is checked for that long (`[paused] ... waiting 30s`, then `[check] miner settled - monitoring resumed`). The first cycle after the watchdog starts has no delay, and docker mode is unaffected. Added to existing confs by the installer merge, listed in the sample conf, kept by the dashboard on save ( no field ).
+**What:** new global `MINER_RESUME_DELAY_SECONDS "30"` in the watchdog conf ( missing = 30, 0 = no wait ). When a miner-control service ( cpu / gpu / aux ) is started or restarted while the watchdog runs, nothing is checked for that long (`[paused] ... waiting 30s`, then `[check] miner settled - monitoring resumed`). The first cycle after the watchdog starts has no delay, and docker mode is unaffected. Added to existing confs by the installer merge, listed in the sample conf, editable in the Global Settings box of the Mining tab.
 
 **Why:** a freshly started miner reads 0 hashrate for a while, which counted as fails.
 
@@ -58,7 +74,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Watchdog: pause when the docker container is gone
 
-**What:** when a container that a docker row was watching disappears, the watchdog logs `[docker mode] container gone - monitoring paused ...`, clears the fail counters and checks nothing (`[paused]` line each cycle) until a miner-control service is restarted ( its start time changes ) or a docker row container starts again. After the restart it waits for the miner to settle ( global `DOCKER_RESUME_DELAY_SECONDS "30"` in the watchdog conf, 0 = no wait; added to existing confs by the installer merge; the dashboard keeps the value when it saves the conf, there is no field for it ); missing from the conf = 30 s; the sample `watchdog/rigcontrol-watchdog.conf` now lists it with the other global options, then logs `monitoring resumed` and the normal rows apply.
+**What:** when a container that a docker row was watching disappears, the watchdog logs `[docker mode] container gone - monitoring paused ...`, clears the fail counters and checks nothing (`[paused]` line each cycle) until a miner-control service is restarted ( its start time changes ) or a docker row container starts again. After the restart it waits for the miner to settle ( global `DOCKER_RESUME_DELAY_SECONDS "30"` in the watchdog conf, 0 = no wait; added to existing confs by the installer merge; editable in the Global Settings box of the Mining tab ); missing from the conf = 30 s; the sample `watchdog/rigcontrol-watchdog.conf` now lists it with the other global options, then logs `monitoring resumed` and the normal rows apply.
 
 **Why:** without a pause the normal rows were checked right after the container ended, against stale or zero hashrate, which could count fails and restart miners.
 

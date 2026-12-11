@@ -6040,6 +6040,19 @@ h1 {
     align-items: flex-start;
     flex-wrap: wrap;
 }
+.wdconfig-global-box {
+    border: 1px solid var(--border-modal);
+    padding: 8px 12px 10px;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+}
+.wdconfig-global-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+}
 .wdconfig-interval-group {
     flex: 0 0 auto;
     min-width: 0;

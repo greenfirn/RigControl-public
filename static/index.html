@@ -280,6 +280,25 @@
                     <div class="wdconfig-settings-panel" id="wdconfig-settings-panel">
                         <div class="wdconfig-upper-panel">
                         <div class="settings-section">
+                            <div class="color-scheme-group wdconfig-global-box">
+                                <div class="color-scheme-group-title">Global Settings</div>
+                                <div class="wdconfig-global-row">
+                                    <div class="field-group wdconfig-interval-group" title="A block that was reporting stats and then has none for this many checks in a row counts as a fail ( the miner API failing or the miner hung ), then its own grace checks, cooldown and actions apply. 0 = off.">
+                                        <label for="wdconfig-no-stats-checks">No Stats Checks</label>
+                                        <input type="number" id="wdconfig-no-stats-checks" min="0" step="1" value="10" class="wdconfig-narrow-input" />
+                                    </div>
+                                    <div class="field-group wdconfig-interval-group" title="Seconds to wait after a miner service ( cpu / gpu / aux ) is started or restarted before checking again, so the miner can settle. 0 = no wait.">
+                                        <label for="wdconfig-miner-resume-delay">Miner Settle (s)</label>
+                                        <input type="number" id="wdconfig-miner-resume-delay" min="0" step="1" value="30" class="wdconfig-narrow-input" />
+                                    </div>
+                                    <div class="field-group wdconfig-interval-group" title="Seconds to wait before checking resumes after a docker container is gone and a miner service has been restarted ( monitoring is paused while the container is gone ). 0 = no wait.">
+                                        <label for="wdconfig-docker-resume-delay">Docker Settle (s)</label>
+                                        <input type="number" id="wdconfig-docker-resume-delay" min="0" step="1" value="30" class="wdconfig-narrow-input" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-section">
                             <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-when-triggered-selected-label"></span></div>
                             <div class="wdconfig-timing-triggers-row">
                                 <div class="wdconfig-actions-row">

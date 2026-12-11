@@ -1155,8 +1155,30 @@ const WD_LOG_WATCHER_SLOT_IDS = ["cpu", "gpu", "aux"];
 const WD_LOG_WATCHER_INTERVAL_DEFAULT = 10;
 const WD_MINING_INTERVAL_DEFAULT = 30;
 const WD_DOCKER_RESUME_DELAY_DEFAULT = 30;
-let wdDockerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
-let wdMinerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
+const WD_GLOBAL_NUMBER_FIELDS = [
+    ["wdconfig-no-stats-checks", "NO_STATS_CHECKS", 10],
+    ["wdconfig-miner-resume-delay", "MINER_RESUME_DELAY_SECONDS", WD_DOCKER_RESUME_DELAY_DEFAULT],
+    ["wdconfig-docker-resume-delay", "DOCKER_RESUME_DELAY_SECONDS", WD_DOCKER_RESUME_DELAY_DEFAULT],
+];
+function resetWdGlobalNumberFields() {
+    for (const [id, , def] of WD_GLOBAL_NUMBER_FIELDS) {
+        const el = document.getElementById(id);
+        if (el) el.value = def;
+    }
+}
+function wdGlobalNumberValue(id, def) {
+    const el = document.getElementById(id);
+    const n = el ? Math.floor(Number(el.value)) : NaN;
+    return Number.isFinite(n) && n >= 0 ? n : def;
+}
+function loadWdGlobalNumberFields(rawText) {
+    for (const [id, key, def] of WD_GLOBAL_NUMBER_FIELDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const m = rawText.match(new RegExp("^" + key + "\\s+\"(\\d+)\"\\s*$", "m"));
+        el.value = m ? Number(m[1]) : def;
+    }
+}
 const WD_LOG_WATCHER_SEVERITIES = ["good", "warn", "important", "critical"];
 const WD_LOG_WATCHER_SEVERITY_LABELS = { good: "Good", warn: "Warn", important: "Important", critical: "Critical" };
 const WD_LOG_TERM_ACTION_DEFS = [
@@ -15153,8 +15175,7 @@ function clearWdConfigFields() {
     if (miningEnabledEl) miningEnabledEl.checked = false;
     const miningIntervalEl = document.getElementById("wdconfig-mining-interval");
     if (miningIntervalEl) miningIntervalEl.value = WD_MINING_INTERVAL_DEFAULT;
-    wdDockerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
-    wdMinerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
+    resetWdGlobalNumberFields();
     const logWatcherEnabledEl = document.getElementById("wdconfig-logwatcher-enabled");
     if (logWatcherEnabledEl) logWatcherEnabledEl.checked = false;
     const logWatcherIntervalEl = document.getElementById("wdconfig-logwatcher-interval");
@@ -15177,8 +15198,7 @@ function resetWdSettingsToDefaults() {
     if (miningEnabledEl) miningEnabledEl.checked = false;
     const miningIntervalEl = document.getElementById("wdconfig-mining-interval");
     if (miningIntervalEl) miningIntervalEl.value = WD_MINING_INTERVAL_DEFAULT;
-    wdDockerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
-    wdMinerResumeDelay = WD_DOCKER_RESUME_DELAY_DEFAULT;
+    resetWdGlobalNumberFields();
     const logWatcherEnabledEl = document.getElementById("wdconfig-logwatcher-enabled");
     if (logWatcherEnabledEl) logWatcherEnabledEl.checked = false;
     const logWatcherIntervalEl = document.getElementById("wdconfig-logwatcher-interval");
@@ -15230,8 +15250,7 @@ function buildWdConfigRawFromSettings() {
         "",
         `MINING_WATCHDOG_ENABLED "${miningEnabled ? "1" : "0"}"`,
         `MINING_INTERVAL_SECONDS "${miningInterval}"`,
-        `MINER_RESUME_DELAY_SECONDS "${wdMinerResumeDelay}"`,
-        `DOCKER_RESUME_DELAY_SECONDS "${wdDockerResumeDelay}"`,
+        ...WD_GLOBAL_NUMBER_FIELDS.map(([id, key, def]) => `${key} "${wdGlobalNumberValue(id, def)}"`),
         `LOG_WATCHER_ENABLED "${logWatcherEnabled ? "1" : "0"}"`,
         `LOG_WATCHER_INTERVAL_SECONDS "${logWatcherInterval}"`,
         `LOG_WATCHER_SLOTS "${logWatcherSlots}"`,
@@ -15338,10 +15357,7 @@ function populateWdSettingsFromRaw(rawText) {
         const mm = rawText.match(/^MINING_WATCHDOG_ENABLED\s+"(\d)"\s*$/m);
         if (mm) miningEnabledEl.checked = mm[1] === "1";
     }
-    const drm = rawText.match(/^DOCKER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$/m);
-    const mrm = rawText.match(/^MINER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$/m);
-    wdMinerResumeDelay = mrm ? Number(mrm[1]) : WD_DOCKER_RESUME_DELAY_DEFAULT;
-    wdDockerResumeDelay = drm ? Number(drm[1]) : WD_DOCKER_RESUME_DELAY_DEFAULT;
+    loadWdGlobalNumberFields(rawText);
     const miningIntervalEl = document.getElementById("wdconfig-mining-interval");
     if (miningIntervalEl) {
         const mim = rawText.match(/^MINING_INTERVAL_SECONDS\s+"(\d+)"\s*$/m);
@@ -18256,6 +18272,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (el && Number(el.value) < 5) el.value = 5;
         rebuildWdRawFromSettings();
     });
+    for (const [id] of WD_GLOBAL_NUMBER_FIELDS) {
+        document.getElementById(id)?.addEventListener("input", () => rebuildWdRawFromSettings());
+    }
     document.getElementById("wdconfig-mining-enabled")?.addEventListener("input", () => {
         rebuildWdRawFromSettings();
     });
