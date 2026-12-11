@@ -591,6 +591,10 @@ def monitored_items(conf, pairs, container_names=()):
                 break
         items[key] = items.get(key, 0.0) + hr
     return items
+CPU_SERVICE_DEFAULT = "miner-control_cpu.service"
+GPU_SERVICE_DEFAULT = "miner-control_gpu.service"
+AUX_SERVICE_DEFAULT = "miner-control_aux.service"
+FAN_SERVICE = "fan-curve.service"
 def service_is_active(service_name):
     try:
         result = subprocess.run(

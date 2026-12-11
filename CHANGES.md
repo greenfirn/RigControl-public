@@ -8,6 +8,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **Verified:** the link path ( `../watchdog/README.md` ) checked against the folder layout; text only.
 
+## Watchdog fix: CPU_SERVICE_DEFAULT is not defined
+
+**What:** `CPU_SERVICE_DEFAULT`, `GPU_SERVICE_DEFAULT`, `AUX_SERVICE_DEFAULT` and `FAN_SERVICE` are back in `watchdog/rigcontrol_watchdog.py` ( and its copy in the `.sh` ). The docker row change cut them out together with the old `split_miner_key` function, because they sat between that function and the next `def`. Every mining check ended with `Unexpected error during mining check: name 'CPU_SERVICE_DEFAULT' is not defined`.
+
+**Why:** a mistake in the docker rows change: the lines were removed by an edit that replaced everything up to the next `def`.
+
+**Verified:** the file compared with the previous version of the watchdog, nothing else is missing; pyflakes shows no undefined names; `run_one_cycle` run in the sandbox with a stub for the telemetry module and a config with a docker row and a plain row, in three cases: no container ( plain row checked ), `octa_idle_job_286` running ( only the docker row checked, `[docker] watching ...` logged ), an unrelated container ( skipped, `[docker] running: nginx - no docker row matches them` ). Not run on a worker.
+
 ## Watchdog installer: --clean
 
 **What:** `watchdog/rigcontrol_watchdog.sh --clean` starts fresh and overwrites everything, with no backup: the existing `rigcontrol-watchdog.conf` is removed so a new empty config is written ( nothing monitored until a profile is applied from the dashboard ), the saved action counts in `/run/rigcontrol` ( `mining_watchdog_algo_counts.json`, `log_watcher_term_counts.json` ) are removed, and the program and the service file are written new as on every run. The config merge is skipped. Run it with `curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean`. Any other option is reported and ignored.
