@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Watchdog: pause when the docker container is gone
 
-**What:** when a container that a docker row was watching disappears, the watchdog logs `[docker mode] container gone - monitoring paused ...`, clears the fail counters and checks nothing (`[paused]` line each cycle) until a miner-control service is restarted ( its start time changes ) or a docker row container starts again. After the restart it waits for the miner to settle ( global `DOCKER_RESUME_DELAY_SECONDS "30"` in the watchdog conf, 0 = no wait; added to existing confs by the installer merge; the dashboard keeps the value when it saves the conf, there is no field for it ), then logs `monitoring resumed` and the normal rows apply.
+**What:** when a container that a docker row was watching disappears, the watchdog logs `[docker mode] container gone - monitoring paused ...`, clears the fail counters and checks nothing (`[paused]` line each cycle) until a miner-control service is restarted ( its start time changes ) or a docker row container starts again. After the restart it waits for the miner to settle ( global `DOCKER_RESUME_DELAY_SECONDS "30"` in the watchdog conf, 0 = no wait; added to existing confs by the installer merge; the dashboard keeps the value when it saves the conf, there is no field for it ); missing from the conf = 30 s; the sample `watchdog/rigcontrol-watchdog.conf` now lists it with the other global options, then logs `monitoring resumed` and the normal rows apply.
 
 **Why:** without a pause the normal rows were checked right after the container ended, against stale or zero hashrate, which could count fails and restart miners.
 
