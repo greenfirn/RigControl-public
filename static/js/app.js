@@ -8339,7 +8339,7 @@ function initViewTabs() {
             } else if (tab.dataset.tabPanel === "overclocking") {
                 openOverclocksModal();
             } else if (tab.dataset.tabPanel === "watchdog") {
-                alert("Warning ! still in development, still very un-tested");
+                alert("warning still in development !\n\ntesting octaspace container miners (idle jobs) email notify only\n\nwd pauses when container no longer exists / rental starts");
                 openWdConfigModal();
             } else {
                 switchViewTab(tab.dataset.tabPanel);

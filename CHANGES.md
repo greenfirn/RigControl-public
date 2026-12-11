@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog tab warning text
+
+**What:** the popup shown when the Watchdog tab opens now reads "warning still in development !", "testing octaspace container miners (idle jobs) email notify only" and "wd pauses when container no longer exists / rental starts" ( separate lines ).
+
+**Why:** the old text said only "still in development, still very un-tested", the container rows are being tested.
+
+**Verified:** `node --check` passes. Not seen in a browser.
+
 ## Important update note: watchdog docker rows
 
 **What:** a Dec 11 entry in `IMPORTANT-UPDATES.md`: watchdog docker / miner rows ( OctaSpace idle jobs, testing ), run the installer with `--clean`, update the server ( Ctrl+F5 ) and the agent, restart the watchdog.
