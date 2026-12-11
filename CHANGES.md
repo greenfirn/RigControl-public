@@ -760,7 +760,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Removed the no-docker launchers and service files
 
-**What:** deleted `Miner-scripts/no-docker_launcher.sh`, `Miner-scripts/no-docker_launcher--no-screen-aux.sh` and `Miner-scripts/no-docker-service-files/`. Their links were removed from `Miner-scripts/README.md` ( including the empty "no docker" heading ), `Miner-scripts/keryx/keryx.md` and the archived Docker-Events README, and the "No docker" install commands ( launchers and service files ) were removed from the Docs tab in `static/index.html`. Use `Miner-control` with `DOCKER=false` and `PODMAN=false` instead. Delete them from an existing checkout with `remove-no-docker-scripts.bat`.
+**What:** deleted `Miner-scripts/no-docker_launcher.sh`, `Miner-scripts/no-docker_launcher--no-screen-aux.sh` and `Miner-scripts/no-docker-service-files/`. Their links were removed from `Miner-scripts/README.md` ( including the empty "no docker" heading ), and `Miner-scripts/keryx/keryx.md` ( the archived Docker-Events README is left as it was ), and the "No docker" install commands ( launchers and service files ) were removed from the Docs tab in `static/index.html`. Use `Miner-control` with `DOCKER=false` and `PODMAN=false` instead. Delete them from an existing checkout with `remove-no-docker-scripts.bat`.
 
 **Why:** requested - `miner-control.sh` covers running the miner with no docker / podman.
 
