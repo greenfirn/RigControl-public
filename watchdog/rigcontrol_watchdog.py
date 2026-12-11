@@ -655,6 +655,16 @@ def docker_status():
     if result.returncode != 0:
         return "unavailable"
     return "containers_running" if result.stdout.strip() else "no_containers"
+def format_hashrate(hs):
+    value = float(hs or 0)
+    for unit in ("H/s", "kH/s", "MH/s", "GH/s", "TH/s", "PH/s"):
+        if abs(value) < 1000 or unit == "PH/s":
+            return f"{value:.0f} {unit}" if unit == "H/s" else f"{value:.2f} {unit}"
+        value /= 1000.0
+def _limit_text(value, unit, label="min"):
+    if not value or value <= 0:
+        return f"{label} off"
+    return f"{label} {format_hashrate(value)}" if unit == "H/s" else f"{label} {value:.0f}W"
 def evaluate_algo(algo, hashrate, total_gpu_watts, settings):
     reasons = []
     if settings["min_hashrate_hs"] > 0 and hashrate < settings["min_hashrate_hs"]:
@@ -749,6 +759,7 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         if not active_docker_rows(conf, container_names):
             if consecutive_fails:
                 log("[skip] Docker container(s) running - docker workload has taken over, resetting fail counters")
+            log(f"[docker] running: {', '.join(container_names)} - no docker row matches them, nothing is checked")
             consecutive_fails.clear()
             return sleep_seconds
         docker_mode = True
@@ -761,6 +772,22 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         consecutive_fails.clear()
         return sleep_seconds
     total_gpu_watts, pairs = collect_snapshot()
+    if docker_mode:
+        watched = []
+        for kw in sorted({r[1] for r in active_docker_rows(conf, container_names)}):
+            watched.append(f"{', '.join(n for n in container_names if kw in n.lower())} (word '{kw}')")
+        others = [n for n in container_names if not any(kw in n.lower() for kw in {r[1] for r in active_docker_rows(conf, container_names)})]
+        log("[docker] watching " + "; ".join(watched) + (f" | other running, not watched: {', '.join(others)}" if others else ""))
+        docker_note = ", ".join(container_names)
+        if last_conf_state.get("docker_mode") != docker_note:
+            log(f"[docker mode] on - container(s) running: {docker_note}; only the docker rows are checked")
+            last_conf_state["docker_mode"] = docker_note
+    elif last_conf_state.get("docker_mode"):
+        log("[docker mode] off - no container with a docker row word is running, the normal rows are checked again")
+        last_conf_state["docker_mode"] = None
+    log("[reading] GPU " + f"{total_gpu_watts:.1f}W | " + (" | ".join(
+        f"{'/'.join(sorted(ids)) or '?'} {algo} {format_hashrate(hr)}" for ids, algo, hr in pairs
+    ) if pairs else "no miner stats from the agent"))
     algo_totals = monitored_items(conf, pairs, container_names)
     if not algo_totals:
         algo_totals = {"(none detected)": 0.0}
@@ -773,6 +800,9 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
                 log(f"[check] '{algo}' no longer has a config block - clearing its fail counter, not monitoring it")
             continue
         reasons = evaluate_algo(algo, hashrate, total_gpu_watts, settings)
+        log(f"[reading] {algo}: {format_hashrate(hashrate)} ({_limit_text(settings['min_hashrate_hs'], 'H/s')}), "
+            f"GPU {total_gpu_watts:.1f}W ({_limit_text(settings['min_watts_total'], 'W', 'min')}, "
+            f"{_limit_text(settings['max_watts_total'], 'W', 'max')}) - {'FAIL' if reasons else 'ok'}")
         if not reasons:
             healthy_algos.add(algo)
             continue
