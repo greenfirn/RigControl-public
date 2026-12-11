@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker list: docker container and image when there are no miner stats
+
+**What:** when a worker has docker containers running but no miner reports stats ( no hashrate entry in the Miner column ), the Efficiency column shows the container name and the Miner column its image name ( `name +N` when there are more, the full list in the tooltip ). With miner stats the columns are as before.
+
+**Why:** a miner inside a container ( OctaSpace idle jobs ) with no readable stats left both cells empty.
+
+**Verified:** `node --check` passes, condition read against the row code ( `rowMinerSummary` empty and a container list ). Not seen in a browser. The first container in the list is shown first, a rig with other running containers ( such as the osn ones ) shows those as well when no miner reports.
+
 ## update-service-names.sh: no watchdog restart
 
 **What:** with `--restart` the script restarts only the agent now, it no longer restarts the watchdog service when it is active.

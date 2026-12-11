@@ -5538,6 +5538,11 @@ ${typeof d.osn_busy_today_seconds === "number" ? `                            <d
         const rigEffStr = (rigSingleAlgo && rigSingleAlgo.hs > 0 && gpuAgg.power > 0)
             ? fmtEfficiency(rigSingleAlgo.hs / gpuAgg.power, rigSingleAlgo.name)
             : "--";
+        const dockerNoStats = dockerList.length > 0 && rowMinerSummary.length === 0;
+        const dockerImages = Array.from(new Set(dockerList.map(c => c.image).filter(Boolean)));
+        const dockerMore = (n) => (n > 1 ? ` +${n - 1}` : "");
+        const dockerEffText = (dockerList[0]?.name || "") + dockerMore(dockerList.length);
+        const dockerMinerText = (dockerImages[0] || "") + dockerMore(dockerImages.length);
         const columnHTMLs = [
             `<div class="metric"><span class="${cpuTempClass}">${cpuTempStr === "--" ? "--" : cpuTempStr + "\u00b0C"}</span></div>`,
             `<div class="metric">${(cpuUtil === "--" || cpuUtil === null || cpuUtil === undefined || cpuUtil === "") ? "--" : cpuUtil + "%"}</div>`,
@@ -5555,8 +5560,12 @@ ${typeof d.osn_busy_today_seconds === "number" ? `                            <d
             `<div class="metric">${(memMHz === "--" || memMHz === null || memMHz === undefined || memMHz === "") ? "--" : memMHz + " MHz"}</div>`,
             `<div class="metric">${cpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${gpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${auxColumn.html}</div>`,
             `<div class="metric">${dockerList.length}</div>`,
-            `<div class="metric">${rigEffStr}</div>`,
-            `<div class="metric metric-left">${finalMinerSummary}</div>`
+            dockerNoStats
+                ? `<div class="metric" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker container${dockerList.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerList.map(c => c.name).join(", "))}">${escapeHtml(dockerEffText)}</div>`
+                : `<div class="metric">${rigEffStr}</div>`,
+            dockerNoStats
+                ? `<div class="metric metric-left" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerImages.join(", "))}">${escapeHtml(dockerMinerText)}</div>`
+                : `<div class="metric metric-left">${finalMinerSummary}</div>`
         ];
         main.insertAdjacentHTML("beforeend", columnHTMLs.join(''));
         for (let colIndex = 1; colIndex <= 17; colIndex++) {
