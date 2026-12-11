@@ -275,7 +275,7 @@
                 <div class="wdconfig-main-tab-panel" data-tab-panel="mining">
                 <div class="fs-editor-panel">
                     <div class="wdconfig-mining-pause-note" title="Checked once per Mining Watchdog cycle, independently of the Log Watcher loop.">
-                        Mining checks pause automatically (fail counters reset, nothing flagged) whenever no CPU/GPU/AUX miner-control service is active, or whenever a Docker container is currently running - checks resume on their own once a slot goes back to active with no container running.
+                        Mining checks pause automatically (fail counters reset, nothing flagged) whenever no CPU/GPU/AUX miner-control service is active, or whenever a Docker container is running that no Docker row matches. While a container matching a Docker row is running, only the Docker rows are checked. When that container is gone, checks stay paused until a miner-control service is restarted, then resume after the Miner Settle / Docker Settle wait.
                     </div>
                     <div class="wdconfig-settings-panel" id="wdconfig-settings-panel">
                         <div class="wdconfig-upper-panel">

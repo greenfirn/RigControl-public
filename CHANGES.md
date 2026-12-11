@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog Mining tab: pause note updated
+
+**What:** the note at the top of the Mining tab now says: checks pause when no miner-control service is active or when a docker container runs that no Docker row matches, only the Docker rows are checked while a matching container runs, and after that container is gone checks stay paused until a miner-control service is restarted, then resume after the settle wait.
+
+**Why:** the old text said any running container pauses the checks, which is no longer true with Docker rows and the pause on a gone container.
+
+**Verified:** text only, compared with `run_one_cycle`. Not seen in a browser.
+
 ## Watchdog tabs: Mining first
 
 **What:** the Mining tab is now the first tab and the one shown when the Watchdog tab opens ( Logs second ), and in the enable / check interval row the Mining Watchdog group comes before the Log Watcher group ( back to the original order ).
