@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent telemetry: shared-cache lock retries once a second
+
+**What:** a process waiting for the shared telemetry lock (`/run/rigcontrol/telemetry_share.lock`) now retries every 1 s (`TELEMETRY_SHARE_LOCK_RETRY_SECONDS = 1.0`) instead of every 0.1 s. The total wait limit stays `TELEMETRY_SHARE_LOCK_WAIT_SECONDS = 15`. Changed in `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh` ( identical wrapper in all three ).
+
+**Why:** 10 attempts a second from each waiting process was needless polling. A waiter can now take up to ~1 s longer to notice the lock is free, which is fine for the refresh intervals in use.
+
+**Verified:** `bash -n` on the three files, embedded python compiles in each, wrapper region identical in all three. Not run with real concurrent agent / watchdog / stats processes. Needs the agent update plus an agent / watchdog restart.
+
 ## Flightsheets: copy miner command button in the toolbar
 
 **What:** the `Miner command` copy button moved from the raw content window to the flightsheet toolbar, right after the "Edit selected custom miner url(s)/name(s)" button: an icon button ( the Flight Sheets tab icon, kept in sync when the tab icon is changed ) with the tooltip "copy miner command to clipboard for console or batch file". It copies the miner command of the current GPU / CPU / AUX tab ( the flightsheet's `miner_command`; for a custom miner the miner name plus its user config ) with `%WALLET%` replaced by the wallet string ( the TEMPLATE with `%WALLET%` / `%WAL%` replaced by the wallet address; `%WORKER_NAME%` and other tokens stay ) and shows a check mark; with no miner it shows a message. The raw content window is back to its original header.

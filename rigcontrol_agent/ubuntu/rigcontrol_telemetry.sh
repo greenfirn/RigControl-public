@@ -3480,6 +3480,7 @@ def _stats_source_summary(osn_primary, osn, stats, fill_note="", gpu_skip_reason
 TELEMETRY_SHARE_PATH = "/run/rigcontrol/telemetry_share.json"
 TELEMETRY_SHARE_LOCK_PATH = "/run/rigcontrol/telemetry_share.lock"
 TELEMETRY_SHARE_LOCK_WAIT_SECONDS = 15
+TELEMETRY_SHARE_LOCK_RETRY_SECONDS = 1.0
 def _telemetry_share_seconds():
     """TELEMETRY_SHARE_SECONDS ( conf, default 5, 0 = off ): a collection newer than this is shared between the agent and the watchdog"""
     v = (_read_agent_conf_val("TELEMETRY_SHARE_SECONDS") or os.environ.get("TELEMETRY_SHARE_SECONDS", "")).strip().strip("\"'")
@@ -3520,7 +3521,7 @@ def collect_full_stats(visible_groups=None):
             except OSError:
                 if time.time() > deadline:
                     break
-                time.sleep(0.1)
+                time.sleep(TELEMETRY_SHARE_LOCK_RETRY_SECONDS)
         if not got:
             print(f"[Telemetry] share: lock busy for {TELEMETRY_SHARE_LOCK_WAIT_SECONDS}s - collecting without it, not shared")
             return _collect_full_stats(visible_groups)
