@@ -2,7 +2,7 @@
 
 # Feature highlights
 
-> **note:** the gpu / cpu / aux services can be used to run the `miner-control.conf` settings without a flightsheet ( overclocks, start / stop scripts ), for easy custom setups, set `MINER_START_STOP` false, see [Miner-control](Miner-scripts/Miner-control/README.md)
+> **note:** miner-control can be installed and used on its own, without the miner scripts and without a flightsheet: set `MINER_START_STOP` false and the gpu / cpu / aux services run the `miner-control.conf` settings only ( overclocks, start / stop scripts ), for easy custom setups, see [Miner-control](Miner-scripts/Miner-control/README.md)
 
 * **cpu / gpu / aux services:** the dashboard controls three systemd services on each worker, cpu, gpu and aux, for mining or running a node
 * **rental platform details:** shows the docker containers running on each worker and their image names

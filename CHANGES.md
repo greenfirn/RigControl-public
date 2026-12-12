@@ -14,7 +14,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## FEATURES.md: note at the top about running services without a flightsheet
 
-**What:** a note at the top of `FEATURES.md`: the gpu / cpu / aux services can run the `miner-control.conf` settings ( overclocks, start / stop scripts ) without a flightsheet, for easy custom setups, with `MINER_START_STOP` false.
+**What:** a note at the top of `FEATURES.md`: miner-control can be installed and used on its own ( no miner scripts, no flightsheet ): with `MINER_START_STOP` false the gpu / cpu / aux services run the `miner-control.conf` settings only ( overclocks, start / stop scripts ), for easy custom setups.
 
 **Verified:** docs only, nothing run.
 
