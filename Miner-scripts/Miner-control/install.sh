@@ -37,6 +37,9 @@ conf options ( not given = keep the current value in the existing conf, or the d
   --docker-watch-images-starts-with, --podman-watch-containers-starts-with, --podman-watch-images-starts-with )
   --idle-confirm-loops N           idle checks in a row before the miner starts ( default 7 )
   --idle-check-interval N          seconds between those checks ( default 2 )
+  --stop-call-events LIST          docker / podman event names ( comma separated ) that call the miner stop ( default empty = built-in list )
+  --start-call-events LIST         docker / podman event names ( comma separated ) that call the miner start ( default empty = built-in list )
+  --stop-call-limit N              most times the miner stop may be called until the next start ( default 1, 0 = no limit )
   --stop-event-delay N             seconds to wait after a container stops ( default 3 )
   --max-log-bytes N                miner log size limit ( default 10485760 )
   --log-check-interval N           seconds between log size checks ( default 10 )
@@ -92,6 +95,9 @@ while [[ $# -gt 0 ]]; do
         --idle-confirm-loops) need "$@"; V[IDLE_CONFIRM_LOOPS]="$2"; shift 2 ;;
         --idle-check-interval) need "$@"; V[IDLE_CHECK_INTERVAL]="$2"; shift 2 ;;
         --stop-event-delay) need "$@"; V[STOP_EVENT_DELAY]="$2"; shift 2 ;;
+        --stop-call-limit) need "$@"; V[STOP_CALL_LIMIT]="$2"; shift 2 ;;
+        --stop-call-events) need "$@"; V[STOP_CALL_EVENTS]="$2"; shift 2 ;;
+        --start-call-events) need "$@"; V[START_CALL_EVENTS]="$2"; shift 2 ;;
         --max-log-bytes) need "$@"; V[MAX_LOG_BYTES]="$2"; shift 2 ;;
         --log-check-interval) need "$@"; V[LOG_CHECK_INTERVAL]="$2"; shift 2 ;;
         --service) need "$@"; SERVICES="$2"; shift 2 ;;
@@ -108,13 +114,16 @@ done
 for k in DOCKER PODMAN SCREEN_SESSION ALWAYS_LOGS LOG_EVENTS MINER_START_STOP RESET_OC_ON_IDLE; do
     [[ -z "${V[$k]:-}" || "${V[$k]}" == "true" || "${V[$k]}" == "false" ]] || die "$k must be true or false ( got: ${V[$k]} )"
 done
-for k in IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL RESET_POWER_LIMIT; do
+for k in STOP_CALL_EVENTS START_CALL_EVENTS; do
+    [[ "${V[$k]:-}" =~ ^[A-Za-z0-9_,\ -]*$ ]] || die "$k has a character that is not allowed ( event names: letters, digits _ - and commas )"
+done
+for k in IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY STOP_CALL_LIMIT MAX_LOG_BYTES LOG_CHECK_INTERVAL RESET_POWER_LIMIT; do
     [[ -z "${V[$k]:-}" || "${V[$k]}" =~ ^[0-9]+$ ]] || die "$k must be a whole number ( got: ${V[$k]} )"
 done
 for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS PODMAN_IGNORED_CONTAINERS DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
-SCALARS=(ALWAYS_LOGS LOG_EVENTS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
+SCALARS=(ALWAYS_LOGS LOG_EVENTS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY STOP_CALL_LIMIT STOP_CALL_EVENTS START_CALL_EVENTS MAX_LOG_BYTES LOG_CHECK_INTERVAL)
 ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_IGNORED_CONTAINERS PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH)
 declare -A OLD=()
 load_existing() {
@@ -156,7 +165,7 @@ arr() {
     for item in "${items[@]}"; do [[ -n "$item" ]] && out+="\"$item\" "; done
     printf '(%s)' "${out% }"
 }
-declare -A DEF=([ALWAYS_LOGS]=true [LOG_EVENTS]=false [SCREEN_SESSION]=true [MINER_START_STOP]=true [RESET_OC_ON_IDLE]=false [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
+declare -A DEF=([ALWAYS_LOGS]=true [LOG_EVENTS]=false [SCREEN_SESSION]=true [MINER_START_STOP]=true [RESET_OC_ON_IDLE]=false [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [STOP_CALL_LIMIT]=1 [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
 q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-${DEF[$1]:-}}"; }
 build_conf() {
 cat <<CONF
@@ -198,6 +207,9 @@ PODMAN_WATCH_IMAGES_STARTS_WITH=$(arr "${V[PODMAN_WATCH_IMAGES_STARTS_WITH]:-}")
 $(q IDLE_CONFIRM_LOOPS)
 $(q IDLE_CHECK_INTERVAL)
 $(q STOP_EVENT_DELAY)
+$(q STOP_CALL_LIMIT)
+$(q STOP_CALL_EVENTS)
+$(q START_CALL_EVENTS)
 $(q MAX_LOG_BYTES)
 $(q LOG_CHECK_INTERVAL)
 
@@ -307,7 +319,22 @@ $(q LOG_CHECK_INTERVAL)
 #   Seconds to wait after a container stops ( stop / die / kill / destroy event ) before deciding what to do.
 #   A container restart sends a stop event then a start event a second or two later; this pause lets the restart finish so the miner is not stopped / started needlessly. 0 = act immediately.
 #   Idle mining: after the pause the idle checks begin and the miner starts if none are running.
-#   Watch lists: after the pause the miner stops if no watched container is running.
+#   Watch lists: after the pause the idle checks ( IDLE_CONFIRM_LOOPS ) run for the watched containers and the miner stops if none is running.
+#
+# STOP_CALL_LIMIT  ( --stop-call-limit )
+#   Most times the miner stop ( miner stop, OC reset, STOP_SCRIPT ) may be called until the next miner start. More stop calls are skipped and logged. 0 = no limit.
+#   A container stop sends several events ( kill, die, stop, destroy ), this keeps the stop to one call. The service stop is never limited.
+#
+# STOP_CALL_EVENTS  ( --stop-call-events )
+#   Comma separated docker / podman event names that call the miner stop. Empty = the built-in list of the mode.
+#   Idle mining ( no watch lists ) built-in: init,start,create,unpause,restart ( a container appears: stop at once ).
+#   Watch lists built-in: kill,destroy,remove,stop,die,died,pause ( the watched container goes away, after the idle checks ).
+#
+# START_CALL_EVENTS  ( --start-call-events )
+#   Comma separated docker / podman event names that call the miner start. Empty = the built-in list of the mode.
+#   Idle mining built-in: kill,destroy,remove,stop,die,died,pause ( a container goes away, after the idle checks ).
+#   Watch lists built-in: start,unpause,restart ( the watched container starts, at once ).
+#   Event names are the Action of the docker / podman event, LOG_EVENTS true shows them.
 #
 # MAX_LOG_BYTES  ( --max-log-bytes )
 #   Miner log size limit ( log rotation ).

@@ -38,6 +38,9 @@ SHUTDOWN_REQUESTED=0
 : "${LOG_CHECK_INTERVAL:=10}"
 : "${ALWAYS_LOGS:=true}"
 : "${LOG_EVENTS:=false}"
+: "${STOP_CALL_LIMIT:=1}"
+: "${STOP_CALL_EVENTS:=}"
+: "${START_CALL_EVENTS:=}"
 : "${SCREEN_SESSION:=true}"
 : "${MINER_START_STOP:=true}"
 : "${OC_ALGO:=}"
@@ -541,48 +544,62 @@ confirm_no_containers_running() {
     echo "$(date): Confirmed no containers running after $loops consecutive checks"
     return 0
 }
+_evt_in() {
+    local ev="${1,,}" list=",${2,,}," 
+    list="${list// /}"
+    [[ "$list" == *",$ev,"* ]]
+}
 process_docker_event() {
     local container_name="$1"
     local status="$2"
     local image="$3"
+    local stop_ev start_ev
     echo "$(date): Docker event - Container: $container_name, Action: $status, Image: $image"
     if [[ $WATCH_MODE -eq 1 ]]; then
-        case "$status" in
-            start|unpause|restart)
-                echo "$(date): Watched container started ($container_name) → start_miner"
-                start_miner || true
-                ;;
-            kill|destroy|remove|stop|die|died|pause)
-                sleep "${STOP_EVENT_DELAY:-3}"
-                if any_container_running; then
-                    echo "$(date): Watched container still running → no action"
-                else
-                    echo "$(date): No watched container running → stop_miner"
-                    stop_miner || true
-                fi
-                ;;
-        esac
+        stop_ev="${STOP_CALL_EVENTS:-kill,destroy,remove,stop,die,died,pause}"
+        start_ev="${START_CALL_EVENTS:-start,unpause,restart}"
+        if _evt_in "$status" "$start_ev"; then
+            echo "$(date): Watched container started ($container_name) → start_miner"
+            start_miner || true
+        elif _evt_in "$status" "$stop_ev"; then
+            if [[ "$(_st_get custom)" == stopped ]]; then
+                echo "$(date): Docker STOP event ($status) → already stopped, no counter"
+                return 0
+            fi
+            echo "$(date): Docker STOP event ($status) → Checking if the watched container is gone..."
+            sleep "${STOP_EVENT_DELAY:-3}"
+            if any_container_running; then
+                echo "$(date): Watched container still running → no action"
+            elif confirm_no_containers_running $IDLE_CONFIRM_LOOPS; then
+                echo "$(date): Confirmed no watched container running → stop_miner"
+                stop_miner || true
+            else
+                echo "$(date): Watched container is back → no action"
+            fi
+        fi
         return 0
     fi
-    case "$status" in
-        init|start|create|unpause|restart)
-            echo "$(date): ANY Docker START event ($status) → IMMEDIATE stop_miner"
-            stop_miner || true
-            ;;
-        kill|destroy|remove|stop|die|died|pause)
-            echo "$(date): Docker STOP event ($status) → Checking if all containers stopped..."
-            sleep "${STOP_EVENT_DELAY:-3}"
-            if confirm_no_containers_running $IDLE_CONFIRM_LOOPS; then
-                echo "$(date): Confirmed no containers running → START miner"
-                start_miner || true
-            else
-                echo "$(date): Containers still running → no action"
-            fi
-            ;;
-        *)
-            echo "$(date): Unhandled Docker action: $status for $container_name"
-            ;;
-    esac
+    stop_ev="${STOP_CALL_EVENTS:-init,start,create,unpause,restart}"
+    start_ev="${START_CALL_EVENTS:-kill,destroy,remove,stop,die,died,pause}"
+    if _evt_in "$status" "$stop_ev"; then
+        echo "$(date): ANY Docker START event ($status) → IMMEDIATE stop_miner"
+        stop_miner || true
+    elif _evt_in "$status" "$start_ev"; then
+        if [[ "$(_st_get custom)" == started ]]; then
+            echo "$(date): Docker STOP event ($status) → already started, no counter"
+            return 0
+        fi
+        echo "$(date): Docker STOP event ($status) → Checking if all containers stopped..."
+        sleep "${STOP_EVENT_DELAY:-3}"
+        if confirm_no_containers_running $IDLE_CONFIRM_LOOPS; then
+            echo "$(date): Confirmed no containers running → START miner"
+            start_miner || true
+        else
+            echo "$(date): Containers still running → no action"
+        fi
+    else
+        echo "$(date): Unhandled Docker action: $status for $container_name"
+    fi
 }
 kill_by_pid_plain() {
     local pid_file="/run/rigcontrol/${SERVICE_TYPE}_miner.pid"
@@ -917,8 +934,14 @@ stop_miner_screen() {
 is_miner_alive_any() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then screen -list | grep -q "$SERVICE_TYPE"; else is_miner_alive; fi; }
 _start_miner_proc() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then start_miner_screen "$@"; else start_miner_plain "$@"; fi; }
 _stop_miner_proc() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then stop_miner_screen "$@"; else stop_miner_plain "$@"; fi; }
-OC_ONLY_APPLIED=0
-CUSTOM_STATE=""
+# The event watchers run in background subshells, so the state is kept in files ( shared by all watchers, kept when a watcher restarts ).
+MC_STATE_DIR="/run/rigcontrol"
+mkdir -p "$MC_STATE_DIR" 2>/dev/null || true
+_st_get() { local v=""; [[ -f "$MC_STATE_DIR/${SERVICE_TYPE}_mc_$1" ]] && v=$(< "$MC_STATE_DIR/${SERVICE_TYPE}_mc_$1"); echo "$v"; }
+_st_set() { printf '%s' "$2" > "$MC_STATE_DIR/${SERVICE_TYPE}_mc_$1" 2>/dev/null || true; }
+_st_set custom ""
+_st_set oc_only 0
+_st_set stop_calls 0
 _run_custom_script() {
     local label="$1" path="$2" event="$3" rc
     [[ -z "$path" ]] && return 0
@@ -939,8 +962,9 @@ _apply_oc_algo() {
     /usr/local/bin/gpu_apply_ocs.sh "$OC_ALGO" || echo "$(date): gpu_apply_ocs.sh '$OC_ALGO' failed (exit $?)"
 }
 start_miner() {
-    if [[ "$CUSTOM_STATE" != started ]]; then
-        CUSTOM_STATE=started
+    _st_set stop_calls 0
+    if [[ "$(_st_get custom)" != started ]]; then
+        _st_set custom started
         _run_custom_script START_SCRIPT "$START_SCRIPT" start
     fi
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
@@ -948,29 +972,37 @@ start_miner() {
             _apply_oc_algo
         fi
         _start_miner_proc "$@"
-    elif [[ -n "$OC_ALGO" && $OC_ONLY_APPLIED -eq 0 ]]; then
+    elif [[ -n "$OC_ALGO" && "$(_st_get oc_only)" != 1 ]]; then
         echo "$(date): MINER_START_STOP=false - no miner start, only the overclock profile"
         _apply_oc_algo
-        OC_ONLY_APPLIED=1
+        _st_set oc_only 1
     fi
     return 0
 }
 stop_miner() {
+    if [[ "${STOP_CALL_LIMIT:-1}" -gt 0 && $SHUTDOWN_REQUESTED -eq 0 ]]; then
+        local _n; _n=$(_st_get stop_calls); _n=${_n:-0}
+        if [[ $_n -ge $STOP_CALL_LIMIT ]]; then
+            echo "$(date): Stop call limit ( $STOP_CALL_LIMIT ) reached - no stop call until the next miner start"
+            return 0
+        fi
+        _st_set stop_calls $((_n+1))
+    fi
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
         _stop_miner_proc "$@"
         if [[ "${RESET_OC_ON_IDLE,,}" == "true" && "${RESET_OC,,}" != "true" ]]; then
             echo "$(date): RESET_OC_ON_IDLE - resetting GPU clocks and power limits..."
             /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
         fi
-    elif [[ $OC_ONLY_APPLIED -eq 1 ]]; then
-        OC_ONLY_APPLIED=0
+    elif [[ "$(_st_get oc_only)" == 1 ]]; then
+        _st_set oc_only 0
         if [[ "${RESET_OC,,}" == "true" || "${RESET_OC_ON_IDLE,,}" == "true" ]]; then
             echo "$(date): MINER_START_STOP=false - no miner stop, resetting GPU clocks and power limits..."
             /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
         fi
     fi
-    if [[ "$CUSTOM_STATE" != stopped ]]; then
-        CUSTOM_STATE=stopped
+    if [[ "$(_st_get custom)" != stopped ]]; then
+        _st_set custom stopped
         _run_custom_script STOP_SCRIPT "$STOP_SCRIPT" stop
     fi
     return 0

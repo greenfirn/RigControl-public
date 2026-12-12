@@ -38,6 +38,9 @@ PODMAN_WATCH_IMAGES_STARTS_WITH=()
 IDLE_CONFIRM_LOOPS="${IDLE_CONFIRM_LOOPS:-7}"
 IDLE_CHECK_INTERVAL="${IDLE_CHECK_INTERVAL:-2}"
 STOP_EVENT_DELAY="${STOP_EVENT_DELAY:-3}"
+STOP_CALL_LIMIT="${STOP_CALL_LIMIT:-1}"
+STOP_CALL_EVENTS="${STOP_CALL_EVENTS:-}"
+START_CALL_EVENTS="${START_CALL_EVENTS:-}"
 MAX_LOG_BYTES="${MAX_LOG_BYTES:-10485760}"
 LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 
@@ -147,7 +150,22 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 #   Seconds to wait after a container stops ( stop / die / kill / destroy event ) before deciding what to do.
 #   A container restart sends a stop event then a start event a second or two later; this pause lets the restart finish so the miner is not stopped / started needlessly. 0 = act immediately.
 #   Idle mining: after the pause the idle checks begin and the miner starts if none are running.
-#   Watch lists: after the pause the miner stops if no watched container is running.
+#   Watch lists: after the pause the idle checks ( IDLE_CONFIRM_LOOPS ) run for the watched containers and the miner stops if none is running.
+#
+# STOP_CALL_LIMIT  ( --stop-call-limit )
+#   Most times the miner stop ( miner stop, OC reset, STOP_SCRIPT ) may be called until the next miner start. More stop calls are skipped and logged. 0 = no limit.
+#   A container stop sends several events ( kill, die, stop, destroy ), this keeps the stop to one call. The service stop is never limited.
+#
+# STOP_CALL_EVENTS  ( --stop-call-events )
+#   Comma separated docker / podman event names that call the miner stop. Empty = the built-in list of the mode.
+#   Idle mining ( no watch lists ) built-in: init,start,create,unpause,restart ( a container appears: stop at once ).
+#   Watch lists built-in: kill,destroy,remove,stop,die,died,pause ( the watched container goes away, after the idle checks ).
+#
+# START_CALL_EVENTS  ( --start-call-events )
+#   Comma separated docker / podman event names that call the miner start. Empty = the built-in list of the mode.
+#   Idle mining built-in: kill,destroy,remove,stop,die,died,pause ( a container goes away, after the idle checks ).
+#   Watch lists built-in: start,unpause,restart ( the watched container starts, at once ).
+#   Event names are the Action of the docker / podman event, LOG_EVENTS true shows them.
 #
 # MAX_LOG_BYTES  ( --max-log-bytes )
 #   Miner log size limit ( log rotation ).
