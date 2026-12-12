@@ -85,11 +85,6 @@ if [[ ${#CTRS[@]} -eq 0 ]]; then
     echo "[init] DOCKER and PODMAN are both false - no container watching, miner runs while this service is active"
 fi
 : "${PODMAN_IN_DOCKER_CONTAINER:=}"
-for c in "${CTRS[@]}"; do
-    need="$c"
-    [[ "$c" == podman && -n "$PODMAN_IN_DOCKER_CONTAINER" ]] && need=docker
-    command -v "$need" > /dev/null 2>&1 || { echo "[init] $need needed for $c but not installed"; exit 1; }
-done
 ctr() {
     local e="$1"; shift
     if [[ "$e" == podman && -n "$PODMAN_IN_DOCKER_CONTAINER" ]]; then
@@ -98,8 +93,6 @@ ctr() {
         "$e" "$@"
     fi
 }
-[[ -n "$PODMAN_IN_DOCKER_CONTAINER" ]] && echo "[init] podman runs inside the docker container $PODMAN_IN_DOCKER_CONTAINER"
-[[ ${#CTRS[@]} -gt 0 ]] && echo "[init] Watching: ${CTRS[*]}"
 
 : "${OC_FILE:?OC_FILE is not set}"
 CFG_FILE="$OC_FILE"
@@ -127,6 +120,7 @@ do
 done
 # Flightsheet lists ( comma separated ) replace the matching docker list from the conf, when filled.
 # TARGET_IMAGE / TARGET_CONTAINER = watch, IGNORE_IMAGE / IGNORE_CONTAINER = ignored ( contains ). Empty = the conf list stays.
+# TARGET_PODMAN true = the podman lists, otherwise the docker lists.
 _fs_list_override() {
     local var="$1" val="${2:-}" a
     [[ -z "$val" ]] && return 0
@@ -141,10 +135,27 @@ _fs_list_override() {
     unset -n _dst
     echo "$(date): flightsheet sets $var = ${a[*]}"
 }
-_fs_list_override DOCKER_WATCH_IMAGES "${TARGET_IMAGE:-}"
-_fs_list_override DOCKER_WATCH_CONTAINERS "${TARGET_CONTAINER:-}"
-_fs_list_override DOCKER_IGNORED_IMAGES "${IGNORE_IMAGE:-}"
-_fs_list_override DOCKER_IGNORED_CONTAINERS "${IGNORE_CONTAINER:-}"
+_FS_ENGINE=DOCKER
+[[ "${TARGET_PODMAN:-}" == "true" ]] && _FS_ENGINE=PODMAN
+_fs_list_override "${_FS_ENGINE}_WATCH_IMAGES" "${TARGET_IMAGE:-}"
+_fs_list_override "${_FS_ENGINE}_WATCH_CONTAINERS" "${TARGET_CONTAINER:-}"
+_fs_list_override "${_FS_ENGINE}_IGNORED_IMAGES" "${IGNORE_IMAGE:-}"
+_fs_list_override "${_FS_ENGINE}_IGNORED_CONTAINERS" "${IGNORE_CONTAINER:-}"
+if [[ "${TARGET_PODMAN:-}" == "true" && -n "${PODMAN_DOCKER:-}" ]]; then
+    if [[ "$PODMAN_DOCKER" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        PODMAN_IN_DOCKER_CONTAINER="$PODMAN_DOCKER"
+        echo "$(date): flightsheet sets PODMAN_IN_DOCKER_CONTAINER = $PODMAN_DOCKER"
+    else
+        echo "$(date): flightsheet value for PODMAN_DOCKER ignored ( only letters, digits . _ - allowed ): $PODMAN_DOCKER"
+    fi
+fi
+for c in "${CTRS[@]}"; do
+    need="$c"
+    [[ "$c" == podman && -n "$PODMAN_IN_DOCKER_CONTAINER" ]] && need=docker
+    command -v "$need" > /dev/null 2>&1 || { echo "[init] $need needed for $c but not installed"; exit 1; }
+done
+[[ -n "$PODMAN_IN_DOCKER_CONTAINER" ]] && echo "[init] podman runs inside the docker container $PODMAN_IN_DOCKER_CONTAINER"
+[[ ${#CTRS[@]} -gt 0 ]] && echo "[init] Watching: ${CTRS[*]}"
 : "${API_CONF:=/etc/rigcontrol/api.conf}"
 PORTS_CONF="$API_CONF"
 unset API_PORT API_HOST

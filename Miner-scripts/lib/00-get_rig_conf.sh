@@ -26,7 +26,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER TARGET_PODMAN PODMAN_DOCKER IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -48,6 +48,8 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
       MINER_VERSION: (($it.version // "") | tostring),
       TARGET_IMAGE: ($it.target_image // ""),
       TARGET_CONTAINER: ($it.target_container // $it.target_name // ""),
+      TARGET_PODMAN: (($it.target_podman // "") | tostring),
+      PODMAN_DOCKER: ($it.podman_docker // ""),
       IGNORE_IMAGE: ($it.ignore_image // ""),
       IGNORE_CONTAINER: ($it.ignore_container // ""),
       RESET_OC: ($it.reset_oc // ""),

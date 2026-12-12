@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: PODMAN_DOCKER box, even box widths
+
+**What:** with `PODMAN` checked a `PODMAN_DOCKER` box shows right of the checkbox ( the docker container that runs podman inside, saved as `podman_docker`, rig key `PODMAN_DOCKER` ); `miner-control.sh` then sets `PODMAN_IN_DOCKER_CONTAINER` from it ( empty = the conf value, bad characters logged and skipped ). The boxes on that line share the width evenly ( the PODMAN_DOCKER box is hidden with CSS `:has()` while unchecked ). In `miner-control.sh` the "podman / docker installed" check and the init echo lines moved below the flightsheet override so they use the flightsheet's name.
+
+**Why:** requested.
+
+**Verified:** `node --check`, `bash -n`, embedded rig script copies identical, `get_rig_conf` returns `PODMAN_DOCKER`; the override snippet with stub values ( podman checked + name: set; unchecked: conf value kept; bad name: skipped; empty: conf value ). Not run: the dashboard in a browser ( widths / show-hide not seen ), a real apply on a worker. The podman engine must still be on in the miner-control conf. Same updates as the previous entries.
+
+## Flightsheets: container boxes on their own line, PODMAN toggle
+
+**What:** the four boxes ( `IGNORE_IMAGE`, `IGNORE_CONTAINER`, `TARGET_IMAGE`, `TARGET_CONTAINER` ) moved to their own line above `To clipboard`, with a `PODMAN` checkbox in front ( unchecked = docker lists, default ). Saved as `target_podman: "true"` ( key removed when unchecked ); the rig scripts read it as `TARGET_PODMAN` and `miner-control.sh` then replaces the `PODMAN_*` lists instead of the `DOCKER_*` ones. The watchdog flightsheet view lists "Podman lists" among the options.
+
+**Why:** requested.
+
+**Verified:** `node --check`, `bash -n`, embedded rig script copies identical, `get_rig_conf` returns `TARGET_PODMAN` ( true / empty ), the override function picks `PODMAN_WATCH_IMAGES` with `TARGET_PODMAN=true` and leaves the docker list. Not run: the dashboard in a browser ( layout of the new line not seen ), a real apply on a worker. Same updates as the previous entry ( server + Ctrl+F5, rig scripts, miner-control ).
+
 ## Flightsheets: TARGET_CONTAINER, IGNORE_IMAGE, IGNORE_CONTAINER ( override the miner-control lists )
 
 **What:** the flightsheet window has `IGNORE_IMAGE`, `IGNORE_CONTAINER` ( left of `TARGET_IMAGE` ), `TARGET_IMAGE` and `TARGET_CONTAINER` ( renamed from `TARGET_NAME` ). Saved as `ignore_image`, `ignore_container`, `target_image`, `target_container`; an old `target_name` is read as `target_container` and dropped on the next save, a cleared box now removes its key. The rig scripts ( `lib/00-get_rig_conf.sh`, `lib/02-load_configs.sh` and their copies in `write-script-files.sh`, the conf converters, `migrate_flightsheets_to_json.py` ) read the new keys ( `TARGET_NAME` fallback ). `miner-control.sh` replaces `DOCKER_WATCH_IMAGES`, `DOCKER_WATCH_CONTAINERS`, `DOCKER_IGNORED_IMAGES`, `DOCKER_IGNORED_CONTAINERS` with the filled boxes ( comma lists, same characters as the flags, a bad value is logged and skipped ), docker only. Worker list / watchdog flightsheet view shows the new fields.

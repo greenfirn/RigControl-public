@@ -1076,6 +1076,7 @@ const FS_FIELD_DEFAULTS = {
     "fs-field-ignore-image": "",
     "fs-field-ignore-container": "",
     "fs-field-target-container": "",
+    "fs-field-podman-docker": "",
     "fs-field-service-type": "gpu",
     "fs-field-custom-miner-url": "",
     "fs-field-custom-miner": "",
@@ -1091,6 +1092,7 @@ const FS_FIELD_DEFAULTS = {
 const FS_CHECKBOX_FIELD_DEFAULTS = {
     "fs-field-reset-oc": true,
     "fs-field-apply-oc": false,
+    "fs-field-target-podman": false,
     "fs-field-ssl": false,
     "fs-field-tls": false,
     "fs-field-args-only": false,
@@ -1102,6 +1104,8 @@ const FS_RAW_KEY_MAP = {
     "COIN": { id: "fs-field-coin", type: "text" },
     "TARGET_IMAGE": { id: "fs-field-target-image", type: "text" },
     "TARGET_CONTAINER": { id: "fs-field-target-container", type: "text" },
+    "TARGET_PODMAN": { id: "fs-field-target-podman", type: "checkbox" },
+    "PODMAN_DOCKER": { id: "fs-field-podman-docker", type: "text" },
     "IGNORE_IMAGE": { id: "fs-field-ignore-image", type: "text" },
     "IGNORE_CONTAINER": { id: "fs-field-ignore-container", type: "text" },
     "RESET_OC": { id: "fs-field-reset-oc", type: "checkbox" },
@@ -1123,7 +1127,7 @@ const FS_RAW_KEY_MAP = {
 };
 const FS_FIELD_ID_TO_KEY = {};
 const FS_KEY_ORDER = [
-    "SERVICE_TYPE", "IGNORE_IMAGE", "IGNORE_CONTAINER", "TARGET_IMAGE", "TARGET_CONTAINER", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
+    "SERVICE_TYPE", "TARGET_PODMAN", "PODMAN_DOCKER", "IGNORE_IMAGE", "IGNORE_CONTAINER", "TARGET_IMAGE", "TARGET_CONTAINER", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
     "MINER", "ALGO", "PASS", "POOL", "WALLET", "TEMPLATE", "ARGS",
     "CUSTOM_MINER", "CUSTOM_MINER_URL"
 ];
@@ -5837,6 +5841,7 @@ function wdRenderInfoHtml(fs, svc) {
         if (wdFlag(item.enable)) flags.push("Enable");
         if (wdFlag(item.disable)) flags.push("Disable");
         if (wdFlag(item.apply_oc)) flags.push("Apply OC");
+        if (wdFlag(item.target_podman)) flags.push("Podman lists");
         if (wdFlag(item.reset_oc)) flags.push("Reset OC");
         if (item.pool_ssl === true) flags.push("Pool SSL");
         if (wdFlag(mc.tls)) flags.push("TLS");
@@ -11085,6 +11090,8 @@ function collectFsFieldValues() {
     return {
         SERVICE_TYPE: val("fs-field-service-type"),
         COIN: val("fs-field-coin"),
+        TARGET_PODMAN: boolVal("fs-field-target-podman"),
+        PODMAN_DOCKER: val("fs-field-podman-docker"),
         IGNORE_IMAGE: val("fs-field-ignore-image"),
         IGNORE_CONTAINER: val("fs-field-ignore-container"),
         TARGET_IMAGE: val("fs-field-target-image"),
@@ -11289,8 +11296,10 @@ function buildRigGpuItemObject(values, stash) {
         delete item.miner_alt;
     }
     delete item.target_name;
+    if (values.TARGET_PODMAN === "true") item.target_podman = "true"; else delete item.target_podman;
     [["target_image", values.TARGET_IMAGE], ["target_container", values.TARGET_CONTAINER],
-     ["ignore_image", values.IGNORE_IMAGE], ["ignore_container", values.IGNORE_CONTAINER]].forEach(([k, v]) => {
+     ["ignore_image", values.IGNORE_IMAGE], ["ignore_container", values.IGNORE_CONTAINER],
+     ["podman_docker", values.PODMAN_DOCKER]].forEach(([k, v]) => {
         const t = (v || "").trim();
         if (t) item[k] = t; else delete item[k];
     });
@@ -11867,6 +11876,8 @@ function fsFieldsFromRigGpuJsonItem(item) {
     }
     return {
         COIN: item.coin || "",
+        TARGET_PODMAN: item.target_podman || "",
+        PODMAN_DOCKER: item.podman_docker || "",
         IGNORE_IMAGE: item.ignore_image || "",
         IGNORE_CONTAINER: item.ignore_container || "",
         TARGET_IMAGE: item.target_image || "",

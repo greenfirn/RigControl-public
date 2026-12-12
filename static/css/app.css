@@ -3440,6 +3440,18 @@ h1 {
     flex: 0 0 auto;
     padding-bottom: 6px;
 }
+#fs-modal #fs-ctr-row .field-group,
+#fs-modal #fs-ctr-row .field-group.field-half {
+    flex: 1 1 0;
+    max-width: none;
+    min-width: 0;
+}
+#fs-modal #fs-ctr-row #fs-podman-docker-group {
+    display: none;
+}
+#fs-modal #fs-ctr-row:has(#fs-field-target-podman:checked) #fs-podman-docker-group {
+    display: block;
+}
 #fs-modal .fs-checkbox-push-right {
     margin-left: auto;
 }
