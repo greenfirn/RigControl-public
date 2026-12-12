@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Logs / Config: list order
+
+**What:** the type dropdown of the Logs / Config window now starts with Agent conf and Agent log, then Miner-control conf, then Watchdog conf and Watchdog log; the other entries follow in their old order ( CPU / GPU / AUX logs and confs, fan curve, overclock script ... ).
+
+**Why:** requested - the agent, miner-control and watchdog entries are the ones used most.
+
+**Verified:** option list compared before and after ( same 25 entries ), the default ( GPU log ) and the saved choice code do not depend on the order. Not seen in a browser.
+
 ## WD Text Active follows the worker name hover colour, with a reset
 
 **What:** the default of the WD Text "Active" colour ( the worker name while the watchdog is active ) is now the theme's worker name mouse over colour ( `--rig-row-not-selected-has-rig-name-hover-rig-name-text` ) instead of a fixed yellow, until it is changed with the picker. A new ✕ button next to the Active picker removes the changed colour again ( same reset as the other colour overrides ) so it follows the theme's mouse over colour again. The button sits inside a `color-picker-input-wrap` like the other ✕ buttons, outside it the css had nothing to place it against and it was not shown. The watchdog toggle button text keeps its own default ( yellow, its own picker ), it no longer follows this colour.

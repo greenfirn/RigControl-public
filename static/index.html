@@ -2073,6 +2073,11 @@ nvidia-smi
             <div class="logs-toolbar">
                 <select id="logs-rig-select" class="logs-rig-select" title="Worker to view logs/config for"></select>
                 <select id="logs-type-select" title="Which log to view">
+                    <option value="agent.conf">Agent conf</option>
+                    <option value="agent.svclog">Agent log</option>
+                    <option value="mc.conf">Miner-control conf</option>
+                    <option value="watchdog.conf">Watchdog conf</option>
+                    <option value="watchdog.svclog">Watchdog log</option>
                     <option value="cpu.log">CPU log</option>
                     <option value="gpu.log" selected>GPU log</option>
                     <option value="aux.log">AUX log</option>
@@ -2085,11 +2090,6 @@ nvidia-smi
                     <option value="cpu.conf">CPU rig conf</option>
                     <option value="gpu.conf">GPU rig conf</option>
                     <option value="aux.conf">AUX rig conf</option>
-                    <option value="mc.conf">Miner-control conf</option>
-                    <option value="agent.conf">Agent conf</option>
-                    <option value="agent.svclog">Agent log</option>
-                    <option value="watchdog.conf">Watchdog conf</option>
-                    <option value="watchdog.svclog">Watchdog log</option>
                     <option value="fancurve.conf">Fan curve conf</option>
                     <option value="fancurve.svclog">Fan curve log</option>
                     <option value="oc.conf">Overclock script</option>
