@@ -38,6 +38,11 @@ SHUTDOWN_REQUESTED=0
 : "${LOG_CHECK_INTERVAL:=10}"
 : "${ALWAYS_LOGS:=true}"
 : "${SCREEN_SESSION:=true}"
+: "${MINER_START_STOP:=true}"
+: "${OC_ALGO:=}"
+: "${RESET_OC_ON_IDLE:=false}"
+: "${RESET_POWER_LIMIT:=}"
+_reset_pl() { if [[ "${RESET_OC_ON_IDLE,,}" == "true" && -n "$RESET_POWER_LIMIT" ]]; then echo "$RESET_POWER_LIMIT"; else echo "$POWER_LIMIT"; fi; }
 kill_tree() {
     local sig="$1" pid="$2" c
     for c in $(pgrep -P "$pid" 2>/dev/null); do
@@ -134,6 +139,9 @@ _read_agent_conf_val() {
     grep -E "^${key}=" "$AGENT_CONF" | tail -n1 | cut -d= -f2- || true
 }
 
+for _sw in DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH; do
+    declare -p "$_sw" > /dev/null 2>&1 || declare -a "$_sw=()"
+done
 declare -p DOCKER_IGNORED_IMAGES > /dev/null 2>&1 || DOCKER_IGNORED_IMAGES=()
 declare -p DOCKER_IGNORED_CONTAINERS > /dev/null 2>&1 || DOCKER_IGNORED_CONTAINERS=()
 declare -p PODMAN_IGNORED_CONTAINERS > /dev/null 2>&1 || PODMAN_IGNORED_CONTAINERS=()
@@ -308,31 +316,57 @@ is_docker_running() {
     return 0
 }
 WATCH_MODE=0
-for _w in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES; do
+for _w in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH; do
     declare -p "$_w" > /dev/null 2>&1 || declare -a "$_w=()"
     declare -n _wl="$_w"
     [[ ${#_wl[@]} -gt 0 ]] && WATCH_MODE=1
     unset -n _wl
 done
+# contains: a keyword anywhere in the image / container name, no case
+_kw_match() {
+    local text="${1,,}" kw
+    shift
+    for kw in "$@"; do
+        [[ -n "$kw" && "$text" == *"${kw,,}"* ]] && return 0
+    done
+    return 1
+}
+# starts with: the image / container name begins with one of the values, no case
+_sw_match() {
+    local text="${1,,}" kw
+    shift
+    for kw in "$@"; do
+        [[ -n "$kw" && "$text" == "${kw,,}"* ]] && return 0
+    done
+    return 1
+}
 should_ignore_image() {
-    local image="$1" name="${2:-}" engine="${3:-docker}" p
+    local image="$1" name="${2:-}" engine="${3:-docker}"
     local -n ignored="${engine^^}_IGNORED_IMAGES"
     local -n ignc="${engine^^}_IGNORED_CONTAINERS"
     local -n wcont="${engine^^}_WATCH_CONTAINERS"
     local -n wimg="${engine^^}_WATCH_IMAGES"
-    for p in "${ignored[@]}"; do
-        [[ -n "$image" && "$image" == "$p"* ]] && return 0
-    done
-    for p in "${ignc[@]}"; do
-        [[ -n "$name" && "$name" == "$p"* ]] && return 0
-    done
+    local -n ignored_s="${engine^^}_IGNORED_IMAGES_STARTS_WITH"
+    local -n ignc_s="${engine^^}_IGNORED_CONTAINERS_STARTS_WITH"
+    local -n wcont_s="${engine^^}_WATCH_CONTAINERS_STARTS_WITH"
+    local -n wimg_s="${engine^^}_WATCH_IMAGES_STARTS_WITH"
+    if [[ -n "$image" ]]; then
+        _kw_match "$image" "${ignored[@]}" && return 0
+        _sw_match "$image" "${ignored_s[@]}" && return 0
+    fi
+    if [[ -n "$name" ]]; then
+        _kw_match "$name" "${ignc[@]}" && return 0
+        _sw_match "$name" "${ignc_s[@]}" && return 0
+    fi
     if [[ $WATCH_MODE -eq 1 ]]; then
-        for p in "${wcont[@]}"; do
-            [[ "$name" == "$p" ]] && return 1
-        done
-        for p in "${wimg[@]}"; do
-            [[ "$image" == "$p"* ]] && return 1
-        done
+        if [[ -n "$name" ]]; then
+            _kw_match "$name" "${wcont[@]}" && return 1
+            _sw_match "$name" "${wcont_s[@]}" && return 1
+        fi
+        if [[ -n "$image" ]]; then
+            _kw_match "$image" "${wimg[@]}" && return 1
+            _sw_match "$image" "${wimg_s[@]}" && return 1
+        fi
         return 0
     fi
     return 1
@@ -484,7 +518,7 @@ start_miner_plain() {
         echo "$(date): Starting fresh miner after cleanup..."
     fi
     if [[ "${APPLY_OC,,}" == "true" ]]; then
-        OC_TARGET="${ALGO:-}"
+        OC_TARGET="${OC_ALGO:-${ALGO:-}}"
         if [[ -z "$OC_TARGET" || "$OC_TARGET" == "0" ]]; then
             OC_TARGET="${CUSTOM_MINER:-}"
         fi
@@ -570,7 +604,7 @@ stop_miner_plain() {
     kill_by_pid_plain
     if [[ "${RESET_OC,,}" == "true" ]]; then
         echo "$(date): Resetting GPU clocks and power limits..."
-        /usr/local/bin/gpu_reset_poststop.sh "$POWER_LIMIT"
+        /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)"
     fi
     echo "$(date): Verifying cleanup..."
     if ps -p "$miner_pid" > /dev/null 2>&1; then
@@ -613,7 +647,7 @@ start_miner_screen() {
         fi
     fi
     if [[ "${APPLY_OC,,}" == "true" ]]; then
-        OC_TARGET="${ALGO:-}"
+        OC_TARGET="${OC_ALGO:-${ALGO:-}}"
         if [[ -z "$OC_TARGET" || "$OC_TARGET" == "0" ]]; then
             OC_TARGET="${CUSTOM_MINER:-}"
         fi
@@ -753,7 +787,7 @@ stop_miner_screen() {
     fi
     if [[ "${RESET_OC,,}" == "true" ]]; then
         echo "$(date): Resetting GPU clocks and power limits..."
-        /usr/local/bin/gpu_reset_poststop.sh "$POWER_LIMIT"
+        /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)"
     fi
     echo "$(date): Verifying cleanup..."
     if screen -list | grep -q "$SERVICE_TYPE"; then
@@ -767,15 +801,49 @@ stop_miner_screen() {
     sleep 2
 }
 is_miner_alive_any() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then screen -list | grep -q "$SERVICE_TYPE"; else is_miner_alive; fi; }
-start_miner() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then start_miner_screen "$@"; else start_miner_plain "$@"; fi; }
-stop_miner() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then stop_miner_screen "$@"; else stop_miner_plain "$@"; fi; }
+_start_miner_proc() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then start_miner_screen "$@"; else start_miner_plain "$@"; fi; }
+_stop_miner_proc() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then stop_miner_screen "$@"; else stop_miner_plain "$@"; fi; }
+OC_ONLY_APPLIED=0
+_apply_oc_algo() {
+    echo "$(date): Applying GPU clocks for '$OC_ALGO' (OC_ALGO)..."
+    /usr/local/bin/gpu_apply_ocs.sh "$OC_ALGO" || echo "$(date): gpu_apply_ocs.sh '$OC_ALGO' failed (exit $?)"
+}
+start_miner() {
+    if [[ "${MINER_START_STOP,,}" == "true" ]]; then
+        if [[ -n "$OC_ALGO" && "${APPLY_OC,,}" != "true" ]] && ! is_miner_alive_any; then
+            _apply_oc_algo
+        fi
+        _start_miner_proc "$@"
+    elif [[ -n "$OC_ALGO" && $OC_ONLY_APPLIED -eq 0 ]]; then
+        echo "$(date): MINER_START_STOP=false - no miner start, only the overclock profile"
+        _apply_oc_algo
+        OC_ONLY_APPLIED=1
+    fi
+    return 0
+}
+stop_miner() {
+    if [[ "${MINER_START_STOP,,}" == "true" ]]; then
+        _stop_miner_proc "$@"
+        if [[ "${RESET_OC_ON_IDLE,,}" == "true" && "${RESET_OC,,}" != "true" ]]; then
+            echo "$(date): RESET_OC_ON_IDLE - resetting GPU clocks and power limits..."
+            /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
+        fi
+    elif [[ $OC_ONLY_APPLIED -eq 1 ]]; then
+        OC_ONLY_APPLIED=0
+        if [[ "${RESET_OC,,}" == "true" || "${RESET_OC_ON_IDLE,,}" == "true" ]]; then
+            echo "$(date): MINER_START_STOP=false - no miner stop, resetting GPU clocks and power limits..."
+            /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
+        fi
+    fi
+    return 0
+}
 if [[ ${#CTRS[@]} -eq 0 ]]; then
     echo "$(date): No container watching → start_miner and keep it running until the service stops"
     start_miner || true
     while [[ $SHUTDOWN_REQUESTED -eq 0 ]]; do
         sleep 5 &
         wait $! 2>/dev/null || true
-        if [[ $SHUTDOWN_REQUESTED -eq 0 ]] && ! is_miner_alive_any; then
+        if [[ $SHUTDOWN_REQUESTED -eq 0 && "${MINER_START_STOP,,}" == "true" ]] && ! is_miner_alive_any; then
             echo "$(date): Miner not running → restarting"
             start_miner || true
         fi

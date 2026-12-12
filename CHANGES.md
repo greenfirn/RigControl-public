@@ -1,5 +1,33 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: reset the overclock when nothing is applied ( RESET_OC_ON_IDLE )
+
+**What:** new setting `RESET_OC_ON_IDLE` ( `install.sh --reset-oc true|false`, default `false` ) in `miner-control.sh`, `install.sh`, the conf template, the README and the Docs tab table. When `true`, `/usr/local/bin/gpu_reset_poststop.sh` runs when the miner is stopped ( also when the miner's own `RESET_OC` is off, never twice ) and, with `MINER_START_STOP=false`, when the overclock profile ( `OC_ALGO` ) ends. `false` = only the miner's own `RESET_OC` decides, as before.
+
+Also `RESET_POWER_LIMIT` ( `--reset-power-limit WATTS`, whole number, default empty = the miner's own `POWER_LIMIT` ): the power limit sent with the reset ( `gpu_reset_poststop.sh <watts>` ), used whenever `RESET_OC_ON_IDLE` is `true` ( also for the miner's own `RESET_OC` reset ). Verified: the choice of value for all flag / value combinations, installer dry-run ( set, default, non-number refused ), `bash -n`.
+
+**Why:** requested - a miner-control flag to reset the clocks when nothing is mining / no overclock is applied.
+
+**Verified:** the stop wrapper for all 16 combinations of start / stop, `RESET_OC`, the new flag and "profile applied" ( one reset at most, none when nothing was applied in OC-only mode ); `install.sh --dry-run` output ( default false, `--reset-oc true` written ), bad value refused; `bash -n` on the three scripts. Not run on a worker with a real GPU or containers.
+
+## Miner-control: overclock profile without starting the miner ( OC_ALGO, MINER_START_STOP )
+
+**What:** two new settings in `miner-control.sh`, `install.sh` ( `--miner-start-stop true|false`, `--oc-algo NAME` ), the conf template, the Miner-control README and the Docs tab table.
+* `MINER_START_STOP` ( default `true` ): `true` = the miner is started / stopped with the containers, as before. `false` = miner-control never starts or stops the miner ( something else runs it ).
+* `OC_ALGO` ( default empty = off ): when set, `gpu_apply_ocs.sh <OC_ALGO>` runs whenever the miner would start ( idle mining: no container left, watch lists: a watched container ), with or without miner start / stop. With the miner on and the flightsheet's Apply OC on, the miner start applies this algo instead of the miner's own algo ( both start paths ); with Apply OC off it is applied just before the miner start. With `MINER_START_STOP=false` it is applied once per start spell and, when `RESET_OC` is on, `gpu_reset_poststop.sh` runs once when it would stop. The container events, watch lists and idle checks work the same, only the miner start / stop is skipped; the no-container restart loop does not restart a miner that is not managed.
+
+**Why:** requested - containers ( OctaSpace idle jobs and the like ) may bring their own miner, the rig then only needs its overclock applied.
+
+**Verified:** the new start / stop wrappers run in bash with stub scripts: default ( nothing changes ), OC_ALGO with Apply OC off ( apply, then start ), with Apply OC on ( start only, it applies it itself ), `MINER_START_STOP=false` ( apply once, no repeat, reset once with RESET_OC, nothing without OC_ALGO ), and the real apply / reset calls with the paths pointed to a temp folder ( `apply-script: pearlhash`, `reset-script: 150`, never a miner start ); `install.sh`: defaults written ( true / empty ), values written, kept by a later update, bad values refused, empty value = default again, the conf loads in a shell. Not run on a worker with real containers. The worker needs the miner-control update ( `install.sh`, keeps its conf values ) and a service restart.
+
+## Miner-control: container and image lists match by keyword, or by start of the name
+
+**What:** the four container / image lists per engine ( `DOCKER_` / `PODMAN_` `IGNORED_IMAGES`, `IGNORED_CONTAINERS`, `WATCH_CONTAINERS`, `WATCH_IMAGES` ) in `miner-control.sh` are now **contains** lists: a keyword anywhere in the image or container name, without case ( before: image and ignored-container lists were prefixes, the watch container list an exact name ). Each has a **starts with** twin with the suffix `_STARTS_WITH` ( `DOCKER_WATCH_IMAGES_STARTS_WITH` ... ), flags `--docker-watch-images-starts-with` and so on ( 8 new flags ), also without case. Both kinds can be used together, a match in either counts. New helpers `_kw_match` and `_sw_match`, an empty value never matches; the new lists exist as empty arrays when a conf does not have them, and they count for the watch mode ( any list filled = watch mode ). `install.sh` ( flags, conf template, keeps the values of an existing conf ), `miner-control.conf.sh`, the Miner-control README ( both kinds explained ) and the Docs tab table were updated. The archived Docker-Events scripts are not changed.
+
+**Why:** requested - keyword matching to cover every naming ( registry paths, tags, numbered job names ), and a starts-with list for peace of mind.
+
+**Verified:** the match functions run in bash with `set -u` and empty lists ( contains mid-name matches, starts-with mid-name does not, container and image, watch mode and ignored ); `install.sh --dry-run` writes the new lists, a second run with another option keeps them, and the written conf loads in a shell; `bash -n` on the three scripts. Not run against real containers. A short contains keyword matches more than the old prefix did ( a watch container `app` also matches `myapp-2` ). The worker needs the miner-control update ( `install.sh`, which keeps its conf values ) and a service restart.
+
 ## Logs / Config: list order
 
 **What:** the type dropdown of the Logs / Config window now starts with Agent conf and Agent log, then Miner-control conf, then Watchdog conf and Watchdog log; the other entries follow in their old order ( CPU / GPU / AUX logs and confs, fan curve, overclock script ... ).

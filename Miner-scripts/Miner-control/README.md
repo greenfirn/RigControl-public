@@ -42,21 +42,35 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 every flag with its default. a list option takes comma separated values.
 
+every container / image list comes in two kinds, both without case: the plain list ( `--docker-watch-images` ... ) is **contains**, a keyword matches anywhere in the name ( `octa` matches `octaspace/octa-mining:latest` and `octa_idle_job_286` ), and the `-starts-with` list ( `--docker-watch-images-starts-with` ... ) is **starts with**, the name has to begin with the value ( `octaspace/` matches `octaspace/octa-mining` but not `registry/octaspace/x` ). use both together if you like, a match in either counts. keep a contains keyword specific, a short one matches more containers.
+
 | flag | conf setting | default | what it does |
 |---|---|---|---|
 | `--docker` | `DOCKER` | `true` | watch docker containers |
 | `--podman` | `PODMAN` | `false` | watch podman containers. docker and podman both `false` = no watching, the miner runs while the service is active |
 | `--screen` | `SCREEN_SESSION` | `true` | `true` = miner in a screen session ( `sudo screen -r gpu` ), `false` = no screen, output in the service journal |
 | `--always-logs` | `ALWAYS_LOGS` | `true` | always write the miner log file ( `/run/rigcontrol/<type>_miner.log` ) |
-| `--docker-ignored-images` | `DOCKER_IGNORED_IMAGES` | empty | docker image prefixes that never start / stop the miner |
-| `--docker-ignored-containers` | `DOCKER_IGNORED_CONTAINERS` | empty | docker container name prefixes that never start / stop the miner |
-| `--podman-ignored-images` | `PODMAN_IGNORED_IMAGES` | empty | podman image prefixes that never start / stop the miner |
-| `--podman-ignored-containers` | `PODMAN_IGNORED_CONTAINERS` | empty | podman container name prefixes that never start / stop the miner |
+| `--miner-start-stop` | `MINER_START_STOP` | `true` | `true` = the miner is started / stopped with the containers. `false` = miner-control never starts or stops the miner, it only applies the overclock profile ( `--oc-algo` ) when the miner would start and resets the clocks ( `RESET_OC` ) when it would stop |
+| `--oc-algo` | `OC_ALGO` | empty | algo name of the overclock profile to apply ( `gpu_apply_ocs.sh <algo>` ) when the miner would start, with or without miner start / stop. empty = only the miner start applies the overclock of its own algo ( flightsheet Apply OC ) |
+| `--reset-oc` | `RESET_OC_ON_IDLE` | `false` | `true` = the GPU clocks / power limits are reset ( `gpu_reset_poststop.sh` ) when the miner or the overclock profile is no longer applied, also when the miner's own `RESET_OC` is off |
+| `--reset-power-limit` | `RESET_POWER_LIMIT` | empty | power limit ( watts ) sent with the reset: `gpu_reset_poststop.sh <watts>`. Empty = the miner's own `POWER_LIMIT` |
+| `--docker-ignored-images` | `DOCKER_IGNORED_IMAGES` | empty | docker image keywords that never start / stop the miner |
+| `--docker-ignored-images-starts-with` | `DOCKER_IGNORED_IMAGES_STARTS_WITH` | empty | docker image names that start with one of these never start / stop the miner |
+| `--docker-ignored-containers` | `DOCKER_IGNORED_CONTAINERS` | empty | docker container name keywords that never start / stop the miner |
+| `--docker-ignored-containers-starts-with` | `DOCKER_IGNORED_CONTAINERS_STARTS_WITH` | empty | docker container names that start with one of these never start / stop the miner |
+| `--podman-ignored-images` | `PODMAN_IGNORED_IMAGES` | empty | podman image keywords that never start / stop the miner |
+| `--podman-ignored-images-starts-with` | `PODMAN_IGNORED_IMAGES_STARTS_WITH` | empty | podman image names that start with one of these never start / stop the miner |
+| `--podman-ignored-containers` | `PODMAN_IGNORED_CONTAINERS` | empty | podman container name keywords that never start / stop the miner |
+| `--podman-ignored-containers-starts-with` | `PODMAN_IGNORED_CONTAINERS_STARTS_WITH` | empty | podman container names that start with one of these never start / stop the miner |
 | `--podman-in-docker` | `PODMAN_IN_DOCKER_CONTAINER` | empty | name of a docker container that runs podman inside ( Nosana: `podman` ), podman is reached with `docker exec`. empty = podman on the host |
-| `--docker-watch-containers` | `DOCKER_WATCH_CONTAINERS` | empty | docker container names ( exact ). all four watch lists empty = idle mining ( the miner runs only while no container does ), any filled = the miner runs only while a matching container runs |
-| `--docker-watch-images` | `DOCKER_WATCH_IMAGES` | empty | docker image name prefixes, same as above |
-| `--podman-watch-containers` | `PODMAN_WATCH_CONTAINERS` | empty | podman container names ( exact ), same as above |
-| `--podman-watch-images` | `PODMAN_WATCH_IMAGES` | empty | podman image name prefixes, same as above |
+| `--docker-watch-containers` | `DOCKER_WATCH_CONTAINERS` | empty | docker container name keywords. all watch lists ( contains and starts with ) empty = idle mining ( the miner runs only while no container does ), any filled = the miner runs only while a matching container runs |
+| `--docker-watch-containers-starts-with` | `DOCKER_WATCH_CONTAINERS_STARTS_WITH` | empty | docker container names that start with one of these, same as the contains list above |
+| `--docker-watch-images` | `DOCKER_WATCH_IMAGES` | empty | docker image name keywords, same as above |
+| `--docker-watch-images-starts-with` | `DOCKER_WATCH_IMAGES_STARTS_WITH` | empty | docker image names that start with one of these, same as the contains list above |
+| `--podman-watch-containers` | `PODMAN_WATCH_CONTAINERS` | empty | podman container name keywords, same as above |
+| `--podman-watch-containers-starts-with` | `PODMAN_WATCH_CONTAINERS_STARTS_WITH` | empty | podman container names that start with one of these, same as the contains list above |
+| `--podman-watch-images` | `PODMAN_WATCH_IMAGES` | empty | podman image name keywords, same as above |
+| `--podman-watch-images-starts-with` | `PODMAN_WATCH_IMAGES_STARTS_WITH` | empty | podman image names that start with one of these, same as the contains list above |
 | `--idle-confirm-loops` | `IDLE_CONFIRM_LOOPS` | `7` | idle mining: checks in a row with no container before the miner starts |
 | `--idle-check-interval` | `IDLE_CHECK_INTERVAL` | `2` | seconds between those checks |
 | `--stop-event-delay` | `STOP_EVENT_DELAY` | `3` | seconds to wait after a container stops before acting, lets a restart finish. `0` = act at once |
