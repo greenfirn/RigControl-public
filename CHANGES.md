@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker details: "busy today" label
+
+**What:** the OctaSpace node box in the worker details shows the label "busy today ( +/- refresh timings )" ( was "busy today" ), since the time is counted between telemetry samples.
+
+**Why:** requested.
+
+**Verified:** `node --check`; the label appears once. Not seen in a browser.
+
 ## Agent: osn busy tracking no longer needs OSN_PRIMARY, and logs when the node goes busy / idle
 
 **What:** the OctaSpace node busy tracking ( `osn_activity`, busy seconds, busy today seconds / count ) only ran with `OSN_PRIMARY=1`; with the default `OSN_PRIMARY=0` the agent never reported `osn_activity`, so the dashboard showed no busy time. It now runs whenever the osn metrics endpoint answers, independent of `OSN_PRIMARY` ( that setting still only decides where the GPU / CPU / memory stats come from ). New log lines `[Telemetry] osn busy: started ( N time(s) today, S s busy so far )` / `... ended ...`, and the folder of the busy file ( `/var/lib/rigcontrol` ) is created if missing before it is written. Changed in `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
