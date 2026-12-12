@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## FEATURES.md: note about LOG_EVENTS for troubleshooting
 
-**What:** a second paragraph in the note at the top of `FEATURES.md`: use `LOG_EVENTS` true to log every docker / podman event for troubleshooting.
+**What:** a second paragraph in the note at the top of `FEATURES.md` ( the notes have a date heading, `Dec 12, 2026` ): use `LOG_EVENTS` true to log every docker / podman event for troubleshooting.
 
 **Verified:** docs only, nothing run.
 

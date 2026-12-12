@@ -2,6 +2,8 @@
 
 # Feature highlights
 
+**Dec 12, 2026**
+
 > **note:** miner-control can be installed and used on its own, without the miner scripts and without a flightsheet: set `MINER_START_STOP` false and the gpu / cpu / aux services run the `miner-control.conf` settings only ( overclocks, start / stop scripts ), for easy custom setups, see [Miner-control](Miner-scripts/Miner-control/README.md)
 >
 > **troubleshooting:** set `LOG_EVENTS` true ( `--log-events true` ) in `miner-control.conf` to log every docker / podman event miner-control receives ( type, action, container name, image ), to see why a miner started or stopped, off by default
