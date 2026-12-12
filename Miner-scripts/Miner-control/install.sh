@@ -38,10 +38,14 @@ conf options ( not given = keep the current value in the existing conf, or the d
   --idle-confirm-loops N           idle checks in a row before the miner starts ( default 7 )
   --idle-check-interval N          seconds between those checks ( default 2 )
   --start-call-limit N             most times the miner start may be called until the next stop ( default 1, 0 = no limit )
-  --docker-stop-call-events LIST   docker event names ( comma separated ) that call the miner stop ( default empty = built-in list )
-  --docker-start-call-events LIST  docker event names ( comma separated ) that call the miner start ( default empty = built-in list )
-  --podman-stop-call-events LIST   podman event names that call the miner stop ( default empty = built-in list )
-  --podman-start-call-events LIST  podman event names that call the miner start ( default empty = built-in list )
+  --docker-idle-stop-call-events LIST event names ( comma separated ) that call the miner stop, docker idle mining ( default init,start,create,unpause,restart )
+  --docker-idle-start-call-events LIST event names ( comma separated ) that call the miner start, docker idle mining ( default kill,destroy,remove,stop,die,died,pause )
+  --docker-watch-stop-call-events LIST event names ( comma separated ) that call the miner stop, docker watch lists ( default kill,destroy,remove,stop,die,died,pause )
+  --docker-watch-start-call-events LIST event names ( comma separated ) that call the miner start, docker watch lists ( default start,unpause,restart )
+  --podman-idle-stop-call-events LIST event names ( comma separated ) that call the miner stop, podman idle mining ( default init,start,create,unpause,restart )
+  --podman-idle-start-call-events LIST event names ( comma separated ) that call the miner start, podman idle mining ( default kill,destroy,remove,stop,die,died,pause )
+  --podman-watch-stop-call-events LIST event names ( comma separated ) that call the miner stop, podman watch lists ( default kill,destroy,remove,stop,die,died,pause )
+  --podman-watch-start-call-events LIST event names ( comma separated ) that call the miner start, podman watch lists ( default start,unpause,restart )
   --stop-call-limit N              most times the miner stop may be called until the next start ( default 1, 0 = no limit )
   --stop-event-delay N             seconds to wait after a container stops ( default 3 )
   --max-log-bytes N                miner log size limit ( default 10485760 )
@@ -100,10 +104,14 @@ while [[ $# -gt 0 ]]; do
         --stop-event-delay) need "$@"; V[STOP_EVENT_DELAY]="$2"; shift 2 ;;
         --stop-call-limit) need "$@"; V[STOP_CALL_LIMIT]="$2"; shift 2 ;;
         --start-call-limit) need "$@"; V[START_CALL_LIMIT]="$2"; shift 2 ;;
-        --docker-stop-call-events) need "$@"; V[DOCKER_STOP_CALL_EVENTS]="$2"; shift 2 ;;
-        --docker-start-call-events) need "$@"; V[DOCKER_START_CALL_EVENTS]="$2"; shift 2 ;;
-        --podman-stop-call-events) need "$@"; V[PODMAN_STOP_CALL_EVENTS]="$2"; shift 2 ;;
-        --podman-start-call-events) need "$@"; V[PODMAN_START_CALL_EVENTS]="$2"; shift 2 ;;
+        --docker-idle-stop-call-events) need "$@"; V[DOCKER_IDLE_STOP_CALL_EVENTS]="$2"; shift 2 ;;
+        --docker-idle-start-call-events) need "$@"; V[DOCKER_IDLE_START_CALL_EVENTS]="$2"; shift 2 ;;
+        --docker-watch-stop-call-events) need "$@"; V[DOCKER_WATCH_STOP_CALL_EVENTS]="$2"; shift 2 ;;
+        --docker-watch-start-call-events) need "$@"; V[DOCKER_WATCH_START_CALL_EVENTS]="$2"; shift 2 ;;
+        --podman-idle-stop-call-events) need "$@"; V[PODMAN_IDLE_STOP_CALL_EVENTS]="$2"; shift 2 ;;
+        --podman-idle-start-call-events) need "$@"; V[PODMAN_IDLE_START_CALL_EVENTS]="$2"; shift 2 ;;
+        --podman-watch-stop-call-events) need "$@"; V[PODMAN_WATCH_STOP_CALL_EVENTS]="$2"; shift 2 ;;
+        --podman-watch-start-call-events) need "$@"; V[PODMAN_WATCH_START_CALL_EVENTS]="$2"; shift 2 ;;
         --max-log-bytes) need "$@"; V[MAX_LOG_BYTES]="$2"; shift 2 ;;
         --log-check-interval) need "$@"; V[LOG_CHECK_INTERVAL]="$2"; shift 2 ;;
         --service) need "$@"; SERVICES="$2"; shift 2 ;;
@@ -120,7 +128,7 @@ done
 for k in DOCKER PODMAN SCREEN_SESSION ALWAYS_LOGS LOG_EVENTS MINER_START_STOP RESET_OC_ON_IDLE; do
     [[ -z "${V[$k]:-}" || "${V[$k]}" == "true" || "${V[$k]}" == "false" ]] || die "$k must be true or false ( got: ${V[$k]} )"
 done
-for k in DOCKER_STOP_CALL_EVENTS DOCKER_START_CALL_EVENTS PODMAN_STOP_CALL_EVENTS PODMAN_START_CALL_EVENTS; do
+for k in DOCKER_IDLE_STOP_CALL_EVENTS DOCKER_IDLE_START_CALL_EVENTS DOCKER_WATCH_STOP_CALL_EVENTS DOCKER_WATCH_START_CALL_EVENTS PODMAN_IDLE_STOP_CALL_EVENTS PODMAN_IDLE_START_CALL_EVENTS PODMAN_WATCH_STOP_CALL_EVENTS PODMAN_WATCH_START_CALL_EVENTS; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9_,\ -]*$ ]] || die "$k has a character that is not allowed ( event names: letters, digits _ - and commas )"
 done
 for k in IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY STOP_CALL_LIMIT START_CALL_LIMIT MAX_LOG_BYTES LOG_CHECK_INTERVAL RESET_POWER_LIMIT; do
@@ -129,7 +137,7 @@ done
 for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS PODMAN_IGNORED_CONTAINERS DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
-SCALARS=(ALWAYS_LOGS LOG_EVENTS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY STOP_CALL_LIMIT START_CALL_LIMIT DOCKER_STOP_CALL_EVENTS DOCKER_START_CALL_EVENTS PODMAN_STOP_CALL_EVENTS PODMAN_START_CALL_EVENTS MAX_LOG_BYTES LOG_CHECK_INTERVAL)
+SCALARS=(ALWAYS_LOGS LOG_EVENTS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY STOP_CALL_LIMIT START_CALL_LIMIT DOCKER_IDLE_STOP_CALL_EVENTS DOCKER_IDLE_START_CALL_EVENTS DOCKER_WATCH_STOP_CALL_EVENTS DOCKER_WATCH_START_CALL_EVENTS PODMAN_IDLE_STOP_CALL_EVENTS PODMAN_IDLE_START_CALL_EVENTS PODMAN_WATCH_STOP_CALL_EVENTS PODMAN_WATCH_START_CALL_EVENTS MAX_LOG_BYTES LOG_CHECK_INTERVAL)
 ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_IGNORED_CONTAINERS PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH)
 declare -A OLD=()
 load_existing() {
@@ -171,7 +179,7 @@ arr() {
     for item in "${items[@]}"; do [[ -n "$item" ]] && out+="\"$item\" "; done
     printf '(%s)' "${out% }"
 }
-declare -A DEF=([ALWAYS_LOGS]=true [LOG_EVENTS]=false [SCREEN_SESSION]=true [MINER_START_STOP]=true [RESET_OC_ON_IDLE]=false [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [STOP_CALL_LIMIT]=1 [START_CALL_LIMIT]=1 [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
+declare -A DEF=([ALWAYS_LOGS]=true [LOG_EVENTS]=false [SCREEN_SESSION]=true [MINER_START_STOP]=true [RESET_OC_ON_IDLE]=false [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [STOP_CALL_LIMIT]=1 [START_CALL_LIMIT]=1 [DOCKER_IDLE_STOP_CALL_EVENTS]=init,start,create,unpause,restart [DOCKER_IDLE_START_CALL_EVENTS]=kill,destroy,remove,stop,die,died,pause [DOCKER_WATCH_STOP_CALL_EVENTS]=kill,destroy,remove,stop,die,died,pause [DOCKER_WATCH_START_CALL_EVENTS]=start,unpause,restart [PODMAN_IDLE_STOP_CALL_EVENTS]=init,start,create,unpause,restart [PODMAN_IDLE_START_CALL_EVENTS]=kill,destroy,remove,stop,die,died,pause [PODMAN_WATCH_STOP_CALL_EVENTS]=kill,destroy,remove,stop,die,died,pause [PODMAN_WATCH_START_CALL_EVENTS]=start,unpause,restart [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
 q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-${DEF[$1]:-}}"; }
 build_conf() {
 cat <<CONF
@@ -215,10 +223,14 @@ $(q IDLE_CHECK_INTERVAL)
 $(q STOP_EVENT_DELAY)
 $(q STOP_CALL_LIMIT)
 $(q START_CALL_LIMIT)
-$(q DOCKER_STOP_CALL_EVENTS)
-$(q DOCKER_START_CALL_EVENTS)
-$(q PODMAN_STOP_CALL_EVENTS)
-$(q PODMAN_START_CALL_EVENTS)
+$(q DOCKER_IDLE_STOP_CALL_EVENTS)
+$(q DOCKER_IDLE_START_CALL_EVENTS)
+$(q DOCKER_WATCH_STOP_CALL_EVENTS)
+$(q DOCKER_WATCH_START_CALL_EVENTS)
+$(q PODMAN_IDLE_STOP_CALL_EVENTS)
+$(q PODMAN_IDLE_START_CALL_EVENTS)
+$(q PODMAN_WATCH_STOP_CALL_EVENTS)
+$(q PODMAN_WATCH_START_CALL_EVENTS)
 $(q MAX_LOG_BYTES)
 $(q LOG_CHECK_INTERVAL)
 
@@ -338,22 +350,29 @@ $(q LOG_CHECK_INTERVAL)
 #   Most times the miner start ( START_SCRIPT, OC profile, miner start ) may be called until the next miner stop. More start calls are skipped and logged. 0 = no limit.
 #   Restarting a miner that exited on its own ( no container watching ) is not limited.
 #
-# DOCKER_STOP_CALL_EVENTS  ( --docker-stop-call-events )
-#   Comma separated docker event names ( the event Action ) that call the miner stop. Empty = the built-in list of the mode.
-#   Idle mining ( no watch lists ) built-in: init,start,create,unpause,restart ( a container appears: stop at once ).
-#   Watch lists built-in: kill,destroy,remove,stop,die,died,pause ( the watched container goes away, after the idle checks ).
+# DOCKER_IDLE_STOP_CALL_EVENTS  ( --docker-idle-stop-call-events )
+#   Comma separated docker event names ( the event Action ) that call the miner stop, idle mining ( no watch lists ): a container appears: stop at once. Empty = the default. LOG_EVENTS true shows the names.
 #
-# DOCKER_START_CALL_EVENTS  ( --docker-start-call-events )
-#   Comma separated docker event names that call the miner start. Empty = the built-in list of the mode.
-#   Idle mining built-in: kill,destroy,remove,stop,die,died,pause ( a container goes away, after the idle checks ).
-#   Watch lists built-in: start,unpause,restart ( the watched container starts, at once ).
-#   LOG_EVENTS true shows the event names.
+# DOCKER_IDLE_START_CALL_EVENTS  ( --docker-idle-start-call-events )
+#   Comma separated docker event names ( the event Action ) that call the miner start, idle mining ( no watch lists ): a container goes away, start after the idle checks. Empty = the default. LOG_EVENTS true shows the names.
 #
-# PODMAN_STOP_CALL_EVENTS  ( --podman-stop-call-events )
-#   The same as DOCKER_STOP_CALL_EVENTS, for podman events ( same built-in lists ).
+# DOCKER_WATCH_STOP_CALL_EVENTS  ( --docker-watch-stop-call-events )
+#   Comma separated docker event names ( the event Action ) that call the miner stop, watch lists: the watched container goes away, stop after the idle checks. Empty = the default. LOG_EVENTS true shows the names.
 #
-# PODMAN_START_CALL_EVENTS  ( --podman-start-call-events )
-#   The same as DOCKER_START_CALL_EVENTS, for podman events ( same built-in lists ).
+# DOCKER_WATCH_START_CALL_EVENTS  ( --docker-watch-start-call-events )
+#   Comma separated docker event names ( the event Action ) that call the miner start, watch lists: the watched container starts, start at once. Empty = the default. LOG_EVENTS true shows the names.
+#
+# PODMAN_IDLE_STOP_CALL_EVENTS  ( --podman-idle-stop-call-events )
+#   Comma separated podman event names ( the event Action ) that call the miner stop, idle mining ( no watch lists ): a container appears: stop at once. Empty = the default. LOG_EVENTS true shows the names.
+#
+# PODMAN_IDLE_START_CALL_EVENTS  ( --podman-idle-start-call-events )
+#   Comma separated podman event names ( the event Action ) that call the miner start, idle mining ( no watch lists ): a container goes away, start after the idle checks. Empty = the default. LOG_EVENTS true shows the names.
+#
+# PODMAN_WATCH_STOP_CALL_EVENTS  ( --podman-watch-stop-call-events )
+#   Comma separated podman event names ( the event Action ) that call the miner stop, watch lists: the watched container goes away, stop after the idle checks. Empty = the default. LOG_EVENTS true shows the names.
+#
+# PODMAN_WATCH_START_CALL_EVENTS  ( --podman-watch-start-call-events )
+#   Comma separated podman event names ( the event Action ) that call the miner start, watch lists: the watched container starts, start at once. Empty = the default. LOG_EVENTS true shows the names.
 #
 # MAX_LOG_BYTES  ( --max-log-bytes )
 #   Miner log size limit ( log rotation ).

@@ -110,10 +110,14 @@ every container / image list comes in two kinds, both without case: the plain li
 | `--idle-check-interval` | `IDLE_CHECK_INTERVAL` | `2` | seconds between those checks |
 | `--stop-event-delay` | `STOP_EVENT_DELAY` | `3` | seconds to wait after a container stops before acting, lets a restart finish. `0` = act at once |
 | `--start-call-limit` | `START_CALL_LIMIT` | `1` | most times the miner start ( start script, OC profile, miner start ) may be called until the next miner stop, more are skipped and logged. `0` = no limit. restarting a miner that exited on its own ( no container watching ) is not limited |
-| `--docker-stop-call-events` | `DOCKER_STOP_CALL_EVENTS` | empty | comma separated docker event names that call the miner stop. empty = the built-in list: idle mining `init,start,create,unpause,restart`, watch lists `kill,destroy,remove,stop,die,died,pause` |
-| `--docker-start-call-events` | `DOCKER_START_CALL_EVENTS` | empty | comma separated docker event names that call the miner start. empty = the built-in list: idle mining `kill,destroy,remove,stop,die,died,pause`, watch lists `start,unpause,restart`. `LOG_EVENTS` true shows the event names |
-| `--podman-stop-call-events` | `PODMAN_STOP_CALL_EVENTS` | empty | the same as `DOCKER_STOP_CALL_EVENTS`, for podman events |
-| `--podman-start-call-events` | `PODMAN_START_CALL_EVENTS` | empty | the same as `DOCKER_START_CALL_EVENTS`, for podman events |
+| `--docker-idle-stop-call-events` | `DOCKER_IDLE_STOP_CALL_EVENTS` | `init,start,create,unpause,restart` | comma separated docker event names that call the miner stop, idle mining ( no watch lists ) |
+| `--docker-idle-start-call-events` | `DOCKER_IDLE_START_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated docker event names that call the miner start, idle mining ( no watch lists ) |
+| `--docker-watch-stop-call-events` | `DOCKER_WATCH_STOP_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated docker event names that call the miner stop, watch lists |
+| `--docker-watch-start-call-events` | `DOCKER_WATCH_START_CALL_EVENTS` | `start,unpause,restart` | comma separated docker event names that call the miner start, watch lists |
+| `--podman-idle-stop-call-events` | `PODMAN_IDLE_STOP_CALL_EVENTS` | `init,start,create,unpause,restart` | comma separated podman event names that call the miner stop, idle mining ( no watch lists ) |
+| `--podman-idle-start-call-events` | `PODMAN_IDLE_START_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated podman event names that call the miner start, idle mining ( no watch lists ) |
+| `--podman-watch-stop-call-events` | `PODMAN_WATCH_STOP_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated podman event names that call the miner stop, watch lists |
+| `--podman-watch-start-call-events` | `PODMAN_WATCH_START_CALL_EVENTS` | `start,unpause,restart` | comma separated podman event names that call the miner start, watch lists |
 | `--stop-call-limit` | `STOP_CALL_LIMIT` | `1` | most times the miner stop ( miner stop, OC reset, stop script ) may be called until the next miner start, more are skipped and logged. `0` = no limit. the service stop is never limited |
 | `--max-log-bytes` | `MAX_LOG_BYTES` | `10485760` | miner log size limit ( 10 MB ) |
 | `--log-check-interval` | `LOG_CHECK_INTERVAL` | `10` | seconds between log size checks |
