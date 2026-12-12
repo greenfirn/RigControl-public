@@ -3061,6 +3061,7 @@ def _osn_busy_track(active):
             st["since"] = now
             if not st["prev_busy"]:
                 st["count"] += 1
+            print(f"[Telemetry] osn busy: started ( {st['count']} time(s) today, {int(st['secs'])} s busy so far )")
         if st["last"] is not None:
             st["secs"] += min(now - st["last"], 300)
         st["last"] = now
@@ -3068,11 +3069,13 @@ def _osn_busy_track(active):
     else:
         if st["prev_busy"]:
             st["dirty"] = True
+            print(f"[Telemetry] osn busy: ended ( {st['count']} time(s) today, {int(st['secs'])} s busy so far )")
         st["since"] = None
         st["last"] = None
     st["prev_busy"] = bool(active)
     if st["dirty"]:
         try:
+            os.makedirs(os.path.dirname(OSN_BUSY_FILE), exist_ok=True)
             tmp = OSN_BUSY_FILE + ".tmp"
             with open(tmp, "w") as fh:
                 json.dump({"day": st["day"], "secs": int(st["secs"]), "count": st["count"], "busy": bool(active)}, fh)
@@ -3643,7 +3646,7 @@ def _collect_full_stats(visible_groups=None):
             _apply_osn_stats(stats, _osn_src, (active_groups - {"gpu"}) if _gpu_blocked else active_groups)
     except Exception as e:
         print(f"[Telemetry] osn apply failed: {e}")
-    if _osn_primary and _osn is not None:
+    if _osn is not None:
         stats["osn_activity"] = _osn.get("activity", 0)
         _osn_busy_track(bool(stats["osn_activity"]))
         if stats["osn_activity"] and _osn_busy["since"] is not None:

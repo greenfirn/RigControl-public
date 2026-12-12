@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent: osn busy tracking no longer needs OSN_PRIMARY, and logs when the node goes busy / idle
+
+**What:** the OctaSpace node busy tracking ( `osn_activity`, busy seconds, busy today seconds / count ) only ran with `OSN_PRIMARY=1`; with the default `OSN_PRIMARY=0` the agent never reported `osn_activity`, so the dashboard showed no busy time. It now runs whenever the osn metrics endpoint answers, independent of `OSN_PRIMARY` ( that setting still only decides where the GPU / CPU / memory stats come from ). New log lines `[Telemetry] osn busy: started ( N time(s) today, S s busy so far )` / `... ended ...`, and the folder of the busy file ( `/var/lib/rigcontrol` ) is created if missing before it is written. Changed in `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh`.
+
+**Why:** reported - no busy today time shown.
+
+**Verified:** the busy tracker run with a simulated sample sequence ( idle, 3 busy samples, idle, 1 busy sample, idle: busy seconds and count as expected, the start / end lines printed, the file written ); embedded python compiles in all three files, `bash -n`. Not run against a real osn: a busy spell that is seen in only one telemetry sample counts as 1 time with 0 s ( the busy seconds are the time between busy samples ), so spells shorter than the telemetry interval show a count but little or no time. Needs the agent update ( regular agent update ) and an agent restart; the watchdog needs a restart too to use the new telemetry.
+
 ## Worker list: container uptime in brackets after the name ( Efficiency column )
 
 **What:** when the Efficiency column shows the docker container name ( containers running, no miner stats ) the container's uptime follows in brackets after a space, for example `ubuntu_24 (2h 5m) +1`; no brackets when the uptime is not known. The hover text lists every container the same way. Uses the same uptime format as the container details.
