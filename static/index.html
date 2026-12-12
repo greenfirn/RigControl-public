@@ -2534,6 +2534,14 @@ nvidia-smi
                                     <input type="text" id="fs-field-target-image-starts-with" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE_STARTS_WITH" aria-label="TARGET_IMAGE_STARTS_WITH" title="miner-control: watched image names that START WITH one of these ( comma separated ), docker or podman lists of the ENGINE. Replaces the conf list when filled, applies when miner-control restarts" />
                                 </div>
                             </div>
+                            <div class="fs-fields-row" id="fs-script-row">
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-mc-start-script" class="fs-field-input" autocomplete="off" placeholder="START_SCRIPT" aria-label="START_SCRIPT" title="miner-control START_SCRIPT: absolute path of a script ( bash ) run first when the miner would start, before the OC profile and the miner. Empty = the miner-control.conf value" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-mc-stop-script" class="fs-field-input" autocomplete="off" placeholder="STOP_SCRIPT" aria-label="STOP_SCRIPT" title="miner-control STOP_SCRIPT: absolute path of a script ( bash ) run last when the miner would stop, after the miner stop and the OC reset. Empty = the miner-control.conf value" />
+                                </div>
+                            </div>
                             <div class="fs-fields-row" id="fs-clip-row">
                                 <div class="field-group fs-copy-json-field">
                                     <button type="button" class="fs-copy-json-btn" id="btn-fs-copy-json" title="Copies current raw content to clipboard in HiveOS compatible flightsheet JSON">&#128203; To clipboard</button>
@@ -3396,6 +3404,8 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                             <tr><td><code>--oc-algo</code></td><td><code>OC_ALGO</code></td><td>empty</td><td>algo name of the overclock profile to apply ( <code>gpu_apply_ocs.sh &lt;algo&gt;</code> ) when the miner would start, with or without miner start / stop. empty = only the miner start applies the overclock of its own algo ( flightsheet Apply OC )</td></tr>
                             <tr><td><code>--reset-oc</code></td><td><code>RESET_OC_ON_IDLE</code></td><td><code>false</code></td><td><code>true</code> = the GPU clocks / power limits are reset ( <code>gpu_reset_poststop.sh</code> ) when the miner or the overclock profile is no longer applied, also when the miner's own <code>RESET_OC</code> is off</td></tr>
                             <tr><td><code>--reset-power-limit</code></td><td><code>RESET_POWER_LIMIT</code></td><td>empty</td><td>power limit ( watts ) sent with the reset: <code>gpu_reset_poststop.sh &lt;watts&gt;</code>. Empty = the miner's own <code>POWER_LIMIT</code></td></tr>
+                            <tr><td><code>--start-script</code></td><td><code>START_SCRIPT</code></td><td>empty</td><td>absolute path of a script ( bash ) run when the miner would start, <b>before</b> the overclock profile and the miner start, once per start spell. Also works without a miner and without an OC profile. 60 s limit, errors are logged and miner-control carries on</td></tr>
+                            <tr><td><code>--stop-script</code></td><td><code>STOP_SCRIPT</code></td><td>empty</td><td>same for stop: runs <b>after</b> the miner stop and the overclock reset, once per stop spell ( also when miner-control starts with nothing to start, and at service stop )</td></tr>
                             <tr><td><code>--docker-ignored-images</code></td><td><code>DOCKER_IGNORED_IMAGES</code></td><td>empty</td><td>docker image keywords that never start / stop the miner</td></tr>
                             <tr><td><code>--docker-ignored-images-starts-with</code></td><td><code>DOCKER_IGNORED_IMAGES_STARTS_WITH</code></td><td>empty</td><td>docker image names that start with one of these never start / stop the miner</td></tr>
                             <tr><td><code>--docker-ignored-containers</code></td><td><code>DOCKER_IGNORED_CONTAINERS</code></td><td>empty</td><td>docker container name keywords that never start / stop the miner</td></tr>

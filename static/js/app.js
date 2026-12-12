@@ -1078,6 +1078,8 @@ const FS_FIELD_DEFAULTS = {
     "fs-field-target-container": "",
     "fs-field-podman-docker": "",
     "fs-field-mc-engine": "",
+    "fs-field-mc-start-script": "",
+    "fs-field-mc-stop-script": "",
     "fs-field-mc-always-logs": "",
     "fs-field-mc-screen-session": "",
     "fs-field-ignore-container-starts-with": "",
@@ -1116,6 +1118,8 @@ const FS_RAW_KEY_MAP = {
     "TARGET_CONTAINER": { id: "fs-field-target-container", type: "text" },
     "PODMAN_DOCKER": { id: "fs-field-podman-docker", type: "text" },
     "MC_ENGINE": { id: "fs-field-mc-engine", type: "text" },
+    "MC_START_SCRIPT": { id: "fs-field-mc-start-script", type: "text" },
+    "MC_STOP_SCRIPT": { id: "fs-field-mc-stop-script", type: "text" },
     "MC_ALWAYS_LOGS": { id: "fs-field-mc-always-logs", type: "text" },
     "MC_SCREEN_SESSION": { id: "fs-field-mc-screen-session", type: "text" },
     "IGNORE_CONTAINER_STARTS_WITH": { id: "fs-field-ignore-container-starts-with", type: "text" },
@@ -1147,7 +1151,7 @@ const FS_RAW_KEY_MAP = {
 };
 const FS_FIELD_ID_TO_KEY = {};
 const FS_KEY_ORDER = [
-    "SERVICE_TYPE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_ENGINE", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_RESET_OC_ON_IDLE", "MC_RESET_POWER_LIMIT", "PODMAN_DOCKER", "IGNORE_CONTAINER", "IGNORE_IMAGE", "TARGET_CONTAINER", "TARGET_IMAGE", "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
+    "SERVICE_TYPE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_ENGINE", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_RESET_OC_ON_IDLE", "MC_RESET_POWER_LIMIT", "PODMAN_DOCKER", "IGNORE_CONTAINER", "IGNORE_IMAGE", "TARGET_CONTAINER", "TARGET_IMAGE", "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH", "MC_START_SCRIPT", "MC_STOP_SCRIPT", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
     "MINER", "ALGO", "PASS", "POOL", "WALLET", "TEMPLATE", "ARGS",
     "CUSTOM_MINER", "CUSTOM_MINER_URL"
 ];
@@ -5875,7 +5879,7 @@ function wdRenderInfoHtml(fs, svc) {
             + wdFieldHtml("Template", v.TEMPLATE)
             + wdFieldHtml("Container", v.TARGET_CONTAINER)
             + wdFieldHtml("Image", v.TARGET_IMAGE)
-            + wdFieldHtml("Miner-control", ["ENGINE", "MINER_START_STOP", "OC_ALGO", "RESET_OC_ON_IDLE", "RESET_POWER_LIMIT"].filter((n) => v["MC_" + n]).map((n) => n + "=" + v["MC_" + n]).join(", "))
+            + wdFieldHtml("Miner-control", ["ENGINE", "MINER_START_STOP", "OC_ALGO", "RESET_OC_ON_IDLE", "RESET_POWER_LIMIT", "START_SCRIPT", "STOP_SCRIPT"].filter((n) => v["MC_" + n]).map((n) => n + "=" + v["MC_" + n]).join(", "))
             + wdFieldHtml("Ignore container", v.IGNORE_CONTAINER)
             + wdFieldHtml("Ignore image", v.IGNORE_IMAGE)
             + wdFieldHtml("Options", flags.join(", "))
@@ -11112,6 +11116,8 @@ function collectFsFieldValues() {
         COIN: val("fs-field-coin"),
         PODMAN_DOCKER: val("fs-field-podman-docker"),
         MC_ENGINE: val("fs-field-mc-engine"),
+        MC_START_SCRIPT: val("fs-field-mc-start-script"),
+        MC_STOP_SCRIPT: val("fs-field-mc-stop-script"),
         MC_ALWAYS_LOGS: val("fs-field-mc-always-logs"),
         MC_SCREEN_SESSION: val("fs-field-mc-screen-session"),
         IGNORE_CONTAINER_STARTS_WITH: val("fs-field-ignore-container-starts-with"),
@@ -11331,6 +11337,8 @@ function buildRigGpuItemObject(values, stash) {
      ["ignore_image", values.IGNORE_IMAGE], ["ignore_container", values.IGNORE_CONTAINER],
      ["podman_docker", values.PODMAN_DOCKER],
      ["mc_engine", values.MC_ENGINE],
+     ["mc_start_script", values.MC_START_SCRIPT],
+     ["mc_stop_script", values.MC_STOP_SCRIPT],
      ["mc_always_logs", values.MC_ALWAYS_LOGS],
      ["mc_screen_session", values.MC_SCREEN_SESSION],
      ["ignore_container_starts_with", values.IGNORE_CONTAINER_STARTS_WITH],
@@ -11919,6 +11927,8 @@ function fsFieldsFromRigGpuJsonItem(item) {
         COIN: item.coin || "",
         PODMAN_DOCKER: item.podman_docker || "",
         MC_ENGINE: item.mc_engine || "",
+        MC_START_SCRIPT: item.mc_start_script || "",
+        MC_STOP_SCRIPT: item.mc_stop_script || "",
         MC_ALWAYS_LOGS: item.mc_always_logs || "",
         MC_SCREEN_SESSION: item.mc_screen_session || "",
         IGNORE_CONTAINER_STARTS_WITH: item.ignore_container_starts_with || "",

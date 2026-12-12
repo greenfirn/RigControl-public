@@ -16,6 +16,8 @@ conf options ( not given = keep the current value in the existing conf, or the d
   --podman true|false              watch podman ( default false ), both false = just run the miner while the service is active
   --screen true|false              run the miner in a screen session ( default true )
   --always-logs true|false         always write the miner log file ( default true )
+  --start-script PATH              script ( bash ) run when the miner would start, before the OC profile and the miner ( default empty = off )
+  --stop-script PATH               script ( bash ) run when the miner would stop, after the miner stop and the OC reset ( default empty = off )
   --reset-power-limit WATTS        power limit sent with the reset ( default empty = the miner's own POWER_LIMIT )
   --reset-oc true|false            reset the GPU clocks / power limits when the miner or the overclock profile is no longer applied ( default false )
   --miner-start-stop true|false    start / stop the miner with the containers ( default true ), false = the miner is never started or stopped here
@@ -62,6 +64,8 @@ while [[ $# -gt 0 ]]; do
         --podman) need "$@"; V[PODMAN]="$2"; shift 2 ;;
         --screen) need "$@"; V[SCREEN_SESSION]="$2"; shift 2 ;;
         --always-logs) need "$@"; V[ALWAYS_LOGS]="$2"; shift 2 ;;
+        --start-script) need "$@"; V[START_SCRIPT]="$2"; shift 2 ;;
+        --stop-script) need "$@"; V[STOP_SCRIPT]="$2"; shift 2 ;;
         --reset-power-limit) need "$@"; V[RESET_POWER_LIMIT]="$2"; shift 2 ;;
         --reset-oc) need "$@"; V[RESET_OC_ON_IDLE]="$2"; shift 2 ;;
         --miner-start-stop) need "$@"; V[MINER_START_STOP]="$2"; shift 2 ;;
@@ -108,7 +112,7 @@ done
 for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS PODMAN_IGNORED_CONTAINERS DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
-SCALARS=(ALWAYS_LOGS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
+SCALARS=(ALWAYS_LOGS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
 ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_IGNORED_CONTAINERS PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH)
 declare -A OLD=()
 load_existing() {
@@ -133,6 +137,9 @@ if [[ $DO_CONF -eq 1 && $RESET -eq 0 && -f "$CONF_PATH" ]]; then
         [[ -n "${OLD[OLD_$o]:-}" ]] && echo "[miner-control] the old $o ( ${OLD[OLD_$o]} ) is not carried over, the watch lists are per engine now: use --docker-watch-* / --podman-watch-*"
     done
 fi
+for k in START_SCRIPT STOP_SCRIPT; do
+    [[ "${V[$k]:-}" =~ ^(/[A-Za-z0-9._@:+-]+)*$ ]] || die "$k must be an absolute path ( letters, digits . _ @ : + - and / only ), got: ${V[$k]}"
+done
 [[ "${V[OC_ALGO]:-}" =~ ^[A-Za-z0-9._-]*$ ]] || die "--oc-algo has a character that is not allowed ( letters, digits . _ - only )"
 [[ "${V[PODMAN_IN_DOCKER_CONTAINER]:-}" =~ ^[A-Za-z0-9._-]*$ ]] || die "--podman-in-docker has a character that is not allowed ( letters, digits . _ - only )"
 SVC_LIST=()
@@ -166,6 +173,8 @@ $(q MINER_START_STOP)
 $(q OC_ALGO)
 $(q RESET_OC_ON_IDLE)
 $(q RESET_POWER_LIMIT)
+$(q START_SCRIPT)
+$(q STOP_SCRIPT)
 DOCKER_IGNORED_IMAGES=$(arr "${V[DOCKER_IGNORED_IMAGES]:-}")
 DOCKER_IGNORED_IMAGES_STARTS_WITH=$(arr "${V[DOCKER_IGNORED_IMAGES_STARTS_WITH]:-}")
 DOCKER_IGNORED_CONTAINERS=$(arr "${V[DOCKER_IGNORED_CONTAINERS]:-}")
@@ -223,6 +232,12 @@ $(q LOG_CHECK_INTERVAL)
 #
 # RESET_POWER_LIMIT  ( --reset-power-limit )
 #   Power limit ( watts ) sent with the reset: gpu_reset_poststop.sh <watts>. Empty = the miner's own POWER_LIMIT.
+#
+# START_SCRIPT  ( --start-script )
+#   Path of a script ( bash ) that runs when the miner would start, BEFORE the overclock profile and the miner start, once per start spell. It also runs without a miner and without an OC profile ( MINER_START_STOP=false, empty OC_ALGO ). Output goes to the miner-control log, 60 s limit, a failure is logged and miner-control carries on. Empty = off.
+#
+# STOP_SCRIPT  ( --stop-script )
+#   Path of a script ( bash ) that runs when the miner would stop, AFTER the miner stop and the overclock reset, once per stop spell ( also at service stop ). Also runs without a miner and without an OC profile. Output goes to the miner-control log, 60 s limit, a failure is logged and miner-control carries on. Empty = off.
 #
 # DOCKER_IGNORED_IMAGES  ( --docker-ignored-images )
 #   docker images with one of these keywords anywhere in the name ( no case ) are always ignored ( never start / stop the miner ), checked before the watch lists. e.g. ("octaspace/idle" "nosana/helper")

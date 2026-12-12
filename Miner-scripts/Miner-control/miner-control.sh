@@ -42,6 +42,8 @@ SHUTDOWN_REQUESTED=0
 : "${OC_ALGO:=}"
 : "${RESET_OC_ON_IDLE:=false}"
 : "${RESET_POWER_LIMIT:=}"
+: "${START_SCRIPT:=}"
+: "${STOP_SCRIPT:=}"
 _reset_pl() { if [[ "${RESET_OC_ON_IDLE,,}" == "true" && -n "$RESET_POWER_LIMIT" ]]; then echo "$RESET_POWER_LIMIT"; else echo "$POWER_LIMIT"; fi; }
 kill_tree() {
     local sig="$1" pid="$2" c
@@ -171,6 +173,12 @@ _fs_bool_override ALWAYS_LOGS "${MC_ALWAYS_LOGS:-}"
 _fs_bool_override SCREEN_SESSION "${MC_SCREEN_SESSION:-}"
 _fs_bool_override MINER_START_STOP "${MC_MINER_START_STOP:-}"
 _fs_bool_override RESET_OC_ON_IDLE "${MC_RESET_OC_ON_IDLE:-}"
+for _pair in "START_SCRIPT:${MC_START_SCRIPT:-}" "STOP_SCRIPT:${MC_STOP_SCRIPT:-}"; do
+    _n="${_pair%%:*}"; _v="${_pair#*:}"
+    [[ -z "$_v" ]] && continue
+    if [[ "$_v" =~ ^(/[A-Za-z0-9._@:+-]+)+$ ]]; then printf -v "$_n" '%s' "$_v"; echo "$(date): flightsheet sets $_n = $_v"
+    else echo "$(date): flightsheet value for $_n ignored ( absolute path, letters digits . _ @ : + - / only ): $_v"; fi
+done
 if [[ -n "${MC_OC_ALGO:-}" ]]; then
     if [[ "$MC_OC_ALGO" =~ ^[A-Za-z0-9._-]+$ ]]; then OC_ALGO="$MC_OC_ALGO"; echo "$(date): flightsheet sets OC_ALGO = $OC_ALGO"
     else echo "$(date): flightsheet value for OC_ALGO ignored ( letters, digits . _ - only ): $MC_OC_ALGO"; fi
@@ -877,11 +885,31 @@ is_miner_alive_any() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then screen -li
 _start_miner_proc() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then start_miner_screen "$@"; else start_miner_plain "$@"; fi; }
 _stop_miner_proc() { if [[ "${SCREEN_SESSION,,}" == "true" ]]; then stop_miner_screen "$@"; else stop_miner_plain "$@"; fi; }
 OC_ONLY_APPLIED=0
+CUSTOM_STATE=""
+_run_custom_script() {
+    local label="$1" path="$2" event="$3" rc
+    [[ -z "$path" ]] && return 0
+    if [[ ! -f "$path" ]]; then
+        echo "$(date): $label $path not found - skipped"
+        return 0
+    fi
+    echo "$(date): Running $label $path ..."
+    MINER_CONTROL_EVENT="$event" timeout 60 bash "$path"
+    rc=$?
+    if [[ $rc -eq 124 ]]; then echo "$(date): $label timed out after 60 s"
+    elif [[ $rc -ne 0 ]]; then echo "$(date): $label failed (exit $rc)"
+    else echo "$(date): $label done"; fi
+    return 0
+}
 _apply_oc_algo() {
     echo "$(date): Applying GPU clocks for '$OC_ALGO' (OC_ALGO)..."
     /usr/local/bin/gpu_apply_ocs.sh "$OC_ALGO" || echo "$(date): gpu_apply_ocs.sh '$OC_ALGO' failed (exit $?)"
 }
 start_miner() {
+    if [[ "$CUSTOM_STATE" != started ]]; then
+        CUSTOM_STATE=started
+        _run_custom_script START_SCRIPT "$START_SCRIPT" start
+    fi
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
         if [[ -n "$OC_ALGO" && "${APPLY_OC,,}" != "true" ]] && ! is_miner_alive_any; then
             _apply_oc_algo
@@ -907,6 +935,10 @@ stop_miner() {
             echo "$(date): MINER_START_STOP=false - no miner stop, resetting GPU clocks and power limits..."
             /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
         fi
+    fi
+    if [[ "$CUSTOM_STATE" != stopped ]]; then
+        CUSTOM_STATE=stopped
+        _run_custom_script STOP_SCRIPT "$STOP_SCRIPT" stop
     fi
     return 0
 }

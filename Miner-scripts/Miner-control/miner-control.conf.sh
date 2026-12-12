@@ -15,6 +15,8 @@ MINER_START_STOP="${MINER_START_STOP:-true}"
 OC_ALGO="${OC_ALGO:-}"
 RESET_OC_ON_IDLE="${RESET_OC_ON_IDLE:-false}"
 RESET_POWER_LIMIT="${RESET_POWER_LIMIT:-}"
+START_SCRIPT="${START_SCRIPT:-}"
+STOP_SCRIPT="${STOP_SCRIPT:-}"
 DOCKER_IGNORED_IMAGES=()
 DOCKER_IGNORED_IMAGES_STARTS_WITH=()
 DOCKER_IGNORED_CONTAINERS=()
@@ -72,6 +74,12 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 #
 # RESET_POWER_LIMIT  ( --reset-power-limit )
 #   Power limit ( watts ) sent with the reset: gpu_reset_poststop.sh <watts>. Empty = the miner's own POWER_LIMIT.
+#
+# START_SCRIPT  ( --start-script )
+#   Path of a script ( bash ) that runs when the miner would start, BEFORE the overclock profile and the miner start, once per start spell. It also runs without a miner and without an OC profile ( MINER_START_STOP=false, empty OC_ALGO ). Output goes to the miner-control log, 60 s limit, a failure is logged and miner-control carries on. Empty = off.
+#
+# STOP_SCRIPT  ( --stop-script )
+#   Path of a script ( bash ) that runs when the miner would stop, AFTER the miner stop and the overclock reset, once per stop spell ( also at service stop ). Also runs without a miner and without an OC profile. Output goes to the miner-control log, 60 s limit, a failure is logged and miner-control carries on. Empty = off.
 #
 # DOCKER_IGNORED_IMAGES  ( --docker-ignored-images )
 #   docker images with one of these keywords anywhere in the name ( no case ) are always ignored ( never start / stop the miner ), checked before the watch lists. e.g. ("octaspace/idle" "nosana/helper")

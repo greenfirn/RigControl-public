@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: START_SCRIPT and STOP_SCRIPT boxes
+
+**What:** a new line in the Advanced group, below the container / image boxes ( and the starts-with line ), with `START_SCRIPT` and `STOP_SCRIPT` boxes. Saved as `mc_start_script`, `mc_stop_script`; rig keys `MC_START_SCRIPT`, `MC_STOP_SCRIPT`. `miner-control.sh` replaces the conf `START_SCRIPT` / `STOP_SCRIPT` when filled ( absolute path, letters digits . _ @ : + - / only, else logged and skipped ). The watchdog flightsheet view lists them.
+
+**Why:** requested.
+
+**Verified:** `node --check`, `bash -n`, embedded rig script copies identical, `get_rig_conf` returns the keys, the override code with stub values ( good path set, relative path skipped, empty keeps the conf value ). Not run: the dashboard in a browser ( new line not seen ), a real apply on a worker. Same updates as the previous flightsheet entries ( server + Ctrl+F5, rig scripts, miner-control update + restart ).
+
+## Miner-control: custom start / stop scripts ( START_SCRIPT, STOP_SCRIPT )
+
+**What:** two new settings in `miner-control.sh`, `install.sh` ( `--start-script PATH`, `--stop-script PATH`, absolute paths, default empty = off ), the conf template ( after `RESET_POWER_LIMIT`, with descriptions ), the README and the Docs tab table. `START_SCRIPT` runs ( with bash, `MINER_CONTROL_EVENT=start` ) when the miner would start, before the OC profile and the miner start, once per start spell; `STOP_SCRIPT` runs after the miner stop and the OC reset, once per stop spell, also once when miner-control starts with nothing to start yet and at service stop. Both also run with `MINER_START_STOP=false` and without `OC_ALGO` ( scripts only ). 60 s limit ( `timeout` ), a missing script, an error or a timeout is logged and miner-control carries on. Flightsheet boxes: see the next entry up.
+
+**Why:** requested.
+
+**Verified:** the start / stop wrappers with stub scripts: miner on ( start script, then miner start; repeated start does not rerun it; stop script after miner stop; once per spell ), scripts only ( no miner, no OC ), missing script ( skipped ), both empty ( unchanged ), timeout ( shortened to 2 s ); `install.sh` ( values written, kept by a later update, relative path / bad characters refused, empty resets, conf loads, setting and description order equal ); `bash -n`. Not run on a worker with real containers. Update with the Miner-control `install.sh`, then restart the service.
+
 ## Flightsheets: OC_ALGO box before RESET_OC_ON_IDLE
 
 **What:** in the Advanced group the order is now `ENGINE`, `MINER_START_STOP`, `OC_ALGO`, `RESET_OC_ON_IDLE`, `RESET_POWER_LIMIT` ( the key order and the watchdog view follow ).
