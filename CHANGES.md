@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature highlights moved to FEATURES.md
+
+**What:** the Feature highlights list ( it was the same list in the main README and the Pi server README ) now lives in `FEATURES.md` in the repo root; both READMEs keep a "Feature highlights" heading with a link to it, so new highlights are added in one place. Links in the list are relative to the repo root. The Windows server README keeps its own shorter list ( a different, smaller set of highlights ).
+
+**Verified:** docs only; checked that the heading and link are in place, links not clicked.
+
 ## Feature highlights: flightsheet OC / custom scripts only
 
 **What:** a "flightsheet OC / custom scripts only" bullet in the Feature highlights of the main README and the Pi server README: with `MINER_START_STOP` false a flightsheet runs only the overclock, only the custom start / stop scripts, or both; can be applied with a flightsheet or set in `miner-control.conf` as a global default.
