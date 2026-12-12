@@ -39,6 +39,7 @@ SHUTDOWN_REQUESTED=0
 : "${ALWAYS_LOGS:=true}"
 : "${LOG_EVENTS:=false}"
 : "${STOP_CALL_LIMIT:=1}"
+: "${START_CALL_LIMIT:=1}"
 : "${STOP_CALL_EVENTS:=}"
 : "${START_CALL_EVENTS:=}"
 : "${SCREEN_SESSION:=true}"
@@ -942,6 +943,7 @@ _st_set() { printf '%s' "$2" > "$MC_STATE_DIR/${SERVICE_TYPE}_mc_$1" 2>/dev/null
 _st_set custom ""
 _st_set oc_only 0
 _st_set stop_calls 0
+_st_set start_calls 0
 _run_custom_script() {
     local label="$1" path="$2" event="$3" rc
     [[ -z "$path" ]] && return 0
@@ -962,6 +964,14 @@ _apply_oc_algo() {
     /usr/local/bin/gpu_apply_ocs.sh "$OC_ALGO" || echo "$(date): gpu_apply_ocs.sh '$OC_ALGO' failed (exit $?)"
 }
 start_miner() {
+    if [[ "${START_CALL_LIMIT:-1}" -gt 0 && $SHUTDOWN_REQUESTED -eq 0 ]]; then
+        local _sn; _sn=$(_st_get start_calls); _sn=${_sn:-0}
+        if [[ $_sn -ge $START_CALL_LIMIT ]]; then
+            echo "$(date): Start call limit ( $START_CALL_LIMIT ) reached - no start call until the next miner stop"
+            return 0
+        fi
+        _st_set start_calls $((_sn+1))
+    fi
     _st_set stop_calls 0
     if [[ "$(_st_get custom)" != started ]]; then
         _st_set custom started
@@ -988,6 +998,7 @@ stop_miner() {
         fi
         _st_set stop_calls $((_n+1))
     fi
+    _st_set start_calls 0
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
         _stop_miner_proc "$@"
         if [[ "${RESET_OC_ON_IDLE,,}" == "true" && "${RESET_OC,,}" != "true" ]]; then
@@ -1015,6 +1026,7 @@ if [[ ${#CTRS[@]} -eq 0 ]]; then
         wait $! 2>/dev/null || true
         if [[ $SHUTDOWN_REQUESTED -eq 0 && "${MINER_START_STOP,,}" == "true" ]] && ! is_miner_alive_any; then
             echo "$(date): Miner not running → restarting"
+            _st_set start_calls 0
             start_miner || true
         fi
     done

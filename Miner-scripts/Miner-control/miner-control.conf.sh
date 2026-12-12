@@ -39,6 +39,7 @@ IDLE_CONFIRM_LOOPS="${IDLE_CONFIRM_LOOPS:-7}"
 IDLE_CHECK_INTERVAL="${IDLE_CHECK_INTERVAL:-2}"
 STOP_EVENT_DELAY="${STOP_EVENT_DELAY:-3}"
 STOP_CALL_LIMIT="${STOP_CALL_LIMIT:-1}"
+START_CALL_LIMIT="${START_CALL_LIMIT:-1}"
 STOP_CALL_EVENTS="${STOP_CALL_EVENTS:-}"
 START_CALL_EVENTS="${START_CALL_EVENTS:-}"
 MAX_LOG_BYTES="${MAX_LOG_BYTES:-10485760}"
@@ -155,6 +156,10 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 # STOP_CALL_LIMIT  ( --stop-call-limit )
 #   Most times the miner stop ( miner stop, OC reset, STOP_SCRIPT ) may be called until the next miner start. More stop calls are skipped and logged. 0 = no limit.
 #   A container stop sends several events ( kill, die, stop, destroy ), this keeps the stop to one call. The service stop is never limited.
+#
+# START_CALL_LIMIT  ( --start-call-limit )
+#   Most times the miner start ( START_SCRIPT, OC profile, miner start ) may be called until the next miner stop. More start calls are skipped and logged. 0 = no limit.
+#   Restarting a miner that exited on its own ( no container watching ) is not limited.
 #
 # STOP_CALL_EVENTS  ( --stop-call-events )
 #   Comma separated docker / podman event names that call the miner stop. Empty = the built-in list of the mode.
