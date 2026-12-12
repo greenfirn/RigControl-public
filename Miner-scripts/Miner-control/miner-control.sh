@@ -40,8 +40,10 @@ SHUTDOWN_REQUESTED=0
 : "${LOG_EVENTS:=false}"
 : "${STOP_CALL_LIMIT:=1}"
 : "${START_CALL_LIMIT:=1}"
-: "${STOP_CALL_EVENTS:=}"
-: "${START_CALL_EVENTS:=}"
+: "${DOCKER_STOP_CALL_EVENTS:=}"
+: "${DOCKER_START_CALL_EVENTS:=}"
+: "${PODMAN_STOP_CALL_EVENTS:=}"
+: "${PODMAN_START_CALL_EVENTS:=}"
 : "${SCREEN_SESSION:=true}"
 : "${MINER_START_STOP:=true}"
 : "${OC_ALGO:=}"
@@ -554,11 +556,12 @@ process_docker_event() {
     local container_name="$1"
     local status="$2"
     local image="$3"
-    local stop_ev start_ev
+    local engine="${4:-docker}"
+    local stop_ev start_ev _sv="${engine^^}_STOP_CALL_EVENTS" _tv="${engine^^}_START_CALL_EVENTS"
     echo "$(date): Docker event - Container: $container_name, Action: $status, Image: $image"
     if [[ $WATCH_MODE -eq 1 ]]; then
-        stop_ev="${STOP_CALL_EVENTS:-kill,destroy,remove,stop,die,died,pause}"
-        start_ev="${START_CALL_EVENTS:-start,unpause,restart}"
+        stop_ev="${!_sv:-kill,destroy,remove,stop,die,died,pause}"
+        start_ev="${!_tv:-start,unpause,restart}"
         if _evt_in "$status" "$start_ev"; then
             echo "$(date): Watched container started ($container_name) → start_miner"
             start_miner || true
@@ -580,8 +583,8 @@ process_docker_event() {
         fi
         return 0
     fi
-    stop_ev="${STOP_CALL_EVENTS:-init,start,create,unpause,restart}"
-    start_ev="${START_CALL_EVENTS:-kill,destroy,remove,stop,die,died,pause}"
+    stop_ev="${!_sv:-init,start,create,unpause,restart}"
+    start_ev="${!_tv:-kill,destroy,remove,stop,die,died,pause}"
     if _evt_in "$status" "$stop_ev"; then
         echo "$(date): ANY Docker START event ($status) → IMMEDIATE stop_miner"
         stop_miner || true
@@ -1071,7 +1074,7 @@ watch_events() {
             echo "$(date): Skipping: $image (container: $name, $action)"
             continue
         fi
-        process_docker_event "$name" "$action" "$image"
+        process_docker_event "$name" "$action" "$image" "$c"
     done
 }
 echo "$(date): Starting container event monitor (${CTRS[*]})..."

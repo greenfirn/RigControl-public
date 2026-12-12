@@ -40,8 +40,10 @@ IDLE_CHECK_INTERVAL="${IDLE_CHECK_INTERVAL:-2}"
 STOP_EVENT_DELAY="${STOP_EVENT_DELAY:-3}"
 STOP_CALL_LIMIT="${STOP_CALL_LIMIT:-1}"
 START_CALL_LIMIT="${START_CALL_LIMIT:-1}"
-STOP_CALL_EVENTS="${STOP_CALL_EVENTS:-}"
-START_CALL_EVENTS="${START_CALL_EVENTS:-}"
+DOCKER_STOP_CALL_EVENTS="${DOCKER_STOP_CALL_EVENTS:-}"
+DOCKER_START_CALL_EVENTS="${DOCKER_START_CALL_EVENTS:-}"
+PODMAN_STOP_CALL_EVENTS="${PODMAN_STOP_CALL_EVENTS:-}"
+PODMAN_START_CALL_EVENTS="${PODMAN_START_CALL_EVENTS:-}"
 MAX_LOG_BYTES="${MAX_LOG_BYTES:-10485760}"
 LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 
@@ -161,16 +163,22 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 #   Most times the miner start ( START_SCRIPT, OC profile, miner start ) may be called until the next miner stop. More start calls are skipped and logged. 0 = no limit.
 #   Restarting a miner that exited on its own ( no container watching ) is not limited.
 #
-# STOP_CALL_EVENTS  ( --stop-call-events )
-#   Comma separated docker / podman event names that call the miner stop. Empty = the built-in list of the mode.
+# DOCKER_STOP_CALL_EVENTS  ( --docker-stop-call-events )
+#   Comma separated docker event names ( the event Action ) that call the miner stop. Empty = the built-in list of the mode.
 #   Idle mining ( no watch lists ) built-in: init,start,create,unpause,restart ( a container appears: stop at once ).
 #   Watch lists built-in: kill,destroy,remove,stop,die,died,pause ( the watched container goes away, after the idle checks ).
 #
-# START_CALL_EVENTS  ( --start-call-events )
-#   Comma separated docker / podman event names that call the miner start. Empty = the built-in list of the mode.
+# DOCKER_START_CALL_EVENTS  ( --docker-start-call-events )
+#   Comma separated docker event names that call the miner start. Empty = the built-in list of the mode.
 #   Idle mining built-in: kill,destroy,remove,stop,die,died,pause ( a container goes away, after the idle checks ).
 #   Watch lists built-in: start,unpause,restart ( the watched container starts, at once ).
-#   Event names are the Action of the docker / podman event, LOG_EVENTS true shows them.
+#   LOG_EVENTS true shows the event names.
+#
+# PODMAN_STOP_CALL_EVENTS  ( --podman-stop-call-events )
+#   The same as DOCKER_STOP_CALL_EVENTS, for podman events ( same built-in lists ).
+#
+# PODMAN_START_CALL_EVENTS  ( --podman-start-call-events )
+#   The same as DOCKER_START_CALL_EVENTS, for podman events ( same built-in lists ).
 #
 # MAX_LOG_BYTES  ( --max-log-bytes )
 #   Miner log size limit ( log rotation ).

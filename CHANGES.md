@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: the call event lists are per engine ( docker / podman )
+
+**What:** `STOP_CALL_EVENTS` / `START_CALL_EVENTS` ( entry below ) are replaced by `DOCKER_STOP_CALL_EVENTS`, `DOCKER_START_CALL_EVENTS`, `PODMAN_STOP_CALL_EVENTS` and `PODMAN_START_CALL_EVENTS` ( flags `--docker-stop-call-events`, `--docker-start-call-events`, `--podman-stop-call-events`, `--podman-start-call-events` ), the same naming as the watch lists. `process_docker_event` gets the engine of the event stream and reads that engine's two lists. Empty = the built-in lists, the same for both engines ( see the entry below ). The old names were new and not pushed, so there is no fallback for them. Installer ( flags, character check ), conf ( settings + descriptions in the same order ), README table and the dashboard Docs tab updated.
+
+**Verified:** installer with stub sudo ( four values written, a bad value rejected, order of settings / descriptions the same ); real miner-control run in the sandbox with fake `docker` and `podman` emitting the same events and different lists per engine: each engine acted only on the events of its own lists. Not run on real docker / podman.
+
 ## Miner-control: START_CALL_LIMIT flag
 
 **What:** new `START_CALL_LIMIT` ( `--start-call-limit N`, default 1, 0 = no limit ), the same as `STOP_CALL_LIMIT` for the start: the most times the miner start ( `START_SCRIPT`, OC profile, miner start ) may be called until the next miner stop. More calls are skipped with `Start call limit ( N ) reached - no start call until the next miner stop`. The count is kept in a state file, reset when a stop actually runs. The restart of a miner that exited on its own ( no container watching ) resets it first, so that recovery is not blocked. Installer ( flag, whole-number check ), conf ( setting + description in the same order, after `STOP_CALL_LIMIT` ), README table and dashboard Docs tab updated. No flightsheet field.
