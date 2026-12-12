@@ -1147,7 +1147,7 @@ const FS_RAW_KEY_MAP = {
 };
 const FS_FIELD_ID_TO_KEY = {};
 const FS_KEY_ORDER = [
-    "SERVICE_TYPE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_ENGINE", "MC_MINER_START_STOP", "MC_RESET_OC_ON_IDLE", "MC_OC_ALGO", "MC_RESET_POWER_LIMIT", "PODMAN_DOCKER", "IGNORE_CONTAINER", "IGNORE_IMAGE", "TARGET_CONTAINER", "TARGET_IMAGE", "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
+    "SERVICE_TYPE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_ENGINE", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_RESET_OC_ON_IDLE", "MC_RESET_POWER_LIMIT", "PODMAN_DOCKER", "IGNORE_CONTAINER", "IGNORE_IMAGE", "TARGET_CONTAINER", "TARGET_IMAGE", "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
     "MINER", "ALGO", "PASS", "POOL", "WALLET", "TEMPLATE", "ARGS",
     "CUSTOM_MINER", "CUSTOM_MINER_URL"
 ];
@@ -5875,7 +5875,7 @@ function wdRenderInfoHtml(fs, svc) {
             + wdFieldHtml("Template", v.TEMPLATE)
             + wdFieldHtml("Container", v.TARGET_CONTAINER)
             + wdFieldHtml("Image", v.TARGET_IMAGE)
-            + wdFieldHtml("Miner-control", ["ENGINE", "MINER_START_STOP", "RESET_OC_ON_IDLE", "OC_ALGO", "RESET_POWER_LIMIT"].filter((n) => v["MC_" + n]).map((n) => n + "=" + v["MC_" + n]).join(", "))
+            + wdFieldHtml("Miner-control", ["ENGINE", "MINER_START_STOP", "OC_ALGO", "RESET_OC_ON_IDLE", "RESET_POWER_LIMIT"].filter((n) => v["MC_" + n]).map((n) => n + "=" + v["MC_" + n]).join(", "))
             + wdFieldHtml("Ignore container", v.IGNORE_CONTAINER)
             + wdFieldHtml("Ignore image", v.IGNORE_IMAGE)
             + wdFieldHtml("Options", flags.join(", "))

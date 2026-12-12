@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: OC_ALGO box before RESET_OC_ON_IDLE
+
+**What:** in the Advanced group the order is now `ENGINE`, `MINER_START_STOP`, `OC_ALGO`, `RESET_OC_ON_IDLE`, `RESET_POWER_LIMIT` ( the key order and the watchdog view follow ).
+
+**Why:** requested.
+
+**Verified:** `node --check`; the ids appear once, in that order. Not seen in a browser.
+
+## Flightsheets: note at the bottom of the Advanced group
+
+**What:** a note at the bottom of the Advanced group: "* MINER_START_STOP false to use oc control only for this fs".
+
+**Why:** requested.
+
+**Verified:** markup only ( the note is the last line inside the group ). Not seen in a browser.
+
 ## Flightsheets: Advanced group title
 
 **What:** the group title is now "Advanced - applies only for this flightsheet, (conf) use current miner-control.conf values" ( was "Advanced - over rides miner-control.conf" ).
