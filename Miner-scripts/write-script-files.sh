@@ -37,7 +37,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ALWAYS_LOGS MC_SCREEN_SESSION IGNORE_CONTAINER_STARTS_WITH IGNORE_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -61,6 +61,12 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
       TARGET_CONTAINER: ($it.target_container // $it.target_name // ""),
       PODMAN_DOCKER: ($it.podman_docker // ""),
       MC_ENGINE: (($it.mc_engine // "") | tostring),
+      MC_ALWAYS_LOGS: (($it.mc_always_logs // "") | tostring),
+      MC_SCREEN_SESSION: (($it.mc_screen_session // "") | tostring),
+      IGNORE_CONTAINER_STARTS_WITH: (($it.ignore_container_starts_with // "") | tostring),
+      IGNORE_IMAGE_STARTS_WITH: (($it.ignore_image_starts_with // "") | tostring),
+      TARGET_CONTAINER_STARTS_WITH: (($it.target_container_starts_with // "") | tostring),
+      TARGET_IMAGE_STARTS_WITH: (($it.target_image_starts_with // "") | tostring),
       MC_MINER_START_STOP: (($it.mc_miner_start_stop // "") | tostring),
       MC_RESET_OC_ON_IDLE: (($it.mc_reset_oc_on_idle // "") | tostring),
       MC_OC_ALGO: (($it.mc_oc_algo // "") | tostring),
@@ -888,6 +894,12 @@ TARGET_IMAGE=$(get_rig_conf "TARGET_IMAGE" "0")
 TARGET_CONTAINER=$(get_rig_conf "TARGET_CONTAINER" "0")
 PODMAN_DOCKER=$(get_rig_conf "PODMAN_DOCKER" "0")
 MC_ENGINE=$(get_rig_conf "MC_ENGINE" "0")
+MC_ALWAYS_LOGS=$(get_rig_conf "MC_ALWAYS_LOGS" "0")
+MC_SCREEN_SESSION=$(get_rig_conf "MC_SCREEN_SESSION" "0")
+IGNORE_CONTAINER_STARTS_WITH=$(get_rig_conf "IGNORE_CONTAINER_STARTS_WITH" "0")
+IGNORE_IMAGE_STARTS_WITH=$(get_rig_conf "IGNORE_IMAGE_STARTS_WITH" "0")
+TARGET_CONTAINER_STARTS_WITH=$(get_rig_conf "TARGET_CONTAINER_STARTS_WITH" "0")
+TARGET_IMAGE_STARTS_WITH=$(get_rig_conf "TARGET_IMAGE_STARTS_WITH" "0")
 MC_MINER_START_STOP=$(get_rig_conf "MC_MINER_START_STOP" "0")
 MC_RESET_OC_ON_IDLE=$(get_rig_conf "MC_RESET_OC_ON_IDLE" "0")
 MC_OC_ALGO=$(get_rig_conf "MC_OC_ALGO" "0")

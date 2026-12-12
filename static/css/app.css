@@ -3443,7 +3443,11 @@ h1 {
 #fs-modal #fs-ctr-row .field-group,
 #fs-modal #fs-ctr-row .field-group.field-half,
 #fs-modal #fs-mc-row .field-group,
-#fs-modal #fs-mc-row .field-group.field-half {
+#fs-modal #fs-mc-row .field-group.field-half,
+#fs-modal #fs-mc-row0 .field-group,
+#fs-modal #fs-mc-row0 .field-group.field-half,
+#fs-modal #fs-sw-row .field-group,
+#fs-modal #fs-sw-row .field-group.field-half {
     flex: 1 1 0;
     max-width: none;
     min-width: 0;

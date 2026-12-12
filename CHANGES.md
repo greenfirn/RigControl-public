@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: Advanced group title
+
+**What:** the group title is now "Advanced - applies only for this flightsheet, (conf) use current miner-control.conf values" ( was "Advanced - over rides miner-control.conf" ).
+
+**Why:** requested.
+
+**Verified:** text only. Not seen in a browser.
+
+## Flightsheets: ALWAYS_LOGS, SCREEN_SESSION and the starts-with lists
+
+**What:** the Advanced group got a new first line with `ALWAYS_LOGS` and `SCREEN_SESSION` dropdowns ( `( conf )` / true / false ) and a new line below the container / image boxes with `IGNORE_CONTAINER_STARTS_WITH`, `IGNORE_IMAGE_STARTS_WITH`, `TARGET_CONTAINER_STARTS_WITH`, `TARGET_IMAGE_STARTS_WITH` ( the starts-with lists of the chosen ENGINE ). Saved as `mc_always_logs`, `mc_screen_session`, `ignore_container_starts_with`, `ignore_image_starts_with`, `target_container_starts_with`, `target_image_starts_with`; rig keys `MC_ALWAYS_LOGS`, `MC_SCREEN_SESSION` and the four uppercase names. `miner-control.sh` applies them like the other overrides ( bad values logged and skipped ).
+
+**Why:** requested.
+
+**Verified:** `node --check`, `bash -n`, embedded rig script copies identical, `get_rig_conf` returns the new keys, the override code with stub values ( lists replaced, true / false accepted, wrong value skipped ). Not run: the dashboard in a browser ( new lines not seen ), a real apply on a worker. Still not in the flightsheet: the timing / log settings ( `IDLE_CONFIRM_LOOPS`, `IDLE_CHECK_INTERVAL`, `STOP_EVENT_DELAY`, `MAX_LOG_BYTES`, `LOG_CHECK_INTERVAL` ) and the other engine's lists. Same updates as the previous entries.
+
 ## Flightsheets: To clipboard and COIN moved into the Advanced group
 
 **What:** the `To clipboard` button and the `COIN` box moved from the first fields row to a new last row of the Advanced group ( below the container / image boxes ). Same elements, same ids and handlers; the SSL / TLS / OC / service checkboxes stay where they were.

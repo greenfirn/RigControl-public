@@ -2457,7 +2457,23 @@ nvidia-smi
                             <span class="fs-adv-line"></span>
                         </div>
                         <div class="color-scheme-group fs-adv-group" id="fs-adv-group" hidden>
-                            <div class="color-scheme-group-title">Advanced - over rides miner-control.conf</div>
+                            <div class="color-scheme-group-title">Advanced - applies only for this flightsheet, (conf) use current miner-control.conf values</div>
+                            <div class="fs-fields-row" id="fs-mc-row0">
+                                <div class="field-group field-half">
+                                    <select id="fs-field-mc-always-logs" class="fs-field-input" aria-label="ALWAYS_LOGS" title="miner-control ALWAYS_LOGS: ( conf ) = not set here, the miner-control.conf value is used">
+                                        <option value="">ALWAYS_LOGS ( conf )</option>
+                                        <option value="true">ALWAYS_LOGS true</option>
+                                        <option value="false">ALWAYS_LOGS false</option>
+                                    </select>
+                                </div>
+                                <div class="field-group field-half">
+                                    <select id="fs-field-mc-screen-session" class="fs-field-input" aria-label="SCREEN_SESSION" title="miner-control SCREEN_SESSION: ( conf ) = not set here, the miner-control.conf value is used">
+                                        <option value="">SCREEN_SESSION ( conf )</option>
+                                        <option value="true">SCREEN_SESSION true</option>
+                                        <option value="false">SCREEN_SESSION false</option>
+                                    </select>
+                                </div>
+                            </div>
                             <div class="fs-fields-row" id="fs-mc-row">
                                 <div class="field-group field-half">
                                     <select id="fs-field-mc-engine" class="fs-field-input" aria-label="ENGINE" title="miner-control engine: ( conf ) = the DOCKER / PODMAN of miner-control.conf, docker = watch docker only, podman = watch podman only. The four container / image boxes below set the lists of this engine">
@@ -2502,6 +2518,20 @@ nvidia-smi
                                 </div>
                                 <div class="field-group field-half">
                                     <input type="text" id="fs-field-target-image" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE" aria-label="TARGET_IMAGE" title="miner-control: docker image keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_IMAGES when filled, applies when miner-control restarts" />
+                                </div>
+                            </div>
+                            <div class="fs-fields-row" id="fs-sw-row">
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-ignore-container-starts-with" class="fs-field-input" autocomplete="off" placeholder="IGNORE_CONTAINER_STARTS_WITH" aria-label="IGNORE_CONTAINER_STARTS_WITH" title="miner-control: ignored container names that START WITH one of these ( comma separated ), docker or podman lists of the ENGINE. Replaces the conf list when filled, applies when miner-control restarts" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-ignore-image-starts-with" class="fs-field-input" autocomplete="off" placeholder="IGNORE_IMAGE_STARTS_WITH" aria-label="IGNORE_IMAGE_STARTS_WITH" title="miner-control: ignored image names that START WITH one of these ( comma separated ), docker or podman lists of the ENGINE. Replaces the conf list when filled, applies when miner-control restarts" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-target-container-starts-with" class="fs-field-input" autocomplete="off" placeholder="TARGET_CONTAINER_STARTS_WITH" aria-label="TARGET_CONTAINER_STARTS_WITH" title="miner-control: watched container names that START WITH one of these ( comma separated ), docker or podman lists of the ENGINE. Replaces the conf list when filled, applies when miner-control restarts" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-target-image-starts-with" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE_STARTS_WITH" aria-label="TARGET_IMAGE_STARTS_WITH" title="miner-control: watched image names that START WITH one of these ( comma separated ), docker or podman lists of the ENGINE. Replaces the conf list when filled, applies when miner-control restarts" />
                                 </div>
                             </div>
                             <div class="fs-fields-row" id="fs-clip-row">

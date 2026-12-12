@@ -144,6 +144,10 @@ _fs_list_override "${_FS_ENGINE}_WATCH_IMAGES" "${TARGET_IMAGE:-}"
 _fs_list_override "${_FS_ENGINE}_WATCH_CONTAINERS" "${TARGET_CONTAINER:-}"
 _fs_list_override "${_FS_ENGINE}_IGNORED_IMAGES" "${IGNORE_IMAGE:-}"
 _fs_list_override "${_FS_ENGINE}_IGNORED_CONTAINERS" "${IGNORE_CONTAINER:-}"
+_fs_list_override "${_FS_ENGINE}_WATCH_IMAGES_STARTS_WITH" "${TARGET_IMAGE_STARTS_WITH:-}"
+_fs_list_override "${_FS_ENGINE}_WATCH_CONTAINERS_STARTS_WITH" "${TARGET_CONTAINER_STARTS_WITH:-}"
+_fs_list_override "${_FS_ENGINE}_IGNORED_IMAGES_STARTS_WITH" "${IGNORE_IMAGE_STARTS_WITH:-}"
+_fs_list_override "${_FS_ENGINE}_IGNORED_CONTAINERS_STARTS_WITH" "${IGNORE_CONTAINER_STARTS_WITH:-}"
 if [[ "$_FS_ENGINE" == PODMAN && -n "${PODMAN_DOCKER:-}" ]]; then
     if [[ "$PODMAN_DOCKER" =~ ^[A-Za-z0-9._-]+$ ]]; then
         PODMAN_IN_DOCKER_CONTAINER="$PODMAN_DOCKER"
@@ -163,6 +167,8 @@ _fs_bool_override() {
         echo "$(date): flightsheet value for $var ignored ( true or false ): $val"
     fi
 }
+_fs_bool_override ALWAYS_LOGS "${MC_ALWAYS_LOGS:-}"
+_fs_bool_override SCREEN_SESSION "${MC_SCREEN_SESSION:-}"
 _fs_bool_override MINER_START_STOP "${MC_MINER_START_STOP:-}"
 _fs_bool_override RESET_OC_ON_IDLE "${MC_RESET_OC_ON_IDLE:-}"
 if [[ -n "${MC_OC_ALGO:-}" ]]; then
