@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature highlights: shared telemetry collection
+
+**What:** a "shared telemetry collection" bullet in the Feature highlights of the main README and the Pi server README: refresh, watchdog and stats db share one collection through a lock file, a call within 5 s ( `TELEMETRY_SHARE_SECONDS` ) with the same groups reuses the last result, a call during a collection waits. Not added to the Windows server README ( the telemetry is the Ubuntu agent's ).
+
+**Verified:** docs only, nothing run.
+
 ## Agent telemetry: shared-cache lock retries once a second
 
 **What:** a process waiting for the shared telemetry lock (`/run/rigcontrol/telemetry_share.lock`) now retries every 1 s (`TELEMETRY_SHARE_LOCK_RETRY_SECONDS = 1.0`) instead of every 0.1 s. The total wait limit stays `TELEMETRY_SHARE_LOCK_WAIT_SECONDS = 15`. Changed in `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh` and `copy-paste-update.sh` ( identical wrapper in all three ).
