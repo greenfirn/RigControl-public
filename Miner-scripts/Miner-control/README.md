@@ -109,7 +109,12 @@ every container / image list comes in two kinds, both without case: the plain li
 | `--idle-confirm-loops` | `IDLE_CONFIRM_LOOPS` | `7` | idle mining: checks in a row with no container before the miner starts |
 | `--idle-check-interval` | `IDLE_CHECK_INTERVAL` | `2` | seconds between those checks |
 | `--stop-event-delay` | `STOP_EVENT_DELAY` | `3` | seconds to wait after a container stops before acting, lets a restart finish. `0` = act at once |
-| `--start-call-limit` | `START_CALL_LIMIT` | `1` | most times the miner start ( start script, OC profile, miner start ) may be called until the next miner stop, more are skipped and logged. `0` = no limit. restarting a miner that exited on its own ( no container watching ) is not limited |
+| `--miner-start-call-limit` | `MINER_START_CALL_LIMIT` | `1` | most times to call the miner process start ( the miner start itself, not the start script or the OC profile ), until the next miner stop, more are skipped and logged. `0` = no limit |
+| `--miner-stop-call-limit` | `MINER_STOP_CALL_LIMIT` | `2` | most times to call the miner process stop, until the next miner start. A stop call with no miner running does nothing anyway, the second call is the retry, more are skipped and logged. `0` = no limit |
+| `--oc-start-call-limit` | `OC_START_CALL_LIMIT` | `1` | most times to call the OC profile apply ( OC_ALGO ), until the next miner stop, more are skipped and logged. `0` = no limit |
+| `--oc-stop-call-limit` | `OC_STOP_CALL_LIMIT` | `1` | most times to call the OC reset ( gpu_reset_poststop.sh with RESET_OC_ON_IDLE ), until the next miner start, more are skipped and logged. `0` = no limit |
+| `--script-start-call-limit` | `SCRIPT_START_CALL_LIMIT` | `1` | most times to call the START_SCRIPT, until the next miner stop, more are skipped and logged. `0` = no limit |
+| `--script-stop-call-limit` | `SCRIPT_STOP_CALL_LIMIT` | `1` | most times to call the STOP_SCRIPT, until the next miner start, more are skipped and logged. `0` = no limit |
 | `--docker-idle-stop-call-events` | `DOCKER_IDLE_STOP_CALL_EVENTS` | `init,start,create,unpause,restart` | comma separated docker event names that call the miner stop, idle mining ( no watch lists ) |
 | `--docker-idle-start-call-events` | `DOCKER_IDLE_START_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated docker event names that call the miner start, idle mining ( no watch lists ) |
 | `--docker-watch-stop-call-events` | `DOCKER_WATCH_STOP_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated docker event names that call the miner stop, watch lists |
@@ -118,8 +123,6 @@ every container / image list comes in two kinds, both without case: the plain li
 | `--podman-idle-start-call-events` | `PODMAN_IDLE_START_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated podman event names that call the miner start, idle mining ( no watch lists ) |
 | `--podman-watch-stop-call-events` | `PODMAN_WATCH_STOP_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated podman event names that call the miner stop, watch lists |
 | `--podman-watch-start-call-events` | `PODMAN_WATCH_START_CALL_EVENTS` | `start,unpause,restart` | comma separated podman event names that call the miner start, watch lists |
-| `--stop-call-limit` | `STOP_CALL_LIMIT` | `1` | most times the OC reset and the stop script of a miner stop may be called until the next miner start, more are skipped and logged. `0` = no limit. the service stop is never limited |
-| `--miner-stop-call-limit` | `MINER_STOP_CALL_LIMIT` | `2` | most times the miner process is stopped until the next miner start. a stop call with no miner running does nothing anyway, the second call is the retry. `0` = no limit |
 | `--max-log-bytes` | `MAX_LOG_BYTES` | `10485760` | miner log size limit ( 10 MB ) |
 | `--log-check-interval` | `LOG_CHECK_INTERVAL` | `10` | seconds between log size checks |
 | `--service gpu,cpu,aux` | - | none | also write these services |
