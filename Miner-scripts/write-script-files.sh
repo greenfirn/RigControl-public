@@ -37,7 +37,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER TARGET_PODMAN PODMAN_DOCKER IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -59,8 +59,12 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
       MINER_VERSION: (($it.version // "") | tostring),
       TARGET_IMAGE: ($it.target_image // ""),
       TARGET_CONTAINER: ($it.target_container // $it.target_name // ""),
-      TARGET_PODMAN: (($it.target_podman // "") | tostring),
       PODMAN_DOCKER: ($it.podman_docker // ""),
+      MC_ENGINE: (($it.mc_engine // "") | tostring),
+      MC_MINER_START_STOP: (($it.mc_miner_start_stop // "") | tostring),
+      MC_RESET_OC_ON_IDLE: (($it.mc_reset_oc_on_idle // "") | tostring),
+      MC_OC_ALGO: (($it.mc_oc_algo // "") | tostring),
+      MC_RESET_POWER_LIMIT: (($it.mc_reset_power_limit // "") | tostring),
       IGNORE_IMAGE: ($it.ignore_image // ""),
       IGNORE_CONTAINER: ($it.ignore_container // ""),
       RESET_OC: ($it.reset_oc // ""),
@@ -882,8 +886,12 @@ WORKER_NAME="$(cat /etc/hostname)"
 # WORKER_NAME="${WORKER_NAME//s/S}"
 TARGET_IMAGE=$(get_rig_conf "TARGET_IMAGE" "0")
 TARGET_CONTAINER=$(get_rig_conf "TARGET_CONTAINER" "0")
-TARGET_PODMAN=$(get_rig_conf "TARGET_PODMAN" "0")
 PODMAN_DOCKER=$(get_rig_conf "PODMAN_DOCKER" "0")
+MC_ENGINE=$(get_rig_conf "MC_ENGINE" "0")
+MC_MINER_START_STOP=$(get_rig_conf "MC_MINER_START_STOP" "0")
+MC_RESET_OC_ON_IDLE=$(get_rig_conf "MC_RESET_OC_ON_IDLE" "0")
+MC_OC_ALGO=$(get_rig_conf "MC_OC_ALGO" "0")
+MC_RESET_POWER_LIMIT=$(get_rig_conf "MC_RESET_POWER_LIMIT" "0")
 IGNORE_IMAGE=$(get_rig_conf "IGNORE_IMAGE" "0")
 IGNORE_CONTAINER=$(get_rig_conf "IGNORE_CONTAINER" "0")
 APPLY_OC=$(get_rig_conf "APPLY_OC" "0")

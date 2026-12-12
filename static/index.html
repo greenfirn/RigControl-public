@@ -2449,25 +2449,61 @@ nvidia-smi
                                 <input type="text" id="fs-field-custom-miner-url" class="fs-field-input" autocomplete="off" />
                             </div>
                         </div>
-                        <div class="fs-fields-row" id="fs-ctr-row">
-                            <label class="checkbox-label fs-checkbox-inline" title="miner-control: unchecked = the four boxes set the docker lists, checked = they set the podman lists">
-                                <input type="checkbox" id="fs-field-target-podman">
-                                <span class="checkbox-text">PODMAN</span>
-                            </label>
-                            <div class="field-group field-half" id="fs-podman-docker-group">
-                                <input type="text" id="fs-field-podman-docker" class="fs-field-input" autocomplete="off" placeholder="PODMAN_DOCKER" aria-label="PODMAN_DOCKER" title="miner-control: name of the docker container that runs podman inside ( Nosana: podman ), podman is reached with docker exec. Replaces the conf PODMAN_IN_DOCKER_CONTAINER when filled, empty = the conf value. Only used with PODMAN checked" />
+                        <div class="fs-adv-sep" id="fs-adv-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="fs-adv-group" title="Show / hide the miner-control override settings">
+                            <span class="fs-adv-line"></span>
+                            <span class="fs-adv-arrow">&#9660;</span>
+                            <span class="fs-adv-label">Advanced</span>
+                            <span class="fs-adv-arrow">&#9660;</span>
+                            <span class="fs-adv-line"></span>
+                        </div>
+                        <div class="color-scheme-group fs-adv-group" id="fs-adv-group" hidden>
+                            <div class="color-scheme-group-title">Advanced - over rides miner-control.conf</div>
+                            <div class="input-help">Un-set settings use the current miner-control.conf settings.</div>
+                            <div class="fs-fields-row" id="fs-mc-row">
+                                <div class="field-group field-half">
+                                    <select id="fs-field-mc-engine" class="fs-field-input" aria-label="ENGINE" title="miner-control engine: ( conf ) = the DOCKER / PODMAN of miner-control.conf, docker = watch docker only, podman = watch podman only. The four container / image boxes below set the lists of this engine">
+                                        <option value="">ENGINE ( conf )</option>
+                                        <option value="docker">ENGINE docker</option>
+                                        <option value="podman">ENGINE podman</option>
+                                    </select>
+                                </div>
+                                <div class="field-group field-half">
+                                    <select id="fs-field-mc-miner-start-stop" class="fs-field-input" aria-label="MINER_START_STOP" title="miner-control MINER_START_STOP: ( conf ) = not set here, the miner-control.conf value is used">
+                                        <option value="">MINER_START_STOP ( conf )</option>
+                                        <option value="true">MINER_START_STOP true</option>
+                                        <option value="false">MINER_START_STOP false</option>
+                                    </select>
+                                </div>
+                                <div class="field-group field-half">
+                                    <select id="fs-field-mc-reset-oc-on-idle" class="fs-field-input" aria-label="RESET_OC_ON_IDLE" title="miner-control RESET_OC_ON_IDLE: ( conf ) = not set here, the miner-control.conf value is used">
+                                        <option value="">RESET_OC_ON_IDLE ( conf )</option>
+                                        <option value="true">RESET_OC_ON_IDLE true</option>
+                                        <option value="false">RESET_OC_ON_IDLE false</option>
+                                    </select>
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-mc-oc-algo" class="fs-field-input" autocomplete="off" placeholder="OC_ALGO" aria-label="OC_ALGO" title="miner-control OC_ALGO: overclock profile applied with gpu_apply_ocs.sh when the miner would start. Empty = the miner-control.conf value" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-mc-reset-power-limit" class="fs-field-input" autocomplete="off" placeholder="RESET_POWER_LIMIT" aria-label="RESET_POWER_LIMIT" title="miner-control RESET_POWER_LIMIT: power limit ( watts ) sent with the clock reset. Empty = the miner-control.conf value" />
+                                </div>
                             </div>
-                            <div class="field-group field-half">
-                                <input type="text" id="fs-field-ignore-image" class="fs-field-input" autocomplete="off" placeholder="IGNORE_IMAGE" aria-label="IGNORE_IMAGE" title="miner-control: docker image keywords ( comma separated ) that never start / stop the miner. Replaces the conf list DOCKER_IGNORED_IMAGES when filled, applies when miner-control restarts" />
-                            </div>
-                            <div class="field-group field-half">
-                                <input type="text" id="fs-field-ignore-container" class="fs-field-input" autocomplete="off" placeholder="IGNORE_CONTAINER" aria-label="IGNORE_CONTAINER" title="miner-control: docker container name keywords ( comma separated ) that never start / stop the miner. Replaces the conf list DOCKER_IGNORED_CONTAINERS when filled, applies when miner-control restarts" />
-                            </div>
-                            <div class="field-group field-half">
-                                <input type="text" id="fs-field-target-image" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE" aria-label="TARGET_IMAGE" title="miner-control: docker image keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_IMAGES when filled, applies when miner-control restarts" />
-                            </div>
-                            <div class="field-group field-half">
-                                <input type="text" id="fs-field-target-container" class="fs-field-input" autocomplete="off" placeholder="TARGET_CONTAINER" aria-label="TARGET_CONTAINER" title="miner-control: docker container name keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_CONTAINERS when filled, applies when miner-control restarts" />
+                            <div class="fs-fields-row" id="fs-ctr-row">
+                                <div class="field-group field-half" id="fs-podman-docker-group">
+                                    <input type="text" id="fs-field-podman-docker" class="fs-field-input" autocomplete="off" placeholder="PODMAN_DOCKER" aria-label="PODMAN_DOCKER" title="miner-control: name of the docker container that runs podman inside ( Nosana: podman ), podman is reached with docker exec. Replaces the conf PODMAN_IN_DOCKER_CONTAINER when filled, empty = the conf value. Only used with PODMAN checked" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-ignore-container" class="fs-field-input" autocomplete="off" placeholder="IGNORE_CONTAINER" aria-label="IGNORE_CONTAINER" title="miner-control: docker container name keywords ( comma separated ) that never start / stop the miner. Replaces the conf list DOCKER_IGNORED_CONTAINERS when filled, applies when miner-control restarts" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-ignore-image" class="fs-field-input" autocomplete="off" placeholder="IGNORE_IMAGE" aria-label="IGNORE_IMAGE" title="miner-control: docker image keywords ( comma separated ) that never start / stop the miner. Replaces the conf list DOCKER_IGNORED_IMAGES when filled, applies when miner-control restarts" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-target-container" class="fs-field-input" autocomplete="off" placeholder="TARGET_CONTAINER" aria-label="TARGET_CONTAINER" title="miner-control: docker container name keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_CONTAINERS when filled, applies when miner-control restarts" />
+                                </div>
+                                <div class="field-group field-half">
+                                    <input type="text" id="fs-field-target-image" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE" aria-label="TARGET_IMAGE" title="miner-control: docker image keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_IMAGES when filled, applies when miner-control restarts" />
+                                </div>
                             </div>
                         </div>
                         <div class="fs-fields-row">

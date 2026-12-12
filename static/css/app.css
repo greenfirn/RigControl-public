@@ -3441,7 +3441,9 @@ h1 {
     padding-bottom: 6px;
 }
 #fs-modal #fs-ctr-row .field-group,
-#fs-modal #fs-ctr-row .field-group.field-half {
+#fs-modal #fs-ctr-row .field-group.field-half,
+#fs-modal #fs-mc-row .field-group,
+#fs-modal #fs-mc-row .field-group.field-half {
     flex: 1 1 0;
     max-width: none;
     min-width: 0;
@@ -3449,7 +3451,7 @@ h1 {
 #fs-modal #fs-ctr-row #fs-podman-docker-group {
     display: none;
 }
-#fs-modal #fs-ctr-row:has(#fs-field-target-podman:checked) #fs-podman-docker-group {
+#fs-modal #fs-adv-group:has(#fs-field-mc-engine option[value="podman"]:checked) #fs-podman-docker-group {
     display: block;
 }
 #fs-modal .fs-checkbox-push-right {
@@ -8839,4 +8841,46 @@ body.info-align-left #action-stats-bar {
 #oc-modal .fs-field-input-with-btn:has(textarea),
 .wd-oc-cmd-row .fs-field-input-with-btn:has(textarea) {
     align-items: flex-start;
+}
+
+#fs-modal .fs-adv-sep {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    margin: 4px 0;
+}
+#fs-modal .fs-adv-sep .fs-adv-line {
+    flex: 1 1 auto;
+    height: 0;
+    border-top: 1px solid var(--border-modal);
+}
+#fs-modal .fs-adv-sep .fs-adv-arrow {
+    flex: 0 0 auto;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--text-secondary);
+}
+#fs-modal .fs-adv-sep .fs-adv-label {
+    flex: 0 0 auto;
+    margin: 0 8px;
+    font-size: var(--font-size-label);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+#fs-modal .fs-adv-sep:hover .fs-adv-arrow,
+#fs-modal .fs-adv-sep:focus-visible .fs-adv-arrow {
+    color: var(--text-primary, inherit);
+}
+#fs-modal .fs-adv-group[hidden] {
+    display: none;
+}
+#fs-modal .fs-adv-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 4px;
 }

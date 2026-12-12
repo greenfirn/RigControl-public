@@ -1,5 +1,37 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: one ENGINE dropdown ( conf / docker / podman ) instead of DOCKER, PODMAN and LISTS: PODMAN
+
+**What:** the `DOCKER` and `PODMAN` dropdowns and the `LISTS: PODMAN` checkbox are replaced by one `ENGINE` dropdown: `( conf )`, `docker` or `podman`. Saved as `mc_engine` ( `target_podman`, `mc_docker`, `mc_podman` are gone, they were never released ); rig key `MC_ENGINE`. In `miner-control.sh`: `docker` = `DOCKER=true`, `PODMAN=false`; `podman` the other way round; `( conf )` keeps the conf values. The four container / image boxes set the lists of the chosen engine ( with `( conf )`: podman only when just PODMAN is on in the conf, otherwise docker ). The `PODMAN_DOCKER` box shows while `podman` is selected ( applied when the engine is podman ).
+
+**Why:** requested.
+
+**Verified:** `node --check`, `bash -n`, embedded rig script copies identical, the engine logic with stub values ( ( conf ) with docker, podman, only podman on; docker; podman + PODMAN_DOCKER; wrong value ignored ). Not run: the dashboard in a browser ( the `:has()` show / hide of the PODMAN_DOCKER box not seen ), a real apply on a worker. Same updates as the previous entries.
+
+## Flightsheets: miner-control true / false and OC settings on the first line of the Advanced group
+
+**What:** a new first line in the Advanced group: dropdowns `DOCKER`, `PODMAN`, `MINER_START_STOP`, `RESET_OC_ON_IDLE` ( `( conf )` / true / false ) and boxes `OC_ALGO`, `RESET_POWER_LIMIT`. Saved as `mc_docker`, `mc_podman`, `mc_miner_start_stop`, `mc_reset_oc_on_idle`, `mc_oc_algo`, `mc_reset_power_limit` ( only when set ); rig keys `MC_*`. `miner-control.sh` replaces the setting of the same name when filled ( true / false only, `OC_ALGO` letters digits . _ -, `RESET_POWER_LIMIT` a whole number; wrong values logged and skipped ). The container watching list ( `CTRS` ) is now built after the flightsheet is read, so `DOCKER` / `PODMAN` take effect. The old checkbox is now `LISTS: PODMAN` ( which engine's lists the four container / image boxes set ).
+
+**Why:** requested.
+
+**Verified:** `node --check`, `bash -n`, embedded rig script copies identical, `get_rig_conf` returns the `MC_*` keys, the override code with stub values ( set, wrong value skipped, empty keeps the conf value, `CTRS` follows DOCKER / PODMAN ). Not run: the dashboard in a browser ( layout / dropdown widths not seen ), a real apply and restart on a worker. Same updates as the previous entries.
+
+## Flightsheets: the container / image boxes in a collapsible "Advanced" group
+
+**What:** the PODMAN checkbox, PODMAN_DOCKER and the four container / image boxes are inside a titled group "Advanced - over rides miner-control.conf", hidden by default. A separator line with "Advanced" in the middle and a down arrow on each side of it ( above the group ) shows it; both arrows turn into up arrows and a click hides it again. Also works with Enter / Space. A note at the top of the group: "Un-set settings use the current miner-control.conf settings.". Values in the hidden boxes are still saved and applied; the group stays as the user left it while the page is open.
+
+**Why:** requested.
+
+**Verified:** `node --check`, the markup structure ( group wraps the row, toggle before it ). Not run: the dashboard in a browser ( styling, arrow, show / hide not seen ).
+
+## Flightsheets: container box before image box
+
+**What:** the four boxes are now ordered `IGNORE_CONTAINER`, `IGNORE_IMAGE`, `TARGET_CONTAINER`, `TARGET_IMAGE` ( container first for each pair ); the watchdog flightsheet view and the README follow.
+
+**Why:** requested.
+
+**Verified:** `node --check`; the order of the ids in the HTML row checked. Not seen in a browser.
+
 ## Flightsheets: PODMAN_DOCKER box, even box widths
 
 **What:** with `PODMAN` checked a `PODMAN_DOCKER` box shows right of the checkbox ( the docker container that runs podman inside, saved as `podman_docker`, rig key `PODMAN_DOCKER` ); `miner-control.sh` then sets `PODMAN_IN_DOCKER_CONTAINER` from it ( empty = the conf value, bad characters logged and skipped ). The boxes on that line share the width evenly ( the PODMAN_DOCKER box is hidden with CSS `:has()` while unchecked ). In `miner-control.sh` the "podman / docker installed" check and the init echo lines moved below the flightsheet override so they use the flightsheet's name.

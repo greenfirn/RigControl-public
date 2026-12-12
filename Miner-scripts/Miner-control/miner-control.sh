@@ -78,12 +78,6 @@ readonly SCRIPT_DIR
 echo "[init] SCRIPT_DIR=$SCRIPT_DIR"
 echo "[init] BASE_DIR=$BASE_DIR"
 mkdir -p "$BASE_DIR"
-CTRS=()
-[[ "$DOCKER" == "true" ]] && CTRS+=(docker)
-[[ "$PODMAN" == "true" ]] && CTRS+=(podman)
-if [[ ${#CTRS[@]} -eq 0 ]]; then
-    echo "[init] DOCKER and PODMAN are both false - no container watching, miner runs while this service is active"
-fi
 : "${PODMAN_IN_DOCKER_CONTAINER:=}"
 ctr() {
     local e="$1"; shift
@@ -120,7 +114,6 @@ do
 done
 # Flightsheet lists ( comma separated ) replace the matching docker list from the conf, when filled.
 # TARGET_IMAGE / TARGET_CONTAINER = watch, IGNORE_IMAGE / IGNORE_CONTAINER = ignored ( contains ). Empty = the conf list stays.
-# TARGET_PODMAN true = the podman lists, otherwise the docker lists.
 _fs_list_override() {
     local var="$1" val="${2:-}" a
     [[ -z "$val" ]] && return 0
@@ -135,19 +128,56 @@ _fs_list_override() {
     unset -n _dst
     echo "$(date): flightsheet sets $var = ${a[*]}"
 }
-_FS_ENGINE=DOCKER
-[[ "${TARGET_PODMAN:-}" == "true" ]] && _FS_ENGINE=PODMAN
+# Engine: the flightsheet's ENGINE ( docker / podman ) switches watching to that engine only, empty = the conf DOCKER / PODMAN.
+# The lists below are those of that engine ( with the conf: podman only when only PODMAN is on, otherwise docker ).
+case "${MC_ENGINE:-}" in
+    docker) DOCKER=true; PODMAN=false; _FS_ENGINE=DOCKER; echo "$(date): flightsheet sets engine = docker" ;;
+    podman) DOCKER=false; PODMAN=true; _FS_ENGINE=PODMAN; echo "$(date): flightsheet sets engine = podman" ;;
+    "")
+        _FS_ENGINE=DOCKER
+        [[ "$PODMAN" == "true" && "$DOCKER" != "true" ]] && _FS_ENGINE=PODMAN ;;
+    *) echo "$(date): flightsheet value for ENGINE ignored ( docker or podman ): $MC_ENGINE"
+       _FS_ENGINE=DOCKER
+       [[ "$PODMAN" == "true" && "$DOCKER" != "true" ]] && _FS_ENGINE=PODMAN ;;
+esac
 _fs_list_override "${_FS_ENGINE}_WATCH_IMAGES" "${TARGET_IMAGE:-}"
 _fs_list_override "${_FS_ENGINE}_WATCH_CONTAINERS" "${TARGET_CONTAINER:-}"
 _fs_list_override "${_FS_ENGINE}_IGNORED_IMAGES" "${IGNORE_IMAGE:-}"
 _fs_list_override "${_FS_ENGINE}_IGNORED_CONTAINERS" "${IGNORE_CONTAINER:-}"
-if [[ "${TARGET_PODMAN:-}" == "true" && -n "${PODMAN_DOCKER:-}" ]]; then
+if [[ "$_FS_ENGINE" == PODMAN && -n "${PODMAN_DOCKER:-}" ]]; then
     if [[ "$PODMAN_DOCKER" =~ ^[A-Za-z0-9._-]+$ ]]; then
         PODMAN_IN_DOCKER_CONTAINER="$PODMAN_DOCKER"
         echo "$(date): flightsheet sets PODMAN_IN_DOCKER_CONTAINER = $PODMAN_DOCKER"
     else
         echo "$(date): flightsheet value for PODMAN_DOCKER ignored ( only letters, digits . _ - allowed ): $PODMAN_DOCKER"
     fi
+fi
+# Flightsheet true / false and value settings replace the conf values when filled.
+_fs_bool_override() {
+    local var="$1" val="${2:-}"
+    [[ -z "$val" ]] && return 0
+    if [[ "$val" == true || "$val" == false ]]; then
+        printf -v "$var" '%s' "$val"
+        echo "$(date): flightsheet sets $var = $val"
+    else
+        echo "$(date): flightsheet value for $var ignored ( true or false ): $val"
+    fi
+}
+_fs_bool_override MINER_START_STOP "${MC_MINER_START_STOP:-}"
+_fs_bool_override RESET_OC_ON_IDLE "${MC_RESET_OC_ON_IDLE:-}"
+if [[ -n "${MC_OC_ALGO:-}" ]]; then
+    if [[ "$MC_OC_ALGO" =~ ^[A-Za-z0-9._-]+$ ]]; then OC_ALGO="$MC_OC_ALGO"; echo "$(date): flightsheet sets OC_ALGO = $OC_ALGO"
+    else echo "$(date): flightsheet value for OC_ALGO ignored ( letters, digits . _ - only ): $MC_OC_ALGO"; fi
+fi
+if [[ -n "${MC_RESET_POWER_LIMIT:-}" ]]; then
+    if [[ "$MC_RESET_POWER_LIMIT" =~ ^[0-9]+$ ]]; then RESET_POWER_LIMIT="$MC_RESET_POWER_LIMIT"; echo "$(date): flightsheet sets RESET_POWER_LIMIT = $RESET_POWER_LIMIT"
+    else echo "$(date): flightsheet value for RESET_POWER_LIMIT ignored ( whole number ): $MC_RESET_POWER_LIMIT"; fi
+fi
+CTRS=()
+[[ "$DOCKER" == "true" ]] && CTRS+=(docker)
+[[ "$PODMAN" == "true" ]] && CTRS+=(podman)
+if [[ ${#CTRS[@]} -eq 0 ]]; then
+    echo "[init] DOCKER and PODMAN are both false - no container watching, miner runs while this service is active"
 fi
 for c in "${CTRS[@]}"; do
     need="$c"

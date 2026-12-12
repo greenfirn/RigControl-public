@@ -1077,6 +1077,11 @@ const FS_FIELD_DEFAULTS = {
     "fs-field-ignore-container": "",
     "fs-field-target-container": "",
     "fs-field-podman-docker": "",
+    "fs-field-mc-engine": "",
+    "fs-field-mc-miner-start-stop": "",
+    "fs-field-mc-reset-oc-on-idle": "",
+    "fs-field-mc-oc-algo": "",
+    "fs-field-mc-reset-power-limit": "",
     "fs-field-service-type": "gpu",
     "fs-field-custom-miner-url": "",
     "fs-field-custom-miner": "",
@@ -1092,7 +1097,6 @@ const FS_FIELD_DEFAULTS = {
 const FS_CHECKBOX_FIELD_DEFAULTS = {
     "fs-field-reset-oc": true,
     "fs-field-apply-oc": false,
-    "fs-field-target-podman": false,
     "fs-field-ssl": false,
     "fs-field-tls": false,
     "fs-field-args-only": false,
@@ -1104,8 +1108,12 @@ const FS_RAW_KEY_MAP = {
     "COIN": { id: "fs-field-coin", type: "text" },
     "TARGET_IMAGE": { id: "fs-field-target-image", type: "text" },
     "TARGET_CONTAINER": { id: "fs-field-target-container", type: "text" },
-    "TARGET_PODMAN": { id: "fs-field-target-podman", type: "checkbox" },
     "PODMAN_DOCKER": { id: "fs-field-podman-docker", type: "text" },
+    "MC_ENGINE": { id: "fs-field-mc-engine", type: "text" },
+    "MC_MINER_START_STOP": { id: "fs-field-mc-miner-start-stop", type: "text" },
+    "MC_RESET_OC_ON_IDLE": { id: "fs-field-mc-reset-oc-on-idle", type: "text" },
+    "MC_OC_ALGO": { id: "fs-field-mc-oc-algo", type: "text" },
+    "MC_RESET_POWER_LIMIT": { id: "fs-field-mc-reset-power-limit", type: "text" },
     "IGNORE_IMAGE": { id: "fs-field-ignore-image", type: "text" },
     "IGNORE_CONTAINER": { id: "fs-field-ignore-container", type: "text" },
     "RESET_OC": { id: "fs-field-reset-oc", type: "checkbox" },
@@ -1127,7 +1135,7 @@ const FS_RAW_KEY_MAP = {
 };
 const FS_FIELD_ID_TO_KEY = {};
 const FS_KEY_ORDER = [
-    "SERVICE_TYPE", "TARGET_PODMAN", "PODMAN_DOCKER", "IGNORE_IMAGE", "IGNORE_CONTAINER", "TARGET_IMAGE", "TARGET_CONTAINER", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
+    "SERVICE_TYPE", "MC_ENGINE", "MC_MINER_START_STOP", "MC_RESET_OC_ON_IDLE", "MC_OC_ALGO", "MC_RESET_POWER_LIMIT", "PODMAN_DOCKER", "IGNORE_CONTAINER", "IGNORE_IMAGE", "TARGET_CONTAINER", "TARGET_IMAGE", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
     "MINER", "ALGO", "PASS", "POOL", "WALLET", "TEMPLATE", "ARGS",
     "CUSTOM_MINER", "CUSTOM_MINER_URL"
 ];
@@ -5841,7 +5849,6 @@ function wdRenderInfoHtml(fs, svc) {
         if (wdFlag(item.enable)) flags.push("Enable");
         if (wdFlag(item.disable)) flags.push("Disable");
         if (wdFlag(item.apply_oc)) flags.push("Apply OC");
-        if (wdFlag(item.target_podman)) flags.push("Podman lists");
         if (wdFlag(item.reset_oc)) flags.push("Reset OC");
         if (item.pool_ssl === true) flags.push("Pool SSL");
         if (wdFlag(mc.tls)) flags.push("TLS");
@@ -5854,10 +5861,11 @@ function wdRenderInfoHtml(fs, svc) {
             + wdFieldHtml("Miner", v.MINER)
             + wdFieldHtml("Version", v.VERSION)
             + wdFieldHtml("Template", v.TEMPLATE)
-            + wdFieldHtml("Image", v.TARGET_IMAGE)
             + wdFieldHtml("Container", v.TARGET_CONTAINER)
-            + wdFieldHtml("Ignore image", v.IGNORE_IMAGE)
+            + wdFieldHtml("Image", v.TARGET_IMAGE)
+            + wdFieldHtml("Miner-control", ["ENGINE", "MINER_START_STOP", "RESET_OC_ON_IDLE", "OC_ALGO", "RESET_POWER_LIMIT"].filter((n) => v["MC_" + n]).map((n) => n + "=" + v["MC_" + n]).join(", "))
             + wdFieldHtml("Ignore container", v.IGNORE_CONTAINER)
+            + wdFieldHtml("Ignore image", v.IGNORE_IMAGE)
             + wdFieldHtml("Options", flags.join(", "))
             + wdFieldHtml("Apply to", apply)
             + wdFieldHtml("Pool", pools, true)
@@ -11090,8 +11098,12 @@ function collectFsFieldValues() {
     return {
         SERVICE_TYPE: val("fs-field-service-type"),
         COIN: val("fs-field-coin"),
-        TARGET_PODMAN: boolVal("fs-field-target-podman"),
         PODMAN_DOCKER: val("fs-field-podman-docker"),
+        MC_ENGINE: val("fs-field-mc-engine"),
+        MC_MINER_START_STOP: val("fs-field-mc-miner-start-stop"),
+        MC_RESET_OC_ON_IDLE: val("fs-field-mc-reset-oc-on-idle"),
+        MC_OC_ALGO: val("fs-field-mc-oc-algo"),
+        MC_RESET_POWER_LIMIT: val("fs-field-mc-reset-power-limit"),
         IGNORE_IMAGE: val("fs-field-ignore-image"),
         IGNORE_CONTAINER: val("fs-field-ignore-container"),
         TARGET_IMAGE: val("fs-field-target-image"),
@@ -11296,10 +11308,15 @@ function buildRigGpuItemObject(values, stash) {
         delete item.miner_alt;
     }
     delete item.target_name;
-    if (values.TARGET_PODMAN === "true") item.target_podman = "true"; else delete item.target_podman;
+    delete item.target_podman;
     [["target_image", values.TARGET_IMAGE], ["target_container", values.TARGET_CONTAINER],
      ["ignore_image", values.IGNORE_IMAGE], ["ignore_container", values.IGNORE_CONTAINER],
-     ["podman_docker", values.PODMAN_DOCKER]].forEach(([k, v]) => {
+     ["podman_docker", values.PODMAN_DOCKER],
+     ["mc_engine", values.MC_ENGINE],
+     ["mc_miner_start_stop", values.MC_MINER_START_STOP],
+     ["mc_reset_oc_on_idle", values.MC_RESET_OC_ON_IDLE],
+     ["mc_oc_algo", values.MC_OC_ALGO],
+     ["mc_reset_power_limit", values.MC_RESET_POWER_LIMIT]].forEach(([k, v]) => {
         const t = (v || "").trim();
         if (t) item[k] = t; else delete item[k];
     });
@@ -11876,8 +11893,12 @@ function fsFieldsFromRigGpuJsonItem(item) {
     }
     return {
         COIN: item.coin || "",
-        TARGET_PODMAN: item.target_podman || "",
         PODMAN_DOCKER: item.podman_docker || "",
+        MC_ENGINE: item.mc_engine || "",
+        MC_MINER_START_STOP: item.mc_miner_start_stop || "",
+        MC_RESET_OC_ON_IDLE: item.mc_reset_oc_on_idle || "",
+        MC_OC_ALGO: item.mc_oc_algo || "",
+        MC_RESET_POWER_LIMIT: item.mc_reset_power_limit || "",
         IGNORE_IMAGE: item.ignore_image || "",
         IGNORE_CONTAINER: item.ignore_container || "",
         TARGET_IMAGE: item.target_image || "",
@@ -18036,6 +18057,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-fs-wallet-save-cancel")?.addEventListener("click", closeFsWalletSaveDialog);
     document.getElementById("btn-fs-wallet-save-close-x")?.addEventListener("click", closeFsWalletSaveDialog);
     document.getElementById("btn-fs-copy-json")?.addEventListener("click", copyFsCombinedJsonToClipboard);
+    {
+        const advToggle = document.getElementById("fs-adv-toggle");
+        const toggleAdv = () => {
+            const group = document.getElementById("fs-adv-group");
+            const arrows = advToggle ? advToggle.querySelectorAll(".fs-adv-arrow") : [];
+            if (!group || !advToggle) return;
+            const show = group.hidden;
+            group.hidden = !show;
+            arrows.forEach((a) => { a.innerHTML = show ? "&#9650;" : "&#9660;"; });
+            advToggle.setAttribute("aria-expanded", show ? "true" : "false");
+        };
+        advToggle?.addEventListener("click", toggleAdv);
+        advToggle?.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleAdv(); }
+        });
+    }
     document.getElementById("fs-field-args")?.addEventListener("input", () => {
         fsBzminerOcJsonUserConfig = "";
         fsSrbminerOriginalUserConfig = "";

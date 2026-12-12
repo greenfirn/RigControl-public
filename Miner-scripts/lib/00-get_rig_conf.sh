@@ -26,7 +26,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER TARGET_PODMAN PODMAN_DOCKER IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -48,8 +48,12 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
       MINER_VERSION: (($it.version // "") | tostring),
       TARGET_IMAGE: ($it.target_image // ""),
       TARGET_CONTAINER: ($it.target_container // $it.target_name // ""),
-      TARGET_PODMAN: (($it.target_podman // "") | tostring),
       PODMAN_DOCKER: ($it.podman_docker // ""),
+      MC_ENGINE: (($it.mc_engine // "") | tostring),
+      MC_MINER_START_STOP: (($it.mc_miner_start_stop // "") | tostring),
+      MC_RESET_OC_ON_IDLE: (($it.mc_reset_oc_on_idle // "") | tostring),
+      MC_OC_ALGO: (($it.mc_oc_algo // "") | tostring),
+      MC_RESET_POWER_LIMIT: (($it.mc_reset_power_limit // "") | tostring),
       IGNORE_IMAGE: ($it.ignore_image // ""),
       IGNORE_CONTAINER: ($it.ignore_container // ""),
       RESET_OC: ($it.reset_oc // ""),
