@@ -6,6 +6,14 @@
 
 one script that starts and stops the miner on a worker ( docker, podman or no container ). replaces the separate docker events, podman, no docker and manual install scripts. [install.sh](install.sh) installs / updates `miner-control.sh`, writes `/etc/rigcontrol/miner-control.conf` and the `miner-control_gpu` / `_cpu` / `_aux` services.
 
+Three parts, each on its own or in any combination: **miner** ( start / stop the miner ), **oc** ( apply an overclock profile, and reset it ) and **custom scripts** ( a start script first, a stop script last ).
+
+**Run oc control only** is an option: no miner is started or stopped here ( something else runs it ), miner-control only applies an overclock profile when the miner would start and resets the clocks when it would stop. Set it in the conf with `--miner-start-stop false --oc-algo NAME` ( add `--reset-oc true` to reset the clocks when it stops ), or per flightsheet in the Advanced group of the flightsheet window ( `MINER_START_STOP` = false, `OC_ALGO` = the profile; the flightsheet needs no miner ). A flightsheet value replaces the conf value for that flightsheet, `( conf )` / empty uses the conf value. The same works with only the custom scripts ( `--start-script`, `--stop-script` ).
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --miner-start-stop false --oc-algo pearlhash --reset-oc true --service gpu --enable
+```
+
 ## Install / update
 
 installs or updates, enables and restarts the gpu service ( `cpu` / `aux` for the other types ). a setting you do not give keeps its current value, a setting never set gets its default. add `--rm-old` the first time, when the worker still has the old `docker_events_*` services.

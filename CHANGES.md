@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control README: "run oc control only" described
+
+**What:** the Miner-control README intro now describes the three parts ( miner, oc, custom scripts; each alone or combined ) and the "run oc control only" option, set in the conf ( `--miner-start-stop false --oc-algo NAME`, optional `--reset-oc true` ) or per flightsheet ( Advanced group: `MINER_START_STOP` false + `OC_ALGO`, no miner needed ), with an example command.
+
+**Why:** requested.
+
+**Verified:** text only; the example command was accepted by `install.sh --dry-run`. Not run on a worker.
+
 ## Flightsheets: warning when saving / sending without a miner and without MINER_START_STOP false
 
 **What:** Save and Send ( the flightsheet window ) show a confirm popup when no miner is selected, `MINER_START_STOP` is not `false` and the flightsheet has other settings ( for example Advanced ones ): "No miner is selected and MINER_START_STOP is not set to false ... Continue anyway?". Cancel stops the save / send, OK goes on. No popup with a miner selected or with `MINER_START_STOP` false; an entirely empty flightsheet still gets the existing empty message. Sending several saved flightsheets from the list is not checked.
