@@ -11,6 +11,7 @@ DOCKER="${DOCKER:-true}"
 PODMAN="${PODMAN:-false}"
 SCREEN_SESSION="${SCREEN_SESSION:-true}"
 ALWAYS_LOGS="${ALWAYS_LOGS:-true}"
+LOG_EVENTS="${LOG_EVENTS:-false}"
 MINER_START_STOP="${MINER_START_STOP:-true}"
 OC_ALGO="${OC_ALGO:-}"
 RESET_OC_ON_IDLE="${RESET_OC_ON_IDLE:-false}"
@@ -59,6 +60,10 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 #
 # ALWAYS_LOGS  ( --always-logs )
 #   Always write the miner log file ( /run/rigcontrol/<type>_miner.log ), also for miners with an api.
+#
+# LOG_EVENTS  ( --log-events )
+#   true = every docker / podman event is written to the log ( type, action, container name, image ), also the ones that are ignored or not a container event, to see what miner-control gets.
+#   false = only the events that are skipped or acted on are logged.
 #
 # MINER_START_STOP  ( --miner-start-stop )
 #   true = the miner is started / stopped with the containers ( idle mining / watch lists ), as always.

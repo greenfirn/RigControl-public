@@ -82,6 +82,7 @@ every container / image list comes in two kinds, both without case: the plain li
 | `--podman` | `PODMAN` | `false` | watch podman containers. docker and podman both `false` = no watching, the miner runs while the service is active |
 | `--screen` | `SCREEN_SESSION` | `true` | `true` = miner in a screen session ( `sudo screen -r gpu` ), `false` = no screen, output in the service journal |
 | `--always-logs` | `ALWAYS_LOGS` | `true` | always write the miner log file ( `/run/rigcontrol/<type>_miner.log` ) |
+| `--log-events` | `LOG_EVENTS` | `false` | `true` = every docker / podman event is written to the log ( type, action, container name, image ), also ignored ones and non-container events |
 | `--miner-start-stop` | `MINER_START_STOP` | `true` | `true` = the miner is started / stopped with the containers. `false` = miner-control never starts or stops the miner, it only applies the overclock profile ( `--oc-algo` ) when the miner would start and resets the clocks ( `RESET_OC` ) when it would stop |
 | `--oc-algo` | `OC_ALGO` | empty | algo name of the overclock profile to apply ( `gpu_apply_ocs.sh <algo>` ) when the miner would start, with or without miner start / stop. empty = only the miner start applies the overclock of its own algo ( flightsheet Apply OC ) |
 | `--reset-oc` | `RESET_OC_ON_IDLE` | `false` | `true` = the GPU clocks / power limits are reset ( `gpu_reset_poststop.sh` ) when the miner or the overclock profile is no longer applied, also when the miner's own `RESET_OC` is off |

@@ -37,6 +37,7 @@ SHUTDOWN_REQUESTED=0
 : "${MAX_LOG_BYTES:=10485760}"
 : "${LOG_CHECK_INTERVAL:=10}"
 : "${ALWAYS_LOGS:=true}"
+: "${LOG_EVENTS:=false}"
 : "${SCREEN_SESSION:=true}"
 : "${MINER_START_STOP:=true}"
 : "${OC_ALGO:=}"
@@ -1015,6 +1016,9 @@ watch_events() {
         if [[ $SHUTDOWN_REQUESTED -eq 1 ]]; then
             echo "$(date): Shutdown requested, breaking event loop..."
             break
+        fi
+        if [[ "${LOG_EVENTS,,}" == "true" ]]; then
+            echo "$(date): event [$c]: type=$type action=$action name=$name image=$image"
         fi
         if [ "$type" != "container" ]; then
             continue

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## FEATURES.md: note about LOG_EVENTS for troubleshooting
+
+**What:** a second paragraph in the note at the top of `FEATURES.md`: use `LOG_EVENTS` true to log every docker / podman event for troubleshooting.
+
+**Verified:** docs only, nothing run.
+
+## Miner-control: LOG_EVENTS flag ( off by default )
+
+**What:** new `LOG_EVENTS` ( `--log-events true|false`, default false ). true = every docker / podman event miner-control receives is logged as `event [docker]: type=container action=start name=... image=...`, including events of other types and containers that are ignored, which are otherwise dropped silently. false = the logs are as before. Added to `miner-control.sh`, the installer ( flag, true / false check, written to the conf after `ALWAYS_LOGS`, kept on update ), `miner-control.conf.sh` ( setting + description in the same order ), the Miner-control README flag table and the dashboard Docs tab table. No flightsheet field for it.
+
+**Verified:** `bash -n`; installer test with stub sudo ( value written, kept on update, `maybe` rejected, settings and descriptions in the same order, also in the static conf ); real miner-control run in the sandbox with a fake `docker` that emits a network event and a container event: true logs both, false logs neither. Not run against a real docker / podman.
+
 ## Miner-control: runs without the miner scripts when MINER_START_STOP is false
 
 **What:** miner-control needed `/usr/local/bin/lib/00-get_rig_conf.sh` and `02-load_configs.sh` ( the miner scripts ) and exited with `Missing include` without them. With `MINER_START_STOP=false` in `miner-control.conf` and no `lib/00-get_rig_conf.sh` it now runs standalone ( `get_rig_conf` returns empty, the miner variables are empty, no includes are sourced ): the conf settings only, so no flightsheet values. With `MINER_START_STOP` true and no miner scripts the exit message adds `set MINER_START_STOP false to run miner-control without the miner scripts`. Overclock profiles still need `gpu_apply_ocs.sh`, `RESET_OC_ON_IDLE` needs `gpu_reset_poststop.sh`; custom scripts need nothing. Miner-control README updated.

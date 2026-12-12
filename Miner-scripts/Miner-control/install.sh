@@ -16,6 +16,7 @@ conf options ( not given = keep the current value in the existing conf, or the d
   --podman true|false              watch podman ( default false ), both false = just run the miner while the service is active
   --screen true|false              run the miner in a screen session ( default true )
   --always-logs true|false         always write the miner log file ( default true )
+  --log-events true|false          log every docker / podman event with its details ( default false )
   --start-script PATH              script ( bash ) run when the miner would start, before the OC profile and the miner ( default empty = off )
   --stop-script PATH               script ( bash ) run when the miner would stop, after the miner stop and the OC reset ( default empty = off )
   --reset-power-limit WATTS        power limit sent with the reset ( default empty = the miner's own POWER_LIMIT )
@@ -64,6 +65,7 @@ while [[ $# -gt 0 ]]; do
         --podman) need "$@"; V[PODMAN]="$2"; shift 2 ;;
         --screen) need "$@"; V[SCREEN_SESSION]="$2"; shift 2 ;;
         --always-logs) need "$@"; V[ALWAYS_LOGS]="$2"; shift 2 ;;
+        --log-events) need "$@"; V[LOG_EVENTS]="$2"; shift 2 ;;
         --start-script) need "$@"; V[START_SCRIPT]="$2"; shift 2 ;;
         --stop-script) need "$@"; V[STOP_SCRIPT]="$2"; shift 2 ;;
         --reset-power-limit) need "$@"; V[RESET_POWER_LIMIT]="$2"; shift 2 ;;
@@ -103,7 +105,7 @@ while [[ $# -gt 0 ]]; do
         *) usage >&2; die "unknown option: $1" ;;
     esac
 done
-for k in DOCKER PODMAN SCREEN_SESSION ALWAYS_LOGS MINER_START_STOP RESET_OC_ON_IDLE; do
+for k in DOCKER PODMAN SCREEN_SESSION ALWAYS_LOGS LOG_EVENTS MINER_START_STOP RESET_OC_ON_IDLE; do
     [[ -z "${V[$k]:-}" || "${V[$k]}" == "true" || "${V[$k]}" == "false" ]] || die "$k must be true or false ( got: ${V[$k]} )"
 done
 for k in IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL RESET_POWER_LIMIT; do
@@ -112,7 +114,7 @@ done
 for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS PODMAN_IGNORED_CONTAINERS DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
-SCALARS=(ALWAYS_LOGS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
+SCALARS=(ALWAYS_LOGS LOG_EVENTS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MAX_LOG_BYTES LOG_CHECK_INTERVAL)
 ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_IGNORED_CONTAINERS PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH)
 declare -A OLD=()
 load_existing() {
@@ -154,7 +156,7 @@ arr() {
     for item in "${items[@]}"; do [[ -n "$item" ]] && out+="\"$item\" "; done
     printf '(%s)' "${out% }"
 }
-declare -A DEF=([ALWAYS_LOGS]=true [SCREEN_SESSION]=true [MINER_START_STOP]=true [RESET_OC_ON_IDLE]=false [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
+declare -A DEF=([ALWAYS_LOGS]=true [LOG_EVENTS]=false [SCREEN_SESSION]=true [MINER_START_STOP]=true [RESET_OC_ON_IDLE]=false [DOCKER]=true [PODMAN]=false [IDLE_CONFIRM_LOOPS]=7 [IDLE_CHECK_INTERVAL]=2 [STOP_EVENT_DELAY]=3 [MAX_LOG_BYTES]=10485760 [LOG_CHECK_INTERVAL]=10)
 q() { printf '%s="${%s:-%s}"\n' "$1" "$1" "${V[$1]:-${DEF[$1]:-}}"; }
 build_conf() {
 cat <<CONF
@@ -169,6 +171,7 @@ $(q DOCKER)
 $(q PODMAN)
 $(q SCREEN_SESSION)
 $(q ALWAYS_LOGS)
+$(q LOG_EVENTS)
 $(q MINER_START_STOP)
 $(q OC_ALGO)
 $(q RESET_OC_ON_IDLE)
@@ -217,6 +220,10 @@ $(q LOG_CHECK_INTERVAL)
 #
 # ALWAYS_LOGS  ( --always-logs )
 #   Always write the miner log file ( /run/rigcontrol/<type>_miner.log ), also for miners with an api.
+#
+# LOG_EVENTS  ( --log-events )
+#   true = every docker / podman event is written to the log ( type, action, container name, image ), also the ones that are ignored or not a container event, to see what miner-control gets.
+#   false = only the events that are skipped or acted on are logged.
 #
 # MINER_START_STOP  ( --miner-start-stop )
 #   true = the miner is started / stopped with the containers ( idle mining / watch lists ), as always.
