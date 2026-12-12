@@ -12189,12 +12189,29 @@ function addMinerCommandForClipboard(items) {
         return newItem;
     });
 }
+const FS_CLIPBOARD_STRIP_KEYS = [
+    "target_image", "target_container", "target_name", "target_podman", "podman_docker",
+    "ignore_image", "ignore_container", "ignore_image_starts_with", "ignore_container_starts_with",
+    "target_image_starts_with", "target_container_starts_with",
+    "apply_oc", "reset_oc", "enable", "disable", "restart", "miner_command", "flightsheetID"
+];
+function stripMinerControlKeysForClipboard(items) {
+    return items.map((item) => {
+        if (!item || typeof item !== "object") return item;
+        const out = {};
+        for (const [k, v] of Object.entries(item)) {
+            if (FS_CLIPBOARD_STRIP_KEYS.includes(k) || k.startsWith("mc_")) continue;
+            out[k] = v;
+        }
+        return out;
+    });
+}
 function buildFsCombinedJson() {
     const serviceType = (document.getElementById("fs-field-service-type")?.value || "").trim().toLowerCase();
     const activeService = serviceType === "cpu" ? "cpu" : serviceType === "aux" ? "aux" : "gpu";
     const activeItem = buildRigGpuItemObject(collectFsFieldValues(), snapshotFsLiveStash());
     if (activeService === "aux") {
-        const withPoolSlugAux = addPoolSlugForClipboard([activeItem]);
+        const withPoolSlugAux = addPoolSlugForClipboard(stripMinerControlKeysForClipboard([activeItem]));
         const clipboardItemsAux = resolveUrlTokenForClipboard(withPoolSlugAux);
         const bodyAux = { items: clipboardItemsAux };
         return JSON.stringify(bodyAux, null, 2);
@@ -12205,7 +12222,7 @@ function buildFsCombinedJson() {
     const items = otherItem
         ? (activeService === "cpu" ? [activeItem, otherItem] : [otherItem, activeItem])
         : [activeItem];
-    const withPoolSlug = addPoolSlugForClipboard(items);
+    const withPoolSlug = addPoolSlugForClipboard(stripMinerControlKeysForClipboard(items));
     const clipboardItems = resolveUrlTokenForClipboard(withPoolSlug);
     const body = { items: clipboardItems };
     return JSON.stringify(body, null, 2);

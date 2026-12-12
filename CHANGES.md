@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: To clipboard leaves out the miner-control and RigControl-only fields
+
+**What:** the `To clipboard` ( HiveOS compatible JSON ) copy no longer includes the RigControl miner-control fields: `target_image`, `target_container` ( old `target_name` ), `ignore_image`, `ignore_container`, the four `*_starts_with` lists, `podman_docker` and every `mc_*` key. It also leaves out `apply_oc`, `reset_oc`, `enable`, `disable`, `restart` and `miner_command` ( the flightsheet id was never in the clipboard body, a `flightsheetID` key is also removed if present ). Save and Send are unchanged ( they keep all of them ).
+
+**Why:** requested - those items do not belong in the HiveOS JSON.
+
+**Verified:** headless DOM ( jsdom ): with all the advanced fields filled the saved raw content has them and the clipboard JSON has none ( items keep only coin, pool_ssl, miner, pool, pool_urls, miner_config ); `node --check`. Not run in a real browser.
+
 ## Worker details: "busy today" label
 
 **What:** the OctaSpace node box in the worker details shows the label "busy today ( +/- refresh timings )" ( was "busy today" ), since the time is counted between telemetry samples.
