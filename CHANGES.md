@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: To clipboard and COIN moved into the Advanced group
+
+**What:** the `To clipboard` button and the `COIN` box moved from the first fields row to a new last row of the Advanced group ( below the container / image boxes ). Same elements, same ids and handlers; the SSL / TLS / OC / service checkboxes stay where they were.
+
+**Why:** requested.
+
+**Verified:** each id appears once, inside the group; `node --check`. Not seen in a browser. Note: the group is hidden by default, so COIN and To clipboard are only visible while it is open.
+
+## Flightsheets: custom miner url button moved after Apply to
+
+**What:** the "Edit selected custom miner url(s)/name(s)" button ( link icon ) moved from the coin row to the toolbar row, right after the Apply to dropdown. Same button, same click handler.
+
+**Why:** requested.
+
+**Verified:** the button id appears once, in the toolbar row after the Apply to group; its click handler is bound by id. Not seen in a browser ( position / alignment ).
+
+## Flightsheets: Advanced group note removed
+
+**What:** removed the note "Un-set settings use the current miner-control.conf settings." from the top of the Advanced group.
+
+**Why:** requested.
+
+**Verified:** markup only ( the line is gone ). Not seen in a browser.
+
 ## Flightsheets: one ENGINE dropdown ( conf / docker / podman ) instead of DOCKER, PODMAN and LISTS: PODMAN
 
 **What:** the `DOCKER` and `PODMAN` dropdowns and the `LISTS: PODMAN` checkbox are replaced by one `ENGINE` dropdown: `( conf )`, `docker` or `podman`. Saved as `mc_engine` ( `target_podman`, `mc_docker`, `mc_podman` are gone, they were never released ); rig key `MC_ENGINE`. In `miner-control.sh`: `docker` = `DOCKER=true`, `PODMAN=false`; `podman` the other way round; `( conf )` keeps the conf values. The four container / image boxes set the lists of the chosen engine ( with `( conf )`: podman only when just PODMAN is on in the conf, otherwise docker ). The `PODMAN_DOCKER` box shows while `podman` is selected ( applied when the engine is podman ).
@@ -18,7 +42,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Flightsheets: the container / image boxes in a collapsible "Advanced" group
 
-**What:** the PODMAN checkbox, PODMAN_DOCKER and the four container / image boxes are inside a titled group "Advanced - over rides miner-control.conf", hidden by default. A separator line with "Advanced" in the middle and a down arrow on each side of it ( above the group ) shows it; both arrows turn into up arrows and a click hides it again. Also works with Enter / Space. A note at the top of the group: "Un-set settings use the current miner-control.conf settings.". Values in the hidden boxes are still saved and applied; the group stays as the user left it while the page is open.
+**What:** the PODMAN checkbox, PODMAN_DOCKER and the four container / image boxes are inside a titled group "Advanced - over rides miner-control.conf", hidden by default. A separator line with "Advanced" in the middle and a down arrow on each side of it ( above the group ) shows it; both arrows turn into up arrows and a click hides it again. Also works with Enter / Space. Values in the hidden boxes are still saved and applied; the group stays as the user left it while the page is open.
 
 **Why:** requested.
 

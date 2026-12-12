@@ -2458,7 +2458,6 @@ nvidia-smi
                         </div>
                         <div class="color-scheme-group fs-adv-group" id="fs-adv-group" hidden>
                             <div class="color-scheme-group-title">Advanced - over rides miner-control.conf</div>
-                            <div class="input-help">Un-set settings use the current miner-control.conf settings.</div>
                             <div class="fs-fields-row" id="fs-mc-row">
                                 <div class="field-group field-half">
                                     <select id="fs-field-mc-engine" class="fs-field-input" aria-label="ENGINE" title="miner-control engine: ( conf ) = the DOCKER / PODMAN of miner-control.conf, docker = watch docker only, podman = watch podman only. The four container / image boxes below set the lists of this engine">
@@ -2505,15 +2504,16 @@ nvidia-smi
                                     <input type="text" id="fs-field-target-image" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE" aria-label="TARGET_IMAGE" title="miner-control: docker image keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_IMAGES when filled, applies when miner-control restarts" />
                                 </div>
                             </div>
+                            <div class="fs-fields-row" id="fs-clip-row">
+                                <div class="field-group fs-copy-json-field">
+                                    <button type="button" class="fs-copy-json-btn" id="btn-fs-copy-json" title="Copies current raw content to clipboard in HiveOS compatible flightsheet JSON">&#128203; To clipboard</button>
+                                </div>
+                                <div class="field-group fs-coin-field" title="Coin ticker for this flightsheet, e.g. XMR - used as-is when copying to clipboard, no guessing">
+                                    <input type="text" id="fs-field-coin" class="fs-field-input" autocomplete="off" placeholder="COIN" aria-label="COIN" />
+                                </div>
+                            </div>
                         </div>
                         <div class="fs-fields-row">
-                            <div class="field-group fs-copy-json-field">
-                                <button type="button" class="fs-copy-json-btn" id="btn-fs-copy-json" title="Copies current raw content to clipboard in HiveOS compatible flightsheet JSON">&#128203; To clipboard</button>
-                            </div>
-                            <div class="field-group fs-coin-field" title="Coin ticker for this flightsheet, e.g. XMR - used as-is when copying to clipboard, no guessing">
-                                <input type="text" id="fs-field-coin" class="fs-field-input" autocomplete="off" placeholder="COIN" aria-label="COIN" />
-                            </div>
-                            <button type="button" id="btn-fs-custom-url" class="fs-pool-add-btn" title="Edit selected custom miner url(s)/name(s)">&#128279;</button>
                             <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="SSL">
                                 <input type="checkbox" id="fs-field-ssl">
                                 <span class="checkbox-text">SSL</span>
@@ -2568,6 +2568,7 @@ nvidia-smi
                                 <div class="fs-apply-to-workers" id="fs-apply-to-workers"></div>
                             </div>
                         </div>
+                            <button type="button" id="btn-fs-custom-url" class="fs-pool-add-btn" title="Edit selected custom miner url(s)/name(s)">&#128279;</button>
                         <div class="cmd-btn-row">
                             <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area on the main page.">
                                 <input type="checkbox" id="confirm-fs">
