@@ -98,8 +98,13 @@ case "$CFG_FILE" in
     *) RIG_GPU_JSON="${CFG_FILE%.conf}.json" ;;
 esac
 if [[ ! -f "$CFG_FILE" && ! -f "$RIG_GPU_JSON" ]]; then
-    echo "Missing rig config: neither $CFG_FILE nor $RIG_GPU_JSON exists"
-    exit 1
+    if [[ "${MINER_START_STOP,,}" == "false" ]]; then
+        echo "No rig config ( $CFG_FILE / $RIG_GPU_JSON ), MINER_START_STOP=false - running with the miner-control.conf settings only"
+    else
+        echo "Missing rig config: neither $CFG_FILE nor $RIG_GPU_JSON exists"
+        echo "set MINER_START_STOP false to run the miner-control.conf settings without a flightsheet"
+        exit 1
+    fi
 fi
 
 : "${MINER_CONF:=/etc/rigcontrol/miner.conf}"

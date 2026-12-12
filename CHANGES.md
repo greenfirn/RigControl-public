@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: no flightsheet needed when MINER_START_STOP is false in the conf
+
+**What:** a service ( gpu / cpu / aux ) with no rig config at all ( neither `rig-<type>.json` nor the old `.conf` ) used to exit with `Missing rig config`. With `MINER_START_STOP=false` in `miner-control.conf` it now logs `No rig config ... running with the miner-control.conf settings only` and runs: OC profile and / or the custom start / stop scripts from the conf, no miner. With `MINER_START_STOP` true the missing config is still an error and the exit message now adds `set MINER_START_STOP false to run the miner-control.conf settings without a flightsheet`. The Miner-control README says so under "Run oc control only".
+
+**Verified:** real miner-control run in the sandbox ( stub sudo ) with no rig config: false = starts, START_SCRIPT ran, STOP_SCRIPT ran at the TERM shutdown; true = `Missing rig config` and exit. Not run on a worker with a real service, GPUs or `OC_ALGO` ( `gpu_apply_ocs.sh` ).
+
 ## Flightsheets: container / image tooltips follow the engine
 
 **What:** the 8 container / image boxes in the Advanced group ( ignore / target, and the starts-with ones ) showed docker wording and the `DOCKER_*` list names whatever the ENGINE select said. The tooltips now name the selected engine and its conf list ( `PODMAN_WATCH_IMAGES`, `PODMAN_IGNORED_CONTAINERS_STARTS_WITH`, ... ) and are updated when the engine changes or a flightsheet is loaded. With ENGINE `( conf )` they show the docker names.
