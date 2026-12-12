@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature highlights: flightsheet OC / custom scripts only
+
+**What:** a "flightsheet OC / custom scripts only" bullet in the Feature highlights of the main README and the Pi server README: with `MINER_START_STOP` false a flightsheet runs only the overclock, only the custom start / stop scripts, or both; can be applied with a flightsheet or set in `miner-control.conf` as a global default.
+
+**Verified:** docs only, nothing run.
+
 ## Feature highlights: shared telemetry collection
 
 **What:** a "shared telemetry collection" bullet in the Feature highlights of the main README and the Pi server README: refresh, watchdog and stats db share one collection through a lock file, a call within 5 s ( `TELEMETRY_SHARE_SECONDS` ) with the same groups reuses the last result, a call during a collection waits. Not added to the Windows server README ( the telemetry is the Ubuntu agent's ).
