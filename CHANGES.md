@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: conf file sorted ( settings on top, descriptions at the bottom )
+
+**What:** `miner-control.conf` ( written by `install.sh`, and the static `miner-control.conf.sh` template ) now lists all settings together at the top, in the same order as the flag table ( README / Docs tab ), and all descriptions at the bottom in that same order, each with its flag name. Only comments and the order changed, no setting changed. An update ( `install.sh` ) rewrites the existing conf in the new order and keeps its values.
+
+**Why:** requested.
+
+**Verified:** an old-format conf with custom values ( `OC_ALGO`, `IDLE_CONFIRM_LOOPS`, a watch image ) updated with stub `sudo`: rewritten in the new order, values kept, the conf loads in a shell, the description order equals the setting order ( 30 each ); same order check on the static template; `bash -n`. Not run on a worker.
+
 ## Miner-control: Clore idle job ( watch container + image ) example
 
 **What:** new example install command in the Miner-control README and the Docs tab ( Settings ): `--docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job` ( both lists ).

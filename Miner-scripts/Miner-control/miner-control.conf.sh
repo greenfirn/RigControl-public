@@ -1,94 +1,148 @@
 sudo mkdir -p /etc/rigcontrol
 sudo tee /etc/rigcontrol/miner-control.conf > /dev/null <<'MINER_CONTROL_CONF_EOF'
-# miner-control.conf - settings for miner-control.sh (idle miner watcher, docker / podman, no-container)
+# miner-control.conf - settings for miner-control.sh ( idle miner watcher, docker / podman, no-container )
 # Written by miner-control.conf.sh to /etc/rigcontrol/miner-control.conf ( re-run it to reset, or edit the file in place ).
-# Loaded by miner-control.sh at start (path override: Environment="MINER_CONTROL_CONF=..." in the service).
+# Loaded by miner-control.sh at start ( path override: Environment="MINER_CONTROL_CONF=..." in the service ).
 # Every value uses ${VAR:-default}, so a value set in the systemd service Environment= wins over this file.
-# Restart after editing:  sudo systemctl restart miner-control_gpu   (or _cpu / _aux)
-#
-# Default ( idle mining ): miner stops as soon as any non-ignored container starts, and starts again
-# once none has been running for IDLE_CONFIRM_LOOPS checks in a row. See the watch lists to invert this.
+# Restart after editing:  sudo systemctl restart miner-control_gpu   ( or _cpu / _aux )
+# What each setting does: see the descriptions at the bottom ( same order ).
 
-# Always write the miner log file ( /run/rigcontrol/<type>_miner.log ), also for miners with an api.
-ALWAYS_LOGS="${ALWAYS_LOGS:-true}"
-
-# true = miner runs in a screen session named after the service ( view: sudo screen -r <gpu|cpu|aux> ), stopped with Ctrl+C then quit.
-# false = no screen: miner runs in its own process group, output goes to the service journal ( journalctl -u <service> -f ), stopped with SIGINT then SIGKILL.
-SCREEN_SESSION="${SCREEN_SESSION:-true}"
-
-# true = the miner is started / stopped with the containers ( idle mining / watch lists ), as always.
-# false = the miner is never started or stopped by miner-control ( something else runs it ), only the overclock profile below is applied / reset.
-MINER_START_STOP="${MINER_START_STOP:-true}"
-
-# Overclock profile to apply ( /usr/local/bin/gpu_apply_ocs.sh <algo> ) when the miner would start ( idle mining: no container, watch lists: a watched container ), with or without miner start / stop.
-# Empty = the miner start applies the overclock of its own algo when the flightsheet has Apply OC on. With RESET_OC on, the clocks are reset when it would stop ( with MINER_START_STOP=false ).
-OC_ALGO="${OC_ALGO:-}"
-
-# true = /usr/local/bin/gpu_reset_poststop.sh runs when the miner / overclock profile is no longer applied ( miner stopped, or the profile ended with MINER_START_STOP=false ), also when the miner's own RESET_OC is off.
-# false = only the miner's own RESET_OC decides.
-RESET_OC_ON_IDLE="${RESET_OC_ON_IDLE:-false}"
-
-# Power limit ( watts ) sent with the reset: gpu_reset_poststop.sh <watts>. Empty = the miner's own POWER_LIMIT.
-RESET_POWER_LIMIT="${RESET_POWER_LIMIT:-}"
-
-# --- Mode ---
-# Idle mining ( miner runs only while no container is running ) is the default: leave the watch lists below empty.
-# Which container engines to watch ( both can be true ). Needs the engine installed.
-# Both false = no container watching: the miner just runs while the service is active ( watch lists and ignored images unused ).
 DOCKER="${DOCKER:-true}"
-# Images with one of these keywords anywhere in the name ( no case ) are always ignored on docker ( never start/stop the miner ), checked before the watch lists.
-# DOCKER_IGNORED_IMAGES=("octaspace/idle" "nosana/helper")
-DOCKER_IGNORED_IMAGES=()
-# Container names with one of these keywords anywhere in the name ( no case ) are always ignored on docker, e.g. ("tunnel-api" "frpc-api").
-DOCKER_IGNORED_CONTAINERS=()
-# The same lists matched on the start of the name instead of anywhere in it ( no case ).
-DOCKER_IGNORED_IMAGES_STARTS_WITH=()
-DOCKER_IGNORED_CONTAINERS_STARTS_WITH=()
-# Watch lists, see "Watch for container / image" below. Container name / image keywords ( anywhere in the name, no case ) on docker.
-# DOCKER_WATCH_CONTAINERS=("octa-job" "clore-job")
-# DOCKER_WATCH_IMAGES=("octaspace/" "cloreai/")
-DOCKER_WATCH_CONTAINERS=()
-DOCKER_WATCH_IMAGES=()
-DOCKER_WATCH_CONTAINERS_STARTS_WITH=()
-DOCKER_WATCH_IMAGES_STARTS_WITH=()
-
 PODMAN="${PODMAN:-false}"
-# Same for podman.
+SCREEN_SESSION="${SCREEN_SESSION:-true}"
+ALWAYS_LOGS="${ALWAYS_LOGS:-true}"
+MINER_START_STOP="${MINER_START_STOP:-true}"
+OC_ALGO="${OC_ALGO:-}"
+RESET_OC_ON_IDLE="${RESET_OC_ON_IDLE:-false}"
+RESET_POWER_LIMIT="${RESET_POWER_LIMIT:-}"
+DOCKER_IGNORED_IMAGES=()
+DOCKER_IGNORED_IMAGES_STARTS_WITH=()
+DOCKER_IGNORED_CONTAINERS=()
+DOCKER_IGNORED_CONTAINERS_STARTS_WITH=()
 PODMAN_IGNORED_IMAGES=()
-PODMAN_IGNORED_CONTAINERS=()
 PODMAN_IGNORED_IMAGES_STARTS_WITH=()
+PODMAN_IGNORED_CONTAINERS=()
 PODMAN_IGNORED_CONTAINERS_STARTS_WITH=()
-# Name of a docker container that runs podman inside ( Nosana: podman ), podman is then reached with docker exec. Empty = podman on the host.
 PODMAN_IN_DOCKER_CONTAINER="${PODMAN_IN_DOCKER_CONTAINER:-}"
-# Same for podman.
+DOCKER_WATCH_CONTAINERS=()
+DOCKER_WATCH_CONTAINERS_STARTS_WITH=()
+DOCKER_WATCH_IMAGES=()
+DOCKER_WATCH_IMAGES_STARTS_WITH=()
 PODMAN_WATCH_CONTAINERS=()
-PODMAN_WATCH_IMAGES=()
 PODMAN_WATCH_CONTAINERS_STARTS_WITH=()
+PODMAN_WATCH_IMAGES=()
 PODMAN_WATCH_IMAGES_STARTS_WITH=()
-
-# --- Watch for container / image ---
-# All watch lists above ( contains and starts with ) empty = idle mining: miner runs only while NO container is running ( ignored images excluded ).
-# Any of them filled = miner runs only while a matching container IS running ( matched on the engine it runs on ), stops when none are.
-# Other containers are ignored. An engine with empty lists matches nothing while another engine has a list.
-
-# Consecutive "no containers" checks required before the miner is started ( idle mining only )
 IDLE_CONFIRM_LOOPS="${IDLE_CONFIRM_LOOPS:-7}"
-
-# Seconds between those checks
 IDLE_CHECK_INTERVAL="${IDLE_CHECK_INTERVAL:-2}"
-
-# Seconds to wait after a container stops ( stop / die / kill / destroy event ) before deciding what to do.
-# A container restart sends a stop event then a start event a second or two later; this pause lets
-# the restart finish so the miner is not stopped / started needlessly. 0 = act immediately.
-# Idle mining: after the pause the idle checks above begin and the miner starts if none are running.
-# Watch lists: after the pause the miner stops if no watched container is running.
 STOP_EVENT_DELAY="${STOP_EVENT_DELAY:-3}"
-
-# Log rotation for the miner log
 MAX_LOG_BYTES="${MAX_LOG_BYTES:-10485760}"
 LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 
-# Other paths (defaults shown, only uncomment to change)
+# ================= Setting descriptions ( same order as above ) =================
+#
+# Mode: idle mining ( miner runs only while no container is running ) is the default: leave all watch lists empty.
+# Any watch list ( contains or starts with ) filled = the miner runs only while a matching container IS running ( matched on the engine it runs on ), stops when none are.
+# When a container list and an image list are both filled, a container is watched only when its name AND its image match; only one filled = that one decides.
+# Other containers are ignored. An engine with empty lists matches nothing while another engine has a list.
+#
+# DOCKER  ( --docker )
+#   true = watch docker containers ( needs docker ). Both DOCKER and PODMAN false = no container watching: the miner just runs while the service is active ( watch lists and ignored lists unused ).
+#
+# PODMAN  ( --podman )
+#   true = watch podman containers ( needs podman ). Both can be true.
+#
+# SCREEN_SESSION  ( --screen )
+#   true = miner runs in a screen session named after the service ( view: sudo screen -r <gpu|cpu|aux> ), stopped with Ctrl+C then quit.
+#   false = no screen: miner runs in its own process group, output goes to the service journal ( journalctl -u <service> -f ), stopped with SIGINT then SIGKILL.
+#
+# ALWAYS_LOGS  ( --always-logs )
+#   Always write the miner log file ( /run/rigcontrol/<type>_miner.log ), also for miners with an api.
+#
+# MINER_START_STOP  ( --miner-start-stop )
+#   true = the miner is started / stopped with the containers ( idle mining / watch lists ), as always.
+#   false = the miner is never started or stopped by miner-control ( something else runs it ), only the overclock profile ( OC_ALGO ) is applied / reset.
+#
+# OC_ALGO  ( --oc-algo )
+#   Overclock profile to apply ( /usr/local/bin/gpu_apply_ocs.sh <algo> ) when the miner would start ( idle mining: no container, watch lists: a watched container ), with or without miner start / stop.
+#   Empty = off: the miner start applies the overclock of its own algo when the flightsheet has Apply OC on.
+#
+# RESET_OC_ON_IDLE  ( --reset-oc )
+#   true = /usr/local/bin/gpu_reset_poststop.sh runs when the miner / overclock profile is no longer applied ( miner stopped, or the profile ended with MINER_START_STOP=false ), also when the miner's own RESET_OC is off.
+#   false = only the miner's own RESET_OC decides.
+#
+# RESET_POWER_LIMIT  ( --reset-power-limit )
+#   Power limit ( watts ) sent with the reset: gpu_reset_poststop.sh <watts>. Empty = the miner's own POWER_LIMIT.
+#
+# DOCKER_IGNORED_IMAGES  ( --docker-ignored-images )
+#   docker images with one of these keywords anywhere in the name ( no case ) are always ignored ( never start / stop the miner ), checked before the watch lists. e.g. ("octaspace/idle" "nosana/helper")
+#
+# DOCKER_IGNORED_IMAGES_STARTS_WITH  ( --docker-ignored-images-starts-with )
+#   Same, matched on the start of the image name ( no case ).
+#
+# DOCKER_IGNORED_CONTAINERS  ( --docker-ignored-containers )
+#   docker container names with one of these keywords anywhere in the name ( no case ) are always ignored. e.g. ("tunnel-api" "frpc-api")
+#
+# DOCKER_IGNORED_CONTAINERS_STARTS_WITH  ( --docker-ignored-containers-starts-with )
+#   Same, matched on the start of the container name ( no case ).
+#
+# PODMAN_IGNORED_IMAGES  ( --podman-ignored-images )
+#   podman images with one of these keywords anywhere in the name ( no case ) are always ignored ( never start / stop the miner ), checked before the watch lists. e.g. ("octaspace/idle" "nosana/helper")
+#
+# PODMAN_IGNORED_IMAGES_STARTS_WITH  ( --podman-ignored-images-starts-with )
+#   Same, matched on the start of the image name ( no case ).
+#
+# PODMAN_IGNORED_CONTAINERS  ( --podman-ignored-containers )
+#   podman container names with one of these keywords anywhere in the name ( no case ) are always ignored. e.g. ("tunnel-api" "frpc-api")
+#
+# PODMAN_IGNORED_CONTAINERS_STARTS_WITH  ( --podman-ignored-containers-starts-with )
+#   Same, matched on the start of the container name ( no case ).
+#
+# PODMAN_IN_DOCKER_CONTAINER  ( --podman-in-docker )
+#   Name of a docker container that runs podman inside ( Nosana: podman ), podman is then reached with docker exec. Empty = podman on the host.
+#
+# DOCKER_WATCH_CONTAINERS  ( --docker-watch-containers )
+#   docker container name keywords ( anywhere in the name, no case ). e.g. ("octa-job" "clore-job"). See the watch rules below.
+#
+# DOCKER_WATCH_CONTAINERS_STARTS_WITH  ( --docker-watch-containers-starts-with )
+#   Same, matched on the start of the container name.
+#
+# DOCKER_WATCH_IMAGES  ( --docker-watch-images )
+#   docker image keywords ( anywhere in the name, no case ). e.g. ("octaspace/" "cloreai/"). See the watch rules below.
+#
+# DOCKER_WATCH_IMAGES_STARTS_WITH  ( --docker-watch-images-starts-with )
+#   Same, matched on the start of the image name.
+#
+# PODMAN_WATCH_CONTAINERS  ( --podman-watch-containers )
+#   podman container name keywords ( anywhere in the name, no case ). e.g. ("octa-job" "clore-job"). See the watch rules below.
+#
+# PODMAN_WATCH_CONTAINERS_STARTS_WITH  ( --podman-watch-containers-starts-with )
+#   Same, matched on the start of the container name.
+#
+# PODMAN_WATCH_IMAGES  ( --podman-watch-images )
+#   podman image keywords ( anywhere in the name, no case ). e.g. ("octaspace/" "cloreai/"). See the watch rules below.
+#
+# PODMAN_WATCH_IMAGES_STARTS_WITH  ( --podman-watch-images-starts-with )
+#   Same, matched on the start of the image name.
+#
+# IDLE_CONFIRM_LOOPS  ( --idle-confirm-loops )
+#   Consecutive "no containers" checks required before the miner is started ( idle mining only ).
+#
+# IDLE_CHECK_INTERVAL  ( --idle-check-interval )
+#   Seconds between those checks.
+#
+# STOP_EVENT_DELAY  ( --stop-event-delay )
+#   Seconds to wait after a container stops ( stop / die / kill / destroy event ) before deciding what to do.
+#   A container restart sends a stop event then a start event a second or two later; this pause lets the restart finish so the miner is not stopped / started needlessly. 0 = act immediately.
+#   Idle mining: after the pause the idle checks begin and the miner starts if none are running.
+#   Watch lists: after the pause the miner stops if no watched container is running.
+#
+# MAX_LOG_BYTES  ( --max-log-bytes )
+#   Miner log size limit ( log rotation ).
+#
+# LOG_CHECK_INTERVAL  ( --log-check-interval )
+#   Seconds between miner log size checks.
+#
+# Other paths ( defaults shown, only uncomment to change )
 # MINER_CONF=/etc/rigcontrol/miner.conf
 # API_CONF=/etc/rigcontrol/api.conf
 # AGENT_CONF=/etc/rigcontrol/rigcontrol-agent.conf
