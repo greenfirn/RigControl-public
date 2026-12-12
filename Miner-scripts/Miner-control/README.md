@@ -118,7 +118,8 @@ every container / image list comes in two kinds, both without case: the plain li
 | `--podman-idle-start-call-events` | `PODMAN_IDLE_START_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated podman event names that call the miner start, idle mining ( no watch lists ) |
 | `--podman-watch-stop-call-events` | `PODMAN_WATCH_STOP_CALL_EVENTS` | `kill,destroy,remove,stop,die,died,pause` | comma separated podman event names that call the miner stop, watch lists |
 | `--podman-watch-start-call-events` | `PODMAN_WATCH_START_CALL_EVENTS` | `start,unpause,restart` | comma separated podman event names that call the miner start, watch lists |
-| `--stop-call-limit` | `STOP_CALL_LIMIT` | `1` | most times the miner stop ( miner stop, OC reset, stop script ) may be called until the next miner start, more are skipped and logged. `0` = no limit. the service stop is never limited |
+| `--stop-call-limit` | `STOP_CALL_LIMIT` | `1` | most times the OC reset and the stop script of a miner stop may be called until the next miner start, more are skipped and logged. `0` = no limit. the service stop is never limited |
+| `--miner-stop-call-limit` | `MINER_STOP_CALL_LIMIT` | `2` | most times the miner process is stopped until the next miner start. a stop call with no miner running does nothing anyway, the second call is the retry. `0` = no limit |
 | `--max-log-bytes` | `MAX_LOG_BYTES` | `10485760` | miner log size limit ( 10 MB ) |
 | `--log-check-interval` | `LOG_CHECK_INTERVAL` | `10` | seconds between log size checks |
 | `--service gpu,cpu,aux` | - | none | also write these services |

@@ -39,6 +39,7 @@ IDLE_CONFIRM_LOOPS="${IDLE_CONFIRM_LOOPS:-7}"
 IDLE_CHECK_INTERVAL="${IDLE_CHECK_INTERVAL:-2}"
 STOP_EVENT_DELAY="${STOP_EVENT_DELAY:-3}"
 STOP_CALL_LIMIT="${STOP_CALL_LIMIT:-1}"
+MINER_STOP_CALL_LIMIT="${MINER_STOP_CALL_LIMIT:-2}"
 START_CALL_LIMIT="${START_CALL_LIMIT:-1}"
 DOCKER_IDLE_STOP_CALL_EVENTS="${DOCKER_IDLE_STOP_CALL_EVENTS:-init,start,create,unpause,restart}"
 DOCKER_IDLE_START_CALL_EVENTS="${DOCKER_IDLE_START_CALL_EVENTS:-kill,destroy,remove,stop,die,died,pause}"
@@ -160,8 +161,13 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 #   Watch lists: after the pause the idle checks ( IDLE_CONFIRM_LOOPS ) run for the watched containers and the miner stops if none is running.
 #
 # STOP_CALL_LIMIT  ( --stop-call-limit )
-#   Most times the miner stop ( miner stop, OC reset, STOP_SCRIPT ) may be called until the next miner start. More stop calls are skipped and logged. 0 = no limit.
-#   A container stop sends several events ( kill, die, stop, destroy ), this keeps the stop to one call. The service stop is never limited.
+#   Most times a miner stop call may do its OC reset and STOP_SCRIPT until the next miner start. More calls skip them and are logged. 0 = no limit.
+#   With 0 they run on every stop call.
+#   A container stop sends several events ( kill, die, stop, destroy ), this keeps it to one call. The service stop is never limited.
+#
+# MINER_STOP_CALL_LIMIT  ( --miner-stop-call-limit )
+#   Most times the miner process itself is stopped until the next miner start ( default 2 ). A stop call when no miner is running does nothing anyway, the second call is the retry if the first one did not get the miner stopped. 0 = no limit.
+#   The service stop is never limited.
 #
 # START_CALL_LIMIT  ( --start-call-limit )
 #   Most times the miner start ( START_SCRIPT, OC profile, miner start ) may be called until the next miner stop. More start calls are skipped and logged. 0 = no limit.

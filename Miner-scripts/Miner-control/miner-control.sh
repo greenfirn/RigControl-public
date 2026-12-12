@@ -39,6 +39,7 @@ SHUTDOWN_REQUESTED=0
 : "${ALWAYS_LOGS:=true}"
 : "${LOG_EVENTS:=false}"
 : "${STOP_CALL_LIMIT:=1}"
+: "${MINER_STOP_CALL_LIMIT:=2}"
 : "${START_CALL_LIMIT:=1}"
 : "${DOCKER_IDLE_STOP_CALL_EVENTS:=init,start,create,unpause,restart}"
 : "${DOCKER_IDLE_START_CALL_EVENTS:=kill,destroy,remove,stop,die,died,pause}"
@@ -951,6 +952,7 @@ _st_set() { printf '%s' "$2" > "$MC_STATE_DIR/${SERVICE_TYPE}_mc_$1" 2>/dev/null
 _st_set custom ""
 _st_set oc_only 0
 _st_set stop_calls 0
+_st_set miner_stop_calls 0
 _st_set start_calls 0
 _run_custom_script() {
     local label="$1" path="$2" event="$3" rc
@@ -981,16 +983,15 @@ start_miner() {
         _st_set start_calls $((_sn+1))
     fi
     _st_set stop_calls 0
-    if [[ "$(_st_get custom)" != started ]]; then
-        _st_set custom started
-        _run_custom_script START_SCRIPT "$START_SCRIPT" start
-    fi
+    _st_set miner_stop_calls 0
+    _st_set custom started
+    _run_custom_script START_SCRIPT "$START_SCRIPT" start
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
         if [[ -n "$OC_ALGO" && "${APPLY_OC,,}" != "true" ]] && ! is_miner_alive_any; then
             _apply_oc_algo
         fi
         _start_miner_proc "$@"
-    elif [[ -n "$OC_ALGO" && "$(_st_get oc_only)" != 1 ]]; then
+    elif [[ -n "$OC_ALGO" ]]; then
         echo "$(date): MINER_START_STOP=false - no miner start, only the overclock profile"
         _apply_oc_algo
         _st_set oc_only 1
@@ -998,29 +999,37 @@ start_miner() {
     return 0
 }
 stop_miner() {
-    if [[ "${STOP_CALL_LIMIT:-1}" -gt 0 && $SHUTDOWN_REQUESTED -eq 0 ]]; then
-        local _n; _n=$(_st_get stop_calls); _n=${_n:-0}
-        if [[ $_n -ge $STOP_CALL_LIMIT ]]; then
-            echo "$(date): Stop call limit ( $STOP_CALL_LIMIT ) reached - no stop call until the next miner start"
-            return 0
+    local _skip_rest=0 _skip_proc=0 _n _pn
+    if [[ $SHUTDOWN_REQUESTED -eq 0 ]]; then
+        if [[ "${STOP_CALL_LIMIT:-1}" -gt 0 ]]; then
+            _n=$(_st_get stop_calls); _n=${_n:-0}
+            if [[ $_n -ge $STOP_CALL_LIMIT ]]; then _skip_rest=1; else _st_set stop_calls $((_n+1)); fi
         fi
-        _st_set stop_calls $((_n+1))
+        if [[ "${MINER_STOP_CALL_LIMIT:-2}" -gt 0 ]]; then
+            _pn=$(_st_get miner_stop_calls); _pn=${_pn:-0}
+            if [[ $_pn -ge $MINER_STOP_CALL_LIMIT ]]; then _skip_proc=1; else _st_set miner_stop_calls $((_pn+1)); fi
+        fi
     fi
+    if [[ $_skip_rest -eq 1 && ( $_skip_proc -eq 1 || "${MINER_START_STOP,,}" != "true" ) ]]; then
+        echo "$(date): Stop call limit reached - no stop call until the next miner start"
+        return 0
+    fi
+    [[ $_skip_rest -eq 1 ]] && echo "$(date): Stop call limit ( $STOP_CALL_LIMIT ) reached - no OC reset / STOP_SCRIPT"
+    [[ $_skip_proc -eq 1 ]] && echo "$(date): Miner stop call limit ( $MINER_STOP_CALL_LIMIT ) reached - no miner stop"
     _st_set start_calls 0
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
-        _stop_miner_proc "$@"
-        if [[ "${RESET_OC_ON_IDLE,,}" == "true" && "${RESET_OC,,}" != "true" ]]; then
+        [[ $_skip_proc -eq 1 ]] || _stop_miner_proc "$@"
+        if [[ $_skip_rest -eq 0 && "${RESET_OC_ON_IDLE,,}" == "true" && "${RESET_OC,,}" != "true" ]]; then
             echo "$(date): RESET_OC_ON_IDLE - resetting GPU clocks and power limits..."
             /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
         fi
     elif [[ "$(_st_get oc_only)" == 1 ]]; then
-        _st_set oc_only 0
         if [[ "${RESET_OC,,}" == "true" || "${RESET_OC_ON_IDLE,,}" == "true" ]]; then
             echo "$(date): MINER_START_STOP=false - no miner stop, resetting GPU clocks and power limits..."
             /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
         fi
     fi
-    if [[ "$(_st_get custom)" != stopped ]]; then
+    if [[ $_skip_rest -eq 0 ]]; then
         _st_set custom stopped
         _run_custom_script STOP_SCRIPT "$STOP_SCRIPT" stop
     fi
