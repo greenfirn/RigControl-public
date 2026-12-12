@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker list: container uptime in brackets after the name ( Efficiency column )
+
+**What:** when the Efficiency column shows the docker container name ( containers running, no miner stats ) the container's uptime follows in brackets after a space, for example `ubuntu_24 (2h 5m) +1`; no brackets when the uptime is not known. The hover text lists every container the same way. Uses the same uptime format as the container details.
+
+**Why:** requested.
+
+**Verified:** `node --check`; the format function checked with values ( 90 s -> `1m`, 7500 s -> `2h 5m`, 200000 s -> `2d 7h`, missing -> no brackets ). Not seen in a browser.
+
 ## Flightsheets: Advanced group note reworded
 
 **What:** the note at the bottom of the Advanced group now reads "* MINER_START_STOP false - no miner start, stops for this flightsheet" ( was "* MINER_START_STOP false to use oc control only for this fs" ).
