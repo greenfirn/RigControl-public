@@ -359,13 +359,19 @@ should_ignore_image() {
         _sw_match "$name" "${ignc_s[@]}" && return 0
     fi
     if [[ $WATCH_MODE -eq 1 ]]; then
-        if [[ -n "$name" ]]; then
-            _kw_match "$name" "${wcont[@]}" && return 1
-            _sw_match "$name" "${wcont_s[@]}" && return 1
-        fi
-        if [[ -n "$image" ]]; then
-            _kw_match "$image" "${wimg[@]}" && return 1
-            _sw_match "$image" "${wimg_s[@]}" && return 1
+        # container list and image list both supplied: the container must match both
+        # only one of them supplied: that one decides
+        local has_c=0 has_i=0 m_c=0 m_i=0
+        [[ ${#wcont[@]} -gt 0 || ${#wcont_s[@]} -gt 0 ]] && has_c=1
+        [[ ${#wimg[@]} -gt 0 || ${#wimg_s[@]} -gt 0 ]] && has_i=1
+        if [[ -n "$name" ]] && { _kw_match "$name" "${wcont[@]}" || _sw_match "$name" "${wcont_s[@]}"; }; then m_c=1; fi
+        if [[ -n "$image" ]] && { _kw_match "$image" "${wimg[@]}" || _sw_match "$image" "${wimg_s[@]}"; }; then m_i=1; fi
+        if [[ $has_c -eq 1 && $has_i -eq 1 ]]; then
+            [[ $m_c -eq 1 && $m_i -eq 1 ]] && return 1
+        elif [[ $has_c -eq 1 ]]; then
+            [[ $m_c -eq 1 ]] && return 1
+        elif [[ $has_i -eq 1 ]]; then
+            [[ $m_i -eq 1 ]] && return 1
         fi
         return 0
     fi

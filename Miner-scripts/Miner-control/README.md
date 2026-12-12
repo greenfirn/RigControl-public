@@ -38,6 +38,14 @@ idle mining: the miner runs while no container runs, Clore's `cloreai/monitoring
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable
 ```
 
+### Clore idle job ( watch container + image )
+
+The miner runs only while Clore's idle job container is running ( example names: container `ubuntu_24`, image `clore_idle_job` - check yours with `docker ps` ). The image keyword is **contains**, so `clore_idle_job` also matches a longer image name. When a container list and an image list are both supplied, a container is only watched when its name **and** its image match; with only one of them supplied, that one decides.
+
+```
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable
+```
+
 ## Options
 
 every flag with its default. a list option takes comma separated values.

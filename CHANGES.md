@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: Clore idle job ( watch container + image ) example
+
+**What:** new example install command in the Miner-control README and the Docs tab ( Settings ): `--docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job` ( both lists ).
+
+**Behavior change:** in watch mode, when a container list and an image list are both supplied ( contains or starts-with ), a container is watched only when its name **and** its image match; with only one kind supplied that one decides ( as before ). Before, either match was enough. Tested the matching function with stub names ( both lists: only name + image match; containers only; images only ). Not run with real containers.
+
+**Why:** requested. The container / image names are only examples ( `ubuntu_24`, `clore_idle_job` ), not confirmed on a real Clore rig.
+
+**Verified:** the command is the installer's existing watch flag; `--dry-run` accepted it. Not run on a Clore host; Docs tab block not seen in a browser.
+
 ## Miner-control: reset the overclock when nothing is applied ( RESET_OC_ON_IDLE )
 
 **What:** new setting `RESET_OC_ON_IDLE` ( `install.sh --reset-oc true|false`, default `false` ) in `miner-control.sh`, `install.sh`, the conf template, the README and the Docs tab table. When `true`, `/usr/local/bin/gpu_reset_poststop.sh` runs when the miner is stopped ( also when the miner's own `RESET_OC` is off, never twice ) and, with `MINER_START_STOP=false`, when the overclock profile ( `OC_ALGO` ) ends. `false` = only the miner's own `RESET_OC` decides, as before.

@@ -3297,6 +3297,11 @@ sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
                         <pre class="docs-code" id="docs-miner-control-example-clore">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable</pre>
                         <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-clore" id="btn-docs-copy-miner-control-example-clore" title="Copy the command to the clipboard">&#128203;</button>
                     </div>
+                    <div class="input-help">Clore idle job, watch container + image ( the miner runs only while the idle job container runs; example names: container <code>ubuntu_24</code>, image <code>clore_idle_job</code> - check yours with <code>docker ps</code>; when a container list and an image list are both supplied, a container is watched only when its name <b>and</b> its image match ):</div>
+                    <div class="docs-code-wrap">
+                        <pre class="docs-code" id="docs-miner-control-example-clore-idle">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable</pre>
+                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-clore-idle" id="btn-docs-copy-miner-control-example-clore-idle" title="Copy the command to the clipboard">&#128203;</button>
+                    </div>
                     <table class="docs-table">
                         <thead><tr><th>Flag</th><th>Conf setting</th><th>Default</th><th>What it does</th></tr></thead>
                         <tbody>
