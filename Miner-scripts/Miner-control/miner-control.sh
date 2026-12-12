@@ -108,14 +108,36 @@ if [[ ! -f "$CFG_FILE" && ! -f "$RIG_GPU_JSON" ]]; then
 fi
 
 : "${MINER_CONF:=/etc/rigcontrol/miner.conf}"
-[[ -f "$MINER_CONF" ]] || echo "No miner.conf ( $MINER_CONF ), not needed while MINER_LATEST_VERSIONS is on ( the default ) or the flightsheet sets the version"
-for f in \
-    "$SCRIPT_DIR/lib/00-get_rig_conf.sh" \
-    "$SCRIPT_DIR/lib/01-miner_install.sh" \
-    "$SCRIPT_DIR/lib/02-load_configs.sh" \
-    "$SCRIPT_DIR/lib/03-cpu_threads.sh" \
-    "$SCRIPT_DIR/lib/04-algo_config.sh"
-do
+STANDALONE=""
+if [[ -f "$SCRIPT_DIR/lib/00-get_rig_conf.sh" ]]; then
+    source "$SCRIPT_DIR/lib/00-get_rig_conf.sh"
+elif [[ "${MINER_START_STOP,,}" == "false" ]]; then
+    STANDALONE=1
+    get_rig_conf() { echo ""; }
+    echo "[init] no miner scripts ( $SCRIPT_DIR/lib ) and MINER_START_STOP=false - running from miner-control.conf only, no flightsheet"
+else
+    echo "Missing include: $SCRIPT_DIR/lib/00-get_rig_conf.sh ( the miner scripts )"
+    echo "set MINER_START_STOP false to run miner-control without the miner scripts, using the miner-control.conf settings only"
+    exit 1
+fi
+# MINER_START_STOP false ( conf or flightsheet ): no miner is started, so the miner install / versions, cpu threads, algo and api checks are skipped.
+NO_MINER_MODE=""
+_ms="$(get_rig_conf "MC_MINER_START_STOP" "0" || true)"
+[[ "${_ms:-$MINER_START_STOP}" == [Ff][Aa][Ll][Ss][Ee] ]] && NO_MINER_MODE=1
+TOTAL_THREADS=0; CPU_THREADS=0; AUTOFILL_CPU=""; WARTHOG_TARGET=""
+if [[ -n "$STANDALONE" ]]; then
+    NO_MINER_MODE=1
+    INCLUDES=()
+    MINER_NAME=""; CUSTOM_MINER=""; MINER_BIN=""; MINER_COMMAND=""; ARGS=""; WALLET=""; PASS=""; POOL=""; ALGO=""; TEMPLATE=""; WORKER_NAME=""
+    for _v in $(echo "MC_ENGINE MC_ALWAYS_LOGS MC_SCREEN_SESSION MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT MC_START_SCRIPT MC_STOP_SCRIPT PODMAN_DOCKER TARGET_IMAGE TARGET_CONTAINER IGNORE_IMAGE IGNORE_CONTAINER IGNORE_IMAGE_STARTS_WITH IGNORE_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH"); do printf -v "$_v" ''; done
+elif [[ -n "$NO_MINER_MODE" ]]; then
+    echo "[init] MINER_START_STOP=false - skipping the miner install, miner versions, cpu threads, algo and api checks"
+    INCLUDES=("$SCRIPT_DIR/lib/02-load_configs.sh")
+else
+    [[ -f "$MINER_CONF" ]] || echo "No miner.conf ( $MINER_CONF ), not needed while MINER_LATEST_VERSIONS is on ( the default ) or the flightsheet sets the version"
+    INCLUDES=("$SCRIPT_DIR/lib/01-miner_install.sh" "$SCRIPT_DIR/lib/02-load_configs.sh" "$SCRIPT_DIR/lib/03-cpu_threads.sh" "$SCRIPT_DIR/lib/04-algo_config.sh")
+fi
+for f in "${INCLUDES[@]}"; do
     [[ -f "$f" ]] || { echo "Missing include: $f"; exit 1; }
     source "$f"
 done
@@ -226,6 +248,9 @@ declare -p DOCKER_IGNORED_IMAGES > /dev/null 2>&1 || DOCKER_IGNORED_IMAGES=()
 declare -p DOCKER_IGNORED_CONTAINERS > /dev/null 2>&1 || DOCKER_IGNORED_CONTAINERS=()
 declare -p PODMAN_IGNORED_CONTAINERS > /dev/null 2>&1 || PODMAN_IGNORED_CONTAINERS=()
 declare -p PODMAN_IGNORED_IMAGES > /dev/null 2>&1 || PODMAN_IGNORED_IMAGES=()
+if [[ -n "$NO_MINER_MODE" ]]; then
+    API_PORT=0; API_HOST=""
+else
 MINER_LOOKUP_BASE=$(echo "$API_LOOKUP_NAME" | sed -E 's/-linux-x86_64$//I; s/-[0-9][0-9A-Za-z_.]*$//')
 MINER_UPPER=$(printf '%s' "$MINER_LOOKUP_BASE" | tr '[:lower:]' '[:upper:]' | tr -c '[:alnum:]' '_')
 [[ "$MINER_UPPER" == "T_REX" ]] && MINER_UPPER="TREX"
@@ -284,6 +309,7 @@ fi
 echo "[api] Final API settings for $API_LOOKUP_NAME:"
 echo "[api]   API_HOST=$API_HOST"
 echo "[api]   API_PORT=$API_PORT"
+fi
 add_api_flags() {
     local miner_name="$1"
     local api_host="$2"

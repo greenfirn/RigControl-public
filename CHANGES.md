@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-control: runs without the miner scripts when MINER_START_STOP is false
+
+**What:** miner-control needed `/usr/local/bin/lib/00-get_rig_conf.sh` and `02-load_configs.sh` ( the miner scripts ) and exited with `Missing include` without them. With `MINER_START_STOP=false` in `miner-control.conf` and no `lib/00-get_rig_conf.sh` it now runs standalone ( `get_rig_conf` returns empty, the miner variables are empty, no includes are sourced ): the conf settings only, so no flightsheet values. With `MINER_START_STOP` true and no miner scripts the exit message adds `set MINER_START_STOP false to run miner-control without the miner scripts`. Overclock profiles still need `gpu_apply_ocs.sh`, `RESET_OC_ON_IDLE` needs `gpu_reset_poststop.sh`; custom scripts need nothing. Miner-control README updated.
+
+**Verified:** real miner-control run in the sandbox ( stub sudo ) with no lib folder and no rig config: false = starts, START_SCRIPT and STOP_SCRIPT ran; true = exits with the rig config message. Not run: container watching in this mode, `OC_ALGO`, a real service on a fresh install.
+
+## Miner-control: MINER_START_STOP false skips the miner checks
+
+**What:** with `MINER_START_STOP` false ( in `miner-control.conf` or set by the flightsheet ) miner-control now skips everything that is about a miner: `01-miner_install.sh` ( install, versions banner ), `03-cpu_threads.sh`, `04-algo_config.sh`, the api.conf / agent conf API lookup ( `API_PORT=0` ) and the miner binary check in `02-load_configs.sh` ( also when the flightsheet does have a miner, it is not started ). It logs one line: `MINER_START_STOP=false - skipping the miner install, miner versions, cpu threads, algo and api checks`. A fresh rig needs only `miner-control.conf`. `02-load_configs.sh` ( and its copy in `write-script-files.sh` ) changed for the binary check. The Miner-control README says so.
+
+**Verified:** real miner-control run in the sandbox ( stub sudo ): false with no rig config, false with a flightsheet that has a miner, false set by the flightsheet only ( conf true ): short log, no install / api lines, start and stop scripts ran. true with a miner still goes the old path ( install block ). Not run on a worker, with real miners, GPUs or OC.
+
+## FEATURES.md: note at the top about running services without a flightsheet
+
+**What:** a note at the top of `FEATURES.md`: the gpu / cpu / aux services can run the `miner-control.conf` settings ( overclocks, start / stop scripts ) without a flightsheet, for easy custom setups, with `MINER_START_STOP` false.
+
+**Verified:** docs only, nothing run.
+
 ## Miner-control: no flightsheet needed when MINER_START_STOP is false in the conf
 
 **What:** a service ( gpu / cpu / aux ) with no rig config at all ( neither `rig-<type>.json` nor the old `.conf` ) used to exit with `Missing rig config`. With `MINER_START_STOP=false` in `miner-control.conf` it now logs `No rig config ... running with the miner-control.conf settings only` and runs: OC profile and / or the custom start / stop scripts from the conf, no miner. With `MINER_START_STOP` true the missing config is still an error and the exit message now adds `set MINER_START_STOP false to run the miner-control.conf settings without a flightsheet`. The Miner-control README says so under "Run oc control only".

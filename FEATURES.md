@@ -2,6 +2,8 @@
 
 # Feature highlights
 
+> **note:** the gpu / cpu / aux services can be used to run the `miner-control.conf` settings without a flightsheet ( overclocks, start / stop scripts ), for easy custom setups, set `MINER_START_STOP` false, see [Miner-control](Miner-scripts/Miner-control/README.md)
+
 * **cpu / gpu / aux services:** the dashboard controls three systemd services on each worker, cpu, gpu and aux, for mining or running a node
 * **rental platform details:** shows the docker containers running on each worker and their image names
 * **OctaSpace node stats:** uses OctaSpace's own worker service stats, so the stats are not collected twice, see [OctaSpace node stats](rigcontrol_agent/README.md#6-octaspace-node-stats--optional-)

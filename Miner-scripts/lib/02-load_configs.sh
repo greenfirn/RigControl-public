@@ -123,7 +123,10 @@ RESET_OC=$(get_rig_conf "RESET_OC" "0")
 MINER_NAME=$(get_rig_conf "MINER" "0")
 MINER_NAME=$(convert_old_miner_name "$MINER_NAME")
 CUSTOM_MINER=$(get_rig_conf "CUSTOM_MINER" "0")
-if [[ -n "$CUSTOM_MINER" && "$CUSTOM_MINER" != "0" ]]; then
+if [[ "${MC_MINER_START_STOP:-${MINER_START_STOP:-true}}" == "false" ]]; then
+    echo "[miner] miner start / stop is off ( MINER_START_STOP=false ) - no miner binary check"
+    MINER_BIN=""
+elif [[ -n "$CUSTOM_MINER" && "$CUSTOM_MINER" != "0" ]]; then
     echo "[miner] CUSTOM_MINER set — skipping built-in miner name/binary checks"
     MINER_BIN="$BASE_DIR/custom/$CUSTOM_MINER/current/$CUSTOM_MINER"
     if [[ ! -f "$MINER_BIN" ]]; then
@@ -131,19 +134,14 @@ if [[ -n "$CUSTOM_MINER" && "$CUSTOM_MINER" != "0" ]]; then
         return 1 2>/dev/null || exit 1
     fi
 else
-    if [[ -z "$MINER_NAME" && "${MC_MINER_START_STOP:-${MINER_START_STOP:-true}}" == "false" ]]; then
-        echo "[miner] no miner selected - miner start / stop is off ( MINER_START_STOP=false )"
-        MINER_BIN=""
-    else
-        if [[ -z "$MINER_NAME" ]]; then
-            echo "$(date): ERROR — MINER not set in rig.conf. Please set MINER ALL <miner_name>, or set CUSTOM_MINER instead." >&2
-            return 1 2>/dev/null || exit 1
-        fi
-        MINER_BIN=$(get_miner_bin "$MINER_NAME")
-        if [[ -z "$MINER_BIN" ]]; then
-            echo "$(date): ERROR — Could not resolve a binary path for MINER='$MINER_NAME'. Aborting." >&2
-            return 1 2>/dev/null || exit 1
-        fi
+    if [[ -z "$MINER_NAME" ]]; then
+        echo "$(date): ERROR — MINER not set in rig.conf. Please set MINER ALL <miner_name>, or set CUSTOM_MINER instead." >&2
+        return 1 2>/dev/null || exit 1
+    fi
+    MINER_BIN=$(get_miner_bin "$MINER_NAME")
+    if [[ -z "$MINER_BIN" ]]; then
+        echo "$(date): ERROR — Could not resolve a binary path for MINER='$MINER_NAME'. Aborting." >&2
+        return 1 2>/dev/null || exit 1
     fi
 fi
 [[ -n "$MINER_BIN" ]] && echo "[miner] $MINER_BIN"
