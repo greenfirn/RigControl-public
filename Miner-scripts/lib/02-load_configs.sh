@@ -131,17 +131,22 @@ if [[ -n "$CUSTOM_MINER" && "$CUSTOM_MINER" != "0" ]]; then
         return 1 2>/dev/null || exit 1
     fi
 else
-    if [[ -z "$MINER_NAME" ]]; then
-        echo "$(date): ERROR — MINER not set in rig.conf. Please set MINER ALL <miner_name>, or set CUSTOM_MINER instead." >&2
-        return 1 2>/dev/null || exit 1
-    fi
-    MINER_BIN=$(get_miner_bin "$MINER_NAME")
-    if [[ -z "$MINER_BIN" ]]; then
-        echo "$(date): ERROR — Could not resolve a binary path for MINER='$MINER_NAME'. Aborting." >&2
-        return 1 2>/dev/null || exit 1
+    if [[ -z "$MINER_NAME" && "${MC_MINER_START_STOP:-${MINER_START_STOP:-true}}" == "false" ]]; then
+        echo "[miner] no miner selected - miner start / stop is off ( MINER_START_STOP=false )"
+        MINER_BIN=""
+    else
+        if [[ -z "$MINER_NAME" ]]; then
+            echo "$(date): ERROR — MINER not set in rig.conf. Please set MINER ALL <miner_name>, or set CUSTOM_MINER instead." >&2
+            return 1 2>/dev/null || exit 1
+        fi
+        MINER_BIN=$(get_miner_bin "$MINER_NAME")
+        if [[ -z "$MINER_BIN" ]]; then
+            echo "$(date): ERROR — Could not resolve a binary path for MINER='$MINER_NAME'. Aborting." >&2
+            return 1 2>/dev/null || exit 1
+        fi
     fi
 fi
-echo "[miner] $MINER_BIN"
+[[ -n "$MINER_BIN" ]] && echo "[miner] $MINER_BIN"
 TEMPLATE=$(get_rig_conf "TEMPLATE" "0")
 TEMPLATE=$(resolve_worker_name "$TEMPLATE")
 WALLET_ADDR=$(get_rig_conf "WALLET_ADDR" "0")

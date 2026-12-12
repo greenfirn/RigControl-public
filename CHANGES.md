@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: warning when saving / sending without a miner and without MINER_START_STOP false
+
+**What:** Save and Send ( the flightsheet window ) show a confirm popup when no miner is selected, `MINER_START_STOP` is not `false` and the flightsheet has other settings ( for example Advanced ones ): "No miner is selected and MINER_START_STOP is not set to false ... Continue anyway?". Cancel stops the save / send, OK goes on. No popup with a miner selected or with `MINER_START_STOP` false; an entirely empty flightsheet still gets the existing empty message. Sending several saved flightsheets from the list is not checked.
+
+**Why:** requested - without a miner the worker's miner-control stops with "MINER not set" unless `MINER_START_STOP` is false.
+
+**Verified:** headless DOM ( jsdom ): popup on Save and on Send with no miner and start / stop on ( conf ); Cancel does not save, OK proceeds to the save request; no popup with start / stop false or with a miner set; `node --check`. Not run in a real browser.
+
+## Flightsheets / miner-control: no miner needed when MINER_START_STOP is false
+
+**What:** a flightsheet with the `MINER_START_STOP` dropdown on `false` counts as real content without a miner: it is included when saving / sending ( the raw content is built, the Restart / Enable / Disable boxes are enabled ). On the rig `lib/02-load_configs.sh` ( and its copy in `write-script-files.sh` ) no longer stops with "MINER not set" when no miner is selected and `MC_MINER_START_STOP` ( or the conf `MINER_START_STOP` ) is `false`; `miner-control.sh` skips building the miner start command then. With `true` ( or `( conf )` = true ) and no miner the behavior is as before.
+
+**Why:** requested - oc-only / custom-script-only flightsheets.
+
+**Verified:** headless DOM ( jsdom, real index.html + app.js ): no miner + `MINER_START_STOP` false: the finalized raw content and the save entries include the advanced settings, the Restart / Enable / Disable boxes are enabled; with ( conf ) they stay disabled; per service tab ( GPU / CPU / AUX ) the advanced values are kept separately and restored when switching back. Rig side: the real `miner-control.sh` ran in the sandbox ( stub sudo, temp folder ) with a flightsheet without a miner and `mc_miner_start_stop` "false" plus start / stop scripts: no error, the start script ran, no miner start, the stop script ran at service stop. Not run in a real browser, not with real containers or GPUs. Needs the server update + Ctrl+F5, the rig scripts updated on the worker ( `write-script-files.sh` ) and the miner-control update.
+
+## Flightsheets: Apply in the miner config window no longer wipes the raw content without a miner
+
+**What:** with no miner selected, `Apply` in the miner configuration window ( and the other places that rebuild the raw content from the fields ) emptied the raw content, even though the fields still held values ( for example the Advanced group ). The raw content is now rebuilt when a miner is selected or any other field has a value ( Advanced boxes / dropdowns, algo, pool, wallet, template, pass, args, coin, version ); it is only emptied when everything is empty ( as before ). Save / send still skip a slot without a miner.
+
+**Why:** reported - miner start / stop may not be used, so a missing miner must not drop the Advanced settings.
+
+**Verified:** reproduced and checked in a headless DOM ( jsdom, the real index.html + app.js, stubbed network ): no miner + advanced values, Apply: before the fix raw emptied, after the fix kept; with a miner selected nothing changed ( edit fields in the window, tick APPLY_OC / RESET_OC, switch tabs, Apply, Cancel, paste raw content ); everything empty: raw empty as before; `node --check`. Not run in a real browser.
+
 ## Flightsheets: ENGINE first on the top line
 
 **What:** the `ENGINE` dropdown is now the first box of the Advanced group's top line ( `ENGINE`, `ALWAYS_LOGS`, `SCREEN_SESSION` ); the next line starts with `MINER_START_STOP`.

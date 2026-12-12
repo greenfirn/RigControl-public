@@ -10536,8 +10536,14 @@ async function saveFlightsheet(flightsheetId, entries) {
     }
     return await res.json();
 }
+function fsConfirmNoMiner() {
+    const values = collectFsFieldValues();
+    if (fsSlotHasRealContent(values) || !fsSlotHasAdvancedContent(values)) return true;
+    return confirm("No miner is selected and MINER_START_STOP is not set to false.\n\nThe worker's miner-control will stop with \"MINER not set\" when it uses this flightsheet.\n\nSet a miner, or set MINER_START_STOP to false in the Advanced group.\n\nContinue anyway?");
+}
 async function saveFlightsheetFromDialog() {
     const flightsheetId = getFlightsheetName();
+    if (!fsConfirmNoMiner()) return;
     try {
         if (flightsheetId) fsEnsureFlightsheetIdForSave(flightsheetId);
         const entries = collectFlightsheetEntries();
@@ -12042,10 +12048,20 @@ function buildFsCombinedBlock() {
 function fsHasOtherRealSlot(activeService) {
     return ["gpu", "cpu", "aux"].some((svc) => svc !== activeService && !!fsDualModeSlots[svc]);
 }
+const FS_ADVANCED_VALUE_KEYS = [
+    "ALGO", "POOL", "WALLET", "TEMPLATE", "PASS", "ARGS", "COIN", "VERSION",
+    "TARGET_IMAGE", "TARGET_CONTAINER", "IGNORE_IMAGE", "IGNORE_CONTAINER", "PODMAN_DOCKER",
+    "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH",
+    "MC_ENGINE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_RESET_OC_ON_IDLE",
+    "MC_RESET_POWER_LIMIT", "MC_START_SCRIPT", "MC_STOP_SCRIPT"
+];
+function fsSlotHasAdvancedContent(values) {
+    return FS_ADVANCED_VALUE_KEYS.some((k) => (values[k] || "").trim() !== "");
+}
 function buildFsActivePreview() {
     const activeService = getCurrentFsServiceType();
     const values = collectFsFieldValues();
-    if (!fsSlotHasRealContent(values)) return "";
+    if (!fsSlotHasRealContent(values) && !fsSlotHasAdvancedContent(values)) return "";
     return buildFsBlock(activeService);
 }
 function fsFinalizeRawForAction() {
@@ -12281,7 +12297,8 @@ function syncFsMcPoolTokenField() {
     if (el) el.value = fsPoolUrlToken || "%URL%";
 }
 function fsSlotHasRealContent(values) {
-    return !!((values.MINER && values.MINER.trim()) || (values.CUSTOM_MINER && values.CUSTOM_MINER.trim()));
+    return !!((values.MINER && values.MINER.trim()) || (values.CUSTOM_MINER && values.CUSTOM_MINER.trim())
+        || (values.MC_MINER_START_STOP || "").trim() === "false");
 }
 function fsUpdateRestartCheckboxDisabled() {
     const hasContent = fsSlotHasRealContent(collectFsFieldValues());
@@ -12747,7 +12764,7 @@ function updateRawFromFieldChange(target) {
         }
         return;
     }
-    if (target.id === "fs-field-miner" || target.id === "fs-field-custom-miner") {
+    if (target.id === "fs-field-miner" || target.id === "fs-field-custom-miner" || target.id === "fs-field-mc-miner-start-stop") {
         fsUpdateRestartCheckboxDisabled();
     }
     if (target.id === "fs-field-miner-version") {
@@ -12907,6 +12924,7 @@ function sendItFs() {
         sendSelectedFlightsheets(checkedIds);
         return;
     }
+    if (!fsConfirmNoMiner()) return;
     const raw = fsFinalizeRawForAction().trim();
     if (!raw) {
         alert("Flightsheet is empty");

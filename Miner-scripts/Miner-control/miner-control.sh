@@ -352,7 +352,8 @@ if [[ "$API_PORT" -gt 0 ]]; then
         MINER_COMMAND=$(add_api_flags "$API_LOOKUP_NAME" "$API_HOST" "$API_PORT" "$MINER_COMMAND")
     fi
 fi
-START_CMD=$(get_start_cmd "$MINER_NAME")
+START_CMD=""
+[[ -n "$MINER_BIN" ]] && START_CMD=$(get_start_cmd "$MINER_NAME")
 case "$OC_FILE" in
     *rig-gpu*) SERVICE_TYPE="gpu" ;;
     *rig-cpu*) SERVICE_TYPE="cpu" ;;

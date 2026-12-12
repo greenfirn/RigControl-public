@@ -52,6 +52,8 @@ The flightsheet window ( Flightsheets tab ) has four text boxes, sharing one lin
 
 The group's first line has the dropdowns `ALWAYS_LOGS` and `SCREEN_SESSION` ( `( conf )` / `true` / `false` ). The line below the four container / image boxes has the four `*_STARTS_WITH` boxes ( `IGNORE_CONTAINER_STARTS_WITH`, `IGNORE_IMAGE_STARTS_WITH`, `TARGET_CONTAINER_STARTS_WITH`, `TARGET_IMAGE_STARTS_WITH` ), the starts-with lists of the chosen engine. Below those a line with the `START_SCRIPT` and `STOP_SCRIPT` boxes ( absolute paths, empty = the conf value ). The next line has the `ENGINE` dropdown and the dropdowns `MINER_START_STOP`, `RESET_OC_ON_IDLE` ( `( conf )` = not set here, the conf value is used, `true`, `false` ) and boxes `OC_ALGO`, `RESET_POWER_LIMIT` ( empty = the conf value ). Each replaces the setting of the same name for that flightsheet; a wrong value is logged and skipped.
 
+With `MINER_START_STOP` set to `false` in the flightsheet a miner is not needed: the flightsheet can be saved and sent without one ( oc profile and / or custom scripts only ), and miner-control starts without a miner. With the conf value `true` and no miner in the flightsheet, miner-control still stops with a "MINER not set" error.
+
 miner-control reads them from the flightsheet file ( `rig-<type>.json` ) when it starts, so they apply the next time miner-control is restarted ( use the flightsheet's Restart option ); nothing restarts it automatically. The rig scripts ( `write-script-files.sh` ) have to be up to date on the worker. `TARGET_CONTAINER` was `TARGET_NAME` before: old flightsheets keep working ( `target_name` is read as `target_container` ) and are saved with the new key.
 
 ## Options
