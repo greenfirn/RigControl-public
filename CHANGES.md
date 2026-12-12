@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: Advanced group note reworded
+
+**What:** the note at the bottom of the Advanced group now reads "* MINER_START_STOP false - no miner start, stops for this flightsheet" ( was "* MINER_START_STOP false to use oc control only for this fs" ).
+
+**Why:** requested.
+
+**Verified:** text only. Not seen in a browser.
+
 ## Miner-control README: "run oc control only" described
 
 **What:** the Miner-control README intro now describes the three parts ( miner, oc, custom scripts; each alone or combined ) and the "run oc control only" option, set in the conf ( `--miner-start-stop false --oc-algo NAME`, optional `--reset-oc true` ) or per flightsheet ( Advanced group: `MINER_START_STOP` false + `OC_ALGO`, no miner needed ), with an example command.
