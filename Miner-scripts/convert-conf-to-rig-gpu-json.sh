@@ -121,7 +121,7 @@ if ! jq -n \
        ( {pool_ssl: $pool_ssl, miner: $miner}
          + (if ($miner_alt|length) > 0 then {miner_alt: $miner_alt} else {} end)
          + (if ($target_image|length) > 0 then {target_image: $target_image} else {} end)
-         + (if ($target_name|length) > 0 then {target_name: $target_name} else {} end)
+         + (if ($target_name|length) > 0 then {target_container: $target_name} else {} end)
          + (if ($reset_oc|length) > 0 then {reset_oc: $reset_oc} else {} end)
          + (if ($apply_oc|length) > 0 then {apply_oc: $apply_oc} else {} end)
          + {

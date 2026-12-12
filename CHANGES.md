@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: TARGET_CONTAINER, IGNORE_IMAGE, IGNORE_CONTAINER ( override the miner-control lists )
+
+**What:** the flightsheet window has `IGNORE_IMAGE`, `IGNORE_CONTAINER` ( left of `TARGET_IMAGE` ), `TARGET_IMAGE` and `TARGET_CONTAINER` ( renamed from `TARGET_NAME` ). Saved as `ignore_image`, `ignore_container`, `target_image`, `target_container`; an old `target_name` is read as `target_container` and dropped on the next save, a cleared box now removes its key. The rig scripts ( `lib/00-get_rig_conf.sh`, `lib/02-load_configs.sh` and their copies in `write-script-files.sh`, the conf converters, `migrate_flightsheets_to_json.py` ) read the new keys ( `TARGET_NAME` fallback ). `miner-control.sh` replaces `DOCKER_WATCH_IMAGES`, `DOCKER_WATCH_CONTAINERS`, `DOCKER_IGNORED_IMAGES`, `DOCKER_IGNORED_CONTAINERS` with the filled boxes ( comma lists, same characters as the flags, a bad value is logged and skipped ), docker only. Worker list / watchdog flightsheet view shows the new fields.
+
+**Why:** requested, to match the miner-control names and let a flightsheet change the lists. Done by reading the flightsheet when miner-control starts instead of a systemd drop-in; it needs no extra files, and nothing is restarted automatically ( restart stays the flightsheet's Restart option ).
+
+**Verified:** `node --check`, `bash -n`, `py_compile`; rig side `get_rig_conf` on a test flightsheet file ( new keys; old `target_name` read as `TARGET_CONTAINER` ); the override function with stub lists ( replace when filled, keep when empty, bad value skipped ); embedded copies in `write-script-files.sh` identical to the lib files. Not run: the dashboard in a browser, a real apply / restart on a worker. Needs the server update + Ctrl+F5, the rig scripts updated on the worker, and the miner-control update.
+
+## Miner-control README: list values
+
+**What:** new "List values" section in the Miner-control README: comma separated names without spaces, quotes on the command line and in the conf, allowed characters, one matching name per list is enough, container list + image list must both match.
+
+**Why:** requested.
+
+**Verified:** text only, checked against `install.sh` ( the character check and the conf writer ) and the watch matching tested earlier.
+
 ## Miner-control: conf file sorted ( settings on top, descriptions at the bottom )
 
 **What:** `miner-control.conf` ( written by `install.sh`, and the static `miner-control.conf.sh` template ) now lists all settings together at the top, in the same order as the flag table ( README / Docs tab ), and all descriptions at the bottom in that same order, each with its flag name. Only comments and the order changed, no setting changed. An update ( `install.sh` ) rewrites the existing conf in the new order and keeps its values.

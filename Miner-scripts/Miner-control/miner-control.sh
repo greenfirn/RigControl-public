@@ -125,6 +125,26 @@ do
     [[ -f "$f" ]] || { echo "Missing include: $f"; exit 1; }
     source "$f"
 done
+# Flightsheet lists ( comma separated ) replace the matching docker list from the conf, when filled.
+# TARGET_IMAGE / TARGET_CONTAINER = watch, IGNORE_IMAGE / IGNORE_CONTAINER = ignored ( contains ). Empty = the conf list stays.
+_fs_list_override() {
+    local var="$1" val="${2:-}" a
+    [[ -z "$val" ]] && return 0
+    if [[ ! "$val" =~ ^[A-Za-z0-9._/:@,-]+$ ]]; then
+        echo "$(date): flightsheet value for $var ignored ( only letters, digits . _ / : @ - and commas allowed ): $val"
+        return 0
+    fi
+    IFS=, read -ra a <<< "$val"
+    declare -ga "$var=()"
+    local -n _dst="$var"
+    _dst=("${a[@]}")
+    unset -n _dst
+    echo "$(date): flightsheet sets $var = ${a[*]}"
+}
+_fs_list_override DOCKER_WATCH_IMAGES "${TARGET_IMAGE:-}"
+_fs_list_override DOCKER_WATCH_CONTAINERS "${TARGET_CONTAINER:-}"
+_fs_list_override DOCKER_IGNORED_IMAGES "${IGNORE_IMAGE:-}"
+_fs_list_override DOCKER_IGNORED_CONTAINERS "${IGNORE_CONTAINER:-}"
 : "${API_CONF:=/etc/rigcontrol/api.conf}"
 PORTS_CONF="$API_CONF"
 unset API_PORT API_HOST

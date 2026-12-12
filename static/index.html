@@ -2457,10 +2457,16 @@ nvidia-smi
                                 <input type="text" id="fs-field-coin" class="fs-field-input" autocomplete="off" placeholder="COIN" aria-label="COIN" />
                             </div>
                             <div class="field-group field-half fs-checkbox-push-right">
-                                <input type="text" id="fs-field-target-image" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE" aria-label="TARGET_IMAGE" title="for image targeted idle mining" />
+                                <input type="text" id="fs-field-ignore-image" class="fs-field-input" autocomplete="off" placeholder="IGNORE_IMAGE" aria-label="IGNORE_IMAGE" title="miner-control: docker image keywords ( comma separated ) that never start / stop the miner. Replaces the conf list DOCKER_IGNORED_IMAGES when filled, applies when miner-control restarts" />
                             </div>
                             <div class="field-group field-half">
-                                <input type="text" id="fs-field-target-name" class="fs-field-input" autocomplete="off" placeholder="TARGET_NAME" aria-label="TARGET_NAME" title="for image targeted idle mining" />
+                                <input type="text" id="fs-field-ignore-container" class="fs-field-input" autocomplete="off" placeholder="IGNORE_CONTAINER" aria-label="IGNORE_CONTAINER" title="miner-control: docker container name keywords ( comma separated ) that never start / stop the miner. Replaces the conf list DOCKER_IGNORED_CONTAINERS when filled, applies when miner-control restarts" />
+                            </div>
+                            <div class="field-group field-half">
+                                <input type="text" id="fs-field-target-image" class="fs-field-input" autocomplete="off" placeholder="TARGET_IMAGE" aria-label="TARGET_IMAGE" title="miner-control: docker image keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_IMAGES when filled, applies when miner-control restarts" />
+                            </div>
+                            <div class="field-group field-half">
+                                <input type="text" id="fs-field-target-container" class="fs-field-input" autocomplete="off" placeholder="TARGET_CONTAINER" aria-label="TARGET_CONTAINER" title="miner-control: docker container name keywords ( comma separated ) to watch. Replaces the conf list DOCKER_WATCH_CONTAINERS when filled, applies when miner-control restarts" />
                             </div>
                             <button type="button" id="btn-fs-custom-url" class="fs-pool-add-btn" title="Edit selected custom miner url(s)/name(s)">&#128279;</button>
                             <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="SSL">

@@ -37,7 +37,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_NAME RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -58,7 +58,9 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
       CUSTOM_MINER_URL: (if $is_custom then ($mc.install_url // "") else "" end),
       MINER_VERSION: (($it.version // "") | tostring),
       TARGET_IMAGE: ($it.target_image // ""),
-      TARGET_NAME: ($it.target_name // ""),
+      TARGET_CONTAINER: ($it.target_container // $it.target_name // ""),
+      IGNORE_IMAGE: ($it.ignore_image // ""),
+      IGNORE_CONTAINER: ($it.ignore_container // ""),
       RESET_OC: ($it.reset_oc // ""),
       APPLY_OC: ($it.apply_oc // ""),
       HUGEPAGES: (($mc.hugepages // "") | tostring),
@@ -84,7 +86,8 @@ generate_rig_gpu_json_from_conf() {
     custom_miner=$(get_rig_conf "CUSTOM_MINER" "0")
     custom_miner_url=$(get_rig_conf "CUSTOM_MINER_URL" "0")
     target_image=$(get_rig_conf "TARGET_IMAGE" "0")
-    target_name=$(get_rig_conf "TARGET_NAME" "0")
+    target_name=$(get_rig_conf "TARGET_CONTAINER" "0")
+    [[ -z "$target_name" ]] && target_name=$(get_rig_conf "TARGET_NAME" "0")
     reset_oc=$(get_rig_conf "RESET_OC" "0")
     apply_oc=$(get_rig_conf "APPLY_OC" "0")
     if [[ -z "$miner" && -z "$custom_miner" ]]; then
@@ -127,7 +130,7 @@ generate_rig_gpu_json_from_conf() {
            ( {pool_ssl: $pool_ssl, miner: $miner}
              + (if ($miner_alt|length) > 0 then {miner_alt: $miner_alt} else {} end)
              + (if ($target_image|length) > 0 then {target_image: $target_image} else {} end)
-             + (if ($target_name|length) > 0 then {target_name: $target_name} else {} end)
+             + (if ($target_name|length) > 0 then {target_container: $target_name} else {} end)
              + (if ($reset_oc|length) > 0 then {reset_oc: $reset_oc} else {} end)
              + (if ($apply_oc|length) > 0 then {apply_oc: $apply_oc} else {} end)
              + {
@@ -876,7 +879,9 @@ WORKER_NAME="$(cat /etc/hostname)"
 # WORKER_NAME="${WORKER_NAME//t/T}"
 # WORKER_NAME="${WORKER_NAME//s/S}"
 TARGET_IMAGE=$(get_rig_conf "TARGET_IMAGE" "0")
-TARGET_NAME=$(get_rig_conf "TARGET_NAME" "0")
+TARGET_CONTAINER=$(get_rig_conf "TARGET_CONTAINER" "0")
+IGNORE_IMAGE=$(get_rig_conf "IGNORE_IMAGE" "0")
+IGNORE_CONTAINER=$(get_rig_conf "IGNORE_CONTAINER" "0")
 APPLY_OC=$(get_rig_conf "APPLY_OC" "0")
 RESET_OC=$(get_rig_conf "RESET_OC" "0")
 MINER_NAME=$(get_rig_conf "MINER" "0")

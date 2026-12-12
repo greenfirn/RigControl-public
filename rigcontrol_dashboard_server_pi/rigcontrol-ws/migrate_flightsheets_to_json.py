@@ -179,7 +179,7 @@ def build_json_body(values):
     if values.get("TARGET_IMAGE"):
         item["target_image"] = values["TARGET_IMAGE"]
     if values.get("TARGET_NAME"):
-        item["target_name"] = values["TARGET_NAME"]
+        item["target_container"] = values["TARGET_NAME"]
     if values.get("RESET_OC"):
         item["reset_oc"] = values["RESET_OC"]
     if values.get("APPLY_OC"):

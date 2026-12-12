@@ -46,9 +46,21 @@ The miner runs only while Clore's idle job container is running ( example names:
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable
 ```
 
+## Flightsheet lists
+
+The flightsheet window ( Flightsheets tab ) has four text boxes that override the docker lists of the conf for that flightsheet: `IGNORE_IMAGE` ( `DOCKER_IGNORED_IMAGES` ), `IGNORE_CONTAINER` ( `DOCKER_IGNORED_CONTAINERS` ), `TARGET_IMAGE` ( `DOCKER_WATCH_IMAGES` ), `TARGET_CONTAINER` ( `DOCKER_WATCH_CONTAINERS` ). Comma separated names, same rules as the list flags ( contains match ). A filled box replaces that conf list, an empty box leaves the conf list as it is. The starts-with lists and podman lists are not touched.
+
+miner-control reads them from the flightsheet file ( `rig-<type>.json` ) when it starts, so they apply the next time miner-control is restarted ( use the flightsheet's Restart option ); nothing restarts it automatically. The rig scripts ( `write-script-files.sh` ) have to be up to date on the worker. `TARGET_CONTAINER` was `TARGET_NAME` before: old flightsheets keep working ( `target_name` is read as `target_container` ) and are saved with the new key.
+
 ## Options
 
-every flag with its default. a list option takes comma separated values.
+every flag with its default.
+
+### List values
+
+a list option ( ignored / watch containers and images ) takes several names separated by commas, no spaces: `--docker-watch-containers ubuntu_24,other_job`. Quotes around the whole value are fine on the command line ( `"ubuntu_24,other_job"` ), the shell removes them; quotes inside the value, spaces and any character other than letters, digits and `. _ / : @ -` are refused. In the conf file each name is written in quotes, separated by spaces: `DOCKER_WATCH_CONTAINERS=("ubuntu_24" "other_job")`.
+
+Within one list a single matching name is enough. When a watch container list and a watch image list are both supplied, a container is watched only when its name matches one entry of the container list **and** its image matches one entry of the image list.
 
 every container / image list comes in two kinds, both without case: the plain list ( `--docker-watch-images` ... ) is **contains**, a keyword matches anywhere in the name ( `octa` matches `octaspace/octa-mining:latest` and `octa_idle_job_286` ), and the `-starts-with` list ( `--docker-watch-images-starts-with` ... ) is **starts with**, the name has to begin with the value ( `octaspace/` matches `octaspace/octa-mining` but not `registry/octaspace/x` ). use both together if you like, a match in either counts. keep a contains keyword specific, a short one matches more containers.
 

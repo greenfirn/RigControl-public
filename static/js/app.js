@@ -1073,7 +1073,9 @@ const c = id => document.querySelector(id)?.checked ?? false;
 const FS_FIELD_DEFAULTS = {
     "fs-field-coin": "",
     "fs-field-target-image": "",
-    "fs-field-target-name": "",
+    "fs-field-ignore-image": "",
+    "fs-field-ignore-container": "",
+    "fs-field-target-container": "",
     "fs-field-service-type": "gpu",
     "fs-field-custom-miner-url": "",
     "fs-field-custom-miner": "",
@@ -1099,7 +1101,9 @@ const FS_CHECKBOX_FIELD_DEFAULTS = {
 const FS_RAW_KEY_MAP = {
     "COIN": { id: "fs-field-coin", type: "text" },
     "TARGET_IMAGE": { id: "fs-field-target-image", type: "text" },
-    "TARGET_NAME": { id: "fs-field-target-name", type: "text" },
+    "TARGET_CONTAINER": { id: "fs-field-target-container", type: "text" },
+    "IGNORE_IMAGE": { id: "fs-field-ignore-image", type: "text" },
+    "IGNORE_CONTAINER": { id: "fs-field-ignore-container", type: "text" },
     "RESET_OC": { id: "fs-field-reset-oc", type: "checkbox" },
     "APPLY_OC": { id: "fs-field-apply-oc", type: "checkbox" },
     "DISABLE": { id: "fs-field-disable", type: "checkbox" },
@@ -1119,7 +1123,7 @@ const FS_RAW_KEY_MAP = {
 };
 const FS_FIELD_ID_TO_KEY = {};
 const FS_KEY_ORDER = [
-    "SERVICE_TYPE", "TARGET_IMAGE", "TARGET_NAME", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
+    "SERVICE_TYPE", "IGNORE_IMAGE", "IGNORE_CONTAINER", "TARGET_IMAGE", "TARGET_CONTAINER", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
     "MINER", "ALGO", "PASS", "POOL", "WALLET", "TEMPLATE", "ARGS",
     "CUSTOM_MINER", "CUSTOM_MINER_URL"
 ];
@@ -5846,7 +5850,9 @@ function wdRenderInfoHtml(fs, svc) {
             + wdFieldHtml("Version", v.VERSION)
             + wdFieldHtml("Template", v.TEMPLATE)
             + wdFieldHtml("Image", v.TARGET_IMAGE)
-            + wdFieldHtml("Container", v.TARGET_NAME)
+            + wdFieldHtml("Container", v.TARGET_CONTAINER)
+            + wdFieldHtml("Ignore image", v.IGNORE_IMAGE)
+            + wdFieldHtml("Ignore container", v.IGNORE_CONTAINER)
             + wdFieldHtml("Options", flags.join(", "))
             + wdFieldHtml("Apply to", apply)
             + wdFieldHtml("Pool", pools, true)
@@ -11079,8 +11085,10 @@ function collectFsFieldValues() {
     return {
         SERVICE_TYPE: val("fs-field-service-type"),
         COIN: val("fs-field-coin"),
+        IGNORE_IMAGE: val("fs-field-ignore-image"),
+        IGNORE_CONTAINER: val("fs-field-ignore-container"),
         TARGET_IMAGE: val("fs-field-target-image"),
-        TARGET_NAME: val("fs-field-target-name"),
+        TARGET_CONTAINER: val("fs-field-target-container"),
         APPLY_OC: boolVal("fs-field-apply-oc"),
         RESET_OC: boolVal("fs-field-reset-oc"),
         DISABLE: boolVal("fs-field-disable"),
@@ -11280,8 +11288,12 @@ function buildRigGpuItemObject(values, stash) {
     } else if (!stash.fsMinerRawOriginal && "miner_alt" in item) {
         delete item.miner_alt;
     }
-    if (values.TARGET_IMAGE) item.target_image = values.TARGET_IMAGE;
-    if (values.TARGET_NAME) item.target_name = values.TARGET_NAME;
+    delete item.target_name;
+    [["target_image", values.TARGET_IMAGE], ["target_container", values.TARGET_CONTAINER],
+     ["ignore_image", values.IGNORE_IMAGE], ["ignore_container", values.IGNORE_CONTAINER]].forEach(([k, v]) => {
+        const t = (v || "").trim();
+        if (t) item[k] = t; else delete item[k];
+    });
     if (values.RESET_OC) item.reset_oc = values.RESET_OC;
     if (values.APPLY_OC) item.apply_oc = values.APPLY_OC;
     if (values.DISABLE) item.disable = values.DISABLE;
@@ -11855,8 +11867,10 @@ function fsFieldsFromRigGpuJsonItem(item) {
     }
     return {
         COIN: item.coin || "",
+        IGNORE_IMAGE: item.ignore_image || "",
+        IGNORE_CONTAINER: item.ignore_container || "",
         TARGET_IMAGE: item.target_image || "",
-        TARGET_NAME: item.target_name || "",
+        TARGET_CONTAINER: item.target_container || item.target_name || "",
         RESET_OC: item.reset_oc || "",
         APPLY_OC: item.apply_oc || "",
         DISABLE: item.disable || "",
