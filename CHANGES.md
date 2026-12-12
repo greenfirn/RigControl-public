@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: ENGINE first on the top line
+
+**What:** the `ENGINE` dropdown is now the first box of the Advanced group's top line ( `ENGINE`, `ALWAYS_LOGS`, `SCREEN_SESSION` ); the next line starts with `MINER_START_STOP`.
+
+**Why:** requested.
+
+**Verified:** `node --check`; the ids appear once, in that order. Not seen in a browser.
+
 ## Flightsheets: START_SCRIPT and STOP_SCRIPT boxes
 
 **What:** a new line in the Advanced group, below the container / image boxes ( and the starts-with line ), with `START_SCRIPT` and `STOP_SCRIPT` boxes. Saved as `mc_start_script`, `mc_stop_script`; rig keys `MC_START_SCRIPT`, `MC_STOP_SCRIPT`. `miner-control.sh` replaces the conf `START_SCRIPT` / `STOP_SCRIPT` when filled ( absolute path, letters digits . _ @ : + - / only, else logged and skipped ). The watchdog flightsheet view lists them.

@@ -2460,6 +2460,13 @@ nvidia-smi
                             <div class="color-scheme-group-title">Advanced - applies only for this flightsheet, (conf) use current miner-control.conf values</div>
                             <div class="fs-fields-row" id="fs-mc-row0">
                                 <div class="field-group field-half">
+                                    <select id="fs-field-mc-engine" class="fs-field-input" aria-label="ENGINE" title="miner-control engine: ( conf ) = the DOCKER / PODMAN of miner-control.conf, docker = watch docker only, podman = watch podman only. The four container / image boxes below set the lists of this engine">
+                                        <option value="">ENGINE ( conf )</option>
+                                        <option value="docker">ENGINE docker</option>
+                                        <option value="podman">ENGINE podman</option>
+                                    </select>
+                                </div>
+                                <div class="field-group field-half">
                                     <select id="fs-field-mc-always-logs" class="fs-field-input" aria-label="ALWAYS_LOGS" title="miner-control ALWAYS_LOGS: ( conf ) = not set here, the miner-control.conf value is used">
                                         <option value="">ALWAYS_LOGS ( conf )</option>
                                         <option value="true">ALWAYS_LOGS true</option>
@@ -2475,13 +2482,6 @@ nvidia-smi
                                 </div>
                             </div>
                             <div class="fs-fields-row" id="fs-mc-row">
-                                <div class="field-group field-half">
-                                    <select id="fs-field-mc-engine" class="fs-field-input" aria-label="ENGINE" title="miner-control engine: ( conf ) = the DOCKER / PODMAN of miner-control.conf, docker = watch docker only, podman = watch podman only. The four container / image boxes below set the lists of this engine">
-                                        <option value="">ENGINE ( conf )</option>
-                                        <option value="docker">ENGINE docker</option>
-                                        <option value="podman">ENGINE podman</option>
-                                    </select>
-                                </div>
                                 <div class="field-group field-half">
                                     <select id="fs-field-mc-miner-start-stop" class="fs-field-input" aria-label="MINER_START_STOP" title="miner-control MINER_START_STOP: ( conf ) = not set here, the miner-control.conf value is used">
                                         <option value="">MINER_START_STOP ( conf )</option>
