@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: copy miner command button in the toolbar
+
+**What:** the `Miner command` copy button moved from the raw content window to the flightsheet toolbar, right after the "Edit selected custom miner url(s)/name(s)" button: an icon button ( the Flight Sheets tab icon, kept in sync when the tab icon is changed ) with the tooltip "copy miner command to clipboard for console or batch file". It copies the miner command of the current GPU / CPU / AUX tab ( the flightsheet's `miner_command`; for a custom miner the miner name plus its user config ) with `%WALLET%` replaced by the wallet string ( the TEMPLATE with `%WALLET%` / `%WAL%` replaced by the wallet address; `%WORKER_NAME%` and other tokens stay ) and shows a check mark; with no miner it shows a message. The raw content window is back to its original header.
+
+**Why:** requested.
+
+**Verified:** headless DOM ( jsdom ): the button sits right after the custom miner url button, the raw content window has no such button, the copied text has the wallet substituted, the check mark shows; `node --check`. Not run in a real browser ( position, icon size ).
+
 ## Flightsheets: To clipboard leaves out the miner-control and RigControl-only fields
 
 **What:** the `To clipboard` ( HiveOS compatible JSON ) copy no longer includes the RigControl miner-control fields: `target_image`, `target_container` ( old `target_name` ), `ignore_image`, `ignore_container`, the four `*_starts_with` lists, `podman_docker` and every `mc_*` key. It also leaves out `apply_oc`, `reset_oc`, `enable`, `disable`, `restart` and `miner_command` ( the flightsheet id was never in the clipboard body, a `flightsheetID` key is also removed if present ). Save and Send are unchanged ( they keep all of them ).

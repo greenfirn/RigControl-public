@@ -3036,6 +3036,39 @@ function openRawContentModal(textareaId, title) {
     modal.classList.remove("hidden");
     textarea.focus();
 }
+function getFsMinerCommandText() {
+    const values = collectFsFieldValues();
+    const item = buildRigGpuItemObject(values, snapshotFsLiveStash());
+    let text = "";
+    if (item.miner_command && String(item.miner_command).trim()) {
+        text = String(item.miner_command).trim();
+    } else {
+        const mc = item.miner_config || {};
+        const customName = (item.miner === "custom" ? (item.miner_alt || mc.miner || "") : "").trim();
+        if (customName) text = (customName + " " + (mc.user_config || "")).trim();
+    }
+    const walletAddr = (values.WALLET || "").trim();
+    if (text && walletAddr) {
+        const template = (values.TEMPLATE || "").trim() || "%WALLET%";
+        const resolved = template.split("%WALLET%").join(walletAddr).split("%WAL%").join(walletAddr);
+        text = text.split("%WALLET%").join(resolved);
+    }
+    return text;
+}
+function copyFsMinerCommand() {
+    const btn = document.getElementById("btn-fs-copy-miner-cmd");
+    const text = getFsMinerCommandText();
+    if (!text) {
+        alert("No miner command - select a miner in this flightsheet first.");
+        return;
+    }
+    wdCopyText(text, btn);
+}
+function syncFsMinerCmdIcon() {
+    const tabIcon = document.getElementById("view-tab-icon-flightsheets");
+    const iconEl = document.getElementById("fs-copy-miner-cmd-icon");
+    if (tabIcon && iconEl && tabIcon.innerHTML.trim() && iconEl.innerHTML !== tabIcon.innerHTML) iconEl.innerHTML = tabIcon.innerHTML;
+}
 function closeRawContentModal() {
     const modal = document.getElementById("raw-content-modal");
     if (!modal) return;
@@ -3052,6 +3085,14 @@ function initRawContentTriggers() {
         });
     });
     document.getElementById("btn-raw-content-close-x")?.addEventListener("click", closeRawContentModal);
+    document.getElementById("btn-fs-copy-miner-cmd")?.addEventListener("click", copyFsMinerCommand);
+    syncFsMinerCmdIcon();
+    {
+        const tabIcon = document.getElementById("view-tab-icon-flightsheets");
+        if (tabIcon && typeof MutationObserver !== "undefined") {
+            new MutationObserver(syncFsMinerCmdIcon).observe(tabIcon, { childList: true, characterData: true, subtree: true });
+        }
+    }
     document.getElementById("btn-raw-content-close")?.addEventListener("click", closeRawContentModal);
     document.getElementById("raw-content-service-tabs")?.addEventListener("click", (e) => {
         const btn = e.target.closest(".fs-service-tab");
