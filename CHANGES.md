@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: container / image tooltips follow the engine
+
+**What:** the 8 container / image boxes in the Advanced group ( ignore / target, and the starts-with ones ) showed docker wording and the `DOCKER_*` list names whatever the ENGINE select said. The tooltips now name the selected engine and its conf list ( `PODMAN_WATCH_IMAGES`, `PODMAN_IGNORED_CONTAINERS_STARTS_WITH`, ... ) and are updated when the engine changes or a flightsheet is loaded. With ENGINE `( conf )` they show the docker names.
+
+**Verified:** jsdom run of the real page: tooltips switch podman <-> docker on change. Not checked in a real browser.
+
 ## Feature highlights moved to FEATURES.md
 
 **What:** the Feature highlights list ( it was the same list in the main README and the Pi server README ) now lives in `FEATURES.md` in the repo root; both READMEs keep a "Feature highlights" heading with a link to it, so new highlights are added in one place. Links in the list are relative to the repo root. The Windows server README keeps its own shorter list ( a different, smaller set of highlights ).

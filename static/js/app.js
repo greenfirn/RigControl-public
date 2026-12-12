@@ -12369,6 +12369,35 @@ function fsUpdateRestartCheckboxDisabled() {
     }
     fsSyncServiceTabsUI();
     updateFsMinerConfigCustomVisibility();
+    fsUpdateEngineTooltips();
+}
+function fsUpdateEngineTooltips() {
+    const eng = (document.getElementById("fs-field-mc-engine") || {}).value === "podman" ? "podman" : "docker";
+    const E = eng.toUpperCase();
+    const lists = {
+        "fs-field-ignore-container": ["ignored container name keywords ( comma separated ) that never start / stop the miner", "IGNORED_CONTAINERS"],
+        "fs-field-ignore-image": ["ignored image keywords ( comma separated ) that never start / stop the miner", "IGNORED_IMAGES"],
+        "fs-field-target-container": ["container name keywords ( comma separated ) to watch", "WATCH_CONTAINERS"],
+        "fs-field-target-image": ["image keywords ( comma separated ) to watch", "WATCH_IMAGES"]
+    };
+    for (const id of Object.keys(lists)) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.title = "miner-control: " + eng + " " + lists[id][0] + ". Replaces the conf list " + E + "_" + lists[id][1] + " when filled, applies when miner-control restarts";
+    }
+    const sw = {
+        "fs-field-ignore-container-starts-with": "IGNORED_CONTAINERS_STARTS_WITH",
+        "fs-field-ignore-image-starts-with": "IGNORED_IMAGES_STARTS_WITH",
+        "fs-field-target-container-starts-with": "WATCH_CONTAINERS_STARTS_WITH",
+        "fs-field-target-image-starts-with": "WATCH_IMAGES_STARTS_WITH"
+    };
+    for (const id of Object.keys(sw)) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const old = el.getAttribute("data-base-title") || el.title;
+        el.setAttribute("data-base-title", old);
+        el.title = old.replace(/, docker or podman lists of the ENGINE\. Replaces the conf list when filled/, ", " + eng + " list. Replaces the conf list " + E + "_" + sw[id] + " when filled");
+    }
 }
 function handleFsServiceSwitch(newServiceRaw) {
     const rawNewService = (newServiceRaw || "").trim().toLowerCase();
@@ -12823,7 +12852,7 @@ function updateRawFromFieldChange(target) {
         }
         return;
     }
-    if (target.id === "fs-field-miner" || target.id === "fs-field-custom-miner" || target.id === "fs-field-mc-miner-start-stop") {
+    if (target.id === "fs-field-miner" || target.id === "fs-field-custom-miner" || target.id === "fs-field-mc-miner-start-stop" || target.id === "fs-field-mc-engine") {
         fsUpdateRestartCheckboxDisabled();
     }
     if (target.id === "fs-field-miner-version") {
