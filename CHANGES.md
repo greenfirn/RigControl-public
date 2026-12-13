@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES.md: note for the new Restart: Docker watchdog action ( Dec 13, 2026 )
+
+**What:** a Dec 13, 2026 entry at the top: new action, marked testing, update steps ( watchdog installer without `--clean`, server update + Ctrl+F5 ), and that Restart CPU / GPU / AUX do not restart the container.
+
+**Verified:** text only.
+
 ## Watchdog log: enabled actions after the "[docker] watching" line, every check
 
 **What:** in docker mode each check now logs `[docker] actions on fail [docker=octa_idle_job:wildrig:pearlhash]: EMAIL_NOTIFY, RESTART_DOCKER` right after `[docker] watching ...`, one line per active docker row, so the journal shows which actions will run if the row fails ( the `[config]` line only shows them when the config is loaded or changes ). Watchdog only, restart it after the update.

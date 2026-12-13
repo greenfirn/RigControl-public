@@ -6,6 +6,16 @@ newest first.
 
 > **Always, before any update:** stop the workers ( miner services ) before making any changes to the mining script files ( `Miner-scripts`, `miner-control.sh` ), or a reboot may be necessary to clear an orphaned running miner.
 
+* **Dec 13, 2026**
+  * **Watchdog: new action Restart: Docker ( testing ).** a docker row ( a miner running in a container, for example `octa_idle_job` ) can now restart its mining container when its hashrate or power check fails. tick **Docker** under Restart in the row's When Triggered, the watchdog runs `docker restart` on the running container(s) whose name has the row's word, and logs `[docker-restart]`. new log line each check in docker mode: `[docker] actions on fail [row]: ...` lists the enabled actions. only tested with a fake `docker` so far, not yet on real workers.
+    * **watchdog, on each worker:** run the installer again, no `--clean`, your config is kept ( if the watchdog is running, restart it afterwards )
+
+      ```
+      curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash
+      ```
+
+    * **server:** update it ( [Pi server](rigcontrol_dashboard_server_pi/README.md#update-the-server-from-github) or [Windows server](rigcontrol_dashboard_server_windows/README.md#update) ), then Ctrl+F5 in the browser. needed for the Docker checkbox in the Watchdog Config
+    * Restart CPU / GPU / AUX restart the miner-control services, not the container: untick them on that row if only the container should restart. set the row's cooldown longer than the container's start-up time, the hashrate is 0 while it starts
 * **Dec 11, 2026**
   * **Watchdog: testing the miner container ( OctaSpace idle jobs ).** new in the watchdog: a Docker column in the Mining tab to watch a miner running in a docker container ( matched by a word in the container name, for example `octa_idle_job` ), a Miner column before Algorithm, a pause when the container is gone, resume delays after a miner start ( `MINER_RESUME_DELAY_SECONDS`, `DOCKER_RESUME_DELAY_SECONDS`, 30 s by default ) and failing checks shown live in Action output ( red border ). the container rows are only tested on a few workers so far.
     * **watchdog, on each worker:** run the installer with `--clean` ( a fresh empty config, no backup, so the old watchdog config and its action counts are removed ). build the config again in the dashboard and apply it
