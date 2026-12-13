@@ -7638,6 +7638,7 @@ function buildStatusLogLinkRow(evt) {
     link.className = "status-log-link";
     link.textContent = evt.title || `${evt.rig || "unknown"}: watchdog status changed`;
     link.title = "Open Status Log";
+    link.addEventListener("mousedown", (e) => e.preventDefault());
     link.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();

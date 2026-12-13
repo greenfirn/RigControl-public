@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output links: clicking one no longer expands the box under the mouse ( links "went nowhere" with several rows )
+
+**What:** the action output is a collapsed box that expands when it gets focus. Pressing the mouse on a link focused the box, the rows moved ( expanded ), and the mouse was released on another row, so no click happened on the link ( seen after an agent update, which has several rows ( one per worker + the summary ); a quick action with a single row did not move ). The links now cancel the focus on mouse down ( same as the Clear button ), so the box does not expand and the click lands on the link. Plain clicks on the text of the box still expand it.
+
+**Verified:** `node --check app.js`. Not reproduced or tried in a browser ( jsdom has no layout, so the expanding box could not be tested ); this is my reading of the cause from the code and from "the right row is a link but nothing happens with more than one row".
+
 ## Quick actions: only the linked reply in the action output, errors from the link are shown
 
 **What:** a quick action ( A / B / C ) no longer writes the "Sending quick action ..." line or the "Done: ... OK" summary; the action output only gets the reply row of each worker ( linked to its Status Log entry ). New send option `quiet` ( used by quick actions only ), other commands are unchanged. The Status Log link also stops the click from bubbling and, if opening the Status Log throws, writes the error to the browser console and shows it in an alert, so a click that "does nothing" shows why.
