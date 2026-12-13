@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: no extra space below the Advanced separator
+
+**What:** the row under the Advanced group holds only checkboxes that are moved out of the panel ( `fs-mc-portal-hidden`: SSL, TLS, APPLY_OC, RESET_OC, DISABLE, ENABLE, RESTART ). It was an empty row of zero height, but the panel's 14px gap was still added around it, which showed as extra space below Advanced ( both when the group is hidden and when it is open ). A `.fs-fields-row` whose children are all `fs-mc-portal-hidden` is now `display: none`.
+
+**Verified:** CSS reasoning only ( the empty row + the 14px gap of `.fs-fields-panel` ); not checked in a real browser, so look at the space under the Advanced line after Ctrl+F5. If the space is still there, it comes from something else.
+
 ## Miner-control: one call limit per part ( miner, OC, scripts ) and direction
 
 **What:** `STOP_CALL_LIMIT` and `START_CALL_LIMIT` ( whole call ) are replaced by six limits, each counted from the last opposite call ( start-side counts reset by a stop call, stop-side counts reset by a start call ): `MINER_START_CALL_LIMIT` ( default 1, the miner start itself ), `MINER_STOP_CALL_LIMIT` ( default 2, the miner process stop, the second call is the retry ), `OC_START_CALL_LIMIT` ( 1, the OC profile apply ), `OC_STOP_CALL_LIMIT` ( 1, the OC reset ), `SCRIPT_START_CALL_LIMIT` ( 1, `START_SCRIPT` ), `SCRIPT_STOP_CALL_LIMIT` ( 1, `STOP_SCRIPT` ). Flags `--miner-start-call-limit` ... `--script-stop-call-limit`; 0 = no limit; a skipped part is logged with its own message. The service stop is never limited. The restart of a miner that exited on its own ( no container watching ) resets the miner and OC start counts, not the script count. The hard-coded once-per-spell checks of the scripts are gone, only these limits decide. Installer ( flags, whole-number check, defaults ), conf ( settings + descriptions in the same order ), README table and dashboard Docs tab updated. The entries below that mention `STOP_CALL_LIMIT` / `START_CALL_LIMIT` describe the earlier steps of this change.

@@ -7256,6 +7256,9 @@ body.layout-left .rig-header {
 #fs-fields-panel .fs-mc-portal-hidden {
     display: none;
 }
+#fs-fields-panel .fs-fields-row:not(:has(> :not(.fs-mc-portal-hidden))) {
+    display: none;
+}
 body.tabs-top {
     padding-left: 20px;
 }
