@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker details: "busy today ( approx )"
+
+**What:** the OctaSpace node box label "busy today ( +/- refresh timings )" is shortened to "busy today ( approx )" ( approx = approximate, the time is counted between telemetry samples ). The older entry below keeps its old wording as history.
+
+**Verified:** `node --check` on `app.js`; text change only, not seen in a browser.
+
 ## Flightsheets: no extra space below the Advanced separator
 
 **What:** the row under the Advanced group holds only checkboxes that are moved out of the panel ( `fs-mc-portal-hidden`: SSL, TLS, APPLY_OC, RESET_OC, DISABLE, ENABLE, RESTART ). It was an empty row of zero height, but the panel's 14px gap was still added around it, which showed as extra space below Advanced ( both when the group is hidden and when it is open ). A `.fs-fields-row` whose children are all `fs-mc-portal-hidden` is now `display: none`.
