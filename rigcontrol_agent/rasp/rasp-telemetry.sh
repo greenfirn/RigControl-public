@@ -169,6 +169,87 @@ def collect_cpu_info():
         if flag in flags and label not in features:
             features.append(label)
     return {"model": model, "cores": cores, "threads": threads, "features": features}
+AGENT_CONF_PATH = "/etc/rigcontrol/rigcontrol-agent.conf"
+_agent_conf_cache = {"mtime": None, "data": {}}
+def _read_agent_conf_val(key):
+    """Reads a KEY=value from rigcontrol-agent.conf ( re-read when the file changes )"""
+    try:
+        mtime = os.path.getmtime(AGENT_CONF_PATH)
+    except OSError:
+        return ""
+    if _agent_conf_cache["mtime"] != mtime:
+        data = {}
+        try:
+            with open(AGENT_CONF_PATH) as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    data[k.strip()] = v.strip()
+        except Exception:
+            data = {}
+        _agent_conf_cache["mtime"] = mtime
+        _agent_conf_cache["data"] = data
+    return _agent_conf_cache["data"].get(key, "")
+_docker_stats_cache = {"ts": 0.0, "data": {}}
+_SIZE_UNITS = {"b": 1, "kb": 1000, "mb": 1000 ** 2, "gb": 1000 ** 3, "tb": 1000 ** 4, "kib": 1024, "mib": 1024 ** 2, "gib": 1024 ** 3, "tib": 1024 ** 4}
+def _docker_stats_seconds():
+    """DOCKER_STATS ( agent conf or env, default on, 0 = off ): None = off, else DOCKER_STATS_SECONDS ( default 30 ) = how long one `docker stats` read is reused"""
+    v = (_read_agent_conf_val("DOCKER_STATS") or os.environ.get("DOCKER_STATS", "")).strip().strip("\"'").lower()
+    if v in ("0", "false", "no", "off"):
+        return None
+    s = (_read_agent_conf_val("DOCKER_STATS_SECONDS") or os.environ.get("DOCKER_STATS_SECONDS", "")).strip().strip("\"'")
+    try:
+        return max(int(s), 0)
+    except Exception:
+        return 30
+def _parse_size(txt):
+    m = re.match(r"^\s*([0-9.]+)\s*([A-Za-z]*)\s*$", txt or "")
+    if not m:
+        return None
+    u = _SIZE_UNITS.get(m.group(2).lower())
+    if u is None:
+        return None
+    try:
+        return int(float(m.group(1)) * u)
+    except Exception:
+        return None
+def _parse_size_pair(txt):
+    a, _, b = (txt or "").partition("/")
+    return _parse_size(a), _parse_size(b)
+def collect_docker_stats():
+    """Per container name: cpu_percent, mem_bytes, mem_limit_bytes, net_rx_bytes, net_tx_bytes, block_read_bytes, block_write_bytes ( from one `docker stats --no-stream`, unless DOCKER_STATS is 0 )"""
+    secs = _docker_stats_seconds()
+    if secs is None:
+        return {}
+    c = _docker_stats_cache
+    now = time.time()
+    if now - c["ts"] < secs:
+        return c["data"]
+    data = {}
+    rc, out, _ = run('timeout 20 docker stats --no-stream --format "{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}|{{.NetIO}}|{{.BlockIO}}"')
+    if rc == 0:
+        for line in out.splitlines():
+            parts = line.split("|")
+            if len(parts) < 5:
+                continue
+            name, cpu, mem, net, blk = [p.strip() for p in parts[:5]]
+            d = {}
+            try:
+                d["cpu_percent"] = round(float(cpu.rstrip("%")), 2)
+            except Exception:
+                pass
+            mu, ml = _parse_size_pair(mem)
+            rx, tx = _parse_size_pair(net)
+            br, bw = _parse_size_pair(blk)
+            for k, v in (("mem_bytes", mu), ("mem_limit_bytes", ml), ("net_rx_bytes", rx), ("net_tx_bytes", tx), ("block_read_bytes", br), ("block_write_bytes", bw)):
+                if v is not None:
+                    d[k] = v
+            data[name] = d
+    c["ts"] = now
+    c["data"] = data
+    return data
 def collect_docker_containers():
     containers = []
     rc, out, err = run(
@@ -207,6 +288,14 @@ def collect_docker_containers():
             })
         except:
             continue
+    if containers:
+        try:
+            _ds = collect_docker_stats()
+            for c in containers:
+                if c["name"] in _ds:
+                    c.update(_ds[c["name"]])
+        except Exception as e:
+            print(f"[Telemetry] docker stats failed: {e}")
     return containers
 def service_enabled(service):
     try:

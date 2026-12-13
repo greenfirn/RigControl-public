@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docker container stats also in the Pi limited telemetry
+
+**What:** the docker container stats ( entry below ) were only added to the full telemetry file. The Pi limited agent ( `--pi`, `rasp/rasp-telemetry.sh` ) has its own `collect_docker_containers`, so a Pi worker showed no CPU / Memory / Net I/O / Block I/O rows. `rasp-telemetry.sh` now has the same `collect_docker_stats` ( same `DOCKER_STATS` on by default, `DOCKER_STATS_SECONDS` 30 ) plus a small `_read_agent_conf_val` for the agent conf, and adds the values to its containers.
+
+**Verified:** `bash -n` and the embedded python compiles; `collect_docker_containers` run with stubbed `docker ps` / `inspect` / `stats` output: the container comes out with the cpu, memory, net and block values. Not run on a real Pi. Needs an agent update with `--pi` ( the dashboard's Pi update ) and an agent restart.
+
 ## Pi agent update from the dashboard: the reply was lost, the agent restarted too early
 
 **What:** updating the Pi limited agent from the dashboard ( `install.sh --update --pi -y` through Send Cmd ) showed no ok / fail reply. Cause, seen in the Pi's journal: the Pi telemetry file `rasp/rasp-telemetry.sh` is run by `install.sh` like the other agent files, and its last lines ran `sudo systemctl restart rigcontrol-agent` at once ( it ignored `RIGCONTROL_SKIP_AGENT_RESTART` ), so the agent that was running the update command was restarted before it could publish the result; the new agent does not resend it. The normal agent files do not restart it, `install.sh` schedules the restart 15 s after its last line when it runs without a terminal, so the reply goes out first. Fixed: `rasp-telemetry.sh` skips its restart when `RIGCONTROL_SKIP_AGENT_RESTART` is set, and `install.sh` sets it for the file scripts whenever the agent service script is part of the run ( the restart then happens at the end, delayed when run from the dashboard ). A run that selects only the Pi telemetry file still restarts the agent as before.
