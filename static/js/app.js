@@ -5279,8 +5279,8 @@ function render() {
             ? !["monitoring", "docker"].includes(watchdogStatus.wdMode)
             : dockerList.length === 0 && !cpuService.isActive && !gpuService.isActive && !auxService.isActive);
         const watchdogTip = watchdogStatus.wdMode
-            ? `Watchdog: ${WD_MODE_TEXT[watchdogStatus.wdMode] || watchdogStatus.wdMode}${watchdogStatus.wdNote ? " ( " + watchdogStatus.wdNote + " )" : ""} - click to stop and disable it`
-            : (watchdogStandingDown ? "Watchdog running, backing off (no miner service and no docker container running) - click to stop and disable it" : "Watchdog running - click to stop and disable it");
+            ? `Watchdog: ${WD_MODE_TEXT[watchdogStatus.wdMode] || watchdogStatus.wdMode}${watchdogStatus.wdNote ? " ( " + watchdogStatus.wdNote + " )" : ""} - click to open its log`
+            : (watchdogStandingDown ? "Watchdog running, backing off (no miner service and no docker container running) - click to open its log" : "Watchdog running - click to open its log");
         let dockerLeft = `<div class="docker-header">Docker Containers (${dockerList.length})</div>`;
         if (dockerList.length === 0) {
             dockerLeft += "<div style='padding: 10px; color: var(--text-muted); font-style: italic;'>No containers</div>";
@@ -5694,10 +5694,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         main.querySelectorAll(".wd-dot").forEach((dot) => {
             dot.addEventListener("click", (ev) => {
                 ev.stopPropagation();
-                if (!window.confirm(`Stop and disable the watchdog on ${rigName}?`)) return;
-                cmdModalRigOverride = [rigName];
-                setActionOutputLabel("Stopping and disabling watchdog on {n}");
-                sendCommandToSelectedRigs('sudo systemctl disable --now "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"');
+                openWatchdogLogForRig(rigName);
             });
         });
         for (let colIndex = 1; colIndex <= 17; colIndex++) {
@@ -7876,6 +7873,20 @@ function populateLogsRigSelect() {
     if (rigNames.includes(prevValue)) {
         sel.value = prevValue;
     }
+}
+function openWatchdogLogForRig(rig) {
+    populateLogsRigSelect();
+    const rigSel = document.getElementById("logs-rig-select");
+    const typeSel = document.getElementById("logs-type-select");
+    if (!rigSel || !Array.from(rigSel.options).some((o) => o.value === rig)) return;
+    rigSel.value = rig;
+    if (typeSel && Array.from(typeSel.options).some((o) => o.value === "watchdog.svclog")) typeSel.value = "watchdog.svclog";
+    updateLogsLinesFieldVisibility();
+    lastSyncedLogsRig = rig;
+    document.getElementById("logs-modal")?.classList.remove("hidden");
+    requestAnimationFrame(syncLogsFilterWidth);
+    fetchLogs();
+    if (document.getElementById("logs-auto-refresh-checkbox")?.checked) startLogsAutoRefresh();
 }
 function openLogsModal() {
     populateLogsRigSelect();
