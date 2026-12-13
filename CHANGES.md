@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES.md: note for the per-container docker stats ( Dec 13, 2026 )
+
+**What:** second bullet in the Dec 13, 2026 entry: the docker popout shows CPU %, memory, network I/O and disk read / write per container, what block I/O means, `DOCKER_STATS` / `DOCKER_STATS_SECONDS`, and that the agent ( Ubuntu and Pi ) needs the update.
+
+**Verified:** text only.
+
 ## IMPORTANT-UPDATES.md: note for the new Restart: Docker watchdog action ( Dec 13, 2026 )
 
 **What:** a Dec 13, 2026 entry at the top: new action, marked testing, update steps ( watchdog installer without `--clean`, server update + Ctrl+F5 ), and that Restart CPU / GPU / AUX do not restart the container.
