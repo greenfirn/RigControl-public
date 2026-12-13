@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Quick actions, compare, agent update and agent restart use the action output + Status Log, not the Send Cmd window
+
+**What:** these commands used to open the Send Cmd window ( Quick action A / B / C, the compare commands, Update agent ( Ubuntu and Pi ), Update server, Restart agent in the agent conf editor ). **Update server is not changed: it keeps the Send Cmd window**, because the dashboard restarts during the update and its reply may not arrive or may not be saved to the Status Log and sent through its pane so the command was saved in the Send Cmd history. They are now sent like the other toolbar buttons: the progress and the per-worker replies go to the action output, each reply is saved in the Status Log ( `[HISTORY]` ) with the command and the full reply in its details, and the row links to it. The Send Cmd window is not opened any more, the "Open Send Cmd to see the detailed reply" note of the agent update is gone. **These commands are no longer added to the Send Cmd history list** ( the Status Log entry has the command ); typing a command in Send Cmd works as before.
+
+**Verified:** jsdom: Quick action A and Update agent each send one POST to `/command` with the right worker and command, the Send Cmd window stays closed and the action output shows the labels; `node --check app.js`. Not run against real workers; the compare / agent restart paths were only checked by reading the code, and the server update was put back to its previous code. 
+
 ## Docker popout: the scroll position is kept when the dashboard refreshes
 
 **What:** every refresh rebuilds the worker rows, so a scrolled docker popout ( the container list / miners / GPU panes ) jumped back to the top. Before the rebuild the scroll position of each open popout ( the popout and every scrolled part inside it ) is saved and put back after the rows are created. A closed popout is not tracked. Matching is by position in the popout, so if the number of containers or miners changes between refreshes the restored part may be a different element.

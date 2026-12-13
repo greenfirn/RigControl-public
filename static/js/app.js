@@ -9740,17 +9740,6 @@ function sendDirect(text) {
         return null;
     });
 }
-function sendToSendCmdPane(text, note) {
-    const cmd = withCurrentCmdApplyTo(text);
-    return sendCommandToSelectedRigs(cmd, { toCmd: true, note }).then((result) => {
-        if (result !== null) recordCmdHistoryEntry(cmd);
-        return result;
-    }).catch(err => {
-        console.error("Command send failed", err);
-        alert("Failed to send command");
-        return null;
-    });
-}
 function submitCmd() {
     const raw = getActiveCmdText();
     if (!raw) return Promise.resolve(null);
@@ -9836,10 +9825,8 @@ function runQuickAction(key) {
         alert(`Quick action ${key.toUpperCase()} isn't set up yet. Ctrl+click the button to configure it.`);
         return;
     }
-    openCmdModal();
     pendingSendLabel = `Sending quick action ${key.toUpperCase()} to {n}`;
-    document.getElementById("cmd-input").value = command;
-    submitCmd();
+    sendDirect(command);
 }
 async function openQuickActionsModal() {
     await loadQuickActionsConfig();
@@ -9925,10 +9912,8 @@ function actionStop() {
     }
 }
 function sendToolbarCommandWithHistory(command) {
-    const input = document.getElementById("cmd-input");
-    if (input) input.value = command;
     cmdModalRigOverride = null;
-    return submitCmd();
+    return sendDirect(command);
 }
 function actionEnable() {
     if (selectedRigs.size === 0) {
@@ -10003,11 +9988,8 @@ function runCompareCommand(command, rigs) {
         return;
     }
     cmdModalRigOverride = (rigs && rigs.length) ? rigs : null;
-    openCmdModal();
     pendingSendLabel = "Sending compare command to {n}";
-    const input = document.getElementById("cmd-input");
-    if (input) input.value = command;
-    submitCmd();
+    sendDirect(command);
 }
 function actionUpdateAgent(e) {
     if (e && e.ctrlKey) {
@@ -10033,7 +10015,6 @@ function openUpdateAgentModal() {
 function closeUpdateAgentModal() {
     document.getElementById("update-agent-modal")?.classList.add("hidden");
 }
-const UPDATE_DETAIL_NOTE = "Open Send Cmd to see the detailed reply";
 function runUpdateAgent(pi) {
     const key = pi ? "agent_update_pi" : "agent_update";
     const command = getUpdateCommand(key);
@@ -10047,7 +10028,7 @@ function runUpdateAgent(pi) {
     }
     closeUpdateAgentModal();
     setActionOutputLabel(pi ? "Updating the Pi limited agent on {n}" : "Updating the agent on {n}");
-    sendToSendCmdPane(command, UPDATE_DETAIL_NOTE);
+    sendDirect(command);
 }
 function handleUpdateServerClick(e) {
     if (e && e.ctrlKey) {
@@ -16143,8 +16124,7 @@ function restartAgentOnTargetRigs() {
     cmdModalRigOverride = targetRigs;
     if (statusEl) statusEl.textContent = `Restarting agent on ${targetRigs.join(", ")}…`;
     setActionOutputLabel("Restarting the agent on {n}");
-    document.getElementById("cmd-input").value = cmd;
-    submitCmd().then((res) => {
+    sendDirect(cmd).then((res) => {
         if (res === null) { if (statusEl) statusEl.textContent = ""; return; }
         if (statusEl) statusEl.textContent = `Agent restart sent to ${targetRigs.join(", ")} (the worker reconnects in a few seconds)`;
     }).catch(err => {
