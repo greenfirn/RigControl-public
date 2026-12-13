@@ -1,5 +1,19 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## "wd" circle shows what the watchdog is really doing ( watchdog state file )
+
+**What:** the watchdog writes `/run/rigcontrol/watchdog_state.json` ( `mode`, `note`, `ts`, `interval` ) every mining check: `monitoring`, `docker` ( docker rows checked ), `settling` ( waiting after a miner service start / restart ), `paused` ( docker container gone, waiting for a miner restart or a container ), `idle` ( no miner service active ), `no_match` ( container running that no docker row matches ), `disabled` ( `MINING_WATCHDOG_ENABLED` off ). The agent adds `wd_mode` / `wd_note` to `watchdog_service` in telemetry ( ignored when the file is older than 3 x the check interval, min 90 s, so a stale file after a crash is not shown; Ubuntu agent and the Pi limited agent ). The dashboard circle uses it: `monitoring` / `docker` = active colour, every other mode = Backing off colour, and the tooltip says which mode and why. Workers whose watchdog / agent is not updated yet keep the old guess ( services + containers ).
+
+**Update:** watchdog ( `rigcontrol_watchdog.py` / `.sh` ) and agent ( + `rasp-telemetry.sh` for a Pi ) on the workers, then restart the watchdog and agent; no server change, clear the browser cache.
+
+**Verified:** watchdog and the agent function run in a sandbox against a temp state file ( fresh = `wd_mode` / `wd_note` added, stale or missing = left out ); embedded python of the 3 telemetry files and rasp-telemetry compiles, `bash -n` rasp, `node --check app.js`, watchdog `.py` and `.sh` bodies identical. Not run: a real watchdog cycle through each mode, a real worker, the dashboard in a browser.
+
+## "wd" circle: docker containers no longer count as backing off
+
+**What:** the circle used the Backing off colour whenever any docker container was present, but the watchdog watches docker rows ( log: `[docker mode] on ... only the docker rows are checked` ). Now it is Backing off only when the watchdog service runs and there is no miner service ( cpu / gpu / aux ) and no docker container running; with a container running it shows as active.
+
+**Verified:** `node --check app.js`. Not looked at in a browser. The dashboard does not get the watchdog's own state ( e.g. `[docker mode] container gone - monitoring paused` ), so a worker with a container that no docker row matches still shows as active.
+
 ## Worker row: "wd" circle in the Miner column when the watchdog is running
 
 **What:** a small yellow "wd" circle ( same colors as the WD toggle when enabled, `--wd-toggle-*` ) is shown at the start of the Miner column for workers whose watchdog service is active. When the watchdog is standing down ( docker containers present, or no cpu/gpu/aux service active ) the circle uses the Backing off colour. The worker name is no longer coloured for the watchdog ( the `rig-name-watchdog-active` / `-standby` classes and CSS are removed ); the circle has its own colour pickers instead: Settings > Colors > "WD Circle" with Active ( default follows the WD toggle text colour, has a reset button ) and Backing off ( default muted grey ), ids `color-wd-dot-active` / `color-wd-dot-standby`. The old "WD Text" pickers ( `color-wd-active-text` / `-paused-text` ) are gone, so a saved colour scheme that set them no longer applies to anything. Clicking the circle asks for confirmation and then stops and disables the watchdog service on that worker only ( `sudo systemctl disable --now "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"`, so it does not start again on boot ); the circle's tooltip says so. Enable / start it again with the WD toggle's Enable and Start.

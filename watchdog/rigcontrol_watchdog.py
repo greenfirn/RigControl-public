@@ -802,6 +802,20 @@ def format_conf_summary(conf):
             f"interval={s['check_interval_seconds']}s actions=[{_format_actions(s['actions'])}]"
         )
     return "\n".join(lines)
+WD_STATE_PATH = "/run/rigcontrol/watchdog_state.json"
+_wd_state_last = {}
+def _set_wd_state(mode, note="", interval=None):
+    """Tells the agent ( and so the dashboard ) what the mining check is doing: monitoring, docker, settling, paused, idle, no_match, disabled"""
+    try:
+        if interval is not None:
+            _wd_state_last["interval"] = interval
+        payload = {"mode": mode, "note": note, "ts": int(time.time()), "interval": _wd_state_last.get("interval", 30)}
+        tmp = WD_STATE_PATH + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(payload, f)
+        os.replace(tmp, WD_STATE_PATH)
+    except Exception:
+        pass
 def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=None,
                    global_settings=None):
     """Runs one mining health-check cycle - independent cadence from run_log_watcher_cycle()."""
@@ -815,7 +829,9 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         global_settings = load_global_watchdog_settings(conf_path)
     agent_service_names = load_agent_service_names()
     sleep_seconds = global_settings.get("mining_interval_seconds", 30)
+    _wd_state_last["interval"] = sleep_seconds
     if not global_settings.get("mining_watchdog_enabled", True):
+        _set_wd_state("disabled")
         if consecutive_fails:
             log("[skip] Mining Watchdog is disabled (MINING_WATCHDOG_ENABLED \"0\") - resetting fail counters")
             consecutive_fails.clear()
@@ -831,6 +847,7 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             if consecutive_fails:
                 log("[skip] Docker container(s) running - docker workload has taken over, resetting fail counters")
             log(f"[docker] running: {', '.join(container_names)} - no docker row matches them, nothing is checked")
+            _set_wd_state("no_match", ", ".join(container_names))
             consecutive_fails.clear()
             return sleep_seconds
         docker_mode = True
@@ -857,6 +874,7 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
                 log(f"[paused] a miner service was restarted - waiting {resume_delay}s for the miner to settle")
             if time.time() < last_conf_state["resume_at"]:
                 consecutive_fails.clear()
+                _set_wd_state("settling", "a miner service was restarted")
                 return sleep_seconds
             log("[docker mode] miner settled - monitoring resumed")
             last_conf_state.pop("docker_paused", None)
@@ -864,11 +882,13 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         else:
             log("[paused] docker container gone - waiting for a miner service restart or a docker container, nothing is checked")
             consecutive_fails.clear()
+            _set_wd_state("paused", "docker container gone")
             return sleep_seconds
     if not docker_mode and not service_is_active(cpu_service) and not service_is_active(gpu_service) and not service_is_active(aux_service):
         if consecutive_fails:
             log(f"[skip] Neither {cpu_service}, {gpu_service}, nor {aux_service} is active - resetting fail counters")
         consecutive_fails.clear()
+        _set_wd_state("idle", "no miner service active")
         return sleep_seconds
     if docker_mode:
         last_conf_state.pop("miner_resume_at", None)
@@ -879,6 +899,7 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             log(f"[paused] a miner service was started or restarted - waiting {miner_delay}s for the miner to settle")
         if time.time() < last_conf_state.get("miner_resume_at", 0):
             consecutive_fails.clear()
+            _set_wd_state("settling", "a miner service was started or restarted")
             return sleep_seconds
         if last_conf_state.pop("miner_resume_at", None):
             log("[check] miner settled - monitoring resumed")
@@ -896,6 +917,7 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
     elif last_conf_state.get("docker_mode"):
         log("[docker mode] off - no container with a docker row word is running, the normal rows are checked again")
         last_conf_state["docker_mode"] = None
+    _set_wd_state("docker" if docker_mode else "monitoring", ", ".join(container_names) if docker_mode else "")
     log("[reading] GPU " + f"{total_gpu_watts:.1f}W | " + (" | ".join(
         f"{'/'.join(sorted(ids)) or '?'} {algo} {format_hashrate(hr)}" for ids, algo, hr in pairs
     ) if pairs else "no miner stats from the agent"))

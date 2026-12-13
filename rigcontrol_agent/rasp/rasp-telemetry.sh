@@ -2,6 +2,7 @@ sudo tee /usr/local/bin/rigcontrol_telemetry.py > /dev/null <<'EOF'
 import os
 import subprocess
 import datetime
+import json
 import time
 import socket
 import re
@@ -327,6 +328,20 @@ def collect_service_uptime(service):
         }
     except:
         return {"state": "unknown", "enabled": "unknown", "uptime_seconds": 0}
+def collect_watchdog_service(service):
+    """Service state plus what the watchdog's mining check is doing ( wd_mode / wd_note ), read from the state file the watchdog writes"""
+    sv = collect_service_uptime(service)
+    try:
+        if isinstance(sv, dict) and sv.get("state") == "active":
+            with open("/run/rigcontrol/watchdog_state.json") as f:
+                st = json.load(f)
+            age = time.time() - float(st.get("ts", 0))
+            if 0 <= age <= max(90, 3 * float(st.get("interval", 30))):
+                sv["wd_mode"] = str(st.get("mode", ""))
+                sv["wd_note"] = str(st.get("note", ""))[:200]
+    except Exception:
+        pass
+    return sv
 def collect_bzminer_stats():
     return {"status": "offline"}
 def collect_rigel_stats():
@@ -405,7 +420,7 @@ def collect_full_stats(visible_groups=None):
         "cpu_service": collect_service_uptime(CPU_SERVICE_NAME),
         "gpu_service": collect_service_uptime(GPU_SERVICE_NAME),
         "aux_service": collect_service_uptime(AUX_SERVICE_NAME),
-        "watchdog_service": collect_service_uptime(WATCHDOG_SERVICE_NAME),
+        "watchdog_service": collect_watchdog_service(WATCHDOG_SERVICE_NAME),
         "telemetry_filtered": False,
     })
     return stats

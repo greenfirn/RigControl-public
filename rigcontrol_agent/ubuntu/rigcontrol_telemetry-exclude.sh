@@ -972,6 +972,20 @@ def collect_service_uptime(service):
         }
     except Exception:
         return {"state": "unknown", "enabled": "unknown", "uptime_seconds": 0, "service": service}
+def collect_watchdog_service(service):
+    """Service state plus what the watchdog's mining check is doing ( wd_mode / wd_note ), read from the state file the watchdog writes"""
+    sv = collect_service_uptime(service)
+    try:
+        if isinstance(sv, dict) and sv.get("state") == "active":
+            with open("/run/rigcontrol/watchdog_state.json") as f:
+                st = json.load(f)
+            age = time.time() - float(st.get("ts", 0))
+            if 0 <= age <= max(90, 3 * float(st.get("interval", 30))):
+                sv["wd_mode"] = str(st.get("mode", ""))
+                sv["wd_note"] = str(st.get("note", ""))[:200]
+    except Exception:
+        pass
+    return sv
 _BUILTIN_MINER_PROCESS_MAP = {
     "xmrig":        "xmrig",
     "lolminer":     "lolminer",
@@ -3680,7 +3694,7 @@ def _collect_full_stats(visible_groups=None):
     stats["cpu_service"] = collect_service_uptime(CPU_SERVICE_NAME) if "cpu_service" in active_groups else None
     stats["gpu_service"] = collect_service_uptime(GPU_SERVICE_NAME) if "gpu_service" in active_groups else None
     stats["aux_service"] = collect_service_uptime(AUX_SERVICE_NAME) if "aux_service" in active_groups else None
-    stats["watchdog_service"] = collect_service_uptime(WATCHDOG_SERVICE_NAME) if "watchdog_service" in active_groups else None
+    stats["watchdog_service"] = collect_watchdog_service(WATCHDOG_SERVICE_NAME) if "watchdog_service" in active_groups else None
     try:
         stats["flightsheets"] = collect_active_flightsheets()
     except Exception:

@@ -1896,7 +1896,9 @@ const DataHelper = {
             state: serviceData?.state || "unknown",
             isActive: serviceData?.state === "active",
             uptime: serviceData?.uptime || 0,
-            name: serviceData?.service || ""
+            name: serviceData?.service || "",
+            wdMode: serviceData?.wd_mode || "",
+            wdNote: serviceData?.wd_note || ""
         };
     },
     getDockerContainers: (data) => {
@@ -5261,10 +5263,24 @@ function render() {
         const gpuServiceFormatted = DataHelper.getFormattedService(gpuService);
         const gpuServiceClass = gpuServiceFormatted.class;
         const auxService = DataHelper.getServiceStatus(d, "aux_service");
-        const watchdogActive = DataHelper.getServiceStatus(d, "watchdog_service").isActive;
+        const watchdogStatus = DataHelper.getServiceStatus(d, "watchdog_service");
+        const watchdogActive = watchdogStatus.isActive;
         const dockerList = DataHelper.getDockerContainers(d);
-        const watchdogStandingDown = watchdogActive &&
-            (dockerList.length > 0 || (!cpuService.isActive && !gpuService.isActive && !auxService.isActive));
+        const WD_MODE_TEXT = {
+            monitoring: "checking the miners",
+            docker: "checking the docker rows",
+            settling: "waiting for a restarted miner to settle",
+            paused: "paused - docker container gone, waiting for a miner restart or a container",
+            idle: "nothing to check - no miner service active",
+            no_match: "docker container running, no docker row matches it - nothing checked",
+            disabled: "mining watchdog is disabled in its config"
+        };
+        const watchdogStandingDown = watchdogActive && (watchdogStatus.wdMode
+            ? !["monitoring", "docker"].includes(watchdogStatus.wdMode)
+            : dockerList.length === 0 && !cpuService.isActive && !gpuService.isActive && !auxService.isActive);
+        const watchdogTip = watchdogStatus.wdMode
+            ? `Watchdog: ${WD_MODE_TEXT[watchdogStatus.wdMode] || watchdogStatus.wdMode}${watchdogStatus.wdNote ? " ( " + watchdogStatus.wdNote + " )" : ""} - click to stop and disable it`
+            : (watchdogStandingDown ? "Watchdog running, backing off (no miner service and no docker container running) - click to stop and disable it" : "Watchdog running - click to stop and disable it");
         let dockerLeft = `<div class="docker-header">Docker Containers (${dockerList.length})</div>`;
         if (dockerList.length === 0) {
             dockerLeft += "<div style='padding: 10px; color: var(--text-muted); font-style: italic;'>No containers</div>";
@@ -5567,7 +5583,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             }
         });
         const wdBadge = watchdogActive
-            ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${watchdogStandingDown ? "Watchdog running, standing down (docker containers present or no miner service active)" : "Watchdog running"} - click to stop and disable it">wd</span>`
+            ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${escapeHtml(watchdogTip)}">wd</span>`
             : "";
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         if (minerRight !== "") {
