@@ -5208,6 +5208,19 @@ function getVisibleRigNames() {
         .filter(name => name !== "rigs")
         .filter(rigMatchesSearch);
 }
+function updateRowBadgesWidth(container) {
+    let max = 0;
+    container.querySelectorAll(".rig-row-badges").forEach((slot) => {
+        let w = 0;
+        const kids = Array.from(slot.children);
+        kids.forEach((k) => { w += k.getBoundingClientRect().width; });
+        if (kids.length > 1) w += (kids.length - 1) * 5;
+        max = Math.max(max, w);
+    });
+    const px = max > 0 ? `${Math.ceil(max)}px` : "0px";
+    const root = document.documentElement;
+    if (root.style.getPropertyValue("--rig-badges-w") !== px) root.style.setProperty("--rig-badges-w", px);
+}
 function render() {
     if (resetInProgress) return;
     rebuildTypeFilterMenus();
@@ -5630,6 +5643,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             boardPartner = boardPartner.split("(")[1]?.replace(")", "") || "";
         }
         const rigStatusLogCount = statusLogCounts[rigName] || 0;
+        let statusLogBadgeEl = null;
         if (rigStatusLogCount > 0) {
             const statusLogBadge = document.createElement("span");
             statusLogBadge.className = "rig-status-log-badge";
@@ -5640,7 +5654,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
                 openStatusLogForRig(rigName);
             });
             updateStatusLogBadgeClass(statusLogBadge, rigName);
-            nameEl.appendChild(statusLogBadge);
+            statusLogBadgeEl = statusLogBadge;
         }
         const nameTextEl = document.createElement("span");
         nameTextEl.textContent = rigName + (boardPartner ? " " + boardPartner : "");
@@ -5652,6 +5666,17 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         main.title = "Show details";
         main.appendChild(nameEl);
         mainWrap.appendChild(main);
+        const rowBadges = document.createElement("div");
+        rowBadges.className = "rig-row-badges";
+        if (wdBadge) {
+            rowBadges.insertAdjacentHTML("beforeend", wdBadge);
+            rowBadges.querySelector(".wd-dot").addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                openWatchdogLogForRig(rigName);
+            });
+        }
+        if (statusLogBadgeEl) rowBadges.appendChild(statusLogBadgeEl);
+        mainWrap.appendChild(rowBadges);
         row.appendChild(mainWrap);
         const cpuColumn = DataHelper.getCpuColumnContent(d);
         const gpuColumn = DataHelper.getGpuColumnContent(d);
@@ -5684,19 +5709,13 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             `<div class="metric">${cpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${gpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${auxColumn.html}</div>`,
             `<div class="metric">${dockerList.length}</div>`,
             dockerNoStats
-                ? `<div class="metric" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker container${dockerList.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerList.map(c => { const u = fmtUptime(c.uptime_seconds); return c.name + (u !== "--" ? ` (${u})` : ""); }).join(", "))}">${escapeHtml(dockerEffText)}${wdBadge}</div>`
-                : `<div class="metric">${rigEffStr}${wdBadge}</div>`,
+                ? `<div class="metric" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker container${dockerList.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerList.map(c => { const u = fmtUptime(c.uptime_seconds); return c.name + (u !== "--" ? ` (${u})` : ""); }).join(", "))}">${escapeHtml(dockerEffText)}</div>`
+                : `<div class="metric">${rigEffStr}</div>`,
             dockerNoStats
                 ? `<div class="metric metric-left" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerImages.join(", "))}">${escapeHtml(dockerMinerText)}</div>`
                 : `<div class="metric metric-left">${finalMinerSummary}</div>`
         ];
         main.insertAdjacentHTML("beforeend", columnHTMLs.join(''));
-        main.querySelectorAll(".wd-dot").forEach((dot) => {
-            dot.addEventListener("click", (ev) => {
-                ev.stopPropagation();
-                openWatchdogLogForRig(rigName);
-            });
-        });
         for (let colIndex = 1; colIndex <= 17; colIndex++) {
             const cell = main.children[colIndex];
             if (cell && hiddenColumns.has(colIndex)) {
@@ -5793,6 +5812,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
     updateSelectButton();
     updateActionStats();
     applyHeaderVisibility();
+    updateRowBadgesWidth(container);
     autoSizeRigColumns();
     updateWorkerDetailTabs();
     if (!document.getElementById("gpus-modal")?.classList.contains("hidden")) renderGpusTab();

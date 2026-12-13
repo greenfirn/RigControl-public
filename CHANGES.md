@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## "wd" circle and Status Log bubble moved to the end of the worker row ( not in a column )
+
+**What:** both circles are now in their own slot after the Miner column ( `rig-row-badges`, as wide as the widest row's circles ( measured after each render, 0 px when no worker shows one ), right aligned, "wd" first then the Status Log bubble ), so they no longer belong to the Eff column and are not hidden with it, and they do not change the width of any column text. The header row has an empty slot of the same width so the columns stay aligned. Click, colours, tooltips unchanged.
+
+**Verified:** `node --check app.js`. Not looked at in a browser ( slot width / alignment with the header not seen ).
+
+## Status Log bubble moved next to the wd circle ( right end of the Eff column )
+
+**What:** the Status Log counter bubble is no longer in front of the worker name; it is at the right end of the Eff column cell, after the "wd" circle, so both sit against the right edge. Click, count, colours ( warn / critical ) and tooltip are unchanged. If the Eff column is hidden the bubble is hidden with it.
+
+**Verified:** `node --check app.js`. Not looked at in a browser.
+
 ## Action output: each reply row is placed when the reply arrives, the Status Log link fills in later
 
 **What:** a reply's row used to be added only after its Status Log save finished, so a slow save ( 1 of 10 agent replies ) put its row above the "Done: ... 10 OK" summary. Now the row ( `rig: OK - first line` ) is added the moment the reply arrives, in order and before the summary, and turns into the Status Log link when the save finishes ( or into the old full reply row if the save fails ). This replaces the earlier "summary waits up to 5 s" change, which a slower save could still miss.

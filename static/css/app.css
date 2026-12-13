@@ -4570,6 +4570,18 @@ h1 {
     line-height: 1;
     cursor: pointer;
 }
+
+.rig-row-badges {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    flex: 0 0 var(--rig-badges-w, 0px);
+    width: var(--rig-badges-w, 0px);
+}
+.rig-row-badges .wd-dot {
+    margin-left: 0;
+}
 .rig-status-log-badge:hover {
     background: var(--text-accent);
     color: var(--surface-app);
