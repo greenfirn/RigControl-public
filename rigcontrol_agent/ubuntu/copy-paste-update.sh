@@ -29,6 +29,8 @@ API_DISCOVERY=0
 OSN_PRIMARY=0
 #OSN_ALLOW_MISSING_GPU_STATS=1
 #DOCKER_SKIP_GPU_STATS=0
+DOCKER_STATS=1
+DOCKER_STATS_SECONDS=30
 OVERRIDE_LIST=""
 BLOCK_LIST=""
 # --- local stats history ---
@@ -76,6 +78,8 @@ KERYX_MINER_SUPR_API_PORT=3338
 # OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
 # DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running
+# DOCKER_STATS: (default 1) 1 = add cpu %, memory, network io and block io ( disk read / write since the container started ) of each docker container to the telemetry, shown in the docker details, 0 = off
+# DOCKER_STATS_SECONDS: (default 30) seconds one `docker stats` read ( 1-2 s ) is reused, 0 = read at every telemetry collection
 # OVERRIDE_LIST: docker image keywords that are GPU-stats safe (keyword match anywhere in the image name)
 # BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)
 # --- local stats history ---
@@ -140,6 +144,7 @@ import shutil
 # TELEMETRY_SHARE_SECONDS (default 5, 0 = off): the agent and the watchdog share one telemetry collection newer than this many seconds ( one lock, one GPU tool call at a time )
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
 # DOCKER_SKIP_GPU_STATS (default 0): 1 = skip GPU stats while a non-miner docker container is running
+# DOCKER_STATS (default 1): 0 = off, 1 = add cpu %, memory, network and block io of each docker container to the telemetry ( one `docker stats` read, reused for DOCKER_STATS_SECONDS, default 30 )
 # BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)
 # STATS_DB_ENABLED / STATS_DB_MAX_HISTORY_DAYS / STATS_DB_INTERVAL_SECONDS: local stats history on/off, days kept, seconds between samples
 # CUSTOM_MINER_BIN_GPU / _CPU / _AUX: custom miner binary per slot
@@ -913,6 +918,64 @@ def collect_network():
         "rx_bytes": rx2, "tx_bytes": tx2,
         "rx_mbps": round(rx_mbps, 3), "tx_mbps": round(tx_mbps, 3),
     }
+_docker_stats_cache = {"ts": 0.0, "data": {}}
+_SIZE_UNITS = {"b": 1, "kb": 1000, "mb": 1000 ** 2, "gb": 1000 ** 3, "tb": 1000 ** 4, "kib": 1024, "mib": 1024 ** 2, "gib": 1024 ** 3, "tib": 1024 ** 4}
+def _docker_stats_seconds():
+    """DOCKER_STATS ( agent conf or env, default on, 0 = off ): None = off, else DOCKER_STATS_SECONDS ( default 30 ) = how long one `docker stats` read is reused"""
+    v = (_read_agent_conf_val("DOCKER_STATS") or os.environ.get("DOCKER_STATS", "")).strip().strip("\"'").lower()
+    if v in ("0", "false", "no", "off"):
+        return None
+    s = (_read_agent_conf_val("DOCKER_STATS_SECONDS") or os.environ.get("DOCKER_STATS_SECONDS", "")).strip().strip("\"'")
+    try:
+        return max(int(s), 0)
+    except Exception:
+        return 30
+def _parse_size(txt):
+    m = re.match(r"^\s*([0-9.]+)\s*([A-Za-z]*)\s*$", txt or "")
+    if not m:
+        return None
+    u = _SIZE_UNITS.get(m.group(2).lower())
+    if u is None:
+        return None
+    try:
+        return int(float(m.group(1)) * u)
+    except Exception:
+        return None
+def _parse_size_pair(txt):
+    a, _, b = (txt or "").partition("/")
+    return _parse_size(a), _parse_size(b)
+def collect_docker_stats():
+    """Per container name: cpu_percent, mem_bytes, mem_limit_bytes, net_rx_bytes, net_tx_bytes, block_read_bytes, block_write_bytes ( from one `docker stats --no-stream`, unless DOCKER_STATS is 0 )"""
+    secs = _docker_stats_seconds()
+    if secs is None:
+        return {}
+    c = _docker_stats_cache
+    now = time.time()
+    if now - c["ts"] < secs:
+        return c["data"]
+    data = {}
+    rc, out, _ = run('timeout 20 docker stats --no-stream --format "{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}|{{.NetIO}}|{{.BlockIO}}"')
+    if rc == 0:
+        for line in out.splitlines():
+            parts = line.split("|")
+            if len(parts) < 5:
+                continue
+            name, cpu, mem, net, blk = [p.strip() for p in parts[:5]]
+            d = {}
+            try:
+                d["cpu_percent"] = round(float(cpu.rstrip("%")), 2)
+            except Exception:
+                pass
+            mu, ml = _parse_size_pair(mem)
+            rx, tx = _parse_size_pair(net)
+            br, bw = _parse_size_pair(blk)
+            for k, v in (("mem_bytes", mu), ("mem_limit_bytes", ml), ("net_rx_bytes", rx), ("net_tx_bytes", tx), ("block_read_bytes", br), ("block_write_bytes", bw)):
+                if v is not None:
+                    d[k] = v
+            data[name] = d
+    c["ts"] = now
+    c["data"] = data
+    return data
 def collect_docker_containers():
     containers = []
     rc, out, _ = run(
@@ -947,6 +1010,14 @@ def collect_docker_containers():
             })
         except Exception:
             continue
+    if containers:
+        try:
+            _ds = collect_docker_stats()
+            for c in containers:
+                if c["name"] in _ds:
+                    c.update(_ds[c["name"]])
+        except Exception as e:
+            print(f"[Telemetry] docker stats failed: {e}")
     podman_exists = any(c["name"] == "podman" for c in containers)
     if podman_exists:
         rc3, podman_out, _ = run(

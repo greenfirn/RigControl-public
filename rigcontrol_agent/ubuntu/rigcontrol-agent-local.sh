@@ -30,6 +30,8 @@ API_DISCOVERY=0
 OSN_PRIMARY=0
 #OSN_ALLOW_MISSING_GPU_STATS=1
 #DOCKER_SKIP_GPU_STATS=0
+DOCKER_STATS=1
+DOCKER_STATS_SECONDS=30
 OVERRIDE_LIST=""
 BLOCK_LIST=""
 # --- local stats history ---
@@ -78,6 +80,8 @@ KERYX_MINER_SUPR_API_PORT=3338
 # OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
 # DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running
+# DOCKER_STATS: (default 1) 1 = add cpu %, memory, network io and block io ( disk read / write since the container started ) of each docker container to the telemetry, shown in the docker details, 0 = off
+# DOCKER_STATS_SECONDS: (default 30) seconds one `docker stats` read ( 1-2 s ) is reused, 0 = read at every telemetry collection
 # OVERRIDE_LIST: docker image keywords that are GPU-stats safe (keyword match anywhere in the image name)
 # BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)
 # --- local stats history ---

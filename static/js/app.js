@@ -1300,6 +1300,8 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "OSN_PRIMARY=0\n" +
     "#OSN_ALLOW_MISSING_GPU_STATS=1\n" +
     "#DOCKER_SKIP_GPU_STATS=0\n" +
+    "DOCKER_STATS=1\n" +
+    "DOCKER_STATS_SECONDS=30\n" +
     "OVERRIDE_LIST=\"miner/miner:latest\"\n" +
     "BLOCK_LIST=\"\"\n" +
     "# --- local stats history ---\n" +
@@ -1342,6 +1344,8 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "# OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally\n" +
     "# OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless\n" +
     "# DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running\n" +
+    "# DOCKER_STATS: (default 1) 1 = add cpu %, memory, network io and block io ( disk read / write since the container started ) of each docker container to the telemetry, shown in the docker details, 0 = off\n" +
+    "# DOCKER_STATS_SECONDS: (default 30) seconds one `docker stats` read ( 1-2 s ) is reused, 0 = read at every telemetry collection\n" +
     "# OVERRIDE_LIST: docker image keywords that are GPU-stats safe (keyword match anywhere in the image name)\n" +
     "# BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)\n" +
     "# --- local stats history ---\n" +
@@ -4439,6 +4443,13 @@ function fmtXmrig(hs) {
         ? `${(hs / HASHRATE_UNIT_MULTIPLIERS["KH/s"]).toFixed(1)} kH/s`
         : null;
 }
+function fmtBytesIec(n) {
+    if (typeof n !== "number" || !isFinite(n)) return "--";
+    const u = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i === 0 ? String(Math.round(n)) : n.toFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2)) + " " + u[i];
+}
 function fmtUptime(sec) {
     if (!sec || sec <= 0) return "--";
     sec = Math.floor(sec);
@@ -5267,7 +5278,23 @@ function render() {
                                 <div class="docker-detail-label">Uptime</div>
                                 <div class="docker-detail-value uptime">${fmtUptime(container.uptime_seconds)}</div>
                             </div>
-                        </div>
+${typeof container.cpu_percent === "number" ? `                            <div class="docker-detail-item">
+                                <div class="docker-detail-label">CPU</div>
+                                <div class="docker-detail-value">${container.cpu_percent}%</div>
+                            </div>
+                            <div class="docker-detail-item">
+                                <div class="docker-detail-label">Memory</div>
+                                <div class="docker-detail-value">${fmtBytesIec(container.mem_bytes)}${typeof container.mem_limit_bytes === "number" ? " / " + fmtBytesIec(container.mem_limit_bytes) : ""}</div>
+                            </div>
+                            <div class="docker-detail-item">
+                                <div class="docker-detail-label">Net I/O ( in / out )</div>
+                                <div class="docker-detail-value">${fmtBytesIec(container.net_rx_bytes)} / ${fmtBytesIec(container.net_tx_bytes)}</div>
+                            </div>
+                            <div class="docker-detail-item">
+                                <div class="docker-detail-label" title="Disk traffic since the container started, not disk space used">Block I/O ( read / write )</div>
+                                <div class="docker-detail-value">${fmtBytesIec(container.block_read_bytes)} / ${fmtBytesIec(container.block_write_bytes)}</div>
+                            </div>
+` : ""}                        </div>
                     </div>`;
             });
         }
