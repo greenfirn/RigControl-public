@@ -3780,6 +3780,33 @@ def get_status_log_entry(event_id: int):
     except Exception as e:
         log(f"[STATUSLOG GET ENTRY ERROR] Exception: {e}")
         raise HTTPException(500, f"Failed to load status log entry: {e}")
+@router.post("/api/status-log")
+async def add_status_log_entry(payload: dict):
+    """A reply to a command from a worker, kept in the Status Log ( one entry per reply, per worker, tagged [HISTORY], plus [WARN] etc. when given )"""
+    rig = str(payload.get("rig") or "").strip()[:120]
+    if not rig:
+        raise HTTPException(400, "rig is required")
+    sev = str(payload.get("severity") or "").upper()
+    if sev not in ("WARN", "IMPORTANT", "CRITICAL"):
+        sev = ""
+    summary = str(payload.get("title") or "command reply").strip()[:200]
+    details = str(payload.get("details") or "")[:20000]
+    title = f"{rig}: [HISTORY] " + (f"[{sev}] " if sev else "") + summary
+    try:
+        new_id = await asyncio.to_thread(
+            local_status_log_db.insert_event,
+            rig=rig, algo="command", title=title, details=details, reasons="", actions=[],
+        )
+    except Exception as e:
+        log(f"[STATUSLOG ADD ERROR] Exception: {e}")
+        raise HTTPException(500, f"Failed to add status log entry: {e}")
+    if new_id is None:
+        raise HTTPException(500, "Failed to add status log entry")
+    await push_status_log_event_to_ws({
+        "id": new_id, "rig": rig, "algo": "command", "title": title,
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), "no_link": True,
+    })
+    return {"id": new_id, "title": title}
 @router.delete("/api/status-log")
 def delete_status_log_entries(ids: str):
     try:

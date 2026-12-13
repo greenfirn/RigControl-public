@@ -4607,7 +4607,7 @@ function initWebSocket() {
                     return;
                 }
                 if (msg.status_log_event) {
-                    showStatusLogLink(msg.status_log_event);
+                    if (!msg.status_log_event.no_link) showStatusLogLink(msg.status_log_event);
                     const evtRig = msg.status_log_event?.rig;
                     if (evtRig) {
                         statusLogCounts[evtRig] = (statusLogCounts[evtRig] || 0) + 1;
@@ -4815,16 +4815,20 @@ function handleCommandResponse(response) {
     if (cmdOutput) {
         cmdOutput.textContent += responseText;
         if (batch.note) {
-            const line = document.createElement("div");
-            line.className = "action-output-row single-line";
-            line.textContent = `${r.rig}: ${r.returncode === 0 ? "OK" : `failed (exit ${r.returncode})`}`;
-            prependActionOutputRow(line);
+            addCmdReplyToStatusLog(r, responseText, batch.label, () => {
+                const line = document.createElement("div");
+                line.className = "action-output-row single-line";
+                line.textContent = `${r.rig}: ${r.returncode === 0 ? "OK" : `failed (exit ${r.returncode})`}`;
+                prependActionOutputRow(line);
+            });
         }
     } else {
-        const row = document.createElement("div");
-        row.className = "action-output-row cmd-response-row";
-        row.textContent = responseText;
-        prependActionOutputRow(row);
+        addCmdReplyToStatusLog(r, responseText, batch ? batch.label : "", () => {
+            const row = document.createElement("div");
+            row.className = "action-output-row cmd-response-row";
+            row.textContent = responseText;
+            prependActionOutputRow(row);
+        });
     }
     if (batch && batch.rigs.size === 0) finishReplyBatch(batch);
 }
@@ -7516,7 +7520,32 @@ function clearActionOutput() {
     if (el) el.innerHTML = "";
     if (el) el.classList.remove("has-new", "has-new-fail");
 }
-function showStatusLogLink(evt) {
+// a worker's reply is kept in the Status Log ( history per worker ), the action output gets a link to that entry; when it can't be saved the reply is shown as before
+async function addCmdReplyToStatusLog(r, fullText, command, fallback) {
+    const ok = r.returncode === 0;
+    const firstLine = stripAnsi(ok ? (r.stdout || r.stderr || "") : (r.stderr || r.stdout || "")).split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^\[RAW EXECUTION\]$/.test(l)) || "";
+    const summary = (ok ? "OK" : `failed (exit ${r.returncode})`) + (firstLine ? ` - ${firstLine.slice(0, 100)}` : "");
+    try {
+        const res = await fetch(`${API}/api/status-log`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                rig: r.rig,
+                severity: ok ? "" : "WARN",
+                title: `cmd ${summary}`,
+                details: `Command: ${command ? String(command).slice(0, 2000) : "(not known)"}\nReturncode: ${r.returncode}\n${fullText}`
+            })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const j = await res.json();
+        if (!j || !j.id) throw new Error("no id");
+        showStatusLogLink({ id: j.id, rig: r.rig, title: `${r.rig}: ${summary}` }, !ok);
+    } catch (e) {
+        console.error("Could not save the reply to the Status Log", e);
+        fallback();
+    }
+}
+function showStatusLogLink(evt, fail) {
     if (!evt) return;
     const row = document.createElement("div");
     row.className = "action-output-row single-line status-log-link-row";
@@ -7530,7 +7559,7 @@ function showStatusLogLink(evt) {
         openStatusLogModal(evt.id);
     });
     row.appendChild(link);
-    prependActionOutputRow(row);
+    prependActionOutputRow(row, fail);
 }
 function setCmdOutput(text) {
     const cmd = document.getElementById("cmd-output");
@@ -16776,7 +16805,7 @@ function openStatusLogForRig(rigName) {
 }
 const STATUSLOG_QUERY_LIMIT = 200;
 let statuslogPage = 0;
-const STATUSLOG_SEVERITY_LABELS = { GOOD: "Good", WARN: "Warn", IMPORTANT: "Important", CRITICAL: "Critical" };
+const STATUSLOG_SEVERITY_LABELS = { GOOD: "Good", WARN: "Warn", IMPORTANT: "Important", CRITICAL: "Critical", HISTORY: "History" };
 function getStatusLogSeverityFilters() {
     const include = [];
     const exclude = [];
