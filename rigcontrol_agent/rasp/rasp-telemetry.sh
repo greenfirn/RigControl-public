@@ -326,5 +326,9 @@ if __name__ == "__main__":
     print(json.dumps(stats, indent=2))
 EOF
 sudo chmod +x /usr/local/bin/rigcontrol_telemetry.py
-sudo systemctl restart rigcontrol-agent 2>/dev/null || true
+if [ -n "${RIGCONTROL_SKIP_AGENT_RESTART:-}" ]; then
+    echo "the agent is not restarted here, the caller restarts it"
+else
+    sudo systemctl restart rigcontrol-agent 2>/dev/null || true
+fi
 sudo systemctl is-active rigcontrol-agent 2>/dev/null || echo "Service not found"

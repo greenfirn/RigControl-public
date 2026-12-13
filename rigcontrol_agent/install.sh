@@ -532,6 +532,8 @@ run_script() {
     echo "   $3 done"
 }
 
+# the files below must not restart the agent themselves ( the Pi telemetry file did, the reply to a dashboard update was lost ): the restart is done at the end
+has_file rigcontrol_agent-service.sh && export RIGCONTROL_SKIP_AGENT_RESTART=1
 BACKUP=""
 PRE=()
 for f in "${FILES[@]}"; do [ "$f" != "rigcontrol_agent-service.sh" ] && PRE+=("$f"); done
