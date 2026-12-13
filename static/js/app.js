@@ -5287,11 +5287,11 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
                                 <div class="docker-detail-value">${fmtBytesIec(container.mem_bytes)}${typeof container.mem_limit_bytes === "number" ? " / " + fmtBytesIec(container.mem_limit_bytes) : ""}</div>
                             </div>
                             <div class="docker-detail-item">
-                                <div class="docker-detail-label">Net I/O ( in / out )</div>
+                                <div class="docker-detail-label" title="Network traffic since the container started: received / sent">Net I/O</div>
                                 <div class="docker-detail-value">${fmtBytesIec(container.net_rx_bytes)} / ${fmtBytesIec(container.net_tx_bytes)}</div>
                             </div>
                             <div class="docker-detail-item">
-                                <div class="docker-detail-label" title="Disk traffic since the container started, not disk space used">Block I/O ( read / write )</div>
+                                <div class="docker-detail-label" title="Disk traffic since the container started, not disk space used: read / write">Block I/O</div>
                                 <div class="docker-detail-value">${fmtBytesIec(container.block_read_bytes)} / ${fmtBytesIec(container.block_write_bytes)}</div>
                             </div>
 ` : ""}                        </div>

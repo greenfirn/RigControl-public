@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docker details: shorter Net I/O / Block I/O labels
+
+**What:** the labels "Net I/O ( in / out )" and "Block I/O ( read / write )" wrapped in the docker details. They are now "Net I/O" and "Block I/O"; the value still reads `in / out` and `read / write`, the tooltips of the labels say what they are ( Block I/O = disk traffic since the container started, not disk space used ).
+
+**Verified:** `node --check` on `app.js`; not seen in a browser.
+
 ## Docker container stats also in the Pi limited telemetry
 
 **What:** the docker container stats ( entry below ) were only added to the full telemetry file. The Pi limited agent ( `--pi`, `rasp/rasp-telemetry.sh` ) has its own `collect_docker_containers`, so a Pi worker showed no CPU / Memory / Net I/O / Block I/O rows. `rasp-telemetry.sh` now has the same `collect_docker_stats` ( same `DOCKER_STATS` on by default, `DOCKER_STATS_SECONDS` 30 ) plus a small `_read_agent_conf_val` for the agent conf, and adds the values to its containers.
