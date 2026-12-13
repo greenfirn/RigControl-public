@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output: each reply row is placed when the reply arrives, the Status Log link fills in later
+
+**What:** a reply's row used to be added only after its Status Log save finished, so a slow save ( 1 of 10 agent replies ) put its row above the "Done: ... 10 OK" summary. Now the row ( `rig: OK - first line` ) is added the moment the reply arrives, in order and before the summary, and turns into the Status Log link when the save finishes ( or into the old full reply row if the save fails ). This replaces the earlier "summary waits up to 5 s" change, which a slower save could still miss.
+
+**Verified:** jsdom run, 3 replies with saves of 0.1 s, 3 s and a failing one: all rows below the summary at once, the slow one became a link after 3 s, the failed one became the full reply row; `node --check app.js`. Not run against real workers.
+
 ## "wd" circle moved from the Miner column to the Eff column ( right side )
 
 **What:** the circle is now at the right end of the Eff column cell ( after the efficiency text ) instead of the start of the Miner column. Colours, click ( stop + disable ) and tooltip are unchanged. Earlier entries below that say "Miner column" mean this circle, now in Eff. Rows with the circle have their Eff text shifted left by the circle's width.

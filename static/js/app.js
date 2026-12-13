@@ -4821,7 +4821,7 @@ function handleCommandResponse(response) {
                 const line = document.createElement("div");
                 line.className = "action-output-row single-line";
                 line.textContent = `${r.rig}: ${r.returncode === 0 ? "OK" : `failed (exit ${r.returncode})`}`;
-                prependActionOutputRow(line);
+                return line;
             });
         }
     } else {
@@ -4829,7 +4829,7 @@ function handleCommandResponse(response) {
             const row = document.createElement("div");
             row.className = "action-output-row cmd-response-row";
             row.textContent = responseText;
-            prependActionOutputRow(row);
+            return row;
         });
     }
     if (batch && batch.rigs.size === 0) finishReplyBatch(batch);
@@ -7551,6 +7551,15 @@ async function addCmdReplyToStatusLog(r, fullText, command, fallback) {
     const ok = r.returncode === 0;
     const firstLine = stripAnsi(ok ? (r.stdout || r.stderr || "") : (r.stderr || r.stdout || "")).split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^\[RAW EXECUTION\]$/.test(l)) || "";
     const summary = (ok ? "OK" : `failed (exit ${r.returncode})`) + (firstLine ? ` - ${firstLine.slice(0, 100)}` : "");
+    const holder = document.createElement("div");
+    holder.className = "action-output-row single-line status-log-link-row";
+    holder.textContent = `${r.rig}: ${summary}`;
+    prependActionOutputRow(holder, !ok);
+    const swap = (rowEl) => {
+        const stamp = holder.querySelector(".action-output-timestamp");
+        if (stamp) rowEl.insertBefore(stamp, rowEl.firstChild);
+        holder.replaceWith(rowEl);
+    };
     try {
         const res = await fetch(`${API}/api/status-log`, {
             method: "POST",
@@ -7565,14 +7574,13 @@ async function addCmdReplyToStatusLog(r, fullText, command, fallback) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const j = await res.json();
         if (!j || !j.id) throw new Error("no id");
-        showStatusLogLink({ id: j.id, rig: r.rig, title: `${r.rig}: ${summary}` }, !ok);
+        swap(buildStatusLogLinkRow({ id: j.id, rig: r.rig, title: `${r.rig}: ${summary}` }));
     } catch (e) {
         console.error("Could not save the reply to the Status Log", e);
-        fallback();
+        swap(fallback());
     }
 }
-function showStatusLogLink(evt, fail) {
-    if (!evt) return;
+function buildStatusLogLinkRow(evt) {
     const row = document.createElement("div");
     row.className = "action-output-row single-line status-log-link-row";
     const link = document.createElement("a");
@@ -7585,7 +7593,11 @@ function showStatusLogLink(evt, fail) {
         openStatusLogModal(evt.id);
     });
     row.appendChild(link);
-    prependActionOutputRow(row, fail);
+    return row;
+}
+function showStatusLogLink(evt, fail) {
+    if (!evt) return;
+    prependActionOutputRow(buildStatusLogLinkRow(evt), fail);
 }
 function setCmdOutput(text) {
     const cmd = document.getElementById("cmd-output");
