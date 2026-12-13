@@ -5292,8 +5292,8 @@ function render() {
             ? !["monitoring", "docker"].includes(watchdogStatus.wdMode)
             : dockerList.length === 0 && !cpuService.isActive && !gpuService.isActive && !auxService.isActive);
         const watchdogTip = watchdogStatus.wdMode
-            ? `Watchdog: ${WD_MODE_TEXT[watchdogStatus.wdMode] || watchdogStatus.wdMode}${watchdogStatus.wdNote ? " ( " + watchdogStatus.wdNote + " )" : ""} - click to open its log`
-            : (watchdogStandingDown ? "Watchdog running, backing off (no miner service and no docker container running) - click to open its log" : "Watchdog running - click to open its log");
+            ? `Watchdog: ${WD_MODE_TEXT[watchdogStatus.wdMode] || watchdogStatus.wdMode}${watchdogStatus.wdNote ? " ( " + watchdogStatus.wdNote + " )" : ""} - click to open its log, Ctrl+click to stop and disable it`
+            : (watchdogStandingDown ? "Watchdog running, backing off (no miner service and no docker container running) - click to open its log, Ctrl+click to stop and disable it" : "Watchdog running - click to open its log, Ctrl+click to stop and disable it");
         let dockerLeft = `<div class="docker-header">Docker Containers (${dockerList.length})</div>`;
         if (dockerList.length === 0) {
             dockerLeft += "<div style='padding: 10px; color: var(--text-muted); font-style: italic;'>No containers</div>";
@@ -5672,6 +5672,13 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             rowBadges.insertAdjacentHTML("beforeend", wdBadge);
             rowBadges.querySelector(".wd-dot").addEventListener("click", (ev) => {
                 ev.stopPropagation();
+                if (ev.ctrlKey || ev.metaKey) {
+                    if (!window.confirm(`Stop and disable the watchdog on ${rigName}?`)) return;
+                    cmdModalRigOverride = [rigName];
+                    setActionOutputLabel("Stopping and disabling watchdog on {n}");
+                    sendCommandToSelectedRigs('sudo systemctl disable --now "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"');
+                    return;
+                }
                 openWatchdogLogForRig(rigName);
             });
         }
