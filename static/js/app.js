@@ -7640,7 +7640,13 @@ function buildStatusLogLinkRow(evt) {
     link.title = "Open Status Log";
     link.addEventListener("click", (e) => {
         e.preventDefault();
-        openStatusLogModal(evt.id);
+        e.stopPropagation();
+        try {
+            openStatusLogModal(evt.id);
+        } catch (err) {
+            console.error("Could not open the Status Log entry", evt.id, err);
+            alert(`Could not open the Status Log: ${err && err.message ? err.message : err}`);
+        }
     });
     row.appendChild(link);
     return row;
@@ -9658,10 +9664,11 @@ async function sendCommandToSelectedRigs(command, opts) {
     if (!(opts && opts.silent)) {
         const workersText = targets.length === 1 ? targets[0] : `${targets.length} workers`;
         sendText = (pendingSendLabel || "Sending command to {n}").replace("{n}", workersText);
-        setActionOutput(sendText);
+        if (!(opts && opts.quiet)) setActionOutput(sendText);
         pendingSendLabel = null;
     }
     const batch = (opts && opts.silent) ? null : startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note);
+    if (batch && opts && opts.quiet) batch.quiet = true;
     const request = fetch(`${API}/command`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -9698,6 +9705,7 @@ function findReplyBatch(r) {
     return null;
 }
 function finishReplyBatch(batch) {
+    if (batch.quiet) return;
     const result = batch.total === 1
         ? (batch.ok ? "OK" : "failed")
         : `${batch.ok} OK, ${batch.failed} failed`;
@@ -9733,8 +9741,8 @@ function withCurrentCmdApplyTo(text) {
         ? `# APPLY_TO=${rigs.join(",")}\n${stripped}`
         : stripped;
 }
-function sendDirect(text) {
-    return sendCommandToSelectedRigs(withCurrentCmdApplyTo(text)).catch(err => {
+function sendDirect(text, opts) {
+    return sendCommandToSelectedRigs(withCurrentCmdApplyTo(text), opts).catch(err => {
         console.error("Command send failed", err);
         alert("Failed to send command");
         return null;
@@ -9825,8 +9833,8 @@ function runQuickAction(key) {
         alert(`Quick action ${key.toUpperCase()} isn't set up yet. Ctrl+click the button to configure it.`);
         return;
     }
-    pendingSendLabel = `Sending quick action ${key.toUpperCase()} to {n}`;
-    sendDirect(command);
+    pendingSendLabel = `Quick action ${key.toUpperCase()}`;
+    sendDirect(command, { quiet: true });
 }
 async function openQuickActionsModal() {
     await loadQuickActionsConfig();

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Quick actions: only the linked reply in the action output, errors from the link are shown
+
+**What:** a quick action ( A / B / C ) no longer writes the "Sending quick action ..." line or the "Done: ... OK" summary; the action output only gets the reply row of each worker ( linked to its Status Log entry ). New send option `quiet` ( used by quick actions only ), other commands are unchanged. The Status Log link also stops the click from bubbling and, if opening the Status Log throws, writes the error to the browser console and shows it in an alert, so a click that "does nothing" shows why.
+
+**Not fixed / not reproduced:** "link shows, click does nothing" for quick actions. In jsdom the same flow works ( quick action -> reply -> click the link -> Status Log tab opens with the entry selected ), so the cause on the real dashboard is not known; if it still does nothing, the console message ( F12 ) after the click is needed.
+
+**Verified:** jsdom: quick action A sends one POST, the action output has only the reply row ( link ), clicking it opens the Status Log with 1 entry selected; `node --check app.js`.
+
 ## Quick actions, compare, agent update and agent restart use the action output + Status Log, not the Send Cmd window
 
 **What:** these commands used to open the Send Cmd window ( Quick action A / B / C, the compare commands, Update agent ( Ubuntu and Pi ), Update server, Restart agent in the agent conf editor ). **Update server is not changed: it keeps the Send Cmd window**, because the dashboard restarts during the update and its reply may not arrive or may not be saved to the Status Log and sent through its pane so the command was saved in the Send Cmd history. They are now sent like the other toolbar buttons: the progress and the per-worker replies go to the action output, each reply is saved in the Status Log ( `[HISTORY]` ) with the command and the full reply in its details, and the row links to it. The Send Cmd window is not opened any more, the "Open Send Cmd to see the detailed reply" note of the agent update is gone. **These commands are no longer added to the Send Cmd history list** ( the Status Log entry has the command ); typing a command in Send Cmd works as before.
