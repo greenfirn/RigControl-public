@@ -1047,7 +1047,7 @@ class LocalStatusLogDB:
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
-            cursor.execute('SELECT rig, COUNT(*) as cnt FROM status_log_events GROUP BY rig')
+            cursor.execute("SELECT rig, COUNT(*) as cnt FROM status_log_events WHERE title NOT LIKE '%[HISTORY]%' GROUP BY rig")
             return {row["rig"]: row["cnt"] for row in cursor.fetchall()}
         except Exception as e:
             log(f"[StatusLogDB] Count error: {e}")
@@ -1060,7 +1060,7 @@ class LocalStatusLogDB:
                 SELECT rig,
                        SUM(CASE WHEN title LIKE '%[CRITICAL]%' THEN 1 ELSE 0 END) as critical_cnt,
                        SUM(CASE WHEN title LIKE '%[WARN]%' THEN 1 ELSE 0 END) as warn_cnt
-                FROM status_log_events GROUP BY rig
+                FROM status_log_events WHERE title NOT LIKE '%[HISTORY]%' GROUP BY rig
             ''')
             result = {}
             for row in cursor.fetchall():

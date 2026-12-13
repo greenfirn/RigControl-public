@@ -513,8 +513,8 @@ const COLOR_SCHEME_MAP = {
     "color-wd-toggle-border": ["--wd-toggle-border"],
     "color-wd-toggle-text": ["--wd-toggle-text"],
     "color-wd-toggle-hover-bg": ["--wd-toggle-hover-bg"],
-    "color-wd-active-text": ["--rig-name-watchdog-active-text"],
-    "color-wd-paused-text": ["--rig-name-watchdog-standby-text"],
+    "color-wd-dot-active": ["--wd-dot-active"],
+    "color-wd-dot-standby": ["--wd-dot-standby"],
     "color-list-item-hover": ["--list-item-hover", "--surface-docker-detail", "--table-row-hover"],
     "color-list-item-selected": ["--list-item-selected"],
     "color-docker-popover-bg": ["--surface-docker-popover"],
@@ -3207,8 +3207,8 @@ function initColorSchemeControls() {
     document.getElementById("btn-clear-color-surface-header")?.addEventListener("click", () => {
         setColorSchemeOverrideTransparent("color-surface-header");
     });
-    document.getElementById("btn-reset-color-wd-active-text")?.addEventListener("click", () => {
-        clearColorSchemeOverride("color-wd-active-text");
+    document.getElementById("btn-reset-color-wd-dot-active")?.addEventListener("click", () => {
+        clearColorSchemeOverride("color-wd-dot-active");
     });
     document.getElementById("btn-clear-color-surface-row-alt")?.addEventListener("click", () => {
         clearColorSchemeOverride("color-surface-row-alt");
@@ -4608,7 +4608,7 @@ function initWebSocket() {
                 }
                 if (msg.status_log_event) {
                     if (!msg.status_log_event.no_link) showStatusLogLink(msg.status_log_event);
-                    const evtRig = msg.status_log_event?.rig;
+                    const evtRig = /\[HISTORY\]/.test(msg.status_log_event?.title || "") ? "" : msg.status_log_event?.rig;
                     if (evtRig) {
                         statusLogCounts[evtRig] = (statusLogCounts[evtRig] || 0) + 1;
                         const evtSevMatch = /\[(WARN|CRITICAL)\]/.exec(msg.status_log_event?.title || "");
@@ -5566,6 +5566,9 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
                 }
             }
         });
+        const wdBadge = watchdogActive
+            ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${watchdogStandingDown ? "Watchdog running, standing down (docker containers present or no miner service active)" : "Watchdog running"} - click to stop and disable it">wd</span>`
+            : "";
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         if (minerRight !== "") {
             minerRight =
@@ -5631,8 +5634,6 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         nameEl.dataset.rigName = rigName;
         nameEl.title = `Open config for ${rigName}` + (osnBusy ? " - OctaSpace verification / benchmark running" : "");
         main.title = "Show details";
-        nameEl.classList.toggle("rig-name-watchdog-active", watchdogActive && !watchdogStandingDown);
-        nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);
         main.appendChild(nameEl);
         mainWrap.appendChild(main);
         row.appendChild(mainWrap);
@@ -5670,10 +5671,19 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
                 ? `<div class="metric" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker container${dockerList.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerList.map(c => { const u = fmtUptime(c.uptime_seconds); return c.name + (u !== "--" ? ` (${u})` : ""); }).join(", "))}">${escapeHtml(dockerEffText)}</div>`
                 : `<div class="metric">${rigEffStr}</div>`,
             dockerNoStats
-                ? `<div class="metric metric-left" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerImages.join(", "))}">${escapeHtml(dockerMinerText)}</div>`
-                : `<div class="metric metric-left">${finalMinerSummary}</div>`
+                ? `<div class="metric metric-left" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerImages.join(", "))}">${wdBadge}${escapeHtml(dockerMinerText)}</div>`
+                : `<div class="metric metric-left">${wdBadge}${finalMinerSummary}</div>`
         ];
         main.insertAdjacentHTML("beforeend", columnHTMLs.join(''));
+        main.querySelectorAll(".wd-dot").forEach((dot) => {
+            dot.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (!window.confirm(`Stop and disable the watchdog on ${rigName}?`)) return;
+                cmdModalRigOverride = [rigName];
+                setActionOutputLabel("Stopping and disabling watchdog on {n}");
+                sendCommandToSelectedRigs('sudo systemctl disable --now "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"');
+            });
+        });
         for (let colIndex = 1; colIndex <= 17; colIndex++) {
             const cell = main.children[colIndex];
             if (cell && hiddenColumns.has(colIndex)) {

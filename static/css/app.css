@@ -132,8 +132,8 @@
     --wd-toggle-bg: #3a2c0a;
     --wd-toggle-border: #d9a441;
     --wd-toggle-text: #fbc02d;
-    --rig-name-watchdog-active-text: var(--rig-row-not-selected-has-rig-name-hover-rig-name-text);
-    --rig-name-watchdog-standby-text: var(--text-muted);
+    --wd-dot-active: var(--wd-toggle-text);
+    --wd-dot-standby: var(--text-muted);
     --wd-toggle-hover-bg: #5a4718;
     --button-border: #444;
     --button-bg: #2e2e2e;
@@ -608,6 +608,32 @@ h1 {
 }
 .action-tab.active:hover {
     background: var(--tab-active-hover-bg) !important;
+}
+.wd-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+    margin-right: 5px;
+    border-radius: 9px;
+    border: 1px solid var(--wd-dot-active);
+    background: color-mix(in srgb, var(--wd-dot-active) 18%, transparent);
+    color: var(--wd-dot-active);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    text-transform: lowercase;
+    vertical-align: middle;
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+.wd-dot.wd-dot-standby {
+    border-color: var(--wd-dot-standby);
+    background: color-mix(in srgb, var(--wd-dot-standby) 18%, transparent);
+    color: var(--wd-dot-standby);
 }
 .wd-enable-toggle {
     margin-left: 6px;
@@ -4526,16 +4552,6 @@ h1 {
 }
 .rig-name .rig-name-osn-busy {
     filter: brightness(0.5);
-}
-.rig-name.rig-name-watchdog-active,
-.rig-row .rig-name.rig-name-watchdog-active,
-.rig-row.selected .rig-name.rig-name-watchdog-active {
-    color: var(--rig-name-watchdog-active-text);
-}
-.rig-name.rig-name-watchdog-standby,
-.rig-row .rig-name.rig-name-watchdog-standby,
-.rig-row.selected .rig-name.rig-name-watchdog-standby {
-    color: var(--rig-name-watchdog-standby-text);
 }
 .rig-status-log-badge {
     display: inline-flex;
