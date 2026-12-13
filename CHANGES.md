@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## "wd" circle moved from the Miner column to the Eff column ( right side )
+
+**What:** the circle is now at the right end of the Eff column cell ( after the efficiency text ) instead of the start of the Miner column. Colours, click ( stop + disable ) and tooltip are unchanged. Earlier entries below that say "Miner column" mean this circle, now in Eff. Rows with the circle have their Eff text shifted left by the circle's width.
+
+**Verified:** `node --check app.js`. Not looked at in a browser.
+
 ## "wd" circle shows what the watchdog is really doing ( watchdog state file )
 
 **What:** the watchdog writes `/run/rigcontrol/watchdog_state.json` ( `mode`, `note`, `ts`, `interval` ) every mining check: `monitoring`, `docker` ( docker rows checked ), `settling` ( waiting after a miner service start / restart ), `paused` ( docker container gone, waiting for a miner restart or a container ), `idle` ( no miner service active ), `no_match` ( container running that no docker row matches ), `disabled` ( `MINING_WATCHDOG_ENABLED` off ). The agent adds `wd_mode` / `wd_note` to `watchdog_service` in telemetry ( ignored when the file is older than 3 x the check interval, min 90 s, so a stale file after a crash is not shown; Ubuntu agent and the Pi limited agent ). The dashboard circle uses it: `monitoring` / `docker` = active colour, every other mode = Backing off colour, and the tooltip says which mode and why. Workers whose watchdog / agent is not updated yet keep the old guess ( services + containers ).

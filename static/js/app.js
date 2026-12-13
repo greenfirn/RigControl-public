@@ -5684,11 +5684,11 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             `<div class="metric">${cpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${gpuColumn.html}<span class="cpu-gpu-col-sep">|</span>${auxColumn.html}</div>`,
             `<div class="metric">${dockerList.length}</div>`,
             dockerNoStats
-                ? `<div class="metric" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker container${dockerList.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerList.map(c => { const u = fmtUptime(c.uptime_seconds); return c.name + (u !== "--" ? ` (${u})` : ""); }).join(", "))}">${escapeHtml(dockerEffText)}</div>`
-                : `<div class="metric">${rigEffStr}</div>`,
+                ? `<div class="metric" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker container${dockerList.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerList.map(c => { const u = fmtUptime(c.uptime_seconds); return c.name + (u !== "--" ? ` (${u})` : ""); }).join(", "))}">${escapeHtml(dockerEffText)}${wdBadge}</div>`
+                : `<div class="metric">${rigEffStr}${wdBadge}</div>`,
             dockerNoStats
-                ? `<div class="metric metric-left" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerImages.join(", "))}">${wdBadge}${escapeHtml(dockerMinerText)}</div>`
-                : `<div class="metric metric-left">${wdBadge}${finalMinerSummary}</div>`
+                ? `<div class="metric metric-left" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerImages.join(", "))}">${escapeHtml(dockerMinerText)}</div>`
+                : `<div class="metric metric-left">${finalMinerSummary}</div>`
         ];
         main.insertAdjacentHTML("beforeend", columnHTMLs.join(''));
         main.querySelectorAll(".wd-dot").forEach((dot) => {
