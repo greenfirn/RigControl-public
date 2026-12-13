@@ -5210,6 +5210,28 @@ function getVisibleRigNames() {
         .filter(name => name !== "rigs")
         .filter(rigMatchesSearch);
 }
+function savePopoverScroll(container) {
+    const saved = {};
+    container.querySelectorAll(".docker-popover").forEach((pop) => {
+        if (pop.style.display === "none") return;
+        const list = [];
+        const nodes = [pop, ...pop.querySelectorAll("*")];
+        nodes.forEach((n, i) => { if (n.scrollTop || n.scrollLeft) list.push([i, n.scrollTop, n.scrollLeft]); });
+        if (list.length) saved[pop.id] = list;
+    });
+    return saved;
+}
+function restorePopoverScroll(container, saved) {
+    Object.entries(saved).forEach(([id, list]) => {
+        const pop = document.getElementById(id);
+        if (!pop || !container.contains(pop)) return;
+        const nodes = [pop, ...pop.querySelectorAll("*")];
+        list.forEach(([i, top, left]) => {
+            const n = nodes[i];
+            if (n) { n.scrollTop = top; n.scrollLeft = left; }
+        });
+    });
+}
 function updateRowBadgesWidth(container) {
     let max = 0;
     container.querySelectorAll(".rig-row-badges").forEach((slot) => {
@@ -5229,6 +5251,7 @@ function render() {
     syncFilterBarAlign();
     applyActiveTabDefaultWidth(false);
     const container = document.getElementById("rig-container");
+    const savedPopoverScroll = savePopoverScroll(container);
     container.innerHTML = "";
     const rigNames = getVisibleRigNames().sort((a, b) => naturalCompare(a, b));
     const shouldLog = rigNames.length > 0;
@@ -5818,6 +5841,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         row.appendChild(pop);
         container.appendChild(row);
     });
+    restorePopoverScroll(container, savedPopoverScroll);
     updateSelectButton();
     updateActionStats();
     applyHeaderVisibility();

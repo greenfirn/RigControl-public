@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docker popout: the scroll position is kept when the dashboard refreshes
+
+**What:** every refresh rebuilds the worker rows, so a scrolled docker popout ( the container list / miners / GPU panes ) jumped back to the top. Before the rebuild the scroll position of each open popout ( the popout and every scrolled part inside it ) is saved and put back after the rows are created. A closed popout is not tracked. Matching is by position in the popout, so if the number of containers or miners changes between refreshes the restored part may be a different element.
+
+**Verified:** jsdom test of the save / restore functions with fake scroll values ( 137 restored on the same pane ); `node --check app.js`. Not looked at in a real browser ( real scrolling / layout not seen ).
+
 ## IMPORTANT-UPDATES.md: note for the per-container docker stats ( Dec 13, 2026 )
 
 **What:** second bullet in the Dec 13, 2026 entry: the docker popout shows CPU %, memory, network I/O and disk read / write per container, what block I/O means, `DOCKER_STATS` / `DOCKER_STATS_SECONDS`, and that the agent ( Ubuntu and Pi ) needs the update.
