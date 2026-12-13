@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog log: enabled actions after the "[docker] watching" line, every check
+
+**What:** in docker mode each check now logs `[docker] actions on fail [docker=octa_idle_job:wildrig:pearlhash]: EMAIL_NOTIFY, RESTART_DOCKER` right after `[docker] watching ...`, one line per active docker row, so the journal shows which actions will run if the row fails ( the `[config]` line only shows them when the config is loaded or changes ). Watchdog only, restart it after the update.
+
+**Verified:** one docker-mode cycle with a fake `docker` and a test conf: the line is logged with the row's ticked actions; `.py` / `.sh` bodies identical. Not run on a real worker.
+
 ## Watchdog: "Docker" action restarts the container of a docker row
 
 **What:** new action `ACTION_RESTART_DOCKER` ( checkbox **Docker** next to Restart CPU / GPU / AUX / Fan in the Watchdog Config, off by default ). When a `[docker=keyword:...]` row fails its checks for the grace count ( and is out of cooldown ) the watchdog runs `docker restart` on every running container whose name contains the row's keyword ( e.g. `octa_idle_job` matches `octa_idle_job_286` ), and logs `[docker-restart] ...`. On a row without a docker keyword it logs that there is nothing to restart. Log watcher terms do not have it ( they have no container to pick ).

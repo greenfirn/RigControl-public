@@ -937,6 +937,8 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             watched.append(f"{', '.join(n for n in container_names if kw in n.lower())} (word '{kw}')")
         others = [n for n in container_names if not any(kw in n.lower() for kw in {r[1] for r in active_docker_rows(conf, container_names)})]
         log("[docker] watching " + "; ".join(watched) + (f" | other running, not watched: {', '.join(others)}" if others else ""))
+        for _ckey, _kw, _a, _m in active_docker_rows(conf, container_names):
+            log(f"[docker] actions on fail [{_ckey}]: {_format_actions(conf[_ckey]['actions'])}")
         docker_note = ", ".join(container_names)
         if last_conf_state.get("docker_mode") != docker_note:
             log(f"[docker mode] on - container(s) running: {docker_note}; only the docker rows are checked")
