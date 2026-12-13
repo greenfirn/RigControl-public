@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Removed the OctaSpace "busy today" counting
+
+**What:** the "busy today" box in the OctaSpace node details and the code behind it are removed: the dashboard no longer shows it, and the three telemetry files ( `rigcontrol_telemetry.sh`, `rigcontrol_telemetry-exclude.sh`, `copy-paste-update.sh` ) no longer track it ( the `_osn_busy_track` function, the `/var/lib/rigcontrol/osn_busy_today.json` file, the `[Telemetry] osn busy: started / ended` log lines and the `osn_busy_seconds`, `osn_busy_today_seconds`, `osn_busy_count_today` values ). The elapsed busy time next to `osn_activity` and in the worker name tooltip is gone with it, it came from the same tracker. `osn_activity` ( 0 / 1 ) and the highlight of the worker name while it is 1 stay. An old `osn_busy_today.json` on a worker is no longer used, it can be deleted. The entries below about busy today ( label, tracking ) describe what was removed.
+
+**Verified:** `node --check` on `app.js`; the embedded python of the three telemetry files compiles, the shared-cache wrapper region is the same in all three. Not run on a worker with osn.
+
 ## Worker details: "busy today ( approx )"
 
 **What:** the OctaSpace node box label "busy today ( +/- refresh timings )" is shortened to "busy today ( approx )" ( approx = approximate, the time is counted between telemetry samples ). The older entry below keeps its old wording as history.

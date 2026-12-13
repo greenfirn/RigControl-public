@@ -5278,13 +5278,9 @@ function render() {
                         <div class="docker-details-grid">
                             <div class="docker-detail-item">
                                 <div class="docker-detail-label">osn_activity</div>
-                                <div class="docker-detail-value">${d.osn_activity ? "1 - verification / benchmark running" + (typeof d.osn_busy_seconds === "number" ? " " + fmtHms(d.osn_busy_seconds) : "") : "0 - none"}</div>
+                                <div class="docker-detail-value">${d.osn_activity ? "1 - verification / benchmark running" : "0 - none"}</div>
                             </div>
-${typeof d.osn_busy_today_seconds === "number" ? `                            <div class="docker-detail-item">
-                                <div class="docker-detail-label">busy today ( approx )</div>
-                                <div class="docker-detail-value">${fmtHms(d.osn_busy_today_seconds)}${typeof d.osn_busy_count_today === "number" ? ` (${d.osn_busy_count_today})` : ""}</div>
-                            </div>
-` : ""}                        </div>
+                        </div>
                     </div>`;
         }
         let minerRight = "";
@@ -5602,7 +5598,7 @@ ${typeof d.osn_busy_today_seconds === "number" ? `                            <d
         nameTextEl.classList.toggle("rig-name-osn-busy", osnBusy);
         nameEl.appendChild(nameTextEl);
         nameEl.dataset.rigName = rigName;
-        nameEl.title = `Open config for ${rigName}` + (osnBusy ? " - OctaSpace verification / benchmark running" + (typeof d.osn_busy_seconds === "number" ? " " + fmtHms(d.osn_busy_seconds) : "") : "");
+        nameEl.title = `Open config for ${rigName}` + (osnBusy ? " - OctaSpace verification / benchmark running" : "");
         main.title = "Show details";
         nameEl.classList.toggle("rig-name-watchdog-active", watchdogActive && !watchdogStandingDown);
         nameEl.classList.toggle("rig-name-watchdog-standby", watchdogStandingDown);
