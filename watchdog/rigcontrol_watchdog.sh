@@ -38,6 +38,7 @@ DEFAULT_ACTIONS = {
     "ACTION_SMS_NOTIFY": False,
     "ACTION_RESTART_FAN": False,
     "ACTION_RESTART_AUX": False,
+    "ACTION_RESTART_DOCKER": False,
     "ACTION_CUSTOM_SCRIPT": False,
 }
 DEFAULT_ALGO_SETTINGS = {
@@ -758,6 +759,29 @@ def _write_mining_algo_counts():
         os.replace(tmp_path, MINING_ALGO_COUNTS_PATH)
     except Exception as e:
         log(f"[mining] Error writing algo counts to {MINING_ALGO_COUNTS_PATH}: {e}")
+def restart_docker_containers(algo):
+    """ACTION_RESTART_DOCKER: restarts the running docker container(s) whose name has the keyword of a [docker=keyword:...] row"""
+    kw = split_conf_key(algo)[1]
+    if not kw:
+        log(f"[docker-restart] '{algo}' is not a docker row ( no [docker=keyword:...] keyword ) - nothing to restart")
+        return []
+    names = [n for n in docker_container_names() if kw in n.lower()]
+    if not names:
+        log(f"[docker-restart] no running container with '{kw}' in its name - nothing to restart")
+        return []
+    done = []
+    for name in names:
+        try:
+            log(f"[docker-restart] docker restart {name} ...")
+            result = subprocess.run(["docker", "restart", name], capture_output=True, text=True, timeout=180)
+            if result.returncode == 0:
+                log(f"[docker-restart] {name} restarted")
+                done.append(name)
+            else:
+                log(f"[docker-restart] {name} failed: {(result.stderr or result.stdout).strip()[:200]}")
+        except Exception as e:
+            log(f"[docker-restart] {name} error: {e}")
+    return done
 def trigger_actions(algo, settings, reasons, restarted_this_cycle, service_names=None):
     if service_names is None:
         service_names = {}
@@ -779,6 +803,8 @@ def trigger_actions(algo, settings, reasons, restarted_this_cycle, service_names
     if actions["ACTION_RESTART_FAN"] and FAN_SERVICE not in restarted_this_cycle:
         restart_service(FAN_SERVICE)
         restarted_this_cycle.add(FAN_SERVICE)
+    if actions["ACTION_RESTART_DOCKER"]:
+        restart_docker_containers(algo)
     if actions["ACTION_CUSTOM_SCRIPT"]:
         run_custom_script(algo, settings["custom_script"])
     publish_alert(RIG_NAME, f"{algo} unhealthy", summary, [k for k, v in actions.items() if v], source="mining_watchdog")

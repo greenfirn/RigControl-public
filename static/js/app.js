@@ -1259,6 +1259,7 @@ const WD_ACTION_CHECKBOX_DEFAULTS = {
     "wdconfig-action-sms-notify": false,
     "wdconfig-action-restart-fan": false,
     "wdconfig-action-restart-aux": false,
+    "wdconfig-action-restart-docker": false,
     "wdconfig-action-custom-script": false
 };
 const WD_ACTION_RAW_KEYS = [
@@ -1269,6 +1270,7 @@ const WD_ACTION_RAW_KEYS = [
     ["wdconfig-action-sms-notify", "ACTION_SMS_NOTIFY"],
     ["wdconfig-action-restart-fan", "ACTION_RESTART_FAN"],
     ["wdconfig-action-restart-aux", "ACTION_RESTART_AUX"],
+    ["wdconfig-action-restart-docker", "ACTION_RESTART_DOCKER"],
     ["wdconfig-action-custom-script", "ACTION_CUSTOM_SCRIPT"],
 ];
 let pendingWdConfigFetchRig = null;

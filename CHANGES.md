@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: "Docker" action restarts the container of a docker row
+
+**What:** new action `ACTION_RESTART_DOCKER` ( checkbox **Docker** next to Restart CPU / GPU / AUX / Fan in the Watchdog Config, off by default ). When a `[docker=keyword:...]` row fails its checks for the grace count ( and is out of cooldown ) the watchdog runs `docker restart` on every running container whose name contains the row's keyword ( e.g. `octa_idle_job` matches `octa_idle_job_286` ), and logs `[docker-restart] ...`. On a row without a docker keyword it logs that there is nothing to restart. Log watcher terms do not have it ( they have no container to pick ).
+
+**Update:** watchdog on the workers ( restart it ) and the dashboard ( clear the browser cache ), then tick Docker on the docker row and Apply. Un-tick Restart CPU / GPU / AUX on that row if only the container should be restarted. After the restart the hashrate is 0 for a while: the row's grace checks and cooldown decide whether it fires again, so set the cooldown longer than the container's start-up time.
+
+**Verified:** watchdog with a fake `docker`: matching container restarted by the keyword ( name with suffix ), no match = nothing, non-docker row = nothing, `trigger_actions` runs it; `ACTION_RESTART_DOCKER "1"` parsed from a block; `.py` / `.sh` bodies identical; `node --check app.js`. Not run: real docker, a real hashrate drop, the dashboard checkbox in a browser ( apply / load of the saved config not tried ).
+
 ## "wd" circle and Status Log bubble moved to the end of the worker row ( not in a column )
 
 **What:** both circles are now in their own slot after the Miner column ( `rig-row-badges`, as wide as the widest row's circles ( measured after each render, 0 px when no worker shows one ), right aligned, "wd" first then the Status Log bubble ), so they no longer belong to the Eff column and are not hidden with it, and they do not change the width of any column text. The header row has an empty slot of the same width so the columns stay aligned. Click, colours, tooltips unchanged.
