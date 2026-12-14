@@ -11058,9 +11058,10 @@ function renderFlightsheets() {
             fsCurrentFlightsheetId = fsExtractFlightsheetId(fs.Value || "");
             document.getElementById("fs-raw").value = fs.Value || "";
             populateFsFieldsFromRaw(fs.Value || "");
+            const apiRefreshed = fsRefreshRawForMissingApi(fs.Value || "");
             autoResizeFsRaw();
             const status = document.getElementById("fs-status");
-            if (status) status.textContent = `Loaded "${fs.Name}"`;
+            if (status) status.textContent = apiRefreshed ? `Loaded "${fs.Name}" - miner api flags / host / port added from the template, not saved yet` : `Loaded "${fs.Name}"`;
         });
         list.appendChild(row);
     }
@@ -11969,6 +11970,25 @@ function templateOnlyMinerDef(minerLower) {
     if (!key || key === "custom" || FS_BUILTIN_INSTALL_MINERS.has(key)) return null;
     const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[key];
     return def && def.algo_flag ? def : null;
+}
+function fsRawNeedsApiRefresh(rawText) {
+    let body;
+    try { body = parseRigGpuItemsFromRaw(rawText); } catch (e) { return false; }
+    const items = body && Array.isArray(body.items) ? body.items : [];
+    return items.some((it) => {
+        if (!it || typeof it !== "object" || it.api_port || it.miner === "custom") return false;
+        const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[String(it.miner || "").toLowerCase()];
+        return !!(def && def.api_port !== undefined);
+    });
+}
+function fsRefreshRawForMissingApi(rawText) {
+    if (!fsRawNeedsApiRefresh(rawText)) return false;
+    const rawEl = document.getElementById("fs-raw");
+    if (!rawEl) return false;
+    const fresh = buildFsActivePreview();
+    if (!fresh || !String(fresh).trim()) return false;
+    rawEl.value = fresh;
+    return true;
 }
 function knownMinerApiEndpoint(def, service) {
     if (service && typeof service === "object") return { host: String(service.host || "127.0.0.1"), port: String(service.port || "") };
