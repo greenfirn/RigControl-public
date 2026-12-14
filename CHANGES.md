@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes Collapse / Expand button: highlight colours in both states
+
+**What:** corrected the previous change: the button now uses the highlighted ( active tab ) colours in both states, Collapse and Expand, instead of only while it said Expand.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Themes Collapse / Expand button keeps the same colours
 
 **What:** the button used the highlighted "active" tab colours while it said Expand ( collapsed ) and the normal button colours while it said Collapse. The highlight rule is removed so it looks the same in both states.
