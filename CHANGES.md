@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New TEMPLATES.md, added to the Docs tab
+
+**What:** `TEMPLATES.md` explains the Templates tab: what `templates.json` holds, the `known_miners` fields, the Add/Edit miner template popup ( Test, Apply, Reset, Delete, Close ), Miner version update, Reload from Server and Apply, the version as the fallback ( and to re-save flightsheets ), and `--update` vs `--update --all`. Picker entry "Miner templates" in Settings > Docs ( after Agent README ( Ubuntu worker ) ).
+
+**Verified:** docs / html only; the page renders in the Docs viewer through the same renderer as the other pages ( jsdom check below ).
+
 ## Miner-scripts README: rental power limit note, image removed
 
 **What:** the "set power limit for rentals" line in `Miner-scripts/README.md` now says to use `RESET_POWER_LIMIT` in `miner-control.conf` or in the flightsheet, and the screenshot below it is removed, the note has the heading **set power limit for rentals**. `images/set-power-limit.png` is no longer used by any page, the file itself is still in the repo.
