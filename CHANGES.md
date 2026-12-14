@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings Docs tab is a live viewer of the GitHub docs
+
+**What:** the Docs tab no longer holds a link list and copy-paste command boxes. It has a page picker ( Commands, Add a new worker, Add a Windows worker, agent / server / miner-scripts READMEs, Important update notes, Features, Main README ), Back, Reload and Open on GitHub. The page is fetched from `raw.githubusercontent.com` ( branch `main` ) when the tab is opened, so it is always what is on GitHub, nothing to update in the dashboard when the docs change. A small built-in markdown renderer shows headings, lists, tables, code blocks ( each with a copy button ), images and links. Links to other pages of this repo ( relative, or absolute github.com links to it ) and `#anchor` links load inside the tab; external sites and non-markdown files ( scripts ) open in a new tab. The command boxes moved to the new `COMMANDS.md` ( same text, generated from the old boxes, first page in the picker ). Needs internet access in the browser; if the fetch fails the tab says so with a link to GitHub. Not a GitHub Pages site.
+
+**Verified:** `node --check`; jsdom: markdown render of all the listed pages ( code fence counts match, no leftover markup ), in-tab links, external links in a new tab, Back, picker and Open on GitHub link follow the page. Not run: a real fetch from GitHub, layout / look in a browser.
+
 ## Save New buttons use the Save button colours
 
 **What:** the new Save New buttons ( flightsheets, overclocks, wallets ) share the Save button colours and hover.

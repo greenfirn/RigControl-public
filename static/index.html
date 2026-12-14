@@ -3402,164 +3402,28 @@ nvidia-smi
                 </div>
             </div>
             <div class="settings-main-tab-panel" data-tab-panel="docs">
-                <div class="settings-section">
-                    <div class="section-header">Docs (open on GitHub)</div>
-                    <ul class="docs-link-list">
-                    <li><a href="https://github.com/greenfirn/RigControl-public/blob/main/rigcontrol_agent/README.md#new-worker-certificates-and-signed-commands" target="_blank" rel="noopener noreferrer">Add a new worker</a> <span class="input-help-inline">- Install the agent, certificates and signed commands for a new worker</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public/blob/main/rigcontrol_agent/README.md#windows-worker---install" target="_blank" rel="noopener noreferrer">Add a Windows worker</a> <span class="input-help-inline">- Install the agent on a Windows worker with update.bat, then certificates and signed commands</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public/tree/main/rigcontrol_agent" target="_blank" rel="noopener noreferrer">Agent README (Ubuntu worker)</a> <span class="input-help-inline">- Agent install, update notes, miner API ports and miner scripts</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public/tree/main/rigcontrol_dashboard_server_pi" target="_blank" rel="noopener noreferrer">Server README (Raspberry Pi / Ubuntu)</a> <span class="input-help-inline">- Dashboard server install, certificates, broker topic rules and update notes</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public/tree/main/rigcontrol_dashboard_server_windows" target="_blank" rel="noopener noreferrer">Server README (Windows)</a> <span class="input-help-inline">- Dashboard server on Windows</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public/blob/main/Miner-scripts/README.md#update-the-miner-scripts" target="_blank" rel="noopener noreferrer">Update the miner scripts</a> <span class="input-help-inline">- Command to update the miner scripts on a worker</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public/tree/main/Miner-scripts" target="_blank" rel="noopener noreferrer">Miner scripts README</a> <span class="input-help-inline">- Miner install paths and custom miner scripts</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public/blob/main/IMPORTANT-UPDATES.md" target="_blank" rel="noopener noreferrer">Important update notes</a> <span class="input-help-inline">- what changed and what to update, newest first</span></li>
-                    <li><a href="https://github.com/greenfirn/RigControl-public" target="_blank" rel="noopener noreferrer">Main README</a> <span class="input-help-inline">- Overview, feature highlights and getting started</span></li>
-                    </ul>
-                    <div class="section-header docs-code-header">Update the agent</div>
-                    <div class="input-help">Over ssh ( asks questions ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-update-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-update-cmd" id="btn-docs-copy-update" title="Copy the command to the clipboard">&#128203;</button>
+                <div class="settings-section docs-viewer-section">
+                    <div class="docs-viewer-bar">
+                        <select id="docs-select" class="docs-select" title="Pick a page, it is loaded live from GitHub">
+                            <option value="COMMANDS.md" title="Copy-paste commands: update the agent, watchdog, miner scripts, miner-control">Commands</option>
+                            <option value="rigcontrol_agent/README.md#new-worker-certificates-and-signed-commands" title="Install the agent, certificates and signed commands for a new worker">Add a new worker</option>
+                            <option value="rigcontrol_agent/README.md#windows-worker---install" title="Install the agent on a Windows worker with update.bat, then certificates and signed commands">Add a Windows worker</option>
+                            <option value="rigcontrol_agent/README.md" title="Agent install, update notes, miner API ports and miner scripts">Agent README (Ubuntu worker)</option>
+                            <option value="rigcontrol_dashboard_server_pi/README.md" title="Dashboard server install, certificates, broker topic rules and update notes">Server README (Raspberry Pi / Ubuntu)</option>
+                            <option value="rigcontrol_dashboard_server_windows/README.md" title="Dashboard server on Windows">Server README (Windows)</option>
+                            <option value="Miner-scripts/README.md#update-the-miner-scripts" title="Command to update the miner scripts on a worker">Update the miner scripts</option>
+                            <option value="Miner-scripts/README.md" title="Miner install paths and custom miner scripts">Miner scripts README</option>
+                            <option value="IMPORTANT-UPDATES.md" title="what changed and what to update, newest first">Important update notes</option>
+                            <option value="FEATURES.md" title="Feature list">Features</option>
+                            <option value="README.md" title="Overview, feature highlights and getting started">Main README</option>
+                        </select>
+                        <button type="button" class="cmd-btn" id="btn-docs-back" title="Back to the previous page" disabled>Back</button>
+                        <button type="button" class="cmd-btn" id="btn-docs-reload" title="Load this page again from GitHub">Reload</button>
+                        <a id="docs-open-github" class="docs-open-github" href="https://github.com/greenfirn/RigControl-public" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
                     </div>
-                    <div class="section-header docs-code-header">Update the agent on a Raspberry Pi ( limited telemetry )</div>
-                    <div class="input-help">Over ssh ( asks questions ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-pi-update-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update --pi</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-pi-update-cmd" id="btn-docs-copy-pi-update" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="docs-code-header"><strong>[ FOR EXPERIMENTAL USE, TESTING ]</strong></div>
-                    <div class="section-header docs-code-header">Install the watchdog, clean ( fresh config )</div>
-                    <div class="input-help">Over ssh or from Send Cmd. Overwrites everything: a new empty watchdog config, no backup, the action counts reset.</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-wd-clean-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-wd-clean-cmd" id="btn-docs-copy-wd-clean" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="section-header docs-code-header">Install py-nvtool ( NVIDIA )</div>
-                    <div class="input-help">Source: <a href="https://github.com/Akisoft41/py-nvtool" target="_blank" rel="noopener noreferrer">github.com/Akisoft41/py-nvtool</a> ( v0.2.0 ). Over ssh or from Send Cmd.</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-py-nvtool-cmd">wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
-chmod +x py-nvtool.py
-sudo cp py-nvtool.py /usr/sbin/py-nvtool</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-py-nvtool-cmd" id="btn-docs-copy-py-nvtool" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="section-header docs-code-header">Install fan control ( NVIDIA )</div>
-                    <div class="input-help">Over ssh or from Send Cmd, with the example curve of the Fan-control README ( temp&deg;C:fan% points ). Needs py-nvtool ( above ) in <code>/usr/sbin/py-nvtool</code> first.</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-fan-control-cmd">curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash -s -- --curve "30:30,45:55,55:65,60:85,65:100"</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-fan-control-cmd" id="btn-docs-copy-fan-control" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="section-header docs-code-header">Update the miner scripts</div>
-                    <div class="input-help">Over ssh or from Send Cmd ( no questions asked, then restart the miner services ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-miner-scripts-cmd">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-scripts-cmd" id="btn-docs-copy-miner-scripts" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="section-header docs-code-header">Write the miner api conf</div>
-                    <div class="input-help">Over ssh or from Send Cmd. Writes <code>/etc/rigcontrol/api.conf</code> ( the miner api host and port of every known miner ), an existing file is overwritten.</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-api-conf-cmd">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-api-conf-cmd" id="btn-docs-copy-api-conf" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="section-header docs-code-header">Install / update miner-control</div>
-                    <div class="input-help">Over ssh or from Send Cmd. Installs or updates <code>miner-control.sh</code>, keeps the current conf values ( a setting never set gets its default ). Add flags from the table to change a setting, add <code>--rm-old</code> the first time when the worker still has the old <code>docker_events_*</code> services. <code>--help</code> lists the flags.</div>
-                    <div class="input-help">Install / update, enables and restarts the GPU service ( <code>cpu</code> / <code>aux</code> for the other types ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-miner-control-install">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-install" id="btn-docs-copy-miner-control-install" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">No docker, no podman, just run the miner ( no container watching, the miner runs while the service is active ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-miner-control-example-run">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --service gpu --enable</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-run" id="btn-docs-copy-miner-control-example-run" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">Nosana ( podman runs inside the docker container <code>podman</code>, its tunnel-api- / frpc-api- containers are ignored, checks every 5 seconds ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-miner-control-example-nosana">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5 --service gpu --enable</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-nosana" id="btn-docs-copy-miner-control-example-nosana" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">Clore ( the <code>cloreai/monitoring</code> container never stops the miner ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-miner-control-example-clore">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-clore" id="btn-docs-copy-miner-control-example-clore" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">Clore idle job, watch container + image ( the miner runs only while the idle job container runs; example names: container <code>ubuntu_24</code>, image <code>clore_idle_job</code> - check yours with <code>docker ps</code>; when a container list and an image list are both supplied, a container is watched only when its name <b>and</b> its image match ):</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-miner-control-example-clore-idle">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-miner-control-example-clore-idle" id="btn-docs-copy-miner-control-example-clore-idle" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <table class="docs-table">
-                        <thead><tr><th>Flag</th><th>Conf setting</th><th>Default</th><th>What it does</th></tr></thead>
-                        <tbody>
-                            <tr><td><code>--docker</code></td><td><code>DOCKER</code></td><td><code>true</code></td><td>watch docker containers</td></tr>
-                            <tr><td><code>--podman</code></td><td><code>PODMAN</code></td><td><code>false</code></td><td>watch podman containers. docker and podman both <code>false</code> = no watching, the miner runs while the service is active</td></tr>
-                            <tr><td><code>--screen</code></td><td><code>SCREEN_SESSION</code></td><td><code>true</code></td><td><code>true</code> = miner in a screen session ( <code>sudo screen -r gpu</code> ), <code>false</code> = no screen, output in the service journal</td></tr>
-                            <tr><td><code>--always-logs</code></td><td><code>ALWAYS_LOGS</code></td><td><code>true</code></td><td>always write the miner log file ( <code>/run/rigcontrol/&lt;type&gt;_miner.log</code> )</td></tr>
-                            <tr><td><code>--log-events</code></td><td><code>LOG_EVENTS</code></td><td><code>false</code></td><td><code>true</code> = every docker / podman event is written to the log ( type, action, container name, image ), also ignored ones and non-container events</td></tr>
-                            <tr><td><code>--miner-start-stop</code></td><td><code>MINER_START_STOP</code></td><td><code>true</code></td><td><code>true</code> = the miner is started / stopped with the containers. <code>false</code> = miner-control never starts or stops the miner, it only applies the overclock profile ( <code>--oc-algo</code> ) when the miner would start and resets the clocks ( <code>RESET_OC</code> ) when it would stop</td></tr>
-                            <tr><td><code>--oc-algo</code></td><td><code>OC_ALGO</code></td><td>empty</td><td>algo name of the overclock profile to apply ( <code>gpu_apply_ocs.sh &lt;algo&gt;</code> ) when the miner would start, with or without miner start / stop. empty = only the miner start applies the overclock of its own algo ( flightsheet Apply OC )</td></tr>
-                            <tr><td><code>--reset-oc</code></td><td><code>RESET_OC_ON_IDLE</code></td><td><code>false</code></td><td><code>true</code> = the GPU clocks / power limits are reset ( <code>gpu_reset_poststop.sh</code> ) when the miner or the overclock profile is no longer applied, also when the miner's own <code>RESET_OC</code> is off</td></tr>
-                            <tr><td><code>--reset-power-limit</code></td><td><code>RESET_POWER_LIMIT</code></td><td>empty</td><td>power limit ( watts ) sent with the reset: <code>gpu_reset_poststop.sh &lt;watts&gt;</code>. Empty = the miner's own <code>POWER_LIMIT</code></td></tr>
-                            <tr><td><code>--start-script</code></td><td><code>START_SCRIPT</code></td><td>empty</td><td>absolute path of a script ( bash ) run when the miner would start, <b>before</b> the overclock profile and the miner start, once per start spell. Also works without a miner and without an OC profile. 60 s limit, errors are logged and miner-control carries on</td></tr>
-                            <tr><td><code>--stop-script</code></td><td><code>STOP_SCRIPT</code></td><td>empty</td><td>same for stop: runs <b>after</b> the miner stop and the overclock reset, once per stop spell ( also when miner-control starts with nothing to start, and at service stop )</td></tr>
-                            <tr><td><code>--docker-ignored-images</code></td><td><code>DOCKER_IGNORED_IMAGES</code></td><td>empty</td><td>docker image keywords that never start / stop the miner</td></tr>
-                            <tr><td><code>--docker-ignored-images-starts-with</code></td><td><code>DOCKER_IGNORED_IMAGES_STARTS_WITH</code></td><td>empty</td><td>docker image names that start with one of these never start / stop the miner</td></tr>
-                            <tr><td><code>--docker-ignored-containers</code></td><td><code>DOCKER_IGNORED_CONTAINERS</code></td><td>empty</td><td>docker container name keywords that never start / stop the miner</td></tr>
-                            <tr><td><code>--docker-ignored-containers-starts-with</code></td><td><code>DOCKER_IGNORED_CONTAINERS_STARTS_WITH</code></td><td>empty</td><td>docker container names that start with one of these never start / stop the miner</td></tr>
-                            <tr><td><code>--podman-ignored-images</code></td><td><code>PODMAN_IGNORED_IMAGES</code></td><td>empty</td><td>podman image keywords that never start / stop the miner</td></tr>
-                            <tr><td><code>--podman-ignored-images-starts-with</code></td><td><code>PODMAN_IGNORED_IMAGES_STARTS_WITH</code></td><td>empty</td><td>podman image names that start with one of these never start / stop the miner</td></tr>
-                            <tr><td><code>--podman-ignored-containers</code></td><td><code>PODMAN_IGNORED_CONTAINERS</code></td><td>empty</td><td>podman container name keywords that never start / stop the miner</td></tr>
-                            <tr><td><code>--podman-ignored-containers-starts-with</code></td><td><code>PODMAN_IGNORED_CONTAINERS_STARTS_WITH</code></td><td>empty</td><td>podman container names that start with one of these never start / stop the miner</td></tr>
-                            <tr><td><code>--podman-in-docker</code></td><td><code>PODMAN_IN_DOCKER_CONTAINER</code></td><td>empty</td><td>name of a docker container that runs podman inside ( Nosana: <code>podman</code> ), podman is reached with <code>docker exec</code>. empty = podman on the host</td></tr>
-                            <tr><td><code>--docker-watch-containers</code></td><td><code>DOCKER_WATCH_CONTAINERS</code></td><td>empty</td><td>docker container name keywords. all watch lists ( contains and starts with ) empty = idle mining ( the miner runs only while no container does ), any filled = the miner runs only while a matching container runs</td></tr>
-                            <tr><td><code>--docker-watch-containers-starts-with</code></td><td><code>DOCKER_WATCH_CONTAINERS_STARTS_WITH</code></td><td>empty</td><td>docker container names that start with one of these, same as the contains list above</td></tr>
-                            <tr><td><code>--docker-watch-images</code></td><td><code>DOCKER_WATCH_IMAGES</code></td><td>empty</td><td>docker image name keywords, same as above</td></tr>
-                            <tr><td><code>--docker-watch-images-starts-with</code></td><td><code>DOCKER_WATCH_IMAGES_STARTS_WITH</code></td><td>empty</td><td>docker image names that start with one of these, same as the contains list above</td></tr>
-                            <tr><td><code>--podman-watch-containers</code></td><td><code>PODMAN_WATCH_CONTAINERS</code></td><td>empty</td><td>podman container name keywords, same as above</td></tr>
-                            <tr><td><code>--podman-watch-containers-starts-with</code></td><td><code>PODMAN_WATCH_CONTAINERS_STARTS_WITH</code></td><td>empty</td><td>podman container names that start with one of these, same as the contains list above</td></tr>
-                            <tr><td><code>--podman-watch-images</code></td><td><code>PODMAN_WATCH_IMAGES</code></td><td>empty</td><td>podman image name keywords, same as above</td></tr>
-                            <tr><td><code>--podman-watch-images-starts-with</code></td><td><code>PODMAN_WATCH_IMAGES_STARTS_WITH</code></td><td>empty</td><td>podman image names that start with one of these, same as the contains list above</td></tr>
-                            <tr><td><code>--idle-confirm-loops</code></td><td><code>IDLE_CONFIRM_LOOPS</code></td><td><code>7</code></td><td>idle mining: checks in a row with no container before the miner starts</td></tr>
-                            <tr><td><code>--idle-check-interval</code></td><td><code>IDLE_CHECK_INTERVAL</code></td><td><code>2</code></td><td>seconds between those checks</td></tr>
-                            <tr><td><code>--stop-event-delay</code></td><td><code>STOP_EVENT_DELAY</code></td><td><code>3</code></td><td>seconds to wait after a container stops before acting, lets a restart finish. <code>0</code> = act at once</td></tr>
-                            <tr><td><code>--miner-start-call-limit</code></td><td><code>MINER_START_CALL_LIMIT</code></td><td><code>1</code></td><td>most times to call the miner process start ( the miner start itself, not the start script or the OC profile ), until the next miner stop, more are skipped and logged. <code>0</code> = no limit</td></tr>
-                            <tr><td><code>--miner-stop-call-limit</code></td><td><code>MINER_STOP_CALL_LIMIT</code></td><td><code>2</code></td><td>most times to call the miner process stop, until the next miner start. A stop call with no miner running does nothing anyway, the second call is the retry, more are skipped and logged. <code>0</code> = no limit</td></tr>
-                            <tr><td><code>--oc-start-call-limit</code></td><td><code>OC_START_CALL_LIMIT</code></td><td><code>1</code></td><td>most times to call the OC profile apply ( OC_ALGO ), until the next miner stop, more are skipped and logged. <code>0</code> = no limit</td></tr>
-                            <tr><td><code>--oc-stop-call-limit</code></td><td><code>OC_STOP_CALL_LIMIT</code></td><td><code>1</code></td><td>most times to call the OC reset ( gpu_reset_poststop.sh with RESET_OC_ON_IDLE ), until the next miner start, more are skipped and logged. <code>0</code> = no limit</td></tr>
-                            <tr><td><code>--script-start-call-limit</code></td><td><code>SCRIPT_START_CALL_LIMIT</code></td><td><code>1</code></td><td>most times to call the START_SCRIPT, until the next miner stop, more are skipped and logged. <code>0</code> = no limit</td></tr>
-                            <tr><td><code>--script-stop-call-limit</code></td><td><code>SCRIPT_STOP_CALL_LIMIT</code></td><td><code>1</code></td><td>most times to call the STOP_SCRIPT, until the next miner start, more are skipped and logged. <code>0</code> = no limit</td></tr>
-                            <tr><td><code>--docker-idle-stop-call-events</code></td><td><code>DOCKER_IDLE_STOP_CALL_EVENTS</code></td><td><code>init,start,create,unpause,restart</code></td><td>comma separated docker event names that call the miner stop, idle mining ( no watch lists ). <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--docker-idle-start-call-events</code></td><td><code>DOCKER_IDLE_START_CALL_EVENTS</code></td><td><code>kill,destroy,remove,stop,die,died,pause</code></td><td>comma separated docker event names that call the miner start, idle mining ( no watch lists ). <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--docker-watch-stop-call-events</code></td><td><code>DOCKER_WATCH_STOP_CALL_EVENTS</code></td><td><code>kill,destroy,remove,stop,die,died,pause</code></td><td>comma separated docker event names that call the miner stop, watch lists. <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--docker-watch-start-call-events</code></td><td><code>DOCKER_WATCH_START_CALL_EVENTS</code></td><td><code>start,unpause,restart</code></td><td>comma separated docker event names that call the miner start, watch lists. <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--podman-idle-stop-call-events</code></td><td><code>PODMAN_IDLE_STOP_CALL_EVENTS</code></td><td><code>init,start,create,unpause,restart</code></td><td>comma separated podman event names that call the miner stop, idle mining ( no watch lists ). <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--podman-idle-start-call-events</code></td><td><code>PODMAN_IDLE_START_CALL_EVENTS</code></td><td><code>kill,destroy,remove,stop,die,died,pause</code></td><td>comma separated podman event names that call the miner start, idle mining ( no watch lists ). <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--podman-watch-stop-call-events</code></td><td><code>PODMAN_WATCH_STOP_CALL_EVENTS</code></td><td><code>kill,destroy,remove,stop,die,died,pause</code></td><td>comma separated podman event names that call the miner stop, watch lists. <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--podman-watch-start-call-events</code></td><td><code>PODMAN_WATCH_START_CALL_EVENTS</code></td><td><code>start,unpause,restart</code></td><td>comma separated podman event names that call the miner start, watch lists. <code>LOG_EVENTS</code> true shows the names</td></tr>
-                            <tr><td><code>--max-log-bytes</code></td><td><code>MAX_LOG_BYTES</code></td><td><code>10485760</code></td><td>miner log size limit ( 10 MB )</td></tr>
-                            <tr><td><code>--log-check-interval</code></td><td><code>LOG_CHECK_INTERVAL</code></td><td><code>10</code></td><td>seconds between log size checks</td></tr>
-                            <tr><td><code>--service gpu,cpu,aux</code></td><td>-</td><td>none</td><td>also write these services</td></tr>
-                            <tr><td><code>--enable</code></td><td>-</td><td>off</td><td>enable and restart the services given with <code>--service</code> ( leave it out to update while the service keeps running, the new script and conf are used at the next restart )</td></tr>
-                            <tr><td><code>--rm-old</code></td><td>-</td><td>off</td><td>first stop, disable and remove the old <code>docker_events_gpu</code> / <code>_cpu</code> / <code>_aux</code> services</td></tr>
-                            <tr><td><code>--reset-conf</code></td><td>-</td><td>off</td><td>ignore the existing conf and write the defaults ( the old conf is always saved as <code>.bak-&lt;date&gt;</code> )</td></tr>
-                            <tr><td><code>--no-script</code> / <code>--no-conf</code></td><td>-</td><td>off</td><td>skip installing the script / writing the conf</td></tr>
-                            <tr><td><code>--dry-run</code></td><td>-</td><td>off</td><td>print the conf and what would run, change nothing</td></tr>
-                        </tbody>
-                    </table>
-                    <div class="section-header docs-code-header">Service files ( write the unit and reload systemd )</div>
-                    <div class="input-help">GPU:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-container-service-gpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-gpu" id="btn-docs-copy-container-service-gpu" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">CPU:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-container-service-cpu">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_cpu-service.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-cpu" id="btn-docs-copy-container-service-cpu" title="Copy the command to the clipboard">&#128203;</button>
-                    </div>
-                    <div class="input-help">AUX:</div>
-                    <div class="docs-code-wrap">
-                        <pre class="docs-code" id="docs-container-service-aux">curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_aux-service.sh" | bash</pre>
-                        <button type="button" class="fs-copy-json-btn docs-copy-btn" data-copy-target="docs-container-service-aux" id="btn-docs-copy-container-service-aux" title="Copy the command to the clipboard">&#128203;</button>
+                    <div class="docs-viewer-status input-help" id="docs-viewer-status">Loaded live from GitHub ( needs internet access in this browser )</div>
+                    <div class="docs-md" id="docs-viewer"></div>
+                </div>
                     </div>
                 </div>
             </div>

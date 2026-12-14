@@ -8931,6 +8931,268 @@ function initSettingsMainTabs() {
         });
     });
 }
+const DOCS_RAW_BASE = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/";
+const DOCS_GH_BASE = "https://github.com/greenfirn/RigControl-public/blob/main/";
+var docsCache = {};
+var docsState = { path: "", anchor: "", history: [], loaded: false };
+function docsEsc(t) {
+    return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function docsSlug(t) {
+    return String(t).toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, "").replace(/ /g, "-");
+}
+function docsResolve(href, baseDir) {
+    const raw = String(href || "").replace(/&amp;/g, "&").trim();
+    const own = raw.match(/^https:\/\/github\.com\/greenfirn\/RigControl-public(?:\/(?:blob|tree)\/main(?:\/([^#]*))?)?(#.*)?$/i);
+    if (own) {
+        let rp = (own[1] || "").replace(/\/$/, "");
+        const an = (own[2] || "").slice(1);
+        if (!rp) rp = "README.md";
+        else if (!/\.[a-z0-9]+$/i.test(rp)) rp += "/README.md";
+        return { type: "repo", path: rp, anchor: an };
+    }
+    if (/^(https?:|mailto:)/i.test(raw)) return { type: "ext", url: raw };
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return { type: "bad" };
+    if (raw.startsWith("#")) return { type: "anchor", anchor: raw.slice(1) };
+    const hashAt = raw.indexOf("#");
+    const pathPart = hashAt >= 0 ? raw.slice(0, hashAt) : raw;
+    const anchor = hashAt >= 0 ? raw.slice(hashAt + 1) : "";
+    const parts = (pathPart.startsWith("/") ? pathPart.slice(1) : (baseDir ? baseDir + "/" : "") + pathPart).split("/");
+    const out = [];
+    for (const part of parts) {
+        if (part === "" || part === ".") continue;
+        if (part === "..") out.pop(); else out.push(part);
+    }
+    return { type: "repo", path: out.join("/"), anchor };
+}
+function docsInline(text, baseDir) {
+    const codes = [];
+    let t = String(text).replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (m, q, c) => {
+        codes.push("<code>" + docsEsc(c.trim()) + "</code>");
+        return "\u0000" + (codes.length - 1) + "\u0000";
+    });
+    t = docsEsc(t);
+    t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (m, alt, src) => {
+        const r = docsResolve(src, baseDir);
+        const url = r.type === "ext" ? r.url : (r.type === "repo" ? DOCS_RAW_BASE + r.path : "");
+        return url ? `<img src="${docsEsc(url)}" alt="${alt}" class="docs-md-img">` : alt;
+    });
+    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (m, label, href) => {
+        const r = docsResolve(href, baseDir);
+        if (r.type === "ext") return `<a href="${docsEsc(r.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        if (r.type === "anchor") return `<a href="#" data-docs-path="" data-docs-anchor="${docsEsc(r.anchor)}">${label}</a>`;
+        if (r.type === "repo") {
+            if (/\.md$/i.test(r.path)) return `<a href="#" data-docs-path="${docsEsc(r.path)}" data-docs-anchor="${docsEsc(r.anchor)}">${label}</a>`;
+            return `<a href="${docsEsc(DOCS_GH_BASE + r.path + (r.anchor ? "#" + r.anchor : ""))}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        }
+        return label;
+    });
+    t = t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+    t = t.replace(/\*\*([^*\s][^*]*?)\*\*/g, "<strong>$1</strong>");
+    t = t.replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,:;!?]|$)/g, "$1<em>$2</em>");
+    t = t.replace(/ {2,}$/, "<br>");
+    return t.replace(/\u0000(\d+)\u0000/g, (m, i) => codes[Number(i)]);
+}
+function docsPlain(text) {
+    return String(text).replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").trim();
+}
+function docsBlocks(lines, baseDir, slugs) {
+    const out = [];
+    let i = 0;
+    const isBlank = (l) => /^\s*$/.test(l);
+    const listRe = /^(\s*)([*+-]|\d+[.)])\s+(.*)$/;
+    const fenceRe = /^\s*(`{3,}|~{3,})\s*(\S*)\s*$/;
+    const isTableSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l) && l.includes("-");
+    const cells = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+    while (i < lines.length) {
+        const line = lines[i];
+        if (isBlank(line)) { i++; continue; }
+        let m = line.match(fenceRe);
+        if (m) {
+            const fence = m[1];
+            const body = [];
+            i++;
+            while (i < lines.length && !(lines[i].trim().startsWith(fence[0].repeat(fence.length)) && /^\s*[`~]+\s*$/.test(lines[i]))) { body.push(lines[i]); i++; }
+            i++;
+            const code = body.join("\n");
+            out.push(`<div class="docs-code-wrap"><pre class="docs-code"><code>${docsEsc(code)}</code></pre><button type="button" class="fs-copy-json-btn docs-copy-btn" title="Copy to the clipboard">&#128203;</button></div>`);
+            continue;
+        }
+        m = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+        if (m) {
+            const level = m[1].length;
+            let slug = docsSlug(docsPlain(m[2]));
+            if (slugs[slug] !== undefined) { slugs[slug]++; slug = slug + "-" + slugs[slug]; } else { slugs[slug] = 0; }
+            out.push(`<h${level} id="docs-h-${docsEsc(slug)}">${docsInline(m[2], baseDir)}</h${level}>`);
+            i++;
+            continue;
+        }
+        if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+        if (line.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+            const head = cells(line);
+            i += 2;
+            const rows = [];
+            while (i < lines.length && !isBlank(lines[i]) && lines[i].includes("|")) { rows.push(cells(lines[i])); i++; }
+            out.push("<table class=\"docs-table\"><thead><tr>" + head.map((c) => `<th>${docsInline(c, baseDir)}</th>`).join("") + "</tr></thead><tbody>"
+                + rows.map((r) => "<tr>" + r.map((c) => `<td>${docsInline(c, baseDir)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+            continue;
+        }
+        if (/^\s*>/.test(line)) {
+            const body = [];
+            while (i < lines.length && /^\s*>/.test(lines[i])) { body.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+            out.push("<blockquote>" + docsBlocks(body, baseDir, slugs) + "</blockquote>");
+            continue;
+        }
+        m = line.match(listRe);
+        if (m) {
+            const baseIndent = m[1].length;
+            const ordered = /\d/.test(m[2]);
+            const items = [];
+            while (i < lines.length) {
+                const lm = lines[i].match(listRe);
+                if (!lm || lm[1].length !== baseIndent || /\d/.test(lm[2]) !== ordered) break;
+                const contentIndent = lm[1].length + lm[2].length + 1;
+                const body = [lm[3]];
+                i++;
+                while (i < lines.length) {
+                    const l = lines[i];
+                    if (isBlank(l)) {
+                        let j = i;
+                        while (j < lines.length && isBlank(lines[j])) j++;
+                        if (j < lines.length && lines[j].match(/^\s*/)[0].length > baseIndent) { for (; i < j; i++) body.push(""); continue; }
+                        break;
+                    }
+                    const ind = l.match(/^\s*/)[0].length;
+                    if (ind > baseIndent) { body.push(l.slice(Math.min(ind, contentIndent))); i++; continue; }
+                    if (ind <= baseIndent && (listRe.test(l) || fenceRe.test(l) || /^#{1,6}\s/.test(l) || /^\s*>/.test(l))) break;
+                    if (!isBlank(body[body.length - 1])) { body.push(l.trim()); i++; continue; }
+                    break;
+                }
+                items.push("<li>" + docsBlocks(body, baseDir, slugs) + "</li>");
+                while (i < lines.length && isBlank(lines[i]) && i + 1 < lines.length && lines[i + 1].match(listRe) && lines[i + 1].match(listRe)[1].length === baseIndent) i++;
+            }
+            const tag = ordered ? "ol" : "ul";
+            const start = ordered && parseInt(m[2], 10) !== 1 ? ` start="${parseInt(m[2], 10)}"` : "";
+            out.push(`<${tag}${start}>${items.join("")}</${tag}>`);
+            continue;
+        }
+        const para = [];
+        while (i < lines.length && !isBlank(lines[i]) && !fenceRe.test(lines[i]) && !/^#{1,6}\s/.test(lines[i]) && !/^\s*>/.test(lines[i]) && !(lines[i].match(listRe) && para.length)
+            && !(lines[i].includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1]) && para.length)) {
+            para.push(lines[i]);
+            i++;
+        }
+        if (!para.length) { para.push(lines[i]); i++; }
+        out.push("<p>" + docsInline(para.join("\n").replace(/ {2,}\n/g, "  \n").split("\n").map((x, k, a) => k < a.length - 1 && / {2,}$/.test(x) ? x.replace(/ {2,}$/, "\u0001") : x).join(" ").replace(/\u0001/g, "<br>"), baseDir) + "</p>");
+    }
+    return out.join("");
+}
+function docsRenderMarkdown(md, path) {
+    const baseDir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+    let src = String(md).replace(/\r\n?/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
+    src = src.replace(/<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi, "![]($1)").replace(/<br\s*\/?>/gi, " ");
+    src = src.split("\n").filter((l) => !/^\s*<\/?(p|div|details|summary|center|a|picture|source|h[1-6])\b[^>]*>\s*$/i.test(l));
+    return docsBlocks(src, baseDir, {});
+}
+function docsSetStatus(text) {
+    const el = document.getElementById("docs-viewer-status");
+    if (el) el.textContent = text;
+}
+function docsScrollToAnchor(anchor) {
+    const viewer = document.getElementById("docs-viewer");
+    if (!viewer) return;
+    if (!anchor) { viewer.scrollTop = 0; return; }
+    const target = viewer.querySelector(`[id="docs-h-${CSS.escape(anchor).replace(/\\/g, "")}"]`) || Array.from(viewer.querySelectorAll("[id^='docs-h-']")).find((e) => e.id === "docs-h-" + anchor.toLowerCase());
+    if (target) viewer.scrollTop = target.offsetTop - viewer.offsetTop;
+}
+async function docsOpen(path, anchor, opts) {
+    const viewer = document.getElementById("docs-viewer");
+    if (!viewer) return;
+    path = path || docsState.path;
+    anchor = anchor || "";
+    const o = opts || {};
+    if (!o.noHistory && docsState.path && (docsState.path !== path || docsState.anchor !== anchor)) {
+        docsState.history.push({ path: docsState.path, anchor: docsState.anchor });
+        if (docsState.history.length > 30) docsState.history.shift();
+    }
+    const samePage = docsState.path === path && !o.force && viewer.dataset.path === path;
+    docsState.path = path;
+    docsState.anchor = anchor;
+    docsSyncControls();
+    if (samePage) { docsScrollToAnchor(anchor); return; }
+    docsSetStatus("Loading from GitHub...");
+    try {
+        if (o.force || docsCache[path] === undefined) {
+            const res = await fetch(DOCS_RAW_BASE + path + (o.force ? "?t=" + Date.now() : ""), { cache: "no-cache" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            docsCache[path] = await res.text();
+        }
+        if (docsState.path !== path) return;
+        viewer.innerHTML = docsRenderMarkdown(docsCache[path], path);
+        viewer.dataset.path = path;
+        docsSetStatus("Loaded live from GitHub: " + path);
+        docsScrollToAnchor(anchor);
+    } catch (err) {
+        viewer.dataset.path = "";
+        viewer.innerHTML = `<p>Could not load this page from GitHub ( ${docsEsc(err.message)} ). Check that this browser has internet access, or <a href="${docsEsc(DOCS_GH_BASE + path)}" target="_blank" rel="noopener noreferrer">open it on GitHub</a>.</p>`;
+        docsSetStatus("Load failed");
+    }
+}
+function docsSyncControls() {
+    const sel = document.getElementById("docs-select");
+    const key = docsState.path + (docsState.anchor ? "#" + docsState.anchor : "");
+    if (sel) {
+        let opt = Array.from(sel.options).find((x) => x.value === key) || Array.from(sel.options).find((x) => x.value === docsState.path);
+        if (!opt) {
+            opt = document.createElement("option");
+            opt.value = docsState.path;
+            opt.textContent = docsState.path;
+            sel.appendChild(opt);
+        }
+        sel.value = opt.value;
+    }
+    const gh = document.getElementById("docs-open-github");
+    if (gh) gh.href = DOCS_GH_BASE + docsState.path + (docsState.anchor ? "#" + docsState.anchor : "");
+    const back = document.getElementById("btn-docs-back");
+    if (back) back.disabled = docsState.history.length === 0;
+}
+function docsSplitKey(v) {
+    const at = String(v).indexOf("#");
+    return at >= 0 ? { path: v.slice(0, at), anchor: v.slice(at + 1) } : { path: v, anchor: "" };
+}
+function docsEnsureLoaded() {
+    if (docsState.loaded) return;
+    docsState.loaded = true;
+    const sel = document.getElementById("docs-select");
+    if (!sel) return;
+    const k = docsSplitKey(sel.value || (sel.options[0] && sel.options[0].value) || "README.md");
+    docsOpen(k.path, k.anchor, { noHistory: true });
+}
+function initDocsViewer() {
+    const sel = document.getElementById("docs-select");
+    if (!sel) return;
+    sel.addEventListener("change", () => {
+        const k = docsSplitKey(sel.value);
+        docsOpen(k.path, k.anchor, {});
+    });
+    document.getElementById("btn-docs-reload")?.addEventListener("click", () => docsOpen(docsState.path, docsState.anchor, { noHistory: true, force: true }));
+    document.getElementById("btn-docs-back")?.addEventListener("click", () => {
+        const prev = docsState.history.pop();
+        if (prev) docsOpen(prev.path, prev.anchor, { noHistory: true, force: true === false });
+    });
+    document.getElementById("docs-viewer")?.addEventListener("click", (e) => {
+        const copyBtn = e.target.closest(".docs-copy-btn");
+        if (copyBtn) {
+            wdCopyText(copyBtn.parentElement.querySelector("pre")?.textContent || "", copyBtn);
+            return;
+        }
+        const link = e.target.closest("a[data-docs-anchor]");
+        if (!link) return;
+        e.preventDefault();
+        docsOpen(link.dataset.docsPath || docsState.path, link.dataset.docsAnchor || "", {});
+    });
+}
+
 function switchSettingsMainTab(tabName) {
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
@@ -8944,6 +9206,9 @@ function switchSettingsMainTab(tabName) {
     });
     if (tabName === "server") {
         loadPendingCmds();
+    }
+    if (tabName === "docs") {
+        docsEnsureLoaded();
     }
     if (tabName === "agentconf") {
         lastSyncedAgentConfRig = selectedRigs.size === 1 ? Array.from(selectedRigs)[0] : null;
@@ -18293,6 +18558,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initSubTabStyleControl();
     initInfoLabelControls();
     initGpuClocksModal();
+    initDocsViewer();
     initTabDefaultStatus();
     document.querySelectorAll(".action-tab").forEach(btn => {
         btn.addEventListener("click", (e) => {
@@ -18515,11 +18781,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-save-fs-new")?.addEventListener("click", () => saveFlightsheetFromDialog(true));
     document.getElementById("btn-delete-fs")?.addEventListener("click", deleteFlightsheet);
     document.getElementById("fs-select-all-checkbox")?.addEventListener("click", toggleSelectAllFlightsheets);
-    document.querySelectorAll(".docs-copy-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            wdCopyText(document.getElementById(btn.dataset.copyTarget)?.textContent || "", btn);
-        });
-    });
     document.getElementById("wallet-select-all-checkbox")?.addEventListener("click", toggleSelectAllWallets);
     document.getElementById("fs-search")?.addEventListener("input", filterFlightsheetList);
     document.getElementById("fs-algo-filter")?.addEventListener("change", filterFlightsheetList);
