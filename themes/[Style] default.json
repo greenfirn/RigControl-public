@@ -1,0 +1,21 @@
+{
+  "[Style] default": {
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelTitle": "bottom",
+    "toolbarBtnShape": "rounded",
+    "toolbarBtnSize": "compact",
+    "tabLayout": "top",
+    "subTabStyle": "underline",
+    "infoLabelStyle": "default",
+    "infoLabelBorder": "none",
+    "pageAlign": "centered",
+    "tabAlign": "centered",
+    "toolbarAlign": "centered",
+    "workersAlign": "centered",
+    "infoAlign": "centered",
+    "actionOutputIndicatorOff": false,
+    "infoPanelsHidden": []
+  }
+}

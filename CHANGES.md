@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New theme "[Style] default" ( same as Reset )
+
+**What:** added `themes/[Style] default.json`. It has no colours, wallpaper or images, only the default values of the style settings ( info panel shape / size / layout / title, toolbar button shape / size, tab layout, sub-tab style, Tab Info Label, alignments, action output indicator, all info panels shown ). Loading a theme first resets every theme customisation and all colour overrides ( same as Reset ) and then applies the file, so loading this theme gives the default look.
+
+**Verified:** the JSON parses and the key names match what the theme loader reads. Not loaded in a browser. Differences from the Reset button: loading a theme keeps the Toolbar icon lock if it is on, and Reset also forgets the active theme name ( loading this theme sets it to "[Style] default" ). The server reads the file from its themes folder, so it shows in the list after the next server update / restart.
+
 ## List header bars follow worker row colour A
 
 **What:** the Overview header bar and the select-all header bar in GPU's / CPU's now use the Worker Rows A colour ( `--surface-row` ), the colour that alternates with the first row ( B ), instead of a fixed `#1c2128`. They follow the worker-list transparency like the rows.
