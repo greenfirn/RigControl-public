@@ -1,8 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent conf template: default MINER_CONTAINER_STARTS_WITH=octa_idle_job, commented out
+
+**What:** the conf templates ( `rigcontrol-agent-local.sh`, `copy-paste-update.sh` ) now have `#MINER_CONTAINER_STARTS_WITH=octa_idle_job` ( and an empty `#MINER_CONTAINER_CONTAINS=` ), both commented out, so the filter is off until the `#` is removed. Agent README section 8 shows the same line.
+
+**Verified:** `bash -n` on the two templates. Not run on a worker.
+
+## Agent README: new section 8, idle mining in a container
+
+**What:** `rigcontrol_agent/README.md` has a new section "8. Idle mining in a container" ( in the contents list ): how the agent finds a container miner, the api port in the agent conf ( and the Copy api cmd button ), **idle mining container name filtering** with `MINER_CONTAINER_CONTAINS` / `MINER_CONTAINER_STARTS_WITH` ( an example, what each does, ignored containers, host miners not affected ), and the "stop asking until the container changes" behaviour. The two paragraphs about it in step 7 moved there, step 7 links to it.
+
+**Verified:** docs only, headings / anchors checked in the Docs viewer renderer below.
+
 ## Agent conf: MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH
 
-**What:** two optional keys in `rigcontrol-agent.conf` ( comma separated words, no case, read live, empty = every container as before ). When set, only a running container whose name contains / starts with one of the words counts as a mining container: `_miner_container_name_ok` is applied in `_docker_published_miners` ( container miner detection ), `_docker_known_miner_running` and `_container_miner_families` ( the api calls, conf-first port rule and the "stop asking" memory ). A container that does not match is ignored, with no matching container the agent does not look for a miner in docker, so no api calls are made for it. Native / flightsheet miners are not affected. In the 3 Ubuntu telemetry copies, described in the conf template flag descriptions ( `rigcontrol-agent-local.sh`, `copy-paste-update.sh`, as commented example lines `#MINER_CONTAINER_CONTAINS=octa_idle_job`, so an update does not turn it on ) and in README step 7. The key is the agent's, not miner-control's: miner-control.conf keeps its own watch / ignore lists for starting and stopping the miner. The Windows agent is not changed.
+**What:** two optional keys in `rigcontrol-agent.conf` ( comma separated words, no case, read live, empty = every container as before ). When set, only a running container whose name contains / starts with one of the words counts as a mining container: `_miner_container_name_ok` is applied in `_docker_published_miners` ( container miner detection ), `_docker_known_miner_running` and `_container_miner_families` ( the api calls, conf-first port rule and the "stop asking" memory ). A container that does not match is ignored, with no matching container the agent does not look for a miner in docker, so no api calls are made for it. Native / flightsheet miners are not affected. In the 3 Ubuntu telemetry copies, described in the conf template flag descriptions ( `rigcontrol-agent-local.sh`, `copy-paste-update.sh`, as commented lines `#MINER_CONTAINER_CONTAINS=` and `#MINER_CONTAINER_STARTS_WITH=octa_idle_job`, so an update does not turn it on ( remove the `#` to use it ) ) and in README step 7. The key is the agent's, not miner-control's: miner-control.conf keeps its own watch / ignore lists for starting and stopping the miner. The Windows agent is not changed.
 
 **Verified:** embedded Python compiles in the 3 files; with stubbed `docker ps` ( wildrig-ng in `octa_idle_job_286`, gminer in `rental_gminer` ): no flag finds both, `Octa_Idle` contains and `octa_idle_job, other` starts-with find only wildrig, a non matching word finds none. Not run on a worker.
 

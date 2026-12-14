@@ -29,6 +29,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 5. [signed commands ( optional, the next step )](#5-signed-commands--optional-)
 6. [OctaSpace node stats ( optional )](#6-octaspace-node-stats--optional-)
 7. [miner api ports and discovery](#7-miner-api-ports-and-discovery)
+8. [idle mining in a container](#8-idle-mining-in-a-container)
 
 **other workers and certificates**
 
@@ -317,9 +318,7 @@ the last line shows the two flags as set. to go back to reading the worker itsel
 
 each miner's api host and port come from the flightsheet: the known miner template in `templates.json` ( Settings > Server > Templates, `api_host`, `api_port`, `api_args` ) puts the api flags into the miner command and `api_host` / `api_port` into the worker's `rig-<gpu|cpu|aux>.json`, and the agent reads them from there. there is no `api.conf` any more. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` is used first for a miner that runs in a docker container ( an OctaSpace idle job, no flightsheet started it, its api port can differ ), for any other miner the flightsheet value is used first and the conf only when the flightsheet has none ( this is also how a custom miner gets its port, add its api flags to its args yourself ). a flightsheet made before this change has no api values: apply it again from the dashboard, until then the agent shows no stats for the miner unless API discovery is on. an old `/etc/rigcontrol/api.conf` is ignored and can be deleted.
 
-a miner in a docker container that does not answer its api is asked for 120 s ( the api needs time to start ), then the agent stops asking until the container changes ( new container, or the same one restarted so its start time / uptime changes ) or `rigcontrol-agent.conf` is edited, it logs `api in the container failed` once and the dashboard shows the error. a flightsheet miner is asked every poll as before.
-
-to limit which container counts as the mining container set `MINER_CONTAINER_CONTAINS` and / or `MINER_CONTAINER_STARTS_WITH` in `rigcontrol-agent.conf` ( comma separated words, no case, read live, empty = every container ), e.g. `MINER_CONTAINER_CONTAINS=octa_idle_job`. when set, a container whose name does not match is ignored for the container miner detection, the api calls and the conf-first port rule, and with no matching container running the agent does not look for a miner in docker. a miner started on the host ( flightsheet, screen ) is not affected.
+a miner that runs in a docker container ( an OctaSpace idle job ) is covered in [8. idle mining in a container](#8-idle-mining-in-a-container).
 
 API discovery is off by default. turn it on with `API_DISCOVERY=1` in `/etc/rigcontrol/rigcontrol-agent.conf` (read live, no restart):
 
@@ -328,6 +327,28 @@ sudo sed -i 's/^API_DISCOVERY=.*/API_DISCOVERY=1/' /etc/rigcontrol/rigcontrol-ag
 ```
 
 when no port is set (or the set port does not answer) for a custom miner or an unknown binary, the agent then looks at the TCP ports the miner process listens on, tries each one for a JSON api (ports on 127.0.0.1 first, then 0.0.0.0, reached on 127.0.0.1) and uses the first that answers with a hashrate number in it. the unit is taken from the field name (kh, mh, gh, th), otherwise H/s is assumed. it logs `API discovery ... found 127.0.0.1:<port>`. the same fallback is used by the `cpu.api` / `gpu.api` / `aux.api` commands. a port you set always wins, discovery only runs when it is missing or fails. a found port is not saved anywhere, it is looked up again ( at most once a minute ) when it is needed.
+
+## 8. Idle mining in a container
+
+for a miner that runs in a docker container, for example an OctaSpace idle job ( `octa_idle_job_286` running `crossedwires/wildrig-ng` ). no flightsheet starts it, so the agent finds it and reads its stats on its own.
+
+**how the agent finds it:** a running container whose image or name contains a known miner name ( xmrig, wildrig, gminer, t-rex, ... ) is a mining container. the miner is shown in the Miner column.
+
+**api port:** there is no flightsheet for it, so give the agent the port in `/etc/rigcontrol/rigcontrol-agent.conf` ( `WILDRIG_API_HOST` / `WILDRIG_API_PORT` and so on ). for a container miner these lines are used first, a flightsheet miner keeps its flightsheet port, so both can use different ports. the quickest way: Settings > Server > Templates > **Copy api cmd**, run what it copies on the worker ( it updates the lines that exist and adds the missing ones ). the api has to be reachable from the host ( host network, or a published port ) and the miner inside has to have its api switched on.
+
+**idle mining container name filtering:** every container whose image matches a known miner counts as a mining container, including rental containers that happen to run one. to limit it to your idle container set a name filter in `rigcontrol-agent.conf` ( comma separated words, no case, read live, no restart, empty = every container ):
+
+```
+MINER_CONTAINER_STARTS_WITH=octa_idle_job
+```
+
+* `MINER_CONTAINER_CONTAINS`: the container name contains one of the words
+* `MINER_CONTAINER_STARTS_WITH`: the container name starts with one of the words
+* with a filter set, a container whose name matches neither is ignored: no miner is detected for it and no api calls are made to it. with no matching container running the agent does not look for a miner in docker at all
+* a miner started on the host ( flightsheet, screen ) is not affected by the filter
+* the install and update template has both lines commented out ( `#MINER_CONTAINER_STARTS_WITH=octa_idle_job` ), remove the `#` to turn the filter on. an update does not turn it on
+
+**when the api does not answer:** a container miner that does not answer is asked every poll for 120 s ( the api needs time to start ), then the agent stops asking until the container changes ( a new container, or the same one restarted so its start time / uptime changes ) or `rigcontrol-agent.conf` is edited. it logs `api in the container failed` once and the dashboard shows the error. a flightsheet miner is asked every poll as before.
 
 ## Windows worker - install
 
