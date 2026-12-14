@@ -8,6 +8,7 @@ import psutil
 import time
 import socket
 import platform
+import sys
 from datetime import datetime
 try:
     import wmi
@@ -2180,7 +2181,13 @@ def collect_host_info():
     """Host details for the dashboard: os, arch and, with an NVIDIA card, gpu_vendor and the CUDA version from the nvidia-smi header ( read until found, at most 3 tries per agent start )"""
     c = _host_info_cache
     if c["base"] is None:
-        c["base"] = {"os": f"Windows {platform.release()}", "arch": platform.machine()}
+        rel = platform.release()
+        try:
+            if rel == "10" and sys.getwindowsversion().build >= 22000:
+                rel = "11"
+        except Exception:
+            pass
+        c["base"] = {"os": f"Windows {rel}", "arch": platform.machine()}
     out = dict(c["base"])
     if c["cuda"] is None and c["tries"] < 3 and platform.system() == "Windows" and _gpu_tool_allowed("nvidia-smi"):
         c["tries"] += 1

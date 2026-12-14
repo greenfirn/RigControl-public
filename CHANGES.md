@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: Windows 11 shown as Windows 10
+
+**What:** `platform.release()` returns `10` on Windows 11 too, so the worker details said "Windows 10". `collect_host_info` now uses `sys.getwindowsversion().build`: 22000 or higher is `Windows 11`.
+
+**Verified:** compiles; the build rule is the standard one ( Windows 11 starts at build 22000 ). Not run on a Windows worker.
+
 ## nvidia-smi header: CUDA UMD Version
 
 **What:** the newest `nvidia-smi` ( 621.14 ) prints `KMD Version: 621.14 CUDA UMD Version: 13.5` in its header, the agents looked for `CUDA Version:` and found nothing, so the Windows details had no CUDA line. The regex is now `CUDA (?:UMD )?Version:` in the Windows `rigcontrol_telemetry.py` and in the 3 Ubuntu copies ( the Ubuntu fallback when `libcuda.so.1` can not be read ), both header formats are read.
@@ -8,7 +14,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Windows agent: sends host_info ( CUDA version, os, arch )
 
-**What:** the Windows agent sent no `host_info`, so the worker details had no CUDA line. `rigcontrol_telemetry.py` now sends `host_info` ( `collect_host_info` ): `os` ( `Windows <release>` ), `arch`, and with an NVIDIA card `cuda` and `gpu_vendor` read from the `CUDA Version:` field in the `nvidia-smi` header ( same call guard / timeout as the other nvidia-smi calls, read until found, at most 3 tries per agent start, then cached ). The dashboard shows them in the worker details ( CUDA, GPU vendor, OS, Arch ) next to the NVIDIA driver, no dashboard change needed. No `virt` and no OctaSpace node info on Windows.
+**What:** the Windows agent sent no `host_info`, so the worker details had no CUDA line. `rigcontrol_telemetry.py` now sends `host_info` ( `collect_host_info` ): `os` ( `Windows 10` / `Windows 11`, Python reports `10` for both, build 22000 or higher is 11 ), `arch`, and with an NVIDIA card `cuda` and `gpu_vendor` read from the `CUDA Version:` field in the `nvidia-smi` header ( same call guard / timeout as the other nvidia-smi calls, read until found, at most 3 tries per agent start, then cached ). The dashboard shows them in the worker details ( CUDA, GPU vendor, OS, Arch ) next to the NVIDIA driver, no dashboard change needed. No `virt` and no OctaSpace node info on Windows.
 
 **Verified:** the real module with `nvidia-smi` stubbed: a failed call gives os / arch only, a header with `CUDA Version: 13.2` gives `cuda` 13.2 and `gpu_vendor` nvidia, cached afterwards, a failing smi is tried 3 times in 6 collections. Not run on a Windows worker; the OS string is `Windows <platform.release()>` ( for example `Windows 11` ).
 
