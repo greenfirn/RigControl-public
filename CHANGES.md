@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates popup: Reset and Delete buttons
+
+**What:** Reset sets the picked template back to the default shipped in the repo: it fetches `templates.json` from GitHub ( `main` ) and loads that entry into the box ( press Apply to use it ); a template that is not in the repo ( one you added ) reloads as it is, with New picked it loads the example. Delete removes the picked template from `known_miners` in the templates.json text after a confirm ( Apply in the tab saves it on the server ); with New picked it only says to pick a template.
+
+**Verified:** jsdom ( GitHub fetch mocked, a real fetch was not run ): Reset loads the repo entry, a custom template reloads as it is, Delete removes gminer from the text and the list, Delete with New picked does nothing. Not viewed in a browser.
+
+## Templates tab: Add/Edit button with a template picker
+
+**What:** the Add known miner template button is now Add/Edit. The popup has a Template dropdown: New template ( example ) or any current known miner, picking one loads its entry into the box to edit; Test and Apply work as before ( Apply asks before replacing an existing template ). The list comes from the templates.json text in the tab, so unsaved edits show too.
+
+**Verified:** jsdom: button label, dropdown with all templates ( 18 + New ), loading gminer, Test, Apply replacing the entry in the text. Not viewed in a browser.
+
 ## keryx-miner template: url_mode full
 
 **What:** the `keryx-miner` template used `url_mode` `bare`, which strips `stratum+tcp://` / `stratum+ssl://` from the pool address. keryx-miner can mine to your own node ( `ip:port` ) or to a mining site, and a site address may need its scheme, so it is now `full` ( the address is used as typed, an `ip:port` stays as it is ). An existing server keeps its own `templates.json` value: change `url_mode` of `keryx-miner` to `full` in Settings > Server > Templates ( `--update --all` does not replace values you already have ).

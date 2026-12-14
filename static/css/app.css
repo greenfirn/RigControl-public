@@ -9999,3 +9999,8 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     min-height: 260px;
     font-family: var(--font-mono, ui-monospace, monospace);
 }
+.templates-miner-select-row {
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}

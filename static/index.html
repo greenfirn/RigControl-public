@@ -666,17 +666,23 @@
     <div id="templates-miner-modal" class="cmd-modal hidden">
         <div class="cmd-dialog templates-miner-dialog">
             <div class="cmd-header">
-                <span>Add known miner template</span>
+                <span>Add/Edit known miner template</span>
                 <span id="templates-miner-status" class="wdconfig-status"></span>
                 <button type="button" class="cmd-header-close" id="btn-templates-miner-close-x" title="Close">&#10005;</button>
             </div>
             <div class="cmd-body">
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="templates-miner-select">Template</label>
+                    <select id="templates-miner-select" class="cmd-select" title="Pick a current template to load it into the box below for editing, or New for an empty example"></select>
+                </div>
                 <div class="input-help">One entry per miner, the key is the miner name ( lower case ). <code>algo_flag</code>, <code>url_mode</code> ( full / bare ), <code>pool_join</code> ( repeat / comma / space ) and <code>pool_template</code> ( with %POOL%, %WALLET%, %PASS% ) are needed. Optional: <code>suffix_template</code>, and the miner api: <code>api_host</code>, <code>api_port</code>, <code>api_args</code> ( the api command line, with %API_HOST% and %API_PORT% ). A miner without an api can use <code>log_path</code> ( %SLOT% = gpu / cpu / aux ) and <code>log_style</code> ( generic or blocks ), the agent then reads hashrate and shares from its log. A miner that is not one of the built-in ones is installed and started like a custom miner: <code>bin</code> ( binary name, default the miner name ) and optional <code>install_url</code> ( download link, a tar / zip / plain binary ). The flightsheet builder adds <code>api_args</code> to the generated command unless the ARGS already use one of those flags. Test checks the format, Apply adds it to known_miners in the templates.json text ( then press Apply there to save it on the server ).</div>
                 <textarea id="templates-miner-text" class="fs-pools-textarea templates-miner-text" spellcheck="false"></textarea>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn secondary" id="btn-templates-miner-test" title="Check that this is valid JSON with the needed fields">Test</button>
                 <button class="cmd-btn send-it" id="btn-templates-miner-apply" title="Add this to known_miners in the templates.json text">Apply</button>
+                <button class="cmd-btn secondary" id="btn-templates-miner-reset" title="Set the picked template back to the default shipped in the RigControl repo ( loaded from GitHub ), discarding the edits in the box. New: the example">Reset</button>
+                <button class="cmd-btn danger" id="btn-templates-miner-delete" title="Remove the picked template from known_miners in the templates.json text">Delete</button>
                 <button class="cmd-btn cancel" id="btn-templates-miner-close">Close</button>
             </div>
         </div>
@@ -3341,7 +3347,7 @@ nvidia-smi
                     Edits <code>static/config/templates.json</code> on this dashboard server directly - the example scripts Flightsheets/Overclock/Watchdog generate (pool/coin auto-fill lookup tables, tee targets, systemctl service names, placeholders). Saved changes apply immediately; every open dashboard picks them up on its next page load.
                 </div>
                 <div class="quick-actions-row templates-toolbar-row">
-                    <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add a known miner template ( pool command line, api command line, api host and port ) to known_miners below">Add known miner template</button>
+                    <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in known_miners below">Add/Edit</button>
                 </div>
                 <div class="wdconfig-raw-section">
                     <label for="templates-config-raw" class="fs-raw-label">templates.json</label>

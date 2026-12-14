@@ -16958,8 +16958,95 @@ function setTemplatesMinerStatus(text) {
     const el = document.getElementById("templates-miner-status");
     if (el) el.textContent = text;
 }
+function templatesCurrentKnownMiners() {
+    try {
+        const cfg = JSON.parse(document.getElementById("templates-config-raw")?.value || "");
+        if (cfg && cfg.known_miners && typeof cfg.known_miners === "object") return cfg.known_miners;
+    } catch (e) { /* the text below is not valid JSON, use what the dashboard loaded */ }
+    return TEMPLATES_CONFIG.known_miners || {};
+}
+function populateTemplatesMinerSelect() {
+    const sel = document.getElementById("templates-miner-select");
+    if (!sel) return;
+    sel.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "New template ( example )";
+    sel.appendChild(first);
+    Object.keys(templatesCurrentKnownMiners()).sort((a, b) => a.localeCompare(b)).forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+    });
+}
+function onTemplatesMinerSelect() {
+    const sel = document.getElementById("templates-miner-select");
+    const ta = document.getElementById("templates-miner-text");
+    if (!sel || !ta) return;
+    const name = sel.value;
+    const def = name ? templatesCurrentKnownMiners()[name] : null;
+    ta.value = JSON.stringify(name && def ? { [name]: def } : TEMPLATE_MINER_EXAMPLE, null, 4);
+    setTemplatesMinerStatus(name ? `Loaded "${name}"` : "");
+}
+const TEMPLATES_REPO_DEFAULT_URL = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/config/templates.json";
+async function resetTemplatesMiner() {
+    const sel = document.getElementById("templates-miner-select");
+    const ta = document.getElementById("templates-miner-text");
+    const name = sel ? sel.value : "";
+    if (!name || !ta) {
+        onTemplatesMinerSelect();
+        return;
+    }
+    setTemplatesMinerStatus("Loading the repo default from GitHub...");
+    try {
+        const res = await fetch(TEMPLATES_REPO_DEFAULT_URL, { cache: "no-cache" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const repo = await res.json();
+        const def = repo && repo.known_miners ? repo.known_miners[name] : null;
+        if (!def) {
+            onTemplatesMinerSelect();
+            setTemplatesMinerStatus(`"${name}" is not in the repo defaults, reloaded as it is now`);
+            return;
+        }
+        ta.value = JSON.stringify({ [name]: def }, null, 4);
+        setTemplatesMinerStatus(`"${name}" set to the repo default, press Apply to use it`);
+    } catch (err) {
+        setTemplatesMinerStatus("Could not load the repo default from GitHub ( " + err.message + " )");
+    }
+}
+function deleteTemplatesMiner() {
+    const sel = document.getElementById("templates-miner-select");
+    const name = sel ? sel.value : "";
+    if (!name) {
+        setTemplatesMinerStatus("Pick a template to delete");
+        return;
+    }
+    const rawEl = document.getElementById("templates-config-raw");
+    let cfg;
+    try {
+        cfg = JSON.parse(rawEl?.value || "");
+    } catch (err) {
+        alert("The templates.json text below is not valid JSON, fix it first: " + err.message);
+        return;
+    }
+    if (!cfg.known_miners || cfg.known_miners[name] === undefined) {
+        setTemplatesMinerStatus(`"${name}" is not in known_miners`);
+        return;
+    }
+    if (!confirm(`Remove the "${name}" template from the templates.json text? ( press Apply in the tab to save it on the server )`)) return;
+    delete cfg.known_miners[name];
+    rawEl.value = JSON.stringify(cfg, null, 4);
+    resizeTemplatesConfigRaw();
+    const statusEl = document.getElementById("templates-config-status");
+    if (statusEl) statusEl.textContent = `"${name}" removed below, not saved yet - press Apply to save it on the server`;
+    populateTemplatesMinerSelect();
+    onTemplatesMinerSelect();
+    setTemplatesMinerStatus(`Removed "${name}"`);
+}
 function openTemplatesMinerModal() {
     const ta = document.getElementById("templates-miner-text");
+    populateTemplatesMinerSelect();
     if (ta && !ta.value.trim()) ta.value = JSON.stringify(TEMPLATE_MINER_EXAMPLE, null, 4);
     setTemplatesMinerStatus("");
     document.getElementById("templates-miner-modal")?.classList.remove("hidden");
@@ -19592,6 +19679,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
     document.getElementById("btn-templates-miner-test")?.addEventListener("click", testTemplatesMiner);
+    document.getElementById("templates-miner-select")?.addEventListener("change", onTemplatesMinerSelect);
+    document.getElementById("btn-templates-miner-reset")?.addEventListener("click", resetTemplatesMiner);
+    document.getElementById("btn-templates-miner-delete")?.addEventListener("click", deleteTemplatesMiner);
     document.getElementById("btn-templates-miner-apply")?.addEventListener("click", applyTemplatesMiner);
     document.getElementById("btn-templates-miner-close")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("btn-templates-miner-close-x")?.addEventListener("click", closeTemplatesMinerModal);
