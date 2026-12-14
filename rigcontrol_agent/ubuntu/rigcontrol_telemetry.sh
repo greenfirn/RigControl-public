@@ -29,6 +29,7 @@ import shutil
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # MQTT_TLS (default 1): 1 = encrypted broker connection (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883); MQTT_CA_FILE, MQTT_CLIENT_CERT / MQTT_CLIENT_KEY, MQTT_TLS_INSECURE
 # API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate; 0 = only the ports from the flightsheet / rigcontrol-agent.conf
+# MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH (default empty = every container): comma separated words (no case) in the name of the container the miner runs in, e.g. octa_idle_job; when set, only a running container whose name contains / starts with one of them is treated as a mining container (api calls, container miner detection), no match = no miner is looked for in docker
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # TELEMETRY_SHARE_SECONDS (default 5, 0 = off): the agent and the watchdog share one telemetry collection newer than this many seconds ( one lock, one GPU tool call at a time )
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
@@ -1026,6 +1027,16 @@ _MINER_DOCKER_MAP = {
     "trex":         "trex",
     "peakminer":    "peakminer",
 }
+def _miner_container_name_ok(name):
+    """MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH ( rigcontrol-agent.conf, comma separated, no case ): when set, only a container whose name matches counts as a mining container, empty = every container"""
+    def _words(key):
+        return [w.lower() for w in re.split(r"[,\s]+", _read_agent_conf_val(key).strip().strip("\"'")) if w]
+    contains = _words("MINER_CONTAINER_CONTAINS")
+    starts = _words("MINER_CONTAINER_STARTS_WITH")
+    if not contains and not starts:
+        return True
+    n = (name or "").lower()
+    return any(w in n for w in contains) or any(n.startswith(w) for w in starts)
 def _docker_published_miners():
     """Returns {miner_name: True} for running Docker containers matching a known miner image that publish"""
     found = {}
@@ -1041,6 +1052,8 @@ def _docker_published_miners():
                     continue
                 image, name, ports = parts
                 if not ports.strip() or '->' not in ports:
+                    continue
+                if not _miner_container_name_ok(name):
                     continue
                 line_lower = (image + '|' + name).lower()
                 for image_pattern, miner_name in _MINER_DOCKER_MAP.items():
@@ -1059,6 +1072,8 @@ def _docker_known_miner_running():
         )
         if result.returncode == 0 and result.stdout.strip():
             for line in result.stdout.strip().split('\n'):
+                if not _miner_container_name_ok(line.partition("|")[2]):
+                    continue
                 line_lower = line.lower()
                 for image_pattern in _MINER_DOCKER_MAP:
                     if image_pattern in line_lower:
@@ -1284,10 +1299,30 @@ def collect_miner_stats_based_on_processes():
     stats = {}
     for miner in detect_running_miners():
         if miner in collectors:
+            sig = _container_api_signature(miner) if not miner.startswith("custom_log_") else None
+            failed = _container_api_failed.get(miner)
+            if sig and failed and failed["sig"] == sig and failed["given_up"]:
+                stats[f"miner_{miner}"] = failed["result"]
+                continue
             try:
-                stats[f"miner_{miner}"] = collectors[miner]()
+                res = collectors[miner]()
             except Exception as e:
-                stats[f"miner_{miner}"] = {"status": "error", "error": str(e)}
+                res = {"status": "error", "error": str(e)}
+            if sig:
+                if isinstance(res, dict) and res.get("status") == "ok":
+                    _container_api_failed.pop(miner, None)
+                else:
+                    now = time.time()
+                    if not failed or failed["sig"] != sig:
+                        failed = {"sig": sig, "first": now, "given_up": False, "result": res}
+                        _container_api_failed[miner] = failed
+                    if now - failed["first"] >= _CONTAINER_API_GRACE_SECONDS:
+                        failed["given_up"] = True
+                        res = dict(res) if isinstance(res, dict) else {"status": "error"}
+                        res["error"] = f"{res.get('error') or 'api failed'} - not asking again until the container changes, restarts or rigcontrol-agent.conf is edited"
+                        failed["result"] = res
+                        print(f"[Telemetry] {miner}: api in the container failed for {_CONTAINER_API_GRACE_SECONDS}s, not retried until the container changes, restarts or rigcontrol-agent.conf is edited")
+            stats[f"miner_{miner}"] = res
     return stats
 def _build_algo_entry(algorithm, hashrate_hs=None, accepted_shares=None, rejected_shares=None,
                        stale_shares=None, invalid_shares=None, cpu_hashrate_hs=None,
@@ -2359,26 +2394,52 @@ def _rig_slot_field(slot, field):
         return str((items[0] if items else {}).get(field) or "").strip()
     except Exception:
         return ""
-_container_miner_cache = {"t": 0.0, "fam": frozenset()}
+_container_miner_cache = {"t": 0.0, "fam": {}}
 def _container_miner_families():
-    """Key families ( WILDRIG, TREX, ... ) of the miners that run in a docker container ( the image or container name matches a known miner ), cached 10 s"""
+    """{family: sorted container ids} of the miners that run in a docker container ( the image or container name matches a known miner, family WILDRIG, TREX, ... ), cached 10 s"""
     now = time.time()
     if now - _container_miner_cache["t"] < 10:
         return _container_miner_cache["fam"]
-    fam = set()
+    fam = {}
     try:
-        result = subprocess.run('docker ps --format "{{.Image}}|{{.Names}}"', shell=True, capture_output=True, text=True, timeout=3)
+        result = subprocess.run('docker ps --format "{{.ID}}|{{.Image}}|{{.Names}}"', shell=True, capture_output=True, text=True, timeout=3)
         if result.returncode == 0:
             for line in (result.stdout or "").strip().split("\n"):
-                line_lower = line.lower()
+                cid, _, rest = line.partition("|")
+                if not _miner_container_name_ok(rest.partition("|")[2]):
+                    continue
+                rest_lower = rest.lower()
                 for image_pattern, miner_name in _MINER_DOCKER_MAP.items():
-                    if image_pattern in line_lower:
-                        fam.add(miner_name.upper())
+                    if cid and image_pattern in rest_lower:
+                        fam.setdefault(miner_name.upper(), set()).add(cid)
     except Exception:
         pass
+    started = {}
+    all_ids = sorted({c for v in fam.values() for c in v})
+    if all_ids:
+        try:
+            result = subprocess.run(["docker", "inspect", "--format", "{{.Id}}|{{.State.StartedAt}}"] + all_ids, capture_output=True, text=True, timeout=3)
+            for line in (result.stdout or "").strip().split("\n"):
+                full_id, _, st = line.partition("|")
+                if full_id:
+                    started[full_id[:12]] = st.strip()
+        except Exception:
+            pass
     _container_miner_cache["t"] = now
-    _container_miner_cache["fam"] = frozenset(fam)
+    _container_miner_cache["fam"] = {k: tuple(sorted(f"{c}@{started.get(c[:12], '')}" for c in v)) for k, v in fam.items()}
     return _container_miner_cache["fam"]
+_container_api_failed = {}
+_CONTAINER_API_GRACE_SECONDS = 120
+def _container_api_signature(miner):
+    """Changes when the container of this miner changes ( new container id, or the same container restarted: its start time changes, so its uptime starts again ) or rigcontrol-agent.conf is edited, None when the miner is not in a container"""
+    ids = _container_miner_families().get(miner.upper())
+    if not ids:
+        return None
+    try:
+        conf_mtime = os.path.getmtime(AGENT_CONF_PATH)
+    except OSError:
+        conf_mtime = 0
+    return (ids, conf_mtime)
 def _api_setting(*keys):
     """Miner API host/port lookup, sources are the flightsheet ( /etc/rigcontrol/rig-*.json api_host / api_port ) and rigcontrol-agent.conf, first key with a value wins, empty string if none. A miner that runs in a docker container uses rigcontrol-agent.conf first ( no flightsheet started it, its api port can differ ), any other miner uses the flightsheet first and the conf only when the flightsheet has no value"""
     for key in keys:
