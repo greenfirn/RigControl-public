@@ -72,6 +72,17 @@
     "workersAlign": "centered",
     "infoAlign": "centered",
     "actionOutputIndicatorOff": false,
-    "infoPanelsHidden": []
+    "infoPanelsHidden": [],
+    "color-bar-btn-bg": "#c4c4c4",
+    "color-bar-btn-border": "#999999",
+    "color-panel-btn-bg": "#c4c4c4",
+    "color-panel-btn-border": "#999999",
+    "color-stat-panel-value-text": "#222222",
+    "color-text-success": "#1f6b2a",
+    "color-text-warning": "#8a6100",
+    "color-text-orange": "#a84300",
+    "color-text-danger": "#b3261e",
+    "color-text-dim": "#555555",
+    "color-status-uptime": "#4f7a1a"
   }
 }

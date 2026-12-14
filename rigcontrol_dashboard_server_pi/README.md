@@ -169,7 +169,7 @@ options:
 * `--view-only true|false` (default `true`): browsers coming from outside the local network (Tailscale) are view-only until unlocked with the emailed code. the local network is never view-only. set `false` only on a fully private network
 * `--dir` install folder (default `~/rigcontrol-server`), `-y` do not ask questions
 * `--all` (with `--update` only) also merge the other server files: the new options are added to your `.env`, `docker-compose.yml` and `rigcontrol_config.json`, your values are kept
-* `--themes` (with `--update` only) also copy the themes folder, it is a lot of files so a plain update and `--all` do not copy it
+* `--themes` (with `--update` only) copy the themes folder, it is a lot of files so a plain update and `--all` do not copy it. On its own (`--update --themes`) only the theme files are copied and nothing is rebuilt or restarted
 * `--caddy`, `--mos` (with `--update` only) also replace the Caddyfile / `mosquitto.conf` and recreate caddy / mosquitto, for big changes
 
 to update later, a quick update of the web files and the server program (only `rigcontrol-ws` is restarted):
@@ -186,7 +186,7 @@ to also pick up everything else server related, add `--all`. the new options are
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
 ```
 
-the themes folder is a lot of files, so it is only copied with `--themes` (add it to a plain update or to `--update --all` when the themes changed). for a big change to the Caddyfile or `mosquitto.conf`, add `--caddy` and / or `--mos` (with `--update`, or `--update --all`). `--caddy` replaces `caddy/Caddyfile` with the new one (your allowed networks, the `remote_ip` lines, are kept) and recreates caddy. `--mos` replaces `mosquitto/config/mosquitto.conf` with the new one (your `require_certificate` setting is kept) and recreates mosquitto, all the workers reconnect. the old file is kept as `<file>.bak-<date>`, check it for any other changes of your own (for example an enabled `listener 1883`):
+the themes folder is a lot of files, so it is only copied with `--themes`. `--update --themes` on its own only copies the theme files, nothing is rebuilt or restarted (add it to `--update --all`, `--caddy` or `--mos` to copy the themes as part of that update). for a big change to the Caddyfile or `mosquitto.conf`, add `--caddy` and / or `--mos` (with `--update`, or `--update --all`). `--caddy` replaces `caddy/Caddyfile` with the new one (your allowed networks, the `remote_ip` lines, are kept) and recreates caddy. `--mos` replaces `mosquitto/config/mosquitto.conf` with the new one (your `require_certificate` setting is kept) and recreates mosquitto, all the workers reconnect. the old file is kept as `<file>.bak-<date>`, check it for any other changes of your own (for example an enabled `listener 1883`):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --caddy --mos

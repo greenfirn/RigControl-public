@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Light theme: darker worker list status text
+
+**What:** the worker list values coloured by status ( good / warm / hot, uptime, CPU | GPU | AUX services, shares ) use `--text-success`, `--text-warning`, `--text-orange`, `--text-danger` and `--text-dim`, which have light colours made for the dark theme ( `#90ee90`, `#ffcc00`, ... ) and were not theme keys. They are now theme keys ( `color-text-success`, `color-text-warning`, `color-text-orange`, `color-text-danger`, `color-text-dim`, no pickers yet ) and `[Style] Light` sets darker green / amber / orange / red / grey ( plus a darker uptime green ). Defaults and other themes are unchanged.
+
+**Verified:** `node --check`; JSON parses; not viewed in a browser, so the contrast is a judgement; tell me which values still look too light.
+
+## Light theme: toolbar buttons and info panel values
+
+**What:** the toolbar buttons ( Logs / Config, Send Cmd, the filter buttons, ... ) and the buttons inside the tab panels and worker detail kept fixed dark button colours in the CSS ( `#2e2e2e` / `#1c1c1c` ), so a theme's button colours never applied there and the light theme's dark button text was unreadable on them. They now use the theme variables `--bar-btn-bg` / `--bar-btn-border` ( toolbar, same defaults ) and `--panel-btn-bg` / `--panel-btn-border` ( panels, same defaults ). The info panel value colour ( `--stat-panel-value-text`, fixed light grey ) is a theme key too. New theme keys `color-bar-btn-bg`, `color-bar-btn-border`, `color-panel-btn-bg`, `color-panel-btn-border`, `color-stat-panel-value-text` ( no pickers yet ); `[Style] Light` sets them to greys. Dark default look and existing themes are unchanged.
+
+**Verified:** `node --check`; jsdom: the light theme sets the new variables. Not viewed in a browser. More fixed dark colours may remain; send a screenshot of what still looks wrong.
+
+## Server update --themes on its own only copies the theme files
+
+**What:** `install.sh --update --themes` ( the "--themes" box in Update Server, or the `server_update_themes` template ) alone now copies only the theme files into `rigcontrol-ws/themes` and stops: no rebuild, no stop / restart of rigcontrol-ws, no web or server program update. Your own themes stay ( same-name files are replaced ). The server reads the themes folder each time the theme list is requested ( `GET /api/color-schemes` ), and the folder is a mounted volume, so new themes show up without a restart. With `--all`, `--caddy` or `--mos` the themes are still copied as part of that update, as before. Help text, README, server reference and the popup tooltip updated.
+
+**Verified:** `bash -n install.sh`; the merge-copy behaviour ( new file added, own file kept ) was checked with a throwaway folder. The full script was not run ( needs a real install and the download ). To also update the web files, run a plain `--update`.
+
+## New theme "[Style] Light" ( shades of grey ), console colours themeable
+
+**What:** added `themes/[Style] Light.json`: light greys for the page, header, tabs, panels, modals, buttons, inputs, worker rows ( A / B ) and the Flat Panel Background, dark grey text, and darker green / amber / red status colours so they stay readable. To make Overview, GPU's and CPU's usable on a light theme the fixed dark-console colours in their CSS ( text `#c9d1d9`, header text `#7d8590`, worker name `#58a6ff`, lines `#2a2f36` / `#30363d`, bar `#1c2128`, menu `#161b22` ) are now the CSS variables `--console-text`, `--console-muted`, `--console-link`, `--console-line`, `--console-line-strong`, `--console-bar`, `--console-menu` with the same defaults ( the dark look is unchanged ). They are theme keys ( `color-console-*` ) that can be set in a theme file; there are no colour pickers for them yet.
+
+**Verified:** `node --check`; jsdom: applying the Light theme sets the row, flat and console variables without errors. Not viewed in a browser, so contrast is unchecked. Known not changed: the coloured action buttons ( Send, Apply, ... ) keep their own colours, the GPU's / CPU's tab buttons keep their fixed dark `--button-bg`, and a few other hard-coded dark spots may remain; tell me what looks wrong.
+
 ## New theme "[Style] default" ( same as Reset )
 
 **What:** added `themes/[Style] default.json`. It has no colours, wallpaper or images, only the default values of the style settings ( info panel shape / size / layout / title, toolbar button shape / size, tab layout, sub-tab style, Tab Info Label, alignments, action output indicator, all info panels shown ). Loading a theme first resets every theme customisation and all colour overrides ( same as Reset ) and then applies the file, so loading this theme gives the default look.

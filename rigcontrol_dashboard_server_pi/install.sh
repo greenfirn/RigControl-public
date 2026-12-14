@@ -22,7 +22,8 @@
 # --update      quick update: the web files and the server program, only rigcontrol-ws is restarted
 # --all         with --update: also merge all the other server files: the new options are added to your .env, docker-compose.yml and
 #               rigcontrol_config.json, your values are kept, a backup of each is made
-# --themes      with --update: also copy the themes folder (a lot of files, so it is not part of a plain update or --all)
+# --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all). on its own (--update --themes) only the
+#               theme files are copied, nothing is rebuilt or restarted; together with --all, --caddy or --mos it is part of that update
 # --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept, backup made) and recreate caddy
 # --mos         with --update: also replace mosquitto/config/mosquitto.conf with the new one (your require_certificate setting is kept, backup made) and recreate mosquitto
 # -y            do not ask for confirmation
@@ -54,7 +55,8 @@ usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt passwor
   --update      quick update: the web files and the server program, only rigcontrol-ws is restarted
   --all         with --update: also merge all the other server files (.env, docker-compose.yml, rigcontrol_config.json): the new
                 options are added to yours, your existing values are kept, a backup of each is kept as <file>.bak-<date>
-  --themes      with --update: also copy the themes folder (a lot of files, so it is not part of a plain update or --all)
+  --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all); on its own
+                (--update --themes) only the theme files are copied, nothing is restarted
   --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept) and recreate caddy,
                 for big changes, the old file is kept as Caddyfile.bak-<date>
   --mos         with --update: also replace mosquitto/config/mosquitto.conf with the new one (your require_certificate setting
@@ -312,6 +314,17 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
     cp -r "$SRV/scripts" "$SRV/guides" "$DIR/"
     for f in install.sh manual-setup.md README.md .env.example; do [ -f "$SRV/$f" ] && cp "$SRV/$f" "$DIR/$f"; done
 }
+
+if [ "$MODE" = "update" ] && [ "$DO_THEMES" -eq 1 ] && [ "$MERGE_ALL" -eq 0 ] && [ "$DO_CADDY" -eq 0 ] && [ "$DO_MOS" -eq 0 ]; then
+    step "copying the themes (only the files are copied, nothing is rebuilt or restarted)"
+    mkdir -p "$DIR/rigcontrol-ws"
+    cp -r "$TOP/themes" "$DIR/rigcontrol-ws/" || die "could not copy the themes"
+    if [ -n "$RUN_USER" ]; then chown -R "$RUN_USER:$RUN_USER" "$DIR/rigcontrol-ws/themes"; fi
+    echo; echo "== updated =="
+    echo "the themes were copied to $DIR/rigcontrol-ws/themes, the server was not restarted (it reads the themes folder when the list is opened)"
+    echo "your own themes were not removed, a theme with the same name was replaced"
+    exit 0
+fi
 
 mkdir -p "$DIR"
 if [ "$MODE" = "new" ] || [ "$MERGE_ALL" -eq 1 ]; then

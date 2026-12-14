@@ -42,6 +42,17 @@
     --border-panel: #3c3f4a;
     --overlay-bg: rgba(0, 0, 0, 0.75);
     --surface-flat: #16191d;
+    --bar-btn-bg: #2e2e2e;
+    --bar-btn-border: #444;
+    --panel-btn-bg: #1c1c1c;
+    --panel-btn-border: #2e2e2e;
+    --console-text: #c9d1d9;
+    --console-muted: #7d8590;
+    --console-link: #58a6ff;
+    --console-line: #2a2f36;
+    --console-line-strong: #30363d;
+    --console-bar: #1c2128;
+    --console-menu: #161b22;
     --surface-modal: #2c2f38;
     --border-modal: #3c3f4a;
     --surface-modal-panel: #262931;
@@ -356,8 +367,8 @@
     --font-size-chart-title: 12px;
 }
 #fs-modal, #oc-modal, #wallet-modal, #wdconfig-modal, #worker-detail, #worker-detail-bar {
-    --button-bg: #1c1c1c;
-    --button-border: #2e2e2e;
+    --button-bg: var(--panel-btn-bg);
+    --button-border: var(--panel-btn-border);
 }
 .view-only-banner {
     display: flex;
@@ -7855,8 +7866,8 @@ body.tabs-top .view-tabs .view-tab {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 #gpus-modal, #cpus-modal {
-    --button-bg: #1c1c1c;
-    --button-border: #2e2e2e;
+    --button-bg: var(--panel-btn-bg);
+    --button-border: var(--panel-btn-border);
 }
 #gpus-modal .cmd-dialog,
 #cpus-modal .cmd-dialog {
@@ -7942,14 +7953,14 @@ body.tabs-top .view-tabs .view-tab {
 #gpus-tab-info .wd-gpus-worker ,
 #cpus-tab-info .wd-gpus-worker {
     background: var(--surface-flat);
-    border-top: 1px solid #2a2f36;
+    border-top: 1px solid var(--console-line);
     border-radius: 0;
-    color: #c9d1d9;
+    color: var(--console-text);
     font-family: var(--font-mono, ui-monospace, monospace);
 }
 #gpus-tab-info .wd-gpus-worker:nth-child(even) ,
 #cpus-tab-info .wd-gpus-worker:nth-child(even) {
-    background: #1c2128;
+    background: var(--console-bar);
 }
 #gpus-tab-info .wd-gpus-worker + .wd-gpus-worker ,
 #cpus-tab-info .wd-gpus-worker + .wd-gpus-worker {
@@ -7957,20 +7968,20 @@ body.tabs-top .view-tabs .view-tab {
 }
 #gpus-tab-info .wd-gpus-worker[data-rig-name]:hover ,
 #cpus-tab-info .wd-gpus-worker[data-rig-name]:hover {
-    outline: 1px solid #58a6ff;
+    outline: 1px solid var(--console-link);
     outline-offset: -1px;
 }
 #gpus-tab-info .wd-field-label ,
 #cpus-tab-info .wd-field-label {
-    color: #7d8590;
+    color: var(--console-muted);
 }
 #gpus-tab-info .wd-field-value ,
 #cpus-tab-info .wd-field-value {
-    color: #c9d1d9;
+    color: var(--console-text);
 }
 #gpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value ,
 #cpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value {
-    color: #58a6ff;
+    color: var(--console-link);
 }
 #gpus-tab-info .wd-grid-line > .wd-field:last-child .wd-field-value ,
 #cpus-tab-info .wd-grid-line > .wd-field:last-child .wd-field-value {
@@ -7996,22 +8007,22 @@ body.tabs-top .view-tabs .view-tab {
 /* Overview: dark console scheme */
 .rig-row {
     background: var(--surface-row-alt);
-    border-top: 1px solid #2a2f36;
-    color: #c9d1d9;
+    border-top: 1px solid var(--console-line);
+    color: var(--console-text);
 }
 .rig-row:nth-child(even) {
     background: var(--surface-row);
 }
 .rig-row:not(.selected):hover {
-    outline: 1px solid #58a6ff;
+    outline: 1px solid var(--console-link);
     outline-offset: -1px;
 }
 .rig-row .rig-name:not([class*="watchdog"]) {
-    color: #58a6ff;
+    color: var(--console-link);
 }
 .rig-header {
     background: var(--surface-flat);
-    color: #7d8590;
+    color: var(--console-muted);
 }
 
 /* Overview: label row at top only, GPU's-tab layout */
@@ -8025,7 +8036,7 @@ body.tabs-top .view-tabs .view-tab {
     font-size: calc(var(--font-size-main-list) * 0.75);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #7d8590;
+    color: var(--console-muted);
 }
 .rig-header-grid .metric,
 .rig-header-grid .title-left {
@@ -8062,13 +8073,13 @@ body.tabs-top .view-tabs .view-tab {
 .rig-row .metric,
 .rig-row .metric-left,
 .rig-row .rig-name {
-    color: #c9d1d9;
+    color: var(--console-text);
 }
 .rig-row .metric .status-good, .rig-row .metric .service-ok { color: var(--text-success); }
 .rig-row .metric .status-warm { color: var(--text-warning); }
 .rig-row .metric .status-orange { color: var(--text-orange); }
 .rig-row .metric .status-hot, .rig-row .metric .service-bad { color: var(--text-danger); }
-.rig-row .rig-name:not([class*="watchdog"]) { color: #58a6ff; }
+.rig-row .rig-name:not([class*="watchdog"]) { color: var(--console-link); }
 
 /* Overview: GPU's-tab one-line grid */
 .rig-row,
@@ -8112,60 +8123,60 @@ body.tabs-top .view-tabs .view-tab {
 /* Popout: dark console scheme */
 .docker-popover {
     background: var(--surface-flat);
-    border: 1px solid #2a2f36;
+    border: 1px solid var(--console-line);
     border-radius: 0;
-    color: #c9d1d9;
+    color: var(--console-text);
     font-family: var(--font-mono, ui-monospace, monospace);
 }
 .docker-popover .docker-header {
-    color: #7d8590;
-    border-bottom-color: #2a2f36;
+    color: var(--console-muted);
+    border-bottom-color: var(--console-line);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 .docker-popover .docker-container,
 .docker-popover .miner-row-horizontal {
-    border-bottom-color: #2a2f36;
+    border-bottom-color: var(--console-line);
 }
 .docker-popover .docker-details-grid,
 .docker-popover .miner-details-compact {
-    background: #1c2128;
-    border: 1px solid #2a2f36;
+    background: var(--console-bar);
+    border: 1px solid var(--console-line);
     border-radius: 0;
 }
 .docker-popover .docker-header {
     background: var(--surface-flat);
 }
 .docker-popover .docker-detail-item {
-    background: #1c2128;
-    border-color: #2a2f36;
+    background: var(--console-bar);
+    border-color: var(--console-line);
     border-radius: 0;
 }
 .docker-popover .docker-name-row,
 .docker-popover .miner-name-row,
 .docker-popover .gpu-name-cell {
-    color: #58a6ff;
+    color: var(--console-link);
 }
 .docker-popover .docker-detail-label,
 .docker-popover .stat-label,
 .docker-popover .gpu-table th {
-    color: #7d8590;
+    color: var(--console-muted);
 }
 .docker-popover .docker-detail-value,
 .docker-popover .stat-value,
 .docker-popover .gpu-table td {
-    color: #c9d1d9;
+    color: var(--console-text);
 }
 .docker-popover .docker-detail-value.uptime,
 .docker-popover .stat-value.shares {
     color: #3fb950;
 }
 .docker-popover .gpu-table th {
-    border-bottom-color: #2a2f36;
+    border-bottom-color: var(--console-line);
     background: var(--surface-flat);
 }
 .docker-popover .gpu-table td {
-    border-bottom-color: #2a2f36;
+    border-bottom-color: var(--console-line);
 }
 .docker-popover .status-good { color: var(--text-success); }
 .docker-popover .status-warm { color: var(--text-warning); }
@@ -8174,12 +8185,12 @@ body.tabs-top .view-tabs .view-tab {
 
 /* Overview: border and tighter spacing */
 .rig-header {
-    border: 1px solid #2a2f36;
+    border: 1px solid var(--console-line);
     border-bottom: none;
     padding: 6px 10px 0;
 }
 .rig-row {
-    border: 1px solid #2a2f36;
+    border: 1px solid var(--console-line);
     border-top: none;
     padding: 4px 10px;
 }
@@ -8227,7 +8238,7 @@ body.tabs-top .view-tabs .view-tab {
 }
 #overview-dialog .rig-row {
     border: 1px solid transparent;
-    border-top: 1px solid #2a2f36;
+    border-top: 1px solid var(--console-line);
     margin: 0;
     padding: 4px 12px;
 }
@@ -8243,7 +8254,7 @@ body.tabs-top .view-tabs .view-tab {
 #overview-dialog,
 #gpus-modal .cmd-dialog,
 #cpus-modal .cmd-dialog {
-    border: 1px solid #30363d;
+    border: 1px solid var(--console-line-strong);
     background: var(--surface-flat);
 }
 
@@ -8272,7 +8283,7 @@ body.layout-left #overview-dialog {
 #overview-dialog .wd-overview-info {
     padding: 10px 12px;
     background: var(--surface-flat);
-    border: 1px solid #30363d;
+    border: 1px solid var(--console-line-strong);
     border-radius: 6px;
     min-height: 0;
     overflow: auto;
@@ -8405,8 +8416,8 @@ body.layout-left #overview-dialog {
     position: relative;
     height: 26px;
     margin: -10px -12px 4px;
-    background: #1c2128;
-    border-bottom: 1px solid #2a2f36;
+    background: var(--console-bar);
+    border-bottom: 1px solid var(--console-line);
     border-radius: 5px 5px 0 0;
 }
 .wd-tab-header .wd-tab-select-all {
@@ -8423,7 +8434,7 @@ body.layout-left #overview-dialog {
 }
 #gpus-tab-info .wd-gpus-worker:nth-child(odd),
 #cpus-tab-info .wd-gpus-worker:nth-child(odd) {
-    background: #1c2128;
+    background: var(--console-bar);
 }
 #gpus-tab-info .wd-tab-header + .wd-gpus-worker,
 #cpus-tab-info .wd-tab-header + .wd-gpus-worker {
@@ -8435,7 +8446,7 @@ body.layout-left #overview-dialog {
     left: 46px;
     top: 50%;
     transform: translateY(-50%);
-    color: #c9d1d9;
+    color: var(--console-text);
     font-family: var(--font-mono, ui-monospace, monospace);
     pointer-events: none;
 }
@@ -8551,7 +8562,7 @@ body.layout-left #overview-dialog {
 /* Type filters (shared toolbar) */
 .rig-filter { position: relative; display: inline-block; }
 .rig-filter-btn.active { border-color: var(--text-accent); color: var(--text-accent); }
-.rig-filter-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 3000; min-width: 180px; max-height: 320px; overflow: auto; padding: 4px; background: #161b22; border: 1px solid #30363d; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.rig-filter-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 3000; min-width: 180px; max-height: 320px; overflow: auto; padding: 4px; background: var(--console-menu); border: 1px solid var(--console-line-strong); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
 .rig-filter-menu.hidden { display: none; }
 .rig-filter-item { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: var(--font-size-input, 12px); color: var(--text-primary); white-space: nowrap; cursor: pointer; border-radius: 4px; }
 .rig-filter-item:hover { background: rgba(255,255,255,.07); }
@@ -8560,10 +8571,10 @@ body.layout-left #overview-dialog {
 #filter-bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 0; position: sticky; top: calc(var(--header-bar-height, 0px) + var(--action-bar-height-main, 38px)); z-index: 39; background: var(--surface-app); }
 body.layout-left #filter-bar { justify-content: flex-start; }
 .view-tab-panel.worker-detail-open #filter-bar { display: none; }
-.rig-filter-all { border-bottom: 1px solid #30363d; margin-bottom: 2px; }
+.rig-filter-all { border-bottom: 1px solid var(--console-line-strong); margin-bottom: 2px; }
 #action-bar, #filter-bar {
-    --button-bg: #2e2e2e;
-    --button-border: #444;
+    --button-bg: var(--bar-btn-bg);
+    --button-border: var(--bar-btn-border);
     font-size: var(--font-size-input);
 }
 #filter-bar .action-btn, #filter-bar .rig-search-input, .rig-filter-menu { font-size: var(--font-size-worker-toolbar); }
@@ -8571,7 +8582,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 #filter-bar { justify-content: center; }
 .checkbox-label.fs-indicator { pointer-events: none; cursor: default; }
 .checkbox-label.fs-indicator input { pointer-events: none; }
-.rig-filter-clear { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #30363d; margin-bottom: 2px; padding: 4px 8px; color: var(--text-secondary, #9aa4b2); font-size: var(--font-size-worker-toolbar); cursor: pointer; }
+.rig-filter-clear { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--console-line-strong); margin-bottom: 2px; padding: 4px 8px; color: var(--text-secondary, #9aa4b2); font-size: var(--font-size-worker-toolbar); cursor: pointer; }
 .rig-filter-clear:hover { background: rgba(255,255,255,.07); color: var(--text-primary); }
 .rig-filter-all { border-bottom: 0; margin-bottom: 0; }
 .rig-filter-vendor { border-bottom: 0; margin-bottom: 0; }
@@ -9874,7 +9885,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #gpus-tab-info,
 #cpus-tab-info {
     background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
-    border: 1px solid #30363d;
+    border: 1px solid var(--console-line-strong);
     border-radius: 6px;
     padding: 10px 12px;
     min-height: 0;
@@ -9882,9 +9893,9 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 
 /* Overview: header is a separate bar above the list, like GPU's / CPU's */
 #overview-dialog .wd-overview-info .rig-header {
-    background: #1c2128;
+    background: var(--console-bar);
     border: none;
-    border-bottom: 1px solid #2a2f36;
+    border-bottom: 1px solid var(--console-line);
     border-radius: 5px 5px 0 0;
     margin: -10px -12px 4px;
     padding: 6px 12px;
