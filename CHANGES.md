@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker details frame back to the thin original, GPU's / CPU's grey border
+
+**What:** the Worker details body had a 12px margin ( grey frame way too wide ). The `#worker-detail .cmd-body` rule of the last change is removed, the original rule is active again: flat dark body, 3px margin, 4px padding, 3px corners. The dark `.wd-info` boxes inside keep the Overview panel style. The GPU's and CPU's tabs got their border from `--console-line-strong` ( `#30363d`, about the colour of the dark background ), they now have a `--border-modal` grey outer border ( `#gpus-modal .cmd-dialog`, `#cpus-modal .cmd-dialog` ), like the Overview.
+
+**Verified:** CSS only, rules read in `app.css`. Not viewed in a browser.
+
 ## Worker details: same frame and panel as the Overview
 
 **What:** the Overview is a grey frame ( `#overview-dialog`, `--surface-modal`, `--border-modal`, 5px corners ) with `.cmd-body` padding / gap 12px and an inner flat dark panel ( `.wd-overview-info`: `--surface-flat`, `1px --console-line-strong`, 6px corners, padding 10px 12px ). The Worker details now use the same: `#worker-detail .cmd-body` is the one flat dark panel ( `--surface-flat`, `1px --console-line-strong`, 6px corners, padding 10px 12px ) inside the grey frame with a 12px margin, like `.wd-overview-info` wraps the whole Overview, so the tab row, the panels and the toolbar are all inside the dark panel ( the first try only made the inner `.wd-info` boxes dark and everything around them grey ). The `.wd-info` boxes inside keep the flat dark with a `--console-line` border ( no mono font, 6px corners ). Tabs keep the muted / light colours, section dividers `--console-line`.

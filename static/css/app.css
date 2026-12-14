@@ -10006,14 +10006,6 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 }
 
 /* Worker details tabs: same frame and inner panel as the Overview ( grey frame, flat dark panel with a strong line ) */
-#worker-detail .cmd-body {
-    background: var(--surface-flat);
-    border: 1px solid var(--console-line-strong);
-    border-radius: 6px;
-    margin: 12px;
-    padding: 10px 12px;
-    gap: 12px;
-}
 #worker-detail .wd-info {
     background: var(--surface-flat);
     border: 1px solid var(--console-line);
@@ -10065,4 +10057,10 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #worker-detail .wd-active {
     background: var(--surface-flat);
     border-color: var(--console-line);
+}
+
+/* GPU's and CPU's tabs: grey outer border like the Overview */
+#gpus-modal .cmd-dialog,
+#cpus-modal .cmd-dialog {
+    border: 1px solid var(--border-modal);
 }
