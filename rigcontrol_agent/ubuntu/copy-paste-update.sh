@@ -1826,16 +1826,47 @@ def collect_srbminer_stats():
         total_gpu_workers=source.get("total_gpu_workers", 0),
         total_cpu_workers=source.get("total_cpu_workers", 0),
     )
+def _wildrig_miner_name():
+    """wildrig-ng or wildrig for the stats of the wildrig family: the miner container ( image / name ), else the running process, else the miner of the flightsheet"""
+    def _pick(texts):
+        hit = [t for t in texts if "wildrig" in t]
+        if hit:
+            return "wildrig-ng" if any("wildrig-ng" in t for t in hit) else "wildrig"
+        return ""
+    _container_miner_families()
+    name = _pick(_container_miner_cache.get("used_text") or [])
+    if name:
+        return name
+    try:
+        result = subprocess.run(["ps", "-eo", "args="], capture_output=True, text=True, timeout=2)
+        exes = [os.path.basename((ln.strip().split(None, 1) or [""])[0]).lower() for ln in (result.stdout or "").splitlines()]
+        name = _pick(exes)
+        if name:
+            return name
+    except Exception:
+        pass
+    for slot in ("gpu", "aux", "cpu"):
+        try:
+            with open(f"/etc/rigcontrol/rig-{slot}.json") as fh:
+                items = (json.load(fh) or {}).get("items") or []
+            it = items[0] if items else {}
+            name = _pick([str(it.get("miner_alt") or it.get("miner") or "").lower()])
+            if name:
+                return name
+        except Exception:
+            continue
+    return "wildrig"
 def collect_wildrig_stats():
+    miner_name = _wildrig_miner_name()
     host = _api_setting("WILDRIG_API_HOST")
     port = _api_port("WILDRIG_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "wildrig", error="WILDRIG_API_HOST / WILDRIG_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
+        return _build_miner_result("offline", miner_name, error="WILDRIG_API_HOST / WILDRIG_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
     except Exception as e:
-        return _build_miner_result("offline", "wildrig", error=str(e))
+        return _build_miner_result("offline", miner_name, error=str(e))
     algo         = data.get("algo", "unknown")
     hr_info      = data.get("hashrate", {})
     total_list   = hr_info.get("total", [0])
@@ -1876,7 +1907,7 @@ def collect_wildrig_stats():
         for i in range(max(len(bus_ids), 1))
     ]
     return _build_miner_result(
-        "ok", "wildrig",
+        "ok", miner_name,
         miner_version=data.get("version", "unknown"),
         uptime_s=data.get("uptime", 0),
         algorithms=[_build_algo_entry(
@@ -2519,14 +2550,14 @@ def _rig_slot_field(slot, field):
         return str((items[0] if items else {}).get(field) or "").strip()
     except Exception:
         return ""
-_container_miner_cache = {"t": 0.0, "fam": {}, "msg": ""}
+_container_miner_cache = {"t": 0.0, "fam": {}, "msg": "", "used_text": []}
 def _container_miner_families():
     """{family: sorted container ids} of the miners that run in a docker container ( the image or container name matches a known miner, family WILDRIG, TREX, ... ), cached 10 s"""
     now = time.time()
     if now - _container_miner_cache["t"] < 10:
         return _container_miner_cache["fam"]
     fam = {}
-    used, ignored = [], []
+    used, ignored, used_text = [], [], []
     try:
         result = subprocess.run('docker ps --format "{{.ID}}|{{.Image}}|{{.Names}}"', shell=True, capture_output=True, text=True, timeout=3)
         if result.returncode == 0:
@@ -2539,6 +2570,7 @@ def _container_miner_families():
                         if _miner_container_name_ok(cname):
                             fam.setdefault(miner_name.upper(), set()).add(cid)
                             used.append(cname)
+                            used_text.append(rest.lower())
                         else:
                             ignored.append(cname)
                         break
@@ -2551,6 +2583,7 @@ def _container_miner_families():
     elif flt:
         msg = f"[Telemetry] container name filter ( {flt} ): no known miner container running"
     _container_miner_cache["msg"] = msg
+    _container_miner_cache["used_text"] = used_text
     started = {}
     all_ids = sorted({c for v in fam.values() for c in v})
     if all_ids:

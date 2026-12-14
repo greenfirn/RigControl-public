@@ -1940,6 +1940,9 @@ const DataHelper = {
 		"miner_peakminer": "PeakMiner"
     },
     getMinerDisplayName: (minerKey, minerData) => {
+        if (minerKey === "miner_wildrig" && minerData && String(minerData.miner || "").toLowerCase() === "wildrig-ng") {
+            return "WildRig-NG";
+        }
         if (DataHelper.MINER_NAMES[minerKey]) {
             return DataHelper.MINER_NAMES[minerKey];
         }

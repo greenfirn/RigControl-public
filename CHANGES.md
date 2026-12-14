@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## wildrig-ng shown as WildRig-NG in the dashboard
+
+**What:** the wildrig-ng stats were reported as `wildrig` ( key `miner_wildrig`, name "WildRig" ). The agent ( 3 Ubuntu telemetry copies ) now sets the `miner` field of the wildrig result to `wildrig-ng` when it is the ng build: `_wildrig_miner_name()` checks the miner container ( image / name of the containers that pass the name filter ), else the running process name, else the miner of the flightsheet in `/etc/rigcontrol/rig-*.json`, default `wildrig`. The dashboard `getMinerDisplayName` shows `WildRig-NG` for `miner_wildrig` when `miner` is `wildrig-ng`, otherwise "WildRig" as before. The stats key stays `miner_wildrig`, so the watchdog rows ( "WildRig" or "wildrig-ng", matched without case and dashes against the key and the name ), the stats db and the Windows agent are not affected. Not changed: the Windows agent.
+
+**Verified:** `node --check`; embedded Python compiles in the 3 files; `_wildrig_miner_name` with stubs: container image `wildrig-ng` gives wildrig-ng, `wildrig` container gives wildrig, process `wildrig-ng` gives wildrig-ng, `wildrig-multi` gives wildrig, nothing gives wildrig. Not run on a worker or in a browser.
+
 ## Agent: container name filter logged on every collection
 
 **What:** the filter line is no longer logged only when the containers change. At each miner detection ( every telemetry collection ) the agent logs `[Telemetry] container name filter ( <key>=<words> | none, every container counts ): mining container: <names>; ignored: <names>` while a known miner container is running, `no known miner container running` when a filter is set and none is, and nothing with no filter and no container. The list itself is still read from `docker ps` at most every 10 s ( cached ), the line is printed from the cached result. It is printed once per collection from `collect_miner_stats_based_on_processes` ( first version printed from `detect_running_miners`, which a collection calls twice, so the line came out twice ). In the 3 Ubuntu telemetry copies, README section 8 updated. Replaces the "logs only on change" behaviour of the previous entry.
