@@ -10059,8 +10059,16 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border-color: var(--console-line);
 }
 
-/* GPU's and CPU's tabs: grey outer border like the Overview */
-#gpus-modal .cmd-dialog,
-#cpus-modal .cmd-dialog {
-    border: 1px solid var(--border-modal);
+/* Overview, GPU's and CPU's tabs: all the same frame - grey frame ( 0.5px grey border + the 2px body padding ) around the flat dark panel */
+body #overview-dialog,
+body #gpus-modal .cmd-dialog,
+body #cpus-modal .cmd-dialog {
+    background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
+    border: 0.5px solid var(--border-modal) !important;
+}
+#gpus-modal #gpus-tab-info,
+#cpus-modal #cpus-tab-info {
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    border: 1px solid var(--console-line-strong);
+    border-radius: 6px;
 }
