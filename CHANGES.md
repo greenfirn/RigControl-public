@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## keryx-miner-supr template: install link v0.18.4
+
+**What:** the `keryx-miner-supr` template `install_url` is now the v0.18.4 modern build ( was v0.12.2 ). An existing server keeps its own value, change it in Settings > Server > Templates ( Add/Edit, Reset once this is pushed ) and Apply. Saved flightsheets keep their old link.
+
+**Verified:** JSON valid; not installed on a worker.
+
+## keryx-miner template: install link v0.6.4-PoM
+
+**What:** the `keryx-miner` template `install_url` is now the v0.6.4-PoM release ( was v0.5.3-PoM ). An existing server keeps its own value: change `install_url` in Settings > Server > Templates ( Add/Edit, pick keryx-miner, Reset loads this one from the repo once it is pushed ), then Apply. Flightsheets already saved keep the link they were saved with.
+
+**Verified:** JSON valid; not installed on a worker.
+
 ## Fix: switching between template miners ( keryx-miner / keryx-miner-supr ) kept the first one
 
 **What:** with a template miner already loaded as custom, picking another template miner built the item from the custom fields still in the form, so it came back as the first miner ( name, URL and args ). Switching now clears the custom name, URL and args ( the old full command is not meant as extra args ) and the old api / log fields before loading the new template, so the new miner's own name, install link and command are filled in. Extra args you typed are lost on the switch, add them again.

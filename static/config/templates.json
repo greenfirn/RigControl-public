@@ -256,7 +256,7 @@
             "api_port": "3338",
             "api_args": "--api-bind %API_HOST%:%API_PORT%",
             "bin": "keryx-miner",
-            "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v0.5.3-PoM/keryx-miner-v0.5.3-PoM-linux-amd64.zip"
+            "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v0.6.4-PoM/keryx-miner-v0.6.4-PoM-linux-amd64.zip"
         },
         "keryx-miner-supr": {
             "algo_flag": "",
@@ -267,7 +267,7 @@
             "api_port": "3338",
             "api_args": "--api-bind %API_HOST%:%API_PORT%",
             "bin": "keryx-miner-supr",
-            "install_url": "https://github.com/ocminer/keryx-miner-supr/releases/download/v0.12.2/keryx-miner-supr-modern-0.12.2-linux-x86_64.tar.gz"
+            "install_url": "https://github.com/ocminer/keryx-miner-supr/releases/download/v0.18.4/keryx-miner-supr-modern-0.18.4-linux-x86_64.tar.gz"
         }
     }
 }
