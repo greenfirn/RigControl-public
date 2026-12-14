@@ -9773,3 +9773,25 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #cmd-modal .cmd-main-tabs {
     padding-left: 10px;
 }
+
+/* Update Agent / Update Server popups: whole dialog dark and flat */
+#update-agent-modal .cmd-dialog,
+#update-server-modal .cmd-dialog {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border: 1px solid var(--border-modal);
+}
+#update-agent-modal .cmd-body,
+#update-server-modal .cmd-body {
+    background: transparent;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 12px;
+    gap: 8px;
+}
+#update-agent-modal .cmd-header,
+#update-server-modal .cmd-header,
+#update-agent-modal .cmd-footer,
+#update-server-modal .cmd-footer {
+    background: transparent;
+}

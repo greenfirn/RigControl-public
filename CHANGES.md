@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent / Update Server popups: dark flat
+
+**What:** these two popups kept a grey frame around a dark inset; the whole dialog is now the dark flat area ( like Send Cmd ) with a transparent header, body and footer.
+
+**Verified:** CSS only; not viewed in a browser. Other small popups ( unlock, quick actions, raw content, flightsheet popups, theme colours ) still use the grey frame + dark inset; say if you want them flat too.
+
 ## Secondary tab rows: left edge spacing
 
 **What:** the secondary tab rows ( worker detail, Settings, Watchdog, Flightsheets service / miner config, theme colours, Send Cmd ) got 10px left padding so the first tab no longer touches the edge.
