@@ -2470,15 +2470,37 @@ def _rig_slot_field(slot, field):
         return str((items[0] if items else {}).get(field) or "").strip()
     except Exception:
         return ""
+_container_miner_cache = {"t": 0.0, "fam": frozenset()}
+def _container_miner_families():
+    """Key families ( WILDRIG, TREX, ... ) of the miners that run in a docker container ( the image or container name matches a known miner ), cached 10 s"""
+    now = time.time()
+    if now - _container_miner_cache["t"] < 10:
+        return _container_miner_cache["fam"]
+    fam = set()
+    try:
+        result = subprocess.run('docker ps --format "{{.Image}}|{{.Names}}"', shell=True, capture_output=True, text=True, timeout=3)
+        if result.returncode == 0:
+            for line in (result.stdout or "").strip().split("\n"):
+                line_lower = line.lower()
+                for image_pattern, miner_name in _MINER_DOCKER_MAP.items():
+                    if image_pattern in line_lower:
+                        fam.add(miner_name.upper())
+    except Exception:
+        pass
+    _container_miner_cache["t"] = now
+    _container_miner_cache["fam"] = frozenset(fam)
+    return _container_miner_cache["fam"]
 def _api_setting(*keys):
-    """Miner API host/port lookup, the only sources are rigcontrol-agent.conf (overrides) and the flightsheet ( /etc/rigcontrol/rig-*.json api_host / api_port ), first key with a value wins, empty string if none"""
+    """Miner API host/port lookup, sources are the flightsheet ( /etc/rigcontrol/rig-*.json api_host / api_port ) and rigcontrol-agent.conf, first key with a value wins, empty string if none. A miner that runs in a docker container uses rigcontrol-agent.conf first ( no flightsheet started it, its api port can differ ), any other miner uses the flightsheet first and the conf only when the flightsheet has no value"""
     for key in keys:
-        v = _read_agent_conf_val(key).strip()
-        if v:
-            return v
-        v = _read_rig_api_val(key).strip()
-        if v:
-            return v
+        if key.split("_")[0] in _container_miner_families():
+            order = (_read_agent_conf_val, _read_rig_api_val)
+        else:
+            order = (_read_rig_api_val, _read_agent_conf_val)
+        for reader in order:
+            v = reader(key).strip()
+            if v:
+                return v
     return ""
 def _api_port(*keys):
     v = _api_setting(*keys)
