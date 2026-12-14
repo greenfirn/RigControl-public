@@ -9691,3 +9691,13 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #cmd-modal #cmd-input {
     background: var(--surface-app);
 }
+
+#wdconfig-modal .cmd-body,
+#stats-modal .cmd-body,
+#wallet-modal .cmd-body,
+#fs-modal .cmd-body,
+#oc-modal .cmd-body,
+#statuslog-modal .cmd-body,
+#refresh-modal .cmd-body {
+    margin: 3px;
+}

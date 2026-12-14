@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab panels: grey frame also along the top edge
+
+**What:** the dark content area had 0 top margin because I assumed the header sits inside the box; in the tab panels the box starts below the label row, so the dark area touched the top border and no grey frame showed there. The 7 tab panels now have a 3px margin on all sides. Popups unchanged (their header is inside the frame).
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Send Cmd input uses the output background
 
 **What:** the Send Cmd text input now uses `--surface-app`, the same background as the output box below it ( was `--cmd-input-bg` ). The History tab's text area is unchanged.
