@@ -6703,6 +6703,11 @@ function formatSupportedClocks(sc) {
             lines.push("");
         });
     }
+    if (sc.max_graphics_mhz || sc.max_memory_mhz) {
+        lines.push("Max clocks only (the full supported clock list is not read on 50-series cards):");
+        if (sc.max_graphics_mhz) lines.push(`  Max graphics clock: ${sc.max_graphics_mhz} MHz`);
+        if (sc.max_memory_mhz) lines.push(`  Max memory clock: ${sc.max_memory_mhz} MHz`);
+    }
     ["sclk", "mclk"].forEach((k) => {
         if (Array.isArray(sc[k]) && sc[k].length) lines.push(`${k} states (MHz): ${sc[k].join(", ")}`);
     });

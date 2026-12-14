@@ -143,6 +143,7 @@ import shutil
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # TELEMETRY_SHARE_SECONDS (default 5, 0 = off): the agent and the watchdog share one telemetry collection newer than this many seconds ( one lock, one GPU tool call at a time )
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
+# GPU_SUPPORTED_CLOCKS (default 1): 0 = off; on = read each GPU's supported clocks once ( nvidia-smi -q / amd sysfs; 50-series / Blackwell cards only report their max clocks; not while osn is primary ), cache them in /var/lib/rigcontrol/gpu_supported_clocks.json and send them with every refresh
 # DOCKER_SKIP_GPU_STATS (default 0): 1 = skip GPU stats while a non-miner docker container is running
 # DOCKER_STATS (default 1): 0 = off, 1 = add cpu %, memory, network and block io of each docker container to the telemetry ( one `docker stats` read, reused for DOCKER_STATS_SECONDS, default 30 )
 # BLOCK_LIST: docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)
@@ -3503,28 +3504,48 @@ def _ensure_gpu_static_cache():
 GPU_SUPPORTED_CLOCKS_PATH = "/var/lib/rigcontrol/gpu_supported_clocks.json"
 GPU_SUPPORTED_CLOCKS_RETRY_SECONDS = 600
 _gpu_supported_clocks = {"key": None, "by_index": {}, "next_try": 0.0}
-def _collect_nvidia_supported_clocks():
-    """One 'nvidia-smi -q -d SUPPORTED_CLOCKS' call: {gpu index: {"memory": [{"mhz": N, "graphics": [mhz, ...]}, ...]}}"""
-    r = subprocess.run(["nvidia-smi", "-q", "-d", "SUPPORTED_CLOCKS"], capture_output=True, text=True, timeout=15)
-    if r.returncode != 0:
-        raise RuntimeError(f"nvidia-smi -q SUPPORTED_CLOCKS rc={r.returncode}")
+_BLACKWELL_RE = re.compile(r"RTX\s*50\d\d|RTX\s*PRO|Blackwell|\bB[123]00\b|\bGB[12]\d{2}\b", re.I)
+def _is_blackwell_gpu(g):
+    """50-series ( Blackwell ) cards go into 'GPU requires reset' when asked for their supported clocks, so they are never asked"""
+    return bool(_BLACKWELL_RE.search(f"{g.get('name') or ''} {g.get('architecture') or ''}"))
+def _collect_nvidia_supported_clocks(indexes):
+    """One 'nvidia-smi -i N -q -d SUPPORTED_CLOCKS' call per GPU index: {gpu index: {"memory": [{"mhz": N, "graphics": [mhz, ...]}, ...]}}, a GPU that reports nothing ( N/A, requires reset ) is left out"""
     out = {}
-    idx = -1
-    mem = None
-    for line in r.stdout.splitlines():
-        if line.startswith("GPU "):
-            idx += 1
-            out[idx] = {"memory": []}
-            mem = None
+    for i in indexes:
+        r = subprocess.run(["nvidia-smi", "-i", str(i), "-q", "-d", "SUPPORTED_CLOCKS"], capture_output=True, text=True, timeout=max(10, GPU_TOOL_TIMEOUT_SECONDS))
+        if r.returncode != 0:
+            raise RuntimeError(f"nvidia-smi -i {i} -q SUPPORTED_CLOCKS rc={r.returncode}")
+        mems = []
+        mem = None
+        for line in r.stdout.splitlines():
+            m = re.match(r"^\s*(Memory|Graphics)\s*:\s*(\d+)\s*MHz", line)
+            if not m:
+                continue
+            if m.group(1) == "Memory":
+                mem = {"mhz": int(m.group(2)), "graphics": []}
+                mems.append(mem)
+            elif mem is not None:
+                mem["graphics"].append(int(m.group(2)))
+        if mems:
+            out[i] = {"memory": mems}
+    return out
+def _collect_nvidia_max_clocks(indexes):
+    """50-series ( Blackwell ): never the supported clocks query, only the max clocks: {gpu index: {"max_graphics_mhz": N, "max_memory_mhz": N}}"""
+    out = {}
+    r = subprocess.run(["nvidia-smi", "--query-gpu=index,clocks.max.sm,clocks.max.mem", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=max(10, GPU_TOOL_TIMEOUT_SECONDS))
+    if r.returncode != 0:
+        raise RuntimeError(f"nvidia-smi max clocks rc={r.returncode}")
+    for line in r.stdout.strip().splitlines():
+        f = [x.strip() for x in line.split(",")]
+        if len(f) < 3 or not f[0].isdigit() or int(f[0]) not in indexes:
             continue
-        m = re.match(r"^\s*(Memory|Graphics)\s*:\s*(\d+)\s*MHz", line)
-        if not m or idx < 0:
-            continue
-        if m.group(1) == "Memory":
-            mem = {"mhz": int(m.group(2)), "graphics": []}
-            out[idx]["memory"].append(mem)
-        elif mem is not None:
-            mem["graphics"].append(int(m.group(2)))
+        ent = {}
+        if f[1].isdigit():
+            ent["max_graphics_mhz"] = int(f[1])
+        if f[2].isdigit():
+            ent["max_memory_mhz"] = int(f[2])
+        if ent:
+            out[int(f[0])] = ent
     return out
 def _collect_amd_supported_clocks():
     """AMD: the DPM state lists from sysfs ( pp_dpm_sclk / pp_dpm_mclk ), cards ordered like rocm-smi: {gpu index: {"sclk": [mhz], "mclk": [mhz]}}"""
@@ -3555,9 +3576,13 @@ def _collect_amd_supported_clocks():
     return out
 def _supported_clocks_key(gpus):
     return "|".join(f"{g.get('index')}:{g.get('uuid') or g.get('name')}:{g.get('driver_version') or ''}" for g in gpus)
-def attach_supported_clocks(gpus):
+def _supported_clocks_enabled():
+    """Agent flag GPU_SUPPORTED_CLOCKS ( default ON - set GPU_SUPPORTED_CLOCKS=0 in rigcontrol-agent.conf to turn off )"""
+    v = (_read_agent_conf_val("GPU_SUPPORTED_CLOCKS") or os.environ.get("GPU_SUPPORTED_CLOCKS", "")).strip().strip("\"'").lower()
+    return v not in ("0", "false", "no", "off")
+def attach_supported_clocks(gpus, allow_smi=True):
     """One-off per GPU set / driver: supported clocks are read once, saved to GPU_SUPPORTED_CLOCKS_PATH and then added to every telemetry send ( g['supported_clocks'] )"""
-    if not gpus or gpu_type not in ("NVIDIA", "AMD"):
+    if not gpus or gpu_type not in ("NVIDIA", "AMD") or not _supported_clocks_enabled():
         return
     key = _supported_clocks_key(gpus)
     c = _gpu_supported_clocks
@@ -3572,10 +3597,17 @@ def attach_supported_clocks(gpus):
                 c["by_index"] = {int(k): v for k, v in saved["gpus"].items()}
         except (OSError, ValueError):
             pass
-    if not c["by_index"] and time.time() >= c["next_try"]:
+    if not c["by_index"] and allow_smi and time.time() >= c["next_try"]:
         try:
             if gpu_type == "NVIDIA":
-                got = _collect_nvidia_supported_clocks() if _gpu_tool_allowed("nvidia-smi") else {}
+                idxs = [g.get("index") for g in gpus if isinstance(g.get("index"), int) and not _is_blackwell_gpu(g)]
+                bw_idxs = [g.get("index") for g in gpus if isinstance(g.get("index"), int) and _is_blackwell_gpu(g)]
+                got = {}
+                if _gpu_tool_allowed("nvidia-smi"):
+                    if idxs:
+                        got.update(_collect_nvidia_supported_clocks(idxs))
+                    if bw_idxs:
+                        got.update(_collect_nvidia_max_clocks(bw_idxs))
             else:
                 got = _collect_amd_supported_clocks()
         except Exception as e:
@@ -3888,7 +3920,7 @@ def _collect_full_stats(visible_groups=None):
         print(f"[Telemetry] osn apply failed: {e}")
     try:
         if not _gpu_blocked:
-            attach_supported_clocks(stats.get("gpus"))
+            attach_supported_clocks(stats.get("gpus"), allow_smi=not _osn_primary)
     except Exception as e:
         print(f"[Telemetry] supported clocks failed: {e}")
     if _osn is not None:

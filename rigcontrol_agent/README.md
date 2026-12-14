@@ -301,6 +301,7 @@ skip this unless the worker runs the OctaSpace node (osn). by default the agent 
 
 * `OSN_PRIMARY=1`: GPU, CPU and memory stats come from osn only, the agent does not read the GPU itself (default `0`, off)
 * `OSN_ALLOW_MISSING_GPU_STATS=1`: osn leaves out a few values such as the memory temperature, so the agent also fetches those in a light way (`lspci` / `/proc`, without `nvidia-smi`) (default `1`, on, only used when `OSN_PRIMARY=1`)
+* `GPU_SUPPORTED_CLOCKS=1` (default `1`, on; `0` turns it off): read each GPU's supported clocks once (`nvidia-smi -i N -q -d SUPPORTED_CLOCKS`, or the AMD sysfs lists), save them to `/var/lib/rigcontrol/gpu_supported_clocks.json` and send them with every refresh; the dashboard shows them in a popup when you click a GPU name in the GPU's tabs. 50-series (Blackwell) cards are never asked for the supported list (the driver puts them in `GPU requires reset`); they only report their max graphics and memory clock (`clocks.max.sm` / `clocks.max.mem`). Not read while `OSN_PRIMARY=1` (only a cached file is used)
 
 on the worker:
 

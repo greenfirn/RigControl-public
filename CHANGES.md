@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Supported clocks: on by default, 50-series report max clocks only
+
+**What:** `GPU_SUPPORTED_CLOCKS` is on by default again ( set `GPU_SUPPORTED_CLOCKS=0` to turn it off ). Other NVIDIA cards and AMD report the full supported clocks as before. 50-series ( Blackwell ) cards never get the supported clocks query; they report only `max_graphics_mhz` / `max_memory_mhz` from one `nvidia-smi --query-gpu=index,clocks.max.sm,clocks.max.mem` call ( once, cached like the rest ). The GPU name popup shows "Max clocks only ..." for those.
+
+**Verified:** the three embedded Python bodies compile, `node --check` passes; with a fake `nvidia-smi` a 4070 Ti got the full list via `-i 0 -q -d SUPPORTED_CLOCKS` and a 5070 Ti got only the max clocks, with default-on confirmed. NOT verified on a real 50-series card: the `clocks.max.*` query is a normal per-GPU query field but has not been run on the 5070 Ti workers that faulted - update ONE worker first and check `nvidia-smi` stays healthy before updating the rest.
+
+## Supported clocks: never asked of 50-series ( Blackwell ) GPUs
+
+**What:** querying `nvidia-smi -q -d SUPPORTED_CLOCKS` put RTX 5070 Ti cards into `GPU requires reset` ( driver 615.71.09, only a reboot clears it ). The agent now detects Blackwell GPUs ( RTX 50xx, RTX PRO, "Blackwell", B100/B200/B300, GB1xx/GB2xx in the name or architecture ) and never queries or reports them. The query is also made per GPU ( `nvidia-smi -i N -q -d SUPPORTED_CLOCKS` ) so one card cannot affect the others, and a GPU that answers N/A or "requires reset" is left out instead of being saved as empty. Still opt-in ( `GPU_SUPPORTED_CLOCKS=1`, default off ).
+
+**Verified:** the three embedded Python bodies compile; with a fake `nvidia-smi` only the non-50-series indexes were queried, the "requires reset" answer was skipped, and the name check classified 5090 / RTX PRO 6000 Blackwell / B200 as Blackwell and 4090 / A6000 / 3080 Ti as not. Not run on a real GPU.
+
+## Supported clocks: off by default, never run while osn is primary
+
+**What:** after a report that the supported clocks read broke GPU telemetry on 50-series workers, it is now opt-in: `GPU_SUPPORTED_CLOCKS=1` in `rigcontrol-agent.conf` ( default 0 ). When on, the `nvidia-smi -q -d SUPPORTED_CLOCKS` call is never made while `OSN_PRIMARY=1` or while GPU stats are blocked ( only an already saved cache file is used then ), and its timeout is at least 10s ( `GPU_TOOL_TIMEOUT_SECONDS` otherwise ). Documented in the agent README and the flag list in the telemetry script.
+
+**Verified:** the three embedded Python bodies compile. NOT verified: the actual cause of the 50-series failure ( no real GPU / agent log available ); this is a mitigation. Please send the agent log from an affected worker with the flag on if it still breaks.
+
 ## GPU name opens a supported clocks popup
 
 **What:** in the worker detail GPU's tab and the GPU's tab, a GPU name that has `supported_clocks` in its telemetry is now a link; clicking it ( without opening the worker ) opens a popup with a read-only text area listing the supported clocks ( NVIDIA: each memory clock with its graphics clocks; AMD: sclk / mclk states ), with Copy and Close buttons. GPUs without the data keep the plain name. Needs the updated agent to send the data.
