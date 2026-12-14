@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's list: docker container in the Efficiency and Miner columns like Overview
+
+**What:** a worker that runs docker containers and has no active miner stats shows the first container name and its uptime ( "octa_compute ( 6h 58m ) +1" ) in the GPU's tab Efficiency column and the container image ( "ubuntu:24.04 +1" ) in the Miner column, with a tooltip listing all of them, the same as Overview. Workers with miner stats, workers excluded from totals, and the worker detail GPU's tab are unchanged.
+
+**Verified:** `node --check`; jsdom: container and image shown with docker and no miner, nothing extra without docker, detail view unchanged. Not viewed in a browser. The "no miner stats" test here is "no active miner reporting"; Overview uses its own per-miner summary, so a few edge cases ( a miner that is running but has no hashrate yet ) could differ.
+
 ## GPU's list: board brand after the GPU name
 
 **What:** in the GPU's tab list the GPU name is followed by the board brand ( ASUS, MSI, PNY, ... , from the agent's `board_partner` ) when the name does not already contain it, for example "NVIDIA GeForce RTX 5070 Ti ASUS". The clickable supported clocks name includes it too. The worker detail GPU's tab is unchanged.

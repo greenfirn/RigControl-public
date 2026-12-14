@@ -6780,6 +6780,14 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         if (a.minerKey.startsWith("miner_custom_log_") && a.minerKey !== "miner_custom_log_gpu") return false;
         return true;
     }) : [];
+    const dockerList = DataHelper.getDockerContainers(d);
+    const dockerNoStats = dockerList.length > 0 && miners.length === 0 && !d.exclude_from_totals;
+    const dockerMore = (n) => (n > 1 ? ` +${n - 1}` : "");
+    const dockerImages = Array.from(new Set(dockerList.map((c) => c.image).filter(Boolean)));
+    const dockerFirstUp = dockerList[0] ? fmtUptime(dockerList[0].uptime_seconds) : "--";
+    const dockerEffText = (dockerList[0]?.name || "") + (dockerFirstUp !== "--" ? ` (${dockerFirstUp})` : "") + dockerMore(dockerList.length);
+    const dockerMinerText = (dockerImages[0] || "") + dockerMore(dockerImages.length);
+    const dockerTip = dockerList.map((c) => { const u = fmtUptime(c.uptime_seconds); return c.name + (u !== "--" ? ` (${u})` : ""); }).join(", ");
     let html = "";
     gpus.forEach((gpu, i) => {
         const gi = gpu.index ?? i;
@@ -6845,7 +6853,9 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const fHashrate = wdFieldHtml("Hashrate", hrStr);
         const effAlgo = singleGpuAlgoOf(d);
         const effStr = (effAlgo && typeof hr === "number" && hr > 0 && drawW > 0) ? fmtEfficiency(hr / drawW, effAlgo.name) : "--";
-        const fEff = wdFieldHtml("Efficiency", effStr);
+        const fEff = (dockerNoStats && !withDetails)
+            ? `<div class="wd-field" title="Docker container${dockerList.length > 1 ? "s" : ""}, no miner stats: ${wdEsc(dockerTip)}"><div class="wd-field-label">Efficiency</div><div class="wd-field-value">${wdEsc(dockerEffText)}</div></div>`
+            : wdFieldHtml("Efficiency", effStr);
         const title = gpus.length > 1 ? `GPU ${gi}` : "";
         const wdSpan = (txt, cls) => `<span class="${cls}">${wdEsc(txt)}</span>`;
         const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
@@ -6865,7 +6875,9 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         } else {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
             const minerName = miner ? miner.name : "";
-            const fMinerHr = wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
+            const fMinerHr = dockerNoStats
+                ? `<div class="wd-field" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${wdEsc(dockerImages.join(", "))}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`
+                : wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
             const gpuLineCols = [["Power / limit", fPowerH], ["Core / Mem", fTempH], ["Usage / Fan", fUsageH], ["Core clock / Offset", fCore], ["Mem clock", fMem], ["Algo", fAlgo], ["Pool", fPool], ["Accepted / Rejected", fShares], ["Efficiency", fEff], ["Miner", fMinerHr]];
             html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
