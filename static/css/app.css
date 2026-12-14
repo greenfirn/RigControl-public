@@ -9795,3 +9795,15 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #update-server-modal .cmd-footer {
     background: transparent;
 }
+
+.gpu-clocks-link { color: var(--text-accent); text-decoration: none; cursor: pointer; }
+.gpu-clocks-link:hover { text-decoration: underline; }
+.gpu-clocks-dialog { width: 520px; max-width: 95vw; }
+.gpu-clocks-text { width: 100%; height: 340px; min-height: 120px; box-sizing: border-box; resize: vertical; font-family: Consolas, monospace; }
+#gpu-clocks-modal .cmd-dialog {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border: 1px solid var(--border-modal);
+}
+#gpu-clocks-modal .cmd-header,
+#gpu-clocks-modal .cmd-body,
+#gpu-clocks-modal .cmd-footer { background: transparent; }

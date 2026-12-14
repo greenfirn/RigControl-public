@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU name opens a supported clocks popup
+
+**What:** in the worker detail GPU's tab and the GPU's tab, a GPU name that has `supported_clocks` in its telemetry is now a link; clicking it ( without opening the worker ) opens a popup with a read-only text area listing the supported clocks ( NVIDIA: each memory clock with its graphics clocks; AMD: sclk / mclk states ), with Copy and Close buttons. GPUs without the data keep the plain name. Needs the updated agent to send the data.
+
+**Verified:** `node --check`; jsdom: the clocks text formatting, the link click opens the popup with the right title/text without triggering the worker row click, Close hides it, and the GPU section renders one link for a GPU with clocks and plain text for one without. Not viewed in a browser ( popup look unverified ); not tested with real telemetry.
+
+## Agent telemetry: per-GPU supported clocks ( one-off, cached, sent with every refresh )
+
+**What:** each GPU in the telemetry now carries `supported_clocks`. NVIDIA: `{"memory": [{"mhz": N, "graphics": [mhz, ...]}, ...]}` from one `nvidia-smi -q -d SUPPORTED_CLOCKS` call. AMD: `{"sclk": [mhz, ...], "mclk": [mhz, ...]}` from the `pp_dpm_sclk` / `pp_dpm_mclk` lists in sysfs. It is read once, saved to `/var/lib/rigcontrol/gpu_supported_clocks.json` and reused after agent restarts; it is read again only when the GPU set, uuid or driver version changes. A failed read is retried every 10 minutes. The nvidia-smi call respects the GPU tool guard and is skipped for passthrough / blocked GPUs. Agent only: the dashboard does not show it yet. Raspberry Pi agent unchanged.
+
+**Verified:** all three embedded Python bodies compile ( `rigcontrol_telemetry.sh`, `-exclude.sh`, `copy-paste-update.sh` ); the nvidia-smi parser, file save, and reload-from-file were run against fake output. Not run on a real GPU worker ( real nvidia-smi / AMD sysfs output, payload size with many clocks ).
+
 ## Update Agent / Update Server popups: dark flat
 
 **What:** these two popups kept a grey frame around a dark inset; the whole dialog is now the dark flat area ( like Send Cmd ) with a transparent header, body and footer.

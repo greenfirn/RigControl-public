@@ -3500,6 +3500,102 @@ def _ensure_gpu_static_cache():
             _gpu_static_cache["by_index"][g["index"]] = static
     print(f"[Telemetry] Cached static GPU stats for {len(local)} gpu(s) from one full start-up read "
           f"(power limits, vbios, board partner, ...) - reused on every poll/refresh")
+GPU_SUPPORTED_CLOCKS_PATH = "/var/lib/rigcontrol/gpu_supported_clocks.json"
+GPU_SUPPORTED_CLOCKS_RETRY_SECONDS = 600
+_gpu_supported_clocks = {"key": None, "by_index": {}, "next_try": 0.0}
+def _collect_nvidia_supported_clocks():
+    """One 'nvidia-smi -q -d SUPPORTED_CLOCKS' call: {gpu index: {"memory": [{"mhz": N, "graphics": [mhz, ...]}, ...]}}"""
+    r = subprocess.run(["nvidia-smi", "-q", "-d", "SUPPORTED_CLOCKS"], capture_output=True, text=True, timeout=15)
+    if r.returncode != 0:
+        raise RuntimeError(f"nvidia-smi -q SUPPORTED_CLOCKS rc={r.returncode}")
+    out = {}
+    idx = -1
+    mem = None
+    for line in r.stdout.splitlines():
+        if line.startswith("GPU "):
+            idx += 1
+            out[idx] = {"memory": []}
+            mem = None
+            continue
+        m = re.match(r"^\s*(Memory|Graphics)\s*:\s*(\d+)\s*MHz", line)
+        if not m or idx < 0:
+            continue
+        if m.group(1) == "Memory":
+            mem = {"mhz": int(m.group(2)), "graphics": []}
+            out[idx]["memory"].append(mem)
+        elif mem is not None:
+            mem["graphics"].append(int(m.group(2)))
+    return out
+def _collect_amd_supported_clocks():
+    """AMD: the DPM state lists from sysfs ( pp_dpm_sclk / pp_dpm_mclk ), cards ordered like rocm-smi: {gpu index: {"sclk": [mhz], "mclk": [mhz]}}"""
+    import glob
+    cards = []
+    for dev in glob.glob("/sys/class/drm/card[0-9]*/device"):
+        m = re.search(r"card(\d+)/device$", dev)
+        try:
+            with open(dev + "/vendor") as f:
+                if f.read().strip().lower() != "0x1002":
+                    continue
+        except OSError:
+            continue
+        if m:
+            cards.append((int(m.group(1)), dev))
+    out = {}
+    for n, (_, dev) in enumerate(sorted(cards)):
+        entry = {}
+        for key in ("sclk", "mclk"):
+            try:
+                with open(f"{dev}/pp_dpm_{key}") as f:
+                    vals = [int(x) for x in re.findall(r":\s*(\d+)\s*Mhz", f.read(), re.I)]
+            except OSError:
+                vals = []
+            if vals:
+                entry[key] = vals
+        out[n] = entry
+    return out
+def _supported_clocks_key(gpus):
+    return "|".join(f"{g.get('index')}:{g.get('uuid') or g.get('name')}:{g.get('driver_version') or ''}" for g in gpus)
+def attach_supported_clocks(gpus):
+    """One-off per GPU set / driver: supported clocks are read once, saved to GPU_SUPPORTED_CLOCKS_PATH and then added to every telemetry send ( g['supported_clocks'] )"""
+    if not gpus or gpu_type not in ("NVIDIA", "AMD"):
+        return
+    key = _supported_clocks_key(gpus)
+    c = _gpu_supported_clocks
+    if c["key"] != key:
+        c["key"] = key
+        c["by_index"] = {}
+        c["next_try"] = 0.0
+        try:
+            with open(GPU_SUPPORTED_CLOCKS_PATH) as f:
+                saved = json.load(f)
+            if saved.get("key") == key and isinstance(saved.get("gpus"), dict):
+                c["by_index"] = {int(k): v for k, v in saved["gpus"].items()}
+        except (OSError, ValueError):
+            pass
+    if not c["by_index"] and time.time() >= c["next_try"]:
+        try:
+            if gpu_type == "NVIDIA":
+                got = _collect_nvidia_supported_clocks() if _gpu_tool_allowed("nvidia-smi") else {}
+            else:
+                got = _collect_amd_supported_clocks()
+        except Exception as e:
+            print(f"[Telemetry] supported clocks read failed: {type(e).__name__}: {e}")
+            got = {}
+        if got and any(got.values()):
+            c["by_index"] = got
+            try:
+                os.makedirs(os.path.dirname(GPU_SUPPORTED_CLOCKS_PATH), exist_ok=True)
+                with open(GPU_SUPPORTED_CLOCKS_PATH, "w") as f:
+                    json.dump({"key": key, "gpus": {str(k): v for k, v in got.items()}}, f)
+            except OSError as e:
+                print(f"[Telemetry] supported clocks cache not saved: {e}")
+            print(f"[Telemetry] Supported clocks cached for {len(got)} gpu(s) ( {GPU_SUPPORTED_CLOCKS_PATH} ) - sent with every refresh")
+        else:
+            c["next_try"] = time.time() + GPU_SUPPORTED_CLOCKS_RETRY_SECONDS
+    for g in gpus:
+        sc = c["by_index"].get(g.get("index"))
+        if sc:
+            g["supported_clocks"] = sc
 def _osn_fill_static_from_cache(stats):
     """Always on while osn is primary (independent of OSN_ALLOW_MISSING_GPU_STATS): the start-up full"""
     gpus = stats.get("gpus") or []
@@ -3790,6 +3886,11 @@ def _collect_full_stats(visible_groups=None):
             _apply_osn_stats(stats, _osn_src, (active_groups - {"gpu"}) if _gpu_blocked else active_groups)
     except Exception as e:
         print(f"[Telemetry] osn apply failed: {e}")
+    try:
+        if not _gpu_blocked:
+            attach_supported_clocks(stats.get("gpus"))
+    except Exception as e:
+        print(f"[Telemetry] supported clocks failed: {e}")
     if _osn is not None:
         stats["osn_activity"] = _osn.get("activity", 0)
     if _osn is not None:

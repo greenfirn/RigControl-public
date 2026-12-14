@@ -6690,6 +6690,52 @@ function renderCpusTab() {
     wdTabHeaderSync(el);
     autoSizeTabGrid(el);
 }
+var gpuClocksStore = new Map();
+let gpuClocksSeq = 0;
+function formatSupportedClocks(sc) {
+    if (!sc) return "";
+    const lines = [];
+    if (Array.isArray(sc.memory)) {
+        sc.memory.forEach((m) => {
+            const g = Array.isArray(m.graphics) ? m.graphics : [];
+            lines.push(`Memory ${m.mhz} MHz - graphics clocks (${g.length}):`);
+            lines.push(`  ${g.join(", ")}`);
+            lines.push("");
+        });
+    }
+    ["sclk", "mclk"].forEach((k) => {
+        if (Array.isArray(sc[k]) && sc[k].length) lines.push(`${k} states (MHz): ${sc[k].join(", ")}`);
+    });
+    return lines.join("\n").trim();
+}
+function openGpuClocksModal(title, text) {
+    const t = document.getElementById("gpu-clocks-title");
+    const ta = document.getElementById("gpu-clocks-text");
+    if (t) t.textContent = title;
+    if (ta) { ta.value = text; ta.scrollTop = 0; }
+    document.getElementById("gpu-clocks-modal")?.classList.remove("hidden");
+}
+function closeGpuClocksModal() {
+    document.getElementById("gpu-clocks-modal")?.classList.add("hidden");
+}
+function initGpuClocksModal() {
+    document.addEventListener("click", (ev) => {
+        const link = ev.target.closest(".gpu-clocks-link");
+        if (!link) return;
+        ev.stopPropagation();
+        ev.preventDefault();
+        const e = gpuClocksStore.get(link.dataset.clocksKey);
+        if (e) openGpuClocksModal(e.title, e.text);
+    }, true);
+    document.getElementById("btn-gpu-clocks-close")?.addEventListener("click", closeGpuClocksModal);
+    document.getElementById("btn-gpu-clocks-close-x")?.addEventListener("click", closeGpuClocksModal);
+    document.getElementById("btn-gpu-clocks-copy")?.addEventListener("click", () => {
+        const ta = document.getElementById("gpu-clocks-text");
+        if (!ta) return;
+        ta.select();
+        try { navigator.clipboard.writeText(ta.value); } catch (e) { document.execCommand("copy"); }
+    });
+}
 function buildGpuSectionsHtml(d, withDetails, rigLabel) {
     const watts = (v) => (typeof v === "number" ? `${v.toFixed(0)}W` : "--");
     const num = (v) => (v === null || v === undefined || v === "--" || !Number.isFinite(Number(v)));
@@ -6744,7 +6790,15 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const pdef = gpu.power_limit_default;
         const pmax = gpu.power_limit_max;
         const pwr = (pmin != null || pdef != null || pmax != null) ? `${watts(pmin)} - ${watts(pmax)} (default ${watts(pdef)})` : "--";
-        const fName = wdFieldHtml(rigLabel || "Name", DataHelper.getGpuName(gpu));
+        let fName = wdFieldHtml(rigLabel || "Name", DataHelper.getGpuName(gpu));
+        const clocksText = formatSupportedClocks(gpu.supported_clocks);
+        if (clocksText) {
+            if (gpuClocksStore.size > 3000) gpuClocksStore.clear();
+            const ck = `c${++gpuClocksSeq}`;
+            const gName = DataHelper.getGpuName(gpu);
+            gpuClocksStore.set(ck, { title: `Supported clocks - ${rigLabel ? rigLabel + " - " : ""}GPU ${gi} ${gName}`, text: clocksText });
+            fName = `<div class="wd-field"><div class="wd-field-label">${wdEsc(rigLabel || "Name")}</div><div class="wd-field-value"><a href="#" class="gpu-clocks-link" data-clocks-key="${ck}" title="Show supported clocks">${wdEsc(gName)}</a></div></div>`;
+        }
         const drvText = gpu.driver_version || hostInfo.gpu_driver || "";
         const fDriver = wdFieldHtml("Driver / CUDA", drvText || hostInfo.cuda ? `${drvText || "--"} / ${hostInfo.cuda || "--"}` : "--");
         const fRange = wdFieldHtml("Power limit range", pwr);
@@ -18128,6 +18182,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initTabLayoutControl();
     initSubTabStyleControl();
     initInfoLabelControls();
+    initGpuClocksModal();
     initTabDefaultStatus();
     document.querySelectorAll(".action-tab").forEach(btn => {
         btn.addEventListener("click", (e) => {
