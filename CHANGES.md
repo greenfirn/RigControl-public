@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fix: switching between template miners ( keryx-miner / keryx-miner-supr ) kept the first one
+
+**What:** with a template miner already loaded as custom, picking another template miner built the item from the custom fields still in the form, so it came back as the first miner ( name, URL and args ). Switching now clears the custom name, URL and args ( the old full command is not meant as extra args ) and the old api / log fields before loading the new template, so the new miner's own name, install link and command are filled in. Extra args you typed are lost on the switch, add them again.
+
+**Verified:** jsdom: keryx-miner-supr, then keryx-miner, then keryx-miner-supr again, each loads its own name, URL and args. Not viewed in a browser.
+
 ## Fix: keryx-miner-supr was loading as keryx-miner
 
 **What:** two causes. Picking a template miner by typing switched to the custom miner as soon as the typed text matched a shorter template name ( `keryx-miner` on the way to `keryx-miner-supr` ), so the switch now only happens when a suggestion is picked or the miner field is left ( change ), not on every key. And guessing the miner name from text took the first template whose name was contained in the text ( `keryx-miner` inside `keryx-miner-supr` ), it now takes the longest match.

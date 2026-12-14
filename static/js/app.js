@@ -13250,9 +13250,18 @@ function fsConvertTemplateMinerToCustom() {
     const minerEl = document.getElementById("fs-field-miner");
     const def = minerEl ? templateOnlyMinerDef(minerEl.value) : null;
     if (!def || !def.install_url) return false;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+    if ((document.getElementById("fs-field-custom-miner")?.value || "").trim()) {
+        setVal("fs-field-custom-miner", "");
+        setVal("fs-field-custom-miner-url", "");
+        setVal("fs-field-args", "");
+    }
+    if (fsRigGpuItemOriginal) {
+        fsRigGpuItemOriginal = { ...fsRigGpuItemOriginal };
+        for (const k of ["api_host", "api_port", "log_path", "log_style", "miner_alt"]) delete fsRigGpuItemOriginal[k];
+    }
     const item = buildRigGpuItemObject(collectFsFieldValues(), snapshotFsLiveStash());
     const mc = item.miner_config || {};
-    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
     minerEl.value = "custom";
     setVal("fs-field-custom-miner", item.miner_alt);
     setVal("fs-field-custom-miner-url", mc.install_url);
