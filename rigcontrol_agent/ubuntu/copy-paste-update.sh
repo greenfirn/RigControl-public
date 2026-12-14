@@ -3414,7 +3414,7 @@ def collect_host_info(allow_smi=True):
             c["cuda_tried"] = True
             try:
                 rc = subprocess.run([smi], capture_output=True, text=True, timeout=GPU_TOOL_TIMEOUT_SECONDS)
-                m = re.search(r"CUDA Version:\s*([0-9.]+)", rc.stdout or "")
+                m = re.search(r"CUDA (?:UMD )?Version:\s*([0-9.]+)", rc.stdout or "")
                 c["cuda"] = m.group(1) if m else None
             except subprocess.TimeoutExpired:
                 _gpu_tool_record("nvidia-smi", False, "timeout reading the CUDA version", timed_out=True)

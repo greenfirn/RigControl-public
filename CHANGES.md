@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## nvidia-smi header: CUDA UMD Version
+
+**What:** the newest `nvidia-smi` ( 621.14 ) prints `KMD Version: 621.14 CUDA UMD Version: 13.5` in its header, the agents looked for `CUDA Version:` and found nothing, so the Windows details had no CUDA line. The regex is now `CUDA (?:UMD )?Version:` in the Windows `rigcontrol_telemetry.py` and in the 3 Ubuntu copies ( the Ubuntu fallback when `libcuda.so.1` can not be read ), both header formats are read.
+
+**Verified:** the regex on the header line from the 7950x3d-4080 ( gives 13.5 ) and on an old style header ( `CUDA Version: 13.2` ); the Python compiles. Not run on a worker.
+
 ## Windows agent: sends host_info ( CUDA version, os, arch )
 
 **What:** the Windows agent sent no `host_info`, so the worker details had no CUDA line. `rigcontrol_telemetry.py` now sends `host_info` ( `collect_host_info` ): `os` ( `Windows <release>` ), `arch`, and with an NVIDIA card `cuda` and `gpu_vendor` read from the `CUDA Version:` field in the `nvidia-smi` header ( same call guard / timeout as the other nvidia-smi calls, read until found, at most 3 tries per agent start, then cached ). The dashboard shows them in the worker details ( CUDA, GPU vendor, OS, Arch ) next to the NVIDIA driver, no dashboard change needed. No `virt` and no OctaSpace node info on Windows.

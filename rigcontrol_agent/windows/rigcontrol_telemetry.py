@@ -2187,7 +2187,7 @@ def collect_host_info():
         try:
             result = subprocess.run(["nvidia-smi"], capture_output=True, text=True, timeout=GPU_TOOL_TIMEOUT_SECONDS)
             _gpu_tool_record("nvidia-smi", result.returncode == 0, f"nvidia-smi header rc={result.returncode}")
-            m = re.search(r"CUDA Version:\s*([0-9.]+)", result.stdout or "")
+            m = re.search(r"CUDA (?:UMD )?Version:\s*([0-9.]+)", result.stdout or "")
             if m:
                 c["cuda"] = m.group(1)
         except Exception:
