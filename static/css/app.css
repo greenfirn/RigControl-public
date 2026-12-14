@@ -9426,3 +9426,15 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #refresh-modal .cmd-dialog::before {
     top: var(--label-row-h, 40px);
 }
+
+/* Tab panels: same dark box + grey border as Overview / GPUs / CPUs */
+#wdconfig-modal .cmd-dialog::before,
+#stats-modal .cmd-dialog::before,
+#wallet-modal .cmd-dialog::before,
+#fs-modal .cmd-dialog::before,
+#oc-modal .cmd-dialog::before,
+#statuslog-modal .cmd-dialog::before,
+#refresh-modal .cmd-dialog::before {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border: 1px solid #30363d;
+}

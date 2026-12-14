@@ -4598,7 +4598,7 @@ function fmtUptime(sec) {
     return `${m}m`;
 }
 const STATUS_TIMESTAMP_IDS = [
-    "fs-status", "oc-status", "wdconfig-status", "wallet-status",
+    "fs-status", "oc-status", "wdconfig-status",
     "saved-cmd-status", "backups-status", "statuslog-status",
     "agentconf-status", "templates-config-status", "general-settings-status",
     "stats-status",

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Wallets status text has no time stamp
+
+**What:** removed `wallet-status` from the list of status texts that get the time appended, so the Wallets label row shows e.g. "2 wallets" or "Saved" without the time.
+
+**Verified:** `node --check`; not run in a browser.
+
+## Tab panels use the Overview / GPUs / CPUs box colours
+
+**What:** the box under the label row on Watchdog, Stats, Wallets, Flightsheets, Overclocking, Status Log and Settings now uses the same dark background (`#16191d`, follows the worker-list transparency) and grey border (`#30363d`) as Overview, GPUs and CPUs.
+
+**Verified:** CSS only; not viewed in a browser. Inner panels that have their own backgrounds were not changed.
+
 ## Wallets, Stats and Status Log: the label row always shows, with a default text
 
 **What:** instead of hiding the empty label row ( entry replaced ), the Wallets, Stats and Status Log tabs always show it and put a default text in it when they have no status message: Wallets "N wallets", Stats "Choose a worker and press Load" ( "N entries" once loaded ), Status Log "No entries loaded" ( the entry count / page text once loaded ). Status messages ( "Loaded ...", "Loading...", "120 entries ( ... )" ) replace it as before and the default comes back when the message is cleared; the wallet count updates when the wallets are loaded. The box does not move any more.
