@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Picking a template miner with an install URL loads it as a custom miner
+
+**What:** choosing a miner from the known miner templates that is not a built-in one and has an `install_url` ( keryx-miner, keryx-miner-supr, or one you added ) now switches the flightsheet to a custom miner right away: the miner name ( `bin` ), the Installation URL and the whole command ( pool args, your ARGS, api flags ) are filled into the custom fields, so the URL or args can be edited and the flightsheet saved with Save New. The api host / port and log fields of the template are kept in the flightsheet ( also for custom miners now, they were dropped before ). A saved flightsheet of such a miner already opened as custom.
+
+**Verified:** jsdom: typing keryx-miner as the miner fills the custom name, URL and args, shows the custom fields, and the built item keeps api 127.0.0.1:3338. Not run in a browser.
+
 ## Known miner template: keryx-miner-supr
 
 **What:** new `keryx-miner-supr` template from the rig-conf example: pool part `-s %POOL% -a %WALLET%` ( pool address as typed ), api `127.0.0.1:3338` with `--api-bind %API_HOST%:%API_PORT%`, `bin` `keryx-miner-supr`, install link of the v0.12.2 modern build ( edit it for another version or the non-modern build ). Extra flags like `--high`, `--resident-tree`, `--model-dir` go in ARGS. `--update --all` adds it to an existing `templates.json`.

@@ -12170,10 +12170,12 @@ function buildRigGpuItemObject(values, stash) {
     if (values.VERSION && values.VERSION.trim()) item.version = values.VERSION.trim();
     item.pool_urls = poolUrls;
     item.miner_config = minerConfig;
-    delete item.api_host;
-    delete item.api_port;
-    delete item.log_path;
-    delete item.log_style;
+    if (!isCustom) {
+        delete item.api_host;
+        delete item.api_port;
+        delete item.log_path;
+        delete item.log_style;
+    }
     if (tplMinerDef) {
         if (tplMinerDef.log_path) item.log_path = String(tplMinerDef.log_path).trim();
         if (tplMinerDef.log_style) item.log_style = String(tplMinerDef.log_style).trim();
@@ -13244,6 +13246,25 @@ function updateFsMinerConfigTitle() {
         titleEl.textContent = `${minerName} configuration`;
     }
 }
+function fsConvertTemplateMinerToCustom() {
+    const minerEl = document.getElementById("fs-field-miner");
+    const def = minerEl ? templateOnlyMinerDef(minerEl.value) : null;
+    if (!def || !def.install_url) return false;
+    const item = buildRigGpuItemObject(collectFsFieldValues(), snapshotFsLiveStash());
+    const mc = item.miner_config || {};
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+    minerEl.value = "custom";
+    setVal("fs-field-custom-miner", item.miner_alt);
+    setVal("fs-field-custom-miner-url", mc.install_url);
+    setVal("fs-field-args", mc.user_config);
+    const keep = {};
+    for (const k of ["api_host", "api_port", "log_path", "log_style"]) if (item[k]) keep[k] = item[k];
+    fsRigGpuItemOriginal = { ...(fsRigGpuItemOriginal || {}), ...keep };
+    updateFsMinerConfigCustomVisibility();
+    const status = document.getElementById("fs-status");
+    if (status) status.textContent = `${item.miner_alt} loaded as a custom miner - change the installation URL or args, then Save New`;
+    return true;
+}
 function updateFsMinerConfigCustomVisibility() {
     const isCustom = (document.getElementById("fs-field-miner")?.value || "").trim().toLowerCase() === "custom";
     const slot = document.getElementById("fs-mc-slot-custom");
@@ -13633,6 +13654,7 @@ function updateRawFromFieldChange(target) {
         }
         return;
     }
+    if (target.id === "fs-field-miner") fsConvertTemplateMinerToCustom();
     if (target.id === "fs-field-miner" || target.id === "fs-field-custom-miner" || target.id === "fs-field-mc-miner-start-stop" || target.id === "fs-field-mc-engine") {
         fsUpdateRestartCheckboxDisabled();
     }
