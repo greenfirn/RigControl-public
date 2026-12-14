@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Status Log / Settings footer: dark like the body
+
+**What:** the footer bar ( Prev / Next / Refresh / Delete / Clear ) kept the old grey `--surface-modal-panel`; it is now a dark inset with the same frame as the body.
+
+**Verified:** CSS only; not viewed in a browser. Other grey spots in the Status Log ( if any ) need a screenshot or the area name.
+
+## Send Cmd, Logs and worker detail: flat dark styling like the tabs
+
+**What:** Send Cmd and Logs / Config have no `.cmd-body`, so my earlier popup rule left them with the old grey; their whole dialog is now the dark `#16191d` flat area with the theme border. The worker detail page now has the grey frame with an inset dark body (3px margin, 4px padding) like the tab panels, and a transparent title row.
+
+**Verified:** CSS only; not viewed in a browser. Inputs and inner boxes with their own backgrounds ( e.g. the Logs output, worker detail tables ) are unchanged.
+
+## Tab panels: frame drawn on the body (top border on Stats / Settings)
+
+**What:** Stats and Settings showed no top border. I could not find the cause in the CSS ( no layout engine available here ), so the grey frame and thin border are now also drawn directly around the dark content area ( box-shadow ) on all 7 tab panels, independent of where the box behind it starts.
+
+**Verified:** not viewed in a browser; this is a workaround, not a confirmed root-cause fix.
+
+## Wallets: Notes / links box defaults to about 2 lines
+
+**What:** the Notes / links text area is now about two lines high ( was 180px ); it can still be dragged taller with the resize handle.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Tab panels: grey frame also along the top edge
 
 **What:** the dark content area had 0 top margin because I assumed the header sits inside the box; in the tab panels the box starts below the label row, so the dark area touched the top border and no grey frame showed there. The 7 tab panels now have a 3px margin on all sides. Popups unchanged (their header is inside the frame).
