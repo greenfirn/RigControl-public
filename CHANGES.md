@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES: load and re-save the flightsheets after the update
+
+**What:** the Dec 14 entry now has a bullet saying to load and re-save every flightsheet after the update ( template api flags, host / port, install links and the fallback version are only written into a flightsheet when it is saved ), and again after Miner version update or any template change.
+
+**Verified:** docs only.
+
 ## FEATURES: known miner templates
 
 **What:** new highlight in `FEATURES.md` saying where the miner templates are ( Settings > Server > Templates ), what they hold, the Add/Edit miner template and Miner version update buttons, and that Apply saves on the server.
