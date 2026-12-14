@@ -1111,8 +1111,8 @@ _BUILTIN_MINER_PROCESS_MAP = {
     "SRBMiner":     "srbminer",
     "gminer":       "gminer",
     "onezerominer": "onezerominer",
+    "wildrig-ng":   "wildrig_ng",
     "wildrig":      "wildrig",
-    "wildrig-ng":   "wildrig",
     "teamredminer": "teamredminer",
     "t-rex":        "trex",
     "peakminer":    "peakminer",
@@ -1133,8 +1133,8 @@ _MINER_DOCKER_MAP = {
     "srbminer-multi":"srbminer",
     "gminer":       "gminer",
     "onezerominer": "onezerominer",
+    "wildrig-ng":   "wildrig_ng",
     "wildrig":      "wildrig",
-    "wildrig-ng":   "wildrig",
     "teamredminer": "teamredminer",
     "team-red-miner":"teamredminer",
     "t-rex":        "trex",
@@ -1411,6 +1411,7 @@ def collect_miner_stats_based_on_processes():
         "gminer":       collect_gminer_stats,
         "onezerominer": collect_onezerominer_stats,
         "wildrig":      collect_wildrig_stats,
+        "wildrig_ng":   collect_wildrig_ng_stats,
         "teamredminer": collect_teamredminer_stats,
         "trex":         collect_trex_stats,
         "peakminer":    collect_peakminer_stats,
@@ -1826,42 +1827,12 @@ def collect_srbminer_stats():
         total_gpu_workers=source.get("total_gpu_workers", 0),
         total_cpu_workers=source.get("total_cpu_workers", 0),
     )
-def _wildrig_miner_name():
-    """wildrig-ng or wildrig for the stats of the wildrig family: the miner container ( image / name ), else the running process, else the miner of the flightsheet"""
-    def _pick(texts):
-        hit = [t for t in texts if "wildrig" in t]
-        if hit:
-            return "wildrig-ng" if any("wildrig-ng" in t for t in hit) else "wildrig"
-        return ""
-    _container_miner_families()
-    name = _pick(_container_miner_cache.get("used_text") or [])
-    if name:
-        return name
-    try:
-        result = subprocess.run(["ps", "-eo", "args="], capture_output=True, text=True, timeout=2)
-        exes = [os.path.basename((ln.strip().split(None, 1) or [""])[0]).lower() for ln in (result.stdout or "").splitlines()]
-        name = _pick(exes)
-        if name:
-            return name
-    except Exception:
-        pass
-    for slot in ("gpu", "aux", "cpu"):
-        try:
-            with open(f"/etc/rigcontrol/rig-{slot}.json") as fh:
-                items = (json.load(fh) or {}).get("items") or []
-            it = items[0] if items else {}
-            name = _pick([str(it.get("miner_alt") or it.get("miner") or "").lower()])
-            if name:
-                return name
-        except Exception:
-            continue
-    return "wildrig"
-def collect_wildrig_stats():
-    miner_name = _wildrig_miner_name()
-    host = _api_setting("WILDRIG_API_HOST")
-    port = _api_port("WILDRIG_API_PORT")
+def _collect_wildrig_family(prefix, miner_name):
+    fallback = ("WILDRIG_API_HOST",) if prefix != "WILDRIG" else ()
+    host = _api_setting(f"{prefix}_API_HOST", *fallback)
+    port = _api_port(f"{prefix}_API_PORT", *(("WILDRIG_API_PORT",) if prefix != "WILDRIG" else ()))
     if not (host and port):
-        return _build_miner_result("offline", miner_name, error="WILDRIG_API_HOST / WILDRIG_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
+        return _build_miner_result("offline", miner_name, error=f"{prefix}_API_HOST / {prefix}_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1928,6 +1899,10 @@ def collect_wildrig_stats():
         algo=algo,
         connection_failures=connection.get("failures", 0),
     )
+def collect_wildrig_stats():
+    return _collect_wildrig_family("WILDRIG", "wildrig")
+def collect_wildrig_ng_stats():
+    return _collect_wildrig_family("WILDRIG_NG", "wildrig-ng")
 def collect_lolminer_stats():
     host = _api_setting("LOLMINER_API_HOST")
     port = _api_port("LOLMINER_API_PORT")
@@ -2550,14 +2525,14 @@ def _rig_slot_field(slot, field):
         return str((items[0] if items else {}).get(field) or "").strip()
     except Exception:
         return ""
-_container_miner_cache = {"t": 0.0, "fam": {}, "msg": "", "used_text": []}
+_container_miner_cache = {"t": 0.0, "fam": {}, "msg": ""}
 def _container_miner_families():
     """{family: sorted container ids} of the miners that run in a docker container ( the image or container name matches a known miner, family WILDRIG, TREX, ... ), cached 10 s"""
     now = time.time()
     if now - _container_miner_cache["t"] < 10:
         return _container_miner_cache["fam"]
     fam = {}
-    used, ignored, used_text = [], [], []
+    used, ignored = [], []
     try:
         result = subprocess.run('docker ps --format "{{.ID}}|{{.Image}}|{{.Names}}"', shell=True, capture_output=True, text=True, timeout=3)
         if result.returncode == 0:
@@ -2570,7 +2545,6 @@ def _container_miner_families():
                         if _miner_container_name_ok(cname):
                             fam.setdefault(miner_name.upper(), set()).add(cid)
                             used.append(cname)
-                            used_text.append(rest.lower())
                         else:
                             ignored.append(cname)
                         break
@@ -2583,7 +2557,6 @@ def _container_miner_families():
     elif flt:
         msg = f"[Telemetry] container name filter ( {flt} ): no known miner container running"
     _container_miner_cache["msg"] = msg
-    _container_miner_cache["used_text"] = used_text
     started = {}
     all_ids = sorted({c for v in fam.values() for c in v})
     if all_ids:
@@ -2613,7 +2586,8 @@ def _container_api_signature(miner):
 def _api_setting(*keys):
     """Miner API host/port lookup, sources are the flightsheet ( /etc/rigcontrol/rig-*.json api_host / api_port ) and rigcontrol-agent.conf, first key with a value wins, empty string if none. A miner that runs in a docker container uses rigcontrol-agent.conf first ( no flightsheet started it, its api port can differ ), any other miner uses the flightsheet first and the conf only when the flightsheet has no value"""
     for key in keys:
-        if key.split("_")[0] in _container_miner_families():
+        base = key.rsplit("_API_", 1)[0]
+        if any(base == fam or (base.startswith(fam + "_") and base[len(fam) + 1:] in ("CPU", "GPU", "AUX", "MULTI")) for fam in _container_miner_families()):
             order = (_read_agent_conf_val, _read_rig_api_val)
         else:
             order = (_read_rig_api_val, _read_agent_conf_val)
@@ -2924,6 +2898,8 @@ def resolve_active_miner_api(slot):
         if slot == "cpu":
             return _ep(["SRBMINER_CPU_API_HOST"], ["SRBMINER_CPU_API_PORT"], "/", "srbminer")
         return _ep(["SRBMINER_MULTI_API_HOST", "SRBMINER_API_HOST", "SRBMINER_GPU_API_HOST"], ["SRBMINER_MULTI_API_PORT", "SRBMINER_API_PORT", "SRBMINER_GPU_API_PORT"], "/", "srbminer")
+    if "wildrig-ng" in lc:
+        return _ep(["WILDRIG_NG_API_HOST", "WILDRIG_API_HOST"], ["WILDRIG_NG_API_PORT", "WILDRIG_API_PORT"], "/", "wildrig-ng")
     if "wildrig" in lc:
         return _ep(["WILDRIG_API_HOST"], ["WILDRIG_API_PORT"], "/", "wildrig")
     if "onezerominer" in lc:

@@ -1933,6 +1933,7 @@ const DataHelper = {
         "miner_lolminer": "lolMiner",
         "miner_srbminer": "SRBMiner",
         "miner_wildrig": "WildRig",
+        "miner_wildrig_ng": "WildRig-NG",
         "miner_onezerominer": "OneZeroMiner",
         "miner_gminer": "GMiner",
         "miner_teamredminer": "TeamRedMiner",
@@ -1940,9 +1941,6 @@ const DataHelper = {
 		"miner_peakminer": "PeakMiner"
     },
     getMinerDisplayName: (minerKey, minerData) => {
-        if (minerKey === "miner_wildrig" && minerData && String(minerData.miner || "").toLowerCase() === "wildrig-ng") {
-            return "WildRig-NG";
-        }
         if (DataHelper.MINER_NAMES[minerKey]) {
             return DataHelper.MINER_NAMES[minerKey];
         }
@@ -17214,6 +17212,7 @@ function templatesAgentApiKeys(name, def) {
     }
     let base;
     if (lower.startsWith("srbminer")) base = lower.includes("cpu") ? "SRBMINER_CPU" : "SRBMINER";
+    else if (lower === "wildrig-ng") base = "WILDRIG_NG";
     else if (lower.startsWith("wildrig")) base = "WILDRIG";
     else if (lower === "t-rex" || lower === "trex") base = "TREX";
     else base = lower.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").toUpperCase();
