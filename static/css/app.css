@@ -10008,7 +10008,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* Worker details tabs: dark console scheme ( same as the popout and the GPU's tab ) */
 #worker-detail .wd-info {
     background: var(--surface-flat);
-    border: 1px solid var(--console-line);
+    border: 1px solid var(--border-modal);
     border-radius: 0;
     color: var(--console-text);
     font-family: var(--font-mono, ui-monospace, monospace);
@@ -10036,7 +10036,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* Worker details dialog ( all tabs ): flat dark, no grey modal background */
 #worker-detail .cmd-dialog {
     background: var(--surface-flat);
-    border-color: var(--console-line);
+    border-color: var(--border-modal);
     border-radius: 0;
 }
 #worker-detail .worker-detail-title-row {

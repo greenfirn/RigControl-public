@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker details dialog: grey outer border back
+
+**What:** the flat dark change set the dialog border to `--console-line` ( `#2a2f36` ), almost the same colour as the background, so the outer border looked missing. The dialog ( `#worker-detail .cmd-dialog` ) and the `.wd-info` panels use `--border-modal` again ( the grey of the other modals ); the dividers inside ( title row, tabs, sections ) stay `--console-line`.
+
+**Verified:** CSS only, `--border-modal` is `#3c3f4a`. Not viewed in a browser.
+
 ## Worker details dialog: flat dark on every tab ( GPU / CPU / AUX, Overclocking, GPU's, System, Configs )
 
 **What:** the grey came from the dialog itself, `#worker-detail .cmd-dialog` used `--surface-modal` ( `#2c2f38` ) and the title row `--surface-modal-panel`, so the service tabs ( GPU / CPU / AUX ), Overclocking and Configs were grey, only the panels of the previous change were flat. A second CSS block at the end of `app.css` makes the dialog, title row, tab row ( muted tabs, light active tab, a running service tab stays green ), `.worker-detail-panel`s, `.cmd-body`, the toolbar, Configs panel and the active-flightsheet box use `--surface-flat` / `--console-line`, square corners. Buttons, inputs and selects are not changed.
