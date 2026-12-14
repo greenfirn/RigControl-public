@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: sends host_info ( CUDA version, os, arch )
+
+**What:** the Windows agent sent no `host_info`, so the worker details had no CUDA line. `rigcontrol_telemetry.py` now sends `host_info` ( `collect_host_info` ): `os` ( `Windows <release>` ), `arch`, and with an NVIDIA card `cuda` and `gpu_vendor` read from the `CUDA Version:` field in the `nvidia-smi` header ( same call guard / timeout as the other nvidia-smi calls, read until found, at most 3 tries per agent start, then cached ). The dashboard shows them in the worker details ( CUDA, GPU vendor, OS, Arch ) next to the NVIDIA driver, no dashboard change needed. No `virt` and no OctaSpace node info on Windows.
+
+**Verified:** the real module with `nvidia-smi` stubbed: a failed call gives os / arch only, a header with `CUDA Version: 13.2` gives `cuda` 13.2 and `gpu_vendor` nvidia, cached afterwards, a failing smi is tried 3 times in 6 collections. Not run on a Windows worker; the OS string is `Windows <platform.release()>` ( for example `Windows 11` ).
+
 ## Dashboard: a two part driver version ( Windows ) is no longer shown as CUDA
 
 **What:** `getFormattedDriver` turned any `NNN.NN` value into `CUDA NNN.NN`. The Windows NVIDIA driver version has two parts ( `621.14` ), so the worker details showed "NVIDIA driver: CUDA 621.14". It now only adds the `CUDA` prefix when the first number is below 100 ( a CUDA version such as `12.8` or `13.2` ), a driver like `621.14` or `595.112.07` is shown as it is. The worker really has driver 621.14, the agent value was right, only the label was wrong.

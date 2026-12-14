@@ -2175,6 +2175,27 @@ def collect_custom_log_miner_stats():
             rejected_shares=rejected_shares,
         )],
     )
+_host_info_cache = {"base": None, "cuda": None, "tries": 0}
+def collect_host_info():
+    """Host details for the dashboard: os, arch and, with an NVIDIA card, gpu_vendor and the CUDA version from the nvidia-smi header ( read until found, at most 3 tries per agent start )"""
+    c = _host_info_cache
+    if c["base"] is None:
+        c["base"] = {"os": f"Windows {platform.release()}", "arch": platform.machine()}
+    out = dict(c["base"])
+    if c["cuda"] is None and c["tries"] < 3 and platform.system() == "Windows" and _gpu_tool_allowed("nvidia-smi"):
+        c["tries"] += 1
+        try:
+            result = subprocess.run(["nvidia-smi"], capture_output=True, text=True, timeout=GPU_TOOL_TIMEOUT_SECONDS)
+            _gpu_tool_record("nvidia-smi", result.returncode == 0, f"nvidia-smi header rc={result.returncode}")
+            m = re.search(r"CUDA Version:\s*([0-9.]+)", result.stdout or "")
+            if m:
+                c["cuda"] = m.group(1)
+        except Exception:
+            pass
+    if c["cuda"]:
+        out["cuda"] = c["cuda"]
+        out["gpu_vendor"] = "nvidia"
+    return out
 def collect_full_stats():
     gpu_present = has_nvidia_gpu()
     gpu_list = collect_gpu_stats() if gpu_present else []
@@ -2195,6 +2216,7 @@ def collect_full_stats():
         "exclude_from_totals": EXCLUDE_FROM_TOTALS,
         "platform": platform.system(),
         "platform_version": platform.version(),
+        "host_info": collect_host_info(),
     }
     detected_miners = detect_running_miners()
     stats["detected_miners"] = detected_miners
