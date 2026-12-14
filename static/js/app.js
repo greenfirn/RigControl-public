@@ -17197,6 +17197,60 @@ async function updateTemplatesMinerVersions() {
         if (btn) btn.disabled = false;
     }
 }
+function templatesAgentApiKeys(name, def) {
+    const out = [];
+    const lower = String(name || "").toLowerCase();
+    const host = String(def.api_host || "127.0.0.1").trim() || "127.0.0.1";
+    const add = (base, port) => {
+        if (/^\d{1,5}$/.test(String(port || ""))) out.push([base, host, String(port)]);
+    };
+    if (lower === "xmrig") {
+        add("XMRIG_CPU", def.api_port_cpu || def.api_port);
+        add("XMRIG_GPU", def.api_port_gpu || def.api_port);
+        return out;
+    }
+    let base;
+    if (lower.startsWith("srbminer")) base = lower.includes("cpu") ? "SRBMINER_CPU" : "SRBMINER";
+    else if (lower.startsWith("wildrig")) base = "WILDRIG";
+    else if (lower === "t-rex" || lower === "trex") base = "TREX";
+    else base = lower.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").toUpperCase();
+    if (base) add(base, def.api_port);
+    return out;
+}
+function buildAgentApiConfCommand(known) {
+    const seen = new Set();
+    const lines = [];
+    for (const [name, def] of Object.entries(known || {})) {
+        if (!def || typeof def !== "object") continue;
+        for (const [base, host, port] of templatesAgentApiKeys(name, def)) {
+            if (seen.has(base)) continue;
+            seen.add(base);
+            lines.push(`${base}_API_HOST=${host}`, `${base}_API_PORT=${port}`);
+        }
+    }
+    if (!lines.length) return "";
+    return [
+        'f=/etc/rigcontrol/rigcontrol-agent.conf',
+        'sudo touch "$f" && sudo sed -i -e \'$a\\\' "$f"',
+        `for kv in ${lines.map((l) => `"${l}"`).join(" ")}; do`,
+        '    k="${kv%%=*}"',
+        '    if grep -q "^${k}=" "$f"; then sudo sed -i "s|^${k}=.*|${kv}|" "$f"; else echo "$kv" | sudo tee -a "$f" > /dev/null; fi',
+        'done',
+        'grep -E "_API_(HOST|PORT)=" "$f"',
+    ].join("\n");
+}
+async function copyTemplatesAgentApiCmd() {
+    const statusEl = document.getElementById("templates-config-status");
+    const btn = document.getElementById("btn-templates-copy-api-cmd");
+    const cmd = buildAgentApiConfCommand(templatesCurrentKnownMiners());
+    if (!cmd) {
+        if (statusEl) statusEl.textContent = "No known miner template has an api_port";
+        return;
+    }
+    await wdCopyText(cmd, btn);
+    const n = (cmd.match(/_API_PORT=/g) || []).length;
+    if (statusEl) statusEl.textContent = `Copied: sets ${n} miner api host / port in /etc/rigcontrol/rigcontrol-agent.conf, run it on the worker`;
+}
 function applyTemplatesConfig() {
     const rawEl = document.getElementById("templates-config-raw");
     const statusEl = document.getElementById("templates-config-status");
@@ -19817,6 +19871,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
+    document.getElementById("btn-templates-copy-api-cmd")?.addEventListener("click", copyTemplatesAgentApiCmd);
     document.getElementById("btn-templates-miner-test")?.addEventListener("click", testTemplatesMiner);
     document.getElementById("templates-miner-select")?.addEventListener("change", onTemplatesMinerSelect);
     document.getElementById("btn-templates-miner-reset")?.addEventListener("click", resetTemplatesMiner);
