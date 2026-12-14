@@ -2610,7 +2610,10 @@ function syncWorkerListWidthVar() {
     let width = 0;
     if (grid && items.length) {
         const first = items[0].getBoundingClientRect();
-        const last = items[items.length - 1].getBoundingClientRect();
+        let last = items[items.length - 1].getBoundingClientRect();
+        const badgeSlot = document.querySelector(".rig-header .rig-row-badges");
+        const slotRect = badgeSlot ? badgeSlot.getBoundingClientRect() : null;
+        if (slotRect && slotRect.width > 0) last = slotRect;
         width = Math.max(0, last.right - first.left);
     }
     if (width > 1) {
@@ -5847,6 +5850,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
     applyHeaderVisibility();
     updateRowBadgesWidth(container);
     autoSizeRigColumns();
+    syncWorkerListWidthVar();
     updateWorkerDetailTabs();
     if (!document.getElementById("gpus-modal")?.classList.contains("hidden")) renderGpusTab();
     if (!document.getElementById("cpus-modal")?.classList.contains("hidden")) renderCpusTab();

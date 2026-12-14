@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output width follows the worker list after every refresh, not only after a window resize
+
+**What:** the action output width is the width of the worker list ( first header cell to the end of the list ), measured when the header grid changes size. Changing the column widths ( auto size, hidden columns, the badge slot at the row end ) does not change the header grid's own size, so the width stayed old until the window was resized by hand. It is now measured again at the end of every render ( after the columns are sized ), and it includes the circle slot at the end of the row when there is one.
+
+**Verified:** `node --check app.js`. Not tried in a browser ( jsdom has no layout, so the measured width could not be tested ).
+
 ## Action output links: clicking one no longer expands the box under the mouse ( links "went nowhere" with several rows )
 
 **What:** the action output is a collapsed box that expands when it gets focus. Pressing the mouse on a link focused the box, the rows moved ( expanded ), and the mouse was released on another row, so no click happened on the link ( seen after an agent update, which has several rows ( one per worker + the summary ); a quick action with a single row did not move ). The links now cancel the focus on mouse down ( same as the Clear button ), so the box does not expand and the click lands on the link. Plain clicks on the text of the box still expand it.
