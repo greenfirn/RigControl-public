@@ -8974,7 +8974,7 @@ function docsInline(text, baseDir) {
     t = docsEsc(t);
     t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (m, alt, src) => {
         const r = docsResolve(src, baseDir);
-        const url = r.type === "ext" ? r.url : (r.type === "repo" ? DOCS_RAW_BASE + r.path : "");
+        const url = r.type === "repo" ? DOCS_RAW_BASE + r.path : "";
         return url ? `<img src="${docsEsc(url)}" alt="${alt}" class="docs-md-img">` : alt;
     });
     t = t.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (m, label, href) => {
@@ -8987,7 +8987,13 @@ function docsInline(text, baseDir) {
         }
         return label;
     });
-    t = t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+    t = t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m, pre, url) => {
+        const r = docsResolve(url, "");
+        if (r.type === "ext") return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+        if (r.type !== "repo") return m;
+        if (/\.md$/i.test(r.path)) return `${pre}<a href="#" data-docs-path="${docsEsc(r.path)}" data-docs-anchor="${docsEsc(r.anchor)}">${url}</a>`;
+        return `${pre}<a href="${docsEsc(DOCS_GH_BASE + r.path)}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+    });
     t = t.replace(/\*\*([^*\s][^*]*?)\*\*/g, "<strong>$1</strong>");
     t = t.replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,:;!?]|$)/g, "$1<em>$2</em>");
     t = t.replace(/ {2,}$/, "<br>");
@@ -9111,6 +9117,10 @@ async function docsOpen(path, anchor, opts) {
     path = path || docsState.path;
     anchor = anchor || "";
     const o = opts || {};
+    if (!/^[A-Za-z0-9_.\-\/ ]+\.md$/.test(path) || path.split("/").includes("..")) {
+        docsSetStatus("Only .md pages of the RigControl repo can be opened here");
+        return;
+    }
     if (!o.noHistory && docsState.path && (docsState.path !== path || docsState.anchor !== anchor)) {
         docsState.history.push({ path: docsState.path, anchor: docsState.anchor });
         if (docsState.history.length > 30) docsState.history.shift();
