@@ -12249,7 +12249,7 @@ const FS_MINER_NAME_CANONICAL = {
 };
 function guessMinerNameFromText(rawText) {
     const lower = rawText.toLowerCase();
-    for (const name of Object.keys(TEMPLATES_CONFIG.known_miners || {})) {
+    for (const name of Object.keys(TEMPLATES_CONFIG.known_miners || {}).sort((x, y) => y.length - x.length)) {
         if (!FS_KNOWN_MINER_NAMES.includes(name) && name.length > 2 && lower.includes(name.toLowerCase())) return name;
     }
     for (const name of FS_KNOWN_MINER_NAMES) {
@@ -13654,7 +13654,6 @@ function updateRawFromFieldChange(target) {
         }
         return;
     }
-    if (target.id === "fs-field-miner") fsConvertTemplateMinerToCustom();
     if (target.id === "fs-field-miner" || target.id === "fs-field-custom-miner" || target.id === "fs-field-mc-miner-start-stop" || target.id === "fs-field-mc-engine") {
         fsUpdateRestartCheckboxDisabled();
     }
@@ -14088,6 +14087,7 @@ function renderFsSimpleSuggestions(list, boxId, itemClass, inputId, query) {
             input.value = v;
             box.classList.add("hidden");
             box.innerHTML = "";
+            if (inputId === "fs-field-miner") fsConvertTemplateMinerToCustom();
             updateRawFromFieldChange(input);
         });
         box.appendChild(item);
@@ -19123,6 +19123,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
         if (poolEl) updateRawFromFieldChange(poolEl);
+    });
+    document.getElementById("fs-field-miner")?.addEventListener("change", (e) => {
+        if (fsConvertTemplateMinerToCustom()) updateRawFromFieldChange(e.target);
     });
     document.getElementById("fs-field-miner")?.addEventListener("input", () => {
         if (!document.getElementById("fs-miner-config-modal")?.classList.contains("hidden")) {

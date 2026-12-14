@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fix: keryx-miner-supr was loading as keryx-miner
+
+**What:** two causes. Picking a template miner by typing switched to the custom miner as soon as the typed text matched a shorter template name ( `keryx-miner` on the way to `keryx-miner-supr` ), so the switch now only happens when a suggestion is picked or the miner field is left ( change ), not on every key. And guessing the miner name from text took the first template whose name was contained in the text ( `keryx-miner` inside `keryx-miner-supr` ), it now takes the longest match.
+
+**Verified:** jsdom: typing keryx-miner-supr character by character stays as typed, then loads as custom keryx-miner-supr with its `-s ... -a ...` args. Not viewed in a browser.
+
 ## Templates tab button text
 
 **What:** the Add/Edit button now reads Add/Edit miner template.
