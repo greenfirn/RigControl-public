@@ -13611,12 +13611,21 @@ function createClearSelectionItem(itemClass, box, onClear) {
     });
     return item;
 }
+function walletCoinList(w) {
+    return String((w && w.Coin) || "").split(",").map(c => c.trim()).filter(Boolean);
+}
+function walletHasAlgo(w, algoLower) {
+    return walletCoinList(w).some(c => c.toLowerCase() === algoLower);
+}
+function walletAllCoins() {
+    return [...new Set(wallets.flatMap(walletCoinList))].sort((a, b) => a.localeCompare(b));
+}
 function renderFsWalletSuggestions(query) {
     const box = document.getElementById("fs-wallet-suggestions");
     if (!box) return;
     const algoRaw = (document.getElementById("fs-field-algo")?.value || "").trim();
     const algo = algoRaw.toLowerCase();
-    const pool = algo ? wallets.filter(w => (w.Coin || "").trim().toLowerCase() === algo) : wallets;
+    const pool = algo ? wallets.filter(w => walletHasAlgo(w, algo)) : wallets;
     const q = (query || "").trim().toLowerCase();
     const matches = (algo && q)
         ? pool.filter(w =>
@@ -13694,7 +13703,7 @@ function renderFsMinerSuggestions(query) {
     renderFsSimpleSuggestions(FS_MINER_LIST, "fs-miner-suggestions", "fs-miner-suggestion-item", "fs-field-miner", "");
 }
 function renderFsAlgoSuggestions(query) {
-    const coins = [...new Set(wallets.map(w => w.Coin).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const coins = walletAllCoins();
     renderFsSimpleSuggestions(coins, "fs-algo-suggestions", "fs-algo-suggestion-item", "fs-field-algo", query);
 }
 function renderFsPassSuggestions(query) {
@@ -13706,7 +13715,7 @@ function renderFsPoolSuggestions(query) {
     const algoRaw = (document.getElementById("fs-field-algo")?.value || "").trim();
     const algo = algoRaw.toLowerCase();
     const walletsForPools = algo
-        ? wallets.filter(w => (w.Coin || "").trim().toLowerCase() === algo)
+        ? wallets.filter(w => walletHasAlgo(w, algo))
         : wallets;
     const pools = walletsForPools.flatMap(w => w.Pools || []);
     const uniquePools = [...new Set(pools)];
@@ -14744,7 +14753,7 @@ function renderWalletNameSuggestions() {
     const box = document.getElementById("wallet-name-suggestions");
     if (!box) return;
     const algo = (document.getElementById("wallet-field-coin")?.value || "").trim().toLowerCase();
-    const pool = algo ? wallets.filter(w => (w.Coin || "").trim().toLowerCase() === algo) : wallets;
+    const pool = algo ? wallets.filter(w => walletHasAlgo(w, algo)) : wallets;
     const sorted = [...pool].sort((a, b) => naturalCompare(a.Name, b.Name));
     box.innerHTML = "";
     box.appendChild(createClearSelectionItem("fs-wallet-suggestion-item", box, () => {
@@ -14767,7 +14776,7 @@ function renderWalletNameSuggestions() {
 function renderWalletAlgoSuggestions() {
     const box = document.getElementById("wallet-algo-suggestions");
     if (!box) return;
-    const coins = [...new Set(wallets.map(w => w.Coin).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const coins = walletAllCoins();
     box.innerHTML = "";
     box.appendChild(createClearSelectionItem("fs-wallet-suggestion-item", box, () => {
         const input = document.getElementById("wallet-field-coin");
@@ -14843,7 +14852,7 @@ function populateWalletAlgoFilter() {
     const previousValue = select.value;
     const algos = [...new Set(
         Array.from(document.querySelectorAll("#wallet-list .fs-item"))
-            .map((item) => item.dataset.algo || "")
+            .flatMap((item) => (item.dataset.algo || "").split(",").map((a) => a.trim()))
             .filter((a) => a !== "")
     )].sort((a, b) => a.localeCompare(b));
     select.innerHTML = "";
@@ -14874,7 +14883,7 @@ function filterWalletList() {
             : item.textContent;
         const matchesQuery = !query || searchable.toLowerCase().includes(query);
         const matchesAlgo = !algoFilter
-            || (algoFilter === WALLET_ALGO_FILTER_NONE ? (item.dataset.algo || "") === "" : item.dataset.algo === algoFilter);
+            || (algoFilter === WALLET_ALGO_FILTER_NONE ? (item.dataset.algo || "") === "" : (item.dataset.algo || "").split(",").map((a) => a.trim()).includes(algoFilter));
         item.style.display = (matchesQuery && matchesAlgo) ? "" : "none";
     });
     syncWalletSelectAllCheckbox();
@@ -14900,8 +14909,9 @@ async function saveWallet(walletId, entries) {
 }
 function walletFindByNameCoin(name, coin) {
     const n = (name || "").trim().toLowerCase();
-    const c = (coin || "").trim().toLowerCase();
-    return wallets.find(w => (w.Name || "").trim().toLowerCase() === n && (w.Coin || "").trim().toLowerCase() === c);
+    const c = String(coin || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean).sort().join(",");
+    return wallets.find(w => (w.Name || "").trim().toLowerCase() === n
+        && walletCoinList(w).map(x => x.toLowerCase()).sort().join(",") === c);
 }
 function walletNewId(name) {
     return idsNewId(name, new Set(wallets.map(w => w.WalletId)));
@@ -14990,8 +15000,7 @@ function populateWdAlgoSuggestions() {
         });
     }
     for (const w of wallets || []) {
-        const coin = (w.Coin || "").trim();
-        if (coin) algoNames.add(coin);
+        walletCoinList(w).forEach(coin => algoNames.add(coin));
     }
     wdAlgoSuggestionsList = [...algoNames].sort();
 }
