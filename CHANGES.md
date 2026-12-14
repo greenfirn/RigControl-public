@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner-scripts README: rental power limit note, image removed
+
+**What:** the "set power limit for rentals" line in `Miner-scripts/README.md` now says to use `RESET_POWER_LIMIT` in `miner-control.conf` or in the flightsheet, and the screenshot below it is removed, the note has the heading **set power limit for rentals**. `images/set-power-limit.png` is no longer used by any page, the file itself is still in the repo.
+
+**Verified:** docs only. The "flightsheet value wins" wording follows the field help text ( Empty = the miner-control.conf value ), not a run on a worker.
+
 ## IMPORTANT-UPDATES: load and re-save the flightsheets after the update
 
 **What:** the Dec 14 entry now has a bullet saying to load and re-save every flightsheet after the update ( template api flags, host / port, install links and the fallback version are only written into a flightsheet when it is saved ), and again after Miner version update or any template change.

@@ -55,9 +55,9 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 oc reset/apply using `nvidia-smi` may not be reliable under all situations, see [py-nvtool-install-usage.txt](../py-nvtool/py-nvtool-install-usage.txt) for nvtool oc control.
 
-set power limit for rentals, applies when gpu reset is called or gpu service is stopped:
+**set power limit for rentals**
 
-![set-power-limit](/images/set-power-limit.png)
+applied when the gpu reset runs ( the miner stopped, or the gpu service stopped ): set `RESET_POWER_LIMIT` ( watts ) in `miner-control.conf`, or in the flightsheet ( Advanced, `RESET_POWER_LIMIT` ). the flightsheet value wins over `miner-control.conf`. empty = the flightsheet's own `POWER_LIMIT` is used. see [miner-control options](Miner-control/README.md).
 
 ---
 
