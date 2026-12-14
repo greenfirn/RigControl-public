@@ -9426,13 +9426,3 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #refresh-modal .cmd-dialog::before {
     top: var(--label-row-h, 40px);
 }
-#stats-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))),
-#wallet-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))),
-#statuslog-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) {
-    --label-row-h: 0px;
-}
-#stats-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) .cmd-header,
-#wallet-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) .cmd-header,
-#statuslog-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) .cmd-header {
-    display: none;
-}

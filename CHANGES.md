@@ -1,10 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Tabs without a "workers selected" text: the empty label row is not shown
+## Wallets, Stats and Status Log: the label row always shows, with a default text
 
-**What:** the Wallets, Stats and Status Log tabs only have a status text in their label row, so while it was empty the row was 40 px of empty space above the box ( most visible on Wallets ). The row is hidden while the status text is empty and the box moves up; it shows again when the tab has status text ( "120 entries" ... ) and the box moves down by the row height. Flightsheets, Overclocking, Watchdog and Settings keep their row, it always has "( N ) workers selected".
+**What:** instead of hiding the empty label row ( entry replaced ), the Wallets, Stats and Status Log tabs always show it and put a default text in it when they have no status message: Wallets "N wallets", Stats "Choose a worker and press Load" ( "N entries" once loaded ), Status Log "No entries loaded" ( the entry count / page text once loaded ). Status messages ( "Loaded ...", "Loading...", "120 entries ( ... )" ) replace it as before and the default comes back when the message is cleared; the wallet count updates when the wallets are loaded. The box does not move any more.
 
-**Verified:** CSS only ( `:has()` on the status text, a `--label-row-h` variable for the box top ); not looked at in a browser.
+**Verified:** `node --check app.js`; the default text logic was not run in jsdom or a browser ( the observer that puts the default back when the status is cleared is untested ).
 
 ## Theme group "Tab Info Label": one setting for the label row above every tab's contents
 

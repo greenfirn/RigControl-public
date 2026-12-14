@@ -3656,6 +3656,29 @@ function applyThemeDataInfoLabel(data) {
     applyInfoLabelStyle(settings);
     saveInfoLabelStyle(settings);
 }
+const TAB_DEFAULT_STATUS = {
+    "wallet-status": () => `${wallets.length} wallet${wallets.length === 1 ? "" : "s"}`,
+    "stats-status": () => _lastStatsResp ? `${_lastStatsResp.count ?? (_lastStatsResp.entries || []).length} entries` : "Choose a worker and press Load",
+    "statuslog-status": () => "No entries loaded",
+};
+function refreshTabDefaultStatus(id) {
+    const el = document.getElementById(id);
+    const fn = TAB_DEFAULT_STATUS[id];
+    if (!el || !fn) return;
+    if (el.textContent !== "" && !(el.dataset.defaultStatus && el.textContent.startsWith(el.dataset.defaultStatus))) return;
+    const text = fn();
+    el.dataset.defaultStatus = text;
+    if (el.textContent !== text) el.textContent = text;
+}
+function initTabDefaultStatus() {
+    Object.keys(TAB_DEFAULT_STATUS).forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        new MutationObserver(() => { if (el.textContent === "") refreshTabDefaultStatus(id); })
+            .observe(el, { childList: true, characterData: true, subtree: true });
+        refreshTabDefaultStatus(id);
+    });
+}
 function initInfoLabelControls() {
     const readAndApply = () => {
         const settings = {
@@ -14521,6 +14544,7 @@ async function loadWallets() {
     }
     wallets = Object.values(byId);
     renderWallets();
+    refreshTabDefaultStatus("wallet-status");
     populateWdAlgoSuggestions();
 }
 let walletMultiSelected = new Set();
@@ -18104,6 +18128,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initTabLayoutControl();
     initSubTabStyleControl();
     initInfoLabelControls();
+    initTabDefaultStatus();
     document.querySelectorAll(".action-tab").forEach(btn => {
         btn.addEventListener("click", (e) => {
             const mode = e.target.dataset.mode;
