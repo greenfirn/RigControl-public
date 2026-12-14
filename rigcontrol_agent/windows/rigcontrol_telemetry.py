@@ -30,7 +30,7 @@ except ImportError:
 # KERYX_MINER_API_HOST / _PORT, KERYX_MINER_SUPR_API_HOST / _PORT, KERYX_API_HOST / _PORT: keryx miner stats API
 # KERYXD_LOG_PATH / KERYXD_LOG_STYLE: keryxd log scraping (blocks = count "Accepted N blocks")
 # CUSTOM_MINER_PROCESS_NAME: dashboard name for the custom-log miner; CUSTOM_MINER_LOG_PATH: its log file; CUSTOM_LOG_TAIL_BYTES: bytes read from its end
-# <MINER>_API_HOST / _PORT: stats API for RIGEL, SRB, WILDRIG, LOLMINER, ONEZEROMINER, GMINER, TREX, NBMINER, XMRIG_HTTP
+# <MINER>_API_HOST / _PORT: stats API for RIGEL, SRB, WILDRIG ( WILDRIG_NG for wildrig-ng, falls back to WILDRIG ), LOLMINER, ONEZEROMINER, GMINER, TREX, NBMINER, XMRIG_HTTP
 # RIGCONTROL_CPU_TEMP_DEBUG: 1 = verbose CPU temperature logging
 # ===== END USER FLAG DESCRIPTION =====
 # ===== USER FLAGS =====
@@ -78,6 +78,8 @@ MINER_PROCESSES = {
     "gminer": "gminer",
     "onezerominer.exe": "onezerominer",
     "onezerominer": "onezerominer",
+    "wildrig-ng.exe": "wildrig_ng",
+    "wildrig-ng": "wildrig_ng",
     "wildrig.exe": "wildrig",
     "wildrig": "wildrig",
     "keryx-miner-supr.exe": "keryx",
@@ -162,6 +164,7 @@ def collect_miner_stats_based_on_processes():
         "gminer": collect_gminer_stats,
         "onezerominer": collect_onezerominer_stats,
         "wildrig": collect_wildrig_stats,
+        "wildrig_ng": collect_wildrig_ng_stats,
         "keryx": collect_keryx_stats,
         "keryxd": collect_keryxd_stats,
         "custom_log": collect_custom_log_miner_stats,
@@ -1422,13 +1425,17 @@ def collect_srbminer_stats():
         total_cpu_workers=source.get("total_cpu_workers", 0),
     )
 def collect_wildrig_stats():
-    host = os.environ.get("WILDRIG_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("WILDRIG_API_PORT", "4000"))
+    return _collect_wildrig_family("WILDRIG", "wildrig")
+def collect_wildrig_ng_stats():
+    return _collect_wildrig_family("WILDRIG_NG", "wildrig-ng")
+def _collect_wildrig_family(prefix, miner_name):
+    host = os.environ.get(f"{prefix}_API_HOST") or os.environ.get("WILDRIG_API_HOST", "127.0.0.1")
+    port = int(os.environ.get(f"{prefix}_API_PORT") or os.environ.get("WILDRIG_API_PORT", "4000"))
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
     except Exception as e:
-        return _build_miner_result("offline", "wildrig", error=str(e))
+        return _build_miner_result("offline", miner_name, error=str(e))
     algo         = data.get("algo", "unknown")
     hr_info      = data.get("hashrate", {})
     total_list   = hr_info.get("total", [0])
@@ -1469,7 +1476,7 @@ def collect_wildrig_stats():
         for i in range(max(len(bus_ids), 1))
     ]
     return _build_miner_result(
-        "ok", "wildrig",
+        "ok", miner_name,
         miner_version=data.get("version", "unknown"),
         uptime_s=data.get("uptime", 0),
         algorithms=[_build_algo_entry(
