@@ -5123,6 +5123,19 @@ h1 {
     gap: 16px;
     flex-wrap: wrap;
 }
+.stats-hash-group {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+}
+.stats-hash-group.hidden {
+    display: none;
+}
+.stats-controls-divider {
+    align-self: stretch;
+    width: 1px;
+    background: var(--chart-border);
+}
 .stats-controls .field-group {
     flex: 0 0 auto;
     width: auto;
@@ -5135,13 +5148,18 @@ h1 {
 .stats-controls input#stats-start-date {
     box-sizing: border-box;
     width: auto;
-    height: 34px;
-    padding: 6px 8px;
-    background: var(--select-bg);
-    border: 1px solid var(--select-border);
-    border-radius: 3px;
+    height: 26px;
+    padding: 5px 7px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
     color: var(--text-primary);
     font-size: var(--font-size-input);
+    outline: none;
+}
+.stats-controls select:focus,
+.stats-controls input:focus {
+    border-color: var(--text-accent);
 }
 .stats-controls input#stats-range-input {
     width: 84px;

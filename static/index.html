@@ -2187,25 +2187,26 @@ nvidia-smi
                             <label class="stats-load-btn-spacer" aria-hidden="true">&nbsp;</label>
                             <button class="cmd-btn ok" id="btn-stats-load">Load</button>
                         </div>
-                    </div>
-                    <div class="stats-controls-row">
-                        <div class="field-group stats-algo-field">
-                            <label for="stats-algo-select">Algorithm</label>
-                            <select id="stats-algo-select">
-                                <option value="all" selected>-All-</option>
-                            </select>
-                        </div>
-                        <div class="field-group stats-hashrate-unit-field">
-                            <label for="stats-hashrate-unit-select">Hashrate Scale</label>
-                            <select id="stats-hashrate-unit-select">
-                                <option value="auto" selected>-Auto-</option>
-                                <option value="H/s">H/s</option>
-                                <option value="KH/s">kH/s</option>
-                                <option value="MH/s">MH/s</option>
-                                <option value="GH/s">GH/s</option>
-                                <option value="TH/s">TH/s</option>
-                                <option value="PH/s">PH/s</option>
-                            </select>
+                        <div class="stats-hash-group hidden" id="stats-hash-group">
+                            <div class="stats-controls-divider"></div>
+                            <div class="field-group stats-algo-field">
+                                <label for="stats-algo-select">Algorithm</label>
+                                <select id="stats-algo-select">
+                                    <option value="all" selected>-All-</option>
+                                </select>
+                            </div>
+                            <div class="field-group stats-hashrate-unit-field">
+                                <label for="stats-hashrate-unit-select">Hashrate Scale</label>
+                                <select id="stats-hashrate-unit-select">
+                                    <option value="auto" selected>-Auto-</option>
+                                    <option value="H/s">H/s</option>
+                                    <option value="KH/s">kH/s</option>
+                                    <option value="MH/s">MH/s</option>
+                                    <option value="GH/s">GH/s</option>
+                                    <option value="TH/s">TH/s</option>
+                                    <option value="PH/s">PH/s</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                 </div>

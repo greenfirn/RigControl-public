@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Stats controls: one row, Algorithm and Hashrate Scale after Load, hidden without hashrate stats
+
+**What:** back to one row: Worker, Time Range ( DD:HH ), Start Date, Load, then a vertical divider and Algorithm and Hashrate Scale. Those two ( and the divider ) are hidden until a load returns an algorithm, so they do not show for a worker without hashrate stats ( or before the first load ). Replaces the two-row layout of the entry below.
+
+**Verified:** jsdom: the group is hidden by default, stays hidden for a load without algorithms, shows with algorithms in the data; `node --check app.js`. Not looked at in a browser ( divider height, the one row on a narrow window ).
+
+## Stats controls: same box style as the Logs tab selectors / filter
+
+**What:** the Worker, Algorithm, Hashrate Scale, Time Range and Start Date boxes in the Stats tab use the style of the Logs tab worker selector and filter box: `--input-bg` / `--input-border` ( were the `--select-*` colours ), 4 px corners, 26 px high, the same padding, and the accent border on focus. The Time Range spinner buttons sit inside the same box.
+
+**Verified:** CSS compared with `.logs-toolbar select` / `.logs-filter-input`; not looked at in a browser ( the 26 px height with the labels above and the Load button height not seen ).
+
 ## Stats controls: two rows, the boxes are as wide as their content
 
 **What:** the Stats tab controls are in two rows: **Worker, Time Range ( DD:HH ), Start Date, Load** on the first row and **Algorithm, Hashrate Scale** on the row below. The Worker, Algorithm and Hashrate Scale boxes and the Start Date are no longer fixed widths ( 260 / 150 / 110 / 150 px ): they are as wide as their longest entry ( a select is as wide as its longest option, also when the algorithm list is filled after a load ). The divider between the two groups is gone.

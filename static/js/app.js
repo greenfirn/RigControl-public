@@ -17484,6 +17484,7 @@ function populateStatsAlgoSelect(entries) {
         });
     });
     const sortedNames = Array.from(algoNames).sort();
+    document.getElementById("stats-hash-group")?.classList.toggle("hidden", sortedNames.length === 0);
     sel.innerHTML = "";
     const allOpt = document.createElement("option");
     allOpt.value = "all";
