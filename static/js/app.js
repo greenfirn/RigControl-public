@@ -1335,7 +1335,7 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "# --- local stats history ---\n" +
     "STATS_DB_ENABLED=true\n" +
     "STATS_DB_MAX_HISTORY_DAYS=7\n" +
-    "STATS_DB_INTERVAL_SECONDS=10\n" +
+    "STATS_DB_INTERVAL_SECONDS=30\n" +
     "# --- services ---\n" +
     "#CPU_SERVICE_NAME=miner-control_cpu.service\n" +
     "#GPU_SERVICE_NAME=miner-control_gpu.service\n" +
@@ -1379,7 +1379,7 @@ const AGENT_CONF_DEFAULT_TEMPLATE =
     "# --- local stats history ---\n" +
     "# STATS_DB_ENABLED: (default true) local stats history on/off\n" +
     "# STATS_DB_MAX_HISTORY_DAYS: (default 7) days of local stats history kept\n" +
-    "# STATS_DB_INTERVAL_SECONDS: (default 10) seconds between local stats samples\n" +
+    "# STATS_DB_INTERVAL_SECONDS: (default 30) seconds between local stats samples\n" +
     "# --- services ---\n" +
     "# CPU_SERVICE_NAME: service the dashboard controls as the CPU miner\n" +
     "# GPU_SERVICE_NAME: service the dashboard controls as the GPU miner\n" +

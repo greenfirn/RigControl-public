@@ -36,7 +36,7 @@ BLOCK_LIST=""
 # --- local stats history ---
 STATS_DB_ENABLED=true
 STATS_DB_MAX_HISTORY_DAYS=7
-STATS_DB_INTERVAL_SECONDS=10
+STATS_DB_INTERVAL_SECONDS=30
 # --- miner downloads ---
 #GITHUB_TOKEN=
 #MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel
@@ -85,7 +85,7 @@ KERYX_MINER_SUPR_API_PORT=3338
 # --- local stats history ---
 # STATS_DB_ENABLED: (default true) local stats history on/off
 # STATS_DB_MAX_HISTORY_DAYS: (default 7) days of local stats history kept
-# STATS_DB_INTERVAL_SECONDS: (default 10) seconds between local stats samples
+# STATS_DB_INTERVAL_SECONDS: (default 30) seconds between local stats samples
 # --- miner downloads ---
 # GITHUB_TOKEN: (optional, not set = no token) a GitHub personal access token ( no scopes needed, a fine-grained token with public read only is enough ). the installer sends it with its GitHub lookups ( latest version, sha256 ), without one GitHub allows about 60 lookups an hour per IP and a worker that restarts miners or shares an IP can hit that. create one at github.com > Settings > Developer settings > Personal access tokens
 # MINER_SHA256_REQUIRE: (default none, not set = none) comma separated miners whose download must match the sha256 GitHub lists for the release file, one in the list is refused and the install stops on a mismatch or a missing sha256 ( >> FAILED SHA << in the log ), a miner not in the list is installed anyway and a failure is only logged. suggested: xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel ( the miners whose current releases carry a sha256 ). names: xmrig, wildrig-multi, bzminer, srbminer, srbminer-cpu, rigel, lolminer, onezerominer, gminer, teamredminer, trexminer, custom. all = every miner, none = no miner.
@@ -4170,7 +4170,7 @@ STATS_DB_PATH = "/var/lib/rigcontrol/rigcontrol_stats.db"
 os.makedirs(os.path.dirname(STATS_DB_PATH), exist_ok=True)
 STATS_DB_ENABLED = True
 STATS_DB_MAX_HISTORY_DAYS = 7
-STATS_DB_INTERVAL_SECONDS = 10
+STATS_DB_INTERVAL_SECONDS = 30
 MIN_TELEMETRY_PULL_INTERVAL_SECONDS = 5
 def log(msg):
     msg = __import__("re").sub(r'("sig"\s*:\s*")[^"]*"', r'\1***"', str(msg))
@@ -4364,7 +4364,7 @@ try:
     if STATS_DB_INTERVAL_SECONDS < 5:
         STATS_DB_INTERVAL_SECONDS = 5
 except (TypeError, ValueError):
-    STATS_DB_INTERVAL_SECONDS = 10
+    STATS_DB_INTERVAL_SECONDS = 30
 try:
     MIN_TELEMETRY_PULL_INTERVAL_SECONDS = int(cfg.get("MIN_TELEMETRY_PULL_INTERVAL_SECONDS", MIN_TELEMETRY_PULL_INTERVAL_SECONDS))
     if MIN_TELEMETRY_PULL_INTERVAL_SECONDS < 0:

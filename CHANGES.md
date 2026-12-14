@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Stats database default interval is 30 s ( was 10 s ), 7 days kept
+
+**What:** the default time between local stats samples is now 30 s instead of 10 s: the Stats Database Interval box in the dashboard settings, the agent code defaults ( Ubuntu, Windows ), the conf templates ( `rigcontrol-agent.conf` default text in the dashboard, `rigcontrol-agent-local.sh`, `copy-paste-update.sh`, Windows `rigcontrol_agent.conf` ) and their comments. Max days was already 7 everywhere. An existing worker keeps the value in its own conf ( an update never changes values you have ), so existing workers stay on 10 s until set again, for example with the dashboard Apply or by editing `STATS_DB_INTERVAL_SECONDS`. The 5 s minimum is unchanged.
+
+**Verified:** `node --check`, Python compile of the Windows and Ubuntu agents; a grep shows no 10 s default left. Not run on a real worker.
+
 ## Settings Docs tab is a live viewer of the GitHub docs
 
 **What:** the Docs tab no longer holds a link list and copy-paste command boxes. It has a page picker ( Commands, Add a new worker, Add a Windows worker, agent / server / miner-scripts READMEs, Important update notes, Features, Main README ), Back, Reload and Open on GitHub. The page is fetched from `raw.githubusercontent.com` ( branch `main` ) when the tab is opened, so it is always what is on GitHub, nothing to update in the dashboard when the docs change. A small built-in markdown renderer shows headings, lists, tables, code blocks ( each with a copy button ), images and links. Links to other pages of this repo ( relative, or absolute github.com links to it ) and `#anchor` links load inside the tab; external sites and non-markdown files ( scripts ) open in a new tab. The command boxes moved to the new `COMMANDS.md` ( same text, generated from the old boxes, first page in the picker ). Only `.md` files of this repo can be fetched ( no `..` paths ) and images only load from the repo; links to other sites open in a new tab. Needs internet access in the browser; if the fetch fails the tab says so with a link to GitHub. Not a GitHub Pages site.

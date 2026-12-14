@@ -20,7 +20,7 @@ STATS_DB_PATH = "/var/lib/rigcontrol/rigcontrol_stats.db"
 os.makedirs(os.path.dirname(STATS_DB_PATH), exist_ok=True)
 STATS_DB_ENABLED = True
 STATS_DB_MAX_HISTORY_DAYS = 7
-STATS_DB_INTERVAL_SECONDS = 10
+STATS_DB_INTERVAL_SECONDS = 30
 MIN_TELEMETRY_PULL_INTERVAL_SECONDS = 5
 def log(msg):
     msg = __import__("re").sub(r'("sig"\s*:\s*")[^"]*"', r'\1***"', str(msg))
@@ -214,7 +214,7 @@ try:
     if STATS_DB_INTERVAL_SECONDS < 5:
         STATS_DB_INTERVAL_SECONDS = 5
 except (TypeError, ValueError):
-    STATS_DB_INTERVAL_SECONDS = 10
+    STATS_DB_INTERVAL_SECONDS = 30
 try:
     MIN_TELEMETRY_PULL_INTERVAL_SECONDS = int(cfg.get("MIN_TELEMETRY_PULL_INTERVAL_SECONDS", MIN_TELEMETRY_PULL_INTERVAL_SECONDS))
     if MIN_TELEMETRY_PULL_INTERVAL_SECONDS < 0:
