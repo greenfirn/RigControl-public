@@ -9852,3 +9852,48 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     background: transparent;
     border-color: var(--border-modal);
 }
+
+/* Toolbar Button Style with Tab Info Label stacked below it */
+.color-scheme-group-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+.color-scheme-style-row > .color-scheme-group-stack > .color-scheme-group {
+    border: 1px solid var(--border-modal);
+    border-radius: 0;
+    padding: 10px 14px 12px;
+    min-width: 0;
+}
+
+/* GPU's / CPU's: the list container uses the same dark background and border as Overview, so no lighter band shows around the rows */
+#gpus-tab-info,
+#cpus-tab-info {
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 10px 12px;
+    min-height: 0;
+}
+
+/* Overview: header is a separate bar above the list, like GPU's / CPU's */
+#overview-dialog .wd-overview-info .rig-header {
+    background: #1c2128;
+    border: none;
+    border-bottom: 1px solid #2a2f36;
+    border-radius: 5px 5px 0 0;
+    margin: -10px -12px 4px;
+    padding: 6px 12px;
+    min-height: 26px;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+}
+
+/* the header grid shares the .rig-main class with the worker rows, which gave it the pointer cursor ( left over from click-to-hide columns ) */
+.rig-main.rig-header-grid,
+.rig-main.rig-header-grid > div {
+    cursor: default;
+}

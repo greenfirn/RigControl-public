@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview header: no pointer cursor
+
+**What:** the header grid has the same `rig-main` class as the worker rows, which gave it the pointer ( hand ) cursor over the whole header, a leftover from the old click-to-hide columns. It now uses the normal cursor; the select-all checkbox keeps its pointer.
+
+**Verified:** CSS only; not viewed in a browser. The click-to-hide JS is already gone ( the header only has the select-all handler ).
+
+## Overview: header is a separate bar like GPU's / CPU's
+
+**What:** the Overview column header is now a separate bar above the list ( `#1c2128` background, thin divider below, flush with the list edges ) like the select-all header in GPU's and CPU's, instead of sitting inside the list on the same background.
+
+**Verified:** CSS only; not viewed in a browser ( column alignment between the header and the rows is unverified ). I found no click handler on the whole Overview header ( only the select-all checkbox, which has its own handler ) so I could not reproduce "the entire header is clickable"; nothing about clicks was changed.
+
+## GPU's / CPU's: no lighter band around the list
+
+**What:** the GPU's and CPU's list container ( `.wd-info` ) kept its older lighter row-header background, which showed as a band between the dark rows and the outer border. It now uses the same dark Flat Panel Background, border and padding as Overview's list container.
+
+**Verified:** CSS only; not viewed in a browser. If a gap is still visible it is the 10px / 12px padding that Overview also has; tell me if you want it reduced on all three.
+
+## Themes: Tab Info Label below Toolbar Button Style
+
+**What:** the Tab Info Label group sits under the Toolbar Button Style group ( one stacked column ) instead of beside it.
+
+**Verified:** jsdom: the two groups are in one stack, Toolbar Button Style first, and the Tab Info Label controls are still found; not viewed in a browser ( column width / wrapping unverified ).
+
 ## Themes popup: dark flat ( header and toolbar )
 
 **What:** the Themes popup and its JSON popup kept the grey frame behind the title row and the footer toolbar ( theme list, Save, Reset, ... ). The whole dialog now uses the Flat Panel Background with transparent header, body and footer, like Send Cmd and the update popups.
