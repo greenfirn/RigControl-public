@@ -2323,7 +2323,7 @@ const DataHelper = {
         if (!driverVersion || driverVersion === "--") return "Unknown";
         const driverStr = String(driverVersion);
         let clean = driverStr.replace(/\.0$/, '');
-        if (/^\d+\.\d+$/.test(clean)) {
+        if (/^\d+\.\d+$/.test(clean) && Number(clean.split(".")[0]) < 100) {
             return `CUDA ${clean}`;
         }
         return clean;

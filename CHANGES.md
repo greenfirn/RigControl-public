@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Dashboard: a two part driver version ( Windows ) is no longer shown as CUDA
+
+**What:** `getFormattedDriver` turned any `NNN.NN` value into `CUDA NNN.NN`. The Windows NVIDIA driver version has two parts ( `621.14` ), so the worker details showed "NVIDIA driver: CUDA 621.14". It now only adds the `CUDA` prefix when the first number is below 100 ( a CUDA version such as `12.8` or `13.2` ), a driver like `621.14` or `595.112.07` is shown as it is. The worker really has driver 621.14, the agent value was right, only the label was wrong.
+
+**Verified:** `node --check`; the rule on `621.14` ( driver ), `472.12` ( driver ), `13.2` / `12.8.0` ( CUDA ), `595.112.07` ( driver, three parts, as before ). Not viewed in a browser.
+
 ## wildrig-ng: the miner name comes from the api ( "kind" ), Windows and Ubuntu
 
 **What:** the WildRig api answers with `"kind":"wildrig-ng"` ( seen on a Windows worker, `ua` is `WildRig/1.0.11` ), so the agent no longer has to guess from the process name. In `_collect_wildrig_family` ( both Windows `rigcontrol_telemetry.py` and the 3 Ubuntu telemetry copies ) a `kind` containing `wildrig-ng` makes the result `miner: wildrig-ng`, and the collector loop stores it under `miner_wildrig_ng` even when the process was detected as `wildrig` ( a Windows `wildrig.exe` that is really the ng build ). The detected miners list follows ( `detect_running_miners` returns `wildrig_ng` after the api told, the first poll can still list `wildrig` ), so the Windows console line shows `wildrig-ng detected - hashrate ...`. A `kind` without `-ng` never downgrades an ng collector. Process / image names still choose the collector and the api port, the `WILDRIG_NG_` / `WILDRIG_` settings are unchanged.
