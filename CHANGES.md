@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker details dialog: flat dark on every tab ( GPU / CPU / AUX, Overclocking, GPU's, System, Configs )
+
+**What:** the grey came from the dialog itself, `#worker-detail .cmd-dialog` used `--surface-modal` ( `#2c2f38` ) and the title row `--surface-modal-panel`, so the service tabs ( GPU / CPU / AUX ), Overclocking and Configs were grey, only the panels of the previous change were flat. A second CSS block at the end of `app.css` makes the dialog, title row, tab row ( muted tabs, light active tab, a running service tab stays green ), `.worker-detail-panel`s, `.cmd-body`, the toolbar, Configs panel and the active-flightsheet box use `--surface-flat` / `--console-line`, square corners. Buttons, inputs and selects are not changed.
+
+**Verified:** the selectors exist in `index.html` ( `#worker-detail`, `.cmd-dialog`, `.worker-detail-tabs`, `.worker-detail-panel`, `.wd-configs-panel` ) and the variables in `:root`. Not viewed in a browser, so some inner boxes of the service and Overclocking tabs may still have their own grey, tell me which.
+
+## Worker details tabs: dark console scheme
+
+**What:** the Worker details panels ( `#worker-detail .wd-info`: Info, System, GPU's and the other tabs ) used the rounded modal style with a transparent wallpaper mix, unlike the flat dark console look of the worker row popout, the Overview and the GPU's / CPU's tabs. New CSS block at the end of `app.css` gives them the same scheme: `--surface-flat` background, `--console-line` border and dividers, square corners, the mono font, `--console-muted` section titles ( uppercase ) and labels, `--console-text` values, `--console-link` flightsheet name. Scoped to `#worker-detail`, the other panels are unchanged. Colours come from the existing variables, so themes still apply.
+
+**Verified:** the variables exist in `:root` ( `--surface-flat`, `--console-line`, `--console-muted`, `--console-text`, `--console-link` ). Not viewed in a browser; a wallpaper theme will no longer show through these panels.
+
 ## Windows agent: Windows 11 shown as Windows 10
 
 **What:** `platform.release()` returns `10` on Windows 11 too, so the worker details said "Windows 10". `collect_host_info` now uses `sys.getwindowsversion().build`: 22000 or higher is `Windows 11`.

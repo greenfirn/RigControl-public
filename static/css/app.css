@@ -10004,3 +10004,70 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     gap: 8px;
     margin-bottom: 6px;
 }
+
+/* Worker details tabs: dark console scheme ( same as the popout and the GPU's tab ) */
+#worker-detail .wd-info {
+    background: var(--surface-flat);
+    border: 1px solid var(--console-line);
+    border-radius: 0;
+    color: var(--console-text);
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
+#worker-detail .wd-item + .wd-item {
+    border-top-color: var(--console-line);
+}
+#worker-detail .wd-item-title {
+    color: var(--console-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+#worker-detail .wd-fs-name {
+    color: var(--console-link);
+}
+#worker-detail .wd-fs-id,
+#worker-detail .wd-field-label {
+    color: var(--console-muted);
+}
+#worker-detail .wd-field-value,
+#worker-detail .wd-fs-raw {
+    color: var(--console-text);
+}
+
+/* Worker details dialog ( all tabs ): flat dark, no grey modal background */
+#worker-detail .cmd-dialog {
+    background: var(--surface-flat);
+    border-color: var(--console-line);
+    border-radius: 0;
+}
+#worker-detail .worker-detail-title-row {
+    background: var(--surface-flat);
+    border-bottom-color: var(--console-line);
+}
+#worker-detail .worker-detail-tabs {
+    border-bottom-color: var(--console-line);
+}
+#worker-detail .worker-detail-tab {
+    color: var(--console-muted);
+}
+#worker-detail .worker-detail-tab:hover,
+#worker-detail .worker-detail-tab.active {
+    color: var(--console-text);
+}
+#worker-detail .worker-detail-tab.service-on,
+#worker-detail .worker-detail-tab.service-on:hover {
+    color: var(--text-success);
+}
+#worker-detail .worker-detail-panel,
+#worker-detail .worker-detail-panels,
+#worker-detail .cmd-body {
+    background: transparent;
+}
+#worker-detail .wd-configs-panel,
+#worker-detail .wd-toolbar,
+#worker-detail .wd-active {
+    background: var(--surface-flat);
+    border-color: var(--console-line);
+}
+#worker-detail-bar {
+    border-bottom-color: var(--console-line);
+}
