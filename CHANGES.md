@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tabs: no title bar, the status text is a label above the content
+
+**What:** the Stats, Wallets, Flightsheets, Overclocking, Watchdog, Status Log and Settings tabs lose the "module" title bar ( the shaded band with the dividing line ). What was in it is now a small label row at the top of the page content, styled like the info panels of the Workers tab ( bordered, rounded, the same panel colours ): "( N workers selected )" on the tabs that have it, and the tab's status text ( "120 entries", "Loaded config from ..." ) as its own label, shown only when it has text. The tab name label ( Stats / Wallets / Status Log ) is not shown any more, the tab itself says it. The box, its width and the right edge sizer ( `dialog-resize-handle-right`, the same one as the Workers list ) are unchanged. Workers, GPU's and CPU's tabs are not touched. CSS only, appended at the end of `app.css`.
+
+**Not done:** the label is the first row inside the tab's box, not outside / above the box border ( the status label of each tab sits in the box that already has a fixed width and height per tab ); moving it outside the box needs a different page structure per tab, say if you want that.
+
+**Verified:** CSS reviewed against the old `cmd-header` rules and the per-tab dialog rules; not looked at in a browser ( label look, row height, wrapping, the Settings tab with three status spans ).
+
 ## Stats controls: one row, Algorithm and Hashrate Scale after Load, hidden without hashrate stats
 
 **What:** back to one row: Worker, Time Range ( DD:HH ), Start Date, Load, then a vertical divider and Algorithm and Hashrate Scale. Those two ( and the divider ) are hidden until a load returns an algorithm, so they do not show for a worker without hashrate stats ( or before the first load ). Replaces the two-row layout of the entry below.

@@ -9156,3 +9156,65 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
     gap: 22px;
     padding-bottom: 10px;
 }
+#wdconfig-modal .cmd-header,
+#stats-modal .cmd-header,
+#wallet-modal .cmd-header,
+#fs-modal .cmd-header,
+#oc-modal .cmd-header,
+#statuslog-modal .cmd-header,
+#refresh-modal .cmd-header {
+    background: transparent;
+    border-bottom: none;
+    padding: 10px 12px 0;
+    min-height: 40px;
+    box-sizing: border-box;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: var(--font-size-status-label);
+    font-weight: 500;
+}
+#wdconfig-modal .cmd-header .cmd-target,
+#stats-modal .cmd-header .cmd-target,
+#wallet-modal .cmd-header .cmd-target,
+#fs-modal .cmd-header .cmd-target,
+#oc-modal .cmd-header .cmd-target,
+#statuslog-modal .cmd-header .cmd-target,
+#refresh-modal .cmd-header .cmd-target,
+#wdconfig-modal .cmd-header .wdconfig-status,
+#stats-modal .cmd-header .wdconfig-status,
+#wallet-modal .cmd-header .wdconfig-status,
+#fs-modal .cmd-header .wdconfig-status,
+#oc-modal .cmd-header .wdconfig-status,
+#statuslog-modal .cmd-header .wdconfig-status,
+#refresh-modal .cmd-header .wdconfig-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border: 1px solid var(--border-panel);
+    border-radius: var(--stat-panel-radius, 10px);
+    background: color-mix(in srgb, var(--surface-panel) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    color: var(--text-secondary);
+    font-size: var(--font-size-status-label);
+    font-weight: 500;
+}
+#wdconfig-modal .cmd-header .wdconfig-status:not(:empty)::before,
+#stats-modal .cmd-header .wdconfig-status:not(:empty)::before,
+#wallet-modal .cmd-header .wdconfig-status:not(:empty)::before,
+#fs-modal .cmd-header .wdconfig-status:not(:empty)::before,
+#oc-modal .cmd-header .wdconfig-status:not(:empty)::before,
+#statuslog-modal .cmd-header .wdconfig-status:not(:empty)::before,
+#refresh-modal .cmd-header .wdconfig-status:not(:empty)::before {
+    content: none;
+}
+#wdconfig-modal .cmd-header .wdconfig-status:empty,
+#stats-modal .cmd-header .wdconfig-status:empty,
+#wallet-modal .cmd-header .wdconfig-status:empty,
+#fs-modal .cmd-header .wdconfig-status:empty,
+#oc-modal .cmd-header .wdconfig-status:empty,
+#statuslog-modal .cmd-header .wdconfig-status:empty,
+#refresh-modal .cmd-header .wdconfig-status:empty,
+#stats-modal .cmd-header .cmd-target,
+#wallet-modal .cmd-header .cmd-target,
+#statuslog-modal .cmd-header .cmd-target {
+    display: none;
+}
