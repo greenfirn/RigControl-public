@@ -10007,15 +10007,16 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 
 /* Worker details tabs: same frame and inner panel as the Overview ( grey frame, flat dark panel with a strong line ) */
 #worker-detail .cmd-body {
-    background: transparent;
-    margin: 0;
-    padding: 12px;
+    background: var(--surface-flat);
+    border: 1px solid var(--console-line-strong);
+    border-radius: 6px;
+    margin: 12px;
+    padding: 10px 12px;
     gap: 12px;
-    border-radius: 0;
 }
 #worker-detail .wd-info {
     background: var(--surface-flat);
-    border: 1px solid var(--console-line-strong);
+    border: 1px solid var(--console-line);
     border-radius: 6px;
     padding: 10px 12px;
     color: var(--console-text);
