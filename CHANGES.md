@@ -2,9 +2,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Tabs inside the main tabs look like the main tabs ( secondary row )
 
-**What:** the tabs inside a main tab now use the style of the side-nav tabs: rounded, the same text colours ( `--nav-tab-text` / `-hover` / `-active` ), the same hover background, and the active one has the accent tint with the small accent bar on its left. Applies to the Settings sub-tabs, the Watchdog sub-tabs, the worker detail tabs ( GPU / CPU / ... ), the flightsheet service tabs and the flightsheet miner config tabs. They stay in a row with their divider line under it ( slightly smaller than the side tabs ). The green tabs ( `service-on` / `restart-on` ) keep their green, with a green bar when active. The colour scheme tabs and the action bar tabs are not changed. CSS only, appended at the end of `app.css` so it wins over the old tab rules.
+**What:** the tabs inside a main tab now follow the main tabs: in the default top tab layout ( `body.tabs-top` ) they are plain text, 22 px apart, muted, brighter on hover, and the active one is underlined ( same as the main tabs at the top, slightly smaller text, divider line under the row kept ). In the optional side tab layout they get the side-nav look ( rounded, accent tint and bar on the active one ). Applies to the Settings sub-tabs, the Watchdog sub-tabs, the worker detail tabs ( GPU / CPU / ... ), the flightsheet service tabs and the flightsheet miner config tabs. The green tabs ( `service-on` / `restart-on` ) keep their green. The colour scheme tabs and the action bar buttons ( ALL / CPU / GPU / AUX / WD ) are not changed. CSS only, appended at the end of `app.css` so it wins over the old tab rules.
 
-**Verified:** CSS reviewed against the old rules ( same class names, the new block is last ); not looked at in a browser, so spacing, the divider line and the tab height are not seen.
+**Verified:** CSS reviewed against the old rules and the `tabs-top` main tab rules; not looked at in a browser, so spacing, the underline, the divider line and the tab height are not seen ( neither layout ).
 
 ## Action output width follows the worker list after every refresh, not only after a window resize
 
