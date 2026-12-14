@@ -1281,8 +1281,6 @@ def detect_running_miners():
         print(f"Error detecting native miner processes: {e}")
     found.update(_docker_published_miners())
     _container_miner_families()
-    if _container_miner_cache["msg"]:
-        print(_container_miner_cache["msg"])
     new_set = frozenset(found.keys())
     if new_set != _last_detected_miners_set:
         _last_detected_miners_set = new_set
@@ -1307,7 +1305,10 @@ def collect_miner_stats_based_on_processes():
         "custom_log_aux": lambda: collect_named_custom_miner_stats("aux"),
     }
     stats = {}
-    for miner in detect_running_miners():
+    running = detect_running_miners()
+    if _container_miner_cache["msg"]:
+        print(_container_miner_cache["msg"])
+    for miner in running:
         if miner in collectors:
             sig = _container_api_signature(miner) if not miner.startswith("custom_log_") else None
             failed = _container_api_failed.get(miner)
