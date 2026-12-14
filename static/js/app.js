@@ -17103,17 +17103,39 @@ function applyTemplatesMiner() {
     resizeTemplatesConfigRaw();
     const statusEl = document.getElementById("templates-config-status");
     if (statusEl) statusEl.textContent = "Template added below, not saved yet - press Apply to save it on the server";
-    closeTemplatesMinerModal();
+    const names = Object.keys(res.obj);
+    populateTemplatesMinerSelect();
+    const sel = document.getElementById("templates-miner-select");
+    if (sel && names.length === 1) sel.value = names[0];
+    setTemplatesMinerStatus(`Applied: ${names.join(", ")} ( not saved on the server yet )`);
 }
 function applyTemplatesConfig() {
     const rawEl = document.getElementById("templates-config-raw");
     const statusEl = document.getElementById("templates-config-status");
     const content = rawEl?.value ?? "";
+    let parsed;
     try {
-        JSON.parse(content);
+        parsed = JSON.parse(content);
     } catch (err) {
+        if (statusEl) statusEl.textContent = `Not valid JSON: ${err.message}`;
         alert(`Not valid JSON: ${err.message}`);
         return;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        if (statusEl) statusEl.textContent = "Top level must be a JSON object";
+        alert("Top level must be a JSON object");
+        return;
+    }
+    if (statusEl) statusEl.textContent = "JSON OK";
+    if (parsed.known_miners !== undefined) {
+        const km = parsed.known_miners;
+        const kmCheck = (km && typeof km === "object" && !Array.isArray(km))
+            ? (Object.keys(km).length ? validateKnownMinerTemplateText(JSON.stringify(km)) : { ok: true })
+            : { ok: false, message: "known_miners must be an object" };
+        if (!kmCheck.ok) {
+            if (statusEl) statusEl.textContent = `known_miners: ${kmCheck.message}`;
+            if (!confirm(`known_miners check failed:\n${kmCheck.message}\n\nSave anyway?`)) return;
+        }
     }
     if (!confirm("Save this content to templates.json on the server? This affects every dashboard and rig, not just this one.")) {
         return;

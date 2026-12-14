@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates tab Apply: JSON test before saving
+
+**What:** Apply on the Templates tab checks the text before saving: it must be valid JSON ( the error is shown in the status line and a popup, nothing is saved ), the top level must be an object, and every `known_miners` entry goes through the same check as the popup Test. A failing miner entry shows its message and asks "Save anyway?", so an older server file with a field the check does not know is not locked out.
+
+**Verified:** `node --check`; jsdom below. Not viewed in a browser.
+
+## Templates Add/Edit popup: Apply keeps the popup open
+
+**What:** Apply no longer closes the popup. The Template select is refreshed ( the applied miner is selected ) and the popup status shows `Applied: <name> ( not saved on the server yet )`, so several templates can be tweaked in a row. The Templates tab still needs its Apply to save on the server. Close closes the popup.
+
+**Verified:** jsdom: popup stays open, select 19 to 20 options with the new one selected, template added to the templates.json text, no errors. Not viewed in a browser.
+
 ## Miner versions: the template version is the fallback, no miner.conf on the workers
 
 **What:** the dashboard writes the template `version` of a built-in miner into the flightsheet as `version_fallback` ( `knownMinerDef`, so `wildrig` follows `wildrig-multi` ). On the worker `01-miner_install.sh` no longer reads `/etc/rigcontrol/miner.conf`: the order is the flightsheet Miner version, then the latest release ( `MINER_LATEST_VERSIONS`, on by default ), then the flightsheet `version_fallback` ( lookup off, or GitHub not reachable for a miner that is not installed yet ). `00-get_rig_conf.sh` reads the new field, the embedded copies in `write-script-files.sh` are regenerated, the `MINER_CONF` lines are gone from miner-control, the `manual_*` scripts and the miner-control installer, `write-miner_conf.sh` is removed ( `remove-write-miner-conf.bat`, it deletes itself ). Opening an older flightsheet adds `version_fallback` ( with the api fields ), Save keeps it. The Miner version box tooltip, Miner-scripts README, agent README and FEATURES are updated. Still there: `update_miner_versions.sh` and quick action C, they print a `miner.conf` command that nothing reads, the README says to use the versions for the template `version` fields instead.
