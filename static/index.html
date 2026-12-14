@@ -3348,6 +3348,7 @@ nvidia-smi
                 </div>
                 <div class="quick-actions-row templates-toolbar-row">
                     <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in known_miners below">Add/Edit miner template</button>
+                    <button class="cmd-btn secondary" id="btn-templates-update-versions" title="Look up the latest GitHub release of each known miner ( built-in miners, and templates whose install_url is a GitHub release link ) and set the template version in the text below. Nothing is saved until Apply. The template version is the FALLBACK version: a worker uses it only when the latest-version lookup ( MINER_LATEST_VERSIONS ) is off, or GitHub can not be reached for a miner that is not installed yet, and the flightsheet Miner version box is empty. With the lookup on ( the default ) the worker installs the latest release itself. Flightsheets get the new version when they are saved again.">Miner version update</button>
                 </div>
                 <div class="wdconfig-raw-section">
                     <label for="templates-config-raw" class="fs-raw-label">templates.json</label>

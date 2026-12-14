@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates tab: "Miner version update" button
+
+**What:** new button in the Templates toolbar. It asks GitHub ( from the browser, `api.github.com`, no token, so the 60 requests per hour limit applies ) for the latest release of each known miner ( built-in miners, and templates whose `install_url` is a GitHub release link, same rules as `Miner-scripts/update_template_versions.py` ) and sets `version` in the templates.json text below. Nothing is saved until the Templates Apply. The tooltip explains that the template version is the fallback: a worker only uses it when the latest lookup ( `MINER_LATEST_VERSIONS` ) is off, or GitHub is not reachable for a miner that is not installed yet, and the flightsheet Miner version is empty; flightsheets get the new value when saved again. A popup lists the changes and any repo that failed ( rate limit ).
+
+**Verified:** `node --check`; jsdom with a stubbed `fetch`: versions updated ( `v` dropped for xmrig / keryx, kept for bzminer ), srbminer family shared lookup, 404 on `latest` falls back to the release list, a 403 is reported and that miner is left unchanged, button re-enabled. Not run against the real GitHub API or in a browser.
+
+## New script: update_template_versions.py ( template version tags from GitHub )
+
+**What:** `Miner-scripts/update_template_versions.py` ( python3, no packages ) reads the server `templates.json`, asks GitHub for the latest release of each known miner and sets its `version`. Repo for the built-in miners comes from a list in the script ( same repos as `update_miner_versions.sh`; a leading `v` is dropped for xmrig, onezerominer, teamredminer like the installer does ), for other templates from a `https://github.com/<owner>/<repo>/releases/download/...` `install_url` ( `v` dropped when the link has `v%VERSION%`, so `keryx-miner` and `keryx-miner-supr` work ), templates with neither are skipped. Dry run by default, `--write` saves ( same 4 space JSON, only `version` lines change ), `-m name` limits it, `GITHUB_TOKEN` is used when set. Uses `releases/latest`, falling back to the newest non-draft release when a repo has no "latest". Exit 2 when nothing could be checked. COMMANDS.md and the Miner-scripts README describe it. `update_miner_versions.sh` is untouched.
+
+**Verified:** `latest_tag` stubbed ( this sandbox cannot reach GitHub ): xmrig `v6.30.0` to `6.30.0`, bzminer keeps `v`, keryx `v0.7.0-PoM` to `0.7.0-PoM`, srbminer family shares one lookup, only the `version` lines differ in the written file, unknown `-m` name errors. Not run against the real GitHub API.
+
 ## Templates tab Apply: JSON test before saving
 
 **What:** Apply on the Templates tab checks the text before saving: it must be valid JSON ( the error is shown in the status line and a popup, nothing is saved ), the top level must be an object, and every `known_miners` entry goes through the same check as the popup Test. A failing miner entry shows its message and asks "Save anyway?", so an older server file with a field the check does not know is not locked out.

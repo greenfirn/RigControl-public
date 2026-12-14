@@ -31,6 +31,10 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 - latest versions are on by default, see [Miner latest version](#miner-latest-version)
 - sha256 check of miner downloads ( verified on one miner: onezerominer on Ubuntu ): downloads from GitHub releases are checked against the sha256 GitHub lists and the result is logged ( `sha256 OK`, `UNVERIFIED` or `>> FAILED SHA <<` ). a failure is only logged unless the miner is in `MINER_SHA256_REQUIRE` ( agent conf, comma separated, not set = none ), then the install is refused. suggested: `MINER_SHA256_REQUIRE=xmrig,srbminer,onezerominer,lolminer,wildrig-multi,rigel`
 
+### Template versions
+
+`update_template_versions.py` sets the `version` of the known miner templates in the server `templates.json` from the latest GitHub release: the built-in miners, and any template whose `install_url` is a GitHub release link ( a leading `v` is dropped when the link has `v%VERSION%` ). Dry run by default, `--write` saves. See [COMMANDS.md](COMMANDS.md#update-the-miner-template-versions--server-).
+
 ### Miner latest version
 
 > **Optional: `GITHUB_TOKEN`** in `/etc/rigcontrol/rigcontrol-agent.conf` ( a token with no scopes ) raises GitHub's limit of about 60 requests an hour per IP. restart the miner service after adding it.

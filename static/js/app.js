@@ -17109,6 +17109,85 @@ function applyTemplatesMiner() {
     if (sel && names.length === 1) sel.value = names[0];
     setTemplatesMinerStatus(`Applied: ${names.join(", ")} ( not saved on the server yet )`);
 }
+const TEMPLATES_BUILTIN_REPOS = {
+    "xmrig": "xmrig/xmrig", "bzminer": "bzminer/bzminer", "wildrig-multi": "andru-kun/wildrig-multi", "wildrig-ng": "andru-kun/wildrig-ng",
+    "srbminer": "doktor83/SRBMiner-Multi", "srbminer-multi": "doktor83/SRBMiner-Multi", "srbminer-gpu": "doktor83/SRBMiner-Multi",
+    "srbminer-cpu": "doktor83/SRBMiner-Multi", "srbminer-multi-cpu": "doktor83/SRBMiner-Multi", "rigel": "rigelminer/rigel",
+    "lolminer": "Lolliedieb/lolMiner-releases", "onezerominer": "OneZeroMiner/OneZeroMiner", "gminer": "develsoftware/GMinerRelease",
+    "teamredminer": "todxx/teamredminer", "trex": "trexminer/T-Rex", "t-rex": "trexminer/T-Rex",
+};
+const TEMPLATES_BUILTIN_STRIP_V = ["xmrig", "onezerominer", "teamredminer"];
+function templatesMinerRepo(name, def) {
+    const m = String((def && def.install_url) || "").match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\//);
+    if (m) return { repo: m[1], stripV: String(def.install_url).includes("v%VERSION%") };
+    if (TEMPLATES_BUILTIN_REPOS[name]) return { repo: TEMPLATES_BUILTIN_REPOS[name], stripV: TEMPLATES_BUILTIN_STRIP_V.includes(name) };
+    return null;
+}
+async function templatesLatestTag(repo) {
+    const hdr = { Accept: "application/vnd.github+json" };
+    let res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: hdr });
+    if (res.ok) {
+        const j = await res.json();
+        if (j && j.tag_name) return j.tag_name;
+    } else if (res.status !== 404) {
+        throw new Error(`HTTP ${res.status}${res.status === 403 ? " ( GitHub rate limit, try later )" : ""}`);
+    }
+    res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, { headers: hdr });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rel = (await res.json()).find((r) => !r.draft && r.tag_name);
+    return rel ? rel.tag_name : null;
+}
+async function updateTemplatesMinerVersions() {
+    const rawEl = document.getElementById("templates-config-raw");
+    const statusEl = document.getElementById("templates-config-status");
+    const btn = document.getElementById("btn-templates-update-versions");
+    let cfg;
+    try {
+        cfg = JSON.parse(rawEl?.value || "");
+    } catch (err) {
+        alert(`Not valid JSON: ${err.message}`);
+        return;
+    }
+    const known = cfg && cfg.known_miners;
+    if (!known || typeof known !== "object" || Array.isArray(known)) {
+        alert("known_miners not found in the templates.json text");
+        return;
+    }
+    if (btn) btn.disabled = true;
+    const cache = {};
+    const lines = [];
+    let changed = 0, failed = 0;
+    try {
+        for (const [name, def] of Object.entries(known)) {
+            const info = templatesMinerRepo(name, def);
+            if (!info || !def || typeof def !== "object") continue;
+            if (statusEl) statusEl.textContent = `Checking ${name} ( ${info.repo} )...`;
+            if (!(info.repo in cache)) {
+                try { cache[info.repo] = await templatesLatestTag(info.repo); }
+                catch (err) { cache[info.repo] = null; lines.push(`${info.repo}: ${err.message}`); }
+            }
+            const tag = cache[info.repo];
+            if (!tag) { failed++; continue; }
+            const next = info.stripV ? tag.replace(/^[vV]/, "") : tag;
+            if (def.version !== next) {
+                lines.push(`${name}: ${def.version || "-"} -> ${next}`);
+                def.version = next;
+                changed++;
+            }
+        }
+        if (changed) {
+            rawEl.value = JSON.stringify(cfg, null, 4) + "\n";
+            autoGrowTextareaKeepScroll(rawEl);
+        }
+        const msg = changed
+            ? `${changed} version(s) updated in the text below, not saved yet - press Apply to save${failed ? `, ${failed} could not be checked` : ""}`
+            : (failed ? `No changes, ${failed} could not be checked` : "All miner template versions are up to date");
+        if (statusEl) statusEl.textContent = msg;
+        if (lines.length) alert(`${msg}\n\n${lines.join("\n")}`);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
 function applyTemplatesConfig() {
     const rawEl = document.getElementById("templates-config-raw");
     const statusEl = document.getElementById("templates-config-status");
@@ -19728,6 +19807,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-config-reload")?.addEventListener("click", loadTemplatesConfigTab);
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
+    document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
     document.getElementById("btn-templates-miner-test")?.addEventListener("click", testTemplatesMiner);
     document.getElementById("templates-miner-select")?.addEventListener("change", onTemplatesMinerSelect);
     document.getElementById("btn-templates-miner-reset")?.addEventListener("click", resetTemplatesMiner);

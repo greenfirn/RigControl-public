@@ -54,6 +54,17 @@ Over ssh or from Send Cmd ( no questions asked, then restart the miner services 
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
 
+## Update the miner template versions ( server )
+
+On the dashboard server, shows what would change in `templates.json` ( the `version` of each known miner, from the latest GitHub release ), nothing is written:
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_template_versions.py" -o /tmp/update_template_versions.py
+python3 /tmp/update_template_versions.py /path/to/rigcontrol-server/static/config/templates.json
+```
+
+Add `--write` to save, `-m xmrig` to check only one template ( repeatable ). Then Settings > Server > Templates > Reload from Server. `GITHUB_TOKEN` is used when set ( rate limit ).
+
 ## Install / update miner-control
 
 Over ssh or from Send Cmd. Installs or updates `miner-control.sh`, keeps the current conf values ( a setting never set gets its default ). Add flags from the table to change a setting, add `--rm-old` the first time when the worker still has the old `docker_events_*` services. `--help` lists the flags.
