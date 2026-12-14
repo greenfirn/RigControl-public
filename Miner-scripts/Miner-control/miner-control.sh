@@ -122,7 +122,6 @@ if [[ ! -f "$CFG_FILE" && ! -f "$RIG_GPU_JSON" ]]; then
     fi
 fi
 
-: "${MINER_CONF:=/etc/rigcontrol/miner.conf}"
 STANDALONE=""
 if [[ -f "$SCRIPT_DIR/lib/00-get_rig_conf.sh" ]]; then
     source "$SCRIPT_DIR/lib/00-get_rig_conf.sh"
@@ -149,7 +148,6 @@ elif [[ -n "$NO_MINER_MODE" ]]; then
     echo "[init] MINER_START_STOP=false - skipping the miner install, miner versions, cpu threads, algo and api checks"
     INCLUDES=("$SCRIPT_DIR/lib/02-load_configs.sh")
 else
-    [[ -f "$MINER_CONF" ]] || echo "No miner.conf ( $MINER_CONF ), not needed while MINER_LATEST_VERSIONS is on ( the default ) or the flightsheet sets the version"
     INCLUDES=("$SCRIPT_DIR/lib/01-miner_install.sh" "$SCRIPT_DIR/lib/02-load_configs.sh" "$SCRIPT_DIR/lib/03-cpu_threads.sh" "$SCRIPT_DIR/lib/04-algo_config.sh")
 fi
 for f in "${INCLUDES[@]}"; do

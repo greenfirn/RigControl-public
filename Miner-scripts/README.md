@@ -37,14 +37,15 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 
 `MINER_LATEST_VERSIONS` in `/etc/rigcontrol/rigcontrol-agent.conf`, checked each time a miner service starts:
 
-* `1` ( on, the default, also when the line is missing ): installs the latest GitHub release when it differs from the installed version, `miner.conf` is not needed
-* `0` ( off ): installs the version in `miner.conf` when it differs from the installed version
+* `1` ( on, the default, also when the line is missing ): installs the latest GitHub release when it differs from the installed version
+* `0` ( off ): installs the flightsheet's version, or its fallback version, when it differs from the installed version
 
 * the flightsheet's Version field always wins, with the lookup on or off ( only for the flightsheet's miner )
-* lookup fails ( rate limit, no network ): the installed version is kept, `miner.conf` is used only for a miner that is not installed yet
-* no version anywhere: the miner stops with `ERROR: no version for <miner>`
+* the fallback version is the `version` of the miner's template in `templates.json` ( Settings > Server > Templates ), the dashboard writes it into the flightsheet as `version_fallback`. it is used when the lookup is off, or fails ( rate limit, no network ) for a miner that is not installed yet
+* lookup fails and the miner is installed: the installed version is kept
+* no version anywhere ( no flightsheet version, lookup off or failed, no fallback in the flightsheet ): the miner stops with `ERROR: no version for <miner>`, save the flightsheet again
 * the latest release is GitHub's "latest" ( no pre-release or draft ), if a new release renames its Linux file the download fails: set `MINER_LATEST_VERSIONS=0` or put a version in the flightsheet
-* `miner.conf` is never changed by this
+* there is no `/etc/rigcontrol/miner.conf` any more, the workers do not read it
 
 ## Overclock and power limit
 

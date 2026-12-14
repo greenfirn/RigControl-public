@@ -11982,9 +11982,10 @@ function fsRawNeedsApiRefresh(rawText) {
     try { body = parseRigGpuItemsFromRaw(rawText); } catch (e) { return false; }
     const items = body && Array.isArray(body.items) ? body.items : [];
     return items.some((it) => {
-        if (!it || typeof it !== "object" || it.api_port || it.miner === "custom") return false;
+        if (!it || typeof it !== "object" || it.miner === "custom") return false;
         const def = knownMinerDef(String(it.miner || "").toLowerCase());
-        return !!(def && def.api_port !== undefined);
+        if (!def) return false;
+        return (def.api_port !== undefined && !it.api_port) || (!!def.version && !it.version_fallback);
     });
 }
 function fsRefreshRawForMissingApi(rawText) {
@@ -12177,6 +12178,11 @@ function buildRigGpuItemObject(values, stash) {
     if (values.VERSION && values.VERSION.trim()) item.version = values.VERSION.trim();
     item.pool_urls = poolUrls;
     item.miner_config = minerConfig;
+    delete item.version_fallback;
+    if (!isCustom && !tplMinerDef) {
+        const verDef = knownMinerDef(minerLowerForStash);
+        if (verDef && verDef.version) item.version_fallback = String(verDef.version).trim();
+    }
     if (!isCustom) {
         delete item.api_host;
         delete item.api_port;

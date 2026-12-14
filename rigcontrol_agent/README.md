@@ -531,17 +531,13 @@ the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-mine
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
 
-the miner versions are written by [write-miner_conf.sh](../Miner-scripts/write-miner_conf.sh) to `/etc/rigcontrol/miner.conf`. it writes fixed versions that may be out of date, it does not check GitHub. to get the latest versions use [update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) instead (see [update miner versions on workers](#update-miner-versions-on-workers)).
-
-```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-miner_conf.sh" | bash
-```
+the miner versions are not set on the worker: the flightsheet carries the miner version ( or the template's fallback `version` ), see [miner latest version](../Miner-scripts/README.md#miner-latest-version). there is no `/etc/rigcontrol/miner.conf` any more, an old one is ignored and can be deleted ( `write-miner_conf.sh` is gone ).
 
 see [Miner-scripts](../Miner-scripts) for the launchers. the launchers are for testing / experimental use, read the warning in the Miner-scripts README first.
 
 ## Update miner versions on workers
 
-[update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. the dashboard's quick action **C** runs it by default (an existing install keeps its saved quick actions, paste the lines into A, B or C yourself). run it on one worker to get the latest versions, then send the printed command to the workers that need it. with the latest miner versions on ( the default ) `miner.conf` is only the fallback, you do not need this.
+[update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. the workers no longer read `miner.conf`, use the printed versions to update the `version` of the miner templates ( Settings > Server > Templates ) instead. the dashboard's quick action **C** runs it by default (an existing install keeps its saved quick actions, paste the lines into A, B or C yourself). run it on one worker to get the latest versions, then send the printed command to the workers that need it. with the latest miner versions on ( the default ) `miner.conf` is only the fallback, you do not need this.
 
 1. check that quick action C has the run line. `--output` only prints the command and never writes `miner.conf`, miner names can be added to check only those ( `... | sudo bash -s -- xmrig rigel --output` )
 
@@ -550,8 +546,8 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Mi
 ```
 
 2. send quick action C to one worker only. the command response shows the version checks and, between the dashed lines, the complete command with the latest versions
-3. copy that command from the response (the `sudo mkdir -p /etc/rigcontrol` and `sudo tee /etc/rigcontrol/miner.conf ... EOF` lines), paste it into send cmd and send it to any workers needing updating
-4. the miner services are not restarted by the update, restart `miner-control_cpu` / `miner-control_gpu` on the workers to pick up the new versions
+3. read the versions from the response and put them into the `version` of the miner templates ( Settings > Server > Templates > Add/Edit ), then apply the flightsheets again, the workers do not read `miner.conf` any more
+4. the miner services are not restarted, restart `miner-control_cpu` / `miner-control_gpu` on the workers after applying the flightsheet to pick up a new version
 
 ## Update notes
 

@@ -404,7 +404,6 @@ $(q LOG_CHECK_INTERVAL)
 #   Seconds between miner log size checks.
 #
 # Other paths ( defaults shown, only uncomment to change )
-# MINER_CONF=/etc/rigcontrol/miner.conf
 CONF
 }
 SUDO=""; [[ $EUID -eq 0 ]] || SUDO="sudo"

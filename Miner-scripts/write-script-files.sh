@@ -37,7 +37,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ALWAYS_LOGS MC_SCREEN_SESSION IGNORE_CONTAINER_STARTS_WITH IGNORE_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU MC_START_SCRIPT MC_STOP_SCRIPT "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION MINER_VERSION_FALLBACK TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ALWAYS_LOGS MC_SCREEN_SESSION IGNORE_CONTAINER_STARTS_WITH IGNORE_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU MC_START_SCRIPT MC_STOP_SCRIPT "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -57,6 +57,7 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
       CUSTOM_MINER: (if $is_custom then ($it.miner_alt // $mc.miner // "") else "" end),
       CUSTOM_MINER_URL: (if $is_custom then ($mc.install_url // "") else "" end),
       MINER_VERSION: (($it.version // "") | tostring),
+      MINER_VERSION_FALLBACK: (($it.version_fallback // "") | tostring),
       TARGET_IMAGE: ($it.target_image // ""),
       TARGET_CONTAINER: ($it.target_container // $it.target_name // ""),
       PODMAN_DOCKER: ($it.podman_docker // ""),
@@ -285,29 +286,31 @@ sudo tee /usr/local/bin/lib/01-miner_install.sh > /dev/null <<'EOF'
 # https://docs.octa.space/idle-jobs  (section: Do not run workloads outside idle jobs)
 # Use at your own risk.
 ################################################################################
-XMRIG_VERSION=$(get_rig_conf "$MINER_CONF" "XMRIG_VERSION" "0")
-BZMINER_VERSION=$(get_rig_conf "$MINER_CONF" "BZMINER_VERSION" "0")
-WILDRIG_VERSION=$(get_rig_conf "$MINER_CONF" "WILDRIG_VERSION" "0")
-WILDRIG_NG_VERSION=$(get_rig_conf "$MINER_CONF" "WILDRIG_NG_VERSION" "0")
-SRBMINER_VERSION=$(get_rig_conf "$MINER_CONF" "SRBMINER_VERSION" "0")
-SRBMINER_CPU_VERSION=$(get_rig_conf "$MINER_CONF" "SRBMINER-CPU_VERSION" "0")
-RIGEL_VERSION=$(get_rig_conf "$MINER_CONF" "RIGEL_VERSION" "0")
-LOLMINER_VERSION=$(get_rig_conf "$MINER_CONF" "LOLMINER_VERSION" "0")
-ONEZEROMINER_VERSION=$(get_rig_conf "$MINER_CONF" "ONEZEROMINER_VERSION" "0")
-GMINER_VERSION=$(get_rig_conf "$MINER_CONF" "GMINER_VERSION" "0")
-TEAMREDMINER_VERSION=$(get_rig_conf "$MINER_CONF" "TEAMREDMINER_VERSION" "0")
-TREXMINER_VERSION=$(get_rig_conf "$MINER_CONF" "TREXMINER_VERSION" "0")
+XMRIG_VERSION="0"
+BZMINER_VERSION="0"
+WILDRIG_VERSION="0"
+WILDRIG_NG_VERSION="0"
+SRBMINER_VERSION="0"
+SRBMINER_CPU_VERSION="0"
+RIGEL_VERSION="0"
+LOLMINER_VERSION="0"
+ONEZEROMINER_VERSION="0"
+GMINER_VERSION="0"
+TEAMREDMINER_VERSION="0"
+TREXMINER_VERSION="0"
 CUSTOM_MINER_URL=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER_URL" "0")
 CUSTOM_MINER_NAME=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER" "0")
 INSTALL_ALL=false
 REQUESTED_MINERS=()
 FS_MINER=""
 FS_VERSION=""
+FS_VERSION_FALLBACK=""
 if [ $# -eq 0 ]; then
     CONFIG_MINER=$(get_rig_conf "$CFG_FILE" "MINER" "0")
     CONFIG_MINER=$(convert_old_miner_name "$CONFIG_MINER")
     FS_MINER="$CONFIG_MINER"
     FS_VERSION="$(get_rig_conf "$CFG_FILE" "MINER_VERSION" "0")"
+    FS_VERSION_FALLBACK="$(get_rig_conf "$CFG_FILE" "MINER_VERSION_FALLBACK" "0")"
 	echo "$CONFIG_MINER from rig.conf"
     if [ -n "$CONFIG_MINER" ] && [ "$CONFIG_MINER" != "0" ]; then
         REQUESTED_MINERS+=("$CONFIG_MINER")
@@ -326,22 +329,13 @@ else
 fi
 echo ""
 echo "==============================================="
-echo "  Miner Versions in miner.conf ( fallback only, the flightsheet version and the latest release come first )"
+echo "  Miner version: the flightsheet version, else the latest release ( MINER_LATEST_VERSIONS ), else the fallback version of the flightsheet ( from the miner template )"
 echo "==============================================="
-echo "  XMRig:        $XMRIG_VERSION"
-echo "  BzMiner:      $BZMINER_VERSION"
-echo "  WildRig:      $WILDRIG_VERSION"
-echo "  WildRig-ng:   $WILDRIG_NG_VERSION"
-echo "  SRBMiner:     $SRBMINER_VERSION"
-echo "  SRBMiner-CPU: $SRBMINER_CPU_VERSION"
-echo "  Rigel:        $RIGEL_VERSION"
-echo "  lolMiner:     $LOLMINER_VERSION"
-echo "  OneZeroMiner: $ONEZEROMINER_VERSION"
-echo "  GMiner:       $GMINER_VERSION"
-echo "  TeamRedMiner: $TEAMREDMINER_VERSION"
-echo "  TRex:         $TREXMINER_VERSION"
 if [ -n "$FS_VERSION" ] && [ "$FS_VERSION" != "0" ]; then
-    echo "  Flightsheet:  $FS_MINER $FS_VERSION ( overrides miner.conf and MINER_LATEST_VERSIONS )"
+    echo "  Flightsheet:  $FS_MINER $FS_VERSION ( overrides MINER_LATEST_VERSIONS and the fallback )"
+fi
+if [ -n "$FS_VERSION_FALLBACK" ] && [ "$FS_VERSION_FALLBACK" != "0" ]; then
+    echo "  Fallback:     $FS_MINER $FS_VERSION_FALLBACK ( used when the latest release can not be looked up )"
 fi
 if [ -n "$CUSTOM_MINER_URL" ] && [ "$CUSTOM_MINER_URL" != "0" ]; then
     echo "  Custom:       ${CUSTOM_MINER_NAME:-<unset>} <- $CUSTOM_MINER_URL"
@@ -447,13 +441,16 @@ norm_miner() {
 }
 no_pinned() {
     case "${2:-}" in ""|0) ;; *) return 0 ;; esac
-    echo "ERROR: no version for $1: ${3:-MINER_LATEST_VERSIONS is off} and there is no $(echo "$1" | tr a-z- A-Z_)_VERSION in miner.conf. set the version in the flightsheet, turn on MINER_LATEST_VERSIONS ( agent conf ), or add it to miner.conf" >&2
+    echo "ERROR: no version for $1: ${3:-MINER_LATEST_VERSIONS is off} and the flightsheet has no fallback version. set the version in the flightsheet, turn on MINER_LATEST_VERSIONS ( agent conf ), or save the flightsheet again ( the miner template version is its fallback )" >&2
     return 1
 }
 resolve_version() {
     local repo="$1" pinned="$2" strip_v="$3" name="$4" tag="" installed="none" auth=()
+    if [ -n "${FS_VERSION_FALLBACK:-}" ] && [ "$FS_VERSION_FALLBACK" != "0" ] && [ -n "${FS_MINER:-}" ] && [ "$(norm_miner "$FS_MINER")" = "$(norm_miner "$name")" ]; then
+        pinned="$FS_VERSION_FALLBACK"
+    fi
     if [ -n "${FS_VERSION:-}" ] && [ "$FS_VERSION" != "0" ] && [ -n "${FS_MINER:-}" ] && [ "$(norm_miner "$FS_MINER")" = "$(norm_miner "$name")" ]; then
-        echo "  version check: $name $FS_VERSION from the flightsheet ( overrides MINER_LATEST_VERSIONS and miner.conf )" >&2
+        echo "  version check: $name $FS_VERSION from the flightsheet ( overrides MINER_LATEST_VERSIONS and the fallback )" >&2
         echo "$FS_VERSION"
         return 0
     fi
@@ -481,7 +478,7 @@ except Exception:
             echo "$installed"
         else
             no_pinned "$name" "$pinned" "GitHub not reachable ( rate limit or no network )" || return 1
-            echo "  latest version check: $name not installed, GitHub not reachable ( rate limit or no network ), using $pinned from miner.conf" >&2
+            echo "  latest version check: $name not installed, GitHub not reachable ( rate limit or no network ), using the flightsheet fallback $pinned" >&2
             echo "$pinned"
         fi
         return 0
@@ -493,7 +490,7 @@ except Exception:
     if [ "$tag" = "$installed" ]; then
         echo "  latest version check: $name installed $installed, latest on GitHub $tag: up to date" >&2
     else
-        echo "  latest version check: $name installed $installed, latest on GitHub $tag: installing the latest ( miner.conf: ${pinned:-not set} )" >&2
+        echo "  latest version check: $name installed $installed, latest on GitHub $tag: installing the latest ( fallback: ${pinned:-not set} )" >&2
     fi
     echo "$tag"
 }
