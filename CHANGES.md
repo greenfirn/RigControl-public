@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates tab button text
+
+**What:** the Add/Edit button now reads Add/Edit miner template.
+
+**Verified:** label only; not viewed in a browser.
+
 ## Templates popup: Reset and Delete buttons
 
 **What:** Reset sets the picked template back to the default shipped in the repo: it fetches `templates.json` from GitHub ( `main` ) and loads that entry into the box ( press Apply to use it ); a template that is not in the repo ( one you added ) reloads as it is, with New picked it loads the example. Delete removes the picked template from `known_miners` in the templates.json text after a confirm ( Apply in the tab saves it on the server ); with New picked it only says to pick a template.
