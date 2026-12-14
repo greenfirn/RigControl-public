@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab panels / popups: grey frame around a dark content area (Overview look)
+
+**What:** the "grey border" on Overview is really the lighter modal-surface frame around the dark content area. Tab panels and popups now do the same: box in the modal surface colour with a 1px theme border, and the body as a dark `#16191d` area inset 3px with rounded corners. Replaces the all-dark box.
+
+**Verified:** CSS only; not viewed in a browser. Footers/headers sit on the grey frame; inner boxes with their own backgrounds may still differ.
+
 ## Tab panel / popup border uses the theme border colour
 
 **What:** the thin border added to the tab panels and popups used a fixed `#30363d`, nearly invisible on the dark `#16191d` box. Overview actually takes its border colour from the theme (`--border-modal`), so the tabs and popups now do the same and the grey border shows.
