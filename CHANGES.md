@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## miner-control: api wait commented out
+
+**What:** in `Miner-scripts/Miner-control/miner-control.sh` `check_api_health` always returned ok ( it was only a stub since the api flags and port discovery moved out ), so "Waiting for API to start", "API is up and running" and the 30 s wait loop in both start functions ( plain and screen ) did nothing but log. The function and both wait blocks are commented out ( kept as `#` lines, not deleted ), the start now goes straight to the `ARGS/OCS` line. `API_HOST` / `API_PORT` are still logged in the start header. `manual_start_gpu.sh` and `manual_start_gpu--no-screen.sh` have a real port check ( TCP connect ), they are unchanged.
+
+**Verified:** `bash -n`. Not run on a worker. miner-control is updated separately from the miner scripts ( its installer ).
+
 ## New TEMPLATES.md, added to the Docs tab
 
 **What:** `TEMPLATES.md` explains the Templates tab: what `templates.json` holds, the `known_miners` fields, the Add/Edit miner template popup ( Test, Apply, Reset, Delete, Close ), Miner version update, Reload from Server and Apply, the version as the fallback ( and to re-save flightsheets ), and `--update` vs `--update --all`. Picker entry "Miner templates" in Settings > Docs ( after Agent README ( Ubuntu worker ) ).

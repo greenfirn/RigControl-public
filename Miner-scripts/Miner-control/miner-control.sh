@@ -279,12 +279,13 @@ case "$OC_FILE" in
     *rig-cpu*) SERVICE_TYPE="cpu" ;;
     *rig-aux*) SERVICE_TYPE="aux" ;;
 esac
-check_api_health() {
-    if [[ "$API_PORT" -eq 0 ]]; then
-        return 0
-    fi
-    return 0
-}
+# the api health check always returned ok ( the api wait below did nothing ), disabled
+# check_api_health() {
+#     if [[ "$API_PORT" -eq 0 ]]; then
+#         return 0
+#     fi
+#     return 0
+# }
 kill_by_pid() {
     local pid_file="/run/rigcontrol/${SERVICE_TYPE}_miner.pid"
     if [[ -f "$pid_file" ]]; then
@@ -586,22 +587,22 @@ start_miner_plain() {
     if is_miner_alive; then
         local miner_pid=$(cat "$pid_file")
         echo "$(date): Miner started (PID: $miner_pid)"
-        if [[ "$API_PORT" -gt 0 ]]; then
-            echo "$(date): Waiting for API to start (max 30 seconds)..."
-            local max_wait=30
-            local waited=0
-            while [[ $waited -lt $max_wait ]]; do
-                if check_api_health; then
-                    echo "$(date): API is up and running"
-                    break
-                fi
-                sleep 1
-                ((waited++))
-            done
-            if [[ $waited -ge $max_wait ]]; then
-                echo "$(date): WARNING: API did not respond after $max_wait seconds"
-            fi
-        fi
+#         if [[ "$API_PORT" -gt 0 ]]; then
+#             echo "$(date): Waiting for API to start (max 30 seconds)..."
+#             local max_wait=30
+#             local waited=0
+#             while [[ $waited -lt $max_wait ]]; do
+#                 if check_api_health; then
+#                     echo "$(date): API is up and running"
+#                     break
+#                 fi
+#                 sleep 1
+#                 ((waited++))
+#             done
+#             if [[ $waited -ge $max_wait ]]; then
+#                 echo "$(date): WARNING: API did not respond after $max_wait seconds"
+#             fi
+#         fi
         echo "$(date): ARGS/OCS: $ARGS"
         echo "$(date): To view miner output: journalctl -u <service-name> -f"
         return 0
@@ -743,22 +744,22 @@ start_miner_screen() {
             local miner_pid=$(cat "/run/rigcontrol/${SERVICE_TYPE}_miner.pid")
             echo "$(date): Miner process PID: $miner_pid"
         fi
-        if [[ "$API_PORT" -gt 0 ]]; then
-            echo "$(date): Waiting for API to start (max 30 seconds)..."
-            local max_wait=30
-            local waited=0
-            while [[ $waited -lt $max_wait ]]; do
-                if check_api_health; then
-                    echo "$(date): API is up and running"
-                    break
-                fi
-                sleep 1
-                ((waited++))
-            done
-            if [[ $waited -ge $max_wait ]]; then
-                echo "$(date): WARNING: API did not respond after $max_wait seconds"
-            fi
-        fi
+#         if [[ "$API_PORT" -gt 0 ]]; then
+#             echo "$(date): Waiting for API to start (max 30 seconds)..."
+#             local max_wait=30
+#             local waited=0
+#             while [[ $waited -lt $max_wait ]]; do
+#                 if check_api_health; then
+#                     echo "$(date): API is up and running"
+#                     break
+#                 fi
+#                 sleep 1
+#                 ((waited++))
+#             done
+#             if [[ $waited -ge $max_wait ]]; then
+#                 echo "$(date): WARNING: API did not respond after $max_wait seconds"
+#             fi
+#         fi
         echo "$(date): ARGS/OCS: $ARGS"
         echo "$(date): To view miner output: sudo screen -r $SERVICE_TYPE"
         return 0
