@@ -25,12 +25,10 @@ echo "MANUAL MINER START SCRIPT"
 echo "========================================"
 echo "[init] Loading configuration..."
 MINER_CONF="/etc/rigcontrol/miner.conf"
-API_CONF="/etc/rigcontrol/api.conf"
 CFG_FILE="/etc/rigcontrol/rig-gpu.conf"
 BASE_DIR="/opt/miners"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "[init] MINER_CONF=$MINER_CONF"
-echo "[init] API_CONF=$API_CONF"
 echo "[init] CFG_FILE=$CFG_FILE"
 echo "[init] BASE_DIR=$BASE_DIR"
 echo "[init] SCRIPT_DIR=$SCRIPT_DIR"
@@ -66,126 +64,16 @@ RESET_OC="${RESET_OC,,}"
 : "${RESET_OC:=false}"
 echo "[oc] APPLY_OC: $APPLY_OC"
 echo "[oc] RESET_OC: $RESET_OC"
-API_LOOKUP_NAME="$MINER_NAME"
-if [[ -n "${CUSTOM_MINER:-}" && "$CUSTOM_MINER" != "0" ]]; then
-    API_LOOKUP_NAME="$CUSTOM_MINER"
-fi
-: "${AGENT_CONF:=/etc/rigcontrol/rigcontrol-agent.conf}"
-_read_agent_conf_val() {
-    local key="$1"
-    [[ -f "$AGENT_CONF" ]] || return 0
-    grep -E "^${key}=" "$AGENT_CONF" | tail -n1 | cut -d= -f2- || true
-}
-MINER_LOOKUP_BASE=$(echo "$API_LOOKUP_NAME" | sed -E 's/-linux-x86_64$//I; s/-[0-9][0-9A-Za-z_.]*$//')
-MINER_UPPER=$(printf '%s' "$MINER_LOOKUP_BASE" | tr '[:lower:]' '[:upper:]' | tr -c '[:alnum:]' '_')
-[[ "$MINER_UPPER" == "T_REX" ]] && MINER_UPPER="TREX"
-MINER_API_PORT_VAR="${MINER_UPPER}_API_PORT"
-MINER_API_HOST_VAR="${MINER_UPPER}_API_HOST"
-if [[ ! -f "$API_CONF" ]]; then
-    echo "[api] WARNING: $API_CONF not found"
-else
-    echo "[api] Loading API settings from $API_CONF"
-    source "$API_CONF"
-fi
-_API_PORT_SRC="$API_CONF"
-_API_HOST_SRC="$API_CONF"
-_AGENT_OVERRIDE_PORT="$(_read_agent_conf_val "$MINER_API_PORT_VAR")"
-if [[ -n "$_AGENT_OVERRIDE_PORT" ]]; then
-    printf -v "$MINER_API_PORT_VAR" '%s' "$_AGENT_OVERRIDE_PORT"
-    _API_PORT_SRC="$AGENT_CONF"
-    echo "[api] $MINER_API_PORT_VAR=$_AGENT_OVERRIDE_PORT (from $AGENT_CONF, overrides $API_CONF)"
-fi
-_AGENT_OVERRIDE_HOST="$(_read_agent_conf_val "$MINER_API_HOST_VAR")"
-if [[ -n "$_AGENT_OVERRIDE_HOST" ]]; then
-    printf -v "$MINER_API_HOST_VAR" '%s' "$_AGENT_OVERRIDE_HOST"
-    _API_HOST_SRC="$AGENT_CONF"
-    echo "[api] $MINER_API_HOST_VAR=$_AGENT_OVERRIDE_HOST (from $AGENT_CONF, overrides $API_CONF)"
-fi
-if [[ -n "${!MINER_API_PORT_VAR:-}" ]]; then
-    API_PORT="${!MINER_API_PORT_VAR}"
-    echo "[api] Found specific API_PORT: $MINER_API_PORT_VAR=$API_PORT (from $_API_PORT_SRC)"
-else
-    AGENT_CONF_PORT="$(_read_agent_conf_val "$MINER_API_PORT_VAR")"
-    if [[ -n "$AGENT_CONF_PORT" ]]; then
-        API_PORT="$AGENT_CONF_PORT"
-        echo "[api] Found specific API_PORT: $MINER_API_PORT_VAR=$API_PORT (from $AGENT_CONF, not in $API_CONF)"
-    else
-        : "${API_PORT:=0}"
-        echo "[api] Using generic API_PORT: $API_PORT"
+# The miner api host / port come from the flightsheet ( api_host / api_port of the item ), the api command line is already part of the miner command.
+API_HOST=""; API_PORT=0
+if [[ -f "$RIG_GPU_JSON" ]] && command -v jq > /dev/null 2>&1; then
+    _api_h=$(jq -r '.items[0].api_host // empty' "$RIG_GPU_JSON" 2>/dev/null || true)
+    _api_p=$(jq -r '.items[0].api_port // empty' "$RIG_GPU_JSON" 2>/dev/null || true)
+    if [[ "$_api_p" =~ ^[0-9]+$ && "$_api_p" -gt 0 ]]; then
+        API_PORT="$_api_p"
+        API_HOST="${_api_h:-127.0.0.1}"
     fi
 fi
-if [[ -n "${!MINER_API_HOST_VAR:-}" ]]; then
-    API_HOST="${!MINER_API_HOST_VAR}"
-    echo "[api] Found specific API_HOST: $MINER_API_HOST_VAR=$API_HOST (from $_API_HOST_SRC)"
-else
-    AGENT_CONF_HOST="$(_read_agent_conf_val "$MINER_API_HOST_VAR")"
-    if [[ -n "$AGENT_CONF_HOST" ]]; then
-        API_HOST="$AGENT_CONF_HOST"
-        echo "[api] Found specific API_HOST: $MINER_API_HOST_VAR=$API_HOST (from $AGENT_CONF, not in $API_CONF)"
-    else
-        API_HOST="${API_HOST:-}"
-        echo "[api] Using generic API_HOST: ${API_HOST:-none}"
-    fi
-fi
-if [[ "$API_PORT" -ne 0 && -z "$API_HOST" ]]; then
-    echo "[api] WARNING: no API host for $API_LOOKUP_NAME in $API_CONF or $AGENT_CONF, API disabled"
-    API_PORT=0
-fi
-echo "[api] Final API settings for $API_LOOKUP_NAME:"
-echo "[api]   API_HOST=$API_HOST"
-echo "[api]   API_PORT=$API_PORT"
-add_api_flags() {
-    local miner_name="$1"
-    local api_host="$2"
-    local api_port="$3"
-    local current_args="$4"
-    if [[ "$api_port" -eq 0 ]]; then
-        echo "$current_args"
-        return
-    fi
-    case "$miner_name" in
-        "xmrig"|"xmrig-cpu"|"xmrig-gpu")
-            echo "$current_args --http-host=$api_host --http-port=$api_port"
-            ;;
-        "rigel")
-            echo "$current_args --api-bind $api_host:$api_port"
-            ;;
-        "srbminer"|"srbminer-cpu"|"srbminer-gpu"|"srbminer-multi")
-            echo "$current_args --api-enable --api-port $api_port"
-            ;;
-        "lolminer")
-            echo "$current_args --apiport $api_port --apihost $api_host"
-            ;;
-        "wildrig"|"wildrig-multi"|"wildrig-ng")
-            echo "$current_args --api-port $api_port"
-            ;;
-        "gminer")
-            echo "$current_args --api $api_port"
-            ;;
-        "bzminer")
-            echo "$current_args --http_port $api_port --http_address $api_host"
-            ;;
-        "onezerominer")
-            echo "$current_args --api-port $api_port"
-            ;;
-        "t-rex")
-            echo "$current_args --api-bind $api_host:$api_port"
-            ;;
-        "teamredminer")
-            echo "$current_args --api_listen=$api_host:$api_port"
-            ;;
-        "nbminer")
-            echo "$current_args --api $api_host:$api_port"
-            ;;
-        "keryx-miner"|"keryx_miner")
-            echo "$current_args"
-            ;;
-        *)
-            echo "[api] Miner '$miner_name' has no known API integration (unknown/custom miner) - starting without API flags, no API health check possible. If this miner exposes no stats API at all, telemetry log-scraping is the fallback for monitoring it instead (see CUSTOM_MINER_PROCESS_NAME / CUSTOM_MINER_LOG_PATH in rigcloud_telemetry.py)." >&2
-            echo "$current_args"
-            ;;
-    esac
-}
 if [[ -n "$AUTOFILL_CPU" ]]; then
     ARGS="${ARGS//%CPU_THREADS%/$AUTOFILL_CPU}"
 else
@@ -199,13 +87,6 @@ WALLET="${WALLET//%WORKER_NAME%/$WORKER_NAME}"
 PASS="${PASS//%WORKER_NAME%/$WORKER_NAME}"
 POOL="${POOL//%WORKER_NAME%/$WORKER_NAME}"
 
-if [[ "$API_PORT" -gt 0 ]]; then
-    if [[ -n "${CUSTOM_MINER:-}" && "$CUSTOM_MINER" != "0" ]]; then
-        ARGS=$(add_api_flags "$API_LOOKUP_NAME" "$API_HOST" "$API_PORT" "$ARGS")
-    else
-        MINER_COMMAND=$(add_api_flags "$API_LOOKUP_NAME" "$API_HOST" "$API_PORT" "$MINER_COMMAND")
-    fi
-fi
 SERVICE_TYPE="gpu"
 echo "========================================"
 echo "STARTUP CONFIGURATION SUMMARY"

@@ -28,7 +28,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 4. [check the certificates](#4-check-the-certificates)
 5. [signed commands ( optional, the next step )](#5-signed-commands--optional-)
 6. [OctaSpace node stats ( optional )](#6-octaspace-node-stats--optional-)
-7. [miner api ports ( api.conf )](#7-miner-api-ports--apiconf-)
+7. [miner api ports and discovery](#7-miner-api-ports-and-discovery)
 
 **other workers and certificates**
 
@@ -313,13 +313,9 @@ grep -E "^#?OSN_" /etc/rigcontrol/rigcontrol-agent.conf
 
 the last line shows the two flags as set. to go back to reading the worker itself, set `OSN_PRIMARY=0` the same way.
 
-## 7. Miner API ports ( api.conf )
+## 7. Miner API ports and discovery
 
-the agent and the miner launchers read each miner's api host and port from `/etc/rigcontrol/api.conf`, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` overrides it. without either the agent shows no stats for a miner. on the worker, write `api.conf` with the default ports (see the [miner api port table](#miner-api-port-table)), note it overwrites the file, so any port you changed there is lost:
-
-```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
-```
+each miner's api host and port come from the flightsheet: the known miner template in `templates.json` ( Settings > Server > Templates, `api_host`, `api_port`, `api_args` ) puts the api flags into the miner command and `api_host` / `api_port` into the worker's `rig-<gpu|cpu|aux>.json`, and the agent reads them from there. there is no `api.conf` any more. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` still overrides the flightsheet value ( and is how a custom miner gets its port, add its api flags to its args yourself ). a flightsheet made before this change has no api values: apply it again from the dashboard, until then the agent shows no stats for the miner unless API discovery is on. an old `/etc/rigcontrol/api.conf` is ignored and can be deleted.
 
 API discovery is off by default. turn it on with `API_DISCOVERY=1` in `/etc/rigcontrol/rigcontrol-agent.conf` (read live, no restart):
 
@@ -327,7 +323,7 @@ API discovery is off by default. turn it on with `API_DISCOVERY=1` in `/etc/rigc
 sudo sed -i 's/^API_DISCOVERY=.*/API_DISCOVERY=1/' /etc/rigcontrol/rigcontrol-agent.conf
 ```
 
-when no port is set (or the set port does not answer) for a custom miner or an unknown binary, the agent then looks at the TCP ports the miner process listens on, tries each one for a JSON api (ports on 127.0.0.1 first, then 0.0.0.0, reached on 127.0.0.1) and uses the first that answers with a hashrate number in it. a port without a hashrate is never saved. the unit is taken from the field name (kh, mh, gh, th), otherwise H/s is assumed. it logs `API discovery ... found 127.0.0.1:<port>`. the same fallback is used by the `cpu.api` / `gpu.api` / `aux.api` commands. a port you set always wins, discovery only runs when it is missing or fails. a port found for a miner that has no setting is added to `api.conf` (`<MINER>_API_HOST` / `<MINER>_API_PORT`), existing settings are never overwritten, so a miner whose port fails for a moment keeps its setting.
+when no port is set (or the set port does not answer) for a custom miner or an unknown binary, the agent then looks at the TCP ports the miner process listens on, tries each one for a JSON api (ports on 127.0.0.1 first, then 0.0.0.0, reached on 127.0.0.1) and uses the first that answers with a hashrate number in it. the unit is taken from the field name (kh, mh, gh, th), otherwise H/s is assumed. it logs `API discovery ... found 127.0.0.1:<port>`. the same fallback is used by the `cpu.api` / `gpu.api` / `aux.api` commands. a port you set always wins, discovery only runs when it is missing or fails. a found port is not saved anywhere, it is looked up again ( at most once a minute ) when it is needed.
 
 ## Windows worker - install
 
@@ -506,9 +502,9 @@ use it before the server certificates are replaced (fresh certificates, in the s
 
 ## Miner API port table
 
-the agent reads each miner's stats from its local API. the launcher adds the api flags below to the miner args automatically for known miners, using the ports in `api.conf` (default values shown). ports and hosts come only from two files: `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the agent and the launcher both read them this way, never from environment variables or values built into the scripts. write `api.conf` with the curl command in [step 7](#7-miner-api-ports--apiconf-). a miner in neither file gets no api flags from the launcher and no stats in the agent. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
+the agent reads each miner's stats from its local API. for known miners the api flags below are added to the miner command by the flightsheet builder in the dashboard ( the `api_args` of the miner's template in `templates.json`, not added when the args already set one of them ), and the template's `api_host` / `api_port` are saved in the flightsheet for the agent ( see [step 7](#7-miner-api-ports-and-discovery) ). default values shown, change them in the Templates tab. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides the flightsheet value. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
 
-| miner | default port | api flags added |
+| miner | default port | api flags added by the flightsheet |
 |---|---|---|
 | BzMiner | 4014 | `--http_port 4014 --http_address 127.0.0.1` (works as is, no flags needed) |
 | Rigel | 5000 | `--api-bind 127.0.0.1:5000` |

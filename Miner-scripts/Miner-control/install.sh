@@ -405,8 +405,6 @@ $(q LOG_CHECK_INTERVAL)
 #
 # Other paths ( defaults shown, only uncomment to change )
 # MINER_CONF=/etc/rigcontrol/miner.conf
-# API_CONF=/etc/rigcontrol/api.conf
-# AGENT_CONF=/etc/rigcontrol/rigcontrol-agent.conf
 CONF
 }
 SUDO=""; [[ $EUID -eq 0 ]] || SUDO="sudo"

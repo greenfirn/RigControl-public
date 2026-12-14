@@ -54,14 +54,6 @@ Over ssh or from Send Cmd ( no questions asked, then restart the miner services 
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
 ```
 
-## Write the miner api conf
-
-Over ssh or from Send Cmd. Writes `/etc/rigcontrol/api.conf` ( the miner api host and port of every known miner ), an existing file is overwritten.
-
-```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-api.conf" | bash
-```
-
 ## Install / update miner-control
 
 Over ssh or from Send Cmd. Installs or updates `miner-control.sh`, keeps the current conf values ( a setting never set gets its default ). Add flags from the table to change a setting, add `--rm-old` the first time when the worker still has the old `docker_events_*` services. `--help` lists the flags.

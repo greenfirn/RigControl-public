@@ -28,7 +28,7 @@ import shutil
 # BROKER_HOST / BROKER_PORT / BROKER_USER / BROKER_PASS: MQTT broker the agent connects to
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # MQTT_TLS (default 1): 1 = encrypted broker connection (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883); MQTT_CA_FILE, MQTT_CLIENT_CERT / MQTT_CLIENT_KEY, MQTT_TLS_INSECURE
-# API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate and save it to api.conf if the miner has no setting; 0 = only the ports in api.conf / rigcontrol-agent.conf
+# API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate; 0 = only the ports from the flightsheet / rigcontrol-agent.conf
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # TELEMETRY_SHARE_SECONDS (default 5, 0 = off): the agent and the watchdog share one telemetry collection newer than this many seconds ( one lock, one GPU tool call at a time )
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
@@ -1363,7 +1363,7 @@ def collect_bzminer_stats():
     host = _api_setting("BZMINER_API_HOST")
     port = _api_port("BZMINER_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "bzminer", error="BZMINER_API_HOST / BZMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "bzminer", error="BZMINER_API_HOST / BZMINER_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(
             f"http://{host}:{port}/status", timeout=2.0
@@ -1457,7 +1457,7 @@ def collect_rigel_stats():
     host = _api_setting("RIGEL_API_HOST")
     port = _api_port("RIGEL_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "rigel", error="RIGEL_API_HOST / RIGEL_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "rigel", error="RIGEL_API_HOST / RIGEL_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(
             f"http://{host}:{port}", timeout=2.0
@@ -1670,7 +1670,7 @@ def collect_wildrig_stats():
     host = _api_setting("WILDRIG_API_HOST")
     port = _api_port("WILDRIG_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "wildrig", error="WILDRIG_API_HOST / WILDRIG_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "wildrig", error="WILDRIG_API_HOST / WILDRIG_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1741,7 +1741,7 @@ def collect_lolminer_stats():
     host = _api_setting("LOLMINER_API_HOST")
     port = _api_port("LOLMINER_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "lolminer", error="LOLMINER_API_HOST / LOLMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "lolminer", error="LOLMINER_API_HOST / LOLMINER_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1811,7 +1811,7 @@ def collect_onezerominer_stats():
     host = _api_setting("ONEZEROMINER_API_HOST")
     port = _api_port("ONEZEROMINER_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "onezerominer", error="ONEZEROMINER_API_HOST / ONEZEROMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "onezerominer", error="ONEZEROMINER_API_HOST / ONEZEROMINER_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -1878,7 +1878,7 @@ def collect_gminer_stats():
     host = _api_setting("GMINER_API_HOST")
     port = _api_port("GMINER_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "gminer", error="GMINER_API_HOST / GMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "gminer", error="GMINER_API_HOST / GMINER_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}/stat", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -2053,7 +2053,7 @@ def collect_teamredminer_stats():
     trm_host = _api_setting("TEAMREDMINER_API_HOST")
     trm_port = _api_port("TEAMREDMINER_API_PORT")
     if not (trm_host and trm_port):
-        return _build_miner_result("offline", "teamredminer", error="TEAMREDMINER_API_HOST / TEAMREDMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "teamredminer", error="TEAMREDMINER_API_HOST / TEAMREDMINER_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(2)
@@ -2115,7 +2115,7 @@ def collect_trex_stats():
     host = _api_setting("TREX_API_HOST")
     port = _api_port("TREX_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "t-rex", error="TREX_API_HOST / TREX_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "t-rex", error="TREX_API_HOST / TREX_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     response = requests.get(f"http://{host}:{port}/summary", timeout=5)
     data     = response.json()
     algo         = data.get("algorithm", "").lower()
@@ -2167,7 +2167,7 @@ def collect_peakminer_stats():
     host = _api_setting("PEAKMINER_API_HOST")
     port = _api_port("PEAKMINER_API_PORT")
     if not (host and port):
-        return _build_miner_result("offline", "peakminer", error="PEAKMINER_API_HOST / PEAKMINER_API_PORT not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf")
+        return _build_miner_result("offline", "peakminer", error="PEAKMINER_API_HOST / PEAKMINER_API_PORT not set in the flightsheet or rigcontrol-agent.conf")
     try:
         with urllib.request.urlopen(f"http://{host}:{port}/summary", timeout=2.0) as r:
             data = json.loads(r.read().decode())
@@ -2312,36 +2312,52 @@ def _read_agent_conf_val(key):
         _agent_conf_cache["mtime"] = mtime
         _agent_conf_cache["data"] = data
     return _agent_conf_cache["data"].get(key, "")
-API_CONF_PATH = "/etc/rigcontrol/api.conf"
-_api_conf_cache = {"mtime": None, "data": {}}
-def _read_api_conf_val(key):
-    """Reads KEY="value" from /etc/rigcontrol/api.conf (the file the miner launchers use), re-parsed only when its mtime changes"""
-    try:
-        mtime = os.path.getmtime(API_CONF_PATH)
-    except OSError:
-        return ""
-    if _api_conf_cache["mtime"] != mtime:
-        data = {}
+_rig_api_cache = {"sig": None, "data": {}}
+def _rig_api_key_base(name):
+    base = re.sub(r"-linux-x86_64$", "", (name or "").strip(), flags=re.IGNORECASE)
+    base = re.sub(r"-[0-9][0-9A-Za-z_.]*$", "", base)
+    base = re.sub(r"[^A-Za-z0-9]+", "_", base).strip("_").upper()
+    return "TREX" if base == "T_REX" else base
+def _read_rig_api_val(key):
+    """Miner API host / port from the flightsheets: api_host / api_port of the item in /etc/rigcontrol/rig-<gpu|aux|cpu>.json ( set from the templates.json known miner template ), as <MINER>_API_HOST / _PORT and <MINER-FAMILY>_<SLOT>_API_HOST / _PORT keys, re-read only when a file changes"""
+    paths = [f"/etc/rigcontrol/rig-{s}.json" for s in ("gpu", "aux", "cpu")]
+    sig = []
+    for p in paths:
         try:
-            with open(API_CONF_PATH) as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#") or "=" not in line:
-                        continue
-                    k, v = line.split("=", 1)
-                    data[k.strip()] = v.strip().strip('"').strip("'")
-        except Exception:
-            data = {}
-        _api_conf_cache["mtime"] = mtime
-        _api_conf_cache["data"] = data
-    return _api_conf_cache["data"].get(key, "")
+            sig.append(os.path.getmtime(p))
+        except OSError:
+            sig.append(None)
+    if _rig_api_cache["sig"] != sig:
+        data = {}
+        for slot, p in zip(("gpu", "aux", "cpu"), paths):
+            try:
+                with open(p) as fh:
+                    items = (json.load(fh) or {}).get("items") or []
+                it = items[0] if items else {}
+            except Exception:
+                continue
+            host = str(it.get("api_host") or "").strip()
+            port = str(it.get("api_port") or "").strip()
+            name = (it.get("miner_alt") or "") if it.get("miner") == "custom" else (it.get("miner_alt") or it.get("miner") or "")
+            base = _rig_api_key_base(name)
+            if not (base and port.isdigit()):
+                continue
+            family = base.split("_")[0]
+            for k in {base, family, f"{family}_{slot.upper()}"}:
+                put = data.setdefault if k == family else data.__setitem__
+                put(f"{k}_API_PORT", port)
+                if host:
+                    put(f"{k}_API_HOST", host)
+        _rig_api_cache["sig"] = sig
+        _rig_api_cache["data"] = data
+    return _rig_api_cache["data"].get(key, "")
 def _api_setting(*keys):
-    """Miner API host/port lookup, the only sources are rigcontrol-agent.conf (overrides) and /etc/rigcontrol/api.conf (defaults), first key with a value wins, empty string if none"""
+    """Miner API host/port lookup, the only sources are rigcontrol-agent.conf (overrides) and the flightsheet ( /etc/rigcontrol/rig-*.json api_host / api_port ), first key with a value wins, empty string if none"""
     for key in keys:
         v = _read_agent_conf_val(key).strip()
         if v:
             return v
-        v = _read_api_conf_val(key).strip()
+        v = _read_rig_api_val(key).strip()
         if v:
             return v
     return ""
@@ -2617,31 +2633,6 @@ def discover_miner_api(pid, tag="", skip_port=None, paths=_API_DISCOVERY_PATHS, 
         what = f"hashrate {found[3]:.0f} H/s" if found[3] is not None else "JSON, no hashrate found"
         print(f"[Telemetry] API discovery{' (' + tag + ')' if tag else ''}: found {found[0]}:{found[1]}{found[2]} ({what}) by looking at the ports the miner listens on")
     return found
-def _save_discovered_api(values, tag=""):
-    """Adds the discovered api host / port to /etc/rigcontrol/api.conf, but only for keys that are in neither api.conf nor rigcontrol-agent.conf, so a known miner's settings are never overwritten (a miner whose set port just failed for a moment is left alone)"""
-    try:
-        try:
-            with open(API_CONF_PATH) as f:
-                existing = f.read()
-        except FileNotFoundError:
-            existing = ""
-        lines = []
-        for key, value in values.items():
-            if _read_agent_conf_val(key).strip():
-                continue
-            if re.search(rf"(?m)^\s*{re.escape(key)}\s*=", existing):
-                continue
-            lines.append(f'{key}="{value}"')
-        if not lines:
-            return
-        os.makedirs(os.path.dirname(API_CONF_PATH), exist_ok=True)
-        with open(API_CONF_PATH, "a") as f:
-            if existing and not existing.endswith("\n"):
-                f.write("\n")
-            f.write("# added by API discovery" + (f" ({tag})" if tag else "") + "\n" + "\n".join(lines) + "\n")
-        print(f"[Telemetry] API discovery{' (' + tag + ')' if tag else ''}: saved {', '.join(lines)} to {API_CONF_PATH}")
-    except Exception as e:
-        print(f"[Telemetry] API discovery: could not save to {API_CONF_PATH}: {e}")
 def resolve_active_miner_api(slot):
     """Resolves the real HTTP/TCP stats-API endpoint for whichever miner is actually running under the"""
     pid, cmdline = _find_slot_miner_pid(slot)
@@ -2655,10 +2646,8 @@ def resolve_active_miner_api(slot):
         if not (host and port):
             found = discover_miner_api(pid, miner)
             if found:
-                if found[3] is not None:
-                    _save_discovered_api({hosts[0]: found[0], ports[0]: str(found[1])}, miner)
                 return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": miner, "reason": f"{ports[0]} not set, port found by discovery"}
-            return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf{_discovery_hint()}"}
+            return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in the flightsheet or rigcontrol-agent.conf{_discovery_hint()}"}
         return {"method": "http", "url": f"http://{host}:{port}{path}", "miner": miner}
     if "xmrig" in lc:
         if slot == "cpu":
@@ -2688,7 +2677,7 @@ def resolve_active_miner_api(slot):
         host = _api_setting("TEAMREDMINER_API_HOST")
         port = _api_setting("TEAMREDMINER_API_PORT")
         if not (host and port):
-            return {"method": "none", "reason": "teamredminer: TEAMREDMINER_API_PORT / TEAMREDMINER_API_HOST not set in /etc/rigcontrol/api.conf or rigcontrol-agent.conf"}
+            return {"method": "none", "reason": "teamredminer: TEAMREDMINER_API_PORT / TEAMREDMINER_API_HOST not set in the flightsheet or rigcontrol-agent.conf"}
         return {"method": "tcp", "host": host, "port": int(port), "payload": "summary\n", "miner": "teamredminer"}
     key = _sanitize_miner_key(bin_name)
     api_host = _api_setting(f"{key}_API_HOST")
@@ -2702,8 +2691,6 @@ def resolve_active_miner_api(slot):
         }
     found = discover_miner_api(pid, bin_name)
     if found:
-        if found[3] is not None:
-            _save_discovered_api({f"{key}_API_HOST": found[0], f"{key}_API_PORT": str(found[1])}, bin_name)
         return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": bin_name, "reason": "port found by discovery"}
     return {
         "method": "none",
@@ -2733,7 +2720,6 @@ def collect_named_custom_miner_stats(slot):
     if found:
         result = _collect_named_miner_api_stats(name, found[0], found[1], mining_type)
         if result.get("status") == "ok":
-            _save_discovered_api({f"{key}_API_HOST": found[0], f"{key}_API_PORT": str(found[1])}, name)
             return result
     log_path = _read_agent_conf_val(f"{key}_LOG_PATH") or os.environ.get(f"{key}_LOG_PATH", "").strip()
     log_style = _read_agent_conf_val(f"{key}_LOG_STYLE") or os.environ.get(f"{key}_LOG_STYLE", "").strip()

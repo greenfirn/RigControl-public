@@ -11939,6 +11939,7 @@ function fsMinerTemplateText(minerName) {
         joinText + ", " + urlText,
         "empty PASS drops the pass flag"
     ];
+    if (def.api_args) lines.push("api: " + def.api_args + " ( host " + (def.api_host || "127.0.0.1") + ", port " + (def.api_port || "-") + " ), not added when ARGS already set it");
     if (lower.startsWith("srbminer")) lines.push("ALGO: separate multiple algos with ;");
     return lines.join("\n");
 }
@@ -11959,7 +11960,28 @@ function resolveKnownMinerArgs(minerLower, argsText, cpuConfigText) {
     }
     return (argsText || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
 }
-function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText, argsOnly) {
+function knownMinerApiEndpoint(def, service) {
+    if (service && typeof service === "object") return { host: String(service.host || "127.0.0.1"), port: String(service.port || "") };
+    const svc = String(service || "gpu").trim().toLowerCase();
+    const portRaw = def["api_port_" + svc] !== undefined ? def["api_port_" + svc] : def.api_port;
+    const port = portRaw === undefined || portRaw === null ? "" : String(portRaw).trim();
+    return { host: String(def.api_host || "127.0.0.1").trim(), port: /^\d+$/.test(port) ? port : "" };
+}
+function knownMinerApiArgs(minerLower, argsText, service) {
+    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLower];
+    const tpl = def && typeof def.api_args === "string" ? def.api_args.trim() : "";
+    if (!tpl) return "";
+    const { host, port } = knownMinerApiEndpoint(def, service);
+    if (tpl.includes("%API_PORT%") && !port) return "";
+    const args = String(argsText || "");
+    const flags = tpl.split(/\s+/).map((t) => t.split(/[=:]/)[0]).filter((t) => /^-/.test(t));
+    for (const f of flags) {
+        const esc = f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        if (new RegExp("(^|\\s)" + esc + "(=|\\s|$)").test(args)) return "";
+    }
+    return tpl.replace(/%API_HOST%/g, host).replace(/%API_PORT%/g, port);
+}
+function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText, argsOnly, service) {
     const miner = (minerName || "").trim().toLowerCase();
     const algoFlag = knownMinerAlgoFlag(miner);
     if (!algoFlag) return "";
@@ -11967,7 +11989,8 @@ function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, a
     const passEmpty = passText !== undefined && String(passText || "").trim() === "";
     const poolArgs = buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, passEmpty);
     const resolvedArgs = resolveKnownMinerArgs(miner, argsText, cpuConfigText);
-    const cmd = `${algoFlag} ${algoText || ""} ${poolArgs} ${resolvedArgs}`;
+    const apiArgs = knownMinerApiArgs(miner, `${argsText || ""} ${resolvedArgs}`, service);
+    const cmd = `${algoFlag} ${algoText || ""} ${poolArgs} ${resolvedArgs} ${apiArgs}`;
     return cmd.replace(/\s+/g, " ").trim();
 }
 function joinArgLines(text) {
@@ -12043,7 +12066,7 @@ function buildRigGpuItemObject(values, stash) {
     }
     if ("miner_command" in minerConfig) delete minerConfig.miner_command;
     const minerCommand = !isCustom
-        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true")
+        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE)
         : "";
     if (!isCustom && minerLowerForStash === "xmrig") {
         if (stash.fsXmrigCpuConfigJson) {
@@ -12104,6 +12127,16 @@ function buildRigGpuItemObject(values, stash) {
     if (values.VERSION && values.VERSION.trim()) item.version = values.VERSION.trim();
     item.pool_urls = poolUrls;
     item.miner_config = minerConfig;
+    delete item.api_host;
+    delete item.api_port;
+    if (!isCustom) {
+        const apiDef = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLowerForStash];
+        const apiEp = apiDef ? knownMinerApiEndpoint(apiDef, values.SERVICE_TYPE) : null;
+        if (apiEp && apiEp.port) {
+            item.api_host = apiEp.host;
+            item.api_port = apiEp.port;
+        }
+    }
     if ("miner_command" in item) delete item.miner_command;
     if (minerCommand) {
         item.miner_command = minerCommand;
@@ -12911,7 +12944,7 @@ function addMinerCommandForClipboard(items) {
             const poolUrls = Array.isArray(item.pool_urls) ? item.pool_urls : [];
             const poolSsl = item.pool_ssl === true;
             const tlsOn = mc.tls === 1 || mc.tls === "1" || mc.tls === true;
-            computed = buildKnownMinerCommand(item.miner || "", mc.algo || "", poolUrls, poolSsl, tlsOn, mc.user_config || "", mc.cpu_config || "", mc.pass || "", mc.args_only === 1 || mc.args_only === "1" || mc.args_only === true);
+            computed = buildKnownMinerCommand(item.miner || "", mc.algo || "", poolUrls, poolSsl, tlsOn, mc.user_config || "", mc.cpu_config || "", mc.pass || "", mc.args_only === 1 || mc.args_only === "1" || mc.args_only === true, item.api_port ? { host: item.api_host, port: item.api_port } : undefined);
         }
         if (!computed) {
             if (!("miner_command" in item)) return item;
@@ -13988,7 +14021,9 @@ function renderFsSimpleSuggestions(list, boxId, itemClass, inputId, query) {
     box.classList.remove("hidden");
 }
 function renderFsMinerSuggestions(query) {
-    renderFsSimpleSuggestions(FS_MINER_LIST, "fs-miner-suggestions", "fs-miner-suggestion-item", "fs-field-miner", "");
+    const have = new Set([...FS_MINER_LIST, ...FS_KNOWN_MINER_NAMES, ...Object.keys(FS_MINER_NAME_CANONICAL)].map((n) => n.toLowerCase()));
+    const added = Object.keys(TEMPLATES_CONFIG.known_miners || {}).filter((n) => !have.has(n.toLowerCase()));
+    renderFsSimpleSuggestions([...FS_MINER_LIST, ...added], "fs-miner-suggestions", "fs-miner-suggestion-item", "fs-field-miner", "");
 }
 function renderFsAlgoSuggestions(query) {
     const coins = walletAllCoins();
@@ -16785,6 +16820,93 @@ function loadTemplatesConfigTab() {
             alert("Failed to load templates.json from server");
         });
 }
+const TEMPLATE_MINER_EXAMPLE = {
+    "myminer": {
+        algo_flag: "--algo",
+        url_mode: "full",
+        pool_join: "repeat",
+        pool_template: "--pool %POOL% --user %WALLET% --pass %PASS%",
+        api_host: "127.0.0.1",
+        api_port: "4444",
+        api_args: "--api-host %API_HOST% --api-port %API_PORT%",
+    },
+};
+function validateKnownMinerTemplateText(text) {
+    let obj;
+    try {
+        obj = JSON.parse(text);
+    } catch (err) {
+        return { ok: false, message: "Not valid JSON: " + err.message };
+    }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj) || Object.keys(obj).length === 0) {
+        return { ok: false, message: "Expected an object like {\"minername\": { ... }}" };
+    }
+    const strFields = ["algo_flag", "pool_template", "suffix_template", "api_host", "api_args"];
+    for (const [name, def] of Object.entries(obj)) {
+        if (!name.trim() || name !== name.trim()) return { ok: false, message: "Miner name is empty or has spaces around it" };
+        if (!def || typeof def !== "object" || Array.isArray(def)) return { ok: false, message: `"${name}" must be an object` };
+        for (const f of ["algo_flag", "url_mode", "pool_join", "pool_template"]) {
+            if (typeof def[f] !== "string" || !def[f].trim()) return { ok: false, message: `"${name}": ${f} is required ( text )` };
+        }
+        if (!["full", "bare"].includes(def.url_mode)) return { ok: false, message: `"${name}": url_mode must be full or bare` };
+        if (!["repeat", "comma", "space"].includes(def.pool_join)) return { ok: false, message: `"${name}": pool_join must be repeat, comma or space` };
+        if (!def.pool_template.includes("%POOL%")) return { ok: false, message: `"${name}": pool_template needs %POOL%` };
+        for (const f of strFields) {
+            if (def[f] !== undefined && typeof def[f] !== "string") return { ok: false, message: `"${name}": ${f} must be text` };
+        }
+        if (def.api_port !== undefined && !/^\d{1,5}$/.test(String(def.api_port))) return { ok: false, message: `"${name}": api_port must be a port number` };
+        if (def.api_port !== undefined && (Number(def.api_port) < 1 || Number(def.api_port) > 65535)) return { ok: false, message: `"${name}": api_port must be 1-65535` };
+        if (def.api_args && /%API_PORT%/.test(def.api_args) && def.api_port === undefined) return { ok: false, message: `"${name}": api_args uses %API_PORT% but api_port is not set` };
+        if (def.api_args && /%API_HOST%/.test(def.api_args) && def.api_host === undefined) return { ok: false, message: `"${name}": api_args uses %API_HOST% but api_host is not set` };
+        for (const svc of ["cpu", "gpu", "aux"]) {
+            const v = def["api_port_" + svc];
+            if (v !== undefined && (!/^\d{1,5}$/.test(String(v)) || Number(v) < 1 || Number(v) > 65535)) return { ok: false, message: `"${name}": api_port_${svc} must be a port number` };
+        }
+        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux"]);
+        const extra = Object.keys(def).filter((k) => !known.has(k));
+        if (extra.length) return { ok: false, message: `"${name}": unknown field ${extra.join(", ")}` };
+    }
+    return { ok: true, obj, message: `OK: ${Object.keys(obj).join(", ")}` };
+}
+function setTemplatesMinerStatus(text) {
+    const el = document.getElementById("templates-miner-status");
+    if (el) el.textContent = text;
+}
+function openTemplatesMinerModal() {
+    const ta = document.getElementById("templates-miner-text");
+    if (ta && !ta.value.trim()) ta.value = JSON.stringify(TEMPLATE_MINER_EXAMPLE, null, 4);
+    setTemplatesMinerStatus("");
+    document.getElementById("templates-miner-modal")?.classList.remove("hidden");
+}
+function closeTemplatesMinerModal() {
+    document.getElementById("templates-miner-modal")?.classList.add("hidden");
+}
+function testTemplatesMiner() {
+    const res = validateKnownMinerTemplateText(document.getElementById("templates-miner-text")?.value || "");
+    setTemplatesMinerStatus(res.message);
+    return res;
+}
+function applyTemplatesMiner() {
+    const res = testTemplatesMiner();
+    if (!res.ok) return;
+    const rawEl = document.getElementById("templates-config-raw");
+    let cfg;
+    try {
+        cfg = JSON.parse(rawEl?.value || "");
+    } catch (err) {
+        alert("The templates.json text below is not valid JSON, fix it first: " + err.message);
+        return;
+    }
+    if (!cfg.known_miners || typeof cfg.known_miners !== "object") cfg.known_miners = {};
+    const existing = Object.keys(res.obj).filter((n) => cfg.known_miners[n] !== undefined);
+    if (existing.length && !confirm("Replace the existing template(s): " + existing.join(", ") + "?")) return;
+    Object.assign(cfg.known_miners, res.obj);
+    rawEl.value = JSON.stringify(cfg, null, 4);
+    resizeTemplatesConfigRaw();
+    const statusEl = document.getElementById("templates-config-status");
+    if (statusEl) statusEl.textContent = "Template added below, not saved yet - press Apply to save it on the server";
+    closeTemplatesMinerModal();
+}
 function applyTemplatesConfig() {
     const rawEl = document.getElementById("templates-config-raw");
     const statusEl = document.getElementById("templates-config-status");
@@ -19382,6 +19504,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateConfEditTypeUi();
     document.getElementById("btn-templates-config-reload")?.addEventListener("click", loadTemplatesConfigTab);
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
+    document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
+    document.getElementById("btn-templates-miner-test")?.addEventListener("click", testTemplatesMiner);
+    document.getElementById("btn-templates-miner-apply")?.addEventListener("click", applyTemplatesMiner);
+    document.getElementById("btn-templates-miner-close")?.addEventListener("click", closeTemplatesMinerModal);
+    document.getElementById("btn-templates-miner-close-x")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
     document.getElementById("agentconf-restart-after-apply")?.addEventListener("change", (e) => {
         const rawEl = document.getElementById("agentconf-raw");

@@ -244,7 +244,7 @@ xmrig gpu     --http-host=127.0.0.1 --http-port=18081
 t-rex         --api-bind 127.0.0.1:4067
 ```
 
-the flags are added by the `add_api_flags` function in [miner-control.sh](../Miner-scripts/Miner-control/miner-control.sh). on ubuntu workers the api host and port for each miner come from only two files. `/etc/rigcontrol/api.conf` (written by [write-api.conf](../Miner-scripts/write-api.conf)) holds the defaults, and `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` always overrides it. the launchers and the agent both read them this way, environment variables are not used. there are no api values built into the scripts. `api.conf` is written on the worker with write-api.conf (step 6 in the agent readme). if a miner is in neither file, the launcher adds no api flags and the agent shows no stats for it.
+the api flags are added to the miner command by the flightsheet builder in the dashboard, from the known miner template in `templates.json` ( Settings > Server > Templates: `api_args`, `api_host`, `api_port` ), and the host and port are saved in the flightsheet ( `rig-<gpu|cpu|aux>.json` ) for the agent. there is no `api.conf` and no `add_api_flags` in miner-control any more. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` still overrides the flightsheet value. a flightsheet made before this change has no api flags / values, apply it again from the dashboard.
 
 ### srbminer as custom miner, multi algo raw flightsheet code example
 

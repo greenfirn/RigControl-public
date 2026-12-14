@@ -76,7 +76,7 @@ KERYX_MINER_SUPR_API_PORT=3338
 # --- telemetry ---
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # TELEMETRY_SHARE_SECONDS: (default 5, 0 = off) the agent and the watchdog share one telemetry collection newer than this many seconds, one lock so only one of them runs the GPU tools at a time
-# API_DISCOVERY: (default 0) 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate and save it to api.conf if the miner has no setting; 0 = only the ports in api.conf / rigcontrol-agent.conf
+# API_DISCOVERY: (default 0) 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate; 0 = only the ports from the flightsheet / rigcontrol-agent.conf
 # OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
 # DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running

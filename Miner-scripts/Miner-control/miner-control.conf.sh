@@ -214,6 +214,4 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 #
 # Other paths ( defaults shown, only uncomment to change )
 # MINER_CONF=/etc/rigcontrol/miner.conf
-# API_CONF=/etc/rigcontrol/api.conf
-# AGENT_CONF=/etc/rigcontrol/rigcontrol-agent.conf
 MINER_CONTROL_CONF_EOF

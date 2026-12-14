@@ -9988,3 +9988,14 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 .settings-sub-tabs.hidden {
     display: none;
 }
+
+.templates-toolbar-row {
+    margin-bottom: 6px;
+}
+.templates-miner-dialog {
+    width: min(760px, 94vw);
+}
+.templates-miner-text {
+    min-height: 260px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
