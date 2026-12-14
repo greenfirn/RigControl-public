@@ -9807,3 +9807,26 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #gpu-clocks-modal .cmd-header,
 #gpu-clocks-modal .cmd-body,
 #gpu-clocks-modal .cmd-footer { background: transparent; }
+
+/* Raw content popup: whole dialog dark and flat */
+#raw-content-modal .cmd-dialog {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border: 1px solid var(--border-modal);
+}
+#raw-content-modal .cmd-body {
+    background: transparent;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 0;
+}
+#raw-content-modal .cmd-header,
+#raw-content-modal .cmd-footer,
+#raw-content-modal .raw-content-slot {
+    background: transparent;
+}
+#raw-content-modal .raw-content-slot .dialog-resize-handle-corner {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border-color: var(--border-modal);
+}

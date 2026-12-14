@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Raw content popup: dark flat
+
+**What:** the raw content popup ( flightsheet / config raw JSON ) kept a grey frame around a dark inset; the whole dialog is now the dark flat area like Send Cmd and the update popups, with transparent header, body, footer and slot.
+
+**Verified:** CSS only; not viewed in a browser. The other small popups ( unlock, quick actions, flightsheet pools / wallet save / custom URL / miner config, theme colours ) still use the grey frame + dark inset.
+
+## Supported clocks: stale empty cache no longer hides the GPU name link
+
+**What:** the first agent version saved an empty `{"memory": []}` entry for 5070 Ti cards ( the card answered "requires reset" ) into `/var/lib/rigcontrol/gpu_supported_clocks.json`; the newer agent loaded it as valid data, never read the card again, and the dashboard had nothing to show, so the name was not clickable. Entries are now only accepted when they hold real clock data, invalid saved entries are dropped on load, and any GPU without valid data is read again ( at most every 10 minutes ). A 50-series card therefore picks up its max clocks on the next agent start.
+
+**Verified:** the three embedded Python bodies compile; with a fake `nvidia-smi` and a saved empty cache for a 5070 Ti, the agent replaced it with the max clocks and attached them. Not run on a real worker. A worker that is still in "GPU requires reset" cannot report clocks until it is rebooted.
+
 ## Supported clocks: on by default, 50-series report max clocks only
 
 **What:** `GPU_SUPPORTED_CLOCKS` is on by default again ( set `GPU_SUPPORTED_CLOCKS=0` to turn it off ). Other NVIDIA cards and AMD report the full supported clocks as before. 50-series ( Blackwell ) cards never get the supported clocks query; they report only `max_graphics_mhz` / `max_memory_mhz` from one `nvidia-smi --query-gpu=index,clocks.max.sm,clocks.max.mem` call ( once, cached like the rest ). The GPU name popup shows "Max clocks only ..." for those.

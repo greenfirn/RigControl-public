@@ -3580,8 +3580,17 @@ def _supported_clocks_enabled():
     """Agent flag GPU_SUPPORTED_CLOCKS ( default ON - set GPU_SUPPORTED_CLOCKS=0 in rigcontrol-agent.conf to turn off )"""
     v = (_read_agent_conf_val("GPU_SUPPORTED_CLOCKS") or os.environ.get("GPU_SUPPORTED_CLOCKS", "")).strip().strip("\"'").lower()
     return v not in ("0", "false", "no", "off")
+def _supported_clocks_valid(sc):
+    """A saved / read entry only counts when it holds real clock data ( an empty 'memory' list from an old cache or a failed read does not )"""
+    if not isinstance(sc, dict):
+        return False
+    if any(isinstance(m, dict) and m.get("graphics") for m in (sc.get("memory") or [])):
+        return True
+    if sc.get("sclk") or sc.get("mclk"):
+        return True
+    return bool(sc.get("max_graphics_mhz") or sc.get("max_memory_mhz"))
 def attach_supported_clocks(gpus, allow_smi=True):
-    """One-off per GPU set / driver: supported clocks are read once, saved to GPU_SUPPORTED_CLOCKS_PATH and then added to every telemetry send ( g['supported_clocks'] )"""
+    """One-off per GPU set / driver: supported clocks are read once, saved to GPU_SUPPORTED_CLOCKS_PATH and then added to every telemetry send ( g['supported_clocks'] ). GPUs without valid data are read again ( at most every GPU_SUPPORTED_CLOCKS_RETRY_SECONDS )"""
     if not gpus or gpu_type not in ("NVIDIA", "AMD") or not _supported_clocks_enabled():
         return
     key = _supported_clocks_key(gpus)
@@ -3594,14 +3603,15 @@ def attach_supported_clocks(gpus, allow_smi=True):
             with open(GPU_SUPPORTED_CLOCKS_PATH) as f:
                 saved = json.load(f)
             if saved.get("key") == key and isinstance(saved.get("gpus"), dict):
-                c["by_index"] = {int(k): v for k, v in saved["gpus"].items()}
+                c["by_index"] = {int(k): v for k, v in saved["gpus"].items() if _supported_clocks_valid(v)}
         except (OSError, ValueError):
             pass
-    if not c["by_index"] and allow_smi and time.time() >= c["next_try"]:
+    missing = [g.get("index") for g in gpus if isinstance(g.get("index"), int) and g.get("index") not in c["by_index"]]
+    if missing and allow_smi and time.time() >= c["next_try"]:
         try:
             if gpu_type == "NVIDIA":
-                idxs = [g.get("index") for g in gpus if isinstance(g.get("index"), int) and not _is_blackwell_gpu(g)]
-                bw_idxs = [g.get("index") for g in gpus if isinstance(g.get("index"), int) and _is_blackwell_gpu(g)]
+                idxs = [g.get("index") for g in gpus if g.get("index") in missing and not _is_blackwell_gpu(g)]
+                bw_idxs = [g.get("index") for g in gpus if g.get("index") in missing and _is_blackwell_gpu(g)]
                 got = {}
                 if _gpu_tool_allowed("nvidia-smi"):
                     if idxs:
@@ -3613,16 +3623,17 @@ def attach_supported_clocks(gpus, allow_smi=True):
         except Exception as e:
             print(f"[Telemetry] supported clocks read failed: {type(e).__name__}: {e}")
             got = {}
-        if got and any(got.values()):
-            c["by_index"] = got
+        got = {k: v for k, v in got.items() if _supported_clocks_valid(v)}
+        if got:
+            c["by_index"].update(got)
             try:
                 os.makedirs(os.path.dirname(GPU_SUPPORTED_CLOCKS_PATH), exist_ok=True)
                 with open(GPU_SUPPORTED_CLOCKS_PATH, "w") as f:
-                    json.dump({"key": key, "gpus": {str(k): v for k, v in got.items()}}, f)
+                    json.dump({"key": key, "gpus": {str(k): v for k, v in c["by_index"].items()}}, f)
             except OSError as e:
                 print(f"[Telemetry] supported clocks cache not saved: {e}")
             print(f"[Telemetry] Supported clocks cached for {len(got)} gpu(s) ( {GPU_SUPPORTED_CLOCKS_PATH} ) - sent with every refresh")
-        else:
+        if any(i not in c["by_index"] for i in missing):
             c["next_try"] = time.time() + GPU_SUPPORTED_CLOCKS_RETRY_SECONDS
     for g in gpus:
         sc = c["by_index"].get(g.get("index"))
