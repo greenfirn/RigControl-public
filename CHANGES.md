@@ -1,10 +1,16 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Worker details dialog: grey outer border back
+## Worker details: same frame and panel as the Overview
 
-**What:** the flat dark change set the dialog border to `--console-line` ( `#2a2f36` ), almost the same colour as the background, so the outer border looked missing. The dialog ( `#worker-detail .cmd-dialog` ) and the `.wd-info` panels use `--border-modal` again ( the grey of the other modals ); the dividers inside ( title row, tabs, sections ) stay `--console-line`.
+**What:** the Overview is a grey frame ( `#overview-dialog`, `--surface-modal`, `--border-modal`, 5px corners ) with `.cmd-body` padding / gap 12px and an inner flat dark panel ( `.wd-overview-info`: `--surface-flat`, `1px --console-line-strong`, 6px corners, padding 10px 12px ). The Worker details now use the same: `#worker-detail .cmd-body` is back to 12px padding / gap with no inset background ( the old 3px dark inset is gone ) and the `.wd-info` panels use the Overview panel style ( the mono font and the square corners of the earlier attempt are removed ). Tabs keep the muted / light colours, section dividers `--console-line`.
 
-**Verified:** CSS only, `--border-modal` is `#3c3f4a`. Not viewed in a browser.
+**Verified:** CSS compared with the Overview rules in `app.css`, same variables. Not viewed in a browser.
+
+## Worker details dialog: grey frame kept ( outer border )
+
+**What:** the Worker details dialog is designed as a grey frame ( `#worker-detail .cmd-dialog`, `--surface-modal` with a `--border-modal` border ) around a flat dark body ( `.cmd-body`, 3px inset ), see "Worker detail: same frame + dark flat body as the tab panels". The two earlier flat dark blocks turned the frame itself dark and the body transparent, so the grey outer border disappeared. The dialog, title row, `.cmd-body` and bar rules of the last block are removed, the frame and body are as before again. What stays from the flat dark work: the `.wd-info` panels ( dark, `--console-line` section dividers, mono font ), muted tab labels with a light active tab, transparent tab panels, flat toolbar / Configs panel / active-flightsheet box.
+
+**Verified:** CSS only, read against the existing rules at the end of `app.css` ( the dialog rule that sets the grey frame is untouched ). Not viewed in a browser.
 
 ## Worker details dialog: flat dark on every tab ( GPU / CPU / AUX, Overclocking, GPU's, System, Configs )
 

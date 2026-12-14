@@ -10005,13 +10005,20 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     margin-bottom: 6px;
 }
 
-/* Worker details tabs: dark console scheme ( same as the popout and the GPU's tab ) */
+/* Worker details tabs: same frame and inner panel as the Overview ( grey frame, flat dark panel with a strong line ) */
+#worker-detail .cmd-body {
+    background: transparent;
+    margin: 0;
+    padding: 12px;
+    gap: 12px;
+    border-radius: 0;
+}
 #worker-detail .wd-info {
     background: var(--surface-flat);
-    border: 1px solid var(--border-modal);
-    border-radius: 0;
+    border: 1px solid var(--console-line-strong);
+    border-radius: 6px;
+    padding: 10px 12px;
     color: var(--console-text);
-    font-family: var(--font-mono, ui-monospace, monospace);
 }
 #worker-detail .wd-item + .wd-item {
     border-top-color: var(--console-line);
@@ -10033,16 +10040,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     color: var(--console-text);
 }
 
-/* Worker details dialog ( all tabs ): flat dark, no grey modal background */
-#worker-detail .cmd-dialog {
-    background: var(--surface-flat);
-    border-color: var(--border-modal);
-    border-radius: 0;
-}
-#worker-detail .worker-detail-title-row {
-    background: var(--surface-flat);
-    border-bottom-color: var(--console-line);
-}
+/* Worker details dialog ( all tabs ): the grey frame ( dialog ) stays, the body inside is flat dark */
 #worker-detail .worker-detail-tabs {
     border-bottom-color: var(--console-line);
 }
@@ -10058,8 +10056,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     color: var(--text-success);
 }
 #worker-detail .worker-detail-panel,
-#worker-detail .worker-detail-panels,
-#worker-detail .cmd-body {
+#worker-detail .worker-detail-panels {
     background: transparent;
 }
 #worker-detail .wd-configs-panel,
@@ -10067,7 +10064,4 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #worker-detail .wd-active {
     background: var(--surface-flat);
     border-color: var(--console-line);
-}
-#worker-detail-bar {
-    border-bottom-color: var(--console-line);
 }
