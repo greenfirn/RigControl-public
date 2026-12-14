@@ -3606,6 +3606,36 @@ function applyTabLayout(mode) {
     if (select) select.value = value;
     window.dispatchEvent(new Event("resize"));
 }
+const SUBTAB_STYLE_STORAGE_KEY = "rigcontrol_subtab_style";
+const SUBTAB_STYLE_DEFAULT = "underline";
+function loadSubTabStyle() {
+    try {
+        const saved = localStorage.getItem(SUBTAB_STYLE_STORAGE_KEY);
+        return saved === "pill" || saved === "underline" ? saved : SUBTAB_STYLE_DEFAULT;
+    } catch (e) {
+        return SUBTAB_STYLE_DEFAULT;
+    }
+}
+function applySubTabStyle(mode) {
+    const value = mode === "pill" ? "pill" : SUBTAB_STYLE_DEFAULT;
+    document.body.classList.toggle("subtabs-pill", value === "pill");
+    const select = document.getElementById("subtab-style-select");
+    if (select) select.value = value;
+}
+function applyThemeDataSubTabStyle(data) {
+    if (!data || (data.subTabStyle !== "underline" && data.subTabStyle !== "pill")) return;
+    try { localStorage.setItem(SUBTAB_STYLE_STORAGE_KEY, data.subTabStyle); } catch (e) {}
+    applySubTabStyle(data.subTabStyle);
+}
+function initSubTabStyleControl() {
+    const select = document.getElementById("subtab-style-select");
+    select?.addEventListener("change", () => {
+        const value = select.value === "pill" ? "pill" : SUBTAB_STYLE_DEFAULT;
+        applySubTabStyle(value);
+        try { localStorage.setItem(SUBTAB_STYLE_STORAGE_KEY, value); } catch (e) {}
+    });
+    applySubTabStyle(loadSubTabStyle());
+}
 function applyThemeDataPageAlign(data) {
     if (!data || (data.pageAlign !== "centered" && data.pageAlign !== "left")) return;
     savePageAlign(data.pageAlign);
@@ -4055,6 +4085,7 @@ function buildCurrentColorSchemeData() {
     data.toolbarBtnSize = toolbarBtnStyle.size;
     data.actionOutputIndicatorOff = isActionOutputIndicatorOff();
     data.tabLayout = loadTabLayout();
+    data.subTabStyle = loadSubTabStyle();
     data.pageAlign = loadPageAlign();
     data.tabAlign = loadTabAlign();
     data.toolbarAlign = loadToolbarAlign();
@@ -4139,13 +4170,14 @@ function resetThemeCustomizationsForLoad() {
         localStorage.removeItem(TOOLBAR_BTN_ICON_STORAGE_KEY);
         applyToolbarBtnIcons({});
     }
-    [PAGE_ALIGN_STORAGE_KEY, TAB_ALIGN_STORAGE_KEY, TOOLBAR_ALIGN_STORAGE_KEY, WORKERS_ALIGN_STORAGE_KEY, INFO_ALIGN_STORAGE_KEY, TAB_LAYOUT_STORAGE_KEY, INFO_PANELS_STORAGE_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    [PAGE_ALIGN_STORAGE_KEY, TAB_ALIGN_STORAGE_KEY, TOOLBAR_ALIGN_STORAGE_KEY, WORKERS_ALIGN_STORAGE_KEY, INFO_ALIGN_STORAGE_KEY, TAB_LAYOUT_STORAGE_KEY, SUBTAB_STYLE_STORAGE_KEY, INFO_PANELS_STORAGE_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     applyPageAlign(PAGE_ALIGN_DEFAULT);
     applyTabAlign("centered");
     applyToolbarAlign("centered");
     applyWorkersAlign("centered");
     applyInfoAlign("centered");
     applyTabLayout(TAB_LAYOUT_DEFAULT);
+    applySubTabStyle(SUBTAB_STYLE_DEFAULT);
     renderInfoPanelsList();
     updateActionStats();
     setActionOutputIndicatorOff(false);
@@ -4214,6 +4246,7 @@ async function applyPastedColorSchemeJson() {
     applyThemeDataToolbarBtnStyle(data);
     applyThemeDataActionOutputIndicator(data);
     applyThemeDataTabLayout(data);
+    applyThemeDataSubTabStyle(data);
     applyThemeDataPageAlign(data);
     applyThemeDataTabAlign(data);
     applyThemeDataToolbarAlign(data);
@@ -4243,6 +4276,7 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataToolbarBtnStyle(data);
         applyThemeDataActionOutputIndicator(data);
         applyThemeDataTabLayout(data);
+        applyThemeDataSubTabStyle(data);
         applyThemeDataPageAlign(data);
         applyThemeDataTabAlign(data);
         applyThemeDataToolbarAlign(data);
@@ -4274,6 +4308,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataToolbarBtnStyle(data);
         applyThemeDataActionOutputIndicator(data);
         applyThemeDataTabLayout(data);
+        applyThemeDataSubTabStyle(data);
         applyThemeDataPageAlign(data);
         applyThemeDataTabAlign(data);
         applyThemeDataToolbarAlign(data);
@@ -17948,6 +17983,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         location.reload();
     });
     initTabLayoutControl();
+    initSubTabStyleControl();
     document.querySelectorAll(".action-tab").forEach(btn => {
         btn.addEventListener("click", (e) => {
             const mode = e.target.dataset.mode;

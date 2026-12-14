@@ -8925,7 +8925,8 @@ body.info-align-left #action-stats-bar {
 .settings-main-tab-btn,
 .wdconfig-main-tab-btn,
 .fs-service-tab,
-.fs-miner-config-tab {
+.fs-miner-config-tab,
+.color-scheme-tab-btn {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -8949,7 +8950,8 @@ body.info-align-left #action-stats-bar {
 .settings-main-tab-btn:hover,
 .wdconfig-main-tab-btn:hover,
 .fs-service-tab:hover,
-.fs-miner-config-tab:hover {
+.fs-miner-config-tab:hover,
+.color-scheme-tab-btn:hover {
     color: var(--nav-tab-text-hover);
     background: var(--tab-hover-bg);
 }
@@ -8958,8 +8960,13 @@ body.info-align-left #action-stats-bar {
 .wdconfig-main-tab-btn.active,
 .fs-service-tab.active,
 .fs-miner-config-tab.active,
+.color-scheme-tab-btn.active,
+.worker-detail-tab.active:hover,
 .settings-main-tab-btn.active:hover,
-.wdconfig-main-tab-btn.active:hover {
+.wdconfig-main-tab-btn.active:hover,
+.fs-service-tab.active:hover,
+.fs-miner-config-tab.active:hover,
+.color-scheme-tab-btn.active:hover {
     color: var(--nav-tab-text-active);
     background: color-mix(in srgb, var(--text-accent) 16%, transparent);
     border: none;
@@ -8969,7 +8976,8 @@ body.info-align-left #action-stats-bar {
 .settings-main-tab-btn.active::before,
 .wdconfig-main-tab-btn.active::before,
 .fs-service-tab.active::before,
-.fs-miner-config-tab.active::before {
+.fs-miner-config-tab.active::before,
+.color-scheme-tab-btn.active::before {
     content: "";
     position: absolute;
     left: 0;
@@ -8981,9 +8989,7 @@ body.info-align-left #action-stats-bar {
 }
 .worker-detail-tab.service-on,
 .fs-service-tab.restart-on,
-.fs-miner-config-tab.restart-on {
-    color: var(--text-success);
-}
+.fs-miner-config-tab.restart-on,
 .worker-detail-tab.service-on.active,
 .fs-service-tab.restart-on.active,
 .fs-miner-config-tab.restart-on.active {
@@ -8997,15 +9003,17 @@ body.info-align-left #action-stats-bar {
 .settings-main-tabs,
 .wdconfig-main-tabs,
 .fs-service-tabs,
-.fs-miner-config-tabs {
+.fs-miner-config-tabs,
+.color-scheme-tabs {
     gap: 4px;
     padding-bottom: 8px;
 }
-body.tabs-top .worker-detail-tab,
-body.tabs-top .settings-main-tab-btn,
-body.tabs-top .wdconfig-main-tab-btn,
-body.tabs-top .fs-service-tab,
-body.tabs-top .fs-miner-config-tab {
+body:not(.subtabs-pill) .worker-detail-tab,
+body:not(.subtabs-pill) .settings-main-tab-btn,
+body:not(.subtabs-pill) .wdconfig-main-tab-btn,
+body:not(.subtabs-pill) .fs-service-tab,
+body:not(.subtabs-pill) .fs-miner-config-tab,
+body:not(.subtabs-pill) .color-scheme-tab-btn {
     height: auto;
     padding: 2px 0;
     border-radius: 0;
@@ -9013,40 +9021,113 @@ body.tabs-top .fs-miner-config-tab {
     background: none;
     font-size: calc(var(--font-size-tab) * 0.92);
 }
-body.tabs-top .worker-detail-tab:hover,
-body.tabs-top .settings-main-tab-btn:hover,
-body.tabs-top .wdconfig-main-tab-btn:hover,
-body.tabs-top .fs-service-tab:hover,
-body.tabs-top .fs-miner-config-tab:hover,
-body.tabs-top .worker-detail-tab.active,
-body.tabs-top .settings-main-tab-btn.active,
-body.tabs-top .wdconfig-main-tab-btn.active,
-body.tabs-top .fs-service-tab.active,
-body.tabs-top .fs-miner-config-tab.active,
-body.tabs-top .settings-main-tab-btn.active:hover,
-body.tabs-top .wdconfig-main-tab-btn.active:hover {
+body:not(.subtabs-pill) .worker-detail-tab:hover,
+body:not(.subtabs-pill) .settings-main-tab-btn:hover,
+body:not(.subtabs-pill) .wdconfig-main-tab-btn:hover,
+body:not(.subtabs-pill) .fs-service-tab:hover,
+body:not(.subtabs-pill) .fs-miner-config-tab:hover,
+body:not(.subtabs-pill) .color-scheme-tab-btn:hover,
+body:not(.subtabs-pill) .worker-detail-tab.active,
+body:not(.subtabs-pill) .settings-main-tab-btn.active,
+body:not(.subtabs-pill) .wdconfig-main-tab-btn.active,
+body:not(.subtabs-pill) .fs-service-tab.active,
+body:not(.subtabs-pill) .fs-miner-config-tab.active,
+body:not(.subtabs-pill) .color-scheme-tab-btn.active,
+body:not(.subtabs-pill) .worker-detail-tab.active:hover,
+body:not(.subtabs-pill) .settings-main-tab-btn.active:hover,
+body:not(.subtabs-pill) .wdconfig-main-tab-btn.active:hover,
+body:not(.subtabs-pill) .fs-service-tab.active:hover,
+body:not(.subtabs-pill) .fs-miner-config-tab.active:hover,
+body:not(.subtabs-pill) .color-scheme-tab-btn.active:hover {
     background: none;
 }
-body.tabs-top .worker-detail-tab.active,
-body.tabs-top .settings-main-tab-btn.active,
-body.tabs-top .wdconfig-main-tab-btn.active,
-body.tabs-top .fs-service-tab.active,
-body.tabs-top .fs-miner-config-tab.active {
+body:not(.subtabs-pill) .worker-detail-tab.active,
+body:not(.subtabs-pill) .settings-main-tab-btn.active,
+body:not(.subtabs-pill) .wdconfig-main-tab-btn.active,
+body:not(.subtabs-pill) .fs-service-tab.active,
+body:not(.subtabs-pill) .fs-miner-config-tab.active,
+body:not(.subtabs-pill) .color-scheme-tab-btn.active {
     text-decoration: underline;
     text-underline-offset: 6px;
 }
-body.tabs-top .worker-detail-tab.active::before,
-body.tabs-top .settings-main-tab-btn.active::before,
-body.tabs-top .wdconfig-main-tab-btn.active::before,
-body.tabs-top .fs-service-tab.active::before,
-body.tabs-top .fs-miner-config-tab.active::before {
+body:not(.subtabs-pill) .worker-detail-tab.active::before,
+body:not(.subtabs-pill) .settings-main-tab-btn.active::before,
+body:not(.subtabs-pill) .wdconfig-main-tab-btn.active::before,
+body:not(.subtabs-pill) .fs-service-tab.active::before,
+body:not(.subtabs-pill) .fs-miner-config-tab.active::before,
+body:not(.subtabs-pill) .color-scheme-tab-btn.active::before {
     display: none;
 }
-body.tabs-top .worker-detail-tabs,
-body.tabs-top .settings-main-tabs,
-body.tabs-top .wdconfig-main-tabs,
-body.tabs-top .fs-service-tabs,
-body.tabs-top .fs-miner-config-tabs {
+body:not(.subtabs-pill) .worker-detail-tabs,
+body:not(.subtabs-pill) .settings-main-tabs,
+body:not(.subtabs-pill) .wdconfig-main-tabs,
+body:not(.subtabs-pill) .fs-service-tabs,
+body:not(.subtabs-pill) .fs-miner-config-tabs,
+body:not(.subtabs-pill) .color-scheme-tabs {
+    gap: 22px;
+    padding-bottom: 10px;
+}
+#cmd-modal .cmd-main-tab-btn {
+    position: relative;
+    height: max(26px, calc(var(--font-size-tab) * 2.4));
+    padding: 0 14px;
+    margin-bottom: 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--nav-tab-text);
+    font-family: inherit;
+    font-size: var(--font-size-tab);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: background-color 0.15s, color 0.15s;
+}
+#cmd-modal .cmd-main-tab-btn:hover {
+    color: var(--nav-tab-text-hover);
+    background: var(--tab-hover-bg);
+}
+#cmd-modal .cmd-main-tab-btn.active,
+#cmd-modal .cmd-main-tab-btn.active:hover {
+    color: var(--nav-tab-text-active);
+    background: color-mix(in srgb, var(--text-accent) 16%, transparent);
+    border: none;
+}
+#cmd-modal .cmd-main-tab-btn.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--text-accent);
+}
+#cmd-modal .cmd-main-tabs {
+    gap: 4px;
+    padding-bottom: 8px;
+}
+body:not(.subtabs-pill) #cmd-modal .cmd-main-tab-btn {
+    height: auto;
+    padding: 2px 0;
+    border-radius: 0;
+    overflow: visible;
+    background: none;
+    font-size: calc(var(--font-size-tab) * 0.92);
+}
+body:not(.subtabs-pill) #cmd-modal .cmd-main-tab-btn:hover,
+body:not(.subtabs-pill) #cmd-modal .cmd-main-tab-btn.active,
+body:not(.subtabs-pill) #cmd-modal .cmd-main-tab-btn.active:hover {
+    background: none;
+}
+body:not(.subtabs-pill) #cmd-modal .cmd-main-tab-btn.active {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+}
+body:not(.subtabs-pill) #cmd-modal .cmd-main-tab-btn.active::before {
+    display: none;
+}
+body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
     gap: 22px;
     padding-bottom: 10px;
 }
