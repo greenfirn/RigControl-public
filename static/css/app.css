@@ -9436,7 +9436,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #statuslog-modal .cmd-dialog::before,
 #refresh-modal .cmd-dialog::before {
     background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
-    border: 1px solid #30363d;
+    border: 1px solid var(--border-modal);
 }
 
 /* the body must not paint over the dark box */
@@ -9450,7 +9450,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     background: transparent;
 }
 
-/* Tab panels: container styling same as Overview (dark #16191d, thin #30363d border) */
+/* Tab panels: container styling same as Overview (dark #16191d, thin var(--border-modal) border) */
 #wdconfig-modal .cmd-dialog::before,
 #stats-modal .cmd-dialog::before,
 #wallet-modal .cmd-dialog::before,
@@ -9473,7 +9473,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #wdconfig-modal .wdconfig-mining-pause-note,
 .info-panels-list {
     background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
-    border-color: #30363d;
+    border-color: var(--border-modal);
     border-width: 0.5px;
 }
 
@@ -9530,7 +9530,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #fs-miner-config-modal .fs-miner-config-dialog,
 #fs-pools-modal .fs-pools-dialog {
     background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
-    border: 0.5px solid #30363d;
+    border: 0.5px solid var(--border-modal);
 }
 #unlock-modal .cmd-header,
 #fs-pools-modal .cmd-header,
@@ -9546,7 +9546,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #cmd-modal .cmd-header,
 #logs-modal .cmd-header {
     background: transparent;
-    border-bottom: 0.5px solid #30363d;
+    border-bottom: 0.5px solid var(--border-modal);
 }
 #unlock-modal .cmd-footer,
 #fs-pools-modal .cmd-footer,
@@ -9562,7 +9562,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #cmd-modal .cmd-footer,
 #logs-modal .cmd-footer {
     background: transparent;
-    border-top: 0.5px solid #30363d;
+    border-top: 0.5px solid var(--border-modal);
 }
 #unlock-modal .cmd-body,
 #fs-pools-modal .cmd-body,
@@ -9621,7 +9621,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #cmd-modal .fs-editor-panel,
 #logs-modal .fs-editor-panel {
     background: transparent;
-    border-color: #30363d;
+    border-color: var(--border-modal);
     border-width: 0.5px;
 }
 #cmd-modal .cmd-main-tabs,
@@ -9632,5 +9632,5 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #backups-modal .backups-list-panel,
 #backups-modal .backups-preview-list {
     background: transparent;
-    border-color: #30363d;
+    border-color: var(--border-modal);
 }

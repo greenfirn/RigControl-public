@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab panel / popup border uses the theme border colour
+
+**What:** the thin border added to the tab panels and popups used a fixed `#30363d`, nearly invisible on the dark `#16191d` box. Overview actually takes its border colour from the theme (`--border-modal`), so the tabs and popups now do the same and the grey border shows.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Popup modules: Overview colour + flat treatment
 
 **What:** Send Cmd, Logs / Config and the other popups (unlock, flightsheet pools / wallet save / custom URL / miner config, raw content, quick actions, agent / server update, theme colours and its JSON popup) now use the same dark `#16191d` box with a 0.5px `#30363d` border, a transparent header/footer with thin dividers, 4px body padding, and no own background/border on the inner list/editor panels. Send Cmd's tab strip, saved-command toolbar and list headers and the Logs toolbar and backup lists are transparent too.
