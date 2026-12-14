@@ -9449,3 +9449,66 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #refresh-modal .cmd-body {
     background: transparent;
 }
+
+/* Tab panels: container styling same as Overview (dark #16191d, thin #30363d border) */
+#wdconfig-modal .cmd-dialog::before,
+#stats-modal .cmd-dialog::before,
+#wallet-modal .cmd-dialog::before,
+#fs-modal .cmd-dialog::before,
+#oc-modal .cmd-dialog::before,
+#statuslog-modal .cmd-dialog::before,
+#refresh-modal .cmd-dialog::before {
+    border-width: 0.5px;
+}
+#wdconfig-modal .fs-list,
+#fs-modal .fs-list,
+#oc-modal .fs-list,
+#wallet-modal .fs-list,
+#statuslog-modal .fs-list,
+#wdconfig-modal .fs-list-header,
+#fs-modal .fs-list-header,
+#oc-modal .oc-list-header,
+#statuslog-modal .statuslog-list-header,
+#refresh-modal .cmd-footer,
+#wdconfig-modal .wdconfig-mining-pause-note,
+.info-panels-list {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border-color: #30363d;
+    border-width: 0.5px;
+}
+
+/* Tab panels flattened like Overview: thin body padding, no extra inner panel boxes.
+   Only the containers needed for lists / scrolling stay (layout only, no own background or border). */
+#wdconfig-modal .cmd-body,
+#stats-modal .cmd-body,
+#wallet-modal .cmd-body,
+#fs-modal .cmd-body,
+#oc-modal .cmd-body,
+#statuslog-modal .cmd-body,
+#refresh-modal .cmd-body {
+    padding: 4px;
+    gap: 4px;
+}
+#fs-modal .fs-list,
+#oc-modal .fs-list,
+#wallet-modal .fs-list,
+#wdconfig-modal .fs-list,
+#statuslog-modal .fs-list {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+}
+#fs-modal .fs-list-panel,
+#oc-modal .fs-list-panel,
+#wallet-modal .fs-list-panel,
+#wdconfig-modal .fs-list-panel,
+#statuslog-modal .fs-list-panel,
+#fs-modal .fs-editor-panel,
+#oc-modal .fs-editor-panel,
+#wallet-modal .fs-editor-panel,
+#wdconfig-modal .fs-editor-panel,
+#statuslog-modal .fs-editor-panel {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}

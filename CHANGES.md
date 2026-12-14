@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab panels flattened like Overview
+
+**What:** on the 7 tab panels the body padding/gap is now 4px (was 12px, Settings 14px/16px, gap 24px) and the inner list container (`fs-list`) and the list/editor panels have no own background or border any more, so the rows/fields sit directly on the dark box like Overview. Containers used for layout, lists and scrolling are kept.
+
+**Verified:** CSS only; not viewed in a browser. Not changed: input/select/textarea styling, list header rows, sub-tab content boxes with their own rules ( e.g. Status Log details box, Settings sections ), so some tabs may still show an inner box. Tell me which and I'll remove it.
+
+## Tab panels: containers styled like Overview
+
+**What:** the box border on the 7 tab panels is now 0.5px like Overview, and the list containers, list headers, the Settings footer and the pause note inside them use the Overview dark `#16191d` / `#30363d` colours (following the worker-list transparency). The Info panels list in Themes got the same colours.
+
+**Verified:** CSS only; not viewed in a browser. Not changed: form inputs, textareas, the status log details box, sub-tab content boxes and anything not in the selector list above.
+
 ## Tab panels: body no longer hides the dark box
 
 **What:** the previous change had no visible effect because each tab's `.cmd-body` painted its own opaque grey over the box. The body is now transparent in the 7 tab panels so the Overview-style dark background and grey border show.
