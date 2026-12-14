@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet builder: api flags in user_config for all known miners
+
+**What:** the template api flag is now also written into `user_config` ( the args ) of built-in known miners, with or without Args only, next to the args you typed ( template-only miners already had it ). The command ( `miner_command` ) is now built from that `user_config`, the builder no longer appends the api flag to the command itself for these miners ( the command text is the same ). Miners with a JSON user_config ( below ) still get the flag appended to the command. Opening a saved flightsheet shows the args with the api flag in the Args box, saving again does not add it twice ( skipped when the args already have one of the flags ), so the flag stays as it was saved: after changing a template api port, delete the old flag from the args and save to get the new one. Miners whose user_config holds a JSON config ( bzminer / xmrig oc json, srbminer original config ) are left as they were.
+
+**Verified:** jsdom: gminer, xmrig, rigel, bzminer, with and without Args only, empty args, args that already have the flag ( kept ): `user_config` has the flag, the command is the same as before, saving the saved args again gives the same user_config and command. Not run on a worker.
+
+## Flightsheet builder: Args only also adds the template api flag
+
+**What:** with Args only on, the command was just the typed args. It now also gets the miner template's `api_args` ( same rule as the normal build: not added when the args already have one of the api flags, port from the template / service ), so the raw content command has it. Template-only miners already had it in `user_config`. Open, Save and apply an older Args only flightsheet to get it.
+
+**Verified:** jsdom: gminer `--foo` gives `--foo --api 10050`, `--foo --api 9999` is left alone, xmrig, rigel and keryx-miner get their flag. Not run on a worker.
+
 ## miner-control: api wait commented out
 
 **What:** in `Miner-scripts/Miner-control/miner-control.sh` `check_api_health` always returned ok ( it was only a stub since the api flags and port discovery moved out ), so "Waiting for API to start", "API is up and running" and the 30 s wait loop in both start functions ( plain and screen ) did nothing but log. The function and both wait blocks are commented out ( kept as `#` lines, not deleted ), the start now goes straight to the `ARGS/OCS` line. `API_HOST` / `API_PORT` are still logged in the start header. `manual_start_gpu.sh` and `manual_start_gpu--no-screen.sh` have a real port check ( TCP connect ), they are unchanged.

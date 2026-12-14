@@ -12018,15 +12018,18 @@ function knownMinerApiArgs(minerLower, argsText, service) {
     }
     return tpl.replace(/%API_HOST%/g, host).replace(/%API_PORT%/g, port);
 }
-function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText, argsOnly, service) {
+function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText, argsOnly, service, noApi) {
     const miner = (minerName || "").trim().toLowerCase();
     const algoFlag = knownMinerAlgoFlag(miner);
     if (!knownMinerDef(miner)) return "";
-    if (argsOnly) return resolveKnownMinerArgs(miner, argsText, cpuConfigText).replace(/\s+/g, " ").trim();
+    if (argsOnly) {
+        const onlyArgs = resolveKnownMinerArgs(miner, argsText, cpuConfigText);
+        return `${onlyArgs} ${noApi ? "" : knownMinerApiArgs(miner, `${argsText || ""} ${onlyArgs}`, service)}`.replace(/\s+/g, " ").trim();
+    }
     const passEmpty = passText !== undefined && String(passText || "").trim() === "";
     const poolArgs = buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, passEmpty);
     const resolvedArgs = resolveKnownMinerArgs(miner, argsText, cpuConfigText);
-    const apiArgs = knownMinerApiArgs(miner, `${argsText || ""} ${resolvedArgs}`, service);
+    const apiArgs = noApi ? "" : knownMinerApiArgs(miner, `${argsText || ""} ${resolvedArgs}`, service);
     const cmd = `${algoFlag ? `${algoFlag} ${algoText || ""}` : ""} ${poolArgs} ${resolvedArgs} ${apiArgs}`;
     return cmd.replace(/\s+/g, " ").trim();
 }
@@ -12114,8 +12117,14 @@ function buildRigGpuItemObject(values, stash) {
         const tplCmd = buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", values.ARGS || "", "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE);
         if (tplCmd) minerConfig.user_config = tplCmd; else delete minerConfig.user_config;
     }
+    const plainArgsMiner = !isCustom && !tplMinerDef && userConfigForJson === values.ARGS && knownMinerDef(minerLowerForStash);
+    if (plainArgsMiner) {
+        const ucNow = minerConfig.user_config || "";
+        const apiExtra = knownMinerApiArgs(minerLowerForStash, `${ucNow} ${resolveKnownMinerArgs(minerLowerForStash, ucNow, stash.fsXmrigCpuConfigJson || "")}`, values.SERVICE_TYPE);
+        if (apiExtra) minerConfig.user_config = `${ucNow} ${apiExtra}`.trim();
+    }
     const minerCommand = (!isCustom && !tplMinerDef)
-        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE)
+        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", (plainArgsMiner ? minerConfig.user_config : userConfigForJson) || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE, !!plainArgsMiner)
         : "";
     if (!isCustom && minerLowerForStash === "xmrig") {
         if (stash.fsXmrigCpuConfigJson) {
