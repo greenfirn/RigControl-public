@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: General tab renamed Browser
+
+**What:** the label of the Settings General tab is now Browser ( it holds the browser settings ). Only the label changed.
+
+**Verified:** label only; not viewed in a browser.
+
+## Settings: Templates and Backups are sub tabs of Server
+
+**What:** the Settings main tabs are now Docs, General, Stats, Server. Under Server a sub tab row shows Settings ( the previous Server content ), Templates and Backups; the row is only shown while one of the three is open and Server stays highlighted in the main row. Nothing inside the three panels changed, and code that jumps to Backups ( for example after a restore ) still lands on the same panel.
+
+**Verified:** jsdom: main / sub highlight, visible panel and the sub row show / hide when switching between General, Server, Templates, Backups and Stats. Not viewed in a browser ( sub-tab styling follows the existing tab styles ).
+
 ## Stats database default interval is 30 s ( was 10 s ), 7 days kept
 
 **What:** the default time between local stats samples is now 30 s instead of 10 s: the Stats Database Interval box in the dashboard settings, the agent code defaults ( Ubuntu, Windows ), the conf templates ( `rigcontrol-agent.conf` default text in the dashboard, `rigcontrol-agent-local.sh`, `copy-paste-update.sh`, Windows `rigcontrol_agent.conf` ) and their comments. Max days was already 7 everywhere. An existing worker keeps the value in its own conf ( an update never changes values you have ), so existing workers stay on 10 s until set again, for example with the dashboard Apply or by editing `STATS_DB_INTERVAL_SECONDS`. The 5 s minimum is unchanged.

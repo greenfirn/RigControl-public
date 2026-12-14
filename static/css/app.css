@@ -9981,3 +9981,10 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 .docs-md hr { border: 0; border-top: 1px solid var(--border-modal); margin: 12px 0; }
 .docs-md .docs-md-img { max-width: 100%; height: auto; }
 .docs-md .docs-code-wrap { margin: 6px 0; }
+
+.settings-sub-tabs {
+    margin-top: 8px;
+}
+.settings-sub-tabs.hidden {
+    display: none;
+}

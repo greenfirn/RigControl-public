@@ -8930,6 +8930,11 @@ function initSettingsMainTabs() {
             switchSettingsMainTab(btn.dataset.tabPanel);
         });
     });
+    document.querySelectorAll("#settings-server-subtabs .settings-main-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            switchSettingsMainTab(btn.dataset.tabPanel);
+        });
+    });
 }
 const DOCS_RAW_BASE = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/";
 const DOCS_GH_BASE = "https://github.com/greenfirn/RigControl-public/blob/main/";
@@ -9204,9 +9209,17 @@ function initDocsViewer() {
 }
 
 function switchSettingsMainTab(tabName) {
+    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
+        btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
     });
+    const subBar = document.getElementById("settings-server-subtabs");
+    if (subBar) {
+        subBar.classList.toggle("hidden", !serverGroup);
+        subBar.querySelectorAll(".settings-main-tab-btn").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
+        });
+    }
     document.querySelectorAll("#refresh-modal .settings-main-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
