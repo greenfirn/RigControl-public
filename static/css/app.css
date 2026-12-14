@@ -10059,8 +10059,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border-color: var(--console-line);
 }
 
-/* Overview, GPU's and CPU's tabs: all the same frame - grey frame ( 0.5px grey border + the 2px body padding ) around the flat dark panel */
-body #overview-dialog,
+/* GPU's and CPU's tabs: the same frame as the Overview ( the Overview itself is not touched ) - grey frame ( 0.5px grey border + the 2px body padding ) around the flat dark panel */
 body #gpus-modal .cmd-dialog,
 body #cpus-modal .cmd-dialog {
     background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview frame left as it was
+
+**What:** the last two CSS changes also matched `#overview-dialog`, the Overview looked thicker. `#overview-dialog` is removed from them again, the Overview uses only its original rules. The GPU's / CPU's change stays ( they match the Overview, not the other way round ).
+
+**Verified:** CSS only. Not viewed in a browser.
+
 ## Worker details frame back to the thin original, GPU's / CPU's grey border
 
 **What:** the Worker details body had a 12px margin ( grey frame way too wide ). The `#worker-detail .cmd-body` rule of the last change is removed, the original rule is active again: flat dark body, 3px margin, 4px padding, 3px corners. The dark `.wd-info` boxes inside keep the Overview panel style. The Overview, GPU's and CPU's dialogs had a `0.5px` border ( `border-width: 0.5px` rule ) in `--console-line-strong` ( `#30363d`, about the colour of the dark background ), so it was hardly visible. They now have the Overview frame: dialog background `--surface-modal` ( the GPU's / CPU's dialogs were the dark `--surface-flat`, so there was no grey frame around the panel, the grey ring is the `0.5px` border plus the `2px` body padding, about 3px ) with the flat dark panel inside ( `#gpus-tab-info`, `#cpus-tab-info`: `--surface-flat`, `1px --console-line-strong`, 6px corners, like `.wd-overview-info` ), the list opacity setting ( `--worker-list-mix` ) still applies. And a `0.5px solid --border-modal` ( grey ) border, only the colour changed, the width stays the thin 0.5px of the other tabs ( a first try used 1px, too thick ), set with `!important` and an extra `body` in the selector so no earlier layout rule can lower it ( `body #overview-dialog`, `body #gpus-modal .cmd-dialog`, `body #cpus-modal .cmd-dialog` ).
