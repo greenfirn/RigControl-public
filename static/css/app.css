@@ -9754,3 +9754,11 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border-radius: 3px;
     box-shadow: 0 0 0 2px var(--surface-modal), 0 0 0 3px var(--border-modal);
 }
+
+#statuslog-modal .statuslog-search-row {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border: none;
+    margin: 0 3px 3px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 2px var(--surface-modal), 0 0 0 3px var(--border-modal);
+}

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Status Log: search row dark like the body
+
+**What:** the row with the severity filter and the two search boxes sits between the body and the footer, so it showed the grey frame. It is now a dark inset with the same frame as the body and footer.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Status Log / Settings footer: dark like the body
 
 **What:** the footer bar ( Prev / Next / Refresh / Delete / Clear ) kept the old grey `--surface-modal-panel`; it is now a dark inset with the same frame as the body.
