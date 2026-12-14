@@ -185,12 +185,6 @@ const TEMPLATES_CONFIG = {
             pool_join: "repeat",
             pool_template: "--url %POOL% --user %WALLET% --pass %PASS%",
         },
-        wildrig: {
-            algo_flag: "--algo",
-            url_mode: "full",
-            pool_join: "repeat",
-            pool_template: "--url %POOL% --user %WALLET% --pass %PASS%",
-        },
         gminer: {
             algo_flag: "--algo",
             url_mode: "full",
@@ -11904,7 +11898,7 @@ function stripKnownMinerPassFlag(tpl) {
 }
 function buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, passEmpty) {
     const miner = (minerName || "").trim().toLowerCase();
-    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[miner];
+    const def = knownMinerDef(miner);
     if (!def) return "";
     const urls = poolUrls.length > 0 ? poolUrls : [""];
     const bareList = urls.map((u) => bareFsPoolUrl(u));
@@ -11928,7 +11922,7 @@ function fsMinerTemplateText(minerName) {
     const lower = raw.toLowerCase();
     if (!raw) return "type or pick a miner to see its template";
     if (lower === "custom") return "custom: no template, ARGS is the whole command line after the miner name";
-    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[lower];
+    const def = knownMinerDef(lower);
     if (!def) return raw + ": no known miner template, use custom with a download link";
     const joinText = def.pool_join === "comma" ? "pools joined with commas"
         : def.pool_join === "space" ? "pools joined with spaces"
@@ -11945,7 +11939,7 @@ function fsMinerTemplateText(minerName) {
     return lines.join("\n");
 }
 function knownMinerAlgoFlag(minerLower) {
-    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLower];
+    const def = knownMinerDef(minerLower);
     return def ? (def.algo_flag || "") : "";
 }
 function isOcJsonBlob(argsText) {
@@ -11965,11 +11959,17 @@ const FS_BUILTIN_INSTALL_MINERS = new Set([
     "xmrig", "wildrig-multi", "wildrig-ng", "wildrig", "bzminer", "srbminer", "srbminer-multi", "srbminer-cpu", "srbminer-multi-cpu", "srbminer-gpu",
     "rigel", "lolminer", "onezerominer", "gminer", "teamredminer", "trex", "t-rex",
 ]);
+const FS_KNOWN_MINER_ALIASES = { wildrig: "wildrig-multi" };
+function knownMinerDef(name) {
+    const km = TEMPLATES_CONFIG.known_miners || {};
+    const key = String(name || "").trim().toLowerCase();
+    return km[key] || km[FS_KNOWN_MINER_ALIASES[key]] || null;
+}
 function templateOnlyMinerDef(minerLower) {
     const key = String(minerLower || "").trim().toLowerCase();
     if (!key || key === "custom" || FS_BUILTIN_INSTALL_MINERS.has(key)) return null;
-    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[key];
-    return def && def.algo_flag ? def : null;
+    const def = knownMinerDef(key);
+    return def && def.pool_template ? def : null;
 }
 function fsRawNeedsApiRefresh(rawText) {
     let body;
@@ -11977,7 +11977,7 @@ function fsRawNeedsApiRefresh(rawText) {
     const items = body && Array.isArray(body.items) ? body.items : [];
     return items.some((it) => {
         if (!it || typeof it !== "object" || it.api_port || it.miner === "custom") return false;
-        const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[String(it.miner || "").toLowerCase()];
+        const def = knownMinerDef(String(it.miner || "").toLowerCase());
         return !!(def && def.api_port !== undefined);
     });
 }
@@ -11998,7 +11998,7 @@ function knownMinerApiEndpoint(def, service) {
     return { host: String(def.api_host || "127.0.0.1").trim(), port: /^\d+$/.test(port) ? port : "" };
 }
 function knownMinerApiArgs(minerLower, argsText, service) {
-    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLower];
+    const def = knownMinerDef(minerLower);
     const tpl = def && typeof def.api_args === "string" ? def.api_args.trim() : "";
     if (!tpl) return "";
     const { host, port } = knownMinerApiEndpoint(def, service);
@@ -12014,13 +12014,13 @@ function knownMinerApiArgs(minerLower, argsText, service) {
 function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText, argsOnly, service) {
     const miner = (minerName || "").trim().toLowerCase();
     const algoFlag = knownMinerAlgoFlag(miner);
-    if (!algoFlag) return "";
+    if (!knownMinerDef(miner)) return "";
     if (argsOnly) return resolveKnownMinerArgs(miner, argsText, cpuConfigText).replace(/\s+/g, " ").trim();
     const passEmpty = passText !== undefined && String(passText || "").trim() === "";
     const poolArgs = buildKnownMinerPoolArgs(minerName, poolUrls, poolSsl, tlsOn, argsText, passEmpty);
     const resolvedArgs = resolveKnownMinerArgs(miner, argsText, cpuConfigText);
     const apiArgs = knownMinerApiArgs(miner, `${argsText || ""} ${resolvedArgs}`, service);
-    const cmd = `${algoFlag} ${algoText || ""} ${poolArgs} ${resolvedArgs} ${apiArgs}`;
+    const cmd = `${algoFlag ? `${algoFlag} ${algoText || ""}` : ""} ${poolArgs} ${resolvedArgs} ${apiArgs}`;
     return cmd.replace(/\s+/g, " ").trim();
 }
 function joinArgLines(text) {
@@ -12179,7 +12179,7 @@ function buildRigGpuItemObject(values, stash) {
         if (tplMinerDef.log_style) item.log_style = String(tplMinerDef.log_style).trim();
     }
     if (!isCustom) {
-        const apiDef = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLowerForStash];
+        const apiDef = knownMinerDef(minerLowerForStash);
         const apiEp = apiDef ? knownMinerApiEndpoint(apiDef, values.SERVICE_TYPE) : null;
         if (apiEp && apiEp.port) {
             item.api_host = apiEp.host;
@@ -16901,9 +16901,10 @@ function validateKnownMinerTemplateText(text) {
     for (const [name, def] of Object.entries(obj)) {
         if (!name.trim() || name !== name.trim()) return { ok: false, message: "Miner name is empty or has spaces around it" };
         if (!def || typeof def !== "object" || Array.isArray(def)) return { ok: false, message: `"${name}" must be an object` };
-        for (const f of ["algo_flag", "url_mode", "pool_join", "pool_template"]) {
+        for (const f of ["url_mode", "pool_join", "pool_template"]) {
             if (typeof def[f] !== "string" || !def[f].trim()) return { ok: false, message: `"${name}": ${f} is required ( text )` };
         }
+        if (typeof def.algo_flag !== "string") return { ok: false, message: `"${name}": algo_flag is required ( text, "" if the miner has no algo flag )` };
         if (!["full", "bare"].includes(def.url_mode)) return { ok: false, message: `"${name}": url_mode must be full or bare` };
         if (!["repeat", "comma", "space"].includes(def.pool_join)) return { ok: false, message: `"${name}": pool_join must be repeat, comma or space` };
         if (!def.pool_template.includes("%POOL%")) return { ok: false, message: `"${name}": pool_template needs %POOL%` };

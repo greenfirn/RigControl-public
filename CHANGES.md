@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Known miner template: keryx-miner-supr
+
+**What:** new `keryx-miner-supr` template from the rig-conf example: pool part `-s %POOL% -a %WALLET%` ( pool address as typed ), api `127.0.0.1:3338` with `--api-bind %API_HOST%:%API_PORT%`, `bin` `keryx-miner-supr`, install link of the v0.12.2 modern build ( edit it for another version or the non-modern build ). Extra flags like `--high`, `--resident-tree`, `--model-dir` go in ARGS. `--update --all` adds it to an existing `templates.json`.
+
+**Verified:** jsdom: a keryx-miner-supr flightsheet item builds with the install link, api 3338 and the full args. Not run on a worker. Note the supr build uses `--model-dir` ( singular ), keryx-miner `--models-dir`.
+
+## Known miner templates: plain wildrig removed, keryx-miner added, algo flag may be empty
+
+**What:** the `wildrig` template was only a copy of `wildrig-multi` ( the old name ), so it is gone from `templates.json` and the built-in defaults; the name `wildrig` ( old flightsheets ) still works, the dashboard maps it to `wildrig-multi`. New `keryx-miner` template from the old agent conf example: pool part `--mining-address %WALLET% --keryxd-address %POOL%` ( node address without scheme ), api `127.0.0.1:3338` with `--api-bind %API_HOST%:%API_PORT%`, `bin` `keryx-miner`, install link of the v0.5.3-PoM release ( edit it for another version ). To allow it, `algo_flag` may now be empty ( the miner has no algo flag, the algo is left out of the command ). A server that already has `wildrig` in its `templates.json` keeps it, harmless; `--update --all` adds `keryx-miner`. keryx-miner-supr and the keryxd node log ( aux, `KERYXD_LOG_*` ) are not templates yet.
+
+**Verified:** jsdom: `wildrig` builds through `wildrig-multi`, a keryx-miner flightsheet item ( custom-style, install link, api 3338, full args ) and the template Test on the new entry. Not run on a worker.
+
 ## Opening a flightsheet adds the miner api flags / host / port to its raw content
 
 **What:** the flightsheet raw content shows the saved text as it is, so a flightsheet saved before the api change had no `api_host` / `api_port` and no api flag in the raw view. Now, when a flightsheet of a known miner whose template has an api is opened and its raw content has no `api_port`, the raw content is rebuilt from the fields ( the same as after changing a field ), and the status line says it is not saved yet. Press Save to keep it. Sending / applying already rebuilt the raw content, this only makes it visible and lets Save store it.

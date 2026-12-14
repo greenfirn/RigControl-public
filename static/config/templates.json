@@ -128,15 +128,6 @@
             "api_port": "4000",
             "api_args": "--api-port %API_PORT%"
         },
-        "wildrig": {
-            "algo_flag": "--algo",
-            "url_mode": "full",
-            "pool_join": "repeat",
-            "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%",
-            "api_host": "127.0.0.1",
-            "api_port": "4000",
-            "api_args": "--api-port %API_PORT%"
-        },
         "gminer": {
             "algo_flag": "--algo",
             "url_mode": "full",
@@ -255,6 +246,28 @@
             "api_host": "127.0.0.1",
             "api_port": "3001",
             "api_args": "--api-port %API_PORT%"
+        },
+        "keryx-miner": {
+            "algo_flag": "",
+            "url_mode": "bare",
+            "pool_join": "repeat",
+            "pool_template": "--mining-address %WALLET% --keryxd-address %POOL%",
+            "api_host": "127.0.0.1",
+            "api_port": "3338",
+            "api_args": "--api-bind %API_HOST%:%API_PORT%",
+            "bin": "keryx-miner",
+            "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v0.5.3-PoM/keryx-miner-v0.5.3-PoM-linux-amd64.zip"
+        },
+        "keryx-miner-supr": {
+            "algo_flag": "",
+            "url_mode": "full",
+            "pool_join": "repeat",
+            "pool_template": "-s %POOL% -a %WALLET%",
+            "api_host": "127.0.0.1",
+            "api_port": "3338",
+            "api_args": "--api-bind %API_HOST%:%API_PORT%",
+            "bin": "keryx-miner-supr",
+            "install_url": "https://github.com/ocminer/keryx-miner-supr/releases/download/v0.12.2/keryx-miner-supr-modern-0.12.2-linux-x86_64.tar.gz"
         }
     }
 }

@@ -66,6 +66,8 @@ KERYXD_LOG_PATH=/run/rigcontrol/aux_miner.log
 KERYXD_LOG_STYLE=blocks
 ```
 
+the keryx-miner api ( host 127.0.0.1, port 3338, `--api-bind`, and the install link ) is in the `keryx-miner` known miner template ( Settings > Server > Templates ), the flightsheet carries it to the worker, so the two `KERYX_MINER_*` api lines below are only needed to override it.
+
 [rigcontrol-agent-local.sh](../../rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh)... KERYX_MINER_API
 
 ```
