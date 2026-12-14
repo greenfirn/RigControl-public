@@ -5112,53 +5112,29 @@ h1 {
 }
 .stats-controls {
     display: flex;
-    align-items: flex-end;
-    gap: 16px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 8px;
     padding-bottom: 5px;
     border-bottom: 1px solid var(--chart-border);
 }
-.stats-controls .field-group {
-    min-width: 160px;
-}
-.stats-controls .stats-worker-field {
-    flex: 0 0 auto;
-    min-width: 260px;
-    width: 260px;
-}
-.stats-controls .stats-algo-field {
-    flex: 0 0 auto;
-    min-width: 150px;
-    width: 150px;
-}
-.stats-controls .stats-hashrate-unit-field {
-    flex: 0 0 auto;
-    min-width: 110px;
-    width: 110px;
-}
-.stats-controls-divider {
-    align-self: stretch;
-    width: 1px;
-    margin: 2px 0;
-    background: var(--chart-border);
-}
-.stats-controls-right {
+.stats-controls-row {
     display: flex;
     align-items: flex-end;
     gap: 16px;
+    flex-wrap: wrap;
 }
-.stats-controls-right .field-group {
+.stats-controls .field-group {
     flex: 0 0 auto;
+    width: auto;
     min-width: 0;
 }
 .stats-controls select#stats-rig-select,
 .stats-controls select#stats-algo-select,
 .stats-controls select#stats-hashrate-unit-select,
-.stats-controls input#stats-days-input,
-.stats-controls input#stats-hours-input,
+.stats-controls input#stats-range-input,
 .stats-controls input#stats-start-date {
     box-sizing: border-box;
-    width: 100%;
+    width: auto;
     height: 34px;
     padding: 6px 8px;
     background: var(--select-bg);
@@ -5167,12 +5143,40 @@ h1 {
     color: var(--text-primary);
     font-size: var(--font-size-input);
 }
-.stats-controls input#stats-days-input,
-.stats-controls input#stats-hours-input {
-    width: 80px;
+.stats-controls input#stats-range-input {
+    width: 84px;
+    padding-right: 24px;
+    font-variant-numeric: tabular-nums;
+}
+.stats-range-spin {
+    position: relative;
+    display: inline-block;
+}
+.stats-range-btns {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    width: 20px;
+    display: flex;
+    flex-direction: column;
+}
+.stats-range-btns button {
+    flex: 1 1 50%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 8px;
+    line-height: 1;
+    cursor: pointer;
+}
+.stats-range-btns button:hover {
+    color: var(--text-white);
+    background: var(--tab-hover-bg);
 }
 .stats-controls input#stats-start-date {
-    width: 150px;
+    width: auto;
     color-scheme: dark;
 }
 .stats-status {

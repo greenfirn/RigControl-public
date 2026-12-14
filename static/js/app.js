@@ -17165,10 +17165,57 @@ async function selectStatusLogEntry(id) {
         if (details) details.value = "Failed to load entry details.";
     }
 }
+function parseStatsRangeHours(text) {
+    const m = String(text || "").trim().match(/^(\d*)\s*:?\s*(\d*)$/);
+    if (!m) return 6;
+    const hasColon = String(text).includes(":");
+    const d = hasColon ? (parseInt(m[1], 10) || 0) : 0;
+    const h = hasColon ? (parseInt(m[2], 10) || 0) : (parseInt(m[1], 10) || 0);
+    return Math.max(1, d * 24 + h);
+}
+function formatStatsRangeHours(totalHours) {
+    const t = Math.max(1, Math.round(totalHours));
+    return String(Math.floor(t / 24)).padStart(2, "0") + ":" + String(t % 24).padStart(2, "0");
+}
+function stepStatsRange(unit, dir) {
+    const input = document.getElementById("stats-range-input");
+    if (!input) return;
+    const caretInDays = unit === "days";
+    const next = parseStatsRangeHours(input.value) + dir * (caretInDays ? 24 : 1);
+    input.value = formatStatsRangeHours(next);
+    updateStatsStartDateFromDays();
+    if (document.activeElement === input) {
+        const colon = input.value.indexOf(":");
+        if (caretInDays) input.setSelectionRange(0, colon);
+        else input.setSelectionRange(colon + 1, input.value.length);
+    }
+}
+function statsRangeUnitAtCaret(input) {
+    const colon = input.value.indexOf(":");
+    return colon >= 0 && (input.selectionStart ?? 0) <= colon ? "days" : "hours";
+}
+function initStatsRangeSpinner() {
+    const input = document.getElementById("stats-range-input");
+    if (!input) return;
+    input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { loadStatsForSelectedRig(); return; }
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            stepStatsRange(statsRangeUnitAtCaret(input), e.key === "ArrowUp" ? 1 : -1);
+        }
+    });
+    input.addEventListener("wheel", (e) => {
+        if (document.activeElement !== input) return;
+        e.preventDefault();
+        stepStatsRange(statsRangeUnitAtCaret(input), e.deltaY < 0 ? 1 : -1);
+    }, { passive: false });
+    input.addEventListener("input", updateStatsStartDateFromDays);
+    input.addEventListener("blur", () => { input.value = formatStatsRangeHours(parseStatsRangeHours(input.value)); updateStatsStartDateFromDays(); });
+    document.getElementById("btn-stats-range-up")?.addEventListener("click", () => stepStatsRange("hours", 1));
+    document.getElementById("btn-stats-range-down")?.addEventListener("click", () => stepStatsRange("hours", -1));
+}
 function getStatsDays() {
-    const d = Math.max(0, parseInt(document.getElementById("stats-days-input")?.value, 10) || 0);
-    const h = Math.max(0, parseInt(document.getElementById("stats-hours-input")?.value, 10) || 0);
-    const totalHours = Math.max(1, d * 24 + h);
+    const totalHours = parseStatsRangeHours(document.getElementById("stats-range-input")?.value);
     return Math.round(totalHours / 24 * 10000) / 10000;
 }
 function formatStatsSpan(days) {
@@ -17178,9 +17225,9 @@ function formatStatsSpan(days) {
     return [d ? `${d} day${d === 1 ? "" : "s"}` : "", h ? `${h} hour${h === 1 ? "" : "s"}` : ""].filter(Boolean).join(" ");
 }
 function updateStatsStartDateFromDays() {
-    const daysInput = document.getElementById("stats-days-input");
+    const rangeInput = document.getElementById("stats-range-input");
     const startInput = document.getElementById("stats-start-date");
-    if (!daysInput || !startInput) return;
+    if (!rangeInput || !startInput) return;
     const days = getStatsDays();
     startInput.value = formatLocalDateForInput(new Date(Date.now() - days * 86400000));
 }
@@ -17266,7 +17313,6 @@ function handleStatsResponseProgress(progress) {
 async function loadStatsForSelectedRig() {
     const sel = document.getElementById("stats-rig-select");
     const rig = sel ? sel.value : null;
-    const daysInput = document.getElementById("stats-days-input");
     const days = getStatsDays();
     const startDateInput = document.getElementById("stats-start-date");
     const startDateStr = startDateInput ? startDateInput.value : "";
@@ -18561,12 +18607,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         e.target.dataset.userSet = "1";
         if (_lastStatsResp) renderStatsCharts(_lastStatsResp);
     });
-    ["stats-days-input", "stats-hours-input"].forEach((id) => {
-        document.getElementById(id)?.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") loadStatsForSelectedRig();
-        });
-        document.getElementById(id)?.addEventListener("input", updateStatsStartDateFromDays);
-    });
+    initStatsRangeSpinner();
     document.getElementById("btn-wdconfig-add-row")?.addEventListener("click", () => addWdConfigRow());
     document.getElementById("btn-wdconfig-logterm-add")?.addEventListener("click", () => addWdLogTermRow());
     document.getElementById("btn-wdconfig-logterm-refresh-counts")?.addEventListener("click", refreshLogWatcherTermCounts);

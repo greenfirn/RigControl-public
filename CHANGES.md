@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Stats controls: two rows, the boxes are as wide as their content
+
+**What:** the Stats tab controls are in two rows: **Worker, Time Range ( DD:HH ), Start Date, Load** on the first row and **Algorithm, Hashrate Scale** on the row below. The Worker, Algorithm and Hashrate Scale boxes and the Start Date are no longer fixed widths ( 260 / 150 / 110 / 150 px ): they are as wide as their longest entry ( a select is as wide as its longest option, also when the algorithm list is filled after a load ). The divider between the two groups is gone.
+
+**Verified:** jsdom: the two rows hold the right controls; `node --check app.js`. Not looked at in a browser ( the auto widths, the row spacing and the wrap on a narrow window are not seen ).
+
+## Stats: the time range is one DD:HH spinner
+
+**What:** the Stats tab's "Time Range (days)" and "+ Hours" boxes are replaced by one **Time Range (DD:HH)** box ( default `00:06` = the same 6 hours as before ). Up / Down arrow keys and the mouse wheel ( while the box has focus ) change the part the cursor is in: days or hours; the small ▲ ▼ buttons change the hours. Hours roll over into days ( `01:23` + 1 hour = `02:00` ), the minimum is 1 hour. Typing is allowed ( `3:5` becomes `03:05` when you leave the box, a single number is read as hours ), Enter loads, and the Start Date follows the range as before.
+
+**Verified:** jsdom: default 00:06 = 0.25 days, arrows with the cursor in hours / days, roll-over, the 1 hour minimum, typed values normalized, ▲ button, start date updated; `node --check app.js`. Not looked at in a browser ( the button look and the mouse wheel were not tried ).
+
 ## Info panels: title at the bottom ( default ) or the top
 
 **What:** new **Title** setting in the theme window's info panel style ( next to Shape / Size / Layout ): **Bottom** ( how it was, the title under the value ) or **Top** ( the title above the value; before it when the Layout is Horizontal ). Saved with the theme ( `infoPanelTitle` ), themes without it keep Bottom. CSS `order: -1` on the title, class `stat-panels-title-top` on the info panel bar.

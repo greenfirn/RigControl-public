@@ -2164,37 +2164,20 @@ nvidia-smi
             </div>
             <div class="cmd-body stats-body">
                 <div class="stats-controls">
-                    <div class="field-group stats-worker-field">
-                        <label for="stats-rig-select">Worker</label>
-                        <select id="stats-rig-select"></select>
-                    </div>
-                    <div class="field-group stats-algo-field">
-                        <label for="stats-algo-select">Algorithm</label>
-                        <select id="stats-algo-select">
-                            <option value="all" selected>-All-</option>
-                        </select>
-                    </div>
-                    <div class="field-group stats-hashrate-unit-field">
-                        <label for="stats-hashrate-unit-select">Hashrate Scale</label>
-                        <select id="stats-hashrate-unit-select">
-                            <option value="auto" selected>-Auto-</option>
-                            <option value="H/s">H/s</option>
-                            <option value="KH/s">kH/s</option>
-                            <option value="MH/s">MH/s</option>
-                            <option value="GH/s">GH/s</option>
-                            <option value="TH/s">TH/s</option>
-                            <option value="PH/s">PH/s</option>
-                        </select>
-                    </div>
-                    <div class="stats-controls-divider"></div>
-                    <div class="stats-controls-right">
-                        <div class="field-group">
-                            <label for="stats-days-input">Time Range (days)</label>
-                            <input type="number" id="stats-days-input" min="0" step="1" value="0" />
+                    <div class="stats-controls-row">
+                        <div class="field-group stats-worker-field">
+                            <label for="stats-rig-select">Worker</label>
+                            <select id="stats-rig-select"></select>
                         </div>
                         <div class="field-group">
-                            <label for="stats-hours-input">+ Hours</label>
-                            <input type="number" id="stats-hours-input" min="0" step="1" value="6" />
+                            <label for="stats-range-input">Time Range (DD:HH)</label>
+                            <div class="stats-range-spin">
+                                <input type="text" id="stats-range-input" value="00:06" maxlength="6" inputmode="numeric" autocomplete="off" title="Days:Hours. Up / Down arrows or the mouse wheel change the part the cursor is in ( days or hours ), the buttons change the hours" />
+                                <span class="stats-range-btns">
+                                    <button type="button" id="btn-stats-range-up" tabindex="-1" title="More">&#9650;</button>
+                                    <button type="button" id="btn-stats-range-down" tabindex="-1" title="Less">&#9660;</button>
+                                </span>
+                            </div>
                         </div>
                         <div class="field-group">
                             <label for="stats-start-date">Start Date</label>
@@ -2203,6 +2186,26 @@ nvidia-smi
                         <div class="field-group stats-load-btn-field">
                             <label class="stats-load-btn-spacer" aria-hidden="true">&nbsp;</label>
                             <button class="cmd-btn ok" id="btn-stats-load">Load</button>
+                        </div>
+                    </div>
+                    <div class="stats-controls-row">
+                        <div class="field-group stats-algo-field">
+                            <label for="stats-algo-select">Algorithm</label>
+                            <select id="stats-algo-select">
+                                <option value="all" selected>-All-</option>
+                            </select>
+                        </div>
+                        <div class="field-group stats-hashrate-unit-field">
+                            <label for="stats-hashrate-unit-select">Hashrate Scale</label>
+                            <select id="stats-hashrate-unit-select">
+                                <option value="auto" selected>-Auto-</option>
+                                <option value="H/s">H/s</option>
+                                <option value="KH/s">kH/s</option>
+                                <option value="MH/s">MH/s</option>
+                                <option value="GH/s">GH/s</option>
+                                <option value="TH/s">TH/s</option>
+                                <option value="PH/s">PH/s</option>
+                            </select>
                         </div>
                     </div>
                 </div>
