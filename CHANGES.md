@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: Stats tab renamed Agent
+
+**What:** the label of the Settings Stats tab is now Agent ( it holds the worker agent settings, saved to each worker ). Only the label changed; the Stats view tab is not touched.
+
+**Verified:** label only; not viewed in a browser.
+
 ## Settings: General tab renamed Browser
 
 **What:** the label of the Settings General tab is now Browser ( it holds the browser settings ). Only the label changed.
