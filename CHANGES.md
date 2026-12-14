@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd input uses the output background
+
+**What:** the Send Cmd text input now uses `--surface-app`, the same background as the output box below it ( was `--cmd-input-bg` ). The History tab's text area is unchanged.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Tab panels / popups: grey frame around a dark content area (Overview look)
 
 **What:** the "grey border" on Overview is really the lighter modal-surface frame around the dark content area. Tab panels and popups now do the same: box in the modal surface colour with a 1px theme border, and the body as a dark `#16191d` area inset 3px with rounded corners. Replaces the all-dark box.

@@ -9688,3 +9688,6 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
     border: 1px solid var(--border-modal);
 }
+#cmd-modal #cmd-input {
+    background: var(--surface-app);
+}
