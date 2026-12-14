@@ -753,7 +753,7 @@ function nudgeWorkerListOpacity(delta) {
     try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
 }
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
-const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked" };
+const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "bottom" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
 const STAT_PANEL_SIZE_METRICS = {
     compact: { paddingY: "6px", paddingX: "10px", minWidth: "70px", gap: "2px" },
@@ -778,6 +778,7 @@ function applyStatPanelStyle(settings) {
     const shape = STAT_PANEL_SHAPE_RADIUS[settings?.shape] ? settings.shape : STAT_PANEL_STYLE_DEFAULT.shape;
     const size = STAT_PANEL_SIZE_METRICS[settings?.size] ? settings.size : STAT_PANEL_STYLE_DEFAULT.size;
     const layout = settings?.layout === "horizontal" ? "horizontal" : "stacked";
+    const title = settings?.title === "top" ? "top" : "bottom";
     root.style.setProperty("--stat-panel-radius", STAT_PANEL_SHAPE_RADIUS[shape]);
     const metrics = STAT_PANEL_SIZE_METRICS[size];
     root.style.setProperty("--stat-panel-padding-y", metrics.paddingY);
@@ -785,20 +786,24 @@ function applyStatPanelStyle(settings) {
     root.style.setProperty("--stat-panel-min-width", metrics.minWidth);
     root.style.setProperty("--stat-panel-gap", metrics.gap);
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-horizontal", layout === "horizontal");
+    document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-title-top", title === "top");
     const shapeSelect = document.getElementById("info-panel-shape-select");
     if (shapeSelect) shapeSelect.value = shape;
     const sizeSelect = document.getElementById("info-panel-size-select");
     if (sizeSelect) sizeSelect.value = size;
     const layoutSelect = document.getElementById("info-panel-layout-select");
     if (layoutSelect) layoutSelect.value = layout;
+    const titleSelect = document.getElementById("info-panel-title-select");
+    if (titleSelect) titleSelect.value = title;
 }
 function applyThemeDataStatPanelStyle(data) {
-    if (!data || ((data.infoPanelShape ?? data.statPanelShape) === undefined && (data.infoPanelSize ?? data.statPanelSize) === undefined && (data.infoPanelLayout ?? data.statPanelLayout) === undefined)) return;
+    if (!data || ((data.infoPanelShape ?? data.statPanelShape) === undefined && (data.infoPanelSize ?? data.statPanelSize) === undefined && (data.infoPanelLayout ?? data.statPanelLayout) === undefined && data.infoPanelTitle === undefined)) return;
     const existing = loadStatPanelStyle();
     const settings = {
         shape: typeof (data.infoPanelShape ?? data.statPanelShape) === "string" ? (data.infoPanelShape ?? data.statPanelShape) : existing.shape,
         size: typeof (data.infoPanelSize ?? data.statPanelSize) === "string" ? (data.infoPanelSize ?? data.statPanelSize) : existing.size,
         layout: typeof (data.infoPanelLayout ?? data.statPanelLayout) === "string" ? (data.infoPanelLayout ?? data.statPanelLayout) : existing.layout,
+        title: typeof data.infoPanelTitle === "string" ? data.infoPanelTitle : existing.title,
     };
     applyStatPanelStyle(settings);
     saveStatPanelStyle(settings);
@@ -3448,6 +3453,7 @@ function initStatPanelStyleControls() {
             shape: document.getElementById("info-panel-shape-select")?.value || STAT_PANEL_STYLE_DEFAULT.shape,
             size: document.getElementById("info-panel-size-select")?.value || STAT_PANEL_STYLE_DEFAULT.size,
             layout: document.getElementById("info-panel-layout-select")?.value || STAT_PANEL_STYLE_DEFAULT.layout,
+            title: document.getElementById("info-panel-title-select")?.value || STAT_PANEL_STYLE_DEFAULT.title,
         };
         applyStatPanelStyle(settings);
         saveStatPanelStyle(settings);
@@ -3455,6 +3461,7 @@ function initStatPanelStyleControls() {
     document.getElementById("info-panel-shape-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-size-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-layout-select")?.addEventListener("change", readAndApply);
+    document.getElementById("info-panel-title-select")?.addEventListener("change", readAndApply);
     applyStatPanelStyle(loadStatPanelStyle());
 }
 const PAGE_ALIGN_STORAGE_KEY = "rigcontrol_page_align";
@@ -4080,6 +4087,7 @@ function buildCurrentColorSchemeData() {
     data.infoPanelShape = panelStyle.shape;
     data.infoPanelSize = panelStyle.size;
     data.infoPanelLayout = panelStyle.layout;
+    data.infoPanelTitle = panelStyle.title;
     const toolbarBtnStyle = loadToolbarBtnStyle();
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;

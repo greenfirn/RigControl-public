@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panels: title at the bottom ( default ) or the top
+
+**What:** new **Title** setting in the theme window's info panel style ( next to Shape / Size / Layout ): **Bottom** ( how it was, the title under the value ) or **Top** ( the title above the value; before it when the Layout is Horizontal ). Saved with the theme ( `infoPanelTitle` ), themes without it keep Bottom. CSS `order: -1` on the title, class `stat-panels-title-top` on the info panel bar.
+
+**Verified:** jsdom: the select exists ( default Bottom ), changing it toggles the class on `#action-stats-bar` and saves it; `node --check app.js`. Not looked at in a browser ( panel look / height with the title on top not seen ).
+
 ## Tabs inside the main tabs: two styles, set in the theme ( Page Layout > Sub-tab Style: Underline / Side tab )
 
 **What:** the tabs inside a main tab ( Settings, Watchdog, worker detail ( GPU / CPU / ... ), flightsheet service and miner config tabs, and now the theme window tabs ) have two styles, chosen with **Sub-tab Style** in the theme window's Page Layout group: **Underline** ( default ) = plain muted text, 22 px apart, brighter on hover, the active one underlined, like the main tabs at the top, with the text a little smaller and the divider line under the row kept; **Side tab** ( stored value `pill` ) = the side panel tab look: rounded with the accent tint and a small accent bar on the active one. The setting is saved with the theme ( `subTabStyle` ) and set back to Underline when a theme without it is loaded. The green tabs ( `service-on` / `restart-on` ) keep their green. The action bar buttons ( ALL / CPU / GPU / AUX / WD ) are not changed. It no longer depends on the tab layout ( top / side ), Underline is the default in both. CSS appended at the end of `app.css` ( classes `body.subtabs-pill` ). The Send Cmd window tabs ( Send / History ) were missed at first and are covered too.

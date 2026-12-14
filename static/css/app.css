@@ -527,6 +527,9 @@ h1 {
 #action-stats-bar.stat-panels-horizontal .stat-panel-label {
     white-space: nowrap;
 }
+#action-stats-bar.stat-panels-title-top .stat-panel-label {
+    order: -1;
+}
 .stat-panel-value {
     display: inline-block;
     font-size: var(--font-size-status-value-lg);
