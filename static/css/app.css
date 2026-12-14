@@ -9449,7 +9449,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
 #refresh-modal .cmd-dialog::before {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 
@@ -9486,7 +9486,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #refresh-modal .cmd-footer,
 #wdconfig-modal .wdconfig-mining-pause-note,
 .info-panels-list {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border-color: var(--border-modal);
     border-width: 0.5px;
 }
@@ -9543,7 +9543,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #logs-modal .cmd-dialog,
 #fs-miner-config-modal .fs-miner-config-dialog,
 #fs-pools-modal .fs-pools-dialog {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 0.5px solid var(--border-modal);
 }
 #unlock-modal .cmd-header,
@@ -9657,7 +9657,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
 #refresh-modal .cmd-dialog::before {
-    background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-modal) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #wdconfig-modal .cmd-body,
@@ -9680,7 +9680,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #color-scheme-json-modal .cmd-body,
 #cmd-modal .cmd-body,
 #logs-modal .cmd-body {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     margin: 0 3px 3px;
     border-radius: 3px;
 }
@@ -9699,7 +9699,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #logs-modal .cmd-dialog,
 #fs-miner-config-modal .fs-miner-config-dialog,
 #fs-pools-modal .fs-pools-dialog {
-    background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-modal) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #cmd-modal #cmd-input {
@@ -9734,7 +9734,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* Send Cmd / Logs: no .cmd-body, so the whole dialog is the dark flat area */
 #cmd-modal .cmd-dialog,
 #logs-modal .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #cmd-modal .cmd-main-tab-panel,
@@ -9744,7 +9744,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 }
 /* Worker detail: same frame + dark flat body as the tab panels */
 #worker-detail .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-modal) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #worker-detail .worker-detail-title-row {
@@ -9752,7 +9752,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border-bottom: 0.5px solid var(--border-modal);
 }
 #worker-detail .cmd-body {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     margin: 3px;
     padding: 4px;
     gap: 4px;
@@ -9762,7 +9762,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* footers (Status Log, Settings): dark inset like the body, not the old grey bar */
 #statuslog-modal .cmd-footer,
 #refresh-modal .cmd-footer {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: none;
     margin: 0 3px 3px;
     border-radius: 3px;
@@ -9770,7 +9770,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 }
 
 #statuslog-modal .statuslog-search-row {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: none;
     margin: 0 3px 3px;
     border-radius: 3px;
@@ -9791,7 +9791,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* Update Agent / Update Server popups: whole dialog dark and flat */
 #update-agent-modal .cmd-dialog,
 #update-server-modal .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #update-agent-modal .cmd-body,
@@ -9815,7 +9815,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 .gpu-clocks-dialog { width: 520px; max-width: 95vw; }
 .gpu-clocks-text { width: 100%; height: 340px; min-height: 120px; box-sizing: border-box; resize: vertical; font-family: Consolas, monospace; }
 #gpu-clocks-modal .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #gpu-clocks-modal .cmd-header,
@@ -9824,7 +9824,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 
 /* Raw content popup: whole dialog dark and flat */
 #raw-content-modal .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #raw-content-modal .cmd-body {
@@ -9841,14 +9841,14 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     background: transparent;
 }
 #raw-content-modal .raw-content-slot .dialog-resize-handle-corner {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border-color: var(--border-modal);
 }
 
 /* Themes popup (and its JSON popup): whole dialog dark and flat, header and footer toolbar on the dark panel */
 #color-scheme-modal .cmd-dialog,
 #color-scheme-json-modal .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #color-scheme-modal .cmd-body,

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Module backgrounds are not affected by the worker list transparency
+
+**What:** the dark module backgrounds I added ( tab panel boxes, popups, Send Cmd, the dark inset, footers, the Status Log search row, the Themes popup, ... ) followed the worker-list opacity setting, so a theme with a low worker list opacity ( `[Style] Dark` uses 0.2 ) made all modules mostly transparent. Modules are now always fully opaque; the worker list opacity only affects the Overview / GPU's / CPU's lists, rows and headers again.
+
+**Verified:** CSS only; not viewed in a browser.
+
+## [Style] Dark: toolbar and panel button colours
+
+**What:** `[Style] Dark` now sets the new toolbar and panel button theme colours ( `color-bar-btn-bg` / `-border`, `color-panel-btn-bg` / `-border` ) to its button colours ( `#0f0f0f` / `#2a2a2a` ), so the toolbar buttons follow the theme like the other buttons.
+
+**Verified:** JSON parses; not viewed in a browser. `[Style] Grey` and the older themes do not set these keys yet, so their toolbar buttons keep the default dark grey.
+
 ## Light theme: darker worker list status text
 
 **What:** the worker list values coloured by status ( good / warm / hot, uptime, CPU | GPU | AUX services, shares ) use `--text-success`, `--text-warning`, `--text-orange`, `--text-danger` and `--text-dim`, which have light colours made for the dark theme ( `#90ee90`, `#ffcc00`, ... ) and were not theme keys. They are now theme keys ( `color-text-success`, `color-text-warning`, `color-text-orange`, `color-text-danger`, `color-text-dim`, no pickers yet ) and `[Style] Light` sets darker green / amber / orange / red / grey ( plus a darker uptime green ). Defaults and other themes are unchanged.
