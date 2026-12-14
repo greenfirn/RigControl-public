@@ -9438,3 +9438,14 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
     border: 1px solid #30363d;
 }
+
+/* the body must not paint over the dark box */
+#wdconfig-modal .cmd-body,
+#stats-modal .cmd-body,
+#wallet-modal .cmd-body,
+#fs-modal .cmd-body,
+#oc-modal .cmd-body,
+#statuslog-modal .cmd-body,
+#refresh-modal .cmd-body {
+    background: transparent;
+}

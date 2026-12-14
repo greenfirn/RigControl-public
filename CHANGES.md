@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab panels: body no longer hides the dark box
+
+**What:** the previous change had no visible effect because each tab's `.cmd-body` painted its own opaque grey over the box. The body is now transparent in the 7 tab panels so the Overview-style dark background and grey border show.
+
+**Verified:** CSS only; not viewed in a browser. Inner panels (lists, sub-tab content, inputs) that have their own backgrounds still show them.
+
 ## Wallets status text has no time stamp
 
 **What:** removed `wallet-status` from the list of status texts that get the time appended, so the Wallets label row shows e.g. "2 wallets" or "Saved" without the time.
