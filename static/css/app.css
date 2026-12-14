@@ -8921,3 +8921,83 @@ body.info-align-left #action-stats-bar {
     gap: 10px;
     margin-bottom: 4px;
 }
+.worker-detail-tab,
+.settings-main-tab-btn,
+.wdconfig-main-tab-btn,
+.fs-service-tab,
+.fs-miner-config-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: max(26px, calc(var(--font-size-tab) * 2.4));
+    padding: 0 14px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--nav-tab-text);
+    font-family: inherit;
+    font-size: var(--font-size-tab);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+.worker-detail-tab:hover,
+.settings-main-tab-btn:hover,
+.wdconfig-main-tab-btn:hover,
+.fs-service-tab:hover,
+.fs-miner-config-tab:hover {
+    color: var(--nav-tab-text-hover);
+    background: var(--tab-hover-bg);
+}
+.worker-detail-tab.active,
+.settings-main-tab-btn.active,
+.wdconfig-main-tab-btn.active,
+.fs-service-tab.active,
+.fs-miner-config-tab.active,
+.settings-main-tab-btn.active:hover,
+.wdconfig-main-tab-btn.active:hover {
+    color: var(--nav-tab-text-active);
+    background: color-mix(in srgb, var(--text-accent) 16%, transparent);
+    border: none;
+    font-weight: 500;
+}
+.worker-detail-tab.active::before,
+.settings-main-tab-btn.active::before,
+.wdconfig-main-tab-btn.active::before,
+.fs-service-tab.active::before,
+.fs-miner-config-tab.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--text-accent);
+}
+.worker-detail-tab.service-on,
+.fs-service-tab.restart-on,
+.fs-miner-config-tab.restart-on {
+    color: var(--text-success);
+}
+.worker-detail-tab.service-on.active,
+.fs-service-tab.restart-on.active,
+.fs-miner-config-tab.restart-on.active {
+    color: var(--text-success);
+}
+.fs-service-tab.restart-on.active::before,
+.fs-miner-config-tab.restart-on.active::before {
+    background: var(--text-success);
+}
+.worker-detail-tabs,
+.settings-main-tabs,
+.wdconfig-main-tabs,
+.fs-service-tabs,
+.fs-miner-config-tabs {
+    gap: 4px;
+    padding-bottom: 8px;
+}

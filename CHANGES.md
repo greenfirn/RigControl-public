@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tabs inside the main tabs look like the main tabs ( secondary row )
+
+**What:** the tabs inside a main tab now use the style of the side-nav tabs: rounded, the same text colours ( `--nav-tab-text` / `-hover` / `-active` ), the same hover background, and the active one has the accent tint with the small accent bar on its left. Applies to the Settings sub-tabs, the Watchdog sub-tabs, the worker detail tabs ( GPU / CPU / ... ), the flightsheet service tabs and the flightsheet miner config tabs. They stay in a row with their divider line under it ( slightly smaller than the side tabs ). The green tabs ( `service-on` / `restart-on` ) keep their green, with a green bar when active. The colour scheme tabs and the action bar tabs are not changed. CSS only, appended at the end of `app.css` so it wins over the old tab rules.
+
+**Verified:** CSS reviewed against the old rules ( same class names, the new block is last ); not looked at in a browser, so spacing, the divider line and the tab height are not seen.
+
 ## Action output width follows the worker list after every refresh, not only after a window resize
 
 **What:** the action output width is the width of the worker list ( first header cell to the end of the list ), measured when the header grid changes size. Changing the column widths ( auto size, hidden columns, the badge slot at the row end ) does not change the header grid's own size, so the width stayed old until the window was resized by hand. It is now measured again at the end of every render ( after the columns are sized ), and it includes the circle slot at the end of the row when there is one.
