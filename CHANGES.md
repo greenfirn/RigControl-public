@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets, overclocks and wallets are stored by ID, name is a separate field
+
+**What:** the database key is now a unique ID and the typed name is saved as its own `NAME` entry, so duplicate names no longer collide. Flightsheets keep their inner `flightsheetID` and overclocks their `# overclockingID` line (the agent still uses them to check what is applied) and those are reused as the key; wallets get a generated id (`name-NNNNNN`). Save overwrites the selected item (rename just changes NAME); the new Save New buttons ( flightsheets, overclocks, wallets ) create another item even with the same name. Wallet names are saved exactly as typed - the algo is no longer appended - and the same name can exist any number of times. Saving a wallet from a flightsheet reuses a wallet with the same name and algo (pool merge as before), otherwise creates a new one. Both servers migrate existing data once at start: each DB file is backed up as `<db>.pre-ids-<time>.bak`, key becomes the inner id (or a generated one when missing or duplicate) and NAME is the old name; it is a no-op on later starts. Existing wallet names that already contain "(COIN)" keep it until renamed. `put_*` keeps the existing NAME when a client sends none. The AWS/Dynamo path is not migrated.
+
+**Verified:** `node --check`, `py_compile` on both servers; migration run on throwaway sqlite DBs ( migrated, backed up, idempotent ); jsdom check of wallet load, Save and Save New requests. Not run: flightsheet/overclock save flows in a browser, a real server start on real data, AWS path, Windows server.
+
 ## Themes Collapse / Expand button: highlight colours in both states
 
 **What:** corrected the previous change: the button now uses the highlighted ( active tab ) colours in both states, Collapse and Expand, instead of only while it said Expand.

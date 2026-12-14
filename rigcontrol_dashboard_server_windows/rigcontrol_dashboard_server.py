@@ -476,6 +476,12 @@ class LocalFlightsheetDB:
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
+            prev_name = None
+            try:
+                _r = cursor.execute('SELECT Value FROM flightsheets WHERE FlightsheetId = ? AND Key = ?', (flightsheet_id, 'NAME')).fetchone()
+                prev_name = _r[0] if _r else None
+            except Exception:
+                prev_name = None
             deleted = self.delete_flightsheet(flightsheet_id)
             inserted = 0
             for e in entries:
@@ -495,6 +501,12 @@ class LocalFlightsheetDB:
                 except Exception as e:
                     log(f"[LocalDB] Insert error for {flightsheet_id}: {e}")
                     continue
+            if prev_name is not None and not any(str(getattr(_e, 'key', '')).strip().upper() == 'NAME' for _e in entries):
+                try:
+                    cursor.execute('INSERT INTO flightsheets (FlightsheetId, GpuId, Key, Value, UpdatedAt) VALUES (?, 0, ?, ?, ?)', (flightsheet_id, 'NAME', prev_name, updated_at))
+                    inserted += 1
+                except Exception as _ex:
+                    log(f"[IDs] could not keep the name of {flightsheet_id}: {_ex}")
             conn.commit()
             return deleted, inserted
         except Exception as e:
@@ -587,6 +599,12 @@ class LocalOverclockDB:
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
+            prev_name = None
+            try:
+                _r = cursor.execute('SELECT Value FROM overclocks WHERE OverclockId = ? AND Key = ?', (overclock_id, 'NAME')).fetchone()
+                prev_name = _r[0] if _r else None
+            except Exception:
+                prev_name = None
             deleted = self.delete_overclock(overclock_id)
             inserted = 0
             for e in entries:
@@ -606,6 +624,12 @@ class LocalOverclockDB:
                 except Exception as e:
                     log(f"[OverclockDB] Insert error for {overclock_id}: {e}")
                     continue
+            if prev_name is not None and not any(str(getattr(_e, 'key', '')).strip().upper() == 'NAME' for _e in entries):
+                try:
+                    cursor.execute('INSERT INTO overclocks (OverclockId, GpuId, Key, Value, UpdatedAt) VALUES (?, 0, ?, ?, ?)', (overclock_id, 'NAME', prev_name, updated_at))
+                    inserted += 1
+                except Exception as _ex:
+                    log(f"[IDs] could not keep the name of {overclock_id}: {_ex}")
             conn.commit()
             return deleted, inserted
         except Exception as e:
@@ -1201,6 +1225,12 @@ class LocalWalletDB:
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
+            prev_name = None
+            try:
+                _r = cursor.execute('SELECT Value FROM wallets WHERE WalletId = ? AND Key = ?', (wallet_id, 'NAME')).fetchone()
+                prev_name = _r[0] if _r else None
+            except Exception:
+                prev_name = None
             deleted = self.delete_wallet(wallet_id)
             inserted = 0
             for e in entries:
@@ -1220,6 +1250,12 @@ class LocalWalletDB:
                 except Exception as e:
                     log(f"[WalletDB] Insert error for {wallet_id}: {e}")
                     continue
+            if prev_name is not None and not any(str(getattr(_e, 'key', '')).strip().upper() == 'NAME' for _e in entries):
+                try:
+                    cursor.execute('INSERT INTO wallets (WalletId, GpuId, Key, Value, UpdatedAt) VALUES (?, 0, ?, ?, ?)', (wallet_id, 'NAME', prev_name, updated_at))
+                    inserted += 1
+                except Exception as _ex:
+                    log(f"[IDs] could not keep the name of {wallet_id}: {_ex}")
             conn.commit()
             return deleted, inserted
         except Exception as e:
@@ -1228,6 +1264,65 @@ class LocalWalletDB:
     def close_all(self):
         self._conns.close_all()
 local_wallet_db = LocalWalletDB()
+
+def _migrate_items_to_ids():
+    """One-time ( safe to repeat ): saved flightsheets, overclocks and wallets used their NAME as the database key. The key becomes a unique ID and the old key is kept as a NAME row ( Key = NAME ), so two items may share a name. A copy of each database file is made first. Items that already have a NAME row are left alone"""
+    import shutil
+    import sqlite3 as _sq
+    import random as _rnd
+    import re as _re
+    targets = (
+        ("flightsheets", local_flightsheet_db, "FlightsheetId", "fs", r'"flightsheetID"\s*:\s*"([^"]*)"', "RAW_COMMAND"),
+        ("overclocks", local_overclock_db, "OverclockId", "oc", r'^[ \t]*#[ \t]*overclockingID[ \t]*[=:][ \t]*(\S+)', None),
+        ("wallets", local_wallet_db, "WalletId", "wallet", None, None),
+    )
+    for table, db, col, prefix, id_re, id_key in targets:
+        try:
+            path = Path(db.db_path)
+            if not path.exists():
+                continue
+            conn = _sq.connect(str(path), timeout=30)
+            try:
+                cur = conn.cursor()
+                ids = [r[0] for r in cur.execute(f"SELECT DISTINCT {col} FROM {table}").fetchall()]
+                named = {r[0] for r in cur.execute(f"SELECT DISTINCT {col} FROM {table} WHERE Key = 'NAME'").fetchall()}
+                todo = [i for i in ids if i not in named]
+                if not todo:
+                    continue
+                backup = path.with_name(path.name + f".pre-ids-{int(time.time())}.bak")
+                shutil.copy2(str(path), str(backup))
+                taken = set(ids)
+                done = 0
+                now = int(time.time())
+                for old in todo:
+                    new = ""
+                    if id_re:
+                        sql = f"SELECT Value FROM {table} WHERE {col} = ?" + (" AND Key = ?" if id_key else "")
+                        for (val,) in cur.execute(sql, (old, id_key) if id_key else (old,)).fetchall():
+                            m = _re.search(id_re, str(val or ""), _re.M)
+                            if m:
+                                new = m.group(1)
+                                break
+                    if not new or new in taken:
+                        slug = _re.sub(r"[^A-Za-z0-9._-]+", "-", old).strip("-")[:40] or prefix
+                        for _ in range(50):
+                            new = f"{slug}-{_rnd.randint(100000, 999999)}"
+                            if new not in taken:
+                                break
+                    taken.add(new)
+                    cur.execute(f"UPDATE {table} SET {col} = ? WHERE {col} = ?", (new, old))
+                    cur.execute(f"INSERT OR REPLACE INTO {table} ({col}, GpuId, Key, Value, UpdatedAt) VALUES (?, 0, 'NAME', ?, ?)", (new, old, now))
+                    done += 1
+                conn.commit()
+                log(f"[ID Migration] {table}: {done} item(s) now use a unique ID, the old name is kept as the NAME. Backup: {backup.name}")
+            finally:
+                conn.close()
+        except Exception as e:
+            log(f"[ID Migration] {table} failed ( nothing was lost, the backup file is next to the database ): {e}")
+try:
+    _migrate_items_to_ids()
+except Exception as _e:
+    log(f"[ID Migration] failed: {_e}")
 SMS_FAIL_LIMIT = 3
 class NotificationService:
     def __init__(self):

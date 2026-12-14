@@ -6148,11 +6148,11 @@ function wdFlag(v) {
 function wdRenderInfoHtml(fs, svc) {
     if (!fs) return `<div class="worker-detail-placeholder">No flightsheet selected</div>`;
     const block = wdEffectiveBlock(fs, svc);
-    if (!block) return `<div class="worker-detail-placeholder">"${wdEsc(fs.FlightsheetId)}" has no ${svc.toUpperCase()} settings</div>`;
+    if (!block) return `<div class="worker-detail-placeholder">"${wdEsc(fs.Name)}" has no ${svc.toUpperCase()} settings</div>`;
     const parsed = parseRigGpuItemsFromRaw(block);
     const items = parsed && Array.isArray(parsed.items) ? parsed.items : [];
     const fsId = fsExtractFlightsheetId(block);
-    let html = `<div class="wd-fs-name">${wdEsc(fs.FlightsheetId)}</div>`;
+    let html = `<div class="wd-fs-name">${wdEsc(fs.Name)}</div>`;
     if (fsId) html += `<div class="wd-fs-id">${wdEsc(fsId)}</div>`;
     if (items.length === 0) {
         html += `<pre class="wd-fs-raw">${wdEsc(block)}</pre>`;
@@ -6351,7 +6351,7 @@ function wdRefreshSelect(svc) {
     const panel = document.querySelector(`#worker-detail .worker-detail-panel[data-worker-tab="${svc}"]`);
     if (!panel) return;
     const st = wdState[svc];
-    const sorted = [...flightsheets].sort((a, b) => naturalCompare(a.FlightsheetId, b.FlightsheetId));
+    const sorted = [...flightsheets].sort((a, b) => naturalCompare(a.Name, b.Name));
     const metas = sorted.map((fs) => ({ fs, meta: wdFlightsheetMeta(fs, svc) })).filter((x) => x.meta.block);
     const algoSel = panel.querySelector('[data-wd="algo"]');
     const minerSel = panel.querySelector('[data-wd="miner"]');
@@ -6367,7 +6367,7 @@ function wdRefreshSelect(svc) {
     const query = st.query.trim().toLowerCase();
     const shown = metas.filter(({ fs, meta }) => {
         if (fs.FlightsheetId === st.selectedId) return true;
-        const okQ = !query || fs.FlightsheetId.toLowerCase().includes(query) || (meta.pool || "").toLowerCase().includes(query);
+        const okQ = !query || fs.Name.toLowerCase().includes(query) || (meta.pool || "").toLowerCase().includes(query);
         const okA = !st.algo || (st.algo === FS_ALGO_FILTER_NONE ? meta.algo === "" : meta.algo === st.algo);
         const okM = !st.miner || meta.miner === st.miner;
         return okQ && okA && okM;
@@ -6375,7 +6375,7 @@ function wdRefreshSelect(svc) {
     const sel = panel.querySelector('[data-wd="select"]');
     const active = wdActiveFlightsheet(svc);
     sel.innerHTML = `<option value="">- select flightsheet -</option>` + shown.map(({ fs }) =>
-        `<option value="${wdEsc(fs.FlightsheetId)}">${active.fs && active.fs.FlightsheetId === fs.FlightsheetId ? "● " : ""}${wdEsc(fs.FlightsheetId)}</option>`).join("");
+        `<option value="${wdEsc(fs.FlightsheetId)}">${active.fs && active.fs.FlightsheetId === fs.FlightsheetId ? "● " : ""}${wdEsc(fs.Name)}</option>`).join("");
     sel.value = st.selectedId;
     if (sel.value !== st.selectedId) st.selectedId = sel.value;
 }
@@ -6410,7 +6410,7 @@ function wdRefreshActive(svc) {
     } else if (active.fs) {
         const same = active.fs.FlightsheetId === selId;
         cls = same ? "wd-active-yes" : "wd-active-other";
-        text = same ? `● This is the applied flightsheet` : `Applied flightsheet: ${active.fs.FlightsheetId} (previewing a different one)`;
+        text = same ? `● This is the applied flightsheet` : `Applied flightsheet: ${active.fs.Name} (previewing a different one)`;
     } else {
         cls = "wd-active-other";
         text = `Applied flightsheet: ${active.id} (not found in saved flightsheets)`;
@@ -6449,8 +6449,8 @@ async function wdSave(svc) {
     const fs = flightsheets.find((f) => f.FlightsheetId === wdState[svc].selectedId);
     if (!fs) { alert("Select a flightsheet first"); return; }
     const block = wdEffectiveBlock(fs, svc);
-    if (!block) { alert(`"${fs.FlightsheetId}" has no ${svc.toUpperCase()} settings`); return; }
-    if (!confirm(`Save to current flightsheet?\n\n"${fs.FlightsheetId}" - ${svc.toUpperCase()} settings will be overwritten.`)) return;
+    if (!block) { alert(`"${fs.Name}" has no ${svc.toUpperCase()} settings`); return; }
+    if (!confirm(`Save to current flightsheet?\n\n"${fs.Name}" - ${svc.toUpperCase()} settings will be overwritten.`)) return;
     const newRaw = wdReplaceServiceBlock(fs.Value || "", svc, block);
     if (newRaw === null) { alert("Could not locate the service block to replace"); return; }
     try {
@@ -6468,9 +6468,9 @@ function wdSend(svc) {
     const fs = flightsheets.find((f) => f.FlightsheetId === wdState[svc].selectedId);
     if (!fs) { alert("Select a flightsheet first"); return; }
     const block = wdEffectiveBlock(fs, svc);
-    if (!block) { alert(`"${fs.FlightsheetId}" has no ${svc.toUpperCase()} settings`); return; }
+    if (!block) { alert(`"${fs.Name}" has no ${svc.toUpperCase()} settings`); return; }
     cmdModalRigOverride = wdTargets(svc);
-    const sendLabel = `Sending flightsheet ${fs.FlightsheetId} (${svc.toUpperCase()}) to {n}`;
+    const sendLabel = `Sending flightsheet ${fs.Name} (${svc.toUpperCase()}) to {n}`;
     if (document.getElementById(`wd-confirm-${svc}`)?.checked) {
         document.getElementById("cmd-input").value = block;
         openCmdModal();
@@ -7090,7 +7090,7 @@ function wdOcRefreshSelect() {
     const panel = wdOcPanel();
     if (!panel) return;
     const st = wdOcState;
-    const sorted = [...overclocks].sort((a, b) => naturalCompare(a.OverclockId, b.OverclockId));
+    const sorted = [...overclocks].sort((a, b) => naturalCompare(a.Name, b.Name));
     const metas = sorted.map((oc) => ({ oc, algos: parseOcScriptRows(oc.Value || "").flatMap((r) => r.algoNames) }));
     const algos = [...new Set(metas.flatMap((m) => m.algos).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     if (!algos.includes(st.algo)) st.algo = "";
@@ -7100,14 +7100,14 @@ function wdOcRefreshSelect() {
     const query = st.query.trim().toLowerCase();
     const shown = metas.filter(({ oc, algos: al }) => {
         if (oc.OverclockId === st.selectedId) return true;
-        const okQ = !query || oc.OverclockId.toLowerCase().includes(query) || al.some((a) => a.toLowerCase().includes(query));
+        const okQ = !query || oc.Name.toLowerCase().includes(query) || al.some((a) => a.toLowerCase().includes(query));
         const okA = !st.algo || al.includes(st.algo);
         return okQ && okA;
     });
     const active = wdOcActive();
     const sel = panel.querySelector('[data-wd="select"]');
     sel.innerHTML = `<option value="">- select overclock -</option>` + shown.map(({ oc }) =>
-        `<option value="${wdEsc(oc.OverclockId)}">${active.oc && active.oc.OverclockId === oc.OverclockId ? "● " : ""}${wdEsc(oc.OverclockId)}</option>`).join("");
+        `<option value="${wdEsc(oc.OverclockId)}">${active.oc && active.oc.OverclockId === oc.OverclockId ? "● " : ""}${wdEsc(oc.Name)}</option>`).join("");
     sel.value = st.selectedId;
     if (sel.value !== st.selectedId) st.selectedId = sel.value;
 }
@@ -7115,7 +7115,7 @@ function wdOcRenderInfoHtml(oc) {
     if (!oc) return `<div class="worker-detail-placeholder">No overclock selected</div>`;
     const rows = parseOcScriptRows(oc.Value || "");
     const id = ocExtractOverclockingId(oc.Value || "");
-    let html = `<div class="wd-fs-name">${wdEsc(oc.OverclockId)}</div>`;
+    let html = `<div class="wd-fs-name">${wdEsc(oc.Name)}</div>`;
     if (id) html += `<div class="wd-fs-id">${wdEsc(id)}</div>`;
     if (rows.length === 0) return html + `<pre class="wd-fs-raw">${wdEsc(oc.Value || "")}</pre>`;
     const apply = wdOcState.applyAlgo.toLowerCase();
@@ -7158,7 +7158,7 @@ function wdOcRefreshActive() {
     } else if (active.oc) {
         const same = active.oc.OverclockId === wdOcState.selectedId;
         cls = same ? "wd-active-yes" : "wd-active-other";
-        text = same ? "● This is the active overclock profile" : `Active overclock profile: ${active.oc.OverclockId} (previewing a different one)`;
+        text = same ? "● This is the active overclock profile" : `Active overclock profile: ${active.oc.Name} (previewing a different one)`;
     } else {
         cls = "wd-active-other";
         text = `Active overclock: ${active.id} (not found in saved overclocks)`;
@@ -7245,7 +7245,7 @@ function wdOcSend() {
     if (!text) { alert("Overclock is empty"); return; }
     text = setOcApplyInvokeLine(text, wdOcState.applyAlgo).trim();
     cmdModalRigOverride = wdTargets("oc");
-    const sendLabel = `Sending overclock ${oc.OverclockId} to {n}`;
+    const sendLabel = `Sending overclock ${oc.Name} to {n}`;
     if (document.getElementById("wd-confirm-oc")?.checked) {
         document.getElementById("cmd-input").value = text;
         openCmdModal();
@@ -10482,17 +10482,18 @@ function fsGenerateFlightsheetId(name, takenIds) {
     }
     return id;
 }
-function fsEnsureFlightsheetIdForSave(name) {
+function fsEnsureFlightsheetIdForSave(name, asNew) {
+    const overwriteId = asNew ? null : selectedFlightsheetId;
     const otherIds = new Set();
     for (const f of flightsheets) {
-        if (f.FlightsheetId === name) continue;
+        otherIds.add(f.FlightsheetId);
+        if (f.FlightsheetId === overwriteId) continue;
         const id = fsExtractFlightsheetId(f.Value);
         if (id) otherIds.add(id);
     }
-    const keep = fsCurrentFlightsheetId
-        && fsCurrentFlightsheetId.startsWith(`${name}-`)
-        && !otherIds.has(fsCurrentFlightsheetId);
-    if (!keep) fsCurrentFlightsheetId = fsGenerateFlightsheetId(name, otherIds);
+    if (overwriteId) otherIds.delete(overwriteId);
+    const keep = !asNew && fsCurrentFlightsheetId && !otherIds.has(fsCurrentFlightsheetId);
+    if (!keep) fsCurrentFlightsheetId = idsNewId(name, otherIds);
     return fsCurrentFlightsheetId;
 }
 function collectFlightsheetEntries() {
@@ -10614,13 +10615,32 @@ function syncFsRawAfterApplyToChange() {
     rawEl.value = withApplyToLine(rawEl.value, fsApplyToRigs);
     autoResizeFsRaw();
 }
+function idsSplitNames(rows, idField) {
+    const names = {};
+    const out = [];
+    (Array.isArray(rows) ? rows : []).forEach((r) => {
+        if (r && r.Key === "NAME") names[r[idField]] = r.Value || "";
+        else out.push(r);
+    });
+    out.forEach((r) => { r.Name = names[r[idField]] || r[idField]; });
+    return out;
+}
+function idsNewId(name, taken) {
+    const base = String(name || "").trim().replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "item";
+    let id = "";
+    for (let i = 0; i < 100; i++) {
+        id = `${base}-${Math.floor(100000 + Math.random() * 900000)}`;
+        if (!taken.has(id)) break;
+    }
+    return id;
+}
 async function loadFlightsheets() {
     const res = await fetch(`${API}/api/flightsheets`);
     if (!res.ok) {
         alert("Failed to load flightsheets");
         return;
     }
-    flightsheets = await res.json();
+    flightsheets = idsSplitNames(await res.json(), "FlightsheetId");
     flightsheets.forEach((fs) => {
         if (fs && typeof fs.Value === "string") fs.Value = renameOldServiceNames(fs.Value);
     });
@@ -10696,7 +10716,7 @@ function renderFlightsheets() {
     const list = document.getElementById("fs-list");
     list.innerHTML = "";
     const sortedFlightsheets = [...flightsheets].sort((a, b) => {
-        return naturalCompare(a.FlightsheetId, b.FlightsheetId);
+        return naturalCompare(a.Name, b.Name);
     });
     for (const fs of sortedFlightsheets) {
         const row = document.createElement("div");
@@ -10711,7 +10731,7 @@ function renderFlightsheets() {
         row.innerHTML = `
             <input type="checkbox" class="rig-select-checkbox fs-select-checkbox" title="Select flightsheet">
             <div class="fs-item-grid">
-                <span class="fs-item-col fs-item-col-name">${escapeHtml(fs.FlightsheetId)}</span>
+                <span class="fs-item-col fs-item-col-name">${escapeHtml(fs.Name)}</span>
                 <span class="fs-item-col fs-item-col-applyto" title="${escapeHtml(applyToDisplay)}">${escapeHtml(applyToDisplay)}</span>
                 <span class="fs-item-col fs-item-col-restart" title="${escapeHtml(restart)}">${escapeHtml(restart)}</span>
                 <span class="fs-item-col fs-item-col-coin">${escapeHtml(coin)}</span>
@@ -10720,6 +10740,7 @@ function renderFlightsheets() {
             </div>
         `;
         row.dataset.id = fs.FlightsheetId;
+        row.dataset.name = fs.Name;
         row.dataset.value = raw;
         row.dataset.algo = coin;
         row.dataset.miner = miner;
@@ -10745,13 +10766,13 @@ function renderFlightsheets() {
                 .forEach(e => e.classList.remove("selected"));
             row.classList.add("selected");
             selectedFlightsheetId = fs.FlightsheetId;
-            document.getElementById("fs-name").value = fs.FlightsheetId;
+            document.getElementById("fs-name").value = fs.Name;
             fsCurrentFlightsheetId = fsExtractFlightsheetId(fs.Value || "");
             document.getElementById("fs-raw").value = fs.Value || "";
             populateFsFieldsFromRaw(fs.Value || "");
             autoResizeFsRaw();
             const status = document.getElementById("fs-status");
-            if (status) status.textContent = `Loaded "${fs.FlightsheetId}"`;
+            if (status) status.textContent = `Loaded "${fs.Name}"`;
         });
         list.appendChild(row);
     }
@@ -10899,7 +10920,7 @@ function filterFlightsheetList() {
     const algoFilter = document.getElementById("fs-algo-filter")?.value || "";
     const minerFilter = document.getElementById("fs-miner-filter")?.value || "";
     document.querySelectorAll("#fs-list .fs-item").forEach(item => {
-        const name = (item.dataset.id || "").toLowerCase();
+        const name = (item.dataset.name || item.dataset.id || "").toLowerCase();
         const pool = (item.dataset.pool || "").toLowerCase();
         const matchesQuery = !query || name.includes(query) || pool.includes(query);
         const matchesAlgo = !algoFilter
@@ -10962,16 +10983,24 @@ function fsConfirmNoMiner() {
     if (fsSlotHasRealContent(values) || !fsSlotHasAdvancedContent(values)) return true;
     return confirm("No miner is selected and MINER_START_STOP is not set to false.\n\nThe worker's miner-control will stop with \"MINER not set\" when it uses this flightsheet.\n\nSet a miner, or set MINER_START_STOP to false in the Advanced group.\n\nContinue anyway?");
 }
-async function saveFlightsheetFromDialog() {
-    const flightsheetId = getFlightsheetName();
+async function saveFlightsheetFromDialog(asNew) {
+    const name = getFlightsheetName();
+    if (!name) {
+        alert("Flightsheet name is required");
+        return;
+    }
     if (!fsConfirmNoMiner()) return;
     try {
-        if (flightsheetId) fsEnsureFlightsheetIdForSave(flightsheetId);
+        const existing = (asNew !== true && selectedFlightsheetId) ? flightsheets.find((f) => f.FlightsheetId === selectedFlightsheetId) : null;
+        const innerId = fsEnsureFlightsheetIdForSave(name, asNew === true || !existing);
+        const dbId = existing ? existing.FlightsheetId : innerId;
         const entries = collectFlightsheetEntries();
-        await saveFlightsheet(flightsheetId, entries);
-		loadFlightsheets();
+        entries.push({ key: "NAME", gpu: 0, value: name });
+        await saveFlightsheet(dbId, entries);
+        selectedFlightsheetId = dbId;
+        await loadFlightsheets();
         const status = document.getElementById("fs-status");
-        if (status) status.textContent = `Saved "${flightsheetId}"`;
+        if (status) status.textContent = `Saved "${name}"`;
     } catch (err) {
         alert(`Error saving flightsheet: ${err.message}`);
     }
@@ -13357,7 +13386,7 @@ async function sendSelectedFlightsheets(ids) {
     const prepared = items.map(fs => {
         const workers = extractFsApplyToFromRaw(fs.Value);
         return {
-            id: fs.FlightsheetId,
+            id: fs.Name,
             workers,
             raw: withApplyToLine(fs.Value.trim(), new Set(workers)),
         };
@@ -13398,7 +13427,7 @@ function sendItFs() {
         return;
     }
     cmdModalRigOverride = fsApplyToRigs.size > 0 ? Array.from(fsApplyToRigs) : null;
-    const sendLabel = `Sending flightsheet ${fsCurrentFlightsheetId || selectedFlightsheetId || "(unsaved)"} to {n}`;
+    const sendLabel = `Sending flightsheet ${(flightsheets.find((f) => f.FlightsheetId === selectedFlightsheetId) || {}).Name || fsCurrentFlightsheetId || "(unsaved)"} to {n}`;
     if (document.getElementById("confirm-fs")?.checked) {
         document.getElementById("cmd-input").value = raw;
         openCmdModal();
@@ -13411,7 +13440,7 @@ function sendItFs() {
 async function deleteFlightsheet() {
     if (selectedFlightsheetIds.size > 0) {
         const ids = [...selectedFlightsheetIds];
-        if (!confirm(`Delete ${ids.length} flightsheet${ids.length !== 1 ? "s" : ""}?\n\n${ids.join(", ")}`)) {
+        if (!confirm(`Delete ${ids.length} flightsheet${ids.length !== 1 ? "s" : ""}?\n\n${ids.map((i) => (flightsheets.find((f) => f.FlightsheetId === i) || {}).Name || i).join(", ")}`)) {
             return;
         }
         const failed = [];
@@ -13442,11 +13471,12 @@ async function deleteFlightsheet() {
         alert("No flightsheet selected");
         return;
     }
-    if (!confirm(`Delete flightsheet "${selectedFlightsheetId}"?`)) {
+    const delFs = flightsheets.find((f) => f.FlightsheetId === selectedFlightsheetId);
+    if (!confirm(`Delete flightsheet "${delFs ? delFs.Name : selectedFlightsheetId}"?`)) {
         return;
     }
     try {
-        const deletedId = selectedFlightsheetId;
+        const deletedId = delFs ? delFs.Name : selectedFlightsheetId;
         const res = await fetch(
             `${API}/api/flightsheets/${encodeURIComponent(selectedFlightsheetId)}`,
             { method: "DELETE" }
@@ -13509,8 +13539,8 @@ async function confirmFsWalletSave() {
         alert("Wallet name is required.");
         return;
     }
-    const walletId = computeWalletIdForSave(rawName, context.coin);
-    const existingWallet = wallets.find((w) => w.WalletId === walletId);
+    const existingWallet = walletFindByNameCoin(rawName, context.coin);
+    const walletId = existingWallet ? existingWallet.WalletId : walletNewId(rawName);
     let finalPools = context.pools;
     if (existingWallet) {
         const existingPools = Array.isArray(existingWallet.Pools) ? existingWallet.Pools : [];
@@ -13520,7 +13550,7 @@ async function confirmFsWalletSave() {
             return bare && !existingBare.has(bare);
         });
         if (hasNewPool) {
-            const merge = confirm(`A wallet named "${walletId}" already exists. Merge its saved pools with these and save?`);
+            const merge = confirm(`A wallet named "${rawName}" already exists. Merge its saved pools with these and save?`);
             if (!merge) return;
         } else {
             const overwrite = confirm("Wallet and pool already exist in wallets. Overwrite? This will overwrite the existing pool list.");
@@ -13537,7 +13567,8 @@ async function confirmFsWalletSave() {
     const entries = [
         { key: "COIN", gpu: 0, value: context.coin },
         { key: "ADDRESS", gpu: 0, value: context.address },
-        { key: "NOTES", gpu: 0, value: "" },
+        { key: "NOTES", gpu: 0, value: existingWallet ? (existingWallet.Notes || "") : "" },
+        { key: "NAME", gpu: 0, value: rawName },
     ];
     finalPools.forEach((pool, idx) => {
         entries.push({ key: "POOL", gpu: idx, value: pool });
@@ -13589,7 +13620,7 @@ function renderFsWalletSuggestions(query) {
     const q = (query || "").trim().toLowerCase();
     const matches = (algo && q)
         ? pool.filter(w =>
-              w.WalletId.toLowerCase().includes(q) || (w.Coin || "").toLowerCase().includes(q)
+              w.Name.toLowerCase().includes(q) || (w.Coin || "").toLowerCase().includes(q)
           )
         : pool;
     box.innerHTML = "";
@@ -13603,7 +13634,7 @@ function renderFsWalletSuggestions(query) {
     matches.slice(0, FS_WALLET_SUGGESTIONS_MAX).forEach(w => {
         const item = document.createElement("div");
         item.className = "fs-wallet-suggestion-item";
-        item.textContent = w.WalletId;
+        item.textContent = w.Name;
         item.addEventListener("mousedown", (e) => {
             e.preventDefault();
             const walletInput = document.getElementById("fs-field-wallet");
@@ -13733,17 +13764,19 @@ function ocGenerateOverclockingId(name, takenIds) {
     }
     return id;
 }
+let ocSaveAsNewFlag = false;
 function ocEnsureOverclockingIdForSave(name) {
+    const overwriteId = ocSaveAsNewFlag ? null : selectedOverclockId;
     const otherIds = new Set();
     for (const o of overclocks) {
-        if (o.OverclockId === name) continue;
+        otherIds.add(o.OverclockId);
+        if (o.OverclockId === overwriteId) continue;
         const id = ocExtractOverclockingId(o.Value);
         if (id) otherIds.add(id);
     }
-    const keep = ocCurrentOverclockingId
-        && ocCurrentOverclockingId.startsWith(`${name}-`)
-        && !otherIds.has(ocCurrentOverclockingId);
-    if (!keep) ocCurrentOverclockingId = ocGenerateOverclockingId(name, otherIds);
+    if (overwriteId) otherIds.delete(overwriteId);
+    const keep = !ocSaveAsNewFlag && ocCurrentOverclockingId && !otherIds.has(ocCurrentOverclockingId);
+    if (!keep) ocCurrentOverclockingId = idsNewId(name, otherIds);
     return ocCurrentOverclockingId;
 }
 function collectOverclockEntries() {
@@ -13869,7 +13902,7 @@ async function loadOverclocks() {
         alert("Failed to load overclocks");
         return;
     }
-    overclocks = await res.json();
+    overclocks = idsSplitNames(await res.json(), "OverclockId");
     renderOverclocks();
 }
 function renderOverclocks() {
@@ -13877,7 +13910,7 @@ function renderOverclocks() {
     if (!list) return;
     list.innerHTML = "";
     const sortedOverclocks = [...overclocks].sort((a, b) => {
-        return naturalCompare(a.OverclockId, b.OverclockId);
+        return naturalCompare(a.Name, b.Name);
     });
     for (const oc of sortedOverclocks) {
         const row = document.createElement("div");
@@ -13889,13 +13922,14 @@ function renderOverclocks() {
         row.innerHTML = `
             <input type="checkbox" class="rig-select-checkbox oc-select-checkbox" title="Select overclock profile">
             <div class="fs-item-grid">
-                <span class="fs-item-col fs-item-col-name">${escapeHtml(oc.OverclockId)}</span>
+                <span class="fs-item-col fs-item-col-name">${escapeHtml(oc.Name)}</span>
                 <span class="fs-item-col fs-item-col-applyto" title="${escapeHtml(applyToDisplay)}">${escapeHtml(applyToDisplay)}</span>
                 <span class="fs-item-col">${escapeHtml(applyAlgo || "--")}</span>
                 <span class="fs-item-col">${escapeHtml(algoSummary)}</span>
             </div>
         `;
         row.dataset.id = oc.OverclockId;
+        row.dataset.name = oc.Name;
         row.dataset.value = oc.Value || "";
         row.dataset.applyAlgo = applyAlgo || "";
         if (oc.OverclockId === selectedOverclockId) {
@@ -13919,13 +13953,13 @@ function renderOverclocks() {
             row.classList.add("selected");
             selectedOverclockId = oc.OverclockId;
             setOcApplyToRigs(getOcApplyToFromScript(oc.Value || ""));
-            document.getElementById("oc-name").value = oc.OverclockId;
+            document.getElementById("oc-name").value = oc.Name;
             ocCurrentOverclockingId = ocExtractOverclockingId(oc.Value || "");
             document.getElementById("oc-raw").value = oc.Value || "";
             loadOcRowsFromScript(oc.Value || "");
             autoResizeOcRaw();
             const status = document.getElementById("oc-status");
-            if (status) status.textContent = `Loaded "${oc.OverclockId}"`;
+            if (status) status.textContent = `Loaded "${oc.Name}"`;
         });
         list.appendChild(row);
     }
@@ -14049,14 +14083,28 @@ async function saveOverclock(overclockId, entries) {
     }
     return await res.json();
 }
-async function saveOverclockFromDialog() {
-    const overclockId = getOverclockName();
+async function saveOverclockFromDialog(asNew) {
+    const name = getOverclockName();
+    if (!name) {
+        alert("Overclock name is required");
+        return;
+    }
     try {
-        const entries = collectOverclockEntries();
-        await saveOverclock(overclockId, entries);
-        loadOverclocks();
+        const existing = (asNew !== true && selectedOverclockId) ? overclocks.find((o) => o.OverclockId === selectedOverclockId) : null;
+        ocSaveAsNewFlag = asNew === true || !existing;
+        let entries;
+        try {
+            entries = collectOverclockEntries();
+        } finally {
+            ocSaveAsNewFlag = false;
+        }
+        const dbId = existing ? existing.OverclockId : ocCurrentOverclockingId;
+        entries.push({ key: "NAME", gpu: 0, value: name });
+        await saveOverclock(dbId, entries);
+        selectedOverclockId = dbId;
+        await loadOverclocks();
         const status = document.getElementById("oc-status");
-        if (status) status.textContent = `Saved "${overclockId}"`;
+        if (status) status.textContent = `Saved "${name}"`;
     } catch (err) {
         alert(`Error saving overclock: ${err.message}`);
     }
@@ -14468,7 +14516,7 @@ function sendItOc() {
         return;
     }
     cmdModalRigOverride = ocApplyToRigs.size > 0 ? Array.from(ocApplyToRigs) : null;
-    const sendLabel = `Sending overclock ${selectedOverclockId || "(unsaved)"} to {n}`;
+    const sendLabel = `Sending overclock ${(overclocks.find((o) => o.OverclockId === selectedOverclockId) || {}).Name || "(unsaved)"} to {n}`;
     if (document.getElementById("confirm-oc")?.checked) {
         document.getElementById("cmd-input").value = raw;
         openCmdModal();
@@ -14481,7 +14529,7 @@ function sendItOc() {
 async function deleteOverclock() {
     if (selectedOverclockIds.size > 0) {
         const ids = [...selectedOverclockIds];
-        if (!confirm(`Delete ${ids.length} overclock profile${ids.length !== 1 ? "s" : ""}?\n\n${ids.join(", ")}`)) {
+        if (!confirm(`Delete ${ids.length} overclock profile${ids.length !== 1 ? "s" : ""}?\n\n${ids.map((i) => (overclocks.find((o) => o.OverclockId === i) || {}).Name || i).join(", ")}`)) {
             return;
         }
         const failed = [];
@@ -14513,11 +14561,12 @@ async function deleteOverclock() {
         alert("No overclock selected");
         return;
     }
-    if (!confirm(`Delete overclock "${selectedOverclockId}"?`)) {
+    const delOc = overclocks.find((o) => o.OverclockId === selectedOverclockId);
+    if (!confirm(`Delete overclock "${delOc ? delOc.Name : selectedOverclockId}"?`)) {
         return;
     }
     try {
-        const deletedId = selectedOverclockId;
+        const deletedId = delOc ? delOc.Name : selectedOverclockId;
         const res = await fetch(
             `${API}/api/overclocks/${encodeURIComponent(selectedOverclockId)}`,
             { method: "DELETE" }
@@ -14636,8 +14685,9 @@ async function loadWallets() {
     const byId = {};
     for (const item of items) {
         if (!byId[item.WalletId]) {
-            byId[item.WalletId] = { WalletId: item.WalletId, Coin: "", Address: "", Notes: "", Pools: [] };
+            byId[item.WalletId] = { WalletId: item.WalletId, Name: item.WalletId, Coin: "", Address: "", Notes: "", Pools: [] };
         }
+        if (item.Key === "NAME") { byId[item.WalletId].Name = item.Value || item.WalletId; continue; }
         if (item.Key === "COIN") byId[item.WalletId].Coin = item.Value || "";
         if (item.Key === "ADDRESS") byId[item.WalletId].Address = item.Value || "";
         if (item.Key === "NOTES") byId[item.WalletId].Notes = item.Value || "";
@@ -14681,21 +14731,21 @@ function selectWalletById(walletId) {
     const row = document.querySelector(`#wallet-list .fs-item[data-id="${CSS.escape(wallet.WalletId)}"]`);
     if (row) row.classList.add("selected");
     selectedWalletId = wallet.WalletId;
-    document.getElementById("wallet-name").value = wallet.WalletId;
+    document.getElementById("wallet-name").value = wallet.Name;
     document.getElementById("wallet-field-coin").value = wallet.Coin || "";
     document.getElementById("wallet-field-address").value = wallet.Address || "";
     document.getElementById("wallet-field-notes").value = wallet.Notes || "";
     linkifyWalletNotesOverlay();
     setWalletPoolsSelect(wallet.Pools || []);
     const status = document.getElementById("wallet-status");
-    if (status) status.textContent = `Loaded "${wallet.WalletId}"`;
+    if (status) status.textContent = `Loaded "${wallet.Name}"`;
 }
 function renderWalletNameSuggestions() {
     const box = document.getElementById("wallet-name-suggestions");
     if (!box) return;
     const algo = (document.getElementById("wallet-field-coin")?.value || "").trim().toLowerCase();
     const pool = algo ? wallets.filter(w => (w.Coin || "").trim().toLowerCase() === algo) : wallets;
-    const sorted = [...pool].sort((a, b) => naturalCompare(a.WalletId, b.WalletId));
+    const sorted = [...pool].sort((a, b) => naturalCompare(a.Name, b.Name));
     box.innerHTML = "";
     box.appendChild(createClearSelectionItem("fs-wallet-suggestion-item", box, () => {
         newWallet();
@@ -14703,7 +14753,7 @@ function renderWalletNameSuggestions() {
     sorted.slice(0, FS_WALLET_SUGGESTIONS_MAX).forEach(w => {
         const item = document.createElement("div");
         item.className = "fs-wallet-suggestion-item";
-        item.textContent = w.WalletId;
+        item.textContent = w.Name;
         item.addEventListener("mousedown", (e) => {
             e.preventDefault();
             box.classList.add("hidden");
@@ -14741,13 +14791,13 @@ function renderWalletAlgoSuggestions() {
 function renderWallets() {
     const list = document.getElementById("wallet-list");
     list.innerHTML = "";
-    const sortedWallets = [...wallets].sort((a, b) => naturalCompare(a.WalletId, b.WalletId));
+    const sortedWallets = [...wallets].sort((a, b) => naturalCompare(a.Name, b.Name));
     for (const wallet of sortedWallets) {
         const row = document.createElement("div");
         row.className = "fs-item";
         const nameCell = document.createElement("span");
-        nameCell.textContent = wallet.WalletId;
-        nameCell.title = wallet.WalletId;
+        nameCell.textContent = wallet.Name;
+        nameCell.title = wallet.Name;
         const algoCell = document.createElement("span");
         algoCell.textContent = wallet.Coin || "";
         algoCell.title = wallet.Coin || "";
@@ -14773,7 +14823,7 @@ function renderWallets() {
         row.dataset.id = wallet.WalletId;
         row.dataset.coin = (wallet.Coin || "").toLowerCase();
         row.dataset.algo = wallet.Coin || "";
-        row.dataset.name = wallet.WalletId.toLowerCase();
+        row.dataset.name = wallet.Name.toLowerCase();
         if (wallet.WalletId === selectedWalletId) {
             row.classList.add("selected");
         }
@@ -14848,27 +14898,30 @@ async function saveWallet(walletId, entries) {
     }
     return await res.json();
 }
-function computeWalletIdForSave(rawName, coin) {
-    const base = (rawName || "").trim().replace(/\s*\([^)]*\)\s*$/, "").trim();
-    const c = (coin || "").trim();
-    if (!c) return base;
-    const safeCoin = c.replace(/\//g, "-");
-    return `${base} (${safeCoin})`;
+function walletFindByNameCoin(name, coin) {
+    const n = (name || "").trim().toLowerCase();
+    const c = (coin || "").trim().toLowerCase();
+    return wallets.find(w => (w.Name || "").trim().toLowerCase() === n && (w.Coin || "").trim().toLowerCase() === c);
 }
-async function saveWalletFromDialog() {
-    const rawName = getWalletName();
-    if (!rawName) {
+function walletNewId(name) {
+    return idsNewId(name, new Set(wallets.map(w => w.WalletId)));
+}
+async function saveWalletFromDialog(asNew) {
+    const name = getWalletName();
+    if (!name) {
         alert("Wallet name is required.");
         return;
     }
     try {
         const entries = collectWalletEntries();
-        const coin = entries.find(e => e.key === "COIN")?.value || "";
-        const walletId = computeWalletIdForSave(rawName, coin);
+        const existing = !asNew && selectedWalletId ? wallets.find(w => w.WalletId === selectedWalletId) : null;
+        const walletId = existing ? existing.WalletId : walletNewId(name);
+        entries.push({ key: "NAME", gpu: 0, value: name });
         await saveWallet(walletId, entries);
-        loadWallets();
+        selectedWalletId = walletId;
+        await loadWallets();
         const status = document.getElementById("wallet-status");
-        if (status) status.textContent = `Saved "${walletId}"`;
+        if (status) status.textContent = `Saved "${name}"`;
     } catch (err) {
         alert(`Error saving wallet: ${err.message}`);
     }
@@ -14891,9 +14944,10 @@ async function deleteWallet() {
         alert("No wallet selected");
         return;
     }
+    const wName = (id) => (wallets.find(w => w.WalletId === id)?.Name) || id;
     const msg = ids.length > 1
-        ? `WARNING: delete ${ids.length} wallets?\n\n${ids.slice(0, 15).join("\n")}${ids.length > 15 ? `\n...and ${ids.length - 15} more` : ""}\n\nThis cannot be undone.`
-        : `Delete wallet "${ids[0]}"?`;
+        ? `WARNING: delete ${ids.length} wallets?\n\n${ids.slice(0, 15).map(wName).join("\n")}${ids.length > 15 ? `\n...and ${ids.length - 15} more` : ""}\n\nThis cannot be undone.`
+        : `Delete wallet "${wName(ids[0])}"?`;
     if (!confirm(msg)) return;
     const failed = [];
     for (const id of ids) {
@@ -14913,9 +14967,9 @@ async function deleteWallet() {
     await loadWallets();
     const status = document.getElementById("wallet-status");
     if (status) status.textContent = failed.length
-        ? `Deleted ${ids.length - failed.length} of ${ids.length} - failed: ${failed.join(", ")}`
-        : (ids.length > 1 ? `Deleted ${ids.length} wallets` : `Deleted "${ids[0]}"`);
-    if (failed.length) alert(`Failed to delete: ${failed.join(", ")}`);
+        ? `Deleted ${ids.length - failed.length} of ${ids.length} - failed: ${failed.map(wName).join(", ")}`
+        : (ids.length > 1 ? `Deleted ${ids.length} wallets` : `Deleted "${wName(ids[0])}"`);
+    if (failed.length) alert(`Failed to delete: ${failed.map(wName).join(", ")}`);
 }
 function openWalletsModal() {
     closeCmdModal();
@@ -18354,6 +18408,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById('btn-clear-fs').addEventListener('click', function() {
         document.getElementById("fs-raw").value = '';
         fsCurrentFlightsheetId = "";
+        selectedFlightsheetId = null;
         autoResizeFsRaw();
         clearFsFields();
         document.querySelectorAll('.selected').forEach(item => {
@@ -18447,7 +18502,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     document.getElementById("btn-send-it-fs")?.addEventListener("click", sendItFs);
     initSendConfirmCheckbox("confirm-fs", "fs");
-    document.getElementById("btn-save-fs")?.addEventListener("click", saveFlightsheetFromDialog);
+    document.getElementById("btn-save-fs")?.addEventListener("click", () => saveFlightsheetFromDialog(false));
+    document.getElementById("btn-save-fs-new")?.addEventListener("click", () => saveFlightsheetFromDialog(true));
     document.getElementById("btn-delete-fs")?.addEventListener("click", deleteFlightsheet);
     document.getElementById("fs-select-all-checkbox")?.addEventListener("click", toggleSelectAllFlightsheets);
     document.querySelectorAll(".docs-copy-btn").forEach((btn) => {
@@ -18748,7 +18804,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     document.getElementById("btn-send-it-oc")?.addEventListener("click", sendItOc);
     initSendConfirmCheckbox("confirm-oc", "oc");
-    document.getElementById("btn-save-oc")?.addEventListener("click", saveOverclockFromDialog);
+    document.getElementById("btn-save-oc")?.addEventListener("click", () => saveOverclockFromDialog(false));
+    document.getElementById("btn-save-oc-new")?.addEventListener("click", () => saveOverclockFromDialog(true));
     document.getElementById("btn-delete-oc")?.addEventListener("click", deleteOverclock);
     document.getElementById("oc-select-all-checkbox")?.addEventListener("click", toggleSelectAllOverclocks);
     document.getElementById("oc-algo-apply-select")?.addEventListener("change", onOcAlgoApplySelectChange);
@@ -19040,7 +19097,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         resizeAgentConfRaw();
     });
     initSendConfirmCheckbox("confirm-agentconf", "agentconf");
-    document.getElementById("btn-save-wallet")?.addEventListener("click", saveWalletFromDialog);
+    document.getElementById("btn-save-wallet")?.addEventListener("click", () => saveWalletFromDialog(false));
+    document.getElementById("btn-save-wallet-new")?.addEventListener("click", () => saveWalletFromDialog(true));
     document.getElementById("btn-delete-wallet")?.addEventListener("click", deleteWallet);
     document.getElementById("btn-clear-wallet")?.addEventListener("click", newWallet);
     document.getElementById("btn-add-wallet-pool")?.addEventListener("click", () => {
