@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Known miner templates: version tags for the built-in miners
+
+**What:** `version` added to the built-in miner templates ( from the miner.conf versions: xmrig 6.27.0, bzminer v100.96, wildrig-multi 0.52.3, wildrig-ng 1.0.12, srbminer family 3.9.5 ( gpu and cpu ), rigel 1.23.2, lolminer 1.98a, onezerominer 1.8.7, gminer 3.44, teamredminer 0.10.21, t-rex / trex 0.26.8 ). For these miners the value is only a record in the template: the worker still takes the miner version from the flightsheet Miner version, then the latest release, then its own `/etc/rigcontrol/miner.conf`, nothing reads the template `version` for them yet ( it is used for template-only miners with `%VERSION%` in `install_url` ). `--update --all` adds the new `version` fields to an existing `templates.json`.
+
+**Verified:** JSON valid. Not run.
+
+## Known miner templates: version tag ( fallback ) for the install link
+
+**What:** a template can hold `version` and use `%VERSION%` in `install_url`. When a template miner is picked, the Installation URL is filled with the flightsheet Miner version if that box is filled in, otherwise with the template `version` ( the fallback ), so a new release is one value to change, or a version can be tried per flightsheet. `keryx-miner` ( `0.6.4-PoM` ) and `keryx-miner-supr` ( `0.18.4` ) use it. Template Test checks `version` and that `%VERSION%` has a version to use. The resolved link is what is saved in the flightsheet ( custom miner ), it is not re-resolved later. An existing server keeps its own `install_url` / `version`: `--update --all` adds `version` but does not change the links you have, use Add/Edit > Reset ( once pushed ).
+
+**Verified:** jsdom: link resolved from the template version, from a typed Miner version, Test message for `%VERSION%` without a version. Not run on a worker.
+
 ## keryx-miner-supr template: install link v0.18.4
 
 **What:** the `keryx-miner-supr` template `install_url` is now the v0.18.4 modern build ( was v0.12.2 ). An existing server keeps its own value, change it in Settings > Server > Templates ( Add/Edit, Reset once this is pushed ) and Apply. Saved flightsheets keep their old link.

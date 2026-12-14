@@ -108,7 +108,8 @@
             "api_port": "18080",
             "api_port_cpu": "18080",
             "api_port_gpu": "18081",
-            "api_args": "--http-host=%API_HOST% --http-port=%API_PORT%"
+            "api_args": "--http-host=%API_HOST% --http-port=%API_PORT%",
+            "version": "6.27.0"
         },
         "wildrig-multi": {
             "algo_flag": "--algo",
@@ -117,7 +118,8 @@
             "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "4000",
-            "api_args": "--api-port %API_PORT%"
+            "api_args": "--api-port %API_PORT%",
+            "version": "0.52.3"
         },
         "wildrig-ng": {
             "algo_flag": "--algo",
@@ -126,7 +128,8 @@
             "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "4000",
-            "api_args": "--api-port %API_PORT%"
+            "api_args": "--api-port %API_PORT%",
+            "version": "1.0.12"
         },
         "gminer": {
             "algo_flag": "--algo",
@@ -136,7 +139,8 @@
             "suffix_template": " --pass %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "10050",
-            "api_args": "--api %API_PORT%"
+            "api_args": "--api %API_PORT%",
+            "version": "3.44"
         },
         "trex": {
             "algo_flag": "-a",
@@ -145,7 +149,8 @@
             "pool_template": "-o %POOL% -u %WALLET% -p %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "4067",
-            "api_args": "--api-bind %API_HOST%:%API_PORT%"
+            "api_args": "--api-bind %API_HOST%:%API_PORT%",
+            "version": "0.26.8"
         },
         "t-rex": {
             "algo_flag": "-a",
@@ -154,7 +159,8 @@
             "pool_template": "-o %POOL% -u %WALLET% -p %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "4067",
-            "api_args": "--api-bind %API_HOST%:%API_PORT%"
+            "api_args": "--api-bind %API_HOST%:%API_PORT%",
+            "version": "0.26.8"
         },
         "teamredminer": {
             "algo_flag": "-a",
@@ -163,7 +169,8 @@
             "pool_template": "-o %POOL% -u %WALLET% -p %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "4028",
-            "api_args": "--api_listen=%API_HOST%:%API_PORT%"
+            "api_args": "--api_listen=%API_HOST%:%API_PORT%",
+            "version": "0.10.21"
         },
         "rigel": {
             "algo_flag": "-a",
@@ -173,7 +180,8 @@
             "suffix_template": " -p %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "5000",
-            "api_args": "--api-bind %API_HOST%:%API_PORT%"
+            "api_args": "--api-bind %API_HOST%:%API_PORT%",
+            "version": "1.23.2"
         },
         "lolminer": {
             "algo_flag": "--algo",
@@ -182,7 +190,8 @@
             "pool_template": "--pool %POOL% --user %WALLET% --pass %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "8020",
-            "api_args": "--apiport %API_PORT% --apihost %API_HOST%"
+            "api_args": "--apiport %API_PORT% --apihost %API_HOST%",
+            "version": "1.98a"
         },
         "srbminer": {
             "algo_flag": "--algorithm",
@@ -191,7 +200,8 @@
             "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "21550",
-            "api_args": "--api-enable --api-port %API_PORT%"
+            "api_args": "--api-enable --api-port %API_PORT%",
+            "version": "3.9.5"
         },
         "srbminer-multi": {
             "algo_flag": "--algorithm",
@@ -200,7 +210,8 @@
             "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "21550",
-            "api_args": "--api-enable --api-port %API_PORT%"
+            "api_args": "--api-enable --api-port %API_PORT%",
+            "version": "3.9.5"
         },
         "srbminer-cpu": {
             "algo_flag": "--algorithm-cpu",
@@ -209,7 +220,8 @@
             "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "21551",
-            "api_args": "--api-enable --api-port %API_PORT%"
+            "api_args": "--api-enable --api-port %API_PORT%",
+            "version": "3.9.5"
         },
         "srbminer-multi-cpu": {
             "algo_flag": "--algorithm-cpu",
@@ -218,7 +230,8 @@
             "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "21551",
-            "api_args": "--api-enable --api-port %API_PORT%"
+            "api_args": "--api-enable --api-port %API_PORT%",
+            "version": "3.9.5"
         },
         "srbminer-gpu": {
             "algo_flag": "--algorithm-gpu",
@@ -227,7 +240,8 @@
             "pool_template": "--pool %POOL% --wallet %WALLET% --password %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "21550",
-            "api_args": "--api-enable --api-port %API_PORT%"
+            "api_args": "--api-enable --api-port %API_PORT%",
+            "version": "3.9.5"
         },
         "bzminer": {
             "algo_flag": "-a",
@@ -236,7 +250,8 @@
             "pool_template": "-p %POOL% -w %WALLET% --pool_password %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "4014",
-            "api_args": "--http_port %API_PORT% --http_address %API_HOST%"
+            "api_args": "--http_port %API_PORT% --http_address %API_HOST%",
+            "version": "v100.96"
         },
         "onezerominer": {
             "algo_flag": "--algo",
@@ -245,7 +260,8 @@
             "pool_template": "--pool %POOL% --wallet %WALLET% --pass %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "3001",
-            "api_args": "--api-port %API_PORT%"
+            "api_args": "--api-port %API_PORT%",
+            "version": "1.8.7"
         },
         "keryx-miner": {
             "algo_flag": "",
@@ -256,7 +272,8 @@
             "api_port": "3338",
             "api_args": "--api-bind %API_HOST%:%API_PORT%",
             "bin": "keryx-miner",
-            "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v0.6.4-PoM/keryx-miner-v0.6.4-PoM-linux-amd64.zip"
+            "version": "0.6.4-PoM",
+            "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v%VERSION%/keryx-miner-v%VERSION%-linux-amd64.zip"
         },
         "keryx-miner-supr": {
             "algo_flag": "",
@@ -267,7 +284,8 @@
             "api_port": "3338",
             "api_args": "--api-bind %API_HOST%:%API_PORT%",
             "bin": "keryx-miner-supr",
-            "install_url": "https://github.com/ocminer/keryx-miner-supr/releases/download/v0.18.4/keryx-miner-supr-modern-0.18.4-linux-x86_64.tar.gz"
+            "version": "0.18.4",
+            "install_url": "https://github.com/ocminer/keryx-miner-supr/releases/download/v%VERSION%/keryx-miner-supr-modern-%VERSION%-linux-x86_64.tar.gz"
         }
     }
 }
