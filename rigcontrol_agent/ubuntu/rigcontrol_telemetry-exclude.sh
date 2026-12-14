@@ -2351,6 +2351,14 @@ def _read_rig_api_val(key):
         _rig_api_cache["sig"] = sig
         _rig_api_cache["data"] = data
     return _rig_api_cache["data"].get(key, "")
+def _rig_slot_field(slot, field):
+    """A text field of the flightsheet item in /etc/rigcontrol/rig-<slot>.json ( log_path / log_style come from the templates.json known miner template ), empty string if none"""
+    try:
+        with open(f"/etc/rigcontrol/rig-{slot}.json") as fh:
+            items = (json.load(fh) or {}).get("items") or []
+        return str((items[0] if items else {}).get(field) or "").strip()
+    except Exception:
+        return ""
 def _api_setting(*keys):
     """Miner API host/port lookup, the only sources are rigcontrol-agent.conf (overrides) and the flightsheet ( /etc/rigcontrol/rig-*.json api_host / api_port ), first key with a value wins, empty string if none"""
     for key in keys:
@@ -2721,8 +2729,8 @@ def collect_named_custom_miner_stats(slot):
         result = _collect_named_miner_api_stats(name, found[0], found[1], mining_type)
         if result.get("status") == "ok":
             return result
-    log_path = _read_agent_conf_val(f"{key}_LOG_PATH") or os.environ.get(f"{key}_LOG_PATH", "").strip()
-    log_style = _read_agent_conf_val(f"{key}_LOG_STYLE") or os.environ.get(f"{key}_LOG_STYLE", "").strip()
+    log_path = _read_agent_conf_val(f"{key}_LOG_PATH") or os.environ.get(f"{key}_LOG_PATH", "").strip() or _rig_slot_field(slot, "log_path").replace("%SLOT%", slot)
+    log_style = _read_agent_conf_val(f"{key}_LOG_STYLE") or os.environ.get(f"{key}_LOG_STYLE", "").strip() or _rig_slot_field(slot, "log_style")
     if log_style.lower() == "blocks":
         return _collect_named_miner_block_log_stats(name, log_path, mining_type)
     return _collect_named_miner_generic_log_stats(name, key, log_path, mining_type)

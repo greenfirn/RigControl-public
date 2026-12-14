@@ -11960,6 +11960,16 @@ function resolveKnownMinerArgs(minerLower, argsText, cpuConfigText) {
     }
     return (argsText || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
 }
+const FS_BUILTIN_INSTALL_MINERS = new Set([
+    "xmrig", "wildrig-multi", "wildrig-ng", "wildrig", "bzminer", "srbminer", "srbminer-multi", "srbminer-cpu", "srbminer-multi-cpu", "srbminer-gpu",
+    "rigel", "lolminer", "onezerominer", "gminer", "teamredminer", "trex", "t-rex",
+]);
+function templateOnlyMinerDef(minerLower) {
+    const key = String(minerLower || "").trim().toLowerCase();
+    if (!key || key === "custom" || FS_BUILTIN_INSTALL_MINERS.has(key)) return null;
+    const def = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[key];
+    return def && def.algo_flag ? def : null;
+}
 function knownMinerApiEndpoint(def, service) {
     if (service && typeof service === "object") return { host: String(service.host || "127.0.0.1"), port: String(service.port || "") };
     const svc = String(service || "gpu").trim().toLowerCase();
@@ -11998,6 +12008,8 @@ function joinArgLines(text) {
 }
 function buildRigGpuItemObject(values, stash) {
     const isCustom = !!values.CUSTOM_MINER && values.CUSTOM_MINER !== "0";
+    const tplMinerDef = !isCustom ? templateOnlyMinerDef(values.MINER) : null;
+    const tplBin = tplMinerDef ? String(tplMinerDef.bin || (values.MINER || "")).trim().toLowerCase() : "";
     const poolUrlOverrideRaw = (stash.fsPoolUrlToken || "").trim();
     const overrideHasUrlToken = poolUrlOverrideRaw.includes("%URL%");
     const hasLiteralPoolOverride = poolUrlOverrideRaw !== "" && !overrideHasUrlToken;
@@ -12053,6 +12065,11 @@ function buildRigGpuItemObject(values, stash) {
         minerConfig.miner = values.CUSTOM_MINER;
         if (values.CUSTOM_MINER_URL) minerConfig.install_url = values.CUSTOM_MINER_URL;
     }
+    if (tplMinerDef) {
+        minerConfig.miner = tplBin;
+        if (tplMinerDef.install_url) minerConfig.install_url = String(tplMinerDef.install_url).trim();
+        else delete minerConfig.install_url;
+    }
     const minerLowerForStash = (values.MINER || "").toLowerCase();
     const userConfigForJson =
         (!isCustom && minerLowerForStash === "bzminer" && stash.fsBzminerOcJsonUserConfig) ? stash.fsBzminerOcJsonUserConfig
@@ -12065,7 +12082,11 @@ function buildRigGpuItemObject(values, stash) {
         delete minerConfig.user_config;
     }
     if ("miner_command" in minerConfig) delete minerConfig.miner_command;
-    const minerCommand = !isCustom
+    if (tplMinerDef) {
+        const tplCmd = buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", values.ARGS || "", "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE);
+        if (tplCmd) minerConfig.user_config = tplCmd; else delete minerConfig.user_config;
+    }
+    const minerCommand = (!isCustom && !tplMinerDef)
         ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE)
         : "";
     if (!isCustom && minerLowerForStash === "xmrig") {
@@ -12086,7 +12107,7 @@ function buildRigGpuItemObject(values, stash) {
         ...(coinValue ? { coin: coinValue } : {}),
         ...(stash.fsRigGpuItemOriginal || {}),
         pool_ssl: poolSsl,
-        miner: isCustom ? "custom" : (stash.fsMinerRawOriginal || values.MINER || ""),
+        miner: (isCustom || tplMinerDef) ? "custom" : (stash.fsMinerRawOriginal || values.MINER || ""),
     };
     if (coinValue) {
         item.coin = coinValue;
@@ -12095,6 +12116,8 @@ function buildRigGpuItemObject(values, stash) {
     }
     if (isCustom) {
         item.miner_alt = values.CUSTOM_MINER;
+    } else if (tplMinerDef) {
+        item.miner_alt = tplBin;
     } else if (!stash.fsMinerRawOriginal && "miner_alt" in item) {
         delete item.miner_alt;
     }
@@ -12129,6 +12152,12 @@ function buildRigGpuItemObject(values, stash) {
     item.miner_config = minerConfig;
     delete item.api_host;
     delete item.api_port;
+    delete item.log_path;
+    delete item.log_style;
+    if (tplMinerDef) {
+        if (tplMinerDef.log_path) item.log_path = String(tplMinerDef.log_path).trim();
+        if (tplMinerDef.log_style) item.log_style = String(tplMinerDef.log_style).trim();
+    }
     if (!isCustom) {
         const apiDef = TEMPLATES_CONFIG.known_miners && TEMPLATES_CONFIG.known_miners[minerLowerForStash];
         const apiEp = apiDef ? knownMinerApiEndpoint(apiDef, values.SERVICE_TYPE) : null;
@@ -12198,6 +12227,9 @@ const FS_MINER_NAME_CANONICAL = {
 };
 function guessMinerNameFromText(rawText) {
     const lower = rawText.toLowerCase();
+    for (const name of Object.keys(TEMPLATES_CONFIG.known_miners || {})) {
+        if (!FS_KNOWN_MINER_NAMES.includes(name) && name.length > 2 && lower.includes(name.toLowerCase())) return name;
+    }
     for (const name of FS_KNOWN_MINER_NAMES) {
         if (lower.includes(name)) return FS_MINER_NAME_CANONICAL[name] || name;
     }
@@ -16829,6 +16861,10 @@ const TEMPLATE_MINER_EXAMPLE = {
         api_host: "127.0.0.1",
         api_port: "4444",
         api_args: "--api-host %API_HOST% --api-port %API_PORT%",
+        bin: "myminer",
+        install_url: "https://example.com/myminer-linux-x64.tar.gz",
+        log_path: "/run/rigcontrol/%SLOT%_miner.log",
+        log_style: "generic",
     },
 };
 function validateKnownMinerTemplateText(text) {
@@ -16862,7 +16898,14 @@ function validateKnownMinerTemplateText(text) {
             const v = def["api_port_" + svc];
             if (v !== undefined && (!/^\d{1,5}$/.test(String(v)) || Number(v) < 1 || Number(v) > 65535)) return { ok: false, message: `"${name}": api_port_${svc} must be a port number` };
         }
-        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux"]);
+        for (const f of ["bin", "install_url", "log_path", "log_style"]) {
+            if (def[f] !== undefined && typeof def[f] !== "string") return { ok: false, message: `"${name}": ${f} must be text` };
+        }
+        if (def.install_url && !/^https?:\/\/\S+$/.test(def.install_url)) return { ok: false, message: `"${name}": install_url must be an http(s) link` };
+        if (def.bin && !/^[A-Za-z0-9._-]+$/.test(def.bin)) return { ok: false, message: `"${name}": bin may only have letters, digits . _ -` };
+        if (def.log_style && !["blocks", "generic"].includes(def.log_style)) return { ok: false, message: `"${name}": log_style must be blocks or generic` };
+        if (!def.api_port && !def.log_path && !def.log_style) { /* no stats source, allowed */ }
+        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux", "bin", "install_url", "log_path", "log_style"]);
         const extra = Object.keys(def).filter((k) => !known.has(k));
         if (extra.length) return { ok: false, message: `"${name}": unknown field ${extra.join(", ")}` };
     }
