@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Save New buttons use the Save button colours
+
+**What:** the new Save New buttons ( flightsheets, overclocks, wallets ) share the Save button colours and hover.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Flightsheets, overclocks and wallets are stored by ID, name is a separate field
 
 **What:** the database key is now a unique ID and the typed name is saved as its own `NAME` entry, so duplicate names no longer collide. Flightsheets keep their inner `flightsheetID` and overclocks their `# overclockingID` line (the agent still uses them to check what is applied) and those are reused as the key; wallets get a generated id (`name-NNNNNN`). Save overwrites the selected item (rename just changes NAME); the new Save New buttons ( flightsheets, overclocks, wallets ) create another item even with the same name. The wallet Algo field can hold a comma separated list ( `pearl,pearlhash` ): the algo filter, flightsheet wallet/pool/algo suggestions, watchdog algo suggestions and the "same wallet" match all treat each listed algo separately. Wallet names are saved exactly as typed - the algo is no longer appended - and the same name can exist any number of times. Saving a wallet from a flightsheet reuses a wallet with the same name and algo (pool merge as before), otherwise creates a new one. Both servers migrate existing data once at start: each DB file is backed up as `<db>.pre-ids-<time>.bak`, key becomes the inner id (or a generated one when missing or duplicate) and NAME is the old name; it is a no-op on later starts. Existing wallet names that already contain "(COIN)" keep it until renamed. `put_*` keeps the existing NAME when a client sends none. The AWS/Dynamo path is not migrated.
