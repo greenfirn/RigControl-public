@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## List header bars follow worker row colour A
+
+**What:** the Overview header bar and the select-all header bar in GPU's / CPU's now use the Worker Rows A colour ( `--surface-row` ), the colour that alternates with the first row ( B ), instead of a fixed `#1c2128`. They follow the worker-list transparency like the rows.
+
+**Verified:** CSS only; not viewed in a browser.
+
+## Worker row A defaults to the Flat Panel Background
+
+**What:** the darker of the two default row colours ( A, `--surface-row`, was `#15171c` ) now defaults to the Flat Panel Background ( `#16191d` ), so it follows that colour until a theme or the Worker Rows A picker sets its own. B ( `--surface-row-alt` ) keeps its default `#1e2027`. Other places that use `--surface-row` ( some borders ) shift by the same tiny amount.
+
+**Verified:** CSS only; not viewed in a browser.
+
+## Worker rows A / B colours apply in Overview, GPU's and CPU's
+
+**What:** the Overview, GPU's and CPU's rows had hard-coded dark backgrounds ( `#16191d` / `#1c2128` ) that overrode the theme's Worker Rows A / B colours. They now use them: first / odd row = B ( `--surface-row-alt` ), second / even row = A ( `--surface-row` ), still following the worker-list transparency. The defaults of A / B are already dark greys, so the default look changes only slightly; the Flat Panel Background still colours the list container and the headers.
+
+**Verified:** CSS only; not viewed in a browser. Selected / hover rows are unchanged.
+
 ## Overview header: no pointer cursor
 
 **What:** the header grid has the same `rig-main` class as the worker rows, which gave it the pointer ( hand ) cursor over the whole header, a leftover from the old click-to-hide columns. It now uses the normal cursor; the select-all checkbox keeps its pointer.

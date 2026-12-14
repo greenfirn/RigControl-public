@@ -51,7 +51,7 @@
     --border-worker-token: #3c3f4a;
     --surface-suggestions: #21232b;
     --border-suggestions: #3c3f4a;
-    --surface-row: #15171c;
+    --surface-row: var(--surface-flat);
     --surface-row-alt: #1e2027;
     --border-row: #3c3f4a;
     --surface-theme-list-selected: #1f2d3d;
@@ -7995,12 +7995,12 @@ body.tabs-top .view-tabs .view-tab {
 
 /* Overview: dark console scheme */
 .rig-row {
-    background: var(--surface-flat);
+    background: var(--surface-row-alt);
     border-top: 1px solid #2a2f36;
     color: #c9d1d9;
 }
 .rig-row:nth-child(even) {
-    background: #1c2128;
+    background: var(--surface-row);
 }
 .rig-row:not(.selected):hover {
     outline: 1px solid #58a6ff;
@@ -8427,7 +8427,7 @@ body.layout-left #overview-dialog {
 }
 #gpus-tab-info .wd-tab-header + .wd-gpus-worker,
 #cpus-tab-info .wd-tab-header + .wd-gpus-worker {
-    background: var(--surface-flat);
+    background: color-mix(in srgb, var(--surface-row-alt) var(--worker-list-mix, 100%), transparent);
 }
 
 .wd-tab-header-title {
@@ -8734,20 +8734,22 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .update-server-dialog .cmd-footer { flex-wrap: wrap; gap: 8px; }
 .update-server-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .update-server-options { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 2px 2px; }
-.rig-row,
 .rig-header {
     background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
 }
+.rig-row {
+    background: color-mix(in srgb, var(--surface-row-alt) var(--worker-list-mix, 100%), transparent);
+}
 .rig-row:nth-child(even) {
-    background: color-mix(in srgb, #1c2128 var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-row) var(--worker-list-mix, 100%), transparent);
 }
 #gpus-tab-info .wd-gpus-worker:nth-child(even),
 #cpus-tab-info .wd-gpus-worker:nth-child(even) {
-    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-row-alt) var(--worker-list-mix, 100%), transparent);
 }
 #gpus-tab-info .wd-gpus-worker:nth-child(odd),
 #cpus-tab-info .wd-gpus-worker:nth-child(odd) {
-    background: color-mix(in srgb, #1c2128 var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-row) var(--worker-list-mix, 100%), transparent);
 }
 #overview-dialog {
     background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
@@ -9896,4 +9898,10 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 .rig-main.rig-header-grid,
 .rig-main.rig-header-grid > div {
     cursor: default;
+}
+
+/* List header bars ( Overview, GPU's, CPU's ) use the row colour that alternates with the first row ( A ) */
+#overview-dialog .wd-overview-info .rig-header,
+.wd-tab-header {
+    background: color-mix(in srgb, var(--surface-row) var(--worker-list-mix, 100%), transparent);
 }
