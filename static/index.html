@@ -798,6 +798,44 @@
                         </span>
                     </div>
                 </div>
+                <div class="color-scheme-group color-scheme-group-info-label">
+                    <div class="color-scheme-group-title">Tab Info Label</div>
+                    <div class="stat-panel-style-row box-grid" style="--cols:3">
+                        <span class="stat-panel-style-field">
+                            <label for="size-info-label">Text size</label>
+                            <input type="number" id="size-info-label" class="size-picker-input" min="8" max="30" step="1" title="Text size of the label row above the tab contents ( workers selected, status )" />
+                        </span>
+                        <span class="stat-panel-style-field">
+                            <label for="info-label-style-select">Text style</label>
+                            <select id="info-label-style-select" class="cmd-select" title="Default: the workers selected text bold, the status text lighter">
+                                <option value="default">Default</option>
+                                <option value="normal">Normal</option>
+                                <option value="bold">Bold</option>
+                                <option value="italic">Italic</option>
+                            </select>
+                        </span>
+                        <span class="stat-panel-style-field">
+                            <label for="info-label-border-select">Border</label>
+                            <select id="info-label-border-select" class="cmd-select" title="Border of the label row">
+                                <option value="none">None</option>
+                                <option value="line">Line below</option>
+                                <option value="box">Box</option>
+                                <option value="rounded">Rounded box</option>
+                            </select>
+                        </span>
+                        <span class="stat-panel-style-field">
+                            <label for="color-info-label-bg">Background</label>
+                            <span class="color-picker-input-wrap">
+                                <input type="color" id="color-info-label-bg" class="color-picker-input" title="Background of the label row" />
+                                <button type="button" class="color-picker-clear-btn" id="btn-clear-color-info-label-bg" title="Set to transparent">&#10005;</button>
+                            </span>
+                        </span>
+                        <span class="stat-panel-style-field">
+                            <label for="color-info-label-border">Border color</label>
+                            <input type="color" id="color-info-label-border" class="color-picker-input" title="Border colour of the label row" />
+                        </span>
+                    </div>
+                </div>
                 <div class="color-scheme-group color-scheme-group-action-output">
                     <div class="color-scheme-group-title">Action Output</div>
                     <div class="stat-panel-style-row box-grid" style="--cols:1">

@@ -514,6 +514,8 @@ const COLOR_SCHEME_MAP = {
     "color-wd-toggle-text": ["--wd-toggle-text"],
     "color-wd-toggle-hover-bg": ["--wd-toggle-hover-bg"],
     "color-wd-dot-active": ["--wd-dot-active"],
+    "color-info-label-bg": ["--info-label-bg"],
+    "color-info-label-border": ["--info-label-border"],
     "color-wd-dot-standby": ["--wd-dot-standby"],
     "color-list-item-hover": ["--list-item-hover", "--surface-docker-detail", "--table-row-hover"],
     "color-list-item-selected": ["--list-item-selected"],
@@ -548,6 +550,7 @@ const SIZE_SCHEME_MAP = {
     "size-toolbar-btn": ["--font-size-toolbar-btn"],
     "size-worker-toolbar": ["--font-size-worker-toolbar"],
     "size-tab": ["--font-size-tab"],
+    "size-info-label": ["--font-size-info-label"],
     "size-status-value": ["--font-size-status-value-lg"],
     "size-status-label": ["--font-size-status-label"],
     "size-action-output": ["--font-size-action-output"],
@@ -3198,6 +3201,8 @@ function initColorSchemeControls() {
         localStorage.removeItem(TOOLBAR_BTN_ICON_STORAGE_KEY);
         localStorage.removeItem(TOOLBAR_BTN_LOCK_STORAGE_KEY);
         localStorage.removeItem(TAB_LAYOUT_STORAGE_KEY);
+        localStorage.removeItem(SUBTAB_STYLE_STORAGE_KEY);
+        localStorage.removeItem(INFO_LABEL_STORAGE_KEY);
         localStorage.removeItem(TAB_ICON_STORAGE_KEY);
         localStorage.removeItem(TOOLBAR_CUSTOM_ICONS_STORAGE_KEY);
         localStorage.removeItem(ACTIVE_THEME_NAME_KEY);
@@ -3612,6 +3617,58 @@ function applyTabLayout(mode) {
     const select = document.getElementById("tab-layout-select");
     if (select) select.value = value;
     window.dispatchEvent(new Event("resize"));
+}
+const INFO_LABEL_STORAGE_KEY = "rigcontrol_info_label_style";
+const INFO_LABEL_DEFAULT = { style: "default", border: "none" };
+const INFO_LABEL_STYLES = ["default", "normal", "bold", "italic"];
+const INFO_LABEL_BORDERS = ["none", "line", "box", "rounded"];
+function loadInfoLabelStyle() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(INFO_LABEL_STORAGE_KEY) || "null") || {};
+        return {
+            style: INFO_LABEL_STYLES.includes(saved.style) ? saved.style : INFO_LABEL_DEFAULT.style,
+            border: INFO_LABEL_BORDERS.includes(saved.border) ? saved.border : INFO_LABEL_DEFAULT.border,
+        };
+    } catch (e) {
+        return { ...INFO_LABEL_DEFAULT };
+    }
+}
+function saveInfoLabelStyle(settings) {
+    try { localStorage.setItem(INFO_LABEL_STORAGE_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+function applyInfoLabelStyle(settings) {
+    const style = INFO_LABEL_STYLES.includes(settings?.style) ? settings.style : INFO_LABEL_DEFAULT.style;
+    const border = INFO_LABEL_BORDERS.includes(settings?.border) ? settings.border : INFO_LABEL_DEFAULT.border;
+    document.body.dataset.infoLabelStyle = style;
+    document.body.dataset.infoLabelBorder = border;
+    const styleSelect = document.getElementById("info-label-style-select");
+    if (styleSelect) styleSelect.value = style;
+    const borderSelect = document.getElementById("info-label-border-select");
+    if (borderSelect) borderSelect.value = border;
+}
+function applyThemeDataInfoLabel(data) {
+    if (!data || (data.infoLabelStyle === undefined && data.infoLabelBorder === undefined)) return;
+    const existing = loadInfoLabelStyle();
+    const settings = {
+        style: typeof data.infoLabelStyle === "string" ? data.infoLabelStyle : existing.style,
+        border: typeof data.infoLabelBorder === "string" ? data.infoLabelBorder : existing.border,
+    };
+    applyInfoLabelStyle(settings);
+    saveInfoLabelStyle(settings);
+}
+function initInfoLabelControls() {
+    const readAndApply = () => {
+        const settings = {
+            style: document.getElementById("info-label-style-select")?.value || INFO_LABEL_DEFAULT.style,
+            border: document.getElementById("info-label-border-select")?.value || INFO_LABEL_DEFAULT.border,
+        };
+        applyInfoLabelStyle(settings);
+        saveInfoLabelStyle(settings);
+    };
+    document.getElementById("info-label-style-select")?.addEventListener("change", readAndApply);
+    document.getElementById("info-label-border-select")?.addEventListener("change", readAndApply);
+    document.getElementById("btn-clear-color-info-label-bg")?.addEventListener("click", () => setColorSchemeOverrideTransparent("color-info-label-bg"));
+    applyInfoLabelStyle(loadInfoLabelStyle());
 }
 const SUBTAB_STYLE_STORAGE_KEY = "rigcontrol_subtab_style";
 const SUBTAB_STYLE_DEFAULT = "underline";
@@ -4094,6 +4151,9 @@ function buildCurrentColorSchemeData() {
     data.actionOutputIndicatorOff = isActionOutputIndicatorOff();
     data.tabLayout = loadTabLayout();
     data.subTabStyle = loadSubTabStyle();
+    const infoLabel = loadInfoLabelStyle();
+    data.infoLabelStyle = infoLabel.style;
+    data.infoLabelBorder = infoLabel.border;
     data.pageAlign = loadPageAlign();
     data.tabAlign = loadTabAlign();
     data.toolbarAlign = loadToolbarAlign();
@@ -4178,7 +4238,7 @@ function resetThemeCustomizationsForLoad() {
         localStorage.removeItem(TOOLBAR_BTN_ICON_STORAGE_KEY);
         applyToolbarBtnIcons({});
     }
-    [PAGE_ALIGN_STORAGE_KEY, TAB_ALIGN_STORAGE_KEY, TOOLBAR_ALIGN_STORAGE_KEY, WORKERS_ALIGN_STORAGE_KEY, INFO_ALIGN_STORAGE_KEY, TAB_LAYOUT_STORAGE_KEY, SUBTAB_STYLE_STORAGE_KEY, INFO_PANELS_STORAGE_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    [PAGE_ALIGN_STORAGE_KEY, TAB_ALIGN_STORAGE_KEY, TOOLBAR_ALIGN_STORAGE_KEY, WORKERS_ALIGN_STORAGE_KEY, INFO_ALIGN_STORAGE_KEY, TAB_LAYOUT_STORAGE_KEY, SUBTAB_STYLE_STORAGE_KEY, INFO_LABEL_STORAGE_KEY, INFO_PANELS_STORAGE_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     applyPageAlign(PAGE_ALIGN_DEFAULT);
     applyTabAlign("centered");
     applyToolbarAlign("centered");
@@ -4186,6 +4246,7 @@ function resetThemeCustomizationsForLoad() {
     applyInfoAlign("centered");
     applyTabLayout(TAB_LAYOUT_DEFAULT);
     applySubTabStyle(SUBTAB_STYLE_DEFAULT);
+    applyInfoLabelStyle(INFO_LABEL_DEFAULT);
     renderInfoPanelsList();
     updateActionStats();
     setActionOutputIndicatorOff(false);
@@ -4255,6 +4316,7 @@ async function applyPastedColorSchemeJson() {
     applyThemeDataActionOutputIndicator(data);
     applyThemeDataTabLayout(data);
     applyThemeDataSubTabStyle(data);
+    applyThemeDataInfoLabel(data);
     applyThemeDataPageAlign(data);
     applyThemeDataTabAlign(data);
     applyThemeDataToolbarAlign(data);
@@ -4285,6 +4347,7 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataActionOutputIndicator(data);
         applyThemeDataTabLayout(data);
         applyThemeDataSubTabStyle(data);
+        applyThemeDataInfoLabel(data);
         applyThemeDataPageAlign(data);
         applyThemeDataTabAlign(data);
         applyThemeDataToolbarAlign(data);
@@ -4317,6 +4380,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataActionOutputIndicator(data);
         applyThemeDataTabLayout(data);
         applyThemeDataSubTabStyle(data);
+        applyThemeDataInfoLabel(data);
         applyThemeDataPageAlign(data);
         applyThemeDataTabAlign(data);
         applyThemeDataToolbarAlign(data);
@@ -18039,6 +18103,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     initTabLayoutControl();
     initSubTabStyleControl();
+    initInfoLabelControls();
     document.querySelectorAll(".action-tab").forEach(btn => {
         btn.addEventListener("click", (e) => {
             const mode = e.target.dataset.mode;

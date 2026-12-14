@@ -9261,3 +9261,178 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #refresh-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before {
     content: "\00a0-\00a0";
 }
+#wdconfig-modal .cmd-header,
+#stats-modal .cmd-header,
+#wallet-modal .cmd-header,
+#fs-modal .cmd-header,
+#oc-modal .cmd-header,
+#statuslog-modal .cmd-header,
+#refresh-modal .cmd-header {
+    justify-content: flex-start;
+    padding: 0 12px;
+    gap: 10px;
+    font-size: 14px;
+}
+#wdconfig-modal .cmd-header .cmd-target,
+#stats-modal .cmd-header .cmd-target,
+#wallet-modal .cmd-header .cmd-target,
+#fs-modal .cmd-header .cmd-target,
+#oc-modal .cmd-header .cmd-target,
+#statuslog-modal .cmd-header .cmd-target,
+#refresh-modal .cmd-header .cmd-target {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: normal;
+    text-transform: none;
+}
+#wdconfig-modal .cmd-header .wdconfig-status,
+#stats-modal .cmd-header .wdconfig-status,
+#wallet-modal .cmd-header .wdconfig-status,
+#fs-modal .cmd-header .wdconfig-status,
+#oc-modal .cmd-header .wdconfig-status,
+#statuslog-modal .cmd-header .wdconfig-status,
+#refresh-modal .cmd-header .wdconfig-status {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-primary);
+    opacity: 0.75;
+    letter-spacing: normal;
+    text-transform: none;
+}
+:root {
+    --font-size-info-label: 14px;
+    --info-label-bg: transparent;
+    --info-label-border: var(--border-modal);
+}
+#wdconfig-modal .cmd-header,
+#stats-modal .cmd-header,
+#wallet-modal .cmd-header,
+#fs-modal .cmd-header,
+#oc-modal .cmd-header,
+#statuslog-modal .cmd-header,
+#refresh-modal .cmd-header {
+    flex: 0 0 34px;
+    height: 34px;
+    min-height: 34px;
+    margin-bottom: 6px;
+    font-size: var(--font-size-info-label);
+    background: var(--info-label-bg);
+}
+#wdconfig-modal .cmd-header .cmd-target,
+#stats-modal .cmd-header .cmd-target,
+#wallet-modal .cmd-header .cmd-target,
+#fs-modal .cmd-header .cmd-target,
+#oc-modal .cmd-header .cmd-target,
+#statuslog-modal .cmd-header .cmd-target,
+#refresh-modal .cmd-header .cmd-target,
+#wdconfig-modal .cmd-header .wdconfig-status,
+#stats-modal .cmd-header .wdconfig-status,
+#wallet-modal .cmd-header .wdconfig-status,
+#fs-modal .cmd-header .wdconfig-status,
+#oc-modal .cmd-header .wdconfig-status,
+#statuslog-modal .cmd-header .wdconfig-status,
+#refresh-modal .cmd-header .wdconfig-status {
+    font-size: var(--font-size-info-label);
+}
+body[data-info-label-border="line"] #wdconfig-modal .cmd-header,
+body[data-info-label-border="line"] #stats-modal .cmd-header,
+body[data-info-label-border="line"] #wallet-modal .cmd-header,
+body[data-info-label-border="line"] #fs-modal .cmd-header,
+body[data-info-label-border="line"] #oc-modal .cmd-header,
+body[data-info-label-border="line"] #statuslog-modal .cmd-header,
+body[data-info-label-border="line"] #refresh-modal .cmd-header {
+    border-bottom: 1px solid var(--info-label-border);
+}
+body[data-info-label-border="box"] #wdconfig-modal .cmd-header,
+body[data-info-label-border="box"] #stats-modal .cmd-header,
+body[data-info-label-border="box"] #wallet-modal .cmd-header,
+body[data-info-label-border="box"] #fs-modal .cmd-header,
+body[data-info-label-border="box"] #oc-modal .cmd-header,
+body[data-info-label-border="box"] #statuslog-modal .cmd-header,
+body[data-info-label-border="box"] #refresh-modal .cmd-header {
+    border: 1px solid var(--info-label-border);
+}
+body[data-info-label-border="rounded"] #wdconfig-modal .cmd-header,
+body[data-info-label-border="rounded"] #stats-modal .cmd-header,
+body[data-info-label-border="rounded"] #wallet-modal .cmd-header,
+body[data-info-label-border="rounded"] #fs-modal .cmd-header,
+body[data-info-label-border="rounded"] #oc-modal .cmd-header,
+body[data-info-label-border="rounded"] #statuslog-modal .cmd-header,
+body[data-info-label-border="rounded"] #refresh-modal .cmd-header {
+    border: 1px solid var(--info-label-border);
+    border-radius: 6px;
+}
+body[data-info-label-style="normal"] #wdconfig-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #stats-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #wallet-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #fs-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #oc-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #statuslog-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #refresh-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #wdconfig-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="normal"] #stats-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="normal"] #wallet-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="normal"] #fs-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="normal"] #oc-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="normal"] #statuslog-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="normal"] #refresh-modal .cmd-header .wdconfig-status {
+    font-weight: 400;
+    font-style: normal;
+    opacity: 1;
+}
+body[data-info-label-style="bold"] #wdconfig-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #stats-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #wallet-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #fs-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #oc-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #statuslog-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #refresh-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #wdconfig-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="bold"] #stats-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="bold"] #wallet-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="bold"] #fs-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="bold"] #oc-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="bold"] #statuslog-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="bold"] #refresh-modal .cmd-header .wdconfig-status {
+    font-weight: 600;
+    font-style: normal;
+    opacity: 1;
+}
+body[data-info-label-style="italic"] #wdconfig-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #stats-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #wallet-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #fs-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #oc-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #statuslog-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #refresh-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #wdconfig-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="italic"] #stats-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="italic"] #wallet-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="italic"] #fs-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="italic"] #oc-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="italic"] #statuslog-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status {
+    font-weight: 400;
+    font-style: italic;
+    opacity: 1;
+}
+#wdconfig-modal .cmd-dialog::before,
+#stats-modal .cmd-dialog::before,
+#wallet-modal .cmd-dialog::before,
+#fs-modal .cmd-dialog::before,
+#oc-modal .cmd-dialog::before,
+#statuslog-modal .cmd-dialog::before,
+#refresh-modal .cmd-dialog::before {
+    top: var(--label-row-h, 40px);
+}
+#stats-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))),
+#wallet-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))),
+#statuslog-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) {
+    --label-row-h: 0px;
+}
+#stats-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) .cmd-header,
+#wallet-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) .cmd-header,
+#statuslog-modal .cmd-dialog:not(:has(.cmd-header .wdconfig-status:not(:empty))) .cmd-header {
+    display: none;
+}
