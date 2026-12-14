@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes Collapse / Expand button keeps the same colours
+
+**What:** the button used the highlighted "active" tab colours while it said Expand ( collapsed ) and the normal button colours while it said Collapse. The highlight rule is removed so it looks the same in both states.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Tooltips: action output and the Themes Collapse / Expand button
 
 **What:** the Action output box now has the tooltip "Click to expand" while collapsed and "Click outside to collapse" while expanded. The Themes popup Collapse / Expand button changed its text but kept the "Collapse this panel ..." tooltip; the tooltip now follows the text ( "Expand this panel back to full size" when the button says Expand ), also when the popup opens collapsed, closes, or "Expand all" resets it.

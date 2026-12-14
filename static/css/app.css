@@ -1030,11 +1030,6 @@ h1 {
 #btn-color-scheme-collapse {
     margin-left: auto;
 }
-#btn-color-scheme-collapse.active {
-    background: var(--tab-active-bg);
-    border-color: var(--tab-active-border);
-    color: var(--tab-active-text);
-}
 .cmd-modal.row-collapsed .cmd-header,
 .cmd-modal.row-collapsed .cmd-body {
     display: none !important;
