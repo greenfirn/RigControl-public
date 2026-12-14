@@ -97,7 +97,13 @@ NON_MINER_PROCESS_EXCLUSIONS = {
     "lolminergui.exe",
     "lolminergui",
 }
+_wildrig_actual = [None]
 def detect_running_miners():
+    names = _detect_running_miners_raw()
+    if _wildrig_actual[0] and ("wildrig" in names) != ("wildrig_ng" in names):
+        names = [n for n in names if n not in ("wildrig", "wildrig_ng")] + [_wildrig_actual[0]]
+    return names
+def _detect_running_miners_raw():
     running_miners = {}
     if platform.system() != "Windows":
         for proc in psutil.process_iter(['name']):
@@ -173,7 +179,10 @@ def collect_miner_stats_based_on_processes():
         if miner_name in miner_collectors:
             try:
                 stats = miner_collectors[miner_name]()
-                miner_stats[f"miner_{miner_name}"] = stats
+                key = miner_name
+                if miner_name in ("wildrig", "wildrig_ng") and isinstance(stats, dict) and stats.get("miner") in ("wildrig", "wildrig-ng"):
+                    key = "wildrig_ng" if stats["miner"] == "wildrig-ng" else "wildrig"
+                miner_stats[f"miner_{key}"] = stats
             except Exception as e:
                 miner_stats[f"miner_{miner_name}"] = {
                     "status": "error",
@@ -1436,6 +1445,9 @@ def _collect_wildrig_family(prefix, miner_name):
             data = json.loads(r.read().decode())
     except Exception as e:
         return _build_miner_result("offline", miner_name, error=str(e))
+    if "wildrig-ng" in str(data.get("kind") or "").lower():
+        miner_name = "wildrig-ng"
+    _wildrig_actual[0] = "wildrig_ng" if miner_name == "wildrig-ng" else "wildrig"
     algo         = data.get("algo", "unknown")
     hr_info      = data.get("hashrate", {})
     total_list   = hr_info.get("total", [0])

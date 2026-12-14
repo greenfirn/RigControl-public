@@ -1230,6 +1230,7 @@ def docker_containers_running():
             return True
     return False
 _last_detected_miners_set = frozenset()
+_wildrig_actual = [None]
 _miners_set_changed_flag = False
 _custom_miner_last_pid = {}
 _miner_pid_changed_this_poll = set()
@@ -1394,6 +1395,10 @@ def detect_running_miners():
     except Exception as e:
         print(f"Error detecting native miner processes: {e}")
     found.update(_docker_published_miners())
+    if _wildrig_actual[0] and ("wildrig" in found) != ("wildrig_ng" in found):
+        found.pop("wildrig", None)
+        found.pop("wildrig_ng", None)
+        found[_wildrig_actual[0]] = True
     _container_miner_families()
     new_set = frozenset(found.keys())
     if new_set != _last_detected_miners_set:
@@ -1448,7 +1453,10 @@ def collect_miner_stats_based_on_processes():
                         res["error"] = f"{res.get('error') or 'api failed'} - not asking again until the container changes, restarts or rigcontrol-agent.conf is edited"
                         failed["result"] = res
                         print(f"[Telemetry] {miner}: api in the container failed for {_CONTAINER_API_GRACE_SECONDS}s, not retried until the container changes, restarts or rigcontrol-agent.conf is edited")
-            stats[f"miner_{miner}"] = res
+            key = miner
+            if miner in ("wildrig", "wildrig_ng") and isinstance(res, dict) and res.get("miner") in ("wildrig", "wildrig-ng"):
+                key = "wildrig_ng" if res["miner"] == "wildrig-ng" else "wildrig"
+            stats[f"miner_{key}"] = res
     return stats
 def _build_algo_entry(algorithm, hashrate_hs=None, accepted_shares=None, rejected_shares=None,
                        stale_shares=None, invalid_shares=None, cpu_hashrate_hs=None,
@@ -1838,6 +1846,9 @@ def _collect_wildrig_family(prefix, miner_name):
             data = json.loads(r.read().decode())
     except Exception as e:
         return _build_miner_result("offline", miner_name, error=str(e))
+    if "wildrig-ng" in str(data.get("kind") or "").lower():
+        miner_name = "wildrig-ng"
+    _wildrig_actual[0] = "wildrig_ng" if miner_name == "wildrig-ng" else "wildrig"
     algo         = data.get("algo", "unknown")
     hr_info      = data.get("hashrate", {})
     total_list   = hr_info.get("total", [0])
