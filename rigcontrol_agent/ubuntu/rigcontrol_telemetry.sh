@@ -1027,6 +1027,13 @@ _MINER_DOCKER_MAP = {
     "trex":         "trex",
     "peakminer":    "peakminer",
 }
+def _miner_container_filter_text():
+    parts = []
+    for key in ("MINER_CONTAINER_CONTAINS", "MINER_CONTAINER_STARTS_WITH"):
+        v = _read_agent_conf_val(key).strip().strip("\"'").strip()
+        if v:
+            parts.append(f"{key}={v}")
+    return " ".join(parts)
 def _miner_container_name_ok(name):
     """MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH ( rigcontrol-agent.conf, comma separated, no case ): when set, only a container whose name matches counts as a mining container, empty = every container"""
     def _words(key):
@@ -1273,6 +1280,9 @@ def detect_running_miners():
     except Exception as e:
         print(f"Error detecting native miner processes: {e}")
     found.update(_docker_published_miners())
+    _container_miner_families()
+    if _container_miner_cache["msg"]:
+        print(_container_miner_cache["msg"])
     new_set = frozenset(found.keys())
     if new_set != _last_detected_miners_set:
         _last_detected_miners_set = new_set
@@ -2394,26 +2404,38 @@ def _rig_slot_field(slot, field):
         return str((items[0] if items else {}).get(field) or "").strip()
     except Exception:
         return ""
-_container_miner_cache = {"t": 0.0, "fam": {}}
+_container_miner_cache = {"t": 0.0, "fam": {}, "msg": ""}
 def _container_miner_families():
     """{family: sorted container ids} of the miners that run in a docker container ( the image or container name matches a known miner, family WILDRIG, TREX, ... ), cached 10 s"""
     now = time.time()
     if now - _container_miner_cache["t"] < 10:
         return _container_miner_cache["fam"]
     fam = {}
+    used, ignored = [], []
     try:
         result = subprocess.run('docker ps --format "{{.ID}}|{{.Image}}|{{.Names}}"', shell=True, capture_output=True, text=True, timeout=3)
         if result.returncode == 0:
             for line in (result.stdout or "").strip().split("\n"):
                 cid, _, rest = line.partition("|")
-                if not _miner_container_name_ok(rest.partition("|")[2]):
-                    continue
+                cname = rest.partition("|")[2]
                 rest_lower = rest.lower()
                 for image_pattern, miner_name in _MINER_DOCKER_MAP.items():
                     if cid and image_pattern in rest_lower:
-                        fam.setdefault(miner_name.upper(), set()).add(cid)
+                        if _miner_container_name_ok(cname):
+                            fam.setdefault(miner_name.upper(), set()).add(cid)
+                            used.append(cname)
+                        else:
+                            ignored.append(cname)
+                        break
     except Exception:
         pass
+    flt = _miner_container_filter_text()
+    msg = ""
+    if used or ignored:
+        msg = f"[Telemetry] container name filter ( {flt or 'none, every container counts'} ): mining container: {', '.join(sorted(used)) or 'none, no miner is looked for in docker'}" + (f"; ignored: {', '.join(sorted(ignored))}" if ignored else "")
+    elif flt:
+        msg = f"[Telemetry] container name filter ( {flt} ): no known miner container running"
+    _container_miner_cache["msg"] = msg
     started = {}
     all_ids = sorted({c for v in fam.values() for c in v})
     if all_ids:

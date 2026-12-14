@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent: container name filter logged on every collection
+
+**What:** the filter line is no longer logged only when the containers change. At each miner detection ( every telemetry collection ) the agent logs `[Telemetry] container name filter ( <key>=<words> | none, every container counts ): mining container: <names>; ignored: <names>` while a known miner container is running, `no known miner container running` when a filter is set and none is, and nothing with no filter and no container. The list itself is still read from `docker ps` at most every 10 s ( cached ), the line is printed from the cached result. In the 3 Ubuntu telemetry copies, README section 8 updated. Replaces the "logs only on change" behaviour of the previous entry.
+
+**Verified:** embedded Python compiles in the 3 files; stubbed `docker ps`: no filter with containers, filter with a used and an ignored container, cached repeat, filter with no container, no filter with no container ( silent ). Not run on a worker; this logs a line per collection while a container miner runs.
+
+## Agent: logs the container name filter
+
+**What:** with `MINER_CONTAINER_CONTAINS` / `MINER_CONTAINER_STARTS_WITH` set the agent logs one `[Telemetry] container name filter ( <key>=<words> ): mining container: <names>; ignored: <names>` line ( or `mining container: none, no miner is looked for in docker` ) whenever the set of used / ignored miner containers or the filter changes, not at every poll. Only containers whose image / name matches a known miner are listed. Nothing is logged with no filter. The check runs when the filter is set at each miner detection ( the container list is cached 10 s ), so a filter with no matching container also logs. In the 3 Ubuntu telemetry copies, README section 8 describes it.
+
+**Verified:** embedded Python compiles in the 3 files; stubbed `docker ps`: no filter silent, filter with a matching and a non matching container logs once ( same state twice = one line ), only non matching logs "none ... ignored", no container logs "none", removing the filter is silent. Not run on a worker.
+
 ## Agent conf template: default MINER_CONTAINER_STARTS_WITH=octa_idle_job, commented out
 
 **What:** the conf templates ( `rigcontrol-agent-local.sh`, `copy-paste-update.sh` ) now have `#MINER_CONTAINER_STARTS_WITH=octa_idle_job` ( and an empty `#MINER_CONTAINER_CONTAINS=` ), both commented out, so the filter is off until the `#` is removed. Agent README section 8 shows the same line.
