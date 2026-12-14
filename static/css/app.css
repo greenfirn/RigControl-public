@@ -9156,6 +9156,40 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
     gap: 22px;
     padding-bottom: 10px;
 }
+#wdconfig-modal .cmd-dialog,
+#stats-modal .cmd-dialog,
+#wallet-modal .cmd-dialog,
+#fs-modal .cmd-dialog,
+#oc-modal .cmd-dialog,
+#statuslog-modal .cmd-dialog,
+#refresh-modal .cmd-dialog {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+}
+#wdconfig-modal .cmd-dialog::before,
+#stats-modal .cmd-dialog::before,
+#wallet-modal .cmd-dialog::before,
+#fs-modal .cmd-dialog::before,
+#oc-modal .cmd-dialog::before,
+#statuslog-modal .cmd-dialog::before,
+#refresh-modal .cmd-dialog::before {
+    content: "";
+    position: absolute;
+    top: 40px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: -1;
+    background: var(--surface-modal);
+    border: 1px solid var(--border-modal);
+    border-radius: 5px;
+    pointer-events: none;
+}
 #wdconfig-modal .cmd-header,
 #stats-modal .cmd-header,
 #wallet-modal .cmd-header,
@@ -9163,13 +9197,16 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #oc-modal .cmd-header,
 #statuslog-modal .cmd-header,
 #refresh-modal .cmd-header {
-    background: transparent;
-    border-bottom: none;
-    padding: 10px 12px 0;
+    flex: 0 0 40px;
+    height: 40px;
     min-height: 40px;
     box-sizing: border-box;
+    background: transparent;
+    border-bottom: none;
+    padding: 0 2px;
     gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow: hidden;
     font-size: var(--font-size-status-label);
     font-weight: 500;
 }
@@ -9187,15 +9224,15 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #oc-modal .cmd-header .wdconfig-status,
 #statuslog-modal .cmd-header .wdconfig-status,
 #refresh-modal .cmd-header .wdconfig-status {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border: 1px solid var(--border-panel);
-    border-radius: var(--stat-panel-radius, 10px);
-    background: color-mix(in srgb, var(--surface-panel) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
+    display: inline-block;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
     color: var(--text-secondary);
     font-size: var(--font-size-status-label);
     font-weight: 500;
+    white-space: nowrap;
 }
 #wdconfig-modal .cmd-header .wdconfig-status:not(:empty)::before,
 #stats-modal .cmd-header .wdconfig-status:not(:empty)::before,
@@ -9217,4 +9254,10 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #wallet-modal .cmd-header .cmd-target,
 #statuslog-modal .cmd-header .cmd-target {
     display: none;
+}
+#wdconfig-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
+#fs-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
+#oc-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
+#refresh-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before {
+    content: "\00a0-\00a0";
 }
