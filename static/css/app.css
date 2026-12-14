@@ -9762,3 +9762,14 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border-radius: 3px;
     box-shadow: 0 0 0 2px var(--surface-modal), 0 0 0 3px var(--border-modal);
 }
+
+/* secondary tab rows: left edge spacing */
+.worker-detail-tabs,
+.settings-main-tabs,
+.wdconfig-main-tabs,
+.fs-service-tabs,
+.fs-miner-config-tabs,
+.color-scheme-tabs,
+#cmd-modal .cmd-main-tabs {
+    padding-left: 10px;
+}

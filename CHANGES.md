@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Secondary tab rows: left edge spacing
+
+**What:** the secondary tab rows ( worker detail, Settings, Watchdog, Flightsheets service / miner config, theme colours, Send Cmd ) got 10px left padding so the first tab no longer touches the edge.
+
+**Verified:** CSS only; not viewed in a browser.
+
 ## Status Log: search row dark like the body
 
 **What:** the row with the severity filter and the two search boxes sits between the body and the footer, so it showed the grey frame. It is now a dark inset with the same frame as the body and footer.
