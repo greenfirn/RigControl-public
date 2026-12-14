@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's list: board brand after the GPU name
+
+**What:** in the GPU's tab list the GPU name is followed by the board brand ( ASUS, MSI, PNY, ... , from the agent's `board_partner` ) when the name does not already contain it, for example "NVIDIA GeForce RTX 5070 Ti ASUS". The clickable supported clocks name includes it too. The worker detail GPU's tab is unchanged.
+
+**Verified:** `node --check`; jsdom: the brand is added after the name, not added when the name already has it or when there is no brand, and the detail view is unchanged. Not viewed in a browser.
+
+## [Style] Grey: toolbar and panel button colours
+
+**What:** `[Style] Grey` now sets the toolbar and panel button theme colours ( `color-bar-btn-bg` / `-border`, `color-panel-btn-bg` / `-border` ) to its button colours ( `#3a3a3a` / `#4a4a4a` ), same as `[Style] Dark`.
+
+**Verified:** JSON parses; not viewed in a browser.
+
 ## Module backgrounds are not affected by the worker list transparency
 
 **What:** the dark module backgrounds I added ( tab panel boxes, popups, Send Cmd, the dark inset, footers, the Status Log search row, the Themes popup, ... ) followed the worker-list opacity setting, so a theme with a low worker list opacity ( `[Style] Dark` uses 0.2 ) made all modules mostly transparent. Modules are now always fully opaque; the worker list opacity only affects the Overview / GPU's / CPU's lists, rows and headers again.

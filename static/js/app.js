@@ -6813,14 +6813,19 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const pdef = gpu.power_limit_default;
         const pmax = gpu.power_limit_max;
         const pwr = (pmin != null || pdef != null || pmax != null) ? `${watts(pmin)} - ${watts(pmax)} (default ${watts(pdef)})` : "--";
-        let fName = wdFieldHtml(rigLabel || "Name", DataHelper.getGpuName(gpu));
+        const nameWithBrand = (() => {
+            const n = DataHelper.getGpuName(gpu);
+            const bp = withDetails ? "" : String(gpu.board_partner || "").trim();
+            return (bp && !String(n).toLowerCase().includes(bp.toLowerCase())) ? `${n} ${bp}` : n;
+        })();
+        let fName = wdFieldHtml(rigLabel || "Name", nameWithBrand);
         const clocksText = formatSupportedClocks(gpu.supported_clocks);
         if (clocksText) {
             if (gpuClocksStore.size > 3000) gpuClocksStore.clear();
             const ck = `c${++gpuClocksSeq}`;
             const gName = DataHelper.getGpuName(gpu);
             gpuClocksStore.set(ck, { title: `Supported clocks - ${rigLabel ? rigLabel + " - " : ""}GPU ${gi} ${gName}`, text: clocksText });
-            fName = `<div class="wd-field"><div class="wd-field-label">${wdEsc(rigLabel || "Name")}</div><div class="wd-field-value"><a href="#" class="gpu-clocks-link" data-clocks-key="${ck}" title="Show supported clocks">${wdEsc(gName)}</a></div></div>`;
+            fName = `<div class="wd-field"><div class="wd-field-label">${wdEsc(rigLabel || "Name")}</div><div class="wd-field-value"><a href="#" class="gpu-clocks-link" data-clocks-key="${ck}" title="Show supported clocks">${wdEsc(nameWithBrand)}</a></div></div>`;
         }
         const drvText = gpu.driver_version || hostInfo.gpu_driver || "";
         const fDriver = wdFieldHtml("Driver / CUDA", drvText || hostInfo.cuda ? `${drvText || "--"} / ${hostInfo.cuda || "--"}` : "--");
