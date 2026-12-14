@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## FEATURES: known miner templates
+
+**What:** new highlight in `FEATURES.md` saying where the miner templates are ( Settings > Server > Templates ), what they hold, the Add/Edit miner template and Miner version update buttons, and that Apply saves on the server.
+
+**Verified:** docs only.
+
 ## Templates tab: "Miner version update" button
 
 **What:** new button in the Templates toolbar. It asks GitHub ( from the browser, `api.github.com`, no token, so the 60 requests per hour limit applies ) for the latest release of each known miner ( built-in miners, and templates whose `install_url` is a GitHub release link, same rules as `Miner-scripts/update_template_versions.py` ) and sets `version` in the templates.json text below. Nothing is saved until the Templates Apply. The tooltip explains that the template version is the fallback: a worker only uses it when the latest lookup ( `MINER_LATEST_VERSIONS` ) is off, or GitHub is not reachable for a miner that is not installed yet, and the flightsheet Miner version is empty; flightsheets get the new value when saved again. A popup lists the changes and any repo that failed ( rate limit ).

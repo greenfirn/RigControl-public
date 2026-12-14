@@ -8,6 +8,7 @@
 >
 > **troubleshooting:** set `LOG_EVENTS` true ( `--log-events true` ) in `miner-control.conf` to log every docker / podman event miner-control receives ( type, action, container name, image ), to see why a miner started or stopped, off by default
 
+* **known miner templates ( Settings > Server > Templates ):** the master list of miners, `known_miners` in the server `templates.json`: pool command line, api host / port and flags, install link, log scraping and a fallback `version` for each miner. The flightsheet builder uses it and writes the values into the flightsheet, so workers need no api or miner conf. Add your own miner with **Add/Edit miner template** ( Test checks it, Apply adds it, Reset loads the repo default ), **Miner version update** sets each `version` from the latest GitHub release ( the template version is only the fallback when the latest lookup is off ), then Apply saves it on the server. A miner whose template has an install link is loaded as a custom miner, so the link can be changed and saved as a new flightsheet. See [Miner-scripts README](Miner-scripts/README.md#template-versions)
 * **cpu / gpu / aux services:** the dashboard controls three systemd services on each worker, cpu, gpu and aux, for mining or running a node
 * **rental platform details:** shows the docker containers running on each worker and their image names
 * **OctaSpace node stats:** uses OctaSpace's own worker service stats, so the stats are not collected twice, see [OctaSpace node stats](rigcontrol_agent/README.md#6-octaspace-node-stats--optional-)
