@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tooltips: action output and the Themes Collapse / Expand button
+
+**What:** the Action output box now has the tooltip "Click to expand" while collapsed and "Click outside to collapse" while expanded. The Themes popup Collapse / Expand button changed its text but kept the "Collapse this panel ..." tooltip; the tooltip now follows the text ( "Expand this panel back to full size" when the button says Expand ), also when the popup opens collapsed, closes, or "Expand all" resets it.
+
+**Verified:** `node --check`; jsdom: action output tooltip on load / focus / blur, and the Themes button text + tooltip after open, collapse, expand and close. Not viewed in a browser.
+
 ## GPU's list: docker container in the Efficiency and Miner columns like Overview
 
 **What:** a worker that runs docker containers and has no active miner stats shows the first container name and its uptime ( "octa_compute ( 6h 58m ) +1" ) in the GPU's tab Efficiency column and the container image ( "ubuntu:24.04 +1" ) in the Miner column, with a tooltip listing all of them, the same as Overview. Workers with miner stats, workers excluded from totals, and the worker detail GPU's tab are unchanged.

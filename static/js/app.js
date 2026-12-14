@@ -6052,6 +6052,13 @@ function autoSizeRigColumns() {
     setRigColsTemplate(tracks.join(" "));
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { autoSizeRigColumns(); } catch (e) {} });
+function setCollapseButtonState(btn, collapsed) {
+    if (!btn) return;
+    btn.textContent = collapsed ? "Expand" : "Collapse";
+    btn.title = collapsed
+        ? "Expand this panel back to full size"
+        : "Collapse this panel down to just this footer row so you can see the live page";
+}
 function expandAllOpenModules() {
     const pairs = [
         ["fs-modal", null],
@@ -6070,7 +6077,7 @@ function expandAllOpenModules() {
         if (modal.classList.contains("row-collapsed")) {
             modal.classList.remove("row-collapsed");
             btn?.classList.remove("active");
-            if (btn) btn.textContent = "Collapse";
+            setCollapseButtonState(btn, false);
         }
     });
     return anyOpen;
@@ -8818,7 +8825,7 @@ function initColorSchemeCollapseToggle() {
     btn.addEventListener("click", () => {
         const collapsed = modal.classList.toggle("row-collapsed");
         btn.classList.toggle("active", collapsed);
-        btn.textContent = collapsed ? "Expand" : "Collapse";
+        setCollapseButtonState(btn, collapsed);
     });
 }
 function initViewTabs() {
@@ -9054,7 +9061,7 @@ function openColorSchemeModal() {
     modal.classList.add("row-collapsed");
     const collapseBtn = document.getElementById("btn-color-scheme-collapse");
     collapseBtn?.classList.add("active");
-    if (collapseBtn) collapseBtn.textContent = "Expand";
+    setCollapseButtonState(collapseBtn, true);
     switchColorSchemeTab("style");
 }
 function closeColorSchemeModal() {
@@ -9063,7 +9070,7 @@ function closeColorSchemeModal() {
     modal.classList.remove("row-collapsed");
     const collapseBtn = document.getElementById("btn-color-scheme-collapse");
     collapseBtn?.classList.remove("active");
-    if (collapseBtn) collapseBtn.textContent = "Collapse";
+    setCollapseButtonState(collapseBtn, false);
 }
 function openRefreshModal() {
     const input = document.getElementById("refresh-interval");
@@ -18038,7 +18045,7 @@ function initModalCollapseToggle(modalId, buttonId) {
     btn.addEventListener("click", () => {
         const collapsed = modal.classList.toggle("row-collapsed");
         btn.classList.toggle("active", collapsed);
-        btn.textContent = collapsed ? "Expand" : "Collapse";
+        setCollapseButtonState(btn, collapsed);
     });
 }
 function resetModalCollapseState(modalId, buttonId) {
@@ -18046,7 +18053,7 @@ function resetModalCollapseState(modalId, buttonId) {
     const btn = document.getElementById(buttonId);
     modal?.classList.remove("row-collapsed");
     btn?.classList.remove("active");
-    if (btn) btn.textContent = "Collapse";
+    setCollapseButtonState(btn, false);
 }
 let statusLogCounts = {};
 let statusLogSeverityByRig = {};
@@ -19125,14 +19132,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     const actionBox = document.getElementById("action-output");
     if (actionBox) {
+        actionBox.title = "Click to expand";
         actionBox.addEventListener("focus", () => {
             actionBox.classList.remove("collapsed");
             actionBox.classList.add("expanded");
+            actionBox.title = "Click outside to collapse";
         });
         actionBox.addEventListener("blur", () => {
             actionBox.classList.remove("expanded");
             actionBox.classList.add("collapsed");
             actionBox.scrollTop = 0;
+            actionBox.title = "Click to expand";
         });
     }
     document.getElementById("btn-action-output-clear")?.addEventListener("mousedown", (ev) => {
