@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## keryx-miner template: url_mode full
+
+**What:** the `keryx-miner` template used `url_mode` `bare`, which strips `stratum+tcp://` / `stratum+ssl://` from the pool address. keryx-miner can mine to your own node ( `ip:port` ) or to a mining site, and a site address may need its scheme, so it is now `full` ( the address is used as typed, an `ip:port` stays as it is ). An existing server keeps its own `templates.json` value: change `url_mode` of `keryx-miner` to `full` in Settings > Server > Templates ( `--update --all` does not replace values you already have ).
+
+**Verified:** JSON valid; not rebuilt on a worker.
+
 ## Picking a template miner with an install URL loads it as a custom miner
 
 **What:** choosing a miner from the known miner templates that is not a built-in one and has an `install_url` ( keryx-miner, keryx-miner-supr, or one you added ) now switches the flightsheet to a custom miner right away: the miner name ( `bin` ), the Installation URL and the whole command ( pool args, your ARGS, api flags ) are filled into the custom fields, so the URL or args can be edited and the flightsheet saved with Save New. The api host / port and log fields of the template are kept in the flightsheet ( also for custom miners now, they were dropped before ). A saved flightsheet of such a miner already opened as custom.

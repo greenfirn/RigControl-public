@@ -249,7 +249,7 @@
         },
         "keryx-miner": {
             "algo_flag": "",
-            "url_mode": "bare",
+            "url_mode": "full",
             "pool_join": "repeat",
             "pool_template": "--mining-address %WALLET% --keryxd-address %POOL%",
             "api_host": "127.0.0.1",
