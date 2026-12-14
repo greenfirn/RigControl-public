@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Popup modules: Overview colour + flat treatment
+
+**What:** Send Cmd, Logs / Config and the other popups (unlock, flightsheet pools / wallet save / custom URL / miner config, raw content, quick actions, agent / server update, theme colours and its JSON popup) now use the same dark `#16191d` box with a 0.5px `#30363d` border, a transparent header/footer with thin dividers, 4px body padding, and no own background/border on the inner list/editor panels. Send Cmd's tab strip, saved-command toolbar and list headers and the Logs toolbar and backup lists are transparent too.
+
+**Verified:** CSS only; not viewed in a browser. Not changed: inputs, the command output / history text areas and the Status Log style boxes, so some inner boxes may remain.
+
 ## Tab panels flattened like Overview
 
 **What:** on the 7 tab panels the body padding/gap is now 4px (was 12px, Settings 14px/16px, gap 24px) and the inner list container (`fs-list`) and the list/editor panels have no own background or border any more, so the rows/fields sit directly on the dark box like Overview. Containers used for layout, lists and scrolling are kept.

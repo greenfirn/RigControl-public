@@ -9512,3 +9512,125 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border: none;
     box-shadow: none;
 }
+
+/* Popup modules: same dark colour + flat treatment as Overview / tab panels */
+#unlock-modal .cmd-dialog,
+#fs-pools-modal .cmd-dialog,
+#fs-wallet-save-modal .cmd-dialog,
+#fs-custom-url-modal .cmd-dialog,
+#fs-miner-config-modal .cmd-dialog,
+#raw-content-modal .cmd-dialog,
+#quick-actions-modal .cmd-dialog,
+#update-agent-modal .cmd-dialog,
+#update-server-modal .cmd-dialog,
+#color-scheme-modal .cmd-dialog,
+#color-scheme-json-modal .cmd-dialog,
+#cmd-modal .cmd-dialog,
+#logs-modal .cmd-dialog,
+#fs-miner-config-modal .fs-miner-config-dialog,
+#fs-pools-modal .fs-pools-dialog {
+    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    border: 0.5px solid #30363d;
+}
+#unlock-modal .cmd-header,
+#fs-pools-modal .cmd-header,
+#fs-wallet-save-modal .cmd-header,
+#fs-custom-url-modal .cmd-header,
+#fs-miner-config-modal .cmd-header,
+#raw-content-modal .cmd-header,
+#quick-actions-modal .cmd-header,
+#update-agent-modal .cmd-header,
+#update-server-modal .cmd-header,
+#color-scheme-modal .cmd-header,
+#color-scheme-json-modal .cmd-header,
+#cmd-modal .cmd-header,
+#logs-modal .cmd-header {
+    background: transparent;
+    border-bottom: 0.5px solid #30363d;
+}
+#unlock-modal .cmd-footer,
+#fs-pools-modal .cmd-footer,
+#fs-wallet-save-modal .cmd-footer,
+#fs-custom-url-modal .cmd-footer,
+#fs-miner-config-modal .cmd-footer,
+#raw-content-modal .cmd-footer,
+#quick-actions-modal .cmd-footer,
+#update-agent-modal .cmd-footer,
+#update-server-modal .cmd-footer,
+#color-scheme-modal .cmd-footer,
+#color-scheme-json-modal .cmd-footer,
+#cmd-modal .cmd-footer,
+#logs-modal .cmd-footer {
+    background: transparent;
+    border-top: 0.5px solid #30363d;
+}
+#unlock-modal .cmd-body,
+#fs-pools-modal .cmd-body,
+#fs-wallet-save-modal .cmd-body,
+#fs-custom-url-modal .cmd-body,
+#fs-miner-config-modal .cmd-body,
+#raw-content-modal .cmd-body,
+#quick-actions-modal .cmd-body,
+#update-agent-modal .cmd-body,
+#update-server-modal .cmd-body,
+#color-scheme-modal .cmd-body,
+#color-scheme-json-modal .cmd-body,
+#cmd-modal .cmd-body,
+#logs-modal .cmd-body {
+    background: transparent;
+    padding: 4px;
+    gap: 4px;
+}
+#unlock-modal .fs-list,
+#fs-pools-modal .fs-list,
+#fs-wallet-save-modal .fs-list,
+#fs-custom-url-modal .fs-list,
+#fs-miner-config-modal .fs-list,
+#raw-content-modal .fs-list,
+#quick-actions-modal .fs-list,
+#update-agent-modal .fs-list,
+#update-server-modal .fs-list,
+#color-scheme-modal .fs-list,
+#color-scheme-json-modal .fs-list,
+#cmd-modal .fs-list,
+#logs-modal .fs-list,
+#unlock-modal .fs-list-panel,
+#fs-pools-modal .fs-list-panel,
+#fs-wallet-save-modal .fs-list-panel,
+#fs-custom-url-modal .fs-list-panel,
+#fs-miner-config-modal .fs-list-panel,
+#raw-content-modal .fs-list-panel,
+#quick-actions-modal .fs-list-panel,
+#update-agent-modal .fs-list-panel,
+#update-server-modal .fs-list-panel,
+#color-scheme-modal .fs-list-panel,
+#color-scheme-json-modal .fs-list-panel,
+#cmd-modal .fs-list-panel,
+#logs-modal .fs-list-panel,
+#unlock-modal .fs-editor-panel,
+#fs-pools-modal .fs-editor-panel,
+#fs-wallet-save-modal .fs-editor-panel,
+#fs-custom-url-modal .fs-editor-panel,
+#fs-miner-config-modal .fs-editor-panel,
+#raw-content-modal .fs-editor-panel,
+#quick-actions-modal .fs-editor-panel,
+#update-agent-modal .fs-editor-panel,
+#update-server-modal .fs-editor-panel,
+#color-scheme-modal .fs-editor-panel,
+#color-scheme-json-modal .fs-editor-panel,
+#cmd-modal .fs-editor-panel,
+#logs-modal .fs-editor-panel {
+    background: transparent;
+    border-color: #30363d;
+    border-width: 0.5px;
+}
+#cmd-modal .cmd-main-tabs,
+#cmd-modal .saved-cmd-toolbar,
+#cmd-modal .saved-cmd-list-header,
+#cmd-modal .cmd-history-list-header,
+#logs-modal .logs-toolbar,
+#backups-modal .backups-list-panel,
+#backups-modal .backups-preview-list {
+    background: transparent;
+    border-color: #30363d;
+}
