@@ -41,6 +41,7 @@
     --surface-panel: #2c2f38;
     --border-panel: #3c3f4a;
     --overlay-bg: rgba(0, 0, 0, 0.75);
+    --surface-flat: #16191d;
     --surface-modal: #2c2f38;
     --border-modal: #3c3f4a;
     --surface-modal-panel: #262931;
@@ -7940,7 +7941,7 @@ body.tabs-top .view-tabs .view-tab {
 /* GPU's and CPU's tabs: dark console scheme */
 #gpus-tab-info .wd-gpus-worker ,
 #cpus-tab-info .wd-gpus-worker {
-    background: #16191d;
+    background: var(--surface-flat);
     border-top: 1px solid #2a2f36;
     border-radius: 0;
     color: #c9d1d9;
@@ -7994,7 +7995,7 @@ body.tabs-top .view-tabs .view-tab {
 
 /* Overview: dark console scheme */
 .rig-row {
-    background: #16191d;
+    background: var(--surface-flat);
     border-top: 1px solid #2a2f36;
     color: #c9d1d9;
 }
@@ -8009,7 +8010,7 @@ body.tabs-top .view-tabs .view-tab {
     color: #58a6ff;
 }
 .rig-header {
-    background: #16191d;
+    background: var(--surface-flat);
     color: #7d8590;
 }
 
@@ -8017,7 +8018,7 @@ body.tabs-top .view-tabs .view-tab {
 .rig-header {
     position: static;
     top: auto;
-    background: #16191d;
+    background: var(--surface-flat);
     border: 1px solid transparent;
     border-bottom: none;
     padding: 8px 10px 0;
@@ -8110,7 +8111,7 @@ body.tabs-top .view-tabs .view-tab {
 
 /* Popout: dark console scheme */
 .docker-popover {
-    background: #16191d;
+    background: var(--surface-flat);
     border: 1px solid #2a2f36;
     border-radius: 0;
     color: #c9d1d9;
@@ -8133,7 +8134,7 @@ body.tabs-top .view-tabs .view-tab {
     border-radius: 0;
 }
 .docker-popover .docker-header {
-    background: #16191d;
+    background: var(--surface-flat);
 }
 .docker-popover .docker-detail-item {
     background: #1c2128;
@@ -8161,7 +8162,7 @@ body.tabs-top .view-tabs .view-tab {
 }
 .docker-popover .gpu-table th {
     border-bottom-color: #2a2f36;
-    background: #16191d;
+    background: var(--surface-flat);
 }
 .docker-popover .gpu-table td {
     border-bottom-color: #2a2f36;
@@ -8243,7 +8244,7 @@ body.tabs-top .view-tabs .view-tab {
 #gpus-modal .cmd-dialog,
 #cpus-modal .cmd-dialog {
     border: 1px solid #30363d;
-    background: #16191d;
+    background: var(--surface-flat);
 }
 
 #overview-dialog {
@@ -8270,7 +8271,7 @@ body.layout-left #overview-dialog {
 }
 #overview-dialog .wd-overview-info {
     padding: 10px 12px;
-    background: #16191d;
+    background: var(--surface-flat);
     border: 1px solid #30363d;
     border-radius: 6px;
     min-height: 0;
@@ -8418,7 +8419,7 @@ body.layout-left #overview-dialog {
 
 #gpus-tab-info .wd-gpus-worker:nth-child(even),
 #cpus-tab-info .wd-gpus-worker:nth-child(even) {
-    background: #16191d;
+    background: var(--surface-flat);
 }
 #gpus-tab-info .wd-gpus-worker:nth-child(odd),
 #cpus-tab-info .wd-gpus-worker:nth-child(odd) {
@@ -8426,7 +8427,7 @@ body.layout-left #overview-dialog {
 }
 #gpus-tab-info .wd-tab-header + .wd-gpus-worker,
 #cpus-tab-info .wd-tab-header + .wd-gpus-worker {
-    background: #16191d;
+    background: var(--surface-flat);
 }
 
 .wd-tab-header-title {
@@ -8735,14 +8736,14 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .update-server-options { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 2px 2px; }
 .rig-row,
 .rig-header {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
 }
 .rig-row:nth-child(even) {
     background: color-mix(in srgb, #1c2128 var(--worker-list-mix, 100%), transparent);
 }
 #gpus-tab-info .wd-gpus-worker:nth-child(even),
 #cpus-tab-info .wd-gpus-worker:nth-child(even) {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
 }
 #gpus-tab-info .wd-gpus-worker:nth-child(odd),
 #cpus-tab-info .wd-gpus-worker:nth-child(odd) {
@@ -8753,7 +8754,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 }
 #gpus-modal .cmd-dialog,
 #cpus-modal .cmd-dialog {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
 }
 #overview-dialog .cmd-body,
 #gpus-modal .cmd-body,
@@ -8761,7 +8762,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
     background: transparent;
 }
 #overview-dialog .wd-overview-info {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
 }
 #opacity-label {
     font-size: 12px;
@@ -9435,7 +9436,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
 #refresh-modal .cmd-dialog::before {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: 1px solid var(--border-modal);
 }
 
@@ -9450,7 +9451,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     background: transparent;
 }
 
-/* Tab panels: container styling same as Overview (dark #16191d, thin var(--border-modal) border) */
+/* Tab panels: container styling same as Overview (dark var(--surface-flat), thin var(--border-modal) border) */
 #wdconfig-modal .cmd-dialog::before,
 #stats-modal .cmd-dialog::before,
 #wallet-modal .cmd-dialog::before,
@@ -9472,7 +9473,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #refresh-modal .cmd-footer,
 #wdconfig-modal .wdconfig-mining-pause-note,
 .info-panels-list {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border-color: var(--border-modal);
     border-width: 0.5px;
 }
@@ -9529,7 +9530,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #logs-modal .cmd-dialog,
 #fs-miner-config-modal .fs-miner-config-dialog,
 #fs-pools-modal .fs-pools-dialog {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: 0.5px solid var(--border-modal);
 }
 #unlock-modal .cmd-header,
@@ -9666,7 +9667,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #color-scheme-json-modal .cmd-body,
 #cmd-modal .cmd-body,
 #logs-modal .cmd-body {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     margin: 0 3px 3px;
     border-radius: 3px;
 }
@@ -9720,7 +9721,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* Send Cmd / Logs: no .cmd-body, so the whole dialog is the dark flat area */
 #cmd-modal .cmd-dialog,
 #logs-modal .cmd-dialog {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: 1px solid var(--border-modal);
 }
 #cmd-modal .cmd-main-tab-panel,
@@ -9738,7 +9739,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border-bottom: 0.5px solid var(--border-modal);
 }
 #worker-detail .cmd-body {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     margin: 3px;
     padding: 4px;
     gap: 4px;
@@ -9748,7 +9749,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* footers (Status Log, Settings): dark inset like the body, not the old grey bar */
 #statuslog-modal .cmd-footer,
 #refresh-modal .cmd-footer {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: none;
     margin: 0 3px 3px;
     border-radius: 3px;
@@ -9756,7 +9757,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 }
 
 #statuslog-modal .statuslog-search-row {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: none;
     margin: 0 3px 3px;
     border-radius: 3px;
@@ -9777,7 +9778,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* Update Agent / Update Server popups: whole dialog dark and flat */
 #update-agent-modal .cmd-dialog,
 #update-server-modal .cmd-dialog {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: 1px solid var(--border-modal);
 }
 #update-agent-modal .cmd-body,
@@ -9801,7 +9802,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 .gpu-clocks-dialog { width: 520px; max-width: 95vw; }
 .gpu-clocks-text { width: 100%; height: 340px; min-height: 120px; box-sizing: border-box; resize: vertical; font-family: Consolas, monospace; }
 #gpu-clocks-modal .cmd-dialog {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: 1px solid var(--border-modal);
 }
 #gpu-clocks-modal .cmd-header,
@@ -9810,7 +9811,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 
 /* Raw content popup: whole dialog dark and flat */
 #raw-content-modal .cmd-dialog {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
     border: 1px solid var(--border-modal);
 }
 #raw-content-modal .cmd-body {
@@ -9827,6 +9828,27 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     background: transparent;
 }
 #raw-content-modal .raw-content-slot .dialog-resize-handle-corner {
-    background: color-mix(in srgb, #16191d var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    border-color: var(--border-modal);
+}
+
+/* Themes popup (and its JSON popup): whole dialog dark and flat, header and footer toolbar on the dark panel */
+#color-scheme-modal .cmd-dialog,
+#color-scheme-json-modal .cmd-dialog {
+    background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
+    border: 1px solid var(--border-modal);
+}
+#color-scheme-modal .cmd-body,
+#color-scheme-json-modal .cmd-body {
+    background: transparent;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+#color-scheme-modal .cmd-header,
+#color-scheme-modal .cmd-footer,
+#color-scheme-json-modal .cmd-header,
+#color-scheme-json-modal .cmd-footer {
+    background: transparent;
     border-color: var(--border-modal);
 }

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes popup: dark flat ( header and toolbar )
+
+**What:** the Themes popup and its JSON popup kept the grey frame behind the title row and the footer toolbar ( theme list, Save, Reset, ... ). The whole dialog now uses the Flat Panel Background with transparent header, body and footer, like Send Cmd and the update popups.
+
+**Verified:** CSS only; not viewed in a browser. Group boxes and inputs inside the Themes popup keep their own backgrounds.
+
+## Themes: Flat Panel Background colour
+
+**What:** the dark `#16191d` used inside the tab panels, popups, Overview, GPU's and CPU's is now a theme colour, "Flat Panel Background" ( `color-surface-flat`, CSS `--surface-flat` ), in the Themes colours list right after Module Backgrounds. It is saved with themes and overrides like the other colours; default `#16191d`. All 28 places that had the colour hard coded use it.
+
+**Verified:** `node --check`; jsdom: the picker exists and setting it sets `--surface-flat`. Not viewed in a browser. Existing theme files in `themes/` do not define it, so they keep the default.
+
 ## Raw content popup: dark flat
 
 **What:** the raw content popup ( flightsheet / config raw JSON ) kept a grey frame around a dark inset; the whole dialog is now the dark flat area like Send Cmd and the update popups, with transparent header, body, footer and slot.

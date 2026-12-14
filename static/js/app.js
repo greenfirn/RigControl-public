@@ -370,6 +370,7 @@ const COLOR_SCHEME_MAP = {
     "color-surface-row-alt": ["--surface-row-alt"],
     "color-surface-row-header": ["--surface-row-header"],
     "color-surface-modal": ["--surface-modal", "--surface-modal-panel", "--surface-refresh-modal-panel"],
+    "color-surface-flat": ["--surface-flat"],
     "color-surface-popup": ["--surface-popover"],
     "color-border-modal": ["--border-modal", "--border-divider", "--border-divider-soft"],
     "color-border-panel": ["--border-panel", "--chart-border"],
