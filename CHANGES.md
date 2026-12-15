@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme: Tab Frame Background ( the grey band of the frame )
+
+**What:** Tab Frame Border only coloured the thin line. New Themes > Colors item **Tab Frame Background** ( `--frame-fill`, follows Module Backgrounds until changed ) colours the grey band around the dark area: Overview, GPU's / CPU's, Worker details, the 2px ring of the tab panels, the grey dialog of the floating modules and the ring of Send Cmd / Logs.
+
+**Verified:** `node --check`; CSS and the colour row are unviewed in a browser.
+
 ## Send Cmd / Logs: border drawn by the floating panel
 
 **What:** the dialog border was still hidden on the right edge. The 0.5px line is now the border of the resizable panel (`#cmd-modal` / `#logs-modal`), the dialog inside has no border and keeps the 3px grey inset ring. GPU clocks and raw content keep the previous rule.

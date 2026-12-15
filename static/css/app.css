@@ -56,6 +56,7 @@
     --surface-modal: #2c2f38;
     --border-modal: #3c3f4a;
     --border-frame: var(--border-modal);
+    --frame-fill: var(--surface-modal);
     --surface-modal-panel: #262931;
     --surface-refresh-modal-panel: #262931;
     --surface-worker-token-bg: #21232b;
@@ -8231,7 +8232,7 @@ body.tabs-top .view-tabs .view-tab {
     height: auto;
     display: flex;
     flex-direction: column;
-    background: var(--surface-modal);
+    background: var(--frame-fill);
     border: 1px solid var(--border-modal);
     border-radius: 5px;
     margin: 0 auto;
@@ -8280,7 +8281,7 @@ body.layout-left #overview-dialog {
 }
 
 #overview-dialog {
-    background: var(--surface-modal);
+    background: var(--frame-fill);
     border: 1px solid var(--border-modal);
     border-radius: 5px;
 }
@@ -8771,7 +8772,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
     background: color-mix(in srgb, var(--surface-row) var(--worker-list-mix, 100%), transparent);
 }
 #overview-dialog {
-    background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--frame-fill) var(--worker-list-mix, 100%), transparent);
 }
 #gpus-modal .cmd-dialog,
 #cpus-modal .cmd-dialog {
@@ -9707,7 +9708,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #logs-modal .cmd-dialog,
 #fs-miner-config-modal .fs-miner-config-dialog,
 #fs-pools-modal .fs-pools-dialog {
-    background: color-mix(in srgb, var(--surface-modal) 100%, transparent);
+    background: color-mix(in srgb, var(--frame-fill) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #cmd-modal #cmd-input {
@@ -9736,7 +9737,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #oc-modal .cmd-body,
 #statuslog-modal .cmd-body,
 #refresh-modal .cmd-body {
-    box-shadow: 0 0 0 2px var(--surface-modal), 0 0 0 3px var(--border-modal);
+    box-shadow: 0 0 0 2px var(--frame-fill), 0 0 0 3px var(--border-modal);
 }
 
 /* Send Cmd / Logs: no .cmd-body, so the whole dialog is the dark flat area */
@@ -9752,7 +9753,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 }
 /* Worker detail: same frame + dark flat body as the tab panels */
 #worker-detail .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-modal) 100%, transparent);
+    background: color-mix(in srgb, var(--frame-fill) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #worker-detail .worker-detail-title-row {
@@ -9774,7 +9775,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border: none;
     margin: 0 3px 3px;
     border-radius: 3px;
-    box-shadow: 0 0 0 2px var(--surface-modal), 0 0 0 3px var(--border-modal);
+    box-shadow: 0 0 0 2px var(--frame-fill), 0 0 0 3px var(--border-modal);
 }
 
 #statuslog-modal .statuslog-search-row {
@@ -9782,7 +9783,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border: none;
     margin: 0 3px 3px;
     border-radius: 3px;
-    box-shadow: 0 0 0 2px var(--surface-modal), 0 0 0 3px var(--border-modal);
+    box-shadow: 0 0 0 2px var(--frame-fill), 0 0 0 3px var(--border-modal);
 }
 
 /* secondary tab rows: left edge spacing */
@@ -10063,7 +10064,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 /* GPU's and CPU's tabs: the same frame as the Overview ( the Overview itself is not touched ) - grey frame ( 0.5px grey border + the 2px body padding ) around the flat dark panel */
 body #gpus-modal .cmd-dialog,
 body #cpus-modal .cmd-dialog {
-    background: color-mix(in srgb, var(--surface-modal) var(--worker-list-mix, 100%), transparent);
+    background: color-mix(in srgb, var(--frame-fill) var(--worker-list-mix, 100%), transparent);
     border: 0.5px solid var(--border-frame) !important;
 }
 #gpus-modal #gpus-tab-info,
@@ -10094,7 +10095,7 @@ body #worker-detail .cmd-dialog {
 #oc-modal .cmd-body,
 #statuslog-modal .cmd-body,
 #refresh-modal .cmd-body {
-    box-shadow: 0 0 0 2px var(--surface-modal), 0 0 0 3px var(--border-frame);
+    box-shadow: 0 0 0 2px var(--frame-fill), 0 0 0 3px var(--border-frame);
 }
 
 /* Floating modules ( Send Cmd, Logs / Configs, Quick Actions, updates, Unlock, Color Scheme, pools / wallet / miner popups, GPU clocks, Templates ): the same Tab Frame Border colour */
@@ -10140,7 +10141,7 @@ body #logs-modal .cmd-dialog,
 body #gpu-clocks-modal .cmd-dialog,
 body #raw-content-modal .cmd-dialog {
     border: 0.5px solid var(--border-frame);
-    box-shadow: inset 0 0 0 3px var(--surface-modal), 0 10px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 0 0 3px var(--frame-fill), 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
 /* Send Cmd / Logs: the line is drawn by the resizable panel itself, so its overflow clip can not hide an edge */
@@ -10153,5 +10154,20 @@ body #logs-modal.cmd-float-panel {
 body #cmd-modal .cmd-dialog,
 body #logs-modal .cmd-dialog {
     border: 0;
-    box-shadow: inset 0 0 0 3px var(--surface-modal);
+    box-shadow: inset 0 0 0 3px var(--frame-fill);
+}
+
+/* Tab Frame Background ( --frame-fill ): the grey band of the frame, floating modules with a grey dialog and a dark body */
+body #unlock-modal .cmd-dialog,
+body #fs-pools-modal .cmd-dialog,
+body #fs-wallet-save-modal .cmd-dialog,
+body #fs-custom-url-modal .cmd-dialog,
+body #fs-miner-config-modal .cmd-dialog,
+body #quick-actions-modal .cmd-dialog,
+body #update-agent-modal .cmd-dialog,
+body #update-server-modal .cmd-dialog,
+body #color-scheme-modal .cmd-dialog,
+body #color-scheme-json-modal .cmd-dialog,
+body #templates-miner-modal .cmd-dialog {
+    background: var(--frame-fill);
 }
