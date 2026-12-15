@@ -6686,7 +6686,7 @@ function renderCpusTab() {
         const load = d.load ? ["1m", "5m", "15m"].map((k) => (num(d.load[k]) ? "--" : Number(d.load[k]).toFixed(2))).join(" / ") : "--";
         const mem = d.memory && d.memory.total_mb ? `${(d.memory.used_mb / 1024).toFixed(1)} / ${(d.memory.total_mb / 1024).toFixed(1)} GB (${num(d.memory.percent) ? "--" : Number(d.memory.percent).toFixed(0)}%)` : "--";
         const svc = d.cpu_service;
-        const svcStr = svc ? `${svc.state || "unknown"}${svc.state === "active" && svc.uptime_seconds ? " - " + wdFmtSecs(svc.uptime_seconds) : ""}` : "--";
+        const svcStr = svc ? (svc.state === "active" && svc.uptime_seconds ? wdFmtSecs(svc.uptime_seconds) : (svc.state || "unknown")) : "--";
         const minerNames = [...new Set(algos.map((a) => a.minerName).filter(Boolean))].join(", ");
         const algoNames = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))].join(", ");
         const pools = [...new Set(algos.map((a) => wdPoolNoPort(a.pool)).filter((p) => p && p !== "unknown"))].join(", ");
@@ -6706,7 +6706,7 @@ function renderCpusTab() {
             ["Load 1m / 5m / 15m", wdFieldHtml("Load 1m / 5m / 15m", load)],
             ["Memory", wdFieldHtml("Memory", mem)],
             ["Uptime", wdRawField("Uptime", `<span class="${DataHelper.getFormattedSystemUptime(d.system_uptime_seconds).class}">${wdEsc(d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")}</span>`)],
-            ["CPU service", wdRawField("Service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)],
+            ["CPU service", wdRawField("Service", `<span class="${svc ? DataHelper.getFormattedService(DataHelper.getServiceStatus(d, "cpu_service"), "cpu").class : ""}">${wdEsc(svcStr)}</span>`)],
             ["Algo", wdFieldHtml("Algo", algoNames || "--")],
             ["Pool", wdFieldHtml("Pool", pools || "--")],
             ["Accepted / Rejected", wdRawField("Shares", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)],
@@ -6861,7 +6861,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const sharesCls = (typeof acc === "number" || typeof rej === "number") ? DataHelper.getFormattedShares(acc || 0, rej || 0).class : "";
         const fShares = `<div class="wd-field" title="Accepted / Rejected"><div class="wd-field-label">Shares</div><div class="wd-field-value"><span class="${sharesCls}">${wdEsc(sharesStr)}</span></div></div>`;
         const gSvc = d.gpu_service;
-        const gSvcStr = gSvc ? `${gSvc.state || "unknown"}${gSvc.state === "active" && gSvc.uptime_seconds ? " - " + wdFmtSecs(gSvc.uptime_seconds) : ""}` : "--";
+        const gSvcStr = gSvc ? (gSvc.state === "active" && gSvc.uptime_seconds ? wdFmtSecs(gSvc.uptime_seconds) : (gSvc.state || "unknown")) : "--";
         const fGpuSvc = `<div class="wd-field" title="GPU service"><div class="wd-field-label">Service</div><div class="wd-field-value"><span class="${gSvc ? DataHelper.getFormattedService(DataHelper.getServiceStatus(d, "gpu_service"), "gpu").class : ""}">${wdEsc(gSvcStr)}</span></div></div>`;
         const fAlgo = wdFieldHtml("Algo", algoNames || "--");
         const fHashrate = wdFieldHtml("Hashrate", hrStr);
