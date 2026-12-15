@@ -10327,3 +10327,8 @@ body #cmd-modal .fs-list-panel {
     align-items: center;
     gap: 6px 16px;
 }
+
+/* Action output: the whole bar ( box and clear button ) is hidden while there is no output, it shows again when text is added */
+.action-status:has(> #action-output:empty) {
+    display: none;
+}

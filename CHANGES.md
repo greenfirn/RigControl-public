@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output hidden when empty
+
+**What:** the action output bar ( the box with the "Action output..." placeholder and its clear button ) is hidden while it has no text, and shows when an action writes to it. Clearing it with the x button hides it again.
+
+**Verified:** CSS only ( `:has()` + `:empty` ), not viewed in a browser. The bar is hidden at page load until the first action output.
+
 ## GPU's / CPU's tabs: row height like the Overview
 
 **What:** the worker rows in GPU's / CPU's used the page text size, the Overview rows use the Main list font size ( 10px by default ), so the rows were taller. The rows now use the same font size, 10px 12px padding ( 34px on the left for the checkbox ), normal line height, no extra margin or padding on the inner item, centred grid. Multi-GPU workers keep one row per GPU with a 4px gap.
