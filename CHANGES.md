@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## All popups: all dark like Send Cmd / Logs
+
+**What:** Unlock, pools / wallet-save / custom URL / miner config, Templates miner, Update Agent / Server and Color Scheme ( + JSON ) now use the same all-dark look as Send Cmd, Logs and Quick Actions: flat dark dialog, transparent title bar / body / button bar, 3px Tab Frame Background ring inside the thin Tab Frame Border line. The earlier ring-only rule for these popups is removed.
+
+**Verified:** CSS only, not viewed in a browser. Inner panels, lists and inputs keep their own backgrounds, tell me which popup still has a grey area.
+
+## Quick Actions: all dark like Send Cmd / Logs
+
+**What:** Quick Actions was a grey dialog with a dark body. It is now a flat dark dialog ( title bar, body and button bar transparent over it ) with the 3px Tab Frame Background ring and the thin Tab Frame Border line, the same as Send Cmd / Logs.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Tab Frame Background: ring only, dialog styling like the other modules
 
 **What:** colouring the dialog background changed the title / button bar shade. The dialog, title bar and button bar are back to the normal Module Backgrounds look, Tab Frame Background is drawn only as the 3px ring beside and under the dark body ( box-shadow ) in Unlock, Quick Actions, the pools / wallet / custom URL / miner config popups and Templates miner.

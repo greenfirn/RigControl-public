@@ -10157,21 +10157,74 @@ body #logs-modal .cmd-dialog {
     box-shadow: inset 0 0 0 3px var(--frame-fill);
 }
 
-/* Quick Actions: flat dark body inside the grey frame, like the pools / wallet / unlock popups ( the body was transparent, so the whole dialog looked grey ) */
-body #quick-actions-modal .cmd-body {
+/* All the grey popups ( Quick Actions, Unlock, pools / wallet / custom URL / miner config, Templates miner, Update Agent / Server, Color Scheme ): all dark like Send Cmd / Logs - flat dark dialog, title bar / body / button bar transparent, 3px Tab Frame Background ring inside the thin Tab Frame Border line */
+body #unlock-modal .cmd-dialog,
+body #fs-pools-modal .cmd-dialog,
+body #fs-wallet-save-modal .cmd-dialog,
+body #fs-custom-url-modal .cmd-dialog,
+body #fs-miner-config-modal .cmd-dialog,
+body #templates-miner-modal .cmd-dialog,
+body #update-agent-modal .cmd-dialog,
+body #update-server-modal .cmd-dialog,
+body #color-scheme-modal .cmd-dialog,
+body #color-scheme-json-modal .cmd-dialog,
+body #fs-miner-config-modal .fs-miner-config-dialog,
+body #fs-pools-modal .fs-pools-dialog,
+body #quick-actions-modal .cmd-dialog {
     background: var(--surface-flat);
-    margin: 0 3px 3px;
-    border-radius: 3px;
-    padding: 12px;
+    border: 0.5px solid var(--border-frame);
+    box-shadow: inset 0 0 0 3px var(--frame-fill), 0 10px 30px rgba(0, 0, 0, 0.5);
 }
-
-/* Tab Frame Background for the grey-dialog modules: only the ring beside and under the dark body ( sides + bottom, 3px = the body margin ); title bar, button bar and dialog keep Module Backgrounds */
+body #unlock-modal .cmd-header,
+body #unlock-modal .cmd-footer,
+body #unlock-modal .cmd-body,
+body #fs-pools-modal .cmd-header,
+body #fs-pools-modal .cmd-footer,
+body #fs-pools-modal .cmd-body,
+body #fs-wallet-save-modal .cmd-header,
+body #fs-wallet-save-modal .cmd-footer,
+body #fs-wallet-save-modal .cmd-body,
+body #fs-custom-url-modal .cmd-header,
+body #fs-custom-url-modal .cmd-footer,
+body #fs-custom-url-modal .cmd-body,
+body #fs-miner-config-modal .cmd-header,
+body #fs-miner-config-modal .cmd-footer,
+body #fs-miner-config-modal .cmd-body,
+body #templates-miner-modal .cmd-header,
+body #templates-miner-modal .cmd-footer,
+body #templates-miner-modal .cmd-body,
+body #update-agent-modal .cmd-header,
+body #update-agent-modal .cmd-footer,
+body #update-agent-modal .cmd-body,
+body #update-server-modal .cmd-header,
+body #update-server-modal .cmd-footer,
+body #update-server-modal .cmd-body,
+body #color-scheme-modal .cmd-header,
+body #color-scheme-modal .cmd-footer,
+body #color-scheme-modal .cmd-body,
+body #color-scheme-json-modal .cmd-header,
+body #color-scheme-json-modal .cmd-footer,
+body #color-scheme-json-modal .cmd-body,
+body #quick-actions-modal .cmd-header,
+body #quick-actions-modal .cmd-footer,
+body #quick-actions-modal .cmd-body {
+    background: transparent;
+}
 body #unlock-modal .cmd-body,
 body #fs-pools-modal .cmd-body,
 body #fs-wallet-save-modal .cmd-body,
 body #fs-custom-url-modal .cmd-body,
 body #fs-miner-config-modal .cmd-body,
-body #quick-actions-modal .cmd-body,
-body #templates-miner-modal .cmd-body {
-    box-shadow: 3px 0 0 0 var(--frame-fill), -3px 0 0 0 var(--frame-fill), 0 3px 0 0 var(--frame-fill);
+body #templates-miner-modal .cmd-body,
+body #update-agent-modal .cmd-body,
+body #update-server-modal .cmd-body,
+body #color-scheme-modal .cmd-body,
+body #color-scheme-json-modal .cmd-body,
+body #quick-actions-modal .cmd-body {
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+}
+body #quick-actions-modal .cmd-body {
+    padding: 12px;
 }
