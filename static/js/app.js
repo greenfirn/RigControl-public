@@ -12972,16 +12972,9 @@ function fsSetDefaultTemplate() {
     const el = document.getElementById("fs-field-template");
     if (el && !el.value) el.value = FS_TEMPLATE_DEFAULT;
 }
-function fsSlotHasAdvancedContent(values) {
-    return FS_ADVANCED_VALUE_KEYS.some((k) => {
-        const v = (values[k] || "").trim();
-        return v !== "" && !(k === "TEMPLATE" && v === FS_TEMPLATE_DEFAULT);
-    });
-}
 function buildFsActivePreview() {
     const activeService = getCurrentFsServiceType();
-    const values = collectFsFieldValues();
-    if (!fsSlotHasRealContent(values) && !fsSlotHasAdvancedContent(values)) return "";
+    if (!fsSlotChecked[activeService]) return "";
     return buildFsBlock(activeService);
 }
 function fsFinalizeRawForAction() {
@@ -13243,12 +13236,9 @@ function fsSlotHasRealContent(values) {
         || (values.MC_MINER_START_STOP || "").trim() === "false");
 }
 function fsUpdateRestartCheckboxDisabled() {
-    const hasContent = fsSlotHasRealContent(collectFsFieldValues());
     for (const id of ["fs-field-disable", "fs-field-enable", "fs-field-restart"]) {
         const el = document.getElementById(id);
-        if (!el) continue;
-        el.disabled = !hasContent;
-        if (!hasContent) el.checked = false;
+        if (el) el.disabled = false;
     }
     fsSyncServiceTabsUI();
     updateFsMinerConfigCustomVisibility();

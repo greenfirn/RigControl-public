@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: removed the old "no miner" gating
+
+**What:** With the slot checkboxes deciding what is written, the older missing-miner logic is gone: `fsSlotHasAdvancedContent`, the raw preview skipping slots without a miner/advanced values, and Enable/Disable/Restart checkboxes being disabled when no miner is set. The preview now follows the ticked state. The no-miner confirm on Save/Send stays (per the slot-checkbox change). The miner Version field still disables with no miner.
+
+**Verified:** `node --check`; earlier jsdom slot test re-run. NOT run: browser.
+
 ## 2026-12-15 - Flightsheet: "Apply to slot" checkboxes (GPU / CPU / AUX)
 
 **What:** Checkboxes by the service tabs choose which slots the flightsheet writes. All unticked for a new flightsheet; the slot's tab and its settings stay disabled until it is ticked. A ticked slot is written even with no miner; on Save/Send a ticked slot with no miner (and MINER_START_STOP not false) asks to write it or cancel. Nothing ticked blocks Save/Send with a message. Loading a saved flightsheet ticks the slots it contains (that is how it is saved). Clear unticks all. Clipboard JSON unchanged.
