@@ -1254,7 +1254,7 @@ def detect_running_miners():
                 _exe_name = os.path.basename(_exe_token).lower()
                 if not name_pattern.search(_exe_name):
                     continue
-                if "rabid-miner-cpu" in _exe_name:
+                if "rabid-miner-cpu" in _exe_name or ("xmrig" in _exe_name and "rabid" in _exe_token.lower()):
                     found["rabid_miner_cpu"] = True
                     continue
                 _matched_slot = None

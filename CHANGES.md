@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - agent: the xmrig-rabid container process is rabid-miner-cpu, not xmrig
+
+**What:** The xmrig-rabid image installs the miner as `/miner/rabid/xmrig`, so the host process list showed an `xmrig` process and the agent reported "xmrig" even with the image rule. The process scan now treats an `xmrig` process whose path contains `rabid` as rabid-miner-cpu ( Ubuntu telemetry, exclude variant, `copy-paste-update.sh` ). No image rebuild needed. A plain `xmrig` elsewhere is unchanged. Needs the agent update; `Detected miner processes` should then list `rabid_miner_cpu`.
+
+**Verified:** the 3 embedded scripts parse. NOT run: the agent with the real container ( the path test is a one-line condition, not exercised ).
+
 ## 2026-12-15 - xmrig-rabid container reports as rabid-miner-cpu
 
 **What:** A container whose image / name contains `xmrig-rabid` ( e.g. `crossedwires/xmrig-rabid:latest` ) matched the plain `xmrig` word first, so the agent reported it as xmrig. `xmrig-rabid` is now in the agent's docker miner map before `xmrig` ( Ubuntu telemetry, exclude variant, `copy-paste-update.sh` ), so it is detected and reported as `miner_rabid_miner_cpu` / `rabid-miner-cpu` like the native binary. The api for a container comes from `rigcontrol-agent.conf` first: `RABID_MINER_CPU_API_HOST` / `RABID_MINER_CPU_API_PORT`.
