@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab Frame Background no longer fills title bar and footer
+
+**What:** in Unlock, Quick Actions, the pools / wallet / custom URL / miner config popups and Templates miner the transparent title bar and button bar showed Tab Frame Background. They now use Module Backgrounds, the frame colour only fills the ring around the body.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Quick Actions: flat dark body in the grey frame
 
 **What:** the Quick Actions body was transparent ( a later shared rule overrode the flat one ), so the whole dialog was grey. It now has the flat dark body with the 3px grey ring, like the pools / wallet / unlock popups.

@@ -10175,3 +10175,21 @@ body #quick-actions-modal .cmd-body {
     border-radius: 3px;
     padding: 12px;
 }
+
+/* title bar and button bar keep Module Backgrounds, Tab Frame Background only fills the ring around the body */
+body #unlock-modal .cmd-header,
+body #unlock-modal .cmd-footer,
+body #fs-pools-modal .cmd-header,
+body #fs-pools-modal .cmd-footer,
+body #fs-wallet-save-modal .cmd-header,
+body #fs-wallet-save-modal .cmd-footer,
+body #fs-custom-url-modal .cmd-header,
+body #fs-custom-url-modal .cmd-footer,
+body #fs-miner-config-modal .cmd-header,
+body #fs-miner-config-modal .cmd-footer,
+body #quick-actions-modal .cmd-header,
+body #quick-actions-modal .cmd-footer,
+body #templates-miner-modal .cmd-header,
+body #templates-miner-modal .cmd-footer {
+    background: var(--surface-modal);
+}
