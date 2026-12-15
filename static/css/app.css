@@ -10250,3 +10250,13 @@ body #fs-pools-modal .fs-pools-dialog {
     box-sizing: border-box;
     padding: 3px;
 }
+
+/* the dialog now has 3px padding for the ring, so the body padding of 4px is reduced by 3px ( same total spacing as before ) */
+body #cmd-modal .cmd-body,
+body #logs-modal .cmd-body,
+body #update-agent-modal .cmd-body,
+body #update-server-modal .cmd-body,
+body #color-scheme-modal .cmd-body,
+body #color-scheme-json-modal .cmd-body {
+    padding: 1px;
+}

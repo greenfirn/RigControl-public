@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd / Logs: extra edge spacing removed
+
+**What:** the 3px dialog padding added for the grey ring was stacked on the 4px body padding, so Send Cmd ( saved list included ), Logs, Update Agent / Server and Color Scheme had 3px too much spacing at the edges. Their body padding is now 1px, the total is back to what it was.
+
+**Verified:** CSS only, not viewed in a browser. If the saved list still looks off, send a screenshot.
+
 ## All-dark popups: content kept inside the grey ring
 
 **What:** Send Cmd, Logs, GPU clocks, raw content and the other all-dark popups drew the grey ring as an inset shadow under the content, so full-width text areas covered it. The dialogs now have 3px padding, so the content sits inside the ring.
