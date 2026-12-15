@@ -63,7 +63,12 @@ get_start_cmd() {
     local cmd=""
     local custom=$(get_rig_conf "CUSTOM_MINER" "0")
     if [[ -n "$custom" && "$custom" != "0" ]]; then
-        cmd="$BASE_DIR/custom/$custom/current/$custom $ARGS"
+        local tpl_miner=$(get_rig_conf "TPL_MINER" "0")
+        if [[ -n "$tpl_miner" && "$tpl_miner" != "0" && -n "$MINER_COMMAND" ]]; then
+            cmd="$BASE_DIR/custom/$custom/current/$custom $MINER_COMMAND"
+        else
+            cmd="$BASE_DIR/custom/$custom/current/$custom $ARGS"
+        fi
         echo "$cmd"
         return
     fi

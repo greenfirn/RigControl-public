@@ -12157,7 +12157,6 @@ function buildRigGpuItemObject(values, stash) {
         const tplUrl = String(values.CUSTOM_MINER_URL || "").trim() || templateInstallUrl(tplMinerDef, values.VERSION);
         if (tplUrl) minerConfig.install_url = tplUrl;
         else delete minerConfig.install_url;
-        minerConfig.tpl_args = String(values.ARGS || "");
         minerConfig.tpl_miner = String(values.MINER || "").trim().toLowerCase();
     } else {
         delete minerConfig.tpl_args;
@@ -12182,9 +12181,12 @@ function buildRigGpuItemObject(values, stash) {
             if (customApiExtra) minerConfig.user_config = `${userConfigForJson || ""} ${customApiExtra}`.trim();
         }
     }
+    let tplFullCmd = "";
     if (tplMinerDef) {
         const tplCmd = buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", values.ARGS || "", "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE);
-        if (tplCmd) minerConfig.user_config = tplCmd; else delete minerConfig.user_config;
+        tplFullCmd = tplCmd || "";
+        const tplExtra = joinArgLines(values.ARGS || "");
+        if (tplExtra) minerConfig.user_config = tplExtra; else delete minerConfig.user_config;
     }
     const plainArgsMiner = !isCustom && !tplMinerDef && userConfigForJson === values.ARGS && knownMinerDef(minerLowerForStash);
     if (plainArgsMiner) {
@@ -12281,7 +12283,7 @@ function buildRigGpuItemObject(values, stash) {
     }
     if ("miner_command" in item) delete item.miner_command;
     const shownCommand = minerCommand || ((isCustom || tplMinerDef)
-        ? substituteFsCommandTokens(String(minerConfig.user_config || "").trim(), poolUrls, values.ALGO || "", values.PASS || "", (values.WALLET || "").trim(), (values.TEMPLATE || "").trim())
+        ? substituteFsCommandTokens(String(tplMinerDef ? tplFullCmd : (minerConfig.user_config || "")).trim(), poolUrls, values.ALGO || "", values.PASS || "", (values.WALLET || "").trim(), (values.TEMPLATE || "").trim())
         : "");
     if (shownCommand) {
         item.miner_command = shownCommand;
@@ -12837,7 +12839,7 @@ function buildXmrigArgsFromConfig(userConfig, cpuConfig) {
 }
 function fsFieldsFromRigGpuJsonItem(item) {
     const mc = item.miner_config || {};
-    const tplLoadName = (item.miner === "custom" && typeof mc.tpl_args === "string") ? String(mc.tpl_miner || item.miner_alt || "").trim().toLowerCase() : "";
+    const tplLoadName = (item.miner === "custom" && (typeof mc.tpl_miner === "string" || typeof mc.tpl_args === "string")) ? String(mc.tpl_miner || item.miner_alt || "").trim().toLowerCase() : "";
     const tplLoadDef = tplLoadName ? templateOnlyMinerDef(tplLoadName) : null;
     const isTplLoad = !!tplLoadDef;
     const tplDefaultBin = isTplLoad ? String(tplLoadDef.bin || tplLoadName).trim().toLowerCase() : "";
@@ -12888,7 +12890,7 @@ function fsFieldsFromRigGpuJsonItem(item) {
         PASS: mc.pass || "",
         ARGS: (() => {
             const resolvedMinerLower = (item.miner_alt || mc.fork || item.miner || "").toLowerCase();
-            if (isTplLoad) return String(mc.tpl_args || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
+            if (isTplLoad) return String(typeof mc.tpl_args === "string" ? mc.tpl_args : (mc.user_config || "")).replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
             if (isCustom) {
                 return (mc.user_config || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
             }
@@ -13094,6 +13096,7 @@ function addMinerCommandForClipboard(items) {
         if (!item || typeof item !== "object") return item;
         const isCustomItem = item.miner === "custom";
         let computed = "";
+        if (isCustomItem && item.miner_config && typeof item.miner_config.tpl_miner === "string") return item;
         if (isCustomItem) {
             const mc = (item.miner_config && typeof item.miner_config === "object") ? item.miner_config : {};
             const poolUrls = Array.isArray(item.pool_urls) ? item.pool_urls : [];
@@ -13397,7 +13400,7 @@ function fsClearCustomFieldsForTemplateMiner() {
         updateFsMinerConfigCustomVisibility();
         return;
     }
-    if (fsMinerConfigOriginal && typeof fsMinerConfigOriginal.tpl_args === "string") return;
+    if (fsMinerConfigOriginal && (typeof fsMinerConfigOriginal.tpl_miner === "string" || typeof fsMinerConfigOriginal.tpl_args === "string")) return;
     const keptArgs = fsStripTemplateFlags(tplDef, document.getElementById("fs-field-args")?.value || "");
     for (const id of ["fs-field-custom-miner", "fs-field-custom-miner-url", "fs-field-args"]) {
         const el = document.getElementById(id);

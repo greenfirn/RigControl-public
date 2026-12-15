@@ -37,7 +37,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION MINER_VERSION_FALLBACK TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ALWAYS_LOGS MC_SCREEN_SESSION IGNORE_CONTAINER_STARTS_WITH IGNORE_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU MC_START_SCRIPT MC_STOP_SCRIPT "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TPL_MINER TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION MINER_VERSION_FALLBACK TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ALWAYS_LOGS MC_SCREEN_SESSION IGNORE_CONTAINER_STARTS_WITH IGNORE_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU MC_START_SCRIPT MC_STOP_SCRIPT "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -49,6 +49,7 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
       POOL: ($mc.url // ""),
       POOL_URLS: (($it.pool_urls // []) | join("|")),
       MINER_COMMAND: ($it.miner_command // ""),
+      TPL_MINER: ($mc.tpl_miner // ""),
       TEMPLATE: ($mc.template // ""),
       WALLET_ADDR: ($mc.wallet_address // ""),
       MINER: (if $is_custom then "" else
@@ -852,7 +853,12 @@ get_start_cmd() {
     local cmd=""
     local custom=$(get_rig_conf "CUSTOM_MINER" "0")
     if [[ -n "$custom" && "$custom" != "0" ]]; then
-        cmd="$BASE_DIR/custom/$custom/current/$custom $ARGS"
+        local tpl_miner=$(get_rig_conf "TPL_MINER" "0")
+        if [[ -n "$tpl_miner" && "$tpl_miner" != "0" && -n "$MINER_COMMAND" ]]; then
+            cmd="$BASE_DIR/custom/$custom/current/$custom $MINER_COMMAND"
+        else
+            cmd="$BASE_DIR/custom/$custom/current/$custom $ARGS"
+        fi
         echo "$cmd"
         return
     fi

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Template miners: user_config = extra args only, miner-control runs miner_command
+
+**What:** For a template miner (e.g. rabid-miner-cpu) the saved `user_config` is now only the extra args from the ARGS box (e.g. `-t %CPU_THREADS% %CPU_AFFINITY%`), not the whole command. `miner_command` is the full command (algo, pool, wallet, extra args, api flags) and `miner_config.tpl_miner` marks it as a template miner (`tpl_args` is no longer written, flightsheets saved with it still load). The old `tpl_args` copy of the args is gone. On the worker, miner-control, `manual_start_gpu*.sh` and `lib/02-load_configs.sh` / `write-script-files.sh` now start a template miner (item has `miner_config.tpl_miner`, read as `TPL_MINER`) with `miner_command`; a real custom miner still uses only `ARGS` ( `user_config` ) to build its command line, as before, and fill `%CPU_THREADS%`, `%CPU_AFFINITY%`, `%WARTHOG_TARGET%` and `%WORKER_NAME%` in `miner_command` like they already did in `ARGS`.
+
+**IMPORTANT:** a flightsheet saved with the new format on a worker that still has the OLD miner-control would start the miner with only the extra args. Update the worker scripts (push to GitHub / reinstall) before sending such a flightsheet. Plain custom flightsheets are not affected (they still use only `user_config`).
+
+**Verified:** `node --check`; `bash -n` on the 5 edited scripts; jsdom: builder output (user_config = extra args, miner_command full, reload, old format reload); bash: `get_start_cmd` uses miner_command for a template miner (TPL_MINER set) and ARGS for a plain custom miner. NOT run: a real worker / miner-control start.
+
 ## 2026-12-15 - Send Cmd: output moved to its own Output tab
 
 **What:** The Send Cmd window now has three tabs, Send, History, Output (third). The output box moved from under the command box to the Output tab and fills the whole window height (no resize bar); the saved commands list is hidden while Output is open, the Search / Name / Apply to / Send buttons row stays. Sending from the Send or History tab switches to Output.
