@@ -312,7 +312,7 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
         cp "$SRV/docker-compose.yml" "$DIR/docker-compose.yml"
     fi
     cp -r "$SRV/scripts" "$SRV/guides" "$DIR/"
-    for f in install.sh manual-setup.md README.md .env.example; do [ -f "$SRV/$f" ] && cp "$SRV/$f" "$DIR/$f"; done
+    for f in install.sh manual-setup.md step-by-step.md README.md .env.example; do [ -f "$SRV/$f" ] && cp "$SRV/$f" "$DIR/$f"; done
 }
 
 if [ "$MODE" = "update" ] && [ "$DO_THEMES" -eq 1 ] && [ "$MERGE_ALL" -eq 0 ] && [ "$DO_CADDY" -eq 0 ] && [ "$DO_MOS" -eq 0 ]; then

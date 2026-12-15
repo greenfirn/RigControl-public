@@ -2,7 +2,7 @@
 
 # Manual setup ( dashboard server, Windows )
 
-the same setup as the [install script](README.md#1-install-the-server), done by hand, one program and file at a time. these are the older steps, the README has the current ones.
+the same setup as the [install script](step-by-step.md#1-install-the-server), done by hand, one program and file at a time. these are the older steps, the README has the current ones.
 
 1. best compadability install python v3.11.x ... [python-3.11.9-amd64.exe](https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe), check add to path...
 

@@ -107,7 +107,7 @@ echo "other server files (--update --all):"
 compare_tree "rigcontrol-ws/ other files" "--update --all" "$SRV/rigcontrol-ws" "$DIR/rigcontrol-ws" '^(static/|rigcontrol_dashboard_server\.py$|rigcontrol_config\.json$|accessKeys\.csv|.*\.db$)'
 compare_tree "scripts/" "--update --all" "$SRV/scripts" "$DIR/scripts"
 compare_tree "guides/" "--update --all" "$SRV/guides" "$DIR/guides"
-for f in install.sh manual-setup.md README.md .env.example; do
+for f in install.sh manual-setup.md step-by-step.md README.md .env.example; do
     [ -f "$SRV/$f" ] && compare_file "$f" "--update --all" "$SRV/$f" "$DIR/$f"
 done
 echo

@@ -2,7 +2,7 @@
 
 # Manual setup ( dashboard server, Raspberry Pi / Ubuntu )
 
-the same setup as the [install script](README.md#1-install-the-server), done by hand step by step. steps 1 to 7 are what the script does for you, steps 8 to 12 are the same as in the [README](README.md#2-open-the-dashboard). the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). follow the steps in order, copy and paste each block.
+the same setup as the [install script](step-by-step.md#1-install-the-server), done by hand step by step. steps 1 to 7 are what the script does for you, steps 8 to 12 are the same as in the [README](step-by-step.md#2-open-the-dashboard). the dashboard server runs three docker containers: the MQTT broker (mosquitto), the dashboard itself (rigcontrol-ws) and a web server with a login (caddy). follow the steps in order, copy and paste each block.
 
 what you need: a Pi or Ubuntu machine with a fixed IP address (this guide uses `10.10.0.10`, replace it everywhere with yours). every step runs on the Pi, a PC on the same network is only used to open the dashboard in a browser. `user` is your login on the Pi.
 
@@ -166,7 +166,7 @@ sudo bash enroll/install-enroll.sh
 sudo docker compose up -d --force-recreate caddy
 ```
 
-then enroll the workers: steps 2 and 3 of the [agent README](../rigcontrol_agent/README.md#2-certificates-test-on-one-worker) (one test worker over ssh, then the rest from the dashboard).
+then enroll the workers: steps 2 and 3 of the [agent README](../rigcontrol_agent/step-by-step.md#2-certificates-test-on-one-worker) (one test worker over ssh, then the rest from the dashboard).
 
 ## 11. Verified mode for the dashboard server
 

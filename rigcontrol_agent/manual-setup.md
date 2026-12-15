@@ -50,7 +50,7 @@ on the worker.
 
 after a minute the worker shows on the dashboard. this connection is encrypted but the worker does not check the server yet, steps 2 to 4 add that.
 
-to update later, download the files again (step 2), copy your values into `rigcontrol-agent-local.sh` (step 3) and run them again (step 4), the new `rigcontrol-agent-local.sh` replaces `/etc/rigcontrol/rigcontrol-agent.conf`. the [install script](README.md#1-install-the-agent) keeps your settings for you.
+to update later, download the files again (step 2), copy your values into `rigcontrol-agent-local.sh` (step 3) and run them again (step 4), the new `rigcontrol-agent-local.sh` replaces `/etc/rigcontrol/rigcontrol-agent.conf`. the [install script](step-by-step.md#1-install-the-agent) keeps your settings for you.
 
 ## 2. Certificates: test on one worker
 
@@ -137,7 +137,7 @@ sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
 sudo systemctl unset-environment ENROLL_COUNT
 ```
 
-then repeat step 2 on each worker, the same code works once per worker until the count is used up. (the quicker way, one command sent from the dashboard to many workers at once, is in the [agent install](README.md#3-certificates-the-rest-of-the-workers).)
+then repeat step 2 on each worker, the same code works once per worker until the count is used up. (the quicker way, one command sent from the dashboard to many workers at once, is in the [agent install](step-by-step.md#3-certificates-the-rest-of-the-workers).)
 
 ## 4. Check the certificates
 

@@ -1,6 +1,6 @@
 # signed commands ( optional )
 
-the next step after [require certificates](../README.md#6-require-certificates) and the [advanced TLS guide](mosquitto-tls-advanced.md). TLS and client certificates prove who is connected to the broker, they do not prove who wrote a command. with signed commands the dashboard server signs every command it sends with a private Ed25519 key that only it holds, and a worker only runs a command whose signature checks out. a stolen MQTT login, or someone on the broker, can no longer make a worker run a command.
+the next step after [require certificates](../step-by-step.md#6-require-certificates) and the [advanced TLS guide](mosquitto-tls-advanced.md). TLS and client certificates prove who is connected to the broker, they do not prove who wrote a command. with signed commands the dashboard server signs every command it sends with a private Ed25519 key that only it holds, and a worker only runs a command whose signature checks out. a stolen MQTT login, or someone on the broker, can no longer make a worker run a command.
 
 everything the server sends to a worker is signed: commands, settings (the `server` topic), `refresh`, `check` (the offline ping) and stats history requests. what the worker checks for each message (when it has the public key):
 
@@ -18,7 +18,7 @@ with `COMMAND_SIGN_REQUIRE=1` a worker refuses every unsigned message, also `ref
 
 ## 1. update the workers first
 
-the workers need to understand the signature before the server sends one. update the Ubuntu agents (from the dashboard: the orange update agent button, or [update an installed agent](../../rigcontrol_agent/README.md#1-install-the-agent)). the update installs the python package `cryptography` in the agent's environment.
+the workers need to understand the signature before the server sends one. update the Ubuntu agents (from the dashboard: the orange update agent button, or [update an installed agent](../../rigcontrol_agent/step-by-step.md#1-install-the-agent)). the update installs the python package `cryptography` in the agent's environment.
 
 ## 2. update the server
 

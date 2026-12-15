@@ -1,6 +1,6 @@
 # broker topic rules ( optional )
 
-the last step after [require certificates](../README.md#6-require-certificates). certificates prove a client is one of yours, they do not stop a worker from using another worker's topics. with topic rules the broker takes the user name from the client certificate (the worker name) and only lets a worker use its own topics: `rigcontrol/<worker name>/...`, plus read the broadcasts `rigcontrol/all/cmd` and `rigcontrol/all/check`. the dashboard server certificate (`rigcontrol-dashboard`) can use every `rigcontrol/` topic.
+the last step after [require certificates](../step-by-step.md#6-require-certificates). certificates prove a client is one of yours, they do not stop a worker from using another worker's topics. with topic rules the broker takes the user name from the client certificate (the worker name) and only lets a worker use its own topics: `rigcontrol/<worker name>/...`, plus read the broadcasts `rigcontrol/all/cmd` and `rigcontrol/all/check`. the dashboard server certificate (`rigcontrol-dashboard`) can use every `rigcontrol/` topic.
 
 needs `require_certificate true` and every worker online with its certificate. signed commands do not need this, they work with or without it.
 
