@@ -38,6 +38,10 @@ See [FEATURES.md](../FEATURES.md).
 
 * [full install](#full-install--certificates-and-signed-commands-)
 
+**miner templates**
+
+* [add a miner template ( rabid-miner-cpu example )](#rabid-miner-cpu-template-example)
+
 **step-by-step**
 
 1. **[install the server](#1-install-the-server)**
@@ -51,7 +55,6 @@ See [FEATURES.md](../FEATURES.md).
 7. [signed commands ( optional )](#7-signed-commands--optional-)
 8. [broker topic rules ( optional )](#8-broker-topic-rules--optional-)
 9. [share the data with a Windows dashboard server ( optional )](#9-share-the-data-with-a-windows-dashboard-server--optional-)
-10. [add a miner template ( rabid-miner-cpu example )](#rabid-miner-cpu-template-example)
 
 **flightsheets and miner api**
 

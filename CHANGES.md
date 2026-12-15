@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-15 - Server READMEs: rabid-miner-cpu template example
 
-**What:** the Pi and Windows server READMEs have a new section "rabid-miner-cpu template example", linked in the Contents as the last step of the server install ( Pi step 10, Windows step 9 ), with the `known_miners` entry as a code block ( the one in `templates.json`, with `install_sha256_url` ) and how to add it in Settings > Templates. `TEMPLATES.md` documents the new `install_sha256_url` field and the algo coin / pool coin hint popup.
+**What:** the Pi and Windows server READMEs have a new section "rabid-miner-cpu template example", linked in the Contents as its own "miner templates" group above the step-by-step list ( Pi ) / the server install steps ( Windows ), with the `known_miners` entry as a code block ( the one in `templates.json`, with `install_sha256_url` ) and how to add it in Settings > Templates. `TEMPLATES.md` documents the new `install_sha256_url` field and the algo coin / pool coin hint popup.
 
 **Verified:** text only; the JSON block is generated from `static/config/templates.json`.
 

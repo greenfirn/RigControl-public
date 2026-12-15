@@ -39,6 +39,10 @@ what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10
 
 * [important update notes](../IMPORTANT-UPDATES.md) ( Dec 9, 2026 )
 
+**miner templates**
+
+* [add a miner template ( rabid-miner-cpu example )](#rabid-miner-cpu-template-example)
+
 **server install ( start here )**
 
 1. **[install the server](#1-install-the-server)**
@@ -49,7 +53,6 @@ what you need: a Windows 10 / 11 PC with a fixed IP address (this guide uses `10
 6. [start at logon](#6-start-at-logon)
 7. [connect the workers](#7-connect-the-workers)
 8. [test with real workers ( bridge from the Pi, optional )](#8-test-with-real-workers--bridge-from-the-pi-optional-)
-9. [add a miner template ( rabid-miner-cpu example )](#rabid-miner-cpu-template-example)
 
 **after install**
 
