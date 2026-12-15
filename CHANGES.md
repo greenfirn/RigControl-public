@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Wallets tab: pool edit module default width 70% of the tab
+
+**What:** the Manage Pools dialog opened from the Wallets tab had a 92vw default. With no saved size it now opens at 70% of the Wallets tab width ( falls back to the old width if the tab is not measurable ). A size you set by dragging is still saved and restored; the flight sheet version is unchanged.
+
+**Verified:** `node --check`; not run in a browser.
+
 ## All popups: all dark like Send Cmd / Logs
 
 **What:** Unlock, pools / wallet-save / custom URL / miner config, Templates miner, Update Agent / Server and Color Scheme ( + JSON ) now use the same all-dark look as Send Cmd, Logs and Quick Actions: flat dark dialog, transparent title bar / body / button bar, 3px Tab Frame Background ring inside the thin Tab Frame Border line. The earlier ring-only rule for these popups is removed.
