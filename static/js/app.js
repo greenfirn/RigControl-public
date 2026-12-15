@@ -12136,6 +12136,13 @@ function buildRigGpuItemObject(values, stash) {
         delete minerConfig.user_config;
     }
     if ("miner_command" in minerConfig) delete minerConfig.miner_command;
+    if (isCustom) {
+        const customLower = String(values.CUSTOM_MINER || "").trim().toLowerCase();
+        if (knownMinerDef(customLower)) {
+            const customApiExtra = knownMinerApiArgs(customLower, userConfigForJson || "", values.SERVICE_TYPE);
+            if (customApiExtra) minerConfig.user_config = `${userConfigForJson || ""} ${customApiExtra}`.trim();
+        }
+    }
     if (tplMinerDef) {
         const tplCmd = buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", values.ARGS || "", "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE);
         if (tplCmd) minerConfig.user_config = tplCmd; else delete minerConfig.user_config;

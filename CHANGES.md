@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Custom miner with a template: api flag added to the args
+
+**What:** a `custom` flightsheet whose miner name matches a `known_miners` template ( for example `rabid-miner-cpu` ) now gets the template's `api_args` ( `--http-host=127.0.0.1 --http-port=18080` ) added to its `user_config`, next to the `api_host` / `api_port` it already got. Skipped when the args already contain one of the flags, so saving again does not add it twice. A custom miner with no template is unchanged.
+
+**Verified:** `node --check`; builder run in jsdom with the chat flightsheet ( flags added, not added twice on a second save ). Not run in a browser.
+
 ## Docker server: templates.json saved from the dashboard survives a container rebuild
 
 **What:** the Templates tab ( Settings > Server > Templates ) saves `static/config/templates.json` inside the `rigcontrol-ws` container, but `static` is copied into the image and only `themes`, the config and the databases were mounted. A saved template ( for example `rabid-miner-cpu` ) was lost whenever the container was recreated or rebuilt ( `docker compose up --build`, `--force-recreate`, an update, `down` + `up` ); a plain `docker restart` keeps it. `docker-compose.yml` now mounts `./rigcontrol-ws/static/config/templates.json` into the container, so the file on the server's disk is the one the dashboard edits, and the installer's update already keeps that file.
