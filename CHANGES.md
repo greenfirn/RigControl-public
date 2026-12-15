@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker Row Padding: default 2px
+
+**What:** the default of `--worker-row-pad-y` is 2px ( was 4px ). Overview rows are 4px shorter ( minimum height 32px instead of 36px ) and GPU's / CPU's rows 4px shorter ( 8px padding instead of 10px ) until the box is changed. The formulas are unchanged ( minimum height moves by twice the difference from 4px, GPU's / CPU's keep +6px ).
+
+**Verified:** value read back in the CSS. NOT run: a browser, the new default look is not seen.
+
 ## Feature highlights: offline ping note
 
 **What:** a note at the top of `FEATURES.md`: the offline ping is intentionally just a ping for minimal worker / network traffic, the watchdog runs on the actual workers.
