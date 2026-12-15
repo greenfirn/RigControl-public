@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU's tab: inactive service is grey
+
+**What:** the CPU's tab had a rule making `.service-bad` red; it is now `var(--text-dim)` ( grey ), the same as the GPU's tab ( which had no override and uses the base grey ). Active stays green. The Overview rows keep their own red rule.
+
+**Verified:** CSS read back. NOT run: a browser, the colour is not seen.
+
 ## CPU's / GPU's Service column: time only, green when active
 
 **What:** the Service column on the CPU's and GPU's tabs shows only how long the service has been active ( `2h 1m` ), no "active -" in front. An active service with no time reported shows `active`, any other state shows its state ( `inactive`, ... ). The CPU's column was always red: it passed the raw service data to the colour helper, which looks for `isActive`, so it never matched; it now uses the same service status as the GPU's column, green when active, red otherwise.
