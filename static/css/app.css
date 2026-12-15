@@ -10164,8 +10164,6 @@ body #fs-wallet-save-modal .cmd-dialog,
 body #fs-custom-url-modal .cmd-dialog,
 body #fs-miner-config-modal .cmd-dialog,
 body #quick-actions-modal .cmd-dialog,
-body #update-agent-modal .cmd-dialog,
-body #update-server-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog {
     background: var(--frame-fill);
 }

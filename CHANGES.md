@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab Frame Background: Update Server / Update Agent keep Module Backgrounds
+
+**What:** the Update Server and Update Agent modals took their panel background from Tab Frame Background; removed from that rule, they use Module Backgrounds again.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Tab Frame Background: Color Scheme module keeps its own background
 
 **What:** the Themes module ( Color Scheme and its JSON view ) took its panel background from Tab Frame Background. It is removed from that rule and uses Module Backgrounds again; the shared floating-modal rule is back on Module Backgrounds, the frame colour is applied by a separate rule to the other floating modules.
