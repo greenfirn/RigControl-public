@@ -16,7 +16,7 @@
 
 > **miner api settings:**
 >
-> * known miners get api flags added automatically
+> * known miners get api flags added automatically from the server templates ( Settings > Server > Templates )
 > * when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats. see [miner api settings](#miner-api-settings)
 > * on ubuntu workers the agent can also find a custom miner's api port itself, turn on `API_DISCOVERY=1` in `rigcontrol-agent.conf` ( off by default ), see [api discovery](../rigcontrol_agent/step-by-step.md#7-miner-api-ports-and-discovery)
 
