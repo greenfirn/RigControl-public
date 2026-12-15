@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab Frame Background: ring only, dialog styling like the other modules
+
+**What:** colouring the dialog background changed the title / button bar shade. The dialog, title bar and button bar are back to the normal Module Backgrounds look, Tab Frame Background is drawn only as the 3px ring beside and under the dark body ( box-shadow ) in Unlock, Quick Actions, the pools / wallet / custom URL / miner config popups and Templates miner.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Tab Frame Background no longer fills title bar and footer
 
 **What:** in Unlock, Quick Actions, the pools / wallet / custom URL / miner config popups and Templates miner the transparent title bar and button bar showed Tab Frame Background. They now use Module Backgrounds, the frame colour only fills the ring around the body.
