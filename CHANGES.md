@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd / Logs / GPU clocks / raw content: right border visible
+
+**What:** the 0.5px outline added in the previous change was clipped on the right edge by the resizable floating panel (`overflow: hidden`). Replaced with a real `0.5px` border in the Tab Frame Border colour plus an inset 3px grey ring ( box-shadow ), nothing is drawn outside the dialog box.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Floating modules: same frame width as the Overview
 
 **What:** the floating modules had a 1px border ( Overview: 0.5px ) and the all-dark ones ( Send Cmd, Logs / Configs, GPU clocks, raw content ) had no grey ring at all. Modules with a grey dialog and a dark body ( Unlock, Quick Actions, Update Agent / Server, Color Scheme and JSON, the pools / wallet / custom URL / miner config popups, Templates miner ): `border-width: 0.5px`, their 3px body margin stays the grey ring. The all-dark four: `3px solid --surface-modal` border ( the grey ring ) plus a `0.5px` `--border-frame` outline on the outer edge, so they look like the other modules, the dialog gets 6px smaller inside. The line colour is the Tab Frame Border colour.

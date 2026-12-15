@@ -10139,7 +10139,6 @@ body #cmd-modal .cmd-dialog,
 body #logs-modal .cmd-dialog,
 body #gpu-clocks-modal .cmd-dialog,
 body #raw-content-modal .cmd-dialog {
-    border: 3px solid var(--surface-modal);
-    outline: 0.5px solid var(--border-frame);
-    outline-offset: -0.5px;
+    border: 0.5px solid var(--border-frame);
+    box-shadow: inset 0 0 0 3px var(--surface-modal), 0 10px 30px rgba(0, 0, 0, 0.5);
 }
