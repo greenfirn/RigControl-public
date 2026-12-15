@@ -385,6 +385,7 @@ const COLOR_SCHEME_MAP = {
     "color-surface-popup": ["--surface-popover"],
     "color-border-modal": ["--border-modal", "--border-divider", "--border-divider-soft"],
     "color-border-panel": ["--border-panel", "--chart-border"],
+    "color-border-frame": ["--border-frame"],
     "color-border-list": ["--border-list", "--border-list-item", "--border-table-header", "--border-table-row", "--border-watchdog-table-header", "--border-watchdog-table-row"],
     "color-text-primary": ["--text-primary"],
     "color-text-secondary": ["--text-secondary"],

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme item: Tab Frame Border ( color-border-frame )
+
+**What:** the grey frame line of the tab panels is now its own theme colour. New CSS variable `--border-frame` ( default `var(--border-modal)`, so nothing changes until it is set ), new Themes > Colors row **Tab Frame Border** ( `color-border-frame` in `COLOR_SCHEME_MAP`, so it is saved, exported / imported in theme JSON and reset like the other colours ). It colours the frame of the Overview, GPU's, CPU's and Worker details dialogs and of the Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log and Settings panels ( the dialog border, the `::before` panel line and the 3px ring around the body ). Only the colour is taken from it, the widths ( 0.5px / 1px / ring ) are not touched. Existing themes need no change: without the key it follows Popout Border ( `color-border-modal` ).
+
+**Verified:** `node --check`; jsdom: the colour input exists, changing it sets `--border-frame` on the root and saves `color-border-frame` in the overrides. Not viewed in a browser.
+
 ## Overview frame left as it was
 
 **What:** the last two CSS changes also matched `#overview-dialog`, the Overview looked thicker. `#overview-dialog` is removed from them again, the Overview uses only its original rules. The GPU's / CPU's change stays ( they match the Overview, not the other way round ).
