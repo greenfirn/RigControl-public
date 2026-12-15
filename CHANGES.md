@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Custom and template-only flightsheets: miner_command in Raw Content
+
+**What:** a flightsheet with a custom miner, or a miner that only exists as a template ( for example rabid-miner-cpu ), had no `miner_command` in its raw content. It now has one: its `user_config` ( the arguments without the miner name ) with `%URL%` / `%URL%[n]` ( the flightsheet's pool urls ), `%ALGO%`, `%PASS%`, `%WAL%` and `%WALLET%` ( the wallet, `%WALLET%` through the template ) filled in; `%WORKER_NAME%` stays as the token the worker substitutes. miner-control does not read `miner_command` for custom miners ( it runs the custom binary with the args ), so nothing changes on the worker. The Miner command copy button still copies the miner name plus the args for these.
+
+**Verified:** `node --check`; not run in a browser. the saved `user_config` itself is unchanged ( tokens stay in it ). Tokens that can not be filled ( no pool url, no wallet ) stay as they are.
+
 ## templates.json: rabid-miner-cpu
 
 **What:** new `known_miners` entry `rabid-miner-cpu` ( xmrig fork ): xmrig command layout and api flags ( CPU port 18080 ), `bin` `rabid-miner-cpu`, `install_url` on GitLab with `%VERSION%`, version `6.27.3-rabid`.

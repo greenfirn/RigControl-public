@@ -3074,12 +3074,12 @@ function getFsMinerCommandText() {
     const values = collectFsFieldValues();
     const item = buildRigGpuItemObject(values, snapshotFsLiveStash());
     let text = "";
-    if (item.miner_command && String(item.miner_command).trim()) {
+    const mc = item.miner_config || {};
+    const customName = (item.miner === "custom" ? (item.miner_alt || mc.miner || "") : "").trim();
+    if (customName) {
+        text = (customName + " " + (mc.user_config || "")).trim();
+    } else if (item.miner_command && String(item.miner_command).trim()) {
         text = String(item.miner_command).trim();
-    } else {
-        const mc = item.miner_config || {};
-        const customName = (item.miner === "custom" ? (item.miner_alt || mc.miner || "") : "").trim();
-        if (customName) text = (customName + " " + (mc.user_config || "")).trim();
     }
     const walletAddr = (values.WALLET || "").trim();
     if (text && walletAddr) {
@@ -12046,6 +12046,19 @@ function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, a
 function joinArgLines(text) {
     return (text || "").replace(/\s+/g, " ").trim();
 }
+function substituteFsCommandTokens(text, poolUrls, algo, pass, wallet, template) {
+    let out = text || "";
+    const urls = (poolUrls || []).filter((u) => u && !String(u).includes("%URL%"));
+    out = out.replace(/%URL%\[(\d+)\]/g, (m, i) => (urls[Number(i)] !== undefined ? urls[Number(i)] : m));
+    if (urls.length > 0) out = out.split("%URL%").join(urls[0]);
+    if (algo) out = out.split("%ALGO%").join(algo);
+    if (pass) out = out.split("%PASS%").join(pass);
+    if (wallet) {
+        const walletText = (template || "%WAL%").split("%WAL%").join(wallet);
+        out = out.split("%WALLET%").join(walletText).split("%WAL%").join(wallet);
+    }
+    return out;
+}
 function buildRigGpuItemObject(values, stash) {
     const isCustom = !!values.CUSTOM_MINER && values.CUSTOM_MINER !== "0";
     const tplMinerDef = !isCustom ? templateOnlyMinerDef(values.MINER) : null;
@@ -12221,8 +12234,11 @@ function buildRigGpuItemObject(values, stash) {
         }
     }
     if ("miner_command" in item) delete item.miner_command;
-    if (minerCommand) {
-        item.miner_command = minerCommand;
+    const shownCommand = minerCommand || ((isCustom || tplMinerDef)
+        ? substituteFsCommandTokens(String(minerConfig.user_config || "").trim(), poolUrls, values.ALGO || "", values.PASS || "", (values.WALLET || "").trim(), (values.TEMPLATE || "").trim())
+        : "");
+    if (shownCommand) {
+        item.miner_command = shownCommand;
     }
     {
         const originalPoolUrls = stash.fsRigGpuItemOriginal && Array.isArray(stash.fsRigGpuItemOriginal.pool_urls)
