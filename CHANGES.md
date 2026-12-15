@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docker server: templates.json saved from the dashboard survives a container rebuild
+
+**What:** the Templates tab ( Settings > Server > Templates ) saves `static/config/templates.json` inside the `rigcontrol-ws` container, but `static` is copied into the image and only `themes`, the config and the databases were mounted. A saved template ( for example `rabid-miner-cpu` ) was lost whenever the container was recreated or rebuilt ( `docker compose up --build`, `--force-recreate`, an update, `down` + `up` ); a plain `docker restart` keeps it. `docker-compose.yml` now mounts `./rigcontrol-ws/static/config/templates.json` into the container, so the file on the server's disk is the one the dashboard edits, and the installer's update already keeps that file.
+
+**Verified:** the compose file was only edited, not run ( no docker here ). On an existing server the new line needs the updated `docker-compose.yml` ( `install.sh --update --all` merges it, or add the line by hand ) and `docker compose up -d --force-recreate rigcontrol-ws`. The templates saved so far live only in the old container, so add `rabid-miner-cpu` once more after that. If the host file does not exist docker creates a folder in its place, the installer always copies it.
+
 ## Custom flightsheet: miner_command kept / added when a flightsheet is loaded
 
 **What:** loading a flightsheet ran every item through a step that removed `miner_command` from custom miner items ( it only knew how to compute it for built-in miners ), so a saved custom flightsheet showed no `miner_command` when opened again, and showed none even if it was saved before. That step now computes it for custom items the same way the builder does ( `user_config` with the pool url, algo, pass and wallet filled in, `%WORKER_NAME%` left ), so it is there after loading and after reopening.
