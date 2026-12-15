@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: "Apply to slot" checkboxes (GPU / CPU / AUX)
+
+**What:** Checkboxes by the service tabs choose which slots the flightsheet writes. All unticked for a new flightsheet; the slot's tab and its settings stay disabled until it is ticked. A ticked slot is written even with no miner; on Save/Send a ticked slot with no miner (and MINER_START_STOP not false) asks to write it or cancel. Nothing ticked blocks Save/Send with a message. Loading a saved flightsheet ticks the slots it contains (that is how it is saved). Clear unticks all. Clipboard JSON unchanged.
+
+**Verified:** `node --check`; jsdom: tabs disabled and panel locked at start, ticking GPU enables its tab and unlocks. NOT run: Save/Send flow with the confirm, loading saved multi-slot sheets, any browser rendering.
+
 ## Flightsheets: TEMPLATE filled with %WAL%.%WORKER_NAME% for a new flightsheet
 
 **What:** the miner config TEMPLATE ( wallet and worker template ) showed `%WAL%.%WORKER_NAME%` only as a grey hint. A new flightsheet now has it filled in as a real value: at page load, after Clear, and for a new empty service slot ( gpu / cpu / aux ). Loading a saved flightsheet is unchanged ( its own template, or empty if it had none ). A TEMPLATE that is only this default does not count as content, so an empty flightsheet is still empty ( no raw preview, no "no miner" prompt change ).

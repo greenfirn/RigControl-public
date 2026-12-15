@@ -2486,6 +2486,13 @@ nvidia-smi
                         <button type="button" class="fs-service-tab" data-service="cpu">CPU</button>
                         <button type="button" class="fs-service-tab" data-service="aux">AUX</button>
                     </div>
+                    <div class="fs-slot-writes" id="fs-slot-writes" title="The slot(s) this flightsheet applies to. Nothing is ticked for a new flightsheet, tick a slot before editing its settings. A ticked slot is written to its rig-gpu / cpu / aux.json when saved or sent, an unticked slot is not.">
+                        <span class="fs-slot-writes-label">Apply to slot:</span>
+                        <label class="checkbox-label"><input type="checkbox" class="fs-slot-write" data-service="gpu"> GPU</label>
+                        <label class="checkbox-label"><input type="checkbox" class="fs-slot-write" data-service="cpu"> CPU</label>
+                        <label class="checkbox-label"><input type="checkbox" class="fs-slot-write" data-service="aux"> AUX</label>
+                        <span class="fs-slot-writes-hint" id="fs-slot-writes-hint"></span>
+                    </div>
                     <div class="fs-fields-panel" id="fs-fields-panel">
                         <div class="fs-fields-row">
                             <div class="field-group field-half">

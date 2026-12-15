@@ -11264,10 +11264,40 @@ async function saveFlightsheet(flightsheetId, entries) {
     }
     return await res.json();
 }
+let fsSlotChecked = { gpu: false, cpu: false, aux: false };
+function fsResetSlotChecks() {
+    fsSlotChecked = { gpu: false, cpu: false, aux: false };
+}
+function fsSyncSlotChecksUI() {
+    const active = getCurrentFsServiceType();
+    document.querySelectorAll("#fs-slot-writes .fs-slot-write").forEach((cb) => {
+        cb.checked = !!fsSlotChecked[cb.dataset.service];
+    });
+    document.querySelectorAll("#fs-service-tabs .fs-service-tab").forEach((btn) => {
+        btn.disabled = !fsSlotChecked[btn.dataset.service];
+    });
+    const locked = !fsSlotChecked[active];
+    const panel = document.getElementById("fs-fields-panel");
+    if (panel) {
+        panel.classList.toggle("fs-slot-locked", locked);
+        panel.inert = locked;
+    }
+    const hint = document.getElementById("fs-slot-writes-hint");
+    if (hint) hint.textContent = locked ? `Tick ${active.toUpperCase()} to edit its settings` : "";
+}
 function fsConfirmNoMiner() {
-    const values = collectFsFieldValues();
-    if (fsSlotHasRealContent(values) || !fsSlotHasAdvancedContent(values)) return true;
-    return confirm("No miner is selected and MINER_START_STOP is not set to false.\n\nThe worker's miner-control will stop with \"MINER not set\" when it uses this flightsheet.\n\nSet a miner, or set MINER_START_STOP to false in the Advanced group.\n\nContinue anyway?");
+    const active = getCurrentFsServiceType();
+    const checked = ["gpu", "cpu", "aux"].filter((svc) => fsSlotChecked[svc]);
+    if (!checked.length) {
+        alert("Tick the slot(s) this flightsheet applies to ( GPU / CPU / AUX ) above the settings first.");
+        return false;
+    }
+    for (const svc of checked) {
+        const values = svc === active ? collectFsFieldValues() : ((fsDualModeSlots[svc] && fsDualModeSlots[svc].values) || {});
+        if (fsSlotHasRealContent(values)) continue;
+        if (!confirm(`${svc.toUpperCase()}: no miner is selected and MINER_START_STOP is not set to false.\n\nThe worker's miner-control will stop with "MINER not set" for this slot.\n\nWrite the ${svc.toUpperCase()} slot anyway? ( OK = write it, Cancel = cancel )`)) return false;
+    }
+    return true;
 }
 async function saveFlightsheetFromDialog(asNew) {
     const name = getFlightsheetName();
@@ -11494,6 +11524,7 @@ function classifyFsItemService(item, rawTextHint) {
     return "gpu";
 }
 function clearFsFields() {
+    fsResetSlotChecks();
     fsExtraPoolUrls = [];
     fsPrimaryPoolUrl = "";
     fsPoolUrlsExplicitlySet = false;
@@ -12900,8 +12931,8 @@ function buildFsCombinedBlock() {
     const blocks = [];
     for (const svc of ["gpu", "cpu", "aux"]) {
         if (svc === activeService) {
+            if (!fsSlotChecked[svc]) continue;
             const values = collectFsFieldValues();
-            if (!fsSlotHasRealContent(values)) continue;
             const block = fillPlaceholders(fsTemplateForService(svc), {
                 RIG_GPU_JSON: buildRigGpuJsonBody(values),
             });
@@ -12912,7 +12943,7 @@ function buildFsCombinedBlock() {
             continue;
         }
         const slot = fsDualModeSlots[svc];
-        if (!slot) continue;
+        if (!slot || !fsSlotChecked[svc]) continue;
         const item = buildRigGpuItemObject(slot.values, slot.stash);
         const body = fsWithFlightsheetId({ items: [item] });
         const block = fillPlaceholders(fsTemplateForService(svc), {
@@ -13258,7 +13289,7 @@ function handleFsServiceSwitch(newServiceRaw) {
     if (newService === oldService) return;
     const oldValues = collectFsFieldValuesWithExtras();
     oldValues.SERVICE_TYPE = oldService;
-    fsDualModeSlots[oldService] = fsSlotHasRealContent(oldValues)
+    fsDualModeSlots[oldService] = (fsSlotChecked[oldService] || fsSlotHasRealContent(oldValues))
         ? { stash: snapshotFsLiveStash(), values: oldValues }
         : null;
     const targetSlot = fsDualModeSlots[newService];
@@ -13393,6 +13424,7 @@ function fsSyncServiceTabsUI() {
         btn.classList.toggle("active", btn.dataset.service === active);
         btn.classList.toggle("restart-on", fsTabHasRestart(btn.dataset.service));
     });
+    fsSyncSlotChecksUI();
 }
 function fsSwitchServiceTab(service) {
     handleFsServiceSwitch(service);
@@ -13629,6 +13661,7 @@ function populateFsFieldsFromRaw(rawText) {
             item: it,
             service: classifyFsItemService(it, rawText),
         }));
+        classified.forEach((c) => { fsSlotChecked[c.service] = true; });
         const gpuEntry = classified.find((c) => c.service === "gpu");
         const cpuEntry = classified.find((c) => c.service === "cpu");
         const isDual = !!(gpuEntry && cpuEntry && gpuEntry.item !== cpuEntry.item);
@@ -13691,6 +13724,8 @@ function populateFsFieldsFromRaw(rawText) {
     }
     const legacyTlsEl = document.getElementById("fs-field-tls");
     if (legacyTlsEl) legacyTlsEl.checked = false;
+    fsSlotChecked[getCurrentFsServiceType()] = true;
+    fsSyncServiceTabsUI();
 }
 function insertFsRawLine(text, key, value) {
     const newLine = `${key} "${value}"`;
@@ -19255,6 +19290,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (status) status.textContent = "Cleared";
     });
     fsSetDefaultTemplate();
+    document.getElementById("fs-slot-writes")?.addEventListener("change", (ev) => {
+        const cb = ev.target.closest ? ev.target.closest(".fs-slot-write") : null;
+        if (!cb) return;
+        const svc = cb.dataset.service;
+        fsSlotChecked[svc] = cb.checked;
+        if (cb.checked && svc !== getCurrentFsServiceType()) fsSwitchServiceTab(svc);
+        fsUpdateRestartCheckboxDisabled();
+        const rawEl = document.getElementById("fs-raw");
+        if (rawEl) {
+            rawEl.value = buildFsActivePreview();
+            autoResizeFsRaw();
+        }
+    });
+    fsSyncSlotChecksUI();
     document.getElementById("fs-raw")?.addEventListener("input", (e) => {
         autoResizeFsRaw();
         populateFsFieldsFromRaw(e.target.value);

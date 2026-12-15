@@ -10360,3 +10360,34 @@ body #cmd-modal .fs-list-panel {
 #refresh-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)) {
     z-index: 100;
 }
+
+/* Flightsheet slot checkboxes ( Apply to slot ) and the locked settings while the current slot is not ticked */
+.fs-slot-writes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 4px 0 8px;
+    font-size: var(--font-size-input);
+}
+.fs-slot-writes-label {
+    color: var(--text-muted);
+}
+.fs-slot-writes .checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    cursor: pointer;
+}
+.fs-slot-writes-hint {
+    color: var(--text-warning);
+}
+#fs-fields-panel.fs-slot-locked {
+    opacity: 0.45;
+    pointer-events: none;
+}
+#fs-service-tabs .fs-service-tab:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
