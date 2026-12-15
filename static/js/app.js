@@ -9206,7 +9206,7 @@ function initDocsViewer() {
 }
 
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups";
+    const serverGroup = tabName === "server" || tabName === "backups";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
     });
@@ -17193,6 +17193,194 @@ function applyTemplatesMiner() {
     if (sel && names.length === 1) sel.value = names[0];
     setTemplatesMinerStatus(`Applied: ${names.join(", ")} ( not saved on the server yet )`);
 }
+const TEMPLATES_COIN_LISTS = {
+    algocoin: {
+        title: "Add/Edit algo to coin",
+        example: { "my-algo": "COIN" },
+        help: 'One entry per algo: the key is the algo name ( lower case, e.g. <code>rx/zecnero2</code> ), the value is the coin ticker ( upper case ). Several can be added at once. This is <code>flightsheet_derivation.algo_to_coin</code>, the flightsheet builder uses it to name the coin from the algo. Test checks the format, Apply adds it to the templates.json text ( then press Apply there to save it on the server ).',
+    },
+    poolhint: {
+        title: "Add/Edit pool coin hints",
+        example: [["my-pool-word", "COIN"]],
+        help: 'A list of <code>["word", "COIN"]</code> pairs: when the pool url / name contains the lower case word, the coin is used. This is <code>flightsheet_derivation.pool_coin_hints</code>. The first matching hint wins. Test checks the format, Apply adds it to the templates.json text ( an existing word is replaced in place, a new one is added at the end ), then press Apply there to save it on the server.',
+    },
+};
+let tcKindNow = "algocoin";
+function tcStatus(kind, text) {
+    const el = document.getElementById(`templates-coin-status`);
+    if (el) el.textContent = text;
+}
+function tcCfg(showAlert) {
+    try {
+        const cfg = JSON.parse(document.getElementById("templates-config-raw")?.value || "");
+        if (!cfg.flightsheet_derivation || typeof cfg.flightsheet_derivation !== "object") cfg.flightsheet_derivation = {};
+        return cfg;
+    } catch (err) {
+        if (showAlert) alert("The templates.json text below is not valid JSON, fix it first: " + err.message);
+        return null;
+    }
+}
+function tcPairs(kind, fd) {
+    if (kind === "poolhint") {
+        return (Array.isArray(fd.pool_coin_hints) ? fd.pool_coin_hints : []).map((p) => [String(p[0]), String(p[1])]);
+    }
+    const m = fd.algo_to_coin && typeof fd.algo_to_coin === "object" ? fd.algo_to_coin : {};
+    return Object.keys(m).sort((a, b) => a.localeCompare(b)).map((k) => [k, String(m[k])]);
+}
+function tcEntryJson(kind, pair) {
+    if (!pair) return JSON.stringify(TEMPLATES_COIN_LISTS[kind].example, null, 4);
+    return JSON.stringify(kind === "poolhint" ? [[pair[0], pair[1]]] : { [pair[0]]: pair[1] }, null, 4);
+}
+function tcPopulate(kind, selectKey) {
+    const sel = document.getElementById(`templates-coin-select`);
+    if (!sel) return;
+    const cfg = tcCfg(false);
+    sel.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "New entry ( example )";
+    sel.appendChild(first);
+    (cfg ? tcPairs(kind, cfg.flightsheet_derivation) : []).forEach(([k, c]) => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = `${k}  ->  ${c}`;
+        sel.appendChild(opt);
+    });
+    sel.value = selectKey && [...sel.options].some((o) => o.value === selectKey) ? selectKey : "";
+    tcOnSelect(kind);
+}
+function tcOnSelect(kind) {
+    const sel = document.getElementById(`templates-coin-select`);
+    const ta = document.getElementById(`templates-coin-text`);
+    if (!sel || !ta) return;
+    const cfg = tcCfg(false);
+    const pair = sel.value && cfg ? tcPairs(kind, cfg.flightsheet_derivation).find((p) => p[0] === sel.value) : null;
+    ta.value = tcEntryJson(kind, pair);
+    tcStatus(kind, pair ? `Loaded "${pair[0]}"` : "");
+}
+function tcValidate(kind, text) {
+    let obj;
+    try {
+        obj = JSON.parse(text);
+    } catch (err) {
+        return { ok: false, message: "Not valid JSON: " + err.message };
+    }
+    const pairs = [];
+    if (kind === "poolhint") {
+        if (!Array.isArray(obj) || !obj.length) return { ok: false, message: 'Needs a list like [["word", "COIN"]]' };
+        for (const p of obj) {
+            if (!Array.isArray(p) || p.length !== 2 || typeof p[0] !== "string" || typeof p[1] !== "string" || !p[0].trim() || !p[1].trim()) {
+                return { ok: false, message: 'Each hint must be ["word", "COIN"]' };
+            }
+            pairs.push([p[0].trim().toLowerCase(), p[1].trim().toUpperCase()]);
+        }
+    } else {
+        if (!obj || typeof obj !== "object" || Array.isArray(obj) || !Object.keys(obj).length) return { ok: false, message: 'Needs an object like {"algo": "COIN"}' };
+        for (const k of Object.keys(obj)) {
+            if (typeof obj[k] !== "string" || !k.trim() || !obj[k].trim()) return { ok: false, message: `"${k}" needs a coin ticker text` };
+            pairs.push([k.trim().toLowerCase(), obj[k].trim().toUpperCase()]);
+        }
+    }
+    return { ok: true, message: `Format ok: ${pairs.map((p) => p[0]).join(", ")}`, pairs };
+}
+function tcTest(kind) {
+    const res = tcValidate(kind, document.getElementById(`templates-coin-text`)?.value || "");
+    tcStatus(kind, res.message);
+    return res;
+}
+function tcWrite(cfg, msg) {
+    const rawEl = document.getElementById("templates-config-raw");
+    rawEl.value = JSON.stringify(cfg, null, 4);
+    resizeTemplatesConfigRaw();
+    const statusEl = document.getElementById("templates-config-status");
+    if (statusEl) statusEl.textContent = msg + " below, not saved yet - press Apply to save it on the server";
+}
+function tcApply(kind) {
+    const res = tcTest(kind);
+    if (!res.ok) return;
+    const cfg = tcCfg(true);
+    if (!cfg) return;
+    const fd = cfg.flightsheet_derivation;
+    const existing = tcPairs(kind, fd).map((p) => p[0]);
+    const clash = res.pairs.map((p) => p[0]).filter((k) => existing.includes(k));
+    if (clash.length && !confirm("Replace the existing entr" + (clash.length > 1 ? "ies" : "y") + ": " + clash.join(", ") + "?")) return;
+    if (kind === "poolhint") {
+        const list = Array.isArray(fd.pool_coin_hints) ? fd.pool_coin_hints : [];
+        res.pairs.forEach(([k, c]) => {
+            const idx = list.findIndex((p) => String(p[0]) === k);
+            if (idx >= 0) list[idx] = [k, c];
+            else list.push([k, c]);
+        });
+        fd.pool_coin_hints = list;
+    } else {
+        const m = fd.algo_to_coin && typeof fd.algo_to_coin === "object" ? fd.algo_to_coin : {};
+        res.pairs.forEach(([k, c]) => { m[k] = c; });
+        fd.algo_to_coin = m;
+    }
+    tcWrite(cfg, "Entry added");
+    const names = res.pairs.map((p) => p[0]);
+    tcPopulate(kind, names.length === 1 ? names[0] : "");
+    tcStatus(kind, `Applied: ${names.join(", ")} ( not saved on the server yet )`);
+}
+function tcDelete(kind) {
+    const sel = document.getElementById(`templates-coin-select`);
+    const name = sel ? sel.value : "";
+    if (!name) {
+        tcStatus(kind, "Pick an entry to delete");
+        return;
+    }
+    const cfg = tcCfg(true);
+    if (!cfg) return;
+    if (!confirm(`Remove "${name}" from the templates.json text? ( press Apply in the tab to save it on the server )`)) return;
+    const fd = cfg.flightsheet_derivation;
+    if (kind === "poolhint") {
+        fd.pool_coin_hints = (Array.isArray(fd.pool_coin_hints) ? fd.pool_coin_hints : []).filter((p) => String(p[0]) !== name);
+    } else if (fd.algo_to_coin) {
+        delete fd.algo_to_coin[name];
+    }
+    tcWrite(cfg, `"${name}" removed`);
+    tcPopulate(kind, "");
+    tcStatus(kind, `Removed "${name}"`);
+}
+async function tcReset(kind) {
+    const sel = document.getElementById(`templates-coin-select`);
+    const ta = document.getElementById(`templates-coin-text`);
+    const name = sel ? sel.value : "";
+    if (!name || !ta) {
+        tcOnSelect(kind);
+        return;
+    }
+    tcStatus(kind, "Loading the repo default from GitHub...");
+    try {
+        const res = await fetch(TEMPLATES_REPO_DEFAULT_URL, { cache: "no-cache" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const repo = await res.json();
+        const pair = tcPairs(kind, (repo && repo.flightsheet_derivation) || {}).find((p) => p[0] === name);
+        if (!pair) {
+            tcOnSelect(kind);
+            tcStatus(kind, `"${name}" is not in the repo defaults, reloaded as it is now`);
+            return;
+        }
+        ta.value = tcEntryJson(kind, pair);
+        tcStatus(kind, `"${name}" set to the repo default, press Apply to use it`);
+    } catch (err) {
+        tcStatus(kind, "Could not load the repo default from GitHub ( " + err.message + " )");
+    }
+}
+function tcOpen(kind) {
+    tcKindNow = kind;
+    const def = TEMPLATES_COIN_LISTS[kind];
+    const titleEl = document.getElementById("templates-coin-title");
+    if (titleEl) titleEl.textContent = def.title;
+    const helpEl = document.getElementById("templates-coin-help");
+    if (helpEl) helpEl.innerHTML = def.help;
+    tcPopulate(kind, "");
+    tcStatus(kind, "");
+    document.getElementById("templates-coin-modal")?.classList.remove("hidden");
+}
+function tcClose(kind) {
+    document.getElementById("templates-coin-modal")?.classList.add("hidden");
+}
 const TEMPLATES_BUILTIN_REPOS = {
     "xmrig": "xmrig/xmrig", "bzminer": "bzminer/bzminer", "wildrig-multi": "andru-kun/wildrig-multi", "wildrig-ng": "andru-kun/wildrig-ng",
     "srbminer": "doktor83/SRBMiner-Multi", "srbminer-multi": "doktor83/SRBMiner-Multi", "srbminer-gpu": "doktor83/SRBMiner-Multi",
@@ -19965,6 +20153,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
+    document.getElementById("btn-templates-add-algocoin")?.addEventListener("click", () => tcOpen("algocoin"));
+    document.getElementById("btn-templates-add-poolhint")?.addEventListener("click", () => tcOpen("poolhint"));
+    document.getElementById("templates-coin-select")?.addEventListener("change", () => tcOnSelect(tcKindNow));
+    document.getElementById("btn-templates-coin-test")?.addEventListener("click", () => tcTest(tcKindNow));
+    document.getElementById("btn-templates-coin-apply")?.addEventListener("click", () => tcApply(tcKindNow));
+    document.getElementById("btn-templates-coin-reset")?.addEventListener("click", () => tcReset(tcKindNow));
+    document.getElementById("btn-templates-coin-delete")?.addEventListener("click", () => tcDelete(tcKindNow));
+    document.getElementById("btn-templates-coin-close")?.addEventListener("click", () => tcClose(tcKindNow));
+    document.getElementById("btn-templates-coin-close-x")?.addEventListener("click", () => tcClose(tcKindNow));
     document.getElementById("btn-templates-copy-api-cmd")?.addEventListener("click", copyTemplatesAgentApiCmd);
     document.getElementById("btn-templates-miner-test")?.addEventListener("click", testTemplatesMiner);
     document.getElementById("templates-miner-select")?.addEventListener("change", onTemplatesMinerSelect);

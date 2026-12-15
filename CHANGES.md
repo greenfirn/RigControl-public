@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Settings: Templates tab moved to the main row after Docs
+
+**What:** Templates is now a main Settings tab (Docs, Templates, Browser, Agent, Server). The Server sub row keeps Settings and Backups.
+
+**Verified:** `node --check`; jsdom tab switch check below. NOT run: browser.
+
+## 2026-12-15 - Settings > Server > Templates: add/edit/delete for algo_to_coin and pool_coin_hints
+
+**What:** Two new buttons in the Templates toolbar, "Add/Edit algo coin" and "Add/Edit pool coin hint". Both open one shared dialog styled like the miner template one: entry picker, JSON box (`{"algo": "COIN"}` or `[["word", "COIN"]]`), Test, Apply, Reset (repo default from GitHub), Delete, Close. Changes go into the templates.json text; press Apply in the tab to save on the server. Keys are lower-cased, coins upper-cased; an existing key is replaced (pool hints in place, new ones at the end since the first match wins).
+
+**Verified:** `node --check`; jsdom: add/load/delete an algo, add + replace pool hints, bad format message. NOT run: Reset (needs GitHub), browser rendering.
+
 ## 2026-12-15 - Flightsheet: slot hint wording
 
 **What:** Hint now ends with "( each slot is its own config and service )".

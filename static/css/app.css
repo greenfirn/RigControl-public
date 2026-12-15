@@ -10114,6 +10114,7 @@ body #cmd-modal .cmd-dialog,
 body #logs-modal .cmd-dialog,
 body #gpu-clocks-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
+body #templates-coin-modal .cmd-dialog,
 body #fs-miner-config-modal .fs-miner-config-dialog,
 body #fs-pools-modal .fs-pools-dialog {
     border-color: var(--border-frame);
@@ -10131,6 +10132,7 @@ body #update-server-modal .cmd-dialog,
 body #color-scheme-modal .cmd-dialog,
 body #color-scheme-json-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
+body #templates-coin-modal .cmd-dialog,
 body #fs-miner-config-modal .fs-miner-config-dialog,
 body #fs-pools-modal .fs-pools-dialog {
     border-width: 0.5px;
@@ -10164,6 +10166,7 @@ body #fs-wallet-save-modal .cmd-dialog,
 body #fs-custom-url-modal .cmd-dialog,
 body #fs-miner-config-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
+body #templates-coin-modal .cmd-dialog,
 body #update-agent-modal .cmd-dialog,
 body #update-server-modal .cmd-dialog,
 body #color-scheme-modal .cmd-dialog,
@@ -10191,8 +10194,11 @@ body #fs-miner-config-modal .cmd-header,
 body #fs-miner-config-modal .cmd-footer,
 body #fs-miner-config-modal .cmd-body,
 body #templates-miner-modal .cmd-header,
+body #templates-coin-modal .cmd-header,
 body #templates-miner-modal .cmd-footer,
+body #templates-coin-modal .cmd-footer,
 body #templates-miner-modal .cmd-body,
+body #templates-coin-modal .cmd-body,
 body #update-agent-modal .cmd-header,
 body #update-agent-modal .cmd-footer,
 body #update-agent-modal .cmd-body,
@@ -10216,6 +10222,7 @@ body #fs-wallet-save-modal .cmd-body,
 body #fs-custom-url-modal .cmd-body,
 body #fs-miner-config-modal .cmd-body,
 body #templates-miner-modal .cmd-body,
+body #templates-coin-modal .cmd-body,
 body #update-agent-modal .cmd-body,
 body #update-server-modal .cmd-body,
 body #color-scheme-modal .cmd-body,
@@ -10240,6 +10247,7 @@ body #fs-wallet-save-modal .cmd-dialog,
 body #fs-custom-url-modal .cmd-dialog,
 body #fs-miner-config-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
+body #templates-coin-modal .cmd-dialog,
 body #update-agent-modal .cmd-dialog,
 body #update-server-modal .cmd-dialog,
 body #color-scheme-modal .cmd-dialog,
@@ -10395,4 +10403,8 @@ body #cmd-modal .fs-list-panel {
 #fs-miner-config-tabs .fs-miner-config-tab:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+}
+
+.templates-coins-text {
+    min-height: 160px;
 }
