@@ -16,7 +16,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 **before you install**
 
-* [recommended ( pin the network adapter, reserve rental ports )](#recommended)
+* [recommended ( pin the network adapter, reserve rental ports, huge pages )](#recommended)
 * [overclocking / extras ( py-nvtool, fan control, overclock scripts )](#overclocking--extras)
 
 **agent install ( step-by-step )**
@@ -102,6 +102,16 @@ to remove the reservation:
 sudo rm /etc/sysctl.d/99-rental-ports.conf
 echo "" | sudo tee /proc/sys/net/ipv4/ip_local_reserved_ports
 ```
+
+### 3. Huge pages for cpu mining
+
+cpu miners that use huge pages ( xmrig and its forks, randomx algos ) are faster with them, and a miner started without them prints a "huge pages" warning. this sets 1280 huge pages ( 2 MB each, about 2.5 GB of memory ) on every boot, the number of pages is a value you can change in the command. it removes any other `vm.nr_hugepages` line from `/etc/sysctl.conf` and `/etc/sysctl.d/*.conf` first so nothing overrides it, writes `/etc/sysctl.d/99-hugepages.conf`, applies it and prints the huge pages status:
+
+```
+sudo sed -i '/^[[:space:]]*vm\.nr_hugepages[[:space:]]*=/d' /etc/sysctl.conf /etc/sysctl.d/*.conf; echo 'vm.nr_hugepages=1280' | sudo tee /etc/sysctl.d/99-hugepages.conf && sudo sysctl -p /etc/sysctl.d/99-hugepages.conf && grep HugePages_ /proc/meminfo
+```
+
+`HugePages_Total` should print `1280`. `HugePages_Free` goes down while a miner is using them. if `HugePages_Total` is lower than you set, there was not enough free memory in one block, reboot and run the last line again.
 
 ## Overclocking / Extras
 

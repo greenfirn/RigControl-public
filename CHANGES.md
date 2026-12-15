@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent README: huge pages command in "Recommended"
+
+**What:** new "3. Huge pages for cpu mining" step in the Recommended section of the agent README: the command that removes other `vm.nr_hugepages` lines, writes `/etc/sysctl.d/99-hugepages.conf` with 1280 pages, applies it and prints `HugePages_`, with a short explanation of what it does and how to check it. The contents line for the section mentions it.
+
+**Verified:** the command is the one given, copied as is. It was not run ( no worker here ). The "not enough free memory in one block" note and the 2 MB page size are the usual Linux behaviour, not checked on a worker.
+
 ## Windows agent: rabid-miner-cpu api settings
 
 **What:** the Windows agent already detected `rabid-miner-cpu.exe` / `rabid-miner-cpu` as xmrig ( process map ), it read the api from `XMRIG_CPU_API_HOST` / `XMRIG_API_HOST` and port 18080 by default. `RABID_MINER_CPU_API_HOST` / `RABID_MINER_CPU_API_PORT` ( in `rigcontrol_agent.conf` / the environment ) are now accepted as the last fallback, like on the Ubuntu agent. The Windows agent has no flightsheet, so a port other than 18080 needs one of those settings.
