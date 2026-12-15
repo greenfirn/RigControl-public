@@ -11544,8 +11544,9 @@ function restoreFsPoolsDialogSize(mode) {
         } else {
             dialog.style.width = "";
             dialog.style.height = "";
-            if (mode === "wallet") {
-                const tabW = document.querySelector("#wallet-modal .cmd-dialog")?.offsetWidth || 0;
+            {
+                const tabId = mode === "wallet" ? "#wallet-modal" : "#fs-modal";
+                const tabW = document.querySelector(`${tabId} .cmd-dialog`)?.offsetWidth || 0;
                 if (tabW > 0) dialog.style.width = `${Math.round(tabW * 0.7)}px`;
             }
         }
@@ -11582,6 +11583,8 @@ function restoreFsMcDialogSize() {
             dialog.style.width = size.width || "";
         } else {
             dialog.style.width = "";
+            const tabW = document.querySelector("#fs-modal .cmd-dialog")?.offsetWidth || 0;
+            if (tabW > 0) dialog.style.width = `${Math.round(tabW * 0.7)}px`;
         }
     } catch (err) {
         console.error("Failed to restore saved Miner Config dialog size, ignoring it", err);

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flight Sheets tab: Miner Config default width 70% of the tab
+
+**What:** with no saved size the Miner Config dialog now opens at 70% of the Flight Sheets tab width ( falls back to the old width if the tab is not measurable ). A dragged width is still saved and restored.
+
+**Verified:** `node --check`; not run in a browser.
+
+## Flight Sheets tab: Manage Pools default width 70% of the tab
+
+**What:** same as the Wallets tab: with no saved size the Manage Pools dialog opened from Flight Sheets now opens at 70% of the Flight Sheets tab width ( falls back to the old width if the tab is not measurable ). A dragged size is still saved and restored.
+
+**Verified:** `node --check`; not run in a browser.
+
 ## Wallets tab: pool edit module default width 70% of the tab
 
 **What:** the Manage Pools dialog opened from the Wallets tab had a 92vw default. With no saved size it now opens at 70% of the Wallets tab width ( falls back to the old width if the tab is not measurable ). A size you set by dragging is still saved and restored; the flight sheet version is unchanged.
