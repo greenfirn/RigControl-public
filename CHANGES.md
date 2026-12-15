@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - IMPORTANT-UPDATES: template miners load like regular miners
+
+**What:** new Dec 15 note at the top of `IMPORTANT-UPDATES.md`: template miners load as regular miners in flightsheets ( same pool, wallet, pass, args fields ), what is saved, update the miner scripts / miner-control before sending the new format, server, existing flightsheets, agent ( rabid-miner-cpu own miner, container conf keys ), plus the Output tab and slot tick boxes.
+
+**Verified:** text only. The two README anchors in it ( `#update-the-miner-scripts`, `#install--update` ) match existing headings.
+
 ## 2026-12-15 - xmrig-rabid README: agent conf keys for the container
 
 **What:** The container README said the agent reads the container like an xmrig and to set `XMRIG_CPU_API_PORT`. It now says the container is reported as `rabid-miner-cpu` and the agent conf needs `RABID_MINER_CPU_API_HOST` / `RABID_MINER_CPU_API_PORT`.
