@@ -10349,3 +10349,14 @@ body #cmd-modal .fs-list-panel {
     justify-content: center;
     box-sizing: border-box;
 }
+
+/* an open Apply to / worker list in a tab panel goes above the main tabs ( side nav, z-index 60 ): the panel is its own stacking context, so while a list is open the panel is raised above the nav */
+#wdconfig-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
+#stats-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
+#wallet-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
+#fs-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
+#oc-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
+#statuslog-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
+#refresh-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)) {
+    z-index: 100;
+}

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Apply to workers list above the main tabs
+
+**What:** the Apply to / Workers list in the tab panels ( Flight Sheets, Overclocking, Watchdog, Stats, Wallets, Status Log, Settings ) opened partly behind the main tabs ( the side navigation, z-index 60 ). The tab panel is its own stacking context, so the list's own z-index only counted inside it. While a list is open, the panel now gets z-index 100, above the navigation.
+
+**Verified:** CSS only ( `:has()` ), not viewed in a browser. If the list is still behind the tabs in another tab, tell me which one.
+
 ## miner-control: %CPU_AFFINITY% token ( xmrig, rabid-miner-cpu ), no algo restriction
 
 **What:** the cpu affinity is its own token now. `%CPU_AFFINITY%` in the args becomes `--cpu-affinity=<mask>` ( every core but core 1, on 24 and 32 thread CPUs ) when the miner is `xmrig` or `rabid-miner-cpu` ( as the miner or the custom miner name ), whatever the algo, and nothing for other miners or CPU sizes. `%CPU_THREADS%` is only the thread count ( threads - 1 ) again, it no longer adds the affinity. Changed in `lib/03-cpu_threads.sh` and its copy in `write-script-files.sh`, `miner-control.sh` and the two manual start scripts. The token is in the miner config's click-to-insert row.
