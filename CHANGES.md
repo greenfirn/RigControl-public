@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Custom miner named like a template: api_host / api_port from the template
+
+**What:** a flightsheet using the `custom` miner whose name matches a `known_miners` template ( for example `rabid-miner-cpu` typed as the custom miner, made before the template existed ) kept whatever `api_host` / `api_port` it had, an empty port included. On save it now gets `api_host` / `api_port` from that template ( CPU / GPU port by service ), like template miners do. A custom miner with no template is untouched, its command and args are not changed.
+
+**Verified:** `node --check`; not run in a browser. Re-save the flightsheet to get the fields.
+
 ## Miner config: %WALLET% click-to-insert token
 
 **What:** the "Click to insert into the active field" row in the miner config had `%WAL%`, `%WORKER_NAME%` and the others, but no `%WALLET%`. It is now the first token in the row, before `%WAL%`; it inserts at the cursor like the others. Tooltip: resolves to the wallet string ( the TEMPLATE with `%WAL%` / `%WORKER_NAME%` filled in ).

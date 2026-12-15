@@ -12225,8 +12225,8 @@ function buildRigGpuItemObject(values, stash) {
         if (tplMinerDef.log_path) item.log_path = String(tplMinerDef.log_path).trim();
         if (tplMinerDef.log_style) item.log_style = String(tplMinerDef.log_style).trim();
     }
-    if (!isCustom) {
-        const apiDef = knownMinerDef(minerLowerForStash);
+    {
+        const apiDef = knownMinerDef(isCustom ? String(values.CUSTOM_MINER || "").trim().toLowerCase() : minerLowerForStash);
         const apiEp = apiDef ? knownMinerApiEndpoint(apiDef, values.SERVICE_TYPE) : null;
         if (apiEp && apiEp.port) {
             item.api_host = apiEp.host;
