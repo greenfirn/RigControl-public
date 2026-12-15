@@ -10268,3 +10268,39 @@ body #cmd-modal .saved-cmd-toolbar {
 body #cmd-modal .fs-list-panel {
     padding: 0 4px 4px;
 }
+
+/* GPU's / CPU's tabs: the column titles ( Power / limit, Core / Mem, ... ) are in the header bar only, the rows show only the values */
+.wd-tab-header.wd-tab-header-cols {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: auto;
+    min-height: 26px;
+    width: max-content;
+    min-width: calc(100% + 24px);
+    padding: 4px 12px 4px 46px;
+}
+.wd-tab-header-cols .wd-grid.wd-grid-header {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+}
+.wd-tab-header-cols .wd-field-label {
+    color: var(--console-text);
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+/* GPU's / CPU's tabs: every row of one worker has the same colour, the colour alternates from worker to worker ( A / B ) */
+#gpus-tab-info .wd-gpus-worker.wd-w-a,
+#cpus-tab-info .wd-gpus-worker.wd-w-a {
+    background: color-mix(in srgb, var(--surface-row-alt) var(--worker-list-mix, 100%), transparent);
+}
+#gpus-tab-info .wd-gpus-worker.wd-w-b,
+#cpus-tab-info .wd-gpus-worker.wd-w-b {
+    background: color-mix(in srgb, var(--surface-row) var(--worker-list-mix, 100%), transparent);
+}
+#gpus-tab-info .wd-gpus-worker .wd-item,
+#cpus-tab-info .wd-gpus-worker .wd-item {
+    background: transparent;
+}

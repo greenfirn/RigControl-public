@@ -6510,9 +6510,12 @@ function powerLoadClass(draw, limit) {
     if (pct > pw - 1) return "status-warm";
     return "status-good";
 }
-function wdTabHeaderHtml(title) {
+function wdTabHeaderHtml(title, cols, gridClass) {
     const eligible = getSelectAllEligibleRigNames();
     const all = eligible.length > 0 && eligible.every((n) => selectedRigs.has(n));
+    if (Array.isArray(cols) && cols.length) {
+        return `<div class="wd-tab-header wd-tab-header-cols"><input type="checkbox" class="rig-select-checkbox wd-tab-select-all" title="Select / unselect all visible workers"${all ? " checked" : ""}><div class="wd-grid wd-grid-line ${gridClass || ""} wd-grid-header">${cols.map((c) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(c)}</div></div>`).join("")}</div></div>`;
+    }
     return `<div class="wd-tab-header"><input type="checkbox" class="rig-select-checkbox wd-tab-select-all" title="Select / unselect all visible workers"${all ? " checked" : ""}><span class="wd-tab-header-title">${wdEsc(title || "")}</span></div>`;
 }
 function wdTabHeaderSync(el) {
@@ -6667,6 +6670,7 @@ function renderCpusTab() {
     const num = (v) => (v === null || v === undefined || v === "--" || !Number.isFinite(Number(v)));
     const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs").filter(rigMatchesSearch).sort((a, b) => naturalCompare(a, b));
     let html = "";
+    let workerIdx = 0;
     names.forEach((rigName) => {
         const d = rigsState[rigName]?.data;
         if (!d) return;
@@ -6692,7 +6696,7 @@ function renderCpusTab() {
         });
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
         const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
-        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open config for ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>`;
+        html += `<div class="wd-gpus-worker ${workerIdx++ % 2 === 0 ? "wd-w-a" : "wd-w-b"}${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open config for ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>`;
         const cpuLineCols = [
             ["Cores / Threads", wdFieldHtml("Cores / Threads", cpuInfo && (cpuInfo.cores || cpuInfo.threads) ? `${cpuInfo.cores || "--"} / ${cpuInfo.threads || "--"}` : "--")],
             ["Usage / Temp", wdRawField("Usage / Temp", `${wdEsc(usage)} / <span class="${num(d.cpu_temp) ? "" : DataHelper.getFormattedTemp(Number(d.cpu_temp), "cpu").class}">${wdEsc(temp)}</span>`)],
@@ -6705,10 +6709,10 @@ function renderCpusTab() {
             ["Accepted / Rejected", wdRawField("Accepted / Rejected", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)],
             ["Miner", wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim())],
         ];
-        html += wdSection("", wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--") + cpuLineCols.filter(([l]) => !hiddenCpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line");
+        html += wdSection("", wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--") + cpuLineCols.filter(([l]) => !hiddenCpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-nolabel");
         html += `</div>`;
     });
-    el.innerHTML = html ? wdTabHeaderHtml("CPU's") + html : `<div class="worker-detail-placeholder">No CPU data reported</div>`;
+    el.innerHTML = html ? wdTabHeaderHtml("CPU's", ["Name", ...TAB_COLS_CPU.filter((l) => !hiddenCpuCols.has(l))]) + html : `<div class="worker-detail-placeholder">No CPU data reported</div>`;
     wdTabHeaderSync(el);
     autoSizeTabGrid(el);
 }
@@ -6883,7 +6887,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
                 ? `<div class="wd-field" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${wdEsc(dockerImages.join(", "))}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`
                 : wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
             const gpuLineCols = [["Power / limit", fPowerH], ["Core / Mem", fTempH], ["Usage / Fan", fUsageH], ["Core clock / Offset", fCore], ["Mem clock", fMem], ["Algo", fAlgo], ["Pool", fPool], ["Accepted / Rejected", fShares], ["Efficiency", fEff], ["Miner", fMinerHr]];
-            html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), i === 0 ? "wd-grid-line wd-grid-line-gpu" : "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
+            html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
     });
     return html;
@@ -6893,14 +6897,15 @@ function renderGpusTab() {
     if (!el) return;
     const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs").filter(rigMatchesSearch).sort((a, b) => naturalCompare(a, b));
     let html = "";
+    let workerIdx = 0;
     names.forEach((rigName) => {
         const d = rigsState[rigName]?.data;
         if (!d) return;
         const sections = buildGpuSectionsHtml(d, false, rigName);
         if (!sections) return;
-        html += `<div class="wd-gpus-worker${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open config for ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>${sections}</div>`;
+        html += `<div class="wd-gpus-worker ${workerIdx++ % 2 === 0 ? "wd-w-a" : "wd-w-b"}${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open config for ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>${sections}</div>`;
     });
-    el.innerHTML = html ? wdTabHeaderHtml("GPU's") + html : `<div class="worker-detail-placeholder">No GPUs reported</div>`;
+    el.innerHTML = html ? wdTabHeaderHtml("GPU's", ["Name", ...TAB_COLS_GPU.filter((l) => !hiddenGpuCols.has(l))], "wd-grid-line-gpu") + html : `<div class="worker-detail-placeholder">No GPUs reported</div>`;
     wdTabHeaderSync(el);
     autoSizeTabGrid(el);
 }

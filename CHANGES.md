@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's / CPU's tabs: no worker name label, one colour per worker
+
+**What:** the small worker-name label above the first value of each worker is removed ( all labels are gone from the rows, the header bar has the titles ), so the rows are one line each. Each worker block has one colour for all of its rows, alternating A / B from worker to worker ( set with classes `wd-w-a` / `wd-w-b` by position, not by CSS child order, the header no longer shifts it ). Colours are the same two as before ( `surface-row-alt` / `surface-row` ). The worker is still named in the row tooltip ( "Open config for ... " ) and clicking the row opens it.
+
+**Verified:** `node --check`; not viewed in a browser. The worker name is no longer shown in the tab itself.
+
+## GPU's / CPU's tabs: column titles in the header bar
+
+**What:** the titles ( Power / limit, Core / Mem, Usage / Fan, ..., for CPU's Cores / Threads, Usage / Temp, ... ) were drawn above the values of the first row of every worker. They are now one row in the header bar of the tab ( with Name for the first column ), following the hidden-column choices, and the rows show only the values. The worker name stays as the small label above the first value of each worker ( the other titles in that row are hidden but keep their space so the values line up ).
+
+**Verified:** `node --check`; CSS and the header layout not viewed in a browser ( column alignment between the header and the rows is the thing to check, including with hidden columns and a narrow window ).
+
 ## templates.json: ZMR coin for rx/zecnero2
 
 **What:** `flightsheet_derivation.algo_to_coin` has `"rx/zecnero2": "ZMR"`, so a flightsheet with that algo gets the coin `ZMR` when the coin field is left empty.
