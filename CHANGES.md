@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner config: %WALLET% click-to-insert token
+
+**What:** the "Click to insert into the active field" row in the miner config had `%WAL%`, `%WORKER_NAME%` and the others, but no `%WALLET%`. It is now the first token in the row, before `%WAL%`; it inserts at the cursor like the others. Tooltip: resolves to the wallet string ( the TEMPLATE with `%WAL%` / `%WORKER_NAME%` filled in ).
+
+**Verified:** `node --check`; not run in a browser.
+
 ## Custom and template-only flightsheets: miner_command in Raw Content
 
 **What:** a flightsheet with a custom miner, or a miner that only exists as a template ( for example rabid-miner-cpu ), had no `miner_command` in its raw content. It now has one: its `user_config` ( the arguments without the miner name ) with `%URL%` / `%URL%[n]` ( the flightsheet's pool urls ), `%ALGO%`, `%PASS%`, `%WAL%` and `%WALLET%` ( the wallet, `%WALLET%` through the template ) filled in; `%WORKER_NAME%` stays as the token the worker substitutes. miner-control does not read `miner_command` for custom miners ( it runs the custom binary with the args ), so nothing changes on the worker. The Miner command copy button still copies the miner name plus the args for these.

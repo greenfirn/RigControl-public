@@ -19588,6 +19588,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     wireUpFsTemplateToken("url-value-token", "%URL%");
     wireUpFsTemplateToken("pass-value-token", "%PASS%");
     wireUpFsTemplateToken("algo-value-token", "%ALGO%");
+    wireUpFsTemplateToken("wallet-full-token", "%WALLET%");
     wireUpFsTemplateToken("wallet-template-token-wal", "%WAL%");
     wireUpFsTemplateToken("wallet-worker-combo-token", "%WAL%.%WORKER_NAME%");
     wireUpFsPoolsSchemeToken("fs-pools-scheme-tcp", "stratum+tcp://");
