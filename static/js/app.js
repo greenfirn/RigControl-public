@@ -570,6 +570,7 @@ const SIZE_SCHEME_MAP = {
     "size-action-output": ["--font-size-action-output"],
     "size-worker-header": ["--font-size-worker-header"],
     "size-main-list": ["--font-size-main-list"],
+    "size-row-pad": ["--worker-row-pad-y"],
     "size-label": ["--font-size-label", "--font-size-checkbox-label"],
     "size-section-header": ["--font-size-section-header"],
     "size-input": ["--font-size-input", "--font-size-input-lg"],

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: Worker Row Padding setting
+
+**What:** a "Worker Row Padding" number box ( px, 0-30 ) in the theme colour / size list, under Worker List Text. It sets the top and bottom padding of the worker rows on the Overview, GPU's and CPU's tabs through a new `--worker-row-pad-y` ( default 4px, the old Overview value ), saved with the theme like the other size boxes ( `size-row-pad` ) and cleared by Reset. GPU's / CPU's rows keep 6px more than Overview ( their old 10px ), and the shared row minimum height ( `--tab-row-min-h`, 36px ) grows / shrinks by twice the change, so a smaller value really makes the rows shorter. Default look is unchanged.
+
+**Verified:** `node --check`; jsdom: typing 9 sets `--worker-row-pad-y: 9px` on the page and saves `{"size-row-pad":9}` in the theme overrides, no errors. NOT run: a browser, so how the rows look at other values ( and whether rows with several GPUs look right at 0 ) is not seen, and existing theme JSON files are unchanged ( no `size-row-pad` in them, so they use the default ).
+
 ## Server READMEs: api flags note says "from the server templates"
 
 **What:** the miner api settings note in the Pi and Windows server READMEs now reads "known miners get api flags added automatically from the server templates ( Settings > Server > Templates )".
