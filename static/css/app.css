@@ -10167,3 +10167,11 @@ body #quick-actions-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog {
     background: var(--frame-fill);
 }
+
+/* Quick Actions: flat dark body inside the grey frame, like the pools / wallet / unlock popups ( the body was transparent, so the whole dialog looked grey ) */
+body #quick-actions-modal .cmd-body {
+    background: var(--surface-flat);
+    margin: 0 3px 3px;
+    border-radius: 3px;
+    padding: 12px;
+}

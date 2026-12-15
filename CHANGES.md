@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Quick Actions: flat dark body in the grey frame
+
+**What:** the Quick Actions body was transparent ( a later shared rule overrode the flat one ), so the whole dialog was grey. It now has the flat dark body with the 3px grey ring, like the pools / wallet / unlock popups.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Tab Frame Background: Update Server / Update Agent keep Module Backgrounds
 
 **What:** the Update Server and Update Agent modals took their panel background from Tab Frame Background; removed from that rule, they use Module Backgrounds again.
