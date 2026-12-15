@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - xmrig-rabid container reports as rabid-miner-cpu
+
+**What:** A container whose image / name contains `xmrig-rabid` ( e.g. `crossedwires/xmrig-rabid:latest` ) matched the plain `xmrig` word first, so the agent reported it as xmrig. `xmrig-rabid` is now in the agent's docker miner map before `xmrig` ( Ubuntu telemetry, exclude variant, `copy-paste-update.sh` ), so it is detected and reported as `miner_rabid_miner_cpu` / `rabid-miner-cpu` like the native binary. The api for a container comes from `rigcontrol-agent.conf` first: `RABID_MINER_CPU_API_HOST` / `RABID_MINER_CPU_API_PORT`.
+
+**Verified:** the 3 embedded scripts parse; the map order with the three image names ( xmrig-rabid -> rabid_miner_cpu, xmrig/xmrig -> xmrig, a container named rabid-miner-cpu -> rabid_miner_cpu ). NOT run: the agent with a real container. Needs the agent update.
+
 ## 2026-12-15 - rabid-miner-cpu is its own miner in the agent ( no longer grouped with xmrig )
 
 **What:** rabid-miner-cpu is no longer an alias of xmrig in the agent. It has its own process / docker mapping ( `rabid_miner_cpu` ), its own collector `collect_rabid_miner_cpu_stats()` and its own stats key `miner_rabid_miner_cpu` ( `miner: "rabid-miner-cpu"` ). The collector re-uses the xmrig api call and reply parsing ( `collect_xmrig_stats` now takes the miner name, the api host / port keys and a with-GPU flag ) but only reads `RABID_MINER_CPU_API_HOST/PORT` ( also `RABID_CPU_*` / `RABID_*` keys, from the flightsheet or `rigcontrol-agent.conf` ); xmrig no longer falls back to the `RABID_MINER_CPU_API_*` keys. `resolve_active_miner_api` has its own rabid branch. Applies to the Ubuntu telemetry, the exclude variant, `copy-paste-update.sh` and the Windows agent ( Windows defaults 127.0.0.1 / 18080 ). Dashboard: the name "rabid-miner-cpu", and the key is treated as a CPU miner ( `DataHelper.isCpuMinerKey` ). Needs the dashboard server update AND the agent update ( an old agent still reports it as xmrig ).

@@ -1012,6 +1012,7 @@ def set_custom_miner_process_name(slot, name):
     with _custom_miner_lock:
         _CUSTOM_MINER_PROCESS_NAMES[slot] = (name or "").strip().lower()
 _MINER_DOCKER_MAP = {
+    "xmrig-rabid":  "rabid_miner_cpu",
     "xmrig":        "xmrig",
     "lolminer":     "lolminer",
     "bzminer":      "bzminer",
