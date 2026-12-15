@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: slot hint wording
+
+**What:** Hint now ends with "( each slot is its own config )".
+
+**Verified:** `node --check`. NOT run: browser.
+
+## 2026-12-15 - Flightsheet: slot hint always shown
+
+**What:** The "choose which type(s) of miners this fs applies..." hint is always visible, not only while the slot is locked.
+
+**Verified:** `node --check`. NOT run: browser.
+
 ## 2026-12-15 - Flightsheet: slot hint text
 
 **What:** Locked-slot hint now reads "choose which type(s) of miners this fs applies, un-checked slots will not replace current fs".
