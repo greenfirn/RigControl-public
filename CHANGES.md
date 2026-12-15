@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-15 - Send Cmd: output moved to its own Output tab
 
-**What:** The Send Cmd window now has three tabs, Send, Output, History. The output box (and its resize bar) moved from under the command box to the Output tab. Sending from the Send or History tab switches to Output. Output box default height 260px (a saved resized height still applies).
+**What:** The Send Cmd window now has three tabs, Send, History, Output (third). The output box moved from under the command box to the Output tab and fills the whole window height (no resize bar); the saved commands list is hidden while Output is open, the Search / Name / Apply to / Send buttons row stays. Sending from the Send or History tab switches to Output.
 
 **Verified:** `node --check`; jsdom: tab order, output box lives in the Output panel, send switches to Output. NOT run: browser layout/resizing.
 

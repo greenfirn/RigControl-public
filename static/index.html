@@ -2114,8 +2114,8 @@
             </div>
             <div class="cmd-main-tabs" id="cmd-main-tabs">
                 <button type="button" class="cmd-main-tab-btn active" id="cmd-main-tab-btn-send" data-tab-panel="send">Send</button>
-                <button type="button" class="cmd-main-tab-btn" id="cmd-main-tab-btn-output" data-tab-panel="output">Output</button>
                 <button type="button" class="cmd-main-tab-btn" id="cmd-main-tab-btn-history" data-tab-panel="history">History</button>
+                <button type="button" class="cmd-main-tab-btn" id="cmd-main-tab-btn-output" data-tab-panel="output">Output</button>
             </div>
             <div class="cmd-main-tab-panel" data-tab-panel="send">
                 <textarea
@@ -2129,10 +2129,6 @@ nvidia-smi
 "></textarea>
                 <div class="cmd-resize-divider" id="cmd-resize-divider" title="Drag to resize"></div>
                 <div class="input-help">Ctrl+Enter to send</div>
-            </div>
-            <div class="cmd-main-tab-panel hidden" data-tab-panel="output">
-                <pre id="cmd-output" class="cmd-output"></pre>
-                <div class="cmd-output-resize-divider" id="cmd-output-resize-divider" title="Drag to resize"></div>
             </div>
             <div class="cmd-main-tab-panel hidden" data-tab-panel="history">
                 <div class="cmd-history-panel">
@@ -2156,6 +2152,10 @@ nvidia-smi
                     ></textarea>
                 </div>
                 <div class="cmd-history-vsizer" id="cmd-history-vsizer" title="Drag to resize"></div>
+            </div>
+            <div class="cmd-main-tab-panel hidden" data-tab-panel="output">
+                <pre id="cmd-output" class="cmd-output"></pre>
+                <div class="cmd-output-resize-divider" id="cmd-output-resize-divider" title="Drag to resize"></div>
             </div>
             <div class="saved-cmd-toolbar">
                 <input

@@ -10409,6 +10409,19 @@ body #cmd-modal .fs-list-panel {
     min-height: 160px;
 }
 
+#cmd-modal .cmd-main-tab-panel[data-tab-panel="output"]:not(.hidden) {
+    flex: 1 1 0;
+    min-height: 0;
+}
 #cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output {
-    height: 260px;
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 60px;
+}
+#cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output-resize-divider {
+    display: none;
+}
+#cmd-modal.cmd-tab-output .cmd-dialog > .fs-list-panel {
+    display: none;
 }
