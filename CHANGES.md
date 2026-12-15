@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd / Logs: border drawn by the floating panel
+
+**What:** the dialog border was still hidden on the right edge. The 0.5px line is now the border of the resizable panel (`#cmd-modal` / `#logs-modal`), the dialog inside has no border and keeps the 3px grey inset ring. GPU clocks and raw content keep the previous rule.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Send Cmd / Logs / GPU clocks / raw content: right border visible
 
 **What:** the 0.5px outline added in the previous change was clipped on the right edge by the resizable floating panel (`overflow: hidden`). Replaced with a real `0.5px` border in the Tab Frame Border colour plus an inset 3px grey ring ( box-shadow ), nothing is drawn outside the dialog box.

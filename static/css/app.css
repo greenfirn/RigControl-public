@@ -10142,3 +10142,16 @@ body #raw-content-modal .cmd-dialog {
     border: 0.5px solid var(--border-frame);
     box-shadow: inset 0 0 0 3px var(--surface-modal), 0 10px 30px rgba(0, 0, 0, 0.5);
 }
+
+/* Send Cmd / Logs: the line is drawn by the resizable panel itself, so its overflow clip can not hide an edge */
+body #cmd-modal.cmd-float-panel,
+body #logs-modal.cmd-float-panel {
+    box-sizing: border-box;
+    border: 0.5px solid var(--border-frame);
+    border-radius: 5px;
+}
+body #cmd-modal .cmd-dialog,
+body #logs-modal .cmd-dialog {
+    border: 0;
+    box-shadow: inset 0 0 0 3px var(--surface-modal);
+}
