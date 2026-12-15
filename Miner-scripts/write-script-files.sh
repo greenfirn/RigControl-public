@@ -37,7 +37,7 @@ convert_old_miner_name() {
         *)       echo "$name" ;;
     esac
 }
-RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TPL_MINER TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL MINER_VERSION MINER_VERSION_FALLBACK TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ALWAYS_LOGS MC_SCREEN_SESSION IGNORE_CONTAINER_STARTS_WITH IGNORE_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU MC_START_SCRIPT MC_STOP_SCRIPT "
+RIG_GPU_JSON_KEYS=" ALGO PASS ARGS POOL POOL_URLS MINER_COMMAND TPL_MINER TEMPLATE WALLET_ADDR MINER CUSTOM_MINER CUSTOM_MINER_URL CUSTOM_MINER_SHA256_URL MINER_VERSION MINER_VERSION_FALLBACK TARGET_IMAGE TARGET_CONTAINER PODMAN_DOCKER MC_ALWAYS_LOGS MC_SCREEN_SESSION IGNORE_CONTAINER_STARTS_WITH IGNORE_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH MC_ENGINE MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT IGNORE_IMAGE IGNORE_CONTAINER RESET_OC APPLY_OC HUGEPAGES CPU_CONFIG TLS CPU MC_START_SCRIPT MC_STOP_SCRIPT "
 RIG_GPU_JQ_FILTER=$(cat <<'JQ'
   .items[0] as $it
   | ($it.miner_config // {}) as $mc
@@ -57,6 +57,7 @@ RIG_GPU_JQ_FILTER=$(cat <<'JQ'
         end),
       CUSTOM_MINER: (if $is_custom then ($it.miner_alt // $mc.miner // "") else "" end),
       CUSTOM_MINER_URL: (if $is_custom then ($mc.install_url // "") else "" end),
+      CUSTOM_MINER_SHA256_URL: (if $is_custom then ($mc.install_sha256_url // "") else "" end),
       MINER_VERSION: (($it.version // "") | tostring),
       MINER_VERSION_FALLBACK: (($it.version_fallback // "") | tostring),
       TARGET_IMAGE: ($it.target_image // ""),
@@ -300,6 +301,7 @@ GMINER_VERSION="0"
 TEAMREDMINER_VERSION="0"
 TREXMINER_VERSION="0"
 CUSTOM_MINER_URL=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER_URL" "0")
+CUSTOM_MINER_SHA256_URL=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER_SHA256_URL" "0")
 CUSTOM_MINER_NAME=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER" "0")
 INSTALL_ALL=false
 REQUESTED_MINERS=()
@@ -518,10 +520,15 @@ sha_refused() {
     fi
 }
 verify_sha256() {
-    local file="$1" url="$2" name="$3" expected actual req=no
+    local file="$1" url="$2" name="$3" sha_url="${4:-}" expected actual req=no src="GitHub release"
     sha256_required "$name" && req=yes
     echo "  Checking sha256 of $file ( $name, required: $req ) ..."
-    expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
+    if [ -n "$sha_url" ] && [ "$sha_url" != "0" ]; then
+        src="published checksum file"
+        expected="$(wget -q -O - "$sha_url" 2>/dev/null | tr 'A-Z' 'a-z' | grep -Eo '[0-9a-f]{64}' | head -n1 || true)"
+    else
+        expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
+    fi
     if [ -z "$expected" ]; then
         if [ "$req" = "yes" ]; then
             sha_fail "$name: no sha256 listed for $file, it is in MINER_SHA256_REQUIRE, not installing it." "MINER_SHA256_REQUIRE=$MINER_SHA256_REQUIRE"
@@ -529,21 +536,21 @@ verify_sha256() {
             sha_refused "$file"
             return 1
         fi
-        echo "  sha256 UNVERIFIED: none listed for $file ( not a GitHub release, no digest on the file, rate limit or no network ), continuing"
+        echo "  sha256 UNVERIFIED: none listed for $file ( not a GitHub release and no checksum file, no digest on the file, rate limit or no network ), continuing"
         return 0
     fi
     actual="$(sha256sum "$file" | cut -d' ' -f1)"
     if [ "$actual" != "$expected" ]; then
         if [ "$req" = "yes" ]; then
-            sha_fail "$name: sha256 of $file does not match, not installing it." "expected ( GitHub release ): $expected" "downloaded:                $actual"
+            sha_fail "$name: sha256 of $file does not match, not installing it." "expected ( $src ): $expected" "downloaded:                $actual"
             rm -f "$file"
             sha_refused "$file"
             return 1
         fi
-        sha_fail "$name: sha256 of $file does not match, installing it anyway ( $name is not in MINER_SHA256_REQUIRE )." "expected ( GitHub release ): $expected" "downloaded:                $actual"
+        sha_fail "$name: sha256 of $file does not match, installing it anyway ( $name is not in MINER_SHA256_REQUIRE )." "expected ( $src ): $expected" "downloaded:                $actual"
         return 0
     fi
-    echo "  sha256 OK, matches the GitHub release: $actual"
+    echo "  sha256 OK, matches the $src: $actual"
     rm -f "${SHA_FAIL_DIR:-/var/lib/rigcontrol/sha_fail}/$file" 2>/dev/null || true
 }
 install_miner() {
@@ -601,7 +608,7 @@ install_custom_miner() {
         mkdir -p "$miner_dir"
         cd "$miner_dir"
         download_with_retry "$file" "$url"
-        verify_sha256 "$file" "$url" "custom" || exit 1
+        verify_sha256 "$file" "$url" "custom" "${CUSTOM_MINER_SHA256_URL:-}" || exit 1
         echo "  Extracting on top of $miner_dir..."
         case "$file" in
             *.tar.gz|*.tgz)  tar -xzf "$file" --strip-components=1 ;;

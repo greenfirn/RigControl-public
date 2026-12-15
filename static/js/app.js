@@ -12005,6 +12005,14 @@ const FS_BUILTIN_INSTALL_MINERS = new Set([
     "xmrig", "wildrig-multi", "wildrig-ng", "wildrig", "bzminer", "srbminer", "srbminer-multi", "srbminer-cpu", "srbminer-multi-cpu", "srbminer-gpu",
     "rigel", "lolminer", "onezerominer", "gminer", "teamredminer", "trex", "t-rex",
 ]);
+function templateShaUrl(def, versionOverride, installUrl) {
+    const t = String((def && def.install_sha256_url) || "").trim();
+    if (!t) return "";
+    const v = String(versionOverride || "").trim() || String((def && def.version) || "").trim();
+    let out = t.replace(/%INSTALL_URL%/g, installUrl || "");
+    if (v) out = out.replace(/%VERSION%/g, v);
+    return out;
+}
 function templateInstallUrl(def, versionOverride) {
     const url = String((def && def.install_url) || "").trim();
     if (!url) return "";
@@ -12160,6 +12168,10 @@ function buildRigGpuItemObject(values, stash) {
         if (tplUrl) minerConfig.install_url = tplUrl;
         else delete minerConfig.install_url;
         minerConfig.tpl_miner = String(values.MINER || "").trim().toLowerCase();
+        const tplOwnUrl = templateInstallUrl(tplMinerDef, values.VERSION);
+        const tplShaUrl = (!String(values.CUSTOM_MINER_URL || "").trim() || String(values.CUSTOM_MINER_URL).trim() === tplOwnUrl) ? templateShaUrl(tplMinerDef, values.VERSION, tplOwnUrl) : "";
+        if (tplShaUrl) minerConfig.install_sha256_url = tplShaUrl;
+        else delete minerConfig.install_sha256_url;
     } else {
         delete minerConfig.tpl_args;
         delete minerConfig.tpl_miner;
@@ -17107,16 +17119,18 @@ function validateKnownMinerTemplateText(text) {
             const v = def["api_port_" + svc];
             if (v !== undefined && (!/^\d{1,5}$/.test(String(v)) || Number(v) < 1 || Number(v) > 65535)) return { ok: false, message: `"${name}": api_port_${svc} must be a port number` };
         }
-        for (const f of ["bin", "install_url", "log_path", "log_style", "version"]) {
+        for (const f of ["bin", "install_url", "install_sha256_url", "log_path", "log_style", "version"]) {
             if (def[f] !== undefined && typeof def[f] !== "string") return { ok: false, message: `"${name}": ${f} must be text` };
         }
         if (def.install_url && def.install_url.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_url uses %VERSION% but version is not set` };
         if (def.version && !/^[A-Za-z0-9._-]+$/.test(def.version)) return { ok: false, message: `"${name}": version may only have letters, digits . _ -` };
         if (def.install_url && !/^https?:\/\/\S+$/.test(def.install_url)) return { ok: false, message: `"${name}": install_url must be an http(s) link` };
+        if (def.install_sha256_url && !/^(https?:\/\/\S+|%INSTALL_URL%\S*)$/.test(def.install_sha256_url)) return { ok: false, message: `"${name}": install_sha256_url must be an http(s) link or start with %INSTALL_URL%` };
+        if (def.install_sha256_url && def.install_sha256_url.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_sha256_url uses %VERSION% but version is not set` };
         if (def.bin && !/^[A-Za-z0-9._-]+$/.test(def.bin)) return { ok: false, message: `"${name}": bin may only have letters, digits . _ -` };
         if (def.log_style && !["blocks", "generic"].includes(def.log_style)) return { ok: false, message: `"${name}": log_style must be blocks or generic` };
         if (!def.api_port && !def.log_path && !def.log_style) { /* no stats source, allowed */ }
-        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux", "bin", "install_url", "log_path", "log_style", "version"]);
+        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux", "bin", "install_url", "install_sha256_url", "log_path", "log_style", "version"]);
         const extra = Object.keys(def).filter((k) => !known.has(k));
         if (extra.length) return { ok: false, message: `"${name}": unknown field ${extra.join(", ")}` };
     }
@@ -19651,6 +19665,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
         if (poolEl) updateRawFromFieldChange(poolEl);
+    });
+    const fsVerEl = document.getElementById("fs-field-miner-version");
+    fsVerEl?.addEventListener("focus", () => { fsVerEl.dataset.prevVer = fsVerEl.value; });
+    fsVerEl?.addEventListener("input", () => {
+        const def = templateOnlyMinerDef(document.getElementById("fs-field-miner")?.value || "");
+        const urlEl = document.getElementById("fs-field-custom-miner-url");
+        if (def && urlEl) {
+            const prevUrl = templateInstallUrl(def, fsVerEl.dataset.prevVer || "");
+            if (!urlEl.value.trim() || urlEl.value.trim() === prevUrl) urlEl.value = templateInstallUrl(def, fsVerEl.value);
+        }
+        fsVerEl.dataset.prevVer = fsVerEl.value;
+        updateFsMinerConfigCustomVisibility();
     });
     document.getElementById("btn-fs-reset-miner-template")?.addEventListener("click", () => {
         const nameEl = document.getElementById("fs-field-custom-miner");

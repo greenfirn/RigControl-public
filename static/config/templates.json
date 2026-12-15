@@ -123,6 +123,7 @@
             "api_args": "--http-host=%API_HOST% --http-port=%API_PORT%",
             "bin": "rabid-miner-cpu",
             "install_url": "https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v%VERSION%/rabid-miner-cpu-%VERSION%-linux-static-x64.tar.gz",
+            "install_sha256_url": "%INSTALL_URL%.sha256",
             "version": "6.27.3-rabid"
         },
         "wildrig-multi": {

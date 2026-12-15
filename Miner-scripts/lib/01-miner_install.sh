@@ -20,6 +20,7 @@ GMINER_VERSION="0"
 TEAMREDMINER_VERSION="0"
 TREXMINER_VERSION="0"
 CUSTOM_MINER_URL=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER_URL" "0")
+CUSTOM_MINER_SHA256_URL=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER_SHA256_URL" "0")
 CUSTOM_MINER_NAME=$(get_rig_conf "$CFG_FILE" "CUSTOM_MINER" "0")
 INSTALL_ALL=false
 REQUESTED_MINERS=()
@@ -238,10 +239,15 @@ sha_refused() {
     fi
 }
 verify_sha256() {
-    local file="$1" url="$2" name="$3" expected actual req=no
+    local file="$1" url="$2" name="$3" sha_url="${4:-}" expected actual req=no src="GitHub release"
     sha256_required "$name" && req=yes
     echo "  Checking sha256 of $file ( $name, required: $req ) ..."
-    expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
+    if [ -n "$sha_url" ] && [ "$sha_url" != "0" ]; then
+        src="published checksum file"
+        expected="$(wget -q -O - "$sha_url" 2>/dev/null | tr 'A-Z' 'a-z' | grep -Eo '[0-9a-f]{64}' | head -n1 || true)"
+    else
+        expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
+    fi
     if [ -z "$expected" ]; then
         if [ "$req" = "yes" ]; then
             sha_fail "$name: no sha256 listed for $file, it is in MINER_SHA256_REQUIRE, not installing it." "MINER_SHA256_REQUIRE=$MINER_SHA256_REQUIRE"
@@ -249,21 +255,21 @@ verify_sha256() {
             sha_refused "$file"
             return 1
         fi
-        echo "  sha256 UNVERIFIED: none listed for $file ( not a GitHub release, no digest on the file, rate limit or no network ), continuing"
+        echo "  sha256 UNVERIFIED: none listed for $file ( not a GitHub release and no checksum file, no digest on the file, rate limit or no network ), continuing"
         return 0
     fi
     actual="$(sha256sum "$file" | cut -d' ' -f1)"
     if [ "$actual" != "$expected" ]; then
         if [ "$req" = "yes" ]; then
-            sha_fail "$name: sha256 of $file does not match, not installing it." "expected ( GitHub release ): $expected" "downloaded:                $actual"
+            sha_fail "$name: sha256 of $file does not match, not installing it." "expected ( $src ): $expected" "downloaded:                $actual"
             rm -f "$file"
             sha_refused "$file"
             return 1
         fi
-        sha_fail "$name: sha256 of $file does not match, installing it anyway ( $name is not in MINER_SHA256_REQUIRE )." "expected ( GitHub release ): $expected" "downloaded:                $actual"
+        sha_fail "$name: sha256 of $file does not match, installing it anyway ( $name is not in MINER_SHA256_REQUIRE )." "expected ( $src ): $expected" "downloaded:                $actual"
         return 0
     fi
-    echo "  sha256 OK, matches the GitHub release: $actual"
+    echo "  sha256 OK, matches the $src: $actual"
     rm -f "${SHA_FAIL_DIR:-/var/lib/rigcontrol/sha_fail}/$file" 2>/dev/null || true
 }
 install_miner() {
@@ -321,7 +327,7 @@ install_custom_miner() {
         mkdir -p "$miner_dir"
         cd "$miner_dir"
         download_with_retry "$file" "$url"
-        verify_sha256 "$file" "$url" "custom" || exit 1
+        verify_sha256 "$file" "$url" "custom" "${CUSTOM_MINER_SHA256_URL:-}" || exit 1
         echo "  Extracting on top of $miner_dir..."
         case "$file" in
             *.tar.gz|*.tgz)  tar -xzf "$file" --strip-components=1 ;;
