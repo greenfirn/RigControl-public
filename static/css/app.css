@@ -10391,3 +10391,8 @@ body #cmd-modal .fs-list-panel {
     opacity: 0.4;
     cursor: not-allowed;
 }
+#raw-content-service-tabs .fs-service-tab:disabled,
+#fs-miner-config-tabs .fs-miner-config-tab:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}

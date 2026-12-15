@@ -11273,7 +11273,7 @@ function fsSyncSlotChecksUI() {
     document.querySelectorAll("#fs-slot-writes .fs-slot-write").forEach((cb) => {
         cb.checked = !!fsSlotChecked[cb.dataset.service];
     });
-    document.querySelectorAll("#fs-service-tabs .fs-service-tab").forEach((btn) => {
+    document.querySelectorAll("#fs-service-tabs .fs-service-tab, #raw-content-service-tabs .fs-service-tab, #fs-miner-config-tabs .fs-miner-config-tab").forEach((btn) => {
         btn.disabled = !fsSlotChecked[btn.dataset.service];
     });
     const locked = !fsSlotChecked[active];
@@ -13472,6 +13472,7 @@ function closeFsMinerConfigModal() {
     fsMcRestoreAllPortals();
     modal.classList.add("hidden");
     fsMcCancelSnapshot = null;
+    fsSyncServiceTabsUI();
 }
 function fsMcCancel() {
     if (fsMcCancelSnapshot) {

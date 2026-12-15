@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: re-sync slot ticks/tabs when Miner Config closes
+
+**What:** Closing Miner Config now re-syncs the slot checkboxes, tab disabled state and locked panel. Could NOT reproduce the slot being disabled on close in jsdom (tick, open, switch tab, clear, cancel, apply, close all kept the slot ticked), so this is a defensive fix, not a confirmed root-cause fix.
+
+**Verified:** `node --check`, jsdom runs above. NOT run: browser.
+
+## 2026-12-15 - Flightsheet: Miner Config and Raw Content tabs follow the slot ticks
+
+**What:** The GPU/CPU/AUX tabs in the Miner Config dialog and the Raw Content popup are disabled for unticked slots, same as the main flightsheet tabs.
+
+**Verified:** `node --check`. NOT run: browser.
+
 ## 2026-12-15 - Flightsheet: removed the old "no miner" gating
 
 **What:** With the slot checkboxes deciding what is written, the older missing-miner logic is gone: `fsSlotHasAdvancedContent`, the raw preview skipping slots without a miner/advanced values, and Enable/Disable/Restart checkboxes being disabled when no miner is set. The preview now follows the ticked state. The no-miner confirm on Save/Send stays (per the slot-checkbox change). The miner Version field still disables with no miner.
