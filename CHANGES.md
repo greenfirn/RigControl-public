@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature highlights: offline ping note
+
+**What:** a note at the top of `FEATURES.md`: the offline ping is intentionally just a ping for minimal worker / network traffic, the watchdog runs on the actual workers.
+
+**Verified:** file read back. Not run: GitHub rendering.
+
 ## Themes: Worker Row Padding setting
 
 **What:** a "Worker Row Padding" number box ( px, 0-30 ) in the theme colour / size list, under Worker List Text. It sets the top and bottom padding of the worker rows on the Overview, GPU's and CPU's tabs through a new `--worker-row-pad-y` ( default 4px, the old Overview value ), saved with the theme like the other size boxes ( `size-row-pad` ) and cleared by Reset. GPU's / CPU's rows keep 6px more than Overview ( their old 10px ), and the shared row minimum height ( `--tab-row-min-h`, 36px ) grows / shrinks by twice the change, so a smaller value really makes the rows shorter. Default look is unchanged.

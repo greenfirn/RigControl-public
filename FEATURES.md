@@ -7,6 +7,8 @@
 > **note:** miner-control can be installed and used on its own, without the miner scripts and without a flightsheet: set `MINER_START_STOP` false and the gpu / cpu / aux services run the `miner-control.conf` settings only ( overclocks, start / stop scripts ), for easy custom setups, see [Miner-control](Miner-scripts/Miner-control/README.md)
 >
 > **troubleshooting:** set `LOG_EVENTS` true ( `--log-events true` ) in `miner-control.conf` to log every docker / podman event miner-control receives ( type, action, container name, image ), to see why a miner started or stopped, off by default. for troubleshooting a flightsheet, click `> Raw Content <` and look at `miner_command`, it is the same as a miner batch file command
+>
+> **offline ping:** the server's offline ping is intentionally just a ping, to keep worker and network traffic minimal. the watchdog runs on the actual workers
 
 * **TLS:** the connection between the server and the workers is encrypted, each worker verifies the server's certificate, and the broker requires every worker to present its own certificate, so only your workers connect, see [verified certificates](rigcontrol_dashboard_server_pi/step-by-step.md#4-verified-certificates--recommended-)
 * **signed messages:** everything the server sends a worker ( commands, refresh, check, stats requests, settings ) is signed with a key only the server holds, and workers refuse anything that is not signed, see [signed commands](rigcontrol_dashboard_server_pi/step-by-step.md#7-signed-commands--optional-)
