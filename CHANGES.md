@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - xmrig-rabid README: agent conf keys for the container
+
+**What:** The container README said the agent reads the container like an xmrig and to set `XMRIG_CPU_API_PORT`. It now says the container is reported as `rabid-miner-cpu` and the agent conf needs `RABID_MINER_CPU_API_HOST` / `RABID_MINER_CPU_API_PORT`.
+
+**Verified:** text only.
+
 ## 2026-12-15 - agent: the container name decides first, before the process scan
 
 **What:** Miner detection now looks at the running containers first. The docker miner map is walked in order ( `xmrig-rabid` and `rabid-miner-cpu` first, then `xmrig` and the rest ) and each pattern is looked for in the IMAGE name and in the CONTAINER name ( new helper `_docker_miner_for`, used by the published-port scan and the container list ), so `xmrig-rabid` in either one wins over a plain `xmrig` in the other. A miner process that runs inside one of those matched containers ( found through `/proc/<pid>/cgroup` ) is skipped by the process scan, so the container name is the only match for it ( an `xmrig` process in an `xmrig-rabid` container is no longer reported as xmrig ). Containers without published ports ( host network ) are now added from the container list too, since their process is no longer used. Processes outside matched containers are detected as before. The earlier rule ( an `xmrig` process with `rabid` in its path is rabid-miner-cpu ) stays as the fallback for a container the name filter ignores. Ubuntu telemetry, exclude variant, `copy-paste-update.sh`. Needs the agent update.
