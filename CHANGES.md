@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-15 - Flightsheet: slot hint wording
 
-**What:** Hint now ends with "( each slot is its own config )".
+**What:** Hint now ends with "( each slot is its own config and service )".
 
 **Verified:** `node --check`. NOT run: browser.
 
