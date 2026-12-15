@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Row minimum height 26px
+
+**What:** `--tab-row-min-h` ( the shared minimum height of Overview and GPU's / CPU's rows ) is 26px, was 36px. With the Worker Row Padding default of 2px the Overview minimum is now 22px and a row is as tall as its content needs if that is more ( GPU's / CPU's rows with several GPUs are taller anyway ).
+
+**Verified:** value read back. NOT run: a browser, the new row height is not seen.
+
 ## Worker Row Padding: default 2px
 
 **What:** the default of `--worker-row-pad-y` is 2px ( was 4px ). Overview rows are 4px shorter ( minimum height 32px instead of 36px ) and GPU's / CPU's rows 4px shorter ( 8px padding instead of 10px ) until the box is changed. The formulas are unchanged ( minimum height moves by twice the difference from 4px, GPU's / CPU's keep +6px ).

@@ -10343,7 +10343,7 @@ body #cmd-modal .fs-list-panel {
 
 /* Overview rows and GPU's / CPU's rows: the same minimum row height ( the GPU's look ), the content is centred in it */
 :root {
-    --tab-row-min-h: 36px;
+    --tab-row-min-h: 26px;
     --worker-row-pad-y: 2px;
 }
 #overview-dialog .rig-row {
