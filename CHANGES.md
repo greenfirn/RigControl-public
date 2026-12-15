@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Container image: xmrig-rabid
+
+**What:** new `Miner-scripts/Container-images/xmrig-rabid/` ( `Dockerfile` and `entrypoint.sh` from the uploaded xmrig-rabid zip, unchanged, and a `README.md` in the format of the wildrig-ng image: create the image on Docker Hub with `YOUR_DOCKERHUB_USER`, the idle job fields, the environment variables, pinning the download with `MINER_SHA256`, another miner version, a local test ). It runs the Rabid CPU miner ( xmrig fork ) downloaded at start. The README points to the huge pages step of the agent README and shows the `FLAGS` for the miner API ( `--http-host` / `--http-port` ) so the agent can read it as xmrig.
+
+**Verified:** files copied, line endings are LF, the README links point at paths that exist in the repo. The image was not built and no idle job was run here. The API flags / port publishing part is written from how the agent reads xmrig, not tried on a node.
+
 ## Agent README: huge pages command in "Recommended"
 
 **What:** new "3. Huge pages for cpu mining" step in the Recommended section of the agent README: the command that removes other `vm.nr_hugepages` lines, writes `/etc/sysctl.d/99-hugepages.conf` with 1280 pages, applies it and prints `HugePages_`, with a short explanation of what it does and how to check it. The contents line for the section mentions it.
