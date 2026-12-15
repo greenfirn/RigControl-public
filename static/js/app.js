@@ -1931,6 +1931,7 @@ const DataHelper = {
     MINER_NAMES: {
         "miner_bzminer": "BzMiner",
         "miner_xmrig": "XMRig",
+        "miner_rabid_miner_cpu": "rabid-miner-cpu",
         "miner_rigel": "Rigel",
         "miner_lolminer": "lolMiner",
         "miner_srbminer": "SRBMiner",
@@ -1942,6 +1943,7 @@ const DataHelper = {
         "miner_trex": "T-Rex",
 		"miner_peakminer": "PeakMiner"
     },
+    isCpuMinerKey: (minerKey) => minerKey === "miner_xmrig" || minerKey === "miner_rabid_miner_cpu",
     getMinerDisplayName: (minerKey, minerData) => {
         if (DataHelper.MINER_NAMES[minerKey]) {
             return DataHelper.MINER_NAMES[minerKey];
@@ -2145,7 +2147,7 @@ const DataHelper = {
                     algoMap[algoName].perThreadData.push({
                         thread: threadName,
                         hashrate: threadRate,
-                        type: algo.minerKey === "miner_xmrig" ? "CPU" : "GPU",
+                        type: DataHelper.isCpuMinerKey(algo.minerKey) ? "CPU" : "GPU",
                         miner: minerName,
                         pool: poolName
                     });
@@ -2357,7 +2359,7 @@ DataHelper.getCpuShares = (data) => {
             (algo.minerKey === "miner_srbminer" || algo.minerKey === "miner_bzminer") &&
             algo.mining_type === "CPU";
         const isCpu =
-            algo.minerKey === "miner_xmrig" ||
+            DataHelper.isCpuMinerKey(algo.minerKey) ||
             isCpuTyped;
         if (isCpu) {
             accepted += DataHelper.getAcceptedShares(algo) || 0;
@@ -2382,7 +2384,7 @@ DataHelper.getGpuShares = (data) => {
     let stale = 0;
     const algorithms = DataHelper.getAllAlgorithms(data);
     algorithms.forEach(algo => {
-        if (algo.minerKey === "miner_xmrig") return;
+        if (DataHelper.isCpuMinerKey(algo.minerKey)) return;
         if (algo.minerKey === "miner_srbminer" && algo.mining_type !== "GPU") return;
         if (algo.minerKey === "miner_bzminer" && algo.mining_type !== "GPU") return;
         if (algo.minerKey.startsWith("miner_custom_log_") && algo.minerKey !== "miner_custom_log_gpu") return;
@@ -4542,7 +4544,7 @@ function fmtEfficiency(hsPerW, algoName) {
 }
 function singleGpuAlgoOf(d) {
     const algos = DataHelper.getAllAlgorithms(d).filter((a) => {
-        if (a.minerKey === "miner_xmrig" || a.mining_type === "CPU") return false;
+        if (DataHelper.isCpuMinerKey(a.minerKey) || a.mining_type === "CPU") return false;
         if (a.minerKey && a.minerKey.startsWith("miner_custom_log_") && a.minerKey !== "miner_custom_log_gpu") return false;
         return true;
     });
@@ -6483,7 +6485,7 @@ function wdPoolNoPort(p) {
     return String(p || "").trim().replace(/^[a-z+]+:\/\//i, "").replace(/\/.*$/, "").replace(/:\d+$/, "");
 }
 function wdCpuInfo(d) {
-    const xm = d.miner_xmrig && typeof d.miner_xmrig === "object" ? d.miner_xmrig : null;
+    const xm = d.miner_xmrig && typeof d.miner_xmrig === "object" ? d.miner_xmrig : (d.miner_rabid_miner_cpu && typeof d.miner_rabid_miner_cpu === "object" ? d.miner_rabid_miner_cpu : null);
     const agentCpu = d.cpu_info && typeof d.cpu_info === "object" ? d.cpu_info : null;
     const xmCpu = xm && xm.cpu ? xm.cpu : null;
     const cpuInfo = (agentCpu || xmCpu) ? {
@@ -6670,7 +6672,7 @@ function renderCpusTab() {
         const d = rigsState[rigName]?.data;
         if (!d) return;
         const cpuInfo = wdCpuInfo(d);
-        const algos = DataHelper.getAllAlgorithms(d).filter((a) => a.minerKey === "miner_xmrig" || DataHelper.getMiningType(a) === "CPU");
+        const algos = DataHelper.getAllAlgorithms(d).filter((a) => DataHelper.isCpuMinerKey(a.minerKey) || DataHelper.getMiningType(a) === "CPU");
         const hasCpuData = !num(d.cpu_usage) || !num(d.cpu_temp) || cpuInfo || algos.length > 0 || d.cpu_service;
         if (!hasCpuData) return;
         const usage = num(d.cpu_usage) ? "--" : `${Number(d.cpu_usage).toFixed(1)}%`;
@@ -6687,7 +6689,7 @@ function renderCpusTab() {
             const ac = DataHelper.getAcceptedShares(a);
             const rj = DataHelper.getRejectedShares(a);
             if (typeof ac === "number" || typeof rj === "number") { haveShares = true; acc += ac || 0; rej += rj || 0; }
-            hr += DataHelper.getCpuHashrateHS(a) || (a.minerKey === "miner_xmrig" ? (DataHelper.getHashrateHS(a) || 0) : 0);
+            hr += DataHelper.getCpuHashrateHS(a) || (DataHelper.isCpuMinerKey(a.minerKey) ? (DataHelper.getHashrateHS(a) || 0) : 0);
         });
         const hrStr = hr > 0 ? fmtRateHs(hr, "").trim() : "--";
         const wdRawField = (label, inner) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${inner}</div></div>`;
@@ -6779,7 +6781,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
     const miners = DataHelper.getActiveMiners(d);
     const singleGpu = gpus.length === 1;
     const gpuAlgos = singleGpu ? DataHelper.getAllAlgorithms(d).filter((a) => {
-        if (a.minerKey === "miner_xmrig" || a.mining_type === "CPU") return false;
+        if (DataHelper.isCpuMinerKey(a.minerKey) || a.mining_type === "CPU") return false;
         if (a.minerKey.startsWith("miner_custom_log_") && a.minerKey !== "miner_custom_log_gpu") return false;
         return true;
     }) : [];

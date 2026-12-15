@@ -59,8 +59,8 @@ def _custom_miner_display_name():
 MINER_PROCESSES = {
     "xmrig.exe": "xmrig",
     "xmrig": "xmrig",
-    "rabid-miner-cpu.exe": "xmrig",
-    "rabid-miner-cpu": "xmrig",
+    "rabid-miner-cpu.exe": "rabid_miner_cpu",
+    "rabid-miner-cpu": "rabid_miner_cpu",
     "t-rex.exe": "trex",
     "t-rex": "trex",
     "trex.exe": "trex",
@@ -166,6 +166,7 @@ def collect_miner_stats_based_on_processes():
     miner_stats = {}
     miner_collectors = {
         "xmrig": collect_xmrig_stats,
+        "rabid_miner_cpu": collect_rabid_miner_cpu_stats,
         "lolminer": collect_lolminer_stats,
         "bzminer": collect_bzminer_stats,
         "rigel": collect_rigel_stats,
@@ -1714,14 +1715,15 @@ def collect_gminer_stats():
         shares_per_minute=data.get("shares_per_minute", 0),
         pool_speed=data.get("pool_speed", 0),
     )
-def collect_xmrig_stats():
+def collect_rabid_miner_cpu_stats():
+    """rabid-miner-cpu has the xmrig api: same call and reply layout, reported as its own miner ( miner_rabid_miner_cpu )"""
+    return collect_xmrig_stats("rabid-miner-cpu", os.environ.get("RABID_MINER_CPU_API_HOST", "127.0.0.1"), int(os.environ.get("RABID_MINER_CPU_API_PORT", "18080")), False)
+def collect_xmrig_stats(miner_name="xmrig", cpu_host=None, cpu_port=None, with_gpu=True):
     """Collect XMRig stats from CPU and/or GPU instances"""
-    cpu_host = os.environ.get("XMRIG_CPU_API_HOST",
-               os.environ.get("XMRIG_API_HOST",
-               os.environ.get("RABID_MINER_CPU_API_HOST", "127.0.0.1")))
-    cpu_port = int(os.environ.get("XMRIG_CPU_API_PORT",
-               os.environ.get("XMRIG_API_PORT",
-               os.environ.get("RABID_MINER_CPU_API_PORT", "18080"))))
+    if cpu_host is None:
+        cpu_host = os.environ.get("XMRIG_CPU_API_HOST", os.environ.get("XMRIG_API_HOST", "127.0.0.1"))
+    if cpu_port is None:
+        cpu_port = int(os.environ.get("XMRIG_CPU_API_PORT", os.environ.get("XMRIG_API_PORT", "18080")))
     gpu_host = os.environ.get("XMRIG_GPU_API_HOST", "127.0.0.1")
     gpu_port = int(os.environ.get("XMRIG_GPU_API_PORT", "18081"))
     cpu_data, gpu_data = {}, {}
@@ -1734,16 +1736,17 @@ def collect_xmrig_stats():
         cpu_status = "ok"
     except Exception:
         pass
-    try:
-        with urllib.request.urlopen(
-            f"http://{gpu_host}:{gpu_port}/2/summary", timeout=2.0
-        ) as r:
-            gpu_data   = json.loads(r.read().decode())
-        gpu_status = "ok"
-    except Exception:
-        pass
+    if with_gpu:
+        try:
+            with urllib.request.urlopen(
+                f"http://{gpu_host}:{gpu_port}/2/summary", timeout=2.0
+            ) as r:
+                gpu_data   = json.loads(r.read().decode())
+            gpu_status = "ok"
+        except Exception:
+            pass
     if cpu_status == "offline" and gpu_status == "offline":
-        return _build_miner_result("offline", "xmrig", error="Both XMRig instances unavailable")
+        return _build_miner_result("offline", miner_name, error="Both XMRig instances unavailable" if with_gpu else f"{miner_name} api unavailable")
     def _xmrig_algo(instance_data, instance_type, port):
         algo    = instance_data.get("algo", "unknown")
         hr_info = instance_data.get("hashrate", {})
@@ -1779,7 +1782,7 @@ def collect_xmrig_stats():
     load_avg = res.get("load_average", [0, 0, 0])
     cpu_info = source.get("cpu", {})
     return _build_miner_result(
-        "ok", "xmrig",
+        "ok", miner_name,
         miner_version=source.get("version", "unknown"),
         uptime_s=source.get("uptime", 0),
         algorithms=algorithms,
