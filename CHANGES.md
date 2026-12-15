@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature highlights: notes at the top
+
+**What:** in `FEATURES.md` the miner-control note and troubleshooting tip moved out of the Agent group to the top under the date, with a new "description" note ( the cpu / gpu / aux services line, now a note instead of a bullet ) first.
+
+**Verified:** file read back. Not run: GitHub rendering.
+
 ## Feature highlights split into general, agent and server
 
 **What:** `FEATURES.md` now lists the bullets that apply to both ( or neither ) first with no heading ( cpu / gpu / aux services, TLS, signed messages, update from github ), then **Agent ( worker )** ( rental platform details, OctaSpace node stats, sha256 verification, latest miner versions, shared telemetry collection, flightsheet OC / custom scripts only, plus the miner-control notes ) and **Server ( dashboard )** ( known miner templates, email / sms, Tailscale, MQTT topic rules, boot safety, re-send offline command ). Bullet text unchanged, only moved.
