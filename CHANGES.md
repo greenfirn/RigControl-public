@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Floating modules: same frame width as the Overview
+
+**What:** the floating modules had a 1px border ( Overview: 0.5px ) and the all-dark ones ( Send Cmd, Logs / Configs, GPU clocks, raw content ) had no grey ring at all. Modules with a grey dialog and a dark body ( Unlock, Quick Actions, Update Agent / Server, Color Scheme and JSON, the pools / wallet / custom URL / miner config popups, Templates miner ): `border-width: 0.5px`, their 3px body margin stays the grey ring. The all-dark four: `3px solid --surface-modal` border ( the grey ring ) plus a `0.5px` `--border-frame` outline on the outer edge, so they look like the other modules, the dialog gets 6px smaller inside. The line colour is the Tab Frame Border colour.
+
+**Verified:** CSS only, written against the existing modal rules. Not viewed in a browser; the all-dark modules ( Send Cmd, Logs ) are the ones to check, tell me if the ring is too wide or the content is clipped.
+
 ## Theme item: Tab Frame Border ( color-border-frame )
 
 **What:** the grey frame line of the tab panels is now its own theme colour. New CSS variable `--border-frame` ( default `var(--border-modal)`, so nothing changes until it is set ), new Themes > Colors row **Tab Frame Border** ( `color-border-frame` in `COLOR_SCHEME_MAP`, so it is saved, exported / imported in theme JSON and reset like the other colours ). It colours the frame of the Overview, GPU's, CPU's and Worker details dialogs and of the Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log and Settings panels ( the dialog border, the `::before` panel line and the 3px ring around the body ). It also colours the border of the floating modules ( Send Cmd, Logs / Configs, Quick Actions, Update Agent / Server, Unlock, Color Scheme and its JSON popup, raw content, the pools / wallet / custom URL / miner config popups, GPU clocks and the Templates miner popup ), `border-color` only. Only the colour is taken from it, the widths ( 0.5px / 1px / ring ) are not touched. Existing themes need no change: without the key it follows Popout Border ( `color-border-modal` ).

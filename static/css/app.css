@@ -10117,3 +10117,29 @@ body #fs-miner-config-modal .fs-miner-config-dialog,
 body #fs-pools-modal .fs-pools-dialog {
     border-color: var(--border-frame);
 }
+
+/* Floating modules: the same thin frame as the Overview ( 0.5px grey line, grey ring around the dark area ) */
+body #unlock-modal .cmd-dialog,
+body #fs-pools-modal .cmd-dialog,
+body #fs-wallet-save-modal .cmd-dialog,
+body #fs-custom-url-modal .cmd-dialog,
+body #fs-miner-config-modal .cmd-dialog,
+body #quick-actions-modal .cmd-dialog,
+body #update-agent-modal .cmd-dialog,
+body #update-server-modal .cmd-dialog,
+body #color-scheme-modal .cmd-dialog,
+body #color-scheme-json-modal .cmd-dialog,
+body #templates-miner-modal .cmd-dialog,
+body #fs-miner-config-modal .fs-miner-config-dialog,
+body #fs-pools-modal .fs-pools-dialog {
+    border-width: 0.5px;
+}
+/* whole dialog dark ( no inner body ): a 3px grey ring inside a thin grey line */
+body #cmd-modal .cmd-dialog,
+body #logs-modal .cmd-dialog,
+body #gpu-clocks-modal .cmd-dialog,
+body #raw-content-modal .cmd-dialog {
+    border: 3px solid var(--surface-modal);
+    outline: 0.5px solid var(--border-frame);
+    outline-offset: -0.5px;
+}
