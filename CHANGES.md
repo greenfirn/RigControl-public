@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature highlights split into general, agent and server
+
+**What:** `FEATURES.md` now lists the bullets that apply to both ( or neither ) first with no heading ( cpu / gpu / aux services, TLS, signed messages, update from github ), then **Agent ( worker )** ( rental platform details, OctaSpace node stats, sha256 verification, latest miner versions, shared telemetry collection, flightsheet OC / custom scripts only, plus the miner-control notes ) and **Server ( dashboard )** ( known miner templates, email / sms, Tailscale, MQTT topic rules, boot safety, re-send offline command ). Bullet text unchanged, only moved.
+
+**Verified:** each bullet is in exactly one group, none lost ( script asserts ). The server READMEs' own short lists are unchanged. Not run: GitHub rendering.
+
 ## 2026-12-15 - step-by-step steps moved into their own step-by-step.md ( Pi server, Windows server, agent )
 
 **What:** the numbered install steps of each README moved into a `step-by-step.md` in the same folder, with their own contents list at the top: `rigcontrol_dashboard_server_pi/step-by-step.md` ( steps 1-9 incl. update the server from github ), `rigcontrol_dashboard_server_windows/step-by-step.md` ( steps 1-8 and Update ), `rigcontrol_agent/step-by-step.md` ( steps 1-8 ). Each README Contents has a single "step-by-step" link to it. Description, full install, miner templates, miner api settings, Windows worker sections, notes and the other parts stay in the READMEs. Every link to a moved section was updated: inside the READMEs and step-by-step files ( links to the other file get `README.md#` / `step-by-step.md#` ), `manual-setup.md` files, the Pi guides, `FEATURES.md`, `IMPORTANT-UPDATES.md` ( old entries too ). Two links that were already broken were fixed on the way ( `#7-miner-api-ports--apiconf-`, the Windows server "share the data" link ). The Docs tab list has the three new files, the Pi `install.sh` copies `step-by-step.md` next to the README and `compare-server-files.sh` compares it.
