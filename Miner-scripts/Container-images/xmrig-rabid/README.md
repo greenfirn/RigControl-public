@@ -34,7 +34,7 @@ The miner is faster with huge pages and prints a warning without them. They are 
 |---|---|
 | Container image | `YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3` |
 | Command | empty, the pool settings are set with the environment variables below |
-| Environment | `ALGO`, `POOL`, `WALLET`, `WORKER` and `FLAGS` ( below ) |
+| Environment | `ALGO`, `POOL`, `WALLET`, `WORKER` and `API_PORT` ( below ) |
 | Port publishing | `18080` to `18080`, the miner API port. Without it ( or Network Host ) the dashboard shows no stats |
 | Network Host | on, then `--http-host=127.0.0.1` reaches the agent on the node |
 
@@ -46,9 +46,11 @@ Environment variables, an example for `rx/zecnero2` ( replace `host:port` and `W
 | `POOL` | `host:port` |
 | `WALLET` | `WALLET` |
 | `WORKER` | the worker name, added to the wallet as `WALLET.WORKER` |
-| `FLAGS` | `--http-host=127.0.0.1 --http-port=18080` |
+| `API_PORT` | `18080` |
 
-The miner API needs its flags: `FLAGS` above makes xmrig answer on `127.0.0.1:18080`, the port the agent reads for a CPU xmrig ( with the Network Host option on; without it use `--http-host=0.0.0.0` and publish the port ). The agent detects the container by its image name ( `xmrig` in `xmrig-rabid` ) and reads the miner stats like for an xmrig on the node itself. If the node uses another port, set it in `/etc/rigcontrol/rigcontrol-agent.conf` ( `XMRIG_CPU_API_PORT`, see the agent README, Miner API ports ).
+The miner API needs its flags: `API_PORT` above adds `--http-host 127.0.0.1 --http-port 18080` to the miner, xmrig then answers on `127.0.0.1:18080`, the port the agent reads for a CPU xmrig ( with the Network Host option on; without it set `API_HOST` to `0.0.0.0` and publish the port ). Nothing is added when the Command already has `--http-port`. The agent detects the container by its image name ( `xmrig` in `xmrig-rabid` ) and reads the miner stats like for an xmrig on the node itself. If the node uses another port, set it in `/etc/rigcontrol/rigcontrol-agent.conf` ( `XMRIG_CPU_API_PORT`, see the agent README, Miner API ports ).
+
+`%WORKER_NAME%` in the Command ( and in `WALLET`, `WORKER`, `FLAGS` ) is replaced with the worker name: the `WORKER_NAME` environment variable if set, otherwise the container's hostname. The start log shows it ( `[INFO] %WORKER_NAME% = <name>` ). A container's hostname is its own id unless the platform shares the host's hostname, so check that line on the node and set `WORKER_NAME` as an environment variable if it is not the name you want. Example: `WORKER` = `%WORKER_NAME%`.
 
 ## Settings
 
@@ -56,10 +58,27 @@ The miner API needs its flags: `FLAGS` above makes xmrig answer on `127.0.0.1:18
 |---|---|
 | `ALGO`, `POOL`, `WALLET` | set all three, or the container's arguments ( the Command ) are passed to the miner instead |
 | `WORKER` | optional worker name, added as `WALLET.WORKER` |
+| `WORKER_NAME` | what `%WORKER_NAME%` becomes, default the container's hostname |
 | `FLAGS` | optional extra miner flags. Don't use `--cuda` or `--no-cpu` |
+| `API_PORT`, `API_HOST` | adds `--http-port` and `--http-host` ( host default `127.0.0.1` ), with a Command or without |
 | `MINER_URL` | tarball to download, default the Rabid 6.27.3-rabid linux static x64 package |
 | `MINER_SHA256` | optional. Refuses a tarball that doesn't match |
 | `RESTART_DELAY` | seconds between restarts, default 10 |
+
+The start log shows each step ( **Show Logs** of the job ):
+
+```
+[xmrig-rabid] %WORKER_NAME% = 5950x-2-5070ti
+[xmrig-rabid] checking the installed miner...
+[xmrig-rabid] downloading https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v6.27.3-rabid/rabid-miner-cpu-6.27.3-rabid-linux-static-x64.tar.gz
+[xmrig-rabid] SHA-256 ...
+[xmrig-rabid] WARN: MINER_SHA256 is not set, this download is not verified
+[xmrig-rabid] extracting to /miner/rabid
+[xmrig-rabid] installed rabid-miner-cpu as /miner/rabid/xmrig
+[xmrig-rabid] launching /miner/rabid/xmrig -a rx/zecnero2 -o host:port -u WALLET.5950x-2-5070ti --http-host 127.0.0.1 --http-port 18080 ( date )
+```
+
+The download is kept in the container, a restart of the miner process does not download it again; a new container ( a restarted idle job ) does.
 
 ## Pin the download ( recommended )
 

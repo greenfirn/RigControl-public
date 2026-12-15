@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## xmrig-rabid image: same logging as the wildrig-ng image, API_PORT
+
+**What:** the entrypoint log lines use the `[xmrig-rabid]` prefix like the wildrig-ng image ( warnings and errors go to stderr with `WARN:` / `ERROR:` ) and show each step: checking the installed miner, up to date, downloading, SHA-256, extracting, installed, and the full launch line with the arguments. `API_PORT` ( and `API_HOST`, default 127.0.0.1 ) adds `--http-host` / `--http-port` to the miner, with a Command or without, and nothing is added when the arguments already contain `--http-port`. This is the same idea as `API_PORT` in the wildrig-ng image and replaces setting the API flags through `FLAGS` in the README example. README: the new variables and an example of the start log.
+
+**Verified:** `bash -n`; the entrypoint run with a fake miner: env settings with `API_PORT`, Command arguments with `--http-port` already set ( not added twice ), and a fresh download from a local tar.gz ( file url ): checking, downloading, SHA-256, warning, extracting, installed, launching. The image was not rebuilt, push it again to use it on a node. The launch line prints the arguments including the wallet, like the miner's own log does.
+
+## xmrig-rabid image: %WORKER_NAME% substitution
+
+**What:** `entrypoint.sh` replaces `%WORKER_NAME%` in the Command ( the container arguments ) and in the `WALLET`, `WORKER` and `FLAGS` environment variables with the `WORKER_NAME` variable, or the container's hostname when it is not set, like the wildrig-ng image. The start log prints `[INFO] %WORKER_NAME% = <name>` when a replacement was made. README: the behaviour and the `WORKER_NAME` variable.
+
+**Verified:** `bash -n`; the entrypoint run with a fake miner binary: env path ( `WORKER` and `FLAGS` ), `WORKER_NAME` set with Command arguments, and no token ( unchanged ). The image was not rebuilt, push it again to use this on a node.
+
 ## Container image: xmrig-rabid
 
 **What:** new `Miner-scripts/Container-images/xmrig-rabid/` ( `Dockerfile` and `entrypoint.sh` from the uploaded xmrig-rabid zip, unchanged, and a `README.md` in the format of the wildrig-ng image: create the image on Docker Hub with `YOUR_DOCKERHUB_USER`, the idle job fields, the environment variables, pinning the download with `MINER_SHA256`, another miner version, a local test ). It runs the Rabid CPU miner ( xmrig fork ) downloaded at start. The README points to the huge pages step of the agent README and shows the `FLAGS` for the miner API ( `--http-host` / `--http-port` ) so the agent can read it as xmrig.
