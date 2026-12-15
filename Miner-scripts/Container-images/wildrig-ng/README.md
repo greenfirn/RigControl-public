@@ -2,27 +2,27 @@
 
 [Main README](../../../README.md)
 
-An image with wildrig-ng for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ).
+An image with wildrig-ng for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). `%WORKER_NAME%` in the Command is replaced with the node's hostname ( or the `WORKER_NAME` environment variable if set ), so the same job and wallet setup works on every node and each node mines under its own worker name.
 
 The `latest` tag always runs the newest wildrig-ng: on every start `entrypoint.sh` looks up the latest release on GitHub and, when it differs from the installed one, downloads it and extracts it with `--strip-components=1`. If the lookup or download fails it runs the version already in the image ( 1.0.10, the `WILDRIG_NG_VERSION` build argument ).
 
 ## Create the image on Docker Hub
 
-Docker Desktop running, a free Docker Hub account ( replace `YOUR_DOCKERHUB_USER` with your Docker Hub user name ). Windows cmd, or a Linux shell ( add `sudo` before `docker` ):
+On an Ubuntu machine with Docker installed, a free Docker Hub account ( replace `YOUR_DOCKERHUB_USER` with your Docker Hub user name ):
 
 ```
 mkdir wildrig-ng-image
 cd wildrig-ng-image
 curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/wildrig-ng/Dockerfile
 curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/wildrig-ng/entrypoint.sh
-docker login -u YOUR_DOCKERHUB_USER
-docker build -t YOUR_DOCKERHUB_USER/wildrig-ng:latest .
-docker push YOUR_DOCKERHUB_USER/wildrig-ng:latest
+sudo docker login -u YOUR_DOCKERHUB_USER
+sudo docker build -t YOUR_DOCKERHUB_USER/wildrig-ng:latest .
+sudo docker push YOUR_DOCKERHUB_USER/wildrig-ng:latest
 ```
 
-`docker login` asks for the password, or an access token ( Docker Hub > Account settings > Personal access tokens, Read & Write ). The repository must be public, the node pulls it without a login. `entrypoint.sh` must keep Unix ( LF ) line endings.
+`sudo docker login` asks for the password, or an access token ( Docker Hub > Account settings > Personal access tokens, Read & Write ). The repository must be public, the node pulls it without a login. `entrypoint.sh` must keep Unix ( LF ) line endings.
 
-Another CUDA base: `--build-arg CUDA_IMAGE=nvidia/cuda:12.4.0-runtime-ubuntu22.04`. Another wildrig-ng version baked in: `--build-arg WILDRIG_NG_VERSION=1.0.11`. Run the commands again with the same tag to replace the image; the node keeps its local copy, so disable and enable the idle job or run `docker pull YOUR_DOCKERHUB_USER/wildrig-ng:latest` on the node.
+Another CUDA base: `--build-arg CUDA_IMAGE=nvidia/cuda:12.4.0-runtime-ubuntu22.04`. Another wildrig-ng version baked in: `--build-arg WILDRIG_NG_VERSION=1.0.11`. Run the commands again with the same tag to replace the image; the node keeps its local copy, so disable and enable the idle job or run `sudo docker pull YOUR_DOCKERHUB_USER/wildrig-ng:latest` on the node.
 
 ## Idle job ( CUBE > Hosting > Idle Jobs > Custom )
 
@@ -81,7 +81,7 @@ The start log shows each step ( **Show Logs** of the job ):
 
 An update lives in the container's writable layer, so a new container ( a restarted idle job ) downloads it again; rebuild the image to bake a newer version in.
 
-Test it on your own machine first: `docker run --rm --gpus all YOUR_DOCKERHUB_USER/wildrig-ng:latest --algo ...`.
+Test it on your own machine first: `sudo docker run --rm --gpus all YOUR_DOCKERHUB_USER/wildrig-ng:latest --algo ...`.
 
 ## Inspect any Docker Hub image ( entrypoint, command, variables )
 

@@ -2,7 +2,7 @@
 
 [Main README](../../../README.md)
 
-An image for the Rabid CPU miner ( an xmrig fork, `rabid-miner-cpu` 6.27.3-rabid, [releases on GitLab](https://gitlab.com/rabidmining/xmrig-rabid/-/releases) ) for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). CPU mining only.
+An image for the Rabid CPU miner ( an xmrig fork, `rabid-miner-cpu` 6.27.3-rabid, [releases on GitLab](https://gitlab.com/rabidmining/xmrig-rabid/-/releases) ) for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). CPU mining only. `%WORKER_NAME%` in the Command is replaced with the node's hostname ( or the `WORKER_NAME` environment variable if set ), so the same job and wallet setup works on every node and each node mines under its own worker name.
 
 The image is `octaspace/xmrig-cuda:1` ( or a small base, see below ) with a new `entrypoint.sh`. The miner is not baked into the image: on start `entrypoint.sh` downloads the tarball from `MINER_URL`, unpacks it, keeps the largest executable named `xmrig*` or `rabid*` as the miner and runs it. If the miner exits it is started again after `RESTART_DELAY` seconds. A download that is already there from the same `MINER_URL` is reused.
 

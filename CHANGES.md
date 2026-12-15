@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Container image READMEs: %WORKER_NAME% in the intro
+
+**What:** the first intro paragraph of the wildrig-ng, bzminer and xmrig-rabid READMEs now says that `%WORKER_NAME%` in the Command is replaced with the node's hostname ( or the `WORKER_NAME` variable ), so the same job works on every node. The detailed paragraph ( where to check the name in the log ) stays in the idle job section.
+
+**Verified:** markdown only.
+
 ## Container image READMEs: Ubuntu, sudo in the docker commands
 
 **What:** the "Create the image on Docker Hub" step of the bzminer, wildrig-ng and xmrig-rabid READMEs now assumes an Ubuntu machine with Docker installed ( no more "Docker Desktop / Windows cmd" ) and the `docker login`, `docker build`, `docker push` lines, the `docker pull` / `docker run` / `docker logs` mentions start with `sudo`. The wildrig-ng "inspect any Docker Hub image" section already had sudo and its Windows cmd note is unchanged.

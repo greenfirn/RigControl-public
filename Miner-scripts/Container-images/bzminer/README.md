@@ -4,13 +4,13 @@
 
 [Main README](../../../README.md)
 
-An image with bzminer and the GPU runtimes it needs for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). Based on the bzminer docker package, changed so the container updates itself to the latest bzminer on every start. [DOCKER.md](DOCKER.md) is the bzminer image documentation ( GPU flags per vendor, config, dashboard ).
+An image with bzminer and the GPU runtimes it needs for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). Based on the bzminer docker package, changed so the container updates itself to the latest bzminer on every start. [DOCKER.md](DOCKER.md) is the bzminer image documentation ( GPU flags per vendor, config, dashboard ). `%WORKER_NAME%` in the Command is replaced with the node's hostname ( or the `WORKER_NAME` environment variable if set ), so the same job and wallet setup works on every node and each node mines under its own worker name.
 
 On every start `entrypoint.sh` looks up the latest release on GitHub and, when it differs from the installed one, downloads it and extracts it with `--strip-components=1`. If the lookup or download fails it runs the version already in the image ( v100.94, the `BZMINER_VERSION` build argument ).
 
 ## Create the image on Docker Hub
 
-Docker Desktop running, a free Docker Hub account ( replace `YOUR_DOCKERHUB_USER` with your Docker Hub user name ). Windows cmd, or a Linux shell ( add `sudo` before `docker` ):
+On an Ubuntu machine with Docker installed, a free Docker Hub account ( replace `YOUR_DOCKERHUB_USER` with your Docker Hub user name ):
 
 ```
 mkdir bzminer-image
@@ -18,14 +18,14 @@ cd bzminer-image
 curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/bzminer/Dockerfile
 curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/bzminer/entrypoint.sh
 curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/bzminer/DOCKER.md
-docker login -u YOUR_DOCKERHUB_USER
-docker build -t YOUR_DOCKERHUB_USER/bzminer:latest .
-docker push YOUR_DOCKERHUB_USER/bzminer:latest
+sudo docker login -u YOUR_DOCKERHUB_USER
+sudo docker build -t YOUR_DOCKERHUB_USER/bzminer:latest .
+sudo docker push YOUR_DOCKERHUB_USER/bzminer:latest
 ```
 
-`docker login` asks for the password, or an access token ( Docker Hub > Account settings > Personal access tokens, Read & Write ). The repository must be public, the node pulls it without a login. `entrypoint.sh` must keep Unix ( LF ) line endings.
+`sudo docker login` asks for the password, or an access token ( Docker Hub > Account settings > Personal access tokens, Read & Write ). The repository must be public, the node pulls it without a login. `entrypoint.sh` must keep Unix ( LF ) line endings.
 
-Another bzminer version baked in: `--build-arg BZMINER_VERSION=v100.95`. Run it again with the same tag to replace the image; the node keeps its local copy, so disable and enable the idle job or run `docker pull YOUR_DOCKERHUB_USER/bzminer:latest` on the node.
+Another bzminer version baked in: `--build-arg BZMINER_VERSION=v100.95`. Run it again with the same tag to replace the image; the node keeps its local copy, so disable and enable the idle job or run `sudo docker pull YOUR_DOCKERHUB_USER/bzminer:latest` on the node.
 
 ## Idle job ( CUBE > Hosting > Idle Jobs > Custom )
 
@@ -36,6 +36,12 @@ Another bzminer version baked in: `--build-arg BZMINER_VERSION=v100.95`. Run it 
 | Port publishing | `4014` to `4014`, bzminer's API port. Without it the dashboard shows no stats |
 | Network Host | on, as in the wildrig-ng job that works ( not tried with bzminer ) |
 | Privileged | only for overclocking, MSR tuning and huge pages, see [DOCKER.md](DOCKER.md) |
+
+Example Command ( replace `pool:port` and `WALLET` ), `%WORKER_NAME%` is the hostname:
+
+```
+-a pearl -o stratum+tcp://pool:port -w WALLET.%WORKER_NAME%
+```
 
 `%WORKER_NAME%` in the Command is replaced with the worker name: the `WORKER_NAME` environment variable if set, otherwise the container's hostname. The start log shows it ( `[bzminer] %WORKER_NAME% = <name>` ). A container's hostname is its own id unless the platform shares the host's hostname, so check that line on the node and set `WORKER_NAME` as an environment variable if it is not the name you want.
 
@@ -60,6 +66,6 @@ The start log shows each step ( **Show Logs** of the job ):
 
 An update lives in the container's writable layer, so a new container ( a restarted idle job ) downloads it again; rebuild the image to bake a newer version in.
 
-Test it on your own machine first: `docker run --rm --gpus all YOUR_DOCKERHUB_USER/bzminer:latest -a ...`.
+Test it on your own machine first: `sudo docker run --rm --gpus all YOUR_DOCKERHUB_USER/bzminer:latest -a ...`.
 
 How to look at another image's entrypoint and variables: see the [wildrig-ng image readme](../wildrig-ng/README.md#inspect-any-docker-hub-image--entrypoint-command-variables-).
