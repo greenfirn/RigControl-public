@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: slot hint text
+
+**What:** Locked-slot hint now reads "choose which type(s) of miners this fs applies, un-checked slots will not replace current fs".
+
+**Verified:** `node --check`. NOT run: browser.
+
 ## 2026-12-15 - Flightsheet: re-sync slot ticks/tabs when Miner Config closes
 
 **What:** Closing Miner Config now re-syncs the slot checkboxes, tab disabled state and locked panel. Could NOT reproduce the slot being disabled on close in jsdom (tick, open, switch tab, clear, cancel, apply, close all kept the slot ticked), so this is a defensive fix, not a confirmed root-cause fix.

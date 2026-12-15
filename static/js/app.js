@@ -11283,7 +11283,7 @@ function fsSyncSlotChecksUI() {
         panel.inert = locked;
     }
     const hint = document.getElementById("fs-slot-writes-hint");
-    if (hint) hint.textContent = locked ? `Tick ${active.toUpperCase()} to edit its settings` : "";
+    if (hint) hint.textContent = locked ? "choose which type(s) of miners this fs applies, un-checked slots will not replace current fs" : "";
 }
 function fsConfirmNoMiner() {
     const active = getCurrentFsServiceType();
