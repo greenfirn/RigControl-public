@@ -12936,8 +12936,16 @@ const FS_ADVANCED_VALUE_KEYS = [
     "MC_ENGINE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_RESET_OC_ON_IDLE",
     "MC_RESET_POWER_LIMIT", "MC_START_SCRIPT", "MC_STOP_SCRIPT"
 ];
+const FS_TEMPLATE_DEFAULT = "%WAL%.%WORKER_NAME%";
+function fsSetDefaultTemplate() {
+    const el = document.getElementById("fs-field-template");
+    if (el && !el.value) el.value = FS_TEMPLATE_DEFAULT;
+}
 function fsSlotHasAdvancedContent(values) {
-    return FS_ADVANCED_VALUE_KEYS.some((k) => (values[k] || "").trim() !== "");
+    return FS_ADVANCED_VALUE_KEYS.some((k) => {
+        const v = (values[k] || "").trim();
+        return v !== "" && !(k === "TEMPLATE" && v === FS_TEMPLATE_DEFAULT);
+    });
 }
 function buildFsActivePreview() {
     const activeService = getCurrentFsServiceType();
@@ -13187,6 +13195,7 @@ function resetFsFieldInputsForNewSlot() {
         if (!el) continue;
         el.value = id === "fs-field-service-type" ? "gpu" : "";
     }
+    fsSetDefaultTemplate();
     for (const id of Object.keys(FS_CHECKBOX_FIELD_DEFAULTS)) {
         const el = document.getElementById(id);
         if (el) el.checked = false;
@@ -19234,6 +19243,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         selectedFlightsheetId = null;
         autoResizeFsRaw();
         clearFsFields();
+        fsSetDefaultTemplate();
         document.querySelectorAll('.selected').forEach(item => {
             item.classList.remove('active');
             item.classList.remove('selected');
@@ -19244,6 +19254,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const status = document.getElementById("fs-status");
         if (status) status.textContent = "Cleared";
     });
+    fsSetDefaultTemplate();
     document.getElementById("fs-raw")?.addEventListener("input", (e) => {
         autoResizeFsRaw();
         populateFsFieldsFromRaw(e.target.value);

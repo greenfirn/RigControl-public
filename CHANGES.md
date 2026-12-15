@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: TEMPLATE filled with %WAL%.%WORKER_NAME% for a new flightsheet
+
+**What:** the miner config TEMPLATE ( wallet and worker template ) showed `%WAL%.%WORKER_NAME%` only as a grey hint. A new flightsheet now has it filled in as a real value: at page load, after Clear, and for a new empty service slot ( gpu / cpu / aux ). Loading a saved flightsheet is unchanged ( its own template, or empty if it had none ). A TEMPLATE that is only this default does not count as content, so an empty flightsheet is still empty ( no raw preview, no "no miner" prompt change ).
+
+**Verified:** `node --check`; not run in a browser.
+
 ## Container image READMEs: %WORKER_NAME% in the intro
 
 **What:** the first intro paragraph of the wildrig-ng, bzminer and xmrig-rabid READMEs now says that `%WORKER_NAME%` in the Command is replaced with the node's hostname ( or the `WORKER_NAME` variable ), so the same job works on every node. The detailed paragraph ( where to check the name in the log ) stays in the idle job section.
