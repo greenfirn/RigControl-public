@@ -375,11 +375,12 @@ MINER_SHA256_REQUIRE="${MINER_SHA256_REQUIRE:-none}"
 for _w in $(echo "$MINER_SHA256_REQUIRE" | tr 'A-Z,' 'a-z '); do
     case "$_w" in
         all|1|true|0|off|none|custom|xmrig|wildrig-multi|wildrig|wildrig-ng|bzminer|srbminer|srbminer-cpu|rigel|lolminer|onezerominer|gminer|teamredminer|trexminer|trex) ;;
-        *) echo "WARNING: MINER_SHA256_REQUIRE: unknown miner '$_w', ignored" ;;
+        *) [[ "$_w" =~ ^[a-z0-9._-]+$ ]] || echo "WARNING: MINER_SHA256_REQUIRE: unknown miner '$_w', ignored" ;;
     esac
 done
 sha256_required() {
-    local want n="$1" alt=""
+    local want n alt=""
+    n="$(echo "$1" | tr 'A-Z' 'a-z')"
     want=" $(echo "$MINER_SHA256_REQUIRE" | tr 'A-Z,' 'a-z ') "
     case "$n" in trexminer) alt=trex ;; wildrig-multi) alt=wildrig ;; esac
     case "$want" in *" all "*|*" 1 "*|*" true "*|*" $n "*|*" ${alt:-$n} "*) return 0 ;; esac
@@ -520,8 +521,9 @@ sha_refused() {
     fi
 }
 verify_sha256() {
-    local file="$1" url="$2" name="$3" sha_url="${4:-}" expected actual req=no src="GitHub release"
+    local file="$1" url="$2" name="$3" sha_url="${4:-}" group="${5:-}" expected actual req=no src="GitHub release"
     sha256_required "$name" && req=yes
+    [ -n "$group" ] && sha256_required "$group" && req=yes
     echo "  Checking sha256 of $file ( $name, required: $req ) ..."
     if [ -n "$sha_url" ] && [ "$sha_url" != "0" ]; then
         src="published checksum file"
@@ -608,7 +610,7 @@ install_custom_miner() {
         mkdir -p "$miner_dir"
         cd "$miner_dir"
         download_with_retry "$file" "$url"
-        verify_sha256 "$file" "$url" "custom" "${CUSTOM_MINER_SHA256_URL:-}" || exit 1
+        verify_sha256 "$file" "$url" "$bin_name" "${CUSTOM_MINER_SHA256_URL:-}" custom || exit 1
         echo "  Extracting on top of $miner_dir..."
         case "$file" in
             *.tar.gz|*.tgz)  tar -xzf "$file" --strip-components=1 ;;
