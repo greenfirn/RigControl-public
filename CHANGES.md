@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## xmrig-rabid README: link to the Rabid releases
+
+**What:** the README links to the Rabid Mining xmrig-rabid releases page on GitLab ( https://gitlab.com/rabidmining/xmrig-rabid/-/releases ) in the first paragraph and in "Another miner version".
+
+**Verified:** markdown only, the link was not opened from here.
+
 ## xmrig-rabid image: same logging as the wildrig-ng image, API_PORT
 
 **What:** the entrypoint log lines use the `[xmrig-rabid]` prefix like the wildrig-ng image ( warnings and errors go to stderr with `WARN:` / `ERROR:` ) and show each step: checking the installed miner, up to date, downloading, SHA-256, extracting, installed, and the full launch line with the arguments. `API_PORT` ( and `API_HOST`, default 127.0.0.1 ) adds `--http-host` / `--http-port` to the miner, with a Command or without, and nothing is added when the arguments already contain `--http-port`. This is the same idea as `API_PORT` in the wildrig-ng image and replaces setting the API flags through `FLAGS` in the README example. README: the new variables and an example of the start log.

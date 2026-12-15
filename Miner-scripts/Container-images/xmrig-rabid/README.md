@@ -2,7 +2,7 @@
 
 [Main README](../../../README.md)
 
-An image for the Rabid CPU miner ( an xmrig fork, `rabid-miner-cpu` 6.27.3-rabid ) for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). CPU mining only.
+An image for the Rabid CPU miner ( an xmrig fork, `rabid-miner-cpu` 6.27.3-rabid, [releases on GitLab](https://gitlab.com/rabidmining/xmrig-rabid/-/releases) ) for a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) ( the platform starts it when the node is idle and stops it when it is rented ). CPU mining only.
 
 The image is `octaspace/xmrig-cuda:1` ( or a small base, see below ) with a new `entrypoint.sh`. The miner is not baked into the image: on start `entrypoint.sh` downloads the tarball from `MINER_URL`, unpacks it, keeps the largest executable named `xmrig*` or `rabid*` as the miner and runs it. If the miner exits it is started again after `RESTART_DELAY` seconds. A download that is already there from the same `MINER_URL` is reused.
 
@@ -86,7 +86,7 @@ The start log prints the SHA-256 of the downloaded tarball ( **Show Logs** of th
 
 ## Another miner version
 
-No rebuild needed. Set `MINER_URL` to the new tarball ( and change or remove `MINER_SHA256` at the same time ) and restart the idle job.
+New versions are on the [Rabid Mining xmrig-rabid releases page](https://gitlab.com/rabidmining/xmrig-rabid/-/releases). No rebuild needed. Set `MINER_URL` to the new tarball ( and change or remove `MINER_SHA256` at the same time ) and restart the idle job.
 
 ## Test it on your own machine
 
