@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's / CPU's tabs: row height like the Overview
+
+**What:** the worker rows in GPU's / CPU's used the page text size, the Overview rows use the Main list font size ( 10px by default ), so the rows were taller. The rows now use the same font size, 10px 12px padding ( 34px on the left for the checkbox ), normal line height, no extra margin or padding on the inner item, centred grid. Multi-GPU workers keep one row per GPU with a 4px gap.
+
+**Verified:** CSS only, not measured in a browser. If the heights still differ, send a screenshot with both tabs and I will compare the numbers.
+
 ## GPU's / CPU's tabs: no worker name label, one colour per worker
 
 **What:** the small worker-name label above the first value of each worker is removed ( all labels are gone from the rows, the header bar has the titles ), so the rows are one line each. Each worker block has one colour for all of its rows, alternating A / B from worker to worker ( set with classes `wd-w-a` / `wd-w-b` by position, not by CSS child order, the header no longer shifts it ). Colours are the same two as before ( `surface-row-alt` / `surface-row` ). The worker is still named in the row tooltip ( "Open config for ... " ) and clicking the row opens it.
