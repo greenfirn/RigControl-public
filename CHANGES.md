@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature highlights: date title removed
+
+**What:** the "Dec 12, 2026" line under the title in `FEATURES.md` is removed.
+
+**Verified:** file read back. Not run: GitHub rendering.
+
 ## Feature highlights: notes at the top
 
 **What:** in `FEATURES.md` the miner-control note and troubleshooting tip moved out of the Agent group to the top under the date, with a new "description" note ( the cpu / gpu / aux services line, now a note instead of a bullet ) first.

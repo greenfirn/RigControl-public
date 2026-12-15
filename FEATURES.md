@@ -2,8 +2,6 @@
 
 # Feature highlights
 
-**Dec 12, 2026**
-
 > **description:** the dashboard controls three systemd services on each worker, cpu, gpu and aux, for mining or running a node
 >
 > **note:** miner-control can be installed and used on its own, without the miner scripts and without a flightsheet: set `MINER_START_STOP` false and the gpu / cpu / aux services run the `miner-control.conf` settings only ( overclocks, start / stop scripts ), for easy custom setups, see [Miner-control](Miner-scripts/Miner-control/README.md)
