@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: template-added miners keep their name in the MINER box
+
+**What:** Picking a miner added in Settings > Templates no longer converts the form to "custom". MINER stays the template name (e.g. rabid-miner-cpu), the custom name / URL fields stay empty, and the ARGS box holds only the extra args. The saved item is still a custom item for the worker (`miner: custom`, `miner_alt`, `install_url`, full `user_config`) plus a new `miner_config.tpl_args` holding the extra args, so reopening the flightsheet shows the template name again. Older flightsheets saved by the previous conversion (no `tpl_args`) still open as custom.
+
+**Verified:** `node --check`; jsdom: select template, build item, reload fields (MINER = rabid-miner-cpu, ARGS restored, custom fields empty). NOT run: browser, a worker with the new `tpl_args` key (should be ignored by miner-control/agent, not tested). Raw content still shows the custom-miner fields because that is what workers read.
+
 ## 2026-12-15 - Flightsheet: MINER tooltip
 
 **What:** The MINER label and input show the tooltip "see templates in settings to add more miners".

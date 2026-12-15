@@ -12155,6 +12155,9 @@ function buildRigGpuItemObject(values, stash) {
         const tplUrl = templateInstallUrl(tplMinerDef, values.VERSION);
         if (tplUrl) minerConfig.install_url = tplUrl;
         else delete minerConfig.install_url;
+        minerConfig.tpl_args = String(values.ARGS || "");
+    } else {
+        delete minerConfig.tpl_args;
     }
     const minerLowerForStash = (values.MINER || "").toLowerCase();
     const userConfigForJson =
@@ -12830,7 +12833,9 @@ function buildXmrigArgsFromConfig(userConfig, cpuConfig) {
 }
 function fsFieldsFromRigGpuJsonItem(item) {
     const mc = item.miner_config || {};
-    const isCustom = item.miner === "custom";
+    const tplLoadName = (item.miner === "custom" && typeof mc.tpl_args === "string") ? String(item.miner_alt || "").trim().toLowerCase() : "";
+    const isTplLoad = !!tplLoadName && !!templateOnlyMinerDef(tplLoadName);
+    const isCustom = item.miner === "custom" && !isTplLoad;
     let pool = "";
     {
         let resolvedUrl = resolveHiveosUrlToken(mc.url || "", item.pool_urls);
@@ -12868,7 +12873,7 @@ function fsFieldsFromRigGpuJsonItem(item) {
         RESTART: item.restart || "",
         VERSION: item.version || "",
         ARGS_ONLY: (mc.args_only === 1 || mc.args_only === "1" || mc.args_only === true) ? "true" : "false",
-        MINER: isCustom ? "custom" : (item.miner_alt || mc.fork || item.miner || ""),
+        MINER: isCustom ? "custom" : (isTplLoad ? tplLoadName : (item.miner_alt || mc.fork || item.miner || "")),
         ALGO: mc.algo || "",
         POOL: pool,
         TEMPLATE: mc.template || "",
@@ -12876,6 +12881,7 @@ function fsFieldsFromRigGpuJsonItem(item) {
         PASS: mc.pass || "",
         ARGS: (() => {
             const resolvedMinerLower = (item.miner_alt || mc.fork || item.miner || "").toLowerCase();
+            if (isTplLoad) return String(mc.tpl_args || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
             if (isCustom) {
                 return (mc.user_config || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
             }
@@ -13335,34 +13341,6 @@ function updateFsMinerConfigTitle() {
     } else {
         titleEl.textContent = `${minerName} configuration`;
     }
-}
-function fsConvertTemplateMinerToCustom() {
-    const minerEl = document.getElementById("fs-field-miner");
-    const def = minerEl ? templateOnlyMinerDef(minerEl.value) : null;
-    if (!def || !def.install_url) return false;
-    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
-    if ((document.getElementById("fs-field-custom-miner")?.value || "").trim()) {
-        setVal("fs-field-custom-miner", "");
-        setVal("fs-field-custom-miner-url", "");
-        setVal("fs-field-args", "");
-    }
-    if (fsRigGpuItemOriginal) {
-        fsRigGpuItemOriginal = { ...fsRigGpuItemOriginal };
-        for (const k of ["api_host", "api_port", "log_path", "log_style", "miner_alt"]) delete fsRigGpuItemOriginal[k];
-    }
-    const item = buildRigGpuItemObject(collectFsFieldValues(), snapshotFsLiveStash());
-    const mc = item.miner_config || {};
-    minerEl.value = "custom";
-    setVal("fs-field-custom-miner", item.miner_alt);
-    setVal("fs-field-custom-miner-url", mc.install_url);
-    setVal("fs-field-args", mc.user_config);
-    const keep = {};
-    for (const k of ["api_host", "api_port", "log_path", "log_style"]) if (item[k]) keep[k] = item[k];
-    fsRigGpuItemOriginal = { ...(fsRigGpuItemOriginal || {}), ...keep };
-    updateFsMinerConfigCustomVisibility();
-    const status = document.getElementById("fs-status");
-    if (status) status.textContent = `${item.miner_alt} loaded as a custom miner - change the installation URL or args, then Save New`;
-    return true;
 }
 function updateFsMinerConfigCustomVisibility() {
     const isCustom = (document.getElementById("fs-field-miner")?.value || "").trim().toLowerCase() === "custom";
@@ -14191,7 +14169,6 @@ function renderFsSimpleSuggestions(list, boxId, itemClass, inputId, query) {
             input.value = v;
             box.classList.add("hidden");
             box.innerHTML = "";
-            if (inputId === "fs-field-miner") fsConvertTemplateMinerToCustom();
             updateRawFromFieldChange(input);
         });
         box.appendChild(item);
@@ -19594,7 +19571,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (poolEl) updateRawFromFieldChange(poolEl);
     });
     document.getElementById("fs-field-miner")?.addEventListener("change", (e) => {
-        if (fsConvertTemplateMinerToCustom()) updateRawFromFieldChange(e.target);
+        updateRawFromFieldChange(e.target);
     });
     document.getElementById("fs-field-miner")?.addEventListener("input", () => {
         if (!document.getElementById("fs-miner-config-modal")?.classList.contains("hidden")) {
