@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## templates.json: ZMR coin for rx/zecnero2
+
+**What:** `flightsheet_derivation.algo_to_coin` has `"rx/zecnero2": "ZMR"`, so a flightsheet with that algo gets the coin `ZMR` when the coin field is left empty.
+
+**Verified:** the file still parses as JSON. Not run in the dashboard. A server that already has its own `templates.json` needs the line added in Settings > Server > Templates ( `--update --all` adds new options ).
+
 ## Custom miner with a template: api flag added to the args
 
 **What:** a `custom` flightsheet whose miner name matches a `known_miners` template ( for example `rabid-miner-cpu` ) now gets the template's `api_args` ( `--http-host=127.0.0.1 --http-port=18080` ) added to its `user_config`, next to the `api_host` / `api_port` it already got. Skipped when the args already contain one of the flags, so saving again does not add it twice. A custom miner with no template is unchanged.
