@@ -528,8 +528,10 @@ verify_sha256() {
     if [ -n "$sha_url" ] && [ "$sha_url" != "0" ]; then
         src="published checksum file"
         expected="$(wget -q -O - "$sha_url" 2>/dev/null | tr 'A-Z' 'a-z' | grep -Eo '[0-9a-f]{64}' | head -n1 || true)"
+        [ -z "$expected" ] && echo "  checksum file $sha_url could not be downloaded or has no sha256 in it"
     else
         expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
+        [ "$name" = "custom" ] || [ -n "$group" ] && [ -z "$expected" ] && echo "  no checksum link in the flightsheet ( template install_sha256_url, save the flightsheet again ) and $url is not a GitHub release"
     fi
     if [ -z "$expected" ]; then
         if [ "$req" = "yes" ]; then

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - sha256 check says why it is UNVERIFIED
+
+**What:** with a template miner the install log only said `UNVERIFIED: none listed`. Now it first says which case it is: `checksum file <url> could not be downloaded or has no sha256 in it` ( the flightsheet has the link but the file could not be read ), or `no checksum link in the flightsheet ( template install_sha256_url, save the flightsheet again )` ( no `install_sha256_url` in the flightsheet and not a GitHub release ). `01-miner_install.sh` and its copy in `write-script-files.sh`.
+
+**Verified:** `bash -n`; local server run for the two messages ( unreadable checksum file, no link ). NOT run: a real worker.
+
 ## 2026-12-15 - MINER_SHA256_REQUIRE takes custom / template miner names
 
 **What:** a custom or template miner install was always checked as `custom`, so `MINER_SHA256_REQUIRE` could only require all of them or none. The installer now checks it under the miner's own name ( the binary name in the flightsheet, for example `rabid-miner-cpu` ) and still under `custom`, so `MINER_SHA256_REQUIRE=rabid-miner-cpu` requires only that one ( case does not matter ). Any name is accepted in the list now ( only a name with odd characters gets the "unknown miner" warning ). The agent conf comment text ( `copy-paste-update.sh`, `rigcontrol-agent-local.sh` ), the Miner-scripts README and the Dec 15 note say so. Needs the miner scripts update on the worker ( `01-miner_install.sh`, `write-script-files.sh` ) and the agent conf comment only on a new agent install.
