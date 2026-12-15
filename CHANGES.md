@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: "reset to template" button under Installation URL
+
+**What:** Template miners get a "reset to template" button under the Installation URL box. It fills the binary name and Installation URL with the template values (version applied). Hidden for regular and custom miners.
+
+**Verified:** `node --check`; jsdom: hidden for xmrig/custom, shown for a template miner, click fills both boxes with the template binary and url. NOT run: browser.
+
+## 2026-12-15 - Flightsheet: template miners show an editable binary name / install URL override
+
+**What:** For a template miner, Miner Config now shows the binary name and Installation URL boxes. The boxes are filled with the template binary and URL (version applied) when a template miner is picked or a flightsheet is loaded; edit them to override for this flightsheet only; the override is saved in the item (`miner_alt`/`miner_config.miner` = binary, `install_url`) and shows again on reopen. Saved items also carry `miner_config.tpl_miner` (the template name) so a binary override still loads as the template miner. The worker still sees a normal custom item. Re-selecting the same miner on a loaded template flightsheet keeps the override.
+
+**Verified:** `node --check`; jsdom: placeholders show template values, no override uses template bin/url, override saved and reloaded (MINER = template name, override fields filled). NOT run: browser, a worker.
+
+## 2026-12-15 - Flightsheet: old custom flightsheet -> template miner, and list shows the custom miner name
+
+**What:** Typing / picking a template miner name in MINER while the old custom fields are filled now clears the custom name and install URL and strips the template-added flags from the old full-command ARGS, so the flightsheet saves as a template miner (reopens with the template name) instead of staying custom. The Flight Sheets list Miner column shows the custom miner name instead of the word "custom".
+
+**Verified:** `node --check`; jsdom: old custom item loaded, MINER changed to rabid-miner-cpu, custom fields cleared, rebuilt item has `tpl_args`, reload shows MINER = rabid-miner-cpu. NOT run: browser. ARGS are not cleared: the flags the template adds itself (algo flag, pool/wallet/pass flags from pool_template, api flags) are stripped from the old full command with their values, the remaining extra args are kept. Tested with `-a -o -u -p --http-host --http-port=` plus `--randomx-1gb-pages --cpu-priority 3 --no-color`: only the last three remain. A flag the template does not know stays, so check ARGS after switching.
+
 ## 2026-12-15 - Flightsheet: template-added miners keep their name in the MINER box
 
 **What:** Picking a miner added in Settings > Templates no longer converts the form to "custom". MINER stays the template name (e.g. rabid-miner-cpu), the custom name / URL fields stay empty, and the ARGS box holds only the extra args. The saved item is still a custom item for the worker (`miner: custom`, `miner_alt`, `install_url`, full `user_config`) plus a new `miner_config.tpl_args` holding the extra args, so reopening the flightsheet shows the template name again. Older flightsheets saved by the previous conversion (no `tpl_args`) still open as custom.

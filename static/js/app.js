@@ -11009,7 +11009,8 @@ function renderFlightsheets() {
         const raw = fs.Value || "";
         const coin = extractFsRawValue(raw, "ALGO");
         const pool = extractFsPoolListDisplay(raw);
-        const miner = extractFsRawValue(raw, "MINER") || extractFsRawValue(raw, "CUSTOM_MINER");
+        const minerRaw = extractFsRawValue(raw, "MINER");
+        const miner = (!minerRaw || minerRaw === "custom") ? (extractFsRawValue(raw, "CUSTOM_MINER") || minerRaw) : minerRaw;
         const applyToWorkers = extractFsApplyToFromRaw(raw);
         const applyToDisplay = applyToWorkers.length > 0 ? applyToWorkers.join(", ") : "Workers";
         const restart = extractFsRestartDisplay(raw);
@@ -12092,9 +12093,9 @@ function substituteFsCommandTokens(text, poolUrls, algo, pass, wallet, template)
     return out;
 }
 function buildRigGpuItemObject(values, stash) {
-    const isCustom = !!values.CUSTOM_MINER && values.CUSTOM_MINER !== "0";
-    const tplMinerDef = !isCustom ? templateOnlyMinerDef(values.MINER) : null;
-    const tplBin = tplMinerDef ? String(tplMinerDef.bin || (values.MINER || "")).trim().toLowerCase() : "";
+    const tplMinerDef = templateOnlyMinerDef(values.MINER);
+    const isCustom = !tplMinerDef && !!values.CUSTOM_MINER && values.CUSTOM_MINER !== "0";
+    const tplBin = tplMinerDef ? String(values.CUSTOM_MINER || "").trim() || String(tplMinerDef.bin || (values.MINER || "")).trim().toLowerCase() : "";
     const poolUrlOverrideRaw = (stash.fsPoolUrlToken || "").trim();
     const overrideHasUrlToken = poolUrlOverrideRaw.includes("%URL%");
     const hasLiteralPoolOverride = poolUrlOverrideRaw !== "" && !overrideHasUrlToken;
@@ -12152,12 +12153,14 @@ function buildRigGpuItemObject(values, stash) {
     }
     if (tplMinerDef) {
         minerConfig.miner = tplBin;
-        const tplUrl = templateInstallUrl(tplMinerDef, values.VERSION);
+        const tplUrl = String(values.CUSTOM_MINER_URL || "").trim() || templateInstallUrl(tplMinerDef, values.VERSION);
         if (tplUrl) minerConfig.install_url = tplUrl;
         else delete minerConfig.install_url;
         minerConfig.tpl_args = String(values.ARGS || "");
+        minerConfig.tpl_miner = String(values.MINER || "").trim().toLowerCase();
     } else {
         delete minerConfig.tpl_args;
+        delete minerConfig.tpl_miner;
     }
     const minerLowerForStash = (values.MINER || "").toLowerCase();
     const userConfigForJson =
@@ -12833,8 +12836,11 @@ function buildXmrigArgsFromConfig(userConfig, cpuConfig) {
 }
 function fsFieldsFromRigGpuJsonItem(item) {
     const mc = item.miner_config || {};
-    const tplLoadName = (item.miner === "custom" && typeof mc.tpl_args === "string") ? String(item.miner_alt || "").trim().toLowerCase() : "";
-    const isTplLoad = !!tplLoadName && !!templateOnlyMinerDef(tplLoadName);
+    const tplLoadName = (item.miner === "custom" && typeof mc.tpl_args === "string") ? String(mc.tpl_miner || item.miner_alt || "").trim().toLowerCase() : "";
+    const tplLoadDef = tplLoadName ? templateOnlyMinerDef(tplLoadName) : null;
+    const isTplLoad = !!tplLoadDef;
+    const tplDefaultBin = isTplLoad ? String(tplLoadDef.bin || tplLoadName).trim().toLowerCase() : "";
+    const tplDefaultUrl = isTplLoad ? templateInstallUrl(tplLoadDef, item.version) : "";
     const isCustom = item.miner === "custom" && !isTplLoad;
     let pool = "";
     {
@@ -12902,8 +12908,8 @@ function fsFieldsFromRigGpuJsonItem(item) {
             }
             return (mc.user_config || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
         })(),
-        CUSTOM_MINER: isCustom ? (item.miner_alt || mc.miner || "") : "",
-        CUSTOM_MINER_URL: isCustom ? (mc.install_url || "") : "",
+        CUSTOM_MINER: isCustom ? (item.miner_alt || mc.miner || "") : (isTplLoad ? (String(item.miner_alt || "").trim() || tplDefaultBin) : ""),
+        CUSTOM_MINER_URL: isCustom ? (mc.install_url || "") : (isTplLoad ? (String(mc.install_url || "").trim() || tplDefaultUrl) : ""),
     };
 }
 function fsApplyRestartLine(blockText, svc, restartOn) {
@@ -13342,10 +13348,79 @@ function updateFsMinerConfigTitle() {
         titleEl.textContent = `${minerName} configuration`;
     }
 }
+function fsStripTemplateFlags(def, argsText) {
+    const valueFlags = new Set();
+    const boolFlags = new Set();
+    const algoFlag = String(def.algo_flag || "").trim();
+    if (/^-/.test(algoFlag)) valueFlags.add(algoFlag);
+    for (const tpl of [def.pool_template, def.suffix_template, def.api_args]) {
+        const toks = String(tpl || "").split(/\s+/).filter(Boolean);
+        toks.forEach((t, i) => {
+            if (!/^-/.test(t)) return;
+            const eq = t.indexOf("=");
+            if (eq > 0) { valueFlags.add(t.slice(0, eq)); return; }
+            const nxt = toks[i + 1] || "";
+            if (nxt.startsWith("%")) valueFlags.add(t); else boolFlags.add(t);
+        });
+    }
+    const toks = String(argsText || "").trim().split(/\s+/).filter(Boolean);
+    const out = [];
+    for (let i = 0; i < toks.length; i++) {
+        const t = toks[i];
+        const eq = t.indexOf("=");
+        const base = (/^-/.test(t) && eq > 0) ? t.slice(0, eq) : t;
+        if (valueFlags.has(base)) {
+            if (eq < 0 && toks[i + 1] !== undefined && !/^-/.test(toks[i + 1])) i++;
+            continue;
+        }
+        if (boolFlags.has(base)) continue;
+        out.push(t);
+    }
+    return out.join(" ");
+}
+function fsFillTemplateMinerFields() {
+    const minerEl = document.getElementById("fs-field-miner");
+    const def = minerEl ? templateOnlyMinerDef(minerEl.value) : null;
+    if (!def) return;
+    const nameEl = document.getElementById("fs-field-custom-miner");
+    const urlEl = document.getElementById("fs-field-custom-miner-url");
+    if (nameEl) nameEl.value = String(def.bin || minerEl.value).trim().toLowerCase();
+    if (urlEl) urlEl.value = templateInstallUrl(def, document.getElementById("fs-field-miner-version")?.value);
+}
+function fsClearCustomFieldsForTemplateMiner() {
+    const minerEl = document.getElementById("fs-field-miner");
+    const tplDef = minerEl ? templateOnlyMinerDef(minerEl.value) : null;
+    if (!tplDef) return;
+    if (!(document.getElementById("fs-field-custom-miner")?.value || "").trim()) {
+        fsFillTemplateMinerFields();
+        updateFsMinerConfigCustomVisibility();
+        return;
+    }
+    if (fsMinerConfigOriginal && typeof fsMinerConfigOriginal.tpl_args === "string") return;
+    const keptArgs = fsStripTemplateFlags(tplDef, document.getElementById("fs-field-args")?.value || "");
+    for (const id of ["fs-field-custom-miner", "fs-field-custom-miner-url", "fs-field-args"]) {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+    }
+    const argsEl = document.getElementById("fs-field-args");
+    if (argsEl) argsEl.value = keptArgs;
+    fsFillTemplateMinerFields();
+    if (fsRigGpuItemOriginal) {
+        fsRigGpuItemOriginal = { ...fsRigGpuItemOriginal };
+        delete fsRigGpuItemOriginal.miner_alt;
+    }
+    updateFsMinerConfigCustomVisibility();
+}
 function updateFsMinerConfigCustomVisibility() {
     const isCustom = (document.getElementById("fs-field-miner")?.value || "").trim().toLowerCase() === "custom";
+    const tplDef = templateOnlyMinerDef(document.getElementById("fs-field-miner")?.value || "");
     const slot = document.getElementById("fs-mc-slot-custom");
-    if (slot) slot.classList.toggle("hidden", !isCustom);
+    if (slot) slot.classList.toggle("hidden", !(isCustom || tplDef));
+    document.getElementById("btn-fs-reset-miner-template")?.classList.toggle("hidden", !tplDef);
+    const nameEl = document.getElementById("fs-field-custom-miner");
+    const urlEl = document.getElementById("fs-field-custom-miner-url");
+    if (nameEl) nameEl.placeholder = tplDef ? `template: ${String(tplDef.bin || document.getElementById("fs-field-miner").value).trim().toLowerCase()}` : "";
+    if (urlEl) urlEl.placeholder = tplDef ? `template: ${templateInstallUrl(tplDef, document.getElementById("fs-field-miner-version")?.value) || "( none )"}` : "";
     const versionEl = document.getElementById("fs-field-miner-version");
     if (versionEl) {
         const hasNoMiner = !fsSlotHasRealContent(collectFsFieldValues());
@@ -14169,6 +14244,7 @@ function renderFsSimpleSuggestions(list, boxId, itemClass, inputId, query) {
             input.value = v;
             box.classList.add("hidden");
             box.innerHTML = "";
+            if (inputId === "fs-field-miner") fsClearCustomFieldsForTemplateMiner();
             updateRawFromFieldChange(input);
         });
         box.appendChild(item);
@@ -19570,7 +19646,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         if (poolEl) updateRawFromFieldChange(poolEl);
     });
+    document.getElementById("btn-fs-reset-miner-template")?.addEventListener("click", () => {
+        const nameEl = document.getElementById("fs-field-custom-miner");
+        const urlEl = document.getElementById("fs-field-custom-miner-url");
+        fsFillTemplateMinerFields();
+        updateRawFromFieldChange(urlEl || nameEl);
+    });
     document.getElementById("fs-field-miner")?.addEventListener("change", (e) => {
+        fsClearCustomFieldsForTemplateMiner();
         updateRawFromFieldChange(e.target);
     });
     document.getElementById("fs-field-miner")?.addEventListener("input", () => {
