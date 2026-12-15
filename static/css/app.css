@@ -9708,7 +9708,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #logs-modal .cmd-dialog,
 #fs-miner-config-modal .fs-miner-config-dialog,
 #fs-pools-modal .fs-pools-dialog {
-    background: color-mix(in srgb, var(--frame-fill) 100%, transparent);
+    background: color-mix(in srgb, var(--surface-modal) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
 #cmd-modal #cmd-input {
@@ -10166,8 +10166,6 @@ body #fs-miner-config-modal .cmd-dialog,
 body #quick-actions-modal .cmd-dialog,
 body #update-agent-modal .cmd-dialog,
 body #update-server-modal .cmd-dialog,
-body #color-scheme-modal .cmd-dialog,
-body #color-scheme-json-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog {
     background: var(--frame-fill);
 }
