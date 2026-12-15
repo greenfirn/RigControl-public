@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's tab: no supported-clocks link on the name
+
+**What:** the GPU name in the GPU's tab is plain text again, clicking it no longer opens the supported clocks window ( the click also opened the worker config on the row ). The Worker details GPU view keeps its supported clocks link.
+
+**Verified:** `node --check`; not run in a browser.
+
 ## Overview rows: same row height as GPU's / CPU's
 
 **What:** the Overview rows looked tighter than the GPU's / CPU's rows. Both now have the same minimum row height ( `--tab-row-min-h`, 36px ), content centred vertically, so the Overview rows are never shorter than the GPU's rows.

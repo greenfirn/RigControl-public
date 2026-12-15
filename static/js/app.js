@@ -6835,7 +6835,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             return (bp && !String(n).toLowerCase().includes(bp.toLowerCase())) ? `${n} ${bp}` : n;
         })();
         let fName = wdFieldHtml(rigLabel || "Name", nameWithBrand);
-        const clocksText = formatSupportedClocks(gpu.supported_clocks);
+        const clocksText = withDetails ? formatSupportedClocks(gpu.supported_clocks) : "";
         if (clocksText) {
             if (gpuClocksStore.size > 3000) gpuClocksStore.clear();
             const ck = `c${++gpuClocksSeq}`;
