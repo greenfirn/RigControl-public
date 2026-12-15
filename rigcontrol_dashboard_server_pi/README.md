@@ -51,6 +51,7 @@ See [FEATURES.md](../FEATURES.md).
 7. [signed commands ( optional )](#7-signed-commands--optional-)
 8. [broker topic rules ( optional )](#8-broker-topic-rules--optional-)
 9. [share the data with a Windows dashboard server ( optional )](#9-share-the-data-with-a-windows-dashboard-server--optional-)
+10. [add a miner template ( rabid-miner-cpu example )](#rabid-miner-cpu-template-example)
 
 **flightsheets and miner api**
 
@@ -371,7 +372,7 @@ t-rex         --api-bind 127.0.0.1:4067
 
 the api flags are added to the miner command by the flightsheet builder in the dashboard, from the known miner template in `templates.json` ( Settings > Server > Templates: `api_args`, `api_host`, `api_port` ), and the host and port are saved in the flightsheet ( `rig-<gpu|cpu|aux>.json` ) for the agent. there is no `api.conf` and no `add_api_flags` in miner-control any more. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` still overrides the flightsheet value. a flightsheet made before this change has no api flags / values, apply it again from the dashboard.
 
-### rabid-miner-cpu template ( Settings > Templates, known_miners )
+### rabid-miner-cpu template example
 
 a miner that is not built in is added as a template. it loads in a flightsheet like a regular miner ( same pool, wallet, algo, pass and args fields ), the dashboard builds the command from the template and saves it as a custom miner for the worker. this is the `rabid-miner-cpu` entry from `templates.json`: paste it in **Add/Edit miner template** ( or add it to `known_miners` in the templates.json text ), press Apply there, then Apply in the Templates tab to save it on the server. the worker checks the download against the checksum file the miner publishes ( `install_sha256_url`, `%INSTALL_URL%` is the install link ), add `rabid-miner-cpu` or `custom` to `MINER_SHA256_REQUIRE` in the agent conf to refuse a failed check, see [TEMPLATES.md](../TEMPLATES.md)
 
