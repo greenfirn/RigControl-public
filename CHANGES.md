@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Flightsheet: MINER tooltip
+
+**What:** The MINER label and input show the tooltip "see templates in settings to add more miners".
+
+**Verified:** not run (HTML title attribute only).
+
 ## 2026-12-15 - Settings: Templates tab moved to the main row after Docs
 
 **What:** Templates is now a main Settings tab (Docs, Templates, Browser, Agent, Server). The Server sub row keeps Settings and Backups.
