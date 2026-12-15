@@ -10260,3 +10260,11 @@ body #color-scheme-modal .cmd-body,
 body #color-scheme-json-modal .cmd-body {
     padding: 1px;
 }
+
+/* Send Cmd saved list: the 14px side padding left a wide gap between the list and the scroll bar and at the edges */
+body #cmd-modal .saved-cmd-toolbar {
+    padding: 10px 4px;
+}
+body #cmd-modal .fs-list-panel {
+    padding: 0 4px 4px;
+}

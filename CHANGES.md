@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd saved list: side gaps
+
+**What:** the saved list panel and toolbar had 14px side padding inside the scrolling body, which left a wide gap between the list and the scroll bar. Now 4px on both, toolbar and list stay aligned, 4px at the bottom.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Send Cmd / Logs: extra edge spacing removed
 
 **What:** the 3px dialog padding added for the grey ring was stacked on the 4px body padding, so Send Cmd ( saved list included ), Logs, Update Agent / Server and Color Scheme had 3px too much spacing at the edges. Their body padding is now 1px, the total is back to what it was.
