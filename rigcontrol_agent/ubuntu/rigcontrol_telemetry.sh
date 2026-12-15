@@ -1013,6 +1013,7 @@ def set_custom_miner_process_name(slot, name):
         _CUSTOM_MINER_PROCESS_NAMES[slot] = (name or "").strip().lower()
 _MINER_DOCKER_MAP = {
     "xmrig-rabid":  "rabid_miner_cpu",
+    "rabid-miner-cpu": "rabid_miner_cpu",
     "xmrig":        "xmrig",
     "lolminer":     "lolminer",
     "bzminer":      "bzminer",
@@ -1028,8 +1029,15 @@ _MINER_DOCKER_MAP = {
     "t-rex":        "trex",
     "trex":         "trex",
     "peakminer":    "peakminer",
-    "rabid-miner-cpu": "rabid_miner_cpu",
+
 }
+def _docker_miner_for(image, name):
+    """Miner key for a container: _MINER_DOCKER_MAP is walked in order ( xmrig-rabid / rabid-miner-cpu before xmrig ) and each pattern is looked for in the image name, then in the container name"""
+    image_l, name_l = (image or "").lower(), (name or "").lower()
+    for pattern, miner_name in _MINER_DOCKER_MAP.items():
+        if pattern in image_l or pattern in name_l:
+            return miner_name
+    return None
 def _miner_container_filter_text():
     parts = []
     for key in ("MINER_CONTAINER_CONTAINS", "MINER_CONTAINER_STARTS_WITH"):
@@ -1065,11 +1073,9 @@ def _docker_published_miners():
                     continue
                 if not _miner_container_name_ok(name):
                     continue
-                line_lower = (image + '|' + name).lower()
-                for image_pattern, miner_name in _MINER_DOCKER_MAP.items():
-                    if image_pattern in line_lower:
-                        found[miner_name] = True
-                        break
+                miner_name = _docker_miner_for(image, name)
+                if miner_name:
+                    found[miner_name] = True
     except Exception as e:
         print(f"Error detecting Docker miner containers: {e}")
     return found
@@ -1221,11 +1227,23 @@ def consume_miners_changed_flag():
     changed = _miners_set_changed_flag
     _miners_set_changed_flag = False
     return changed
+def _pid_container_id(pid):
+    """12 char docker container id a process runs in ( from /proc/<pid>/cgroup ), empty string if it is not in a container"""
+    try:
+        with open(f"/proc/{pid}/cgroup") as fh:
+            m = re.search(r"([0-9a-f]{64})", fh.read())
+        return m.group(1)[:12] if m else ""
+    except Exception:
+        return ""
 def detect_running_miners():
     """Returns a deduplicated list of currently-running miner identifiers, checking native processes via"""
     global _last_detected_miners_set, _miners_set_changed_flag
     found = {}
     _miner_pid_changed_this_poll.clear()
+    try:
+        _container_ids = {c.split("@")[0] for _ids in _container_miner_families().values() for c in _ids}
+    except Exception:
+        _container_ids = set()
     try:
         custom_names = {}
         for _slot, _path in _RIG_CONF_SLOT_PATHS:
@@ -1253,6 +1271,8 @@ def detect_running_miners():
                 _exe_token = _args.split(None, 1)[0]
                 _exe_name = os.path.basename(_exe_token).lower()
                 if not name_pattern.search(_exe_name):
+                    continue
+                if _container_ids and _pid_container_id(_pid) in _container_ids:
                     continue
                 if "rabid-miner-cpu" in _exe_name or ("xmrig" in _exe_name and "rabid" in _exe_token.lower()):
                     found["rabid_miner_cpu"] = True
@@ -1287,6 +1307,8 @@ def detect_running_miners():
     except Exception as e:
         print(f"Error detecting native miner processes: {e}")
     found.update(_docker_published_miners())
+    for _fam in _container_miner_families():
+        found[_fam.lower()] = True
     if _wildrig_actual[0] and ("wildrig" in found) != ("wildrig_ng" in found):
         found.pop("wildrig", None)
         found.pop("wildrig_ng", None)
@@ -2446,16 +2468,14 @@ def _container_miner_families():
         if result.returncode == 0:
             for line in (result.stdout or "").strip().split("\n"):
                 cid, _, rest = line.partition("|")
-                cname = rest.partition("|")[2]
-                rest_lower = rest.lower()
-                for image_pattern, miner_name in _MINER_DOCKER_MAP.items():
-                    if cid and image_pattern in rest_lower:
-                        if _miner_container_name_ok(cname):
-                            fam.setdefault(miner_name.upper(), set()).add(cid)
-                            used.append(cname)
-                        else:
-                            ignored.append(cname)
-                        break
+                cimage, _, cname = rest.partition("|")
+                miner_name = _docker_miner_for(cimage, cname) if cid else None
+                if miner_name:
+                    if _miner_container_name_ok(cname):
+                        fam.setdefault(miner_name.upper(), set()).add(cid)
+                        used.append(cname)
+                    else:
+                        ignored.append(cname)
     except Exception:
         pass
     flt = _miner_container_filter_text()
