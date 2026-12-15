@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Server READMEs: rabid-miner-cpu template example
+
+**What:** the Pi and Windows server READMEs have a new section "rabid-miner-cpu template" with the `known_miners` entry as a code block ( the one in `templates.json`, with `install_sha256_url` ) and how to add it in Settings > Templates. `TEMPLATES.md` documents the new `install_sha256_url` field and the algo coin / pool coin hint popup.
+
+**Verified:** text only; the JSON block is generated from `static/config/templates.json`.
+
 ## 2026-12-15 - sha256 check says why it is UNVERIFIED
 
 **What:** with a template miner the install log only said `UNVERIFIED: none listed`. Now it first says which case it is: `checksum file <url> could not be downloaded or has no sha256 in it` ( the flightsheet has the link but the file could not be read ), or `no checksum link in the flightsheet ( template install_sha256_url, save the flightsheet again )` ( no `install_sha256_url` in the flightsheet and not a GitHub release ). `01-miner_install.sh` and its copy in `write-script-files.sh`.

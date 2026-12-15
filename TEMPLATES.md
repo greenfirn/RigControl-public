@@ -24,6 +24,7 @@ The key is the miner name ( a flightsheet miner name that matches it uses the te
 | `api_args` | the api flag added to the command, with `%API_HOST%` and `%API_PORT%` ( not added when the args already have it ) |
 | `bin` | the miner executable name |
 | `install_url` | download link of a miner that is not built in, `%VERSION%` is replaced by the version. A miner with an install link is loaded in the flightsheet as a custom miner, so the link can be changed and saved as a new flightsheet |
+| `install_sha256_url` | link to the checksum file the miner publishes for its download ( text with the sha256, e.g. `sha256sum` output ), `%INSTALL_URL%` = the install link, `%VERSION%` is replaced. The worker checks the download against it ( not for an overridden link ) |
 | `version` | the fallback version, see below |
 | `log_path`, `log_style` | for miners with no api: the log the agent scrapes ( `%SLOT%` = gpu / cpu / aux ) and its style, `generic` or `blocks` |
 
@@ -35,6 +36,7 @@ The key is the miner name ( a flightsheet miner name that matches it uses the te
   * **Reset:** loads the repo default of the picked template from GitHub, discarding the edits in the box ( for a new template: the example )
   * **Delete:** removes the picked template from the text below
   * **Close:** closes the popup
+* **Add/Edit algo coin / Add/Edit pool coin hint:** one shared popup, same layout as the miner template one ( entry select, JSON box, Test / Apply / Reset / Delete ), for `flightsheet_derivation.algo_to_coin` ( `{"algo": "COIN"}` ) and `flightsheet_derivation.pool_coin_hints` ( `[["word", "COIN"]]`, the first matching hint wins ). Apply changes the text below, press Apply there to save on the server
 * **Miner version update:** asks GitHub for the latest release of each known miner ( built-in miners, and templates whose `install_url` is a GitHub release link ) and sets `version` in the text below. Not saved until Apply. GitHub allows 60 requests an hour per IP without a token, a failed miner is listed and left unchanged
 * **Copy api cmd:** copies a shell command to the clipboard that writes the api host / port of every known miner template ( the text below, saved or not ) into `/etc/rigcontrol/rigcontrol-agent.conf` as `<MINER>_API_HOST` / `<MINER>_API_PORT` ( xmrig as `XMRIG_CPU_` / `XMRIG_GPU_`, the srbminer family as `SRBMINER_` / `SRBMINER_CPU_`, wildrig-multi / wildrig as `WILDRIG_`, wildrig-ng as `WILDRIG_NG_` ). Run it on a worker that mines in a container ( for example an OctaSpace idle job ): the miner is not started by a flightsheet there, so the agent has no api port for it. An existing line for the same key is updated in place, a missing one is added at the end, nothing else in the conf is touched, the agent reads the conf live. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port ( the conf is only its fallback ). The miner in the container must have its api on that port and reachable from the host ( host network or a published port )
 * **Reload from Server:** loads templates.json from the server again, discarding unsaved edits

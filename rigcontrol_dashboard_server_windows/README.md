@@ -246,6 +246,29 @@ t-rex         --api-bind 127.0.0.1:4067
 
 the api flags are added to the miner command by the flightsheet builder in the dashboard, from the known miner template in `templates.json` ( Settings > Server > Templates: `api_args`, `api_host`, `api_port` ), and the host and port are saved in the flightsheet ( `rig-<gpu|cpu|aux>.json` ) for the agent. there is no `api.conf` and no `add_api_flags` in miner-control any more. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` still overrides the flightsheet value. a flightsheet made before this change has no api flags / values, apply it again from the dashboard.
 
+### rabid-miner-cpu template ( Settings > Templates, known_miners )
+
+a miner that is not built in is added as a template. it loads in a flightsheet like a regular miner ( same pool, wallet, algo, pass and args fields ), the dashboard builds the command from the template and saves it as a custom miner for the worker. this is the `rabid-miner-cpu` entry from `templates.json`: paste it in **Add/Edit miner template** ( or add it to `known_miners` in the templates.json text ), press Apply there, then Apply in the Templates tab to save it on the server. the worker checks the download against the checksum file the miner publishes ( `install_sha256_url`, `%INSTALL_URL%` is the install link ), add `rabid-miner-cpu` or `custom` to `MINER_SHA256_REQUIRE` in the agent conf to refuse a failed check, see [TEMPLATES.md](../TEMPLATES.md)
+
+```
+{
+    "rabid-miner-cpu": {
+        "algo_flag": "-a",
+        "url_mode": "full",
+        "pool_join": "repeat",
+        "pool_template": "-o %POOL% -u %WALLET% -p %PASS%",
+        "api_host": "127.0.0.1",
+        "api_port": "18080",
+        "api_port_cpu": "18080",
+        "api_args": "--http-host=%API_HOST% --http-port=%API_PORT%",
+        "bin": "rabid-miner-cpu",
+        "install_url": "https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v%VERSION%/rabid-miner-cpu-%VERSION%-linux-static-x64.tar.gz",
+        "install_sha256_url": "%INSTALL_URL%.sha256",
+        "version": "6.27.3-rabid"
+    }
+}
+```
+
 ### srbminer as custom miner, multi algo raw flightsheet code example
 
 ```
