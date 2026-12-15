@@ -10332,3 +10332,20 @@ body #cmd-modal .fs-list-panel {
 .action-status:has(> #action-output:empty) {
     display: none;
 }
+
+/* Overview rows and GPU's / CPU's rows: the same minimum row height ( the GPU's look ), the content is centred in it */
+:root {
+    --tab-row-min-h: 36px;
+}
+#overview-dialog .rig-row {
+    min-height: var(--tab-row-min-h);
+    justify-content: center;
+}
+#gpus-tab-info .wd-gpus-worker,
+#cpus-tab-info .wd-gpus-worker {
+    min-height: var(--tab-row-min-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+}

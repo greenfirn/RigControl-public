@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview rows: same row height as GPU's / CPU's
+
+**What:** the Overview rows looked tighter than the GPU's / CPU's rows. Both now have the same minimum row height ( `--tab-row-min-h`, 36px ), content centred vertically, so the Overview rows are never shorter than the GPU's rows.
+
+**Verified:** CSS only, not measured in a browser. 36px is an estimate of the GPU's row height; if the two still differ, send a screenshot of both and I will set the real number ( one value in the `:root` rule at the end of app.css ).
+
 ## Action output hidden when empty
 
 **What:** the action output bar ( the box with the "Action output..." placeholder and its clear button ) is hidden while it has no text, and shows when an action writes to it. Clearing it with the x button hides it again.
