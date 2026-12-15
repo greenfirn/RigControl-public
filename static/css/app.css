@@ -10228,3 +10228,25 @@ body #quick-actions-modal .cmd-body {
 body #quick-actions-modal .cmd-body {
     padding: 12px;
 }
+
+/* keep the content inside the 3px grey ring ( the inset ring is painted under the children, so full-width inputs / text areas covered it ) */
+body #cmd-modal .cmd-dialog,
+body #logs-modal .cmd-dialog,
+body #gpu-clocks-modal .cmd-dialog,
+body #raw-content-modal .cmd-dialog,
+body #unlock-modal .cmd-dialog,
+body #fs-pools-modal .cmd-dialog,
+body #fs-wallet-save-modal .cmd-dialog,
+body #fs-custom-url-modal .cmd-dialog,
+body #fs-miner-config-modal .cmd-dialog,
+body #templates-miner-modal .cmd-dialog,
+body #update-agent-modal .cmd-dialog,
+body #update-server-modal .cmd-dialog,
+body #color-scheme-modal .cmd-dialog,
+body #color-scheme-json-modal .cmd-dialog,
+body #quick-actions-modal .cmd-dialog,
+body #fs-miner-config-modal .fs-miner-config-dialog,
+body #fs-pools-modal .fs-pools-dialog {
+    box-sizing: border-box;
+    padding: 3px;
+}

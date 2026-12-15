@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## All-dark popups: content kept inside the grey ring
+
+**What:** Send Cmd, Logs, GPU clocks, raw content and the other all-dark popups drew the grey ring as an inset shadow under the content, so full-width text areas covered it. The dialogs now have 3px padding, so the content sits inside the ring.
+
+**Verified:** CSS only, not viewed in a browser.
+
 ## Flight Sheets tab: Miner Config default width 70% of the tab
 
 **What:** with no saved size the Miner Config dialog now opens at 70% of the Flight Sheets tab width ( falls back to the old width if the tab is not measurable ). A dragged width is still saved and restored.
