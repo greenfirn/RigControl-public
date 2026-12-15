@@ -1717,9 +1717,11 @@ def collect_gminer_stats():
 def collect_xmrig_stats():
     """Collect XMRig stats from CPU and/or GPU instances"""
     cpu_host = os.environ.get("XMRIG_CPU_API_HOST",
-               os.environ.get("XMRIG_API_HOST", "127.0.0.1"))
+               os.environ.get("XMRIG_API_HOST",
+               os.environ.get("RABID_MINER_CPU_API_HOST", "127.0.0.1")))
     cpu_port = int(os.environ.get("XMRIG_CPU_API_PORT",
-               os.environ.get("XMRIG_API_PORT", "18080")))
+               os.environ.get("XMRIG_API_PORT",
+               os.environ.get("RABID_MINER_CPU_API_PORT", "18080"))))
     gpu_host = os.environ.get("XMRIG_GPU_API_HOST", "127.0.0.1")
     gpu_port = int(os.environ.get("XMRIG_GPU_API_PORT", "18081"))
     cpu_data, gpu_data = {}, {}

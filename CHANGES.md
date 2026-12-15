@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: rabid-miner-cpu api settings
+
+**What:** the Windows agent already detected `rabid-miner-cpu.exe` / `rabid-miner-cpu` as xmrig ( process map ), it read the api from `XMRIG_CPU_API_HOST` / `XMRIG_API_HOST` and port 18080 by default. `RABID_MINER_CPU_API_HOST` / `RABID_MINER_CPU_API_PORT` ( in `rigcontrol_agent.conf` / the environment ) are now accepted as the last fallback, like on the Ubuntu agent. The Windows agent has no flightsheet, so a port other than 18080 needs one of those settings.
+
+**Verified:** compiles; `collect_xmrig_stats()` run with a stubbed http call: with `RABID_MINER_CPU_API_PORT=18099` it requests port 18099 and reports ok. Not run on a real Windows worker.
+
 ## Miner command copy button: no miner name for any miner
 
 **What:** the copy button copies only the command arguments ( `miner_command`, with the pool url, algo, pass and wallet filled in; `user_config` if there is no `miner_command` ), never the miner name, for built-in, custom and template-only miners. This replaces the two previous changes that put the miner name in front.
