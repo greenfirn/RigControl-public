@@ -59,6 +59,8 @@ def _custom_miner_display_name():
 MINER_PROCESSES = {
     "xmrig.exe": "xmrig",
     "xmrig": "xmrig",
+    "rabid-miner-cpu.exe": "xmrig",
+    "rabid-miner-cpu": "xmrig",
     "t-rex.exe": "trex",
     "t-rex": "trex",
     "trex.exe": "trex",

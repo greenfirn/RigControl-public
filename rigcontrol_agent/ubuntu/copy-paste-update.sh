@@ -1116,6 +1116,7 @@ _BUILTIN_MINER_PROCESS_MAP = {
     "teamredminer": "teamredminer",
     "t-rex":        "trex",
     "peakminer":    "peakminer",
+    "rabid-miner-cpu": "xmrig",
 }
 _custom_miner_lock = threading.Lock()
 _CUSTOM_MINER_PROCESS_NAMES = {"cpu": "", "gpu": "", "aux": ""}
@@ -1140,6 +1141,7 @@ _MINER_DOCKER_MAP = {
     "t-rex":        "trex",
     "trex":         "trex",
     "peakminer":    "peakminer",
+    "rabid-miner-cpu": "xmrig",
 }
 def _miner_container_filter_text():
     parts = []
@@ -1346,7 +1348,7 @@ def detect_running_miners():
                 if _CUSTOM_MINER_PROCESS_NAMES.get(_slot) != _cname:
                     _CUSTOM_MINER_PROCESS_NAMES[_slot] = _cname
         name_pattern = re.compile("(xmrig|lolminer|bzminer|rigel|srbminer|"
-                                   "gminer|onezerominer|wildrig|teamredminer|t-rex|keryx-miner|keryxd|peakminer"
+                                   "gminer|onezerominer|wildrig|teamredminer|t-rex|keryx-miner|keryxd|peakminer|rabid-miner-cpu"
                                    + "".join(f"|{re.escape(_cname)}" for _cname in custom_names.values() if _cname)
                                    + ")", re.IGNORECASE)
         result = subprocess.run(
@@ -1364,6 +1366,9 @@ def detect_running_miners():
                 _exe_token = _args.split(None, 1)[0]
                 _exe_name = os.path.basename(_exe_token).lower()
                 if not name_pattern.search(_exe_name):
+                    continue
+                if "rabid-miner-cpu" in _exe_name:
+                    found["xmrig"] = True
                     continue
                 _matched_slot = None
                 _matched_name = None
@@ -2124,8 +2129,8 @@ def collect_gminer_stats():
     )
 def collect_xmrig_stats():
     """Collect XMRig stats from CPU and/or GPU instances"""
-    cpu_host = _api_setting("XMRIG_CPU_API_HOST", "XMRIG_API_HOST")
-    cpu_port = _api_port("XMRIG_CPU_API_PORT", "XMRIG_API_PORT")
+    cpu_host = _api_setting("XMRIG_CPU_API_HOST", "XMRIG_API_HOST", "RABID_MINER_CPU_API_HOST")
+    cpu_port = _api_port("XMRIG_CPU_API_PORT", "XMRIG_API_PORT", "RABID_MINER_CPU_API_PORT")
     gpu_host = _api_setting("XMRIG_GPU_API_HOST")
     gpu_port = _api_port("XMRIG_GPU_API_PORT")
     cpu_data, gpu_data = {}, {}
@@ -2895,9 +2900,9 @@ def resolve_active_miner_api(slot):
                 return {"method": "http", "url": f"http://{found[0]}:{found[1]}{found[2]}", "miner": miner, "reason": f"{ports[0]} not set, port found by discovery"}
             return {"method": "none", "reason": f"{miner}: {ports[0]} / {hosts[0]} not set in the flightsheet or rigcontrol-agent.conf{_discovery_hint()}"}
         return {"method": "http", "url": f"http://{host}:{port}{path}", "miner": miner}
-    if "xmrig" in lc:
+    if "xmrig" in lc or "rabid-miner-cpu" in lc:
         if slot == "cpu":
-            return _ep(["XMRIG_CPU_API_HOST", "XMRIG_API_HOST"], ["XMRIG_CPU_API_PORT", "XMRIG_API_PORT"], "/2/summary", "xmrig")
+            return _ep(["XMRIG_CPU_API_HOST", "XMRIG_API_HOST", "RABID_MINER_CPU_API_HOST"], ["XMRIG_CPU_API_PORT", "XMRIG_API_PORT", "RABID_MINER_CPU_API_PORT"], "/2/summary", "xmrig")
         return _ep(["XMRIG_GPU_API_HOST"], ["XMRIG_GPU_API_PORT"], "/2/summary", "xmrig")
     if "lolminer" in lc:
         return _ep(["LOLMINER_API_HOST"], ["LOLMINER_API_PORT"], "/", "lolminer")

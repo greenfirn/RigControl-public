@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent: rabid-miner-cpu is an alias of xmrig
+
+**What:** the `rabid-miner-cpu` process ( an xmrig fork ) is detected as xmrig and read with the xmrig stats collector ( `/2/summary` ), on the 3 Ubuntu agents ( `rigcontrol_telemetry.sh`, `-exclude.sh`, the copy in `copy-paste-update.sh` ) and the Windows agent ( process map ). It takes priority over a custom miner of the same name. Host / port come from the flightsheet or `XMRIG_CPU_API_HOST/PORT`, `XMRIG_API_HOST/PORT`, with `RABID_MINER_CPU_API_HOST/PORT` in `rigcontrol-agent.conf` as the last fallback ( also used by the Send Cmd api check ).
+
+**Verified:** the embedded Python compiles ( ast ). Not run against a real rabid-miner-cpu or worker. Windows reads `XMRIG_*` env settings only, no `RABID_*` fallback there.
+
 ## Send Cmd saved list: side gaps
 
 **What:** the saved list panel and toolbar had 14px side padding inside the scrolling body, which left a wide gap between the list and the scroll bar. Now 4px on both, toolbar and list stay aligned, 4px at the bottom.
