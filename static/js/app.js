@@ -6512,7 +6512,7 @@ function wdTabHeaderHtml(title, cols, gridClass) {
     const eligible = getSelectAllEligibleRigNames();
     const all = eligible.length > 0 && eligible.every((n) => selectedRigs.has(n));
     if (Array.isArray(cols) && cols.length) {
-        return `<div class="wd-tab-header wd-tab-header-cols"><input type="checkbox" class="rig-select-checkbox wd-tab-select-all" title="Select / unselect all visible workers"${all ? " checked" : ""}><div class="wd-grid wd-grid-line ${gridClass || ""} wd-grid-header">${cols.map((c) => `<div class="wd-field"><div class="wd-field-label">${wdEsc(c)}</div></div>`).join("")}</div></div>`;
+        return `<div class="wd-tab-header wd-tab-header-cols"><input type="checkbox" class="rig-select-checkbox wd-tab-select-all" title="Select / unselect all visible workers"${all ? " checked" : ""}><div class="wd-grid wd-grid-line ${gridClass || ""} wd-grid-header">${cols.map((c) => { const sh = TAB_COL_SHOWN[c]; return `<div class="wd-field"${sh ? ` title="${wdEsc(sh.tip)}"` : ""}><div class="wd-field-label">${wdEsc(sh ? sh.label : c)}</div></div>`; }).join("")}</div></div>`;
     }
     return `<div class="wd-tab-header"><input type="checkbox" class="rig-select-checkbox wd-tab-select-all" title="Select / unselect all visible workers"${all ? " checked" : ""}><span class="wd-tab-header-title">${wdEsc(title || "")}</span></div>`;
 }
@@ -6547,7 +6547,12 @@ function autoSizeTabGrid(el) {
     const tracks = widths.map((w, i) => i === n - 1 ? `minmax(${Math.ceil(w) + 2}px, 1fr)` : `${Math.ceil(w) + 2}px`);
     el.style.setProperty("--tab-cols", tracks.join(" "));
 }
-const TAB_COLS_GPU = ["Power / limit", "Core / Mem", "Usage / Fan", "Core clock / Offset", "Mem clock", "Algo", "Pool", "Accepted / Rejected", "Efficiency", "Miner"];
+const TAB_COL_SHOWN = {
+    "Accepted / Rejected": { label: "Shares", tip: "Accepted / Rejected" },
+    "GPU service": { label: "Service", tip: "GPU service" },
+    "CPU service": { label: "Service", tip: "CPU service" },
+};
+const TAB_COLS_GPU = ["Power / limit", "Core / Mem", "Usage / Fan", "Core clock / Offset", "Mem clock", "GPU service", "Algo", "Pool", "Accepted / Rejected", "Efficiency", "Miner"];
 const TAB_COLS_CPU = ["Cores / Threads", "Usage / Temp", "Load 1m / 5m / 15m", "Memory", "Uptime", "CPU service", "Algo", "Pool", "Accepted / Rejected", "Miner"];
 function loadTabColSet(key) {
     try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (e) { return new Set(); }
@@ -6563,9 +6568,9 @@ function renderColPickerMenu() {
     const tab = colPickerTab();
     let items = [];
     if (tab === "gpus") {
-        items = TAB_COLS_GPU.map((l) => ({ id: l, label: l, on: !hiddenGpuCols.has(l) }));
+        items = TAB_COLS_GPU.map((l) => ({ id: l, label: (TAB_COL_SHOWN[l] || {}).label || l, on: !hiddenGpuCols.has(l) }));
     } else if (tab === "cpus") {
-        items = TAB_COLS_CPU.map((l) => ({ id: l, label: l, on: !hiddenCpuCols.has(l) }));
+        items = TAB_COLS_CPU.map((l) => ({ id: l, label: (TAB_COL_SHOWN[l] || {}).label || l, on: !hiddenCpuCols.has(l) }));
     } else {
         const headerGrid = document.querySelector(".rig-header-grid");
         if (headerGrid) {
@@ -6701,10 +6706,10 @@ function renderCpusTab() {
             ["Load 1m / 5m / 15m", wdFieldHtml("Load 1m / 5m / 15m", load)],
             ["Memory", wdFieldHtml("Memory", mem)],
             ["Uptime", wdRawField("Uptime", `<span class="${DataHelper.getFormattedSystemUptime(d.system_uptime_seconds).class}">${wdEsc(d.system_uptime_seconds ? wdFmtSecs(d.system_uptime_seconds) : "--")}</span>`)],
-            ["CPU service", wdRawField("CPU service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)],
+            ["CPU service", wdRawField("Service", `<span class="${svc ? DataHelper.getFormattedService(svc).class : ""}">${wdEsc(svcStr)}</span>`)],
             ["Algo", wdFieldHtml("Algo", algoNames || "--")],
             ["Pool", wdFieldHtml("Pool", pools || "--")],
-            ["Accepted / Rejected", wdRawField("Accepted / Rejected", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)],
+            ["Accepted / Rejected", wdRawField("Shares", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)],
             ["Miner", wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim())],
         ];
         html += wdSection("", wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--") + cpuLineCols.filter(([l]) => !hiddenCpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-nolabel");
@@ -6854,7 +6859,10 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         const fMiner = wdFieldHtml("Miner", miner ? miner.name : "--");
         const fPool = wdFieldHtml("Pool", pools || "--");
         const sharesCls = (typeof acc === "number" || typeof rej === "number") ? DataHelper.getFormattedShares(acc || 0, rej || 0).class : "";
-        const fShares = `<div class="wd-field"><div class="wd-field-label">Accepted / Rejected</div><div class="wd-field-value"><span class="${sharesCls}">${wdEsc(sharesStr)}</span></div></div>`;
+        const fShares = `<div class="wd-field" title="Accepted / Rejected"><div class="wd-field-label">Shares</div><div class="wd-field-value"><span class="${sharesCls}">${wdEsc(sharesStr)}</span></div></div>`;
+        const gSvc = d.gpu_service;
+        const gSvcStr = gSvc ? `${gSvc.state || "unknown"}${gSvc.state === "active" && gSvc.uptime_seconds ? " - " + wdFmtSecs(gSvc.uptime_seconds) : ""}` : "--";
+        const fGpuSvc = `<div class="wd-field" title="GPU service"><div class="wd-field-label">Service</div><div class="wd-field-value"><span class="${gSvc ? DataHelper.getFormattedService(DataHelper.getServiceStatus(d, "gpu_service"), "gpu").class : ""}">${wdEsc(gSvcStr)}</span></div></div>`;
         const fAlgo = wdFieldHtml("Algo", algoNames || "--");
         const fHashrate = wdFieldHtml("Hashrate", hrStr);
         const effAlgo = singleGpuAlgoOf(d);
@@ -6884,7 +6892,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const fMinerHr = dockerNoStats
                 ? `<div class="wd-field" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${wdEsc(dockerImages.join(", "))}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`
                 : wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
-            const gpuLineCols = [["Power / limit", fPowerH], ["Core / Mem", fTempH], ["Usage / Fan", fUsageH], ["Core clock / Offset", fCore], ["Mem clock", fMem], ["Algo", fAlgo], ["Pool", fPool], ["Accepted / Rejected", fShares], ["Efficiency", fEff], ["Miner", fMinerHr]];
+            const gpuLineCols = [["Power / limit", fPowerH], ["Core / Mem", fTempH], ["Usage / Fan", fUsageH], ["Core clock / Offset", fCore], ["Mem clock", fMem], ["GPU service", fGpuSvc], ["Algo", fAlgo], ["Pool", fPool], ["Accepted / Rejected", fShares], ["Efficiency", fEff], ["Miner", fMinerHr]];
             html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
         }
     });

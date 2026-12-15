@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's / CPU's tabs: "GPU service" / "CPU service" columns titled "Service"
+
+**What:** the column title ( and the row label ) of the GPU service and CPU service columns reads "Service" on both tabs, with the tooltip "GPU service" / "CPU service". The internal column ids are unchanged ( a hidden column stays hidden ), the column picker shows "Service" on each tab.
+
+**Verified:** `node --check`; jsdom: the tab header renders two `Service` titles with the tooltips and no "GPU service" / "CPU service" label, the GPU row renders the `Service` label. NOT run: a browser, and the CPU's row render.
+
+## GPU's tab: GPU service column
+
+**What:** the GPU's tab has a "GPU service" column ( before Algo ) like the CPU service column on the CPU's tab: the state and, when active, the time the service has been active ( `active - 2h 1m` ), green when active, red otherwise. It is in the column picker and can be hidden like the others. It repeats on each GPU line of a worker, like Algo / Pool. Uptime was not added to the GPU's tab ( only the service column was asked for ).
+
+**Verified:** `node --check`; jsdom: `buildGpuSectionsHtml` renders `active - 2h 1m` with `service-ok` and `inactive` with `service-bad`. NOT run: a browser ( column width, header alignment with the new column ) or real worker data.
+
+## GPU's / CPU's: "Accepted / Rejected" column titled "Shares"
+
+**What:** on the GPU's and CPU's tabs the column title ( and the row field label, and the entry in the column picker ) reads "Shares", with the tooltip "Accepted / Rejected". The internal column id is still "Accepted / Rejected", so a column someone hid stays hidden. The Overview has no such column, so nothing changed there.
+
+**Verified:** `node --check`; jsdom: `wdTabHeaderHtml` with the column "Accepted / Rejected" renders `Shares` with the tooltip and no "Accepted / Rejected" text ( called with a hand-written column list, the real `TAB_COLS_*` lists and the row / column picker changes are not run, only syntax checked ). NOT run: a browser, the column width / look is not seen.
+
 ## GPU's / CPU's row select box centred vertically
 
 **What:** the per-worker select checkbox on the GPU's and CPU's tabs ( `.wd-tab-select` ) was a fixed 12px from the top of the row, so it sat high once the rows got shorter. It is now `top: 50%` with `translateY(-50%)`, centred on the worker block ( for a worker with several GPU lines, the middle of the block ).
