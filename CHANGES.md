@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner command copy button: no miner name for any miner
+
+**What:** the copy button copies only the command arguments ( `miner_command`, with the pool url, algo, pass and wallet filled in; `user_config` if there is no `miner_command` ), never the miner name, for built-in, custom and template-only miners. This replaces the two previous changes that put the miner name in front.
+
+**Verified:** `node --check`; not clicked in a browser.
+
+## Miner command copy button: miner name in front for built-in miners
+
+**What:** for built-in known miners ( xmrig, wildrig, srbminer, ... ) the copy button copied only the arguments ( `miner_command` ); the miner name is now put in front, like for custom miners. It is the miner name of the flightsheet ( `miner_alt` or `miner` ), which is not always the exact file name of the binary ( for example the srbminer variants ), so check it before running the copy in a console.
+
+**Verified:** `node --check`; not clicked in a browser.
+
+## Miner command copy button: copies the substituted command for custom miners
+
+**What:** for a custom miner ( or a template-only miner like rabid-miner-cpu ) the copy button used the raw `user_config`, with `%URL%`, `%ALGO%` and the other tokens still in it. It now copies the miner name plus the flightsheet's `miner_command`, which has the pool url, algo, pass and wallet filled in ( `%WORKER_NAME%` stays ). Built-in miners were already copied from `miner_command`.
+
+**Verified:** `node --check`; the substitution itself was tested earlier in jsdom, the button was not clicked in a browser.
+
 ## Flightsheets and overclocks: a new name saves a new item
 
 **What:** same as the wallets: Save with a changed name now creates a new flightsheet / overclock ( new ID ) and leaves the selected one untouched. Save with the same name still updates the selected one, Save New still always creates one. The status line says when a new one was created because the name changed. The Save buttons' tooltips say so.

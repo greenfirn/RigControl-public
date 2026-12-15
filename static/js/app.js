@@ -3075,12 +3075,7 @@ function getFsMinerCommandText() {
     const item = buildRigGpuItemObject(values, snapshotFsLiveStash());
     let text = "";
     const mc = item.miner_config || {};
-    const customName = (item.miner === "custom" ? (item.miner_alt || mc.miner || "") : "").trim();
-    if (customName) {
-        text = (customName + " " + (mc.user_config || "")).trim();
-    } else if (item.miner_command && String(item.miner_command).trim()) {
-        text = String(item.miner_command).trim();
-    }
+    text = String(item.miner_command || "").trim() || String(mc.user_config || "").trim();
     const walletAddr = (values.WALLET || "").trim();
     if (text && walletAddr) {
         const template = (values.TEMPLATE || "").trim() || "%WALLET%";
