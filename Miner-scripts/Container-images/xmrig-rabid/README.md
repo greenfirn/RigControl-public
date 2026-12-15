@@ -8,21 +8,21 @@ The image is `octaspace/xmrig-cuda:1` ( or a small base, see below ) with a new 
 
 ## Create the image on Docker Hub
 
-Docker Desktop running, a free Docker Hub account ( replace `YOUR_DOCKERHUB_USER` with your Docker Hub user name ). Windows cmd, or a Linux shell ( add `sudo` before `docker` ):
+On an Ubuntu machine with Docker installed, a free Docker Hub account ( replace `YOUR_DOCKERHUB_USER` with your Docker Hub user name ):
 
 ```
 mkdir xmrig-rabid-image
 cd xmrig-rabid-image
 curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/xmrig-rabid/Dockerfile
 curl -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Container-images/xmrig-rabid/entrypoint.sh
-docker login -u YOUR_DOCKERHUB_USER
-docker build -t YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3 .
-docker push YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3
+sudo docker login -u YOUR_DOCKERHUB_USER
+sudo docker build -t YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3 .
+sudo docker push YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3
 ```
 
-`docker login` asks for the password, or an access token ( Docker Hub > Account settings > Personal access tokens, Read & Write ). The repository must be public, the node pulls it without a login. `entrypoint.sh` must keep Unix ( LF ) line endings.
+`sudo docker login` asks for the password, or an access token ( Docker Hub > Account settings > Personal access tokens, Read & Write ). The repository must be public, the node pulls it without a login. `entrypoint.sh` must keep Unix ( LF ) line endings.
 
-A much smaller image without CUDA ( a CPU miner does not need it ): add `--build-arg BASE=debian:12-slim` to the `docker build` line. Run the commands again with the same tag to replace the image; the node keeps its local copy, so disable and enable the idle job or run `docker pull YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3` on the node.
+A much smaller image without CUDA ( a CPU miner does not need it ): add `--build-arg BASE=debian:12-slim` to the `sudo docker build` line. Run the commands again with the same tag to replace the image; the node keeps its local copy, so disable and enable the idle job or run `sudo docker pull YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3` on the node.
 
 ## Huge pages ( on the node )
 
@@ -33,12 +33,19 @@ The miner is faster with huge pages and prints a warning without them. They are 
 | Field | Value |
 |---|---|
 | Container image | `YOUR_DOCKERHUB_USER/xmrig-rabid:6.27.3` |
-| Command | empty, the pool settings are set with the environment variables below |
-| Environment | `ALGO`, `POOL`, `WALLET`, `WORKER` and `API_PORT` ( below ) |
+| Command | the miner arguments, see the example below |
 | Port publishing | `18080` to `18080`, the miner API port. Without it ( or Network Host ) the dashboard shows no stats |
 | Network Host | on, then `--http-host=127.0.0.1` reaches the agent on the node |
 
-Environment variables, an example for `rx/zecnero2` ( replace `host:port` and `WALLET` ):
+Example Command, `rx/zecnero2` with 23 threads and the miner API for the dashboard agent ( replace `host:port` and `WALLET` ), `%WORKER_NAME%` is the hostname:
+
+```
+-a rx/zecnero2 -o host:port -u WALLET.%WORKER_NAME% -p x -t 23 --http-host=127.0.0.1 --http-port=18080
+```
+
+`-t 23` is the number of threads ( the node's threads minus one is a good start ), `--http-host` and `--http-port` start the miner API the agent reads ( see below ).
+
+The Command can be left empty and set with environment variables instead ( replace `host:port` and `WALLET` ):
 
 | Variable | Value |
 |---|---|
@@ -50,7 +57,7 @@ Environment variables, an example for `rx/zecnero2` ( replace `host:port` and `W
 
 The miner API needs its flags: `API_PORT` above adds `--http-host 127.0.0.1 --http-port 18080` to the miner, xmrig then answers on `127.0.0.1:18080`, the port the agent reads for a CPU xmrig ( with the Network Host option on; without it set `API_HOST` to `0.0.0.0` and publish the port ). Nothing is added when the Command already has `--http-port`. The agent detects the container by its image name ( `xmrig` in `xmrig-rabid` ) and reads the miner stats like for an xmrig on the node itself. If the node uses another port, set it in `/etc/rigcontrol/rigcontrol-agent.conf` ( `XMRIG_CPU_API_PORT`, see the agent README, Miner API ports ).
 
-`%WORKER_NAME%` in the Command ( and in `WALLET`, `WORKER`, `FLAGS` ) is replaced with the worker name: the `WORKER_NAME` environment variable if set, otherwise the container's hostname. The start log shows it ( `[INFO] %WORKER_NAME% = <name>` ). A container's hostname is its own id unless the platform shares the host's hostname, so check that line on the node and set `WORKER_NAME` as an environment variable if it is not the name you want. Example: `WORKER` = `%WORKER_NAME%`.
+`%WORKER_NAME%` in the Command ( and in `WALLET`, `WORKER`, `FLAGS` ) is replaced with the worker name: the `WORKER_NAME` environment variable if set, otherwise the container's hostname. The start log shows it ( `[xmrig-rabid] %WORKER_NAME% = <name>` ). A container's hostname is its own id unless the platform shares the host's hostname, so check that line on the node and set `WORKER_NAME` as an environment variable if it is not the name you want. Example: `WORKER` = `%WORKER_NAME%`.
 
 ## Settings
 
@@ -82,7 +89,7 @@ The download is kept in the container, a restart of the miner process does not d
 
 ## Pin the download ( recommended )
 
-The start log prints the SHA-256 of the downloaded tarball ( **Show Logs** of the job, or `docker logs`, look for `SHA-256` ). Compare it with a hash published by Rabid, if there is one, then add it as the `MINER_SHA256` environment variable. Without it the log warns that the download is not verified.
+The start log prints the SHA-256 of the downloaded tarball ( **Show Logs** of the job, or `sudo docker logs`, look for `SHA-256` ). Compare it with a hash published by Rabid, if there is one, then add it as the `MINER_SHA256` environment variable. Without it the log warns that the download is not verified.
 
 ## Another miner version
 

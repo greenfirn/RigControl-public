@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Container image READMEs: Ubuntu, sudo in the docker commands
+
+**What:** the "Create the image on Docker Hub" step of the bzminer, wildrig-ng and xmrig-rabid READMEs now assumes an Ubuntu machine with Docker installed ( no more "Docker Desktop / Windows cmd" ) and the `docker login`, `docker build`, `docker push` lines, the `docker pull` / `docker run` / `docker logs` mentions start with `sudo`. The wildrig-ng "inspect any Docker Hub image" section already had sudo and its Windows cmd note is unchanged.
+
+**Verified:** markdown only.
+
+## Container image READMEs: a Command example first
+
+**What:** the idle job section of each container README now shows an example Command line before anything else after the field table: xmrig-rabid ( `-a rx/zecnero2 -o host:port -u WALLET.%WORKER_NAME% -p x -t 23 --http-host=127.0.0.1 --http-port=18080`, the environment variables moved below it as the alternative ) and bzminer ( `-a pearl -o stratum+tcp://pool:port -w WALLET.%WORKER_NAME%`, the example already in its table ). wildrig-ng already started with its example Command, unchanged. The xmrig-rabid start log example now says `[xmrig-rabid] %WORKER_NAME% = <name>` like the real log.
+
+**Verified:** markdown only. The bzminer example is the generic one from its table ( pool and wallet are placeholders ), not a tested job.
+
 ## xmrig-rabid README: link to the Rabid releases
 
 **What:** the README links to the Rabid Mining xmrig-rabid releases page on GitLab ( https://gitlab.com/rabidmining/xmrig-rabid/-/releases ) in the first paragraph and in "Another miner version".
