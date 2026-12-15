@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## templates.json: rabid-miner-cpu
+
+**What:** new `known_miners` entry `rabid-miner-cpu` ( xmrig fork ): xmrig command layout and api flags ( CPU port 18080 ), `bin` `rabid-miner-cpu`, `install_url` on GitLab with `%VERSION%`, version `6.27.3-rabid`.
+
+**Verified:** the file still parses as JSON. Not tested: the download, the binary name inside the tarball, or a flightsheet using it. The Miner version update button only checks GitHub, so this version is updated by hand.
+
 ## Agent: rabid-miner-cpu is an alias of xmrig
 
 **What:** the `rabid-miner-cpu` process ( an xmrig fork ) is detected as xmrig and read with the xmrig stats collector ( `/2/summary` ), on the 3 Ubuntu agents ( `rigcontrol_telemetry.sh`, `-exclude.sh`, the copy in `copy-paste-update.sh` ) and the Windows agent ( process map ). It takes priority over a custom miner of the same name. Host / port come from the flightsheet or `XMRIG_CPU_API_HOST/PORT`, `XMRIG_API_HOST/PORT`, with `RABID_MINER_CPU_API_HOST/PORT` in `rigcontrol-agent.conf` as the last fallback ( also used by the Send Cmd api check ).
