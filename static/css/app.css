@@ -8377,7 +8377,8 @@ body.layout-left #overview-dialog {
 .wd-tab-select {
     position: absolute;
     left: 10px;
-    top: 12px;
+    top: 50%;
+    transform: translateY(-50%);
     margin: 0;
 }
 #gpus-tab-info .wd-gpus-worker.selected,
@@ -10316,7 +10317,7 @@ body #cmd-modal .fs-list-panel {
 /* GPU's / CPU's rows: same text size, padding and line height as the Overview rows ( 10px 12px, Main list font size ) */
 #gpus-tab-info .wd-gpus-worker,
 #cpus-tab-info .wd-gpus-worker {
-    padding: calc(var(--worker-row-pad-y) + 6px) 12px calc(var(--worker-row-pad-y) + 6px) 34px;
+    padding: var(--worker-row-pad-y) 12px var(--worker-row-pad-y) 34px;
     font-size: var(--font-size-main-list);
     line-height: normal;
 }
@@ -10352,6 +10353,7 @@ body #cmd-modal .fs-list-panel {
 }
 #gpus-tab-info .wd-gpus-worker,
 #cpus-tab-info .wd-gpus-worker {
+    margin-top: 0;
     min-height: calc(var(--tab-row-min-h) + 2 * (var(--worker-row-pad-y) - 4px));
     display: flex;
     flex-direction: column;

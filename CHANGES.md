@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's / CPU's row select box centred vertically
+
+**What:** the per-worker select checkbox on the GPU's and CPU's tabs ( `.wd-tab-select` ) was a fixed 12px from the top of the row, so it sat high once the rows got shorter. It is now `top: 50%` with `translateY(-50%)`, centred on the worker block ( for a worker with several GPU lines, the middle of the block ).
+
+**Verified:** CSS read back. NOT run: a browser, the position is not seen.
+
+## GPU's / CPU's rows as tight as Overview
+
+**What:** GPU's / CPU's worker rows no longer add 6px to the Worker Row Padding ( the extra I added with the setting, on top of the 6px `margin-top` between workers ), and the 6px gap between workers on those tabs is 0, so one padding number gives the same spacing as Overview. Default look of the GPU's / CPU's rows is tighter ( padding 2px, was 10px ). The Worker Row Padding tooltip no longer mentions the extra 6px.
+
+**Verified:** CSS read back, `grep` for the old text. NOT run: a browser, the result is not seen.
+
 ## Row minimum height 26px
 
 **What:** `--tab-row-min-h` ( the shared minimum height of Overview and GPU's / CPU's rows ) is 26px, was 36px. With the Worker Row Padding default of 2px the Overview minimum is now 22px and a row is as tall as its content needs if that is more ( GPU's / CPU's rows with several GPUs are taller anyway ).
