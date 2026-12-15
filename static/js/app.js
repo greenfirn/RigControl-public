@@ -11282,7 +11282,8 @@ async function saveFlightsheetFromDialog(asNew) {
     }
     if (!fsConfirmNoMiner()) return;
     try {
-        const existing = (asNew !== true && selectedFlightsheetId) ? flightsheets.find((f) => f.FlightsheetId === selectedFlightsheetId) : null;
+        const selectedFs = (asNew !== true && selectedFlightsheetId) ? flightsheets.find((f) => f.FlightsheetId === selectedFlightsheetId) : null;
+        const existing = selectedFs && (selectedFs.Name || "").trim() === name.trim() ? selectedFs : null;
         const innerId = fsEnsureFlightsheetIdForSave(name, asNew === true || !existing);
         const dbId = existing ? existing.FlightsheetId : innerId;
         const entries = collectFlightsheetEntries();
@@ -11291,7 +11292,7 @@ async function saveFlightsheetFromDialog(asNew) {
         selectedFlightsheetId = dbId;
         await loadFlightsheets();
         const status = document.getElementById("fs-status");
-        if (status) status.textContent = `Saved "${name}"`;
+        if (status) status.textContent = (selectedFs && !existing) ? `Saved "${name}" as a new flightsheet ( the name changed, "${selectedFs.Name}" is unchanged )` : `Saved "${name}"`;
     } catch (err) {
         alert(`Error saving flightsheet: ${err.message}`);
     }
@@ -14569,7 +14570,8 @@ async function saveOverclockFromDialog(asNew) {
         return;
     }
     try {
-        const existing = (asNew !== true && selectedOverclockId) ? overclocks.find((o) => o.OverclockId === selectedOverclockId) : null;
+        const selectedOc = (asNew !== true && selectedOverclockId) ? overclocks.find((o) => o.OverclockId === selectedOverclockId) : null;
+        const existing = selectedOc && (selectedOc.Name || "").trim() === name.trim() ? selectedOc : null;
         ocSaveAsNewFlag = asNew === true || !existing;
         let entries;
         try {
@@ -14583,7 +14585,7 @@ async function saveOverclockFromDialog(asNew) {
         selectedOverclockId = dbId;
         await loadOverclocks();
         const status = document.getElementById("oc-status");
-        if (status) status.textContent = `Saved "${name}"`;
+        if (status) status.textContent = (selectedOc && !existing) ? `Saved "${name}" as a new overclock ( the name changed, "${selectedOc.Name}" is unchanged )` : `Saved "${name}"`;
     } catch (err) {
         alert(`Error saving overclock: ${err.message}`);
     }
@@ -15394,14 +15396,15 @@ async function saveWalletFromDialog(asNew) {
     }
     try {
         const entries = collectWalletEntries();
-        const existing = !asNew && selectedWalletId ? wallets.find(w => w.WalletId === selectedWalletId) : null;
+        const selectedWallet = !asNew && selectedWalletId ? wallets.find(w => w.WalletId === selectedWalletId) : null;
+        const existing = selectedWallet && (selectedWallet.Name || "").trim() === name.trim() ? selectedWallet : null;
         const walletId = existing ? existing.WalletId : walletNewId(name);
         entries.push({ key: "NAME", gpu: 0, value: name });
         await saveWallet(walletId, entries);
         selectedWalletId = walletId;
         await loadWallets();
         const status = document.getElementById("wallet-status");
-        if (status) status.textContent = `Saved "${name}"`;
+        if (status) status.textContent = (selectedWallet && !existing) ? `Saved "${name}" as a new wallet ( the name changed, "${selectedWallet.Name}" is unchanged )` : `Saved "${name}"`;
     } catch (err) {
         alert(`Error saving wallet: ${err.message}`);
     }

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets and overclocks: a new name saves a new item
+
+**What:** same as the wallets: Save with a changed name now creates a new flightsheet / overclock ( new ID ) and leaves the selected one untouched. Save with the same name still updates the selected one, Save New still always creates one. The status line says when a new one was created because the name changed. The Save buttons' tooltips say so.
+
+**Verified:** `node --check`; not run in a browser. Whitespace around the name is ignored, the comparison is case sensitive. A new flightsheet gets its own `flightsheetID` in the saved content, as Save New does.
+
+## Wallets: a new name saves a new wallet
+
+**What:** Save in the Wallets tab updated the selected wallet even when the Name field was changed, which renamed it. Now a changed name creates a new wallet ( new ID ) and leaves the selected one untouched; Save with the same name still updates the selected wallet, Save New still always creates one. The status line says when a new wallet was created because of a new name. Flightsheets and overclocks were not changed.
+
+**Verified:** `node --check`; not run in a browser. Whitespace around the name is ignored, the comparison is case sensitive ( a case-only change creates a new wallet ).
+
 ## Apply to workers list above the main tabs
 
 **What:** the Apply to / Workers list in the tab panels ( Flight Sheets, Overclocking, Watchdog, Stats, Wallets, Status Log, Settings ) opened partly behind the main tabs ( the side navigation, z-index 60 ). The tab panel is its own stacking context, so the list's own z-index only counted inside it. While a list is open, the panel now gets z-index 100, above the navigation.
