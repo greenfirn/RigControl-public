@@ -1,4 +1,4 @@
-[03-cpu_threads.sh](../lib/03-cpu_threads.sh): xmrig 'rx/0' ... %THREADS% in cmd will also add affinity with '0,2,3,etc' 1 off
+[03-cpu_threads.sh](../lib/03-cpu_threads.sh): %CPU_THREADS% in the args is the thread count ( threads - 1 ), %CPU_AFFINITY% is `--cpu-affinity=mask` ( every core but core 1, for 24 and 32 thread CPUs ) for the miners xmrig and rabid-miner-cpu, empty for other miners / CPUs
 
 [04-algo_config.sh](../lib/04-algo_config.sh): bzminer... %WARTHOG_TARGET% in cmd
 

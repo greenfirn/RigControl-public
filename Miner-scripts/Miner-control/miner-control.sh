@@ -138,7 +138,7 @@ fi
 NO_MINER_MODE=""
 _ms="$(get_rig_conf "MC_MINER_START_STOP" "0" || true)"
 [[ "${_ms:-$MINER_START_STOP}" == [Ff][Aa][Ll][Ss][Ee] ]] && NO_MINER_MODE=1
-TOTAL_THREADS=0; CPU_THREADS=0; AUTOFILL_CPU=""; WARTHOG_TARGET=""
+TOTAL_THREADS=0; CPU_THREADS=0; CPU_AFFINITY=""; WARTHOG_TARGET=""
 if [[ -n "$STANDALONE" ]]; then
     NO_MINER_MODE=1
     INCLUDES=()
@@ -259,11 +259,8 @@ if [[ -z "$NO_MINER_MODE" && -f "$RIG_GPU_JSON" ]] && command -v jq > /dev/null 
     fi
 fi
 echo "[api] from the flightsheet: API_HOST=${API_HOST:-none} API_PORT=$API_PORT"
-if [[ -n "$AUTOFILL_CPU" ]]; then
-    ARGS="${ARGS//%CPU_THREADS%/$AUTOFILL_CPU}"
-else
-    ARGS="${ARGS//%CPU_THREADS%/$CPU_THREADS}"
-fi
+ARGS="${ARGS//%CPU_THREADS%/$CPU_THREADS}"
+ARGS="${ARGS//%CPU_AFFINITY%/$CPU_AFFINITY}"
 if [[ -n "$WARTHOG_TARGET" ]]; then
     ARGS="${ARGS//%WARTHOG_TARGET%/$WARTHOG_TARGET}"
 fi

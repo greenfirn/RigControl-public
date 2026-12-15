@@ -19600,6 +19600,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     wireUpFsTemplateToken("worker-name-token", "%WORKER_NAME%");
     wireUpFsFieldToken("wallet-field-worker-name-token", "fs-field-wallet", "%WORKER_NAME%");
     wireUpFsTemplateToken("cpu-threads-token", "%CPU_THREADS%");
+    wireUpFsTemplateToken("cpu-affinity-token", "%CPU_AFFINITY%");
     wireUpFsTemplateToken("warthog-target-token", "--warthog_verus_hr_target %WARTHOG_TARGET%");
     wireUpFsTemplateToken("url-value-token", "%URL%");
     wireUpFsTemplateToken("pass-value-token", "%PASS%");

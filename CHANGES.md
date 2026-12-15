@@ -1,5 +1,19 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## miner-control: %CPU_AFFINITY% token ( xmrig, rabid-miner-cpu ), no algo restriction
+
+**What:** the cpu affinity is its own token now. `%CPU_AFFINITY%` in the args becomes `--cpu-affinity=<mask>` ( every core but core 1, on 24 and 32 thread CPUs ) when the miner is `xmrig` or `rabid-miner-cpu` ( as the miner or the custom miner name ), whatever the algo, and nothing for other miners or CPU sizes. `%CPU_THREADS%` is only the thread count ( threads - 1 ) again, it no longer adds the affinity. Changed in `lib/03-cpu_threads.sh` and its copy in `write-script-files.sh`, `miner-control.sh` and the two manual start scripts. The token is in the miner config's click-to-insert row.
+
+**Behaviour change:** xmrig on `rx/0` got the affinity automatically through `%CPU_THREADS%`. It now needs `%CPU_AFFINITY%` in the args ( for example `-t %CPU_THREADS% %CPU_AFFINITY%` ). Flightsheets that already use `%CPU_THREADS%` keep working, without the affinity.
+
+**Verified:** `bash -n` on the edited scripts, the lib sourced with a faked 32 / 24 / 16 thread CPU and different miner names ( see below ), `node --check`. Not run on a real worker. The token is typed `%CPU_AFFINITY%` ( upper case, underscore, like the other tokens ).
+
+## miner-control: thread affinity also for rabid-miner-cpu
+
+**What:** the thread count + `--cpu-affinity` mask in `lib/03-cpu_threads.sh` ( and its copy in `write-script-files.sh` ) is now also built for `rabid-miner-cpu` ( as the miner or as the custom miner name ) with the algo `rx/zecnero2`, on 24 and 32 thread CPUs, like for xmrig `rx/0`. `%CPU_THREADS%` in the args is replaced by it. Other combinations are unchanged.
+
+**Verified:** `bash -n`; the script sourced with a faked 32 thread CPU: xmrig + rx/0 and rabid-miner-cpu + rx/zecnero2 get `31 --cpu-affinity=0xFFFFFFFD`, rabid with rx/0 or another custom miner get nothing. Not run on a real worker. Whether the rabid miner accepts `--cpu-affinity` was not checked: `rabid-miner-cpu --help | grep -i affin`.
+
 ## GPU's tab: no supported-clocks link on the name
 
 **What:** the GPU name in the GPU's tab is plain text again, clicking it no longer opens the supported clocks window ( the click also opened the worker config on the row ). The Worker details GPU view keeps its supported clocks link.

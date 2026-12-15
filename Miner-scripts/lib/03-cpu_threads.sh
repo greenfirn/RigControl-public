@@ -9,8 +9,8 @@
 ################################################################################
 TOTAL_THREADS=$(nproc)
 CPU_THREADS=$((TOTAL_THREADS - 1))
-AUTOFILL_CPU=""
-if [[ "$MINER_NAME" == "xmrig" && "$ALGO" == "rx/0" ]]; then
+CPU_AFFINITY=""
+if [[ "$MINER_NAME" == "xmrig" || "$MINER_NAME" == "rabid-miner-cpu" || "$CUSTOM_MINER" == "rabid-miner-cpu" ]]; then
     RX_THREADS=-1
     if [[ "$TOTAL_THREADS" -eq 32 ]]; then
         RX_THREADS=31
@@ -25,6 +25,6 @@ if [[ "$MINER_NAME" == "xmrig" && "$ALGO" == "rx/0" ]]; then
             (( BITMASK |= (1 << core) ))
         done
         RX_MASK=$(printf "0x%X" "$BITMASK")
-        AUTOFILL_CPU="$RX_THREADS --cpu-affinity=$RX_MASK"
+        CPU_AFFINITY="--cpu-affinity=$RX_MASK"
     fi
 fi

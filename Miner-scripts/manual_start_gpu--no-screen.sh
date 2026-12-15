@@ -71,11 +71,8 @@ if [[ -f "$RIG_GPU_JSON" ]] && command -v jq > /dev/null 2>&1; then
         API_HOST="${_api_h:-127.0.0.1}"
     fi
 fi
-if [[ -n "$AUTOFILL_CPU" ]]; then
-    ARGS="${ARGS//%CPU_THREADS%/$AUTOFILL_CPU}"
-else
-    ARGS="${ARGS//%CPU_THREADS%/$CPU_THREADS}"
-fi
+ARGS="${ARGS//%CPU_THREADS%/$CPU_THREADS}"
+ARGS="${ARGS//%CPU_AFFINITY%/$CPU_AFFINITY}"
 if [[ -n "$WARTHOG_TARGET" ]]; then
     ARGS="${ARGS//%WARTHOG_TARGET%/$WARTHOG_TARGET}"
 fi
