@@ -10273,7 +10273,7 @@ function submitCmd() {
     const raw = getActiveCmdText();
     if (!raw) return Promise.resolve(null);
     const cmd = withCurrentCmdApplyTo(raw);
-    if (cmdActiveTab === "history") switchCmdMainTab("send");
+    switchCmdMainTab("output");
     return sendCommandToSelectedRigs(cmd, { toCmd: true }).then((result) => {
         if (result !== null) {
             recordCmdHistoryEntry(cmd);

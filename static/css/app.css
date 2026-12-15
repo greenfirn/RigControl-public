@@ -10408,3 +10408,7 @@ body #cmd-modal .fs-list-panel {
 .templates-coins-text {
     min-height: 160px;
 }
+
+#cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output {
+    height: 260px;
+}

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-15 - Send Cmd: output moved to its own Output tab
+
+**What:** The Send Cmd window now has three tabs, Send, Output, History. The output box (and its resize bar) moved from under the command box to the Output tab. Sending from the Send or History tab switches to Output. Output box default height 260px (a saved resized height still applies).
+
+**Verified:** `node --check`; jsdom: tab order, output box lives in the Output panel, send switches to Output. NOT run: browser layout/resizing.
+
 ## 2026-12-15 - Flightsheet: "reset to template" button under Installation URL
 
 **What:** Template miners get a "reset to template" button under the Installation URL box. It fills the binary name and Installation URL with the template values (version applied). Hidden for regular and custom miners.
