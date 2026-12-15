@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Custom flightsheet: miner_command kept / added when a flightsheet is loaded
+
+**What:** loading a flightsheet ran every item through a step that removed `miner_command` from custom miner items ( it only knew how to compute it for built-in miners ), so a saved custom flightsheet showed no `miner_command` when opened again, and showed none even if it was saved before. That step now computes it for custom items the same way the builder does ( `user_config` with the pool url, algo, pass and wallet filled in, `%WORKER_NAME%` left ), so it is there after loading and after reopening.
+
+**Verified:** `node --check`; builder and load path run in jsdom with the flightsheet from the chat ( custom `rabid-miner-cpu`, with and without the template ): `miner_command` is present after load. api_host / api_port are only written on save, from the template in the loaded templates.json - if the template is not in the templates.json the server serves ( Settings > Server > Templates ), the port stays empty.
+
 ## Custom miner named like a template: api_host / api_port from the template
 
 **What:** a flightsheet using the `custom` miner whose name matches a `known_miners` template ( for example `rabid-miner-cpu` typed as the custom miner, made before the template existed ) kept whatever `api_host` / `api_port` it had, an empty port included. On save it now gets `api_host` / `api_port` from that template ( CPU / GPU port by service ), like template miners do. A custom miner with no template is untouched, its command and args are not changed.

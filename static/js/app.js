@@ -13041,7 +13041,11 @@ function addMinerCommandForClipboard(items) {
         if (!item || typeof item !== "object") return item;
         const isCustomItem = item.miner === "custom";
         let computed = "";
-        if (!isCustomItem) {
+        if (isCustomItem) {
+            const mc = (item.miner_config && typeof item.miner_config === "object") ? item.miner_config : {};
+            const poolUrls = Array.isArray(item.pool_urls) ? item.pool_urls : [];
+            computed = substituteFsCommandTokens(String(mc.user_config || "").trim(), poolUrls, mc.algo || "", mc.pass || "", String(mc.wallet_address || "").trim(), String(mc.template || "").trim());
+        } else {
             const mc = (item.miner_config && typeof item.miner_config === "object") ? item.miner_config : {};
             const poolUrls = Array.isArray(item.pool_urls) ? item.pool_urls : [];
             const poolSsl = item.pool_ssl === true;
