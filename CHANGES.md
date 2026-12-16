@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## compare-agent-files.sh / compare-server-files.sh: check the downloaded copies against SHA256SUMS
+
+**What:** both compare scripts download `SHA256SUMS` ( raw, repo root ) and check the files they downloaded before comparing: the agent one checks the 8 scripts it downloads, the server one checks the unpacked zip files under `static/` and `rigcontrol_dashboard_server_pi/`. A file that differs = `REFUSED`, nothing is compared, exit 2. `SHA256SUMS` not available / a file not listed = "not verified" and it goes on. `RIGCONTROL_SKIP_VERIFY=1` skips, `RIGCONTROL_SUMS_URL` ( and `RIGCONTROL_RAW_ROOT` for the server one ) point elsewhere. The compare itself is unchanged ( the agent one compares the files its downloaded scripts write, so a hash of the repo script can not show what is installed; the server one still needs the zip for the settings, Caddyfile / mosquitto.conf, guides, themes and `--diff` checks ).
+
+**Verified:** both run against a local web server: good ( agent 8 files, server 29 files match ), a changed hash refused with exit 2 and nothing compared, no `SHA256SUMS` = not verified and the compare runs; `bash -n`. NOT run on a worker or a Pi with real installed files.
+
 ## Server install.sh: zip downloads ( --all, --themes, --caddy, --mos, new install ) are sha256 checked after unpacking
 
 **What:** after the repo zip is unpacked, `verify_tree` downloads `SHA256SUMS` from raw ( not from the zip ) and compares every file of the unpacked tree that it lists under `static/` and `rigcontrol_dashboard_server_pi/`, before anything is copied. Differs = refused, nothing copied. `SHA256SUMS` not available / no sha256sum = "not verified" and it goes on. `tools/make-sha256sums.ps1` now also hashes the server `rigcontrol-ws` `*.py` / `*.sh` / `Dockerfile` / `requirements.txt` / `rigcontrol_config.json`, `docker-compose.yml`, `.env.example`, `scripts/*.py`, `caddy/Caddyfile`, `mosquitto/config/mosquitto.conf` ( 76 files in my copy ). Themes, guides / docs and the `.db` files are not hashed. IMPORTANT-UPDATES Dec 16 and FEATURES updated. Windows server update still unchecked.

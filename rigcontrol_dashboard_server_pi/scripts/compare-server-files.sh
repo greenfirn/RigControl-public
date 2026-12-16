@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compare-server-files.sh - compares the server files on this machine with the ones on GitHub
-# nothing is changed, the repo is downloaded to a temp folder and removed again
+# nothing is changed, the repo is downloaded to a temp folder and removed again, the files are checked against SHA256SUMS first
 #   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh | sudo bash
 #   ... | sudo bash -s -- --dir /home/user/rigcontrol-server     (default: found automatically)
 #   ... | sudo bash -s -- --diff                                  also show what is different
@@ -32,6 +32,23 @@ unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || { echo "could not unpack the download"
 TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
 SRV="$TOP/rigcontrol_dashboard_server_pi"
 [ -d "$SRV" ] && [ -d "$TOP/static" ] || { echo "the download does not contain the server files"; exit 2; }
+# the unpacked zip is checked against SHA256SUMS ( downloaded separately from raw, repo root, made by tools/make-sha256sums.bat ) before it is compared,
+# so the comparison is made with the genuine files. a file that differs = stop ( exit 2 ), SHA256SUMS not available = "not verified" and it goes on.
+# RIGCONTROL_SKIP_VERIFY=1 skips the check
+verify_tree() {
+    local sums="$TMP/SHA256SUMS" f want got ok=0 bad=0
+    if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then echo "download: verify skipped"; return 0; fi
+    curl -fsSL --connect-timeout 15 "${RIGCONTROL_SUMS_URL:-${RIGCONTROL_RAW_ROOT:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main}/SHA256SUMS}" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "download: not verified ( SHA256SUMS is not available )"; return 0; }
+    while read -r want f; do
+        case "$f" in static/*|rigcontrol_dashboard_server_pi/*) ;; *) continue ;; esac
+        [ -f "$TOP/$f" ] || continue
+        got="$(sha256sum < "$TOP/$f" | cut -d' ' -f1)"
+        if [ "$got" = "$want" ]; then ok=$((ok + 1)); else echo "REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; fi
+    done < "$sums"
+    [ "$bad" -eq 0 ] || { echo "a file of the download does not match SHA256SUMS, nothing was compared ( run it again, right after a push GitHub can serve an old copy for a moment, RIGCONTROL_SKIP_VERIFY=1 skips the check )" >&2; exit 2; }
+    echo "download: $ok files match SHA256SUMS"
+}
+verify_tree
 MERGE="$SRV/scripts/merge_settings.py"
 echo "server folder: $DIR"
 echo

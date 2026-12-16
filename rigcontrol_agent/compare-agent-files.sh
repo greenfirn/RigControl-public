@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compare-agent-files.sh - compares the agent files installed on this worker with the ones on GitHub
-# nothing is changed, the files are downloaded to a temp folder and removed again
+# nothing is changed, the files are downloaded to a temp folder and removed again, each one is checked against SHA256SUMS first
 #   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/compare-agent-files.sh | sudo bash
 #   ... | sudo bash -s -- --diff      also show what is different
 # the exit code is 0 when everything matches, 1 when something differs, 2 on an error
@@ -35,6 +35,27 @@ for f in "${FILES[@]}"; do
     mkdir -p "$TMP/dl/$(dirname "$f")"
     curl -fsSL "$RAW/$f" -o "$TMP/dl/$f" || { echo "download failed: $RAW/$f"; exit 2; }
 done
+
+# the downloaded copies are checked against SHA256SUMS ( repo root, made by tools/make-sha256sums.bat ) before they are compared, so the comparison is made
+# with the genuine files. a file that differs = stop ( exit 2 ), SHA256SUMS not available / a file not listed = "not verified" and it goes on.
+# RIGCONTROL_SKIP_VERIFY=1 skips the check
+verify_downloads() {
+    local sums="$TMP/SHA256SUMS" f want got ok=0 nolist=0 bad=0
+    if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then echo "downloads: verify skipped"; return 0; fi
+    command -v sha256sum >/dev/null 2>&1 || { echo "downloads: not verified ( no sha256sum )"; return 0; }
+    curl -fsSL --connect-timeout 15 "${RIGCONTROL_SUMS_URL:-$RAW/SHA256SUMS}" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "downloads: not verified ( SHA256SUMS is not available )"; return 0; }
+    for f in "${FILES[@]}"; do
+        want="$(awk -v p="$f" '$2 == p {print $1; exit}' "$sums")"
+        if [ -z "$want" ]; then nolist=$((nolist + 1)); continue; fi
+        got="$(sha256sum < "$TMP/dl/$f" | cut -d' ' -f1)"
+        if [ "$got" = "$want" ]; then ok=$((ok + 1)); else echo "REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; fi
+    done
+    [ "$bad" -eq 0 ] || { echo "a downloaded file does not match SHA256SUMS, nothing was compared ( run it again, right after a push GitHub can serve an old copy for a moment, RIGCONTROL_SKIP_VERIFY=1 skips the check )" >&2; exit 2; }
+    echo "downloads: $ok files match SHA256SUMS"
+    [ "$nolist" -eq 0 ] || echo "downloads: $nolist files are not listed in SHA256SUMS ( not verified )"
+}
+verify_downloads
+echo
 
 python3 - "$TMP/dl" "$CONF" "$SHOW_DIFF" "${FILES[@]}" <<'PY'
 import difflib, hashlib, os, re, sys
