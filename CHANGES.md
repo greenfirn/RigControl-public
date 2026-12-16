@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview Miner column tooltip: active flightsheet ids
+
+**What:** hovering the Miner column of a worker row shows `Flightsheets: <cpu id> | <gpu id> | <aux id>`, the applied flightsheet ids the worker reports, in cpu, gpu, aux order, duplicates and unset services left out. No applied flightsheet = no tooltip. The docker-only row ( no miner stats ) keeps its own container / image tooltip.
+
+**Verified:** `node --check static/js/app.js`. NOT run in a browser.
+
+## Overview details: flightsheet id after the miner name
+
+**What:** in the Overview "Show details" ( the miner rows ) the miner header is now `miner version ( flightsheet id )`, for example `xmrig 6.22.0 ( my-flightsheet-id )`. The id is the applied flightsheet the worker reports: the `cpu` service's id for a miner whose algos are all CPU, the `gpu` service's id for every other miner ( an `aux` service flightsheet is not shown there, it is still in the worker config > Applied flightsheets ). No id reported = the header is as before.
+
+**Verified:** `node --check static/js/app.js`. NOT run in a browser; the cpu / gpu pick is a guess from the miner's algos ( a miner has no service field ), a mixed miner such as SRBMiner on both cpu and gpu shows the gpu id.
+
 ## Agent README: one section for a new or an outdated worker
 
 **What:** the separate upgrade section is removed. "New worker: certificates and signed commands" is now "New or outdated worker: certificates and signed commands": step 1 shows the `install.sh --update -y` command for an installed worker ( settings kept, agent updated first ) next to the new-worker install, steps 2 to 5 are the same for both. The anchor changed to `#new-or-outdated-worker-certificates-and-signed-commands`, the links in the Pi README, the agent README Contents and the Docs page picker option in `static/index.html` were updated.

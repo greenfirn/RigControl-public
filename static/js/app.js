@@ -5567,7 +5567,9 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             return aCpu - bCpu;
         });
         sortedMinersByType.forEach(minerInfo => {
-            const minerDisplayName = `${minerInfo.name} ${DataHelper.getFormattedVersion(minerInfo.version)}`;
+            const minerFsKind = minerInfo.algorithms.length > 0 && minerInfo.algorithms.every(isCpuAlgo) ? "cpu" : "gpu";
+            const minerFsId = d && d.flightsheets ? d.flightsheets[minerFsKind] : "";
+            const minerDisplayName = `${minerInfo.name} ${DataHelper.getFormattedVersion(minerInfo.version)}${minerFsId ? ` ( ${escapeHtml(String(minerFsId))} )` : ""}`;
             const totalShares = minerInfo.totalAccepted + minerInfo.totalRejected + minerInfo.totalInvalid + minerInfo.totalStale;
             const sharesFormatted = DataHelper.getFormattedShares(
                 minerInfo.totalAccepted,
@@ -5774,6 +5776,8 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         const wdBadge = watchdogActive
             ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${escapeHtml(watchdogTip)}">wd</span>`
             : "";
+        const rowFsIds = d.flightsheets ? [...new Set(["cpu", "gpu", "aux"].map((svc) => d.flightsheets[svc]).filter(Boolean))] : [];
+        const rowFsTitle = rowFsIds.length ? ` title="${escapeHtml("Flightsheets: " + rowFsIds.join(" | "))}"` : "";
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         if (minerRight !== "") {
             minerRight =
@@ -5896,7 +5900,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
                 : `<div class="metric">${rigEffStr}</div>`,
             dockerNoStats
                 ? `<div class="metric metric-left" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${escapeHtml(dockerImages.join(", "))}">${escapeHtml(dockerMinerText)}</div>`
-                : `<div class="metric metric-left">${finalMinerSummary}</div>`
+                : `<div class="metric metric-left"${rowFsTitle}>${finalMinerSummary}</div>`
         ];
         main.insertAdjacentHTML("beforeend", columnHTMLs.join(''));
         for (let colIndex = 1; colIndex <= 17; colIndex++) {
