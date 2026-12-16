@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## ha-docker README: access from the internet ( Tailscale )
+
+**What:** new section: `tailscale serve --bg --https=8443 http://127.0.0.1:8123`, status, off command, tailnet-IP option, the `http:` trusted proxy block as the fix for a 400, no funnel.
+
+**Verified:** the serve command and opening HA over it were run by you on your Pi ( HA login page loaded with no config change ). The 400 fix block was not tested ( not needed there ).
+
 ## FEATURES.md: sha256 verified updates
 
 **What:** new uncategorised bullet under "update from github": agent, miner-control, watchdog and plain server updates are checked against `SHA256SUMS`, a mismatch is refused.

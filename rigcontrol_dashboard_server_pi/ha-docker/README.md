@@ -62,3 +62,32 @@ sudo docker logs --since 2m mosquitto 2>&1 | grep -c "Protocol error"
 ```
 
 home assistant and node-red need the same new `ca.crt` (and a client certificate made the same way, with a different `CN`) if they connect over tls.
+
+### access from the internet ( Tailscale )
+
+reach home assistant from anywhere over your tailnet, no router ports opened. needs Tailscale installed and signed in on the Pi and on your phone / laptop, and HTTPS certificates turned on for the tailnet, see [Remote access with Tailscale](../guides/tailscale.md) steps 1 to 3. home assistant runs in host network mode on port 8123, publish it on its own https port ( 443 stays for the dashboard ):
+
+```
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:8123
+tailscale serve status
+```
+
+open `https://<machine>.tailXXXX.ts.net:8443/` ( the name is shown by `tailscale serve status` ), only devices signed in to your tailnet can reach it and the home assistant login still applies. turn it off:
+
+```
+sudo tailscale serve --https=8443 off
+```
+
+without HTTPS, `http://<the Pi's tailscale ip>:8123/` also works over the tailnet ( `tailscale ip -4` ).
+
+if the page shows `400: Bad Request`, home assistant refuses the proxied requests, add this to its `configuration.yaml` and restart home assistant:
+
+```
+http:
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 127.0.0.1
+    - ::1
+```
+
+do not use `tailscale funnel` for this, funnel publishes it on the public internet.
