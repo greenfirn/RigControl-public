@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Pi server README: protected mode upgrade, server update is optional
+
+**What:** step 1 ( server `--update --all` ) is marked optional, the section assumes the server is already up to date.
+
+**Verified:** text only.
+
 ## Pi server README: upgrade an existing setup to fully protected mode
 
 **What:** new section after "Full install" ( contents link added ): the ordered steps for a server and workers in test mode: server `--update --all`, update the workers first, enrollment service, signing key, worker certificates and public key ( not enforcing ), dashboard server certificate, require certificates, enforce signing, optional topic rules, and how to roll back each step. The commands are the existing ones from the step-by-step, full install and agent README sections, regrouped for an upgrade.

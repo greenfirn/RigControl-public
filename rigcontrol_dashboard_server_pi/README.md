@@ -132,9 +132,9 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 
 ## Upgrade an existing setup to fully protected mode ( certificates, signed commands, topic rules )
 
-for a server and workers that already run in test mode ( user and password only, no certificates, no signing ). do the steps in this order, run every block on the dashboard server unless it says worker. nothing is enforced until steps 8 and 9, so the workers keep connecting while you go.
+for a server that is already up to date and workers that already run in test mode ( user and password only, no certificates, no signing ). do the steps in this order, run every block on the dashboard server unless it says worker. nothing is enforced until steps 8 and 9, so the workers keep connecting while you go.
 
-**1. update the server** ( new options, `cryptography` for signing ):
+**1. update the server** ( optional, skip it when the server is already up to date, it needs the new options and `cryptography` for signing ):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
