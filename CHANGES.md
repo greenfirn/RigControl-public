@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet ids in the details header and Miner tooltip: active services only
+
+**What:** the flightsheet id after the miner name ( Overview details ) and the Miner column tooltip only list the id of a service that is `active` ( `cpu_service` / `gpu_service` / `aux_service` state ). A flightsheet that is applied / saved for a service that is not running ( for example a container miner while the service is stopped ) is no longer shown. New helper `activeFlightsheetId(d, svc)`. The worker config "Applied flightsheets" list is unchanged ( it shows what is saved ).
+
+**Verified:** `node --check static/js/app.js`; NOT run in a browser. Assumes the service state is reported as `active`.
+
 ## Overview Miner column tooltip: active flightsheet ids
 
 **What:** hovering the Miner column of a worker row shows `Flightsheets: <cpu id> | <gpu id> | <aux id>`, the applied flightsheet ids the worker reports, in cpu, gpu, aux order, duplicates and unset services left out. No applied flightsheet = no tooltip. The docker-only row ( no miner stats ) keeps its own container / image tooltip.

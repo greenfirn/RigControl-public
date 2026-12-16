@@ -5568,7 +5568,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         });
         sortedMinersByType.forEach(minerInfo => {
             const minerFsKind = minerInfo.algorithms.length > 0 && minerInfo.algorithms.every(isCpuAlgo) ? "cpu" : "gpu";
-            const minerFsId = d && d.flightsheets ? d.flightsheets[minerFsKind] : "";
+            const minerFsId = activeFlightsheetId(d, minerFsKind);
             const minerDisplayName = `${minerInfo.name} ${DataHelper.getFormattedVersion(minerInfo.version)}${minerFsId ? ` ( ${escapeHtml(String(minerFsId))} )` : ""}`;
             const totalShares = minerInfo.totalAccepted + minerInfo.totalRejected + minerInfo.totalInvalid + minerInfo.totalStale;
             const sharesFormatted = DataHelper.getFormattedShares(
@@ -5776,7 +5776,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         const wdBadge = watchdogActive
             ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${escapeHtml(watchdogTip)}">wd</span>`
             : "";
-        const rowFsIds = d.flightsheets ? [...new Set(["cpu", "gpu", "aux"].map((svc) => d.flightsheets[svc]).filter(Boolean))] : [];
+        const rowFsIds = [...new Set(["cpu", "gpu", "aux"].map((svc) => activeFlightsheetId(d, svc)).filter(Boolean))];
         const rowFsTitle = rowFsIds.length ? ` title="${escapeHtml("Flightsheets: " + rowFsIds.join(" | "))}"` : "";
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         if (minerRight !== "") {
@@ -6132,6 +6132,10 @@ function wdFlightsheetMeta(fs, svc) {
         pool: extractFsPoolListDisplay(block),
         block,
     };
+}
+function activeFlightsheetId(d, svc) {
+    const sv = d ? d[`${svc}_service`] : null;
+    return d && d.flightsheets && sv && sv.state === "active" ? (d.flightsheets[svc] || "") : "";
 }
 function wdActiveFlightsheet(svc) {
     const d = workerDetailRig ? rigsState[workerDetailRig]?.data : null;
