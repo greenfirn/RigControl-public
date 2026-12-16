@@ -28,6 +28,14 @@ The template ( `known_miners` in `templates.json` ) this flightsheet refers to:
 }
 ```
 
+Notes:
+
+* `tee ... rig-cpu.json` writes the flightsheet the CPU service reads, then the service is restarted to start the new one.
+* `tpl_miner` / `miner_alt` select the template miner, `tpl_args` are its arguments ( `%CPU_THREADS%` and `%CPU_AFFINITY%` are filled in from the worker's CPU settings, so no thread count is hard coded ).
+* `miner_command` is the argument line the launcher runs. `%WORKER_NAME%` is replaced with the worker's name.
+* `install_url` is the miner download, `install_sha256_url` its checksum file.
+* `api_host` / `api_port` must match the `--http-host` / `--http-port` in `miner_command` so the dashboard can read the miner stats.
+
 CPU flightsheet for the template miner `rabid-miner-cpu`, ZMR ( `rx/zecnero2` ), two pool urls ( east and west ).
 
 ```bash
@@ -71,14 +79,6 @@ tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'
 EOF
 sudo systemctl restart "${CPU_SERVICE_NAME:-miner-control_cpu.service}"
 ```
-
-Notes:
-
-* `tee ... rig-cpu.json` writes the flightsheet the CPU service reads, then the service is restarted to start the new one.
-* `tpl_miner` / `miner_alt` select the template miner, `tpl_args` are its arguments ( `%CPU_THREADS%` and `%CPU_AFFINITY%` are filled in from the worker's CPU settings, so no thread count is hard coded ).
-* `miner_command` is the argument line the launcher runs. `%WORKER_NAME%` is replaced with the worker's name.
-* `install_url` is the miner download, `install_sha256_url` its checksum file.
-* `api_host` / `api_port` must match the `--http-host` / `--http-port` in `miner_command` so the dashboard can read the miner stats.
 
 ## CPU, template miner with threads and affinity
 
