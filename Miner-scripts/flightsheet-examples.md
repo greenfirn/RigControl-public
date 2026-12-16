@@ -7,6 +7,27 @@ Copy the code block into the raw content of an empty flightsheet and add your po
 
 ## CPU, template miner ( `rabid-miner-cpu` )
 
+The template ( `known_miners` in `templates.json` ) this flightsheet refers to:
+
+```json
+{
+  "rabid-miner-cpu": {
+    "algo_flag": "-a",
+    "url_mode": "full",
+    "pool_join": "repeat",
+    "pool_template": "-o %POOL% -u %WALLET% -p %PASS%",
+    "api_host": "127.0.0.1",
+    "api_port": "18080",
+    "api_port_cpu": "18080",
+    "api_args": "--http-host=%API_HOST% --http-port=%API_PORT%",
+    "bin": "rabid-miner-cpu",
+    "install_url": "https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v%VERSION%/rabid-miner-cpu-%VERSION%-linux-static-x64.tar.gz",
+    "install_sha256_url": "%INSTALL_URL%.sha256",
+    "version": "6.27.3-rabid"
+  }
+}
+```
+
 CPU flightsheet for the template miner `rabid-miner-cpu`, ZMR ( `rx/zecnero2` ), two pool urls ( east and west ).
 
 ```bash

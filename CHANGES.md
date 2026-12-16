@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet examples: rabid-miner-cpu template
+
+**What:** the `rabid-miner-cpu` entry from `known_miners` in `templates.json` is shown above the first example.
+
+**Verified:** copied from `templates.json` by script, text only.
+
 ## Flightsheet examples
 
 **What:** new `Miner-scripts/flightsheet-examples.md` with two CPU template miner ( `rabid-miner-cpu`, ZMR ) Send-Cmd flightsheets ( no thread settings, and with `-t %CPU_THREADS% %CPU_AFFINITY%` ), wallet / pools / workers masked, linked in the agent README contents. Last section: copy an example into the raw content of an empty flightsheet and add your pools, wallet, etc.
