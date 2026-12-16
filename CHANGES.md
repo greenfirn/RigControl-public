@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## tools/make-sha256sums.bat: one-click SHA256SUMS ( not wired in yet )
+
+**What:** `tools/make-sha256sums.bat` ( double-click ) runs `tools/make-sha256sums.ps1` ( Windows PowerShell 5.1 and later, no Python ) which writes `SHA256SUMS` in the repo root: the sha256 of 53 scripts ( `*.sh` / `*.py` in the agent, agent `ubuntu` / `rasp` / `windows`, the Pi server and its `scripts`, `Miner-scripts` and its `Miner-control`, `service-files` and `lib`, `watchdog`, `py-nvtool`, `Fan-control/py-nvtool` ), CRLF read as LF like GitHub's copy, `<hash>  <path>` per line, ordinal order, LF endings, no BOM. It lists `added` / `changed` / `removed` files against the old `SHA256SUMS` and prints "up to date" when nothing differs. `-Check` ( `make-sha256sums.bat -Check` ) only reports and exits 1 when out of date. Windows `.bat` / `.ps1` and docs are not hashed ( their line endings in the repo are not known ). Nothing uses `SHA256SUMS` yet: the installers do not read it and the file is not generated into the repo, this is the tool only.
+
+**Verified:** NOT run in PowerShell ( none here ). The script text was only checked for balanced brackets / quotes, and its file list and hashing rule ( Latin-1 round trip with CRLF to LF, SHA-256, ordinal sort ) were reimplemented in Python reading the same `$sources` list from the script: 53 files, the result is `SHA256SUMS-reference.txt` next to the zip. To test on Windows: run the bat, then `fc /b SHA256SUMS SHA256SUMS-reference.txt` must say no differences ( the repo folder must hold the same files as the zip ).
+
 ## Overview: row tooltip "> Show / Hide details <"
 
 **What:** the tooltip of an Overview worker row ( `main.title` in the row renderer ) reads "> Show / Hide details <", was "Show details".
