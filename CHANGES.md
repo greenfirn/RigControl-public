@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES.md: "how to update" is the first Dec 16 note
+
+**What:** the "replace the old `updates` commands" block ( remove the `updates` block, then `--update --all` ) is now the first note of Dec 16 ( top level, titled "IMPORTANT, how to update" ) with a line that the workers are then updated as usual, the sha256 notes follow it.
+
+**Verified:** text only.
+
 ## IMPORTANT-UPDATES.md: replace the old updates commands in an existing server
 
 **What:** Dec 16 note: an existing server's `templates.json` keeps its old `updates` commands ( the merge only adds missing keys ), so the update buttons still run the unverified `curl | bash`. Two code blocks: remove the `updates` block ( backup `.bak-updates` ), then `--update --all` ( verified form ) to add the new ones back.
