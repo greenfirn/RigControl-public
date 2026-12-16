@@ -12,7 +12,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 **full install ( new worker with certificates and signed commands )**
 
-* [new worker: certificates and signed commands](#new-worker-certificates-and-signed-commands)
+* [new or outdated worker: certificates and signed commands](#new-or-outdated-worker-certificates-and-signed-commands)
 
 **before you install**
 
@@ -121,11 +121,17 @@ the last line should print the GPU info. if the download is not available, this 
 * **fan control** needs py-nvtool: the [fan curve daemon](../Fan-control/README.md) loads it to set the fan speed from the GPU temperature. install py-nvtool first, then follow the Fan-control README. fans can not be controlled while a GPU is passed through to a VM
 * **overclocking scripts** are optional: the scripts in [Overclocks](../Overclocks) use py-nvtool to apply and reset core and memory offsets, locked clocks and power limits per GPU model (`gpu_apply_ocs(py-nvtool)-...` and `gpu_reset-Nvidia(py-nvtool).sh`). pick the one for your card, or copy one and edit the values
 
-## New worker: certificates and signed commands
+## New or outdated worker: certificates and signed commands
 
-for a new worker when the server already has certificates and signed commands set up (server README steps 4 to 7). run each block where it says.
+for a new worker, or an installed worker that still runs in test mode ( user and password only, no certificates, no signing ), when the server already has certificates and signed commands set up (server README steps 4 to 7). run each block where it says, one worker at a time. steps 2 to 5 are the same for both, only step 1 differs.
 
-**1. on the worker**, install the agent:
+**1. on the worker**, install the agent. an installed worker: use the update command instead, it keeps the settings ( from the dashboard the orange update agent button does the same ), the agent must be updated first because an old one can not read signed messages:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
+```
+
+a new worker:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'

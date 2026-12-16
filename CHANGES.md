@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent README: one section for a new or an outdated worker
+
+**What:** the separate upgrade section is removed. "New worker: certificates and signed commands" is now "New or outdated worker: certificates and signed commands": step 1 shows the `install.sh --update -y` command for an installed worker ( settings kept, agent updated first ) next to the new-worker install, steps 2 to 5 are the same for both. The anchor changed to `#new-or-outdated-worker-certificates-and-signed-commands`, the links in the Pi README, the agent README Contents and the Docs page picker option in `static/index.html` were updated.
+
+**Verified:** text only, links not clicked; `static/index.html` only the option value changed ( not loaded in a browser ).
+
+## Agent README: protected mode upgrade is worker only
+
+**What:** the section is now "Upgrade an existing worker to fully protected mode ( certificates, signed commands )": only the per-worker steps ( update the agent, enroll for a certificate with the one-time code from the server log, print and set the signing key with `command-signing-keys.sh --show`, `--require`, check ), assuming the server already has certificates and signing set up. The server steps ( enrollment service install, dashboard certificate, require certificates, topic rules ) are gone from it; Contents link changed.
+
+**Verified:** text only. NOT checked: that `command-signing-keys.sh --show` prints the worker command as the signing guide says; `install-certs.sh` on an already installed worker.
+
+## Protected mode upgrade section moved to the agent README
+
+**What:** the "Upgrade an existing setup to fully protected mode" section moved from `rigcontrol_dashboard_server_pi/README.md` to `rigcontrol_agent/README.md` ( after "New worker: certificates and signed commands" ), its Contents link moved with it ( now under "full install" in the agent README ). Links inside it were changed to the agent README anchors and `../rigcontrol_dashboard_server_pi/guides/...` paths. The Pi README no longer has it.
+
+**Verified:** text only, links not clicked.
+
 ## Pi server README: protected mode upgrade, server update is optional
 
 **What:** step 1 ( server `--update --all` ) is marked optional, the section assumes the server is already up to date.
