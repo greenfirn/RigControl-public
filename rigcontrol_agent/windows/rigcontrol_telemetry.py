@@ -2216,7 +2216,7 @@ def collect_full_stats():
     stats = {
         "rig": RIG_NAME,
         "timestamp": int(time.time()),
-        "cpu_temp": 0,
+        "cpu_temp": None,
         "cpu_usage": collect_cpu_usage(),
         "load": collect_load(),
         "memory": collect_memory(),

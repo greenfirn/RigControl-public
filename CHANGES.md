@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: no CPU temperature instead of 0
+
+**What:** `collect_full_stats()` in `rigcontrol_telemetry.py` ( Windows ) sent a hard-coded `"cpu_temp": 0`, the dashboard showed `0`. It now sends `None` ( JSON null ), the dashboard shows `--` ( Overview and CPU's tab already treat null as `--`, the Ubuntu agent sends null the same way when the group is off ). `collect_cpu_temp()` ( ACPI, OpenHardwareMonitor, LibreHardwareMonitor, wmic, PowerShell ) stays in the file, unused: Windows does not expose a Ryzen CPU temperature to those methods without a sensor tool running, so it is not called ( the only diff to the previous file is `0` to `None` ).
+
+**Verified:** `py_compile`; diff against the file in the 12-15 zip is the one line. Checked in `app.js` that null gives `--`. NOT run: on Windows or in the dashboard.
+
 ## CPU's tab: inactive service is grey
 
 **What:** the CPU's tab had a rule making `.service-bad` red; it is now `var(--text-dim)` ( grey ), the same as the GPU's tab ( which had no override and uses the base grey ). Active stays green. The Overview rows keep their own red rule.
