@@ -37,6 +37,7 @@ See [FEATURES.md](../FEATURES.md).
 **full install ( certificates and signed commands )**
 
 * [full install](#full-install--certificates-and-signed-commands-)
+* [upgrade to fully protected mode](#upgrade-an-existing-setup-to-fully-protected-mode--certificates-signed-commands-topic-rules-)
 
 **miner templates**
 
@@ -128,6 +129,94 @@ if other clients use the broker, for example Home Assistant, run this one instea
 ```
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --full homeassistant,zigbee2mqtt
 ```
+
+## Upgrade an existing setup to fully protected mode ( certificates, signed commands, topic rules )
+
+for a server and workers that already run in test mode ( user and password only, no certificates, no signing ). do the steps in this order, run every block on the dashboard server unless it says worker. nothing is enforced until steps 8 and 9, so the workers keep connecting while you go.
+
+**1. update the server** ( new options, `cryptography` for signing ):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+```
+
+**2. update every worker first**, an old agent can not read signed messages. from the dashboard ( the orange update agent button ) or on each worker, your settings are kept ( Windows worker: [update](../rigcontrol_agent/README.md#windows-worker---update) ):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
+```
+
+**3. install the enrollment service** ( once ):
+
+```
+mkdir -p ~/rigcontrol-server/enroll && cd ~/rigcontrol-server
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/enroll/rigcontrol_enroll.py -o enroll/rigcontrol_enroll.py
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/enroll/install-enroll.sh -o enroll/install-enroll.sh
+sudo bash enroll/install-enroll.sh
+sudo docker compose up -d --force-recreate caddy
+```
+
+**4. create the signing key**, it prints the command that sets the public key on a worker:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
+```
+
+**5. give each worker its certificate.** start the enrollment service, then run the command at the end of its log on that worker ( `install-certs.sh`, it makes the worker's key, has the server sign it and switches the worker to verified mode ):
+
+```
+sudo systemctl set-environment ENROLL_COUNT=1
+sudo systemctl restart rigcontrol-enroll
+sleep 5
+sudo journalctl -u rigcontrol-enroll -n 12 --no-pager
+sudo systemctl unset-environment ENROLL_COUNT
+```
+
+**6. on each worker**, set the public key from step 4 ( not enforcing yet, unsigned messages are still accepted ):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key PASTE_KEY
+```
+
+check each worker after steps 5 and 6: it shows online and `date` from Send Cmd runs. more detail in [new worker: certificates and signed commands](../rigcontrol_agent/README.md#new-worker-certificates-and-signed-commands) ( Windows: certificates and signed commands in the same README ).
+
+**7. give the dashboard server its own certificate** and turn verified mode on:
+
+```
+cd ~/rigcontrol-server
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh | bash
+sudo bash mosquitto-client-cert.sh rigcontrol-dashboard
+sudo sed -i 's/^MQTT_TLS_INSECURE=.*/MQTT_TLS_INSECURE=false/; s/^#\(MQTT_CA_FILE=\)/\1/; s/^#\(MQTT_CLIENT_CERT=\)/\1/; s/^#\(MQTT_CLIENT_KEY=\)/\1/' .env
+sudo docker compose up -d --force-recreate rigcontrol-ws
+sudo docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled"
+```
+
+the log should say `TLS enabled (... verify=on)`.
+
+**8. when every worker shows online, require certificates** on the broker:
+
+```
+cd ~/rigcontrol-server
+sudo sed -i 's/^#require_certificate true/require_certificate true/' mosquitto/config/mosquitto.conf
+sudo docker compose restart mosquitto
+sudo docker logs --tail 30 mosquitto
+```
+
+**9. enforce signing.** send `date` to one worker, send this to it with Send Cmd, send `date` again, it must still run, then send it to the other workers:
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
+```
+
+**10. broker topic rules** ( optional, each worker only its own topics ):
+
+```
+curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash
+```
+
+with Home Assistant / zigbee2mqtt on the same broker add their certificate names: `... | sudo bash -s -- --full homeassistant,zigbee2mqtt`, see the [broker topic rules guide](guides/mosquitto-acl.md).
+
+**roll back a step:** signing `... command-signing-set.sh | sudo bash -s -- --optional` on the worker; require certificates: put a `#` back in front of `require_certificate true` in `mosquitto.conf` and restart mosquitto; a worker that stopped connecting: [back to test mode](../rigcontrol_agent/README.md#back-to-test-mode--start-over-with-new-certificates-); topic rules: `mosquitto-acl.sh | sudo bash -s -- --off`. for remote access with a login and view-only mode see [Tailscale](guides/tailscale.md) and [2FA](guides/2FA.md).
 
 ## Miner API settings
 

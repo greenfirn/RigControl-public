@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Pi server README: upgrade an existing setup to fully protected mode
+
+**What:** new section after "Full install" ( contents link added ): the ordered steps for a server and workers in test mode: server `--update --all`, update the workers first, enrollment service, signing key, worker certificates and public key ( not enforcing ), dashboard server certificate, require certificates, enforce signing, optional topic rules, and how to roll back each step. The commands are the existing ones from the step-by-step, full install and agent README sections, regrouped for an upgrade.
+
+**Verified:** text only, not run. The sed line in step 7 was copied from the existing section ( escaping checked ); the anchor links were not clicked.
+
 ## tools/make-sha256sums.bat: closes after a 10 second timeout
 
 **What:** the last line is `timeout /t 10` ( any key closes it sooner ) instead of `pause`.
