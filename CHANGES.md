@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Quick action defaults removed
+
+**What:** quick action C no longer ships a default command ( the miner versions updater ); A, B and C are all empty by default in `app.js`, both server programs and both `rigcontrol_config.json`. Saved quick actions on an existing server are kept.
+
+**Verified:** py_compile on both server programs, node syntax check on `app.js`, json parse of both configs. Not tried in a browser.
+
 ## Flightsheet examples: rabid-miner-cpu template
 
 **What:** the `rabid-miner-cpu` entry from `known_miners` in `templates.json` is shown above the first example.

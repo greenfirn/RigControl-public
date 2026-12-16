@@ -1535,8 +1535,7 @@ const CONF_EDIT_TYPES = {
         postCmd: () => "sudo chmod +x /usr/local/bin/gpu_reset_poststop.sh",
     },
 };
-const DEFAULT_QUICK_ACTION_C = "# update miner versions - latest releases, prints the miner.conf command ( fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )\ncommand -v jq >/dev/null || sudo apt install -y jq\nf=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Miner-scripts/update_miner_versions.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --output; rc=$?; rm -f \"$f\"; (exit $rc)";
-const DEFAULT_QUICK_ACTIONS = { a: "", b: "", c: DEFAULT_QUICK_ACTION_C };
+const DEFAULT_QUICK_ACTIONS = { a: "", b: "", c: "" };
 let quickActionsConfig = { ...DEFAULT_QUICK_ACTIONS };
 const RANGE_DEFS = [
     { id: "temp", label: "CPU / GPU core temp", unit: "\u00b0C", thresholds: [60, 65, 75], bands: ["good", "warm", "orange", "hot"], min: 0 },

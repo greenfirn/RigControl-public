@@ -278,11 +278,10 @@ notification_settings = {
     "docker_sms_primary_enabled": False,
     "docker_sms_secondary_enabled": False,
 }
-DEFAULT_QUICK_ACTION_C = "# update miner versions - latest releases, prints the miner.conf command ( fallback versions, or the versions used when MINER_LATEST_VERSIONS=0 )\ncommand -v jq >/dev/null || sudo apt install -y jq\nf=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Miner-scripts/update_miner_versions.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --output; rc=$?; rm -f \"$f\"; (exit $rc)"
 quick_actions = {
     "a": "",
     "b": "",
-    "c": DEFAULT_QUICK_ACTION_C
+    "c": ""
 }
 telemetry_visible_groups: Optional[list] = None
 rig_offline_notifications: Dict[str, float] = {}
@@ -1575,7 +1574,7 @@ default_config = {
     "quick_actions": {
         "a": "",
         "b": "",
-        "c": DEFAULT_QUICK_ACTION_C
+        "c": ""
     },
     "telemetry_visible_groups": None
 }
