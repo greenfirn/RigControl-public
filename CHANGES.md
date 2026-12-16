@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's and CPU's tabs: Miner column tooltip
+
+**What:** the Miner column in the GPU's and CPU's tabs shows the same tooltip as the Overview Miner column ( active flightsheet ids `cpu | gpu | aux`, or the docker image names ordered like the miners when no service is active ).
+
+**Verified:** node syntax check only, not loaded in a browser. The CPU's tab Miner column has the same tooltip.
+
 ## Quick action defaults removed
 
 **What:** quick action C no longer ships a default command ( the miner versions updater ); A, B and C are all empty by default in `app.js`, both server programs and both `rigcontrol_config.json`. Saved quick actions on an existing server are kept.

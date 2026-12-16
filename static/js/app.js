@@ -6714,6 +6714,8 @@ function renderCpusTab() {
         const svc = d.cpu_service;
         const svcStr = svc ? (svc.state === "active" && svc.uptime_seconds ? wdFmtSecs(svc.uptime_seconds) : (svc.state || "unknown")) : "--";
         const minerNames = [...new Set(algos.map((a) => a.minerName).filter(Boolean))].join(", ");
+        const fsIds = [...new Set(["cpu", "gpu", "aux"].map((sv) => activeFlightsheetId(d, sv)).filter(Boolean))];
+        const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(Array.from(new Set(DataHelper.getDockerContainers(d).map((c) => c.image).filter(Boolean))), algos.map((a) => a.minerName).filter(Boolean)).join(" | ");
         const algoNames = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))].join(", ");
         const pools = [...new Set(algos.map((a) => wdPoolNoPort(a.pool)).filter((p) => p && p !== "unknown"))].join(", ");
         let acc = 0, rej = 0, haveShares = false, hr = 0;
@@ -6736,7 +6738,7 @@ function renderCpusTab() {
             ["Algo", wdFieldHtml("Algo", algoNames || "--")],
             ["Pool", wdFieldHtml("Pool", pools || "--")],
             ["Accepted / Rejected", wdRawField("Shares", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)],
-            ["Miner", wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim())],
+            ["Miner", wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim(), false, minerTip)],
         ];
         html += wdSection("", wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--") + cpuLineCols.filter(([l]) => !hiddenCpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-nolabel");
         html += `</div>`;
@@ -6945,9 +6947,11 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         } else {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
             const minerName = miner ? miner.name : "";
+            const fsIds = [...new Set(["cpu", "gpu", "aux"].map((svc) => activeFlightsheetId(d, svc)).filter(Boolean))];
+            const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(dockerImages, miners.map((m) => m.name).filter(Boolean)).join(" | ");
             const fMinerHr = dockerNoStats
-                ? `<div class="wd-field" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${wdEsc(dockerImages.join(", "))}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`
-                : wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
+                ? `<div class="wd-field" title="${wdEsc(minerTip || `Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${dockerImages.join(", ")}`)}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`
+                : wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim(), false, minerTip);
             const gpuLineCols = [["Power / limit", fPowerH], ["Core / Mem", fTempH], ["Usage / Fan", fUsageH], ["Core clock / Offset", fCore], ["Mem clock", fMem], ["GPU service", fGpuSvc], ["Algo", fAlgo], ["Pool", fPool], ["Accepted / Rejected", fShares], ["Efficiency", fEff], ["Miner", fMinerHr]];
             const gpuCb = (rigLabel && !singleGpu) ? `<input type="checkbox" class="rig-select-checkbox wd-gpu-select" data-rig-name="${wdEsc(rigLabel)}" data-gpu-index="${gi}" title="Select GPU ${gi}"${gpuIsSelected(rigLabel, gi) ? " checked" : ""}>` : "";
             html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-line-gpu wd-grid-nolabel", gpuCb, gpuCb ? "wd-gpu-item" : "");
