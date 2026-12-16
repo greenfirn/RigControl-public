@@ -7,13 +7,17 @@
 update an existing install (new files from github, your current settings and certificates are kept, no server, user or password needed):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 to update without any questions (replaces all the agent files), add `-y`:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update -y; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 * an update asks: replace (a) all agent files, or (f) ask y / n for each file (config, cmd, telemetry, agent, service). files you skip stay as they are, and if the service file is skipped the agent is not re-started (`sudo systemctl restart rigcontrol-agent.service` uses the new files). `-y` replaces all
@@ -33,9 +37,15 @@ the Pi runs the same agent, command script and service as every worker, only the
 * certificates, signed commands and the other steps are the same as for every worker
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD' --pi
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update --pi
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update --pi -y
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD' --pi; rc=$?; rm -f "$f"; (exit $rc)
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --pi; rc=$?; rm -f "$f"; (exit $rc)
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --pi -y; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 * the first line is a new install, the second an update ( keeps your settings and certificates ), the third an update without questions
@@ -49,7 +59,9 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 changes `docker_events_cpu` / `_gpu` / `_aux` to `miner-control_cpu` / `_gpu` / `_aux` in `/etc/rigcontrol/rigcontrol-agent.conf`, in the commented example lines ( `#GPU_SERVICE_NAME=...` ) and in an active `CPU_` / `GPU_` / `AUX_SERVICE_NAME` value. an agent update does not touch an existing conf. add `--restart` to restart the agent ( and the watchdog when it runs ) so the new names are reported, `--dry-run` only shows the changed lines.
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/update-service-names.sh | sudo bash -s -- --restart
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/update-service-names.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/update-service-names.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --restart; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 * the old file is kept as `rigcontrol-agent.conf.bak-names-<date>`
@@ -60,13 +72,17 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 sort an older or messy `/etc/rigcontrol/rigcontrol-agent.conf`: the flags first in the same order as the current config template, the commented descriptions at the bottom. values are not changed and no restart is needed:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rebuild-agent-conf.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rebuild-agent-conf.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/rebuild-agent-conf.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 to only look at the result, add `-s -- --dry-run`:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rebuild-agent-conf.sh | sudo bash -s -- --dry-run
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/rebuild-agent-conf.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/rebuild-agent-conf.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --dry-run; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 * the old file is kept as `rigcontrol-agent.conf.bak-<date>`, and nothing is written if an active setting would change

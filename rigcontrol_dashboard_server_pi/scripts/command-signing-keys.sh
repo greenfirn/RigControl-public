@@ -24,7 +24,7 @@ print_pub() {
     echo
     echo "run this command on the workers:"
     echo
-    echo "curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --key $pub"
+    echo "f=\$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh\" -o \"\$f\" && echo \"\$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '\$2==\"rigcontrol_agent/command-signing-set.sh\" {print \$1}')  \$f\" | sha256sum -c - && sudo bash \"\$f\" --key $pub; rc=\$?; rm -f \"\$f\"; (exit \$rc)"
     echo
     echo "windows workers, in PowerShell:"
     echo

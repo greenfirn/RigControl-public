@@ -321,22 +321,25 @@ if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ] && [ "$DO_THEMES" -eq 0 ] &&
         echo "  using the full download instead ( not checked against SHA256SUMS )"
     fi
 fi
-# the zip is unpacked, then every file of it that SHA256SUMS lists ( downloaded separately from raw, not from the zip ) is compared before
-# anything is copied: server files and static/. a file that differs is refused, SHA256SUMS not available = "not verified" and it goes on
+# the zip is unpacked, then it is compared with SHA256SUMS ( the sha256 of every file in the repo, downloaded separately from raw, not from the zip )
+# before anything is copied: every listed file must be there with the same sha256 and the zip must have no file that is not listed. a difference is
+# refused, SHA256SUMS not available = "not verified" and it goes on. RIGCONTROL_SKIP_VERIFY=1 skips the check
 verify_tree() {
-    local sums="$TMP/SHA256SUMS.tree" f want got n=0 skipped=0 bad=0
+    local sums="$TMP/SHA256SUMS.tree" line want f got n=0 bad=0 extra
     if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then echo "  verify skipped"; return 0; fi
     command -v sha256sum >/dev/null 2>&1 || { echo "  not verified ( no sha256sum )"; return 0; }
     curl -fsSL --retry 2 --connect-timeout 15 "$RAW_ROOT/SHA256SUMS" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "  not verified ( SHA256SUMS is not available )"; return 0; }
-    while read -r want f; do
-        case "$f" in static/*|rigcontrol_dashboard_server_pi/*) ;; *) continue ;; esac
-        [ -f "$TOP/$f" ] || { skipped=$((skipped + 1)); continue; }
+    while IFS= read -r line; do
+        want="${line%% *}"; f="${line#*  }"
+        [ -n "$f" ] || continue
+        if [ ! -f "$TOP/$f" ]; then echo "  MISSING $f ( listed in SHA256SUMS, not in the download )" >&2; bad=1; continue; fi
         got="$(sha256sum < "$TOP/$f" | cut -d' ' -f1)"
         if [ "$got" = "$want" ]; then n=$((n + 1)); else echo "  REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; fi
     done < "$sums"
-    [ "$bad" -eq 0 ] || die "a file of the download does not match SHA256SUMS, nothing was copied ( run it again, right after a push GitHub can serve an old copy for a moment, SHA256SUMS is made by tools/make-sha256sums.bat. RIGCONTROL_SKIP_VERIFY=1 skips the check )"
-    echo "  $n files of the download checked against SHA256SUMS, sha256 ok"
-    [ "$skipped" -eq 0 ] || echo "  ( $skipped listed files are not in the download )"
+    extra="$(comm -13 <(cut -c67- "$sums" | LC_ALL=C sort) <(cd "$TOP" && find . -type f | sed 's|^\./||' | grep -vx 'SHA256SUMS' | LC_ALL=C sort))"
+    if [ -n "$extra" ]; then echo "$extra" | sed 's/^/  NOT LISTED /' | head -n 20 >&2; bad=1; fi
+    [ "$bad" -eq 0 ] || die "the download does not match SHA256SUMS, nothing was copied ( run it again, right after a push GitHub can serve an old copy for a moment, SHA256SUMS is made by tools/make-sha256sums.bat. RIGCONTROL_SKIP_VERIFY=1 skips the check )"
+    echo "  all $n files of the download match SHA256SUMS"
 }
 
 if [ "$FAST" -eq 0 ]; then

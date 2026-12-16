@@ -35,7 +35,9 @@ client certificates (mutual TLS): the broker only accepts clients that present a
 
    ```
    cd ~/rigcontrol-server
-   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh | bash
+   f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh" -o "$f" \
+     && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh" {print $1}')  $f" | sha256sum -c - \
+     && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
    sudo bash mosquitto-client-cert.sh rigcontrol-dashboard
    sudo bash mosquitto-client-cert.sh WORKER_NAME
    ```

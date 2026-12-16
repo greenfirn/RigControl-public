@@ -57,7 +57,9 @@ on each worker, before the install.
 linux can rename the network adapter (for example `enp3s0` to `enp4s0`) when you change hardware, add or remove a GPU or another PCIe card, or update the kernel. the network settings (static IP, netplan) then no longer match and the worker drops off the network. [setup-fixed-link.sh](setup-fixed-link.sh) pins the adapter's current name to its MAC address so the name stays the same. it finds the first wired adapter and writes `/etc/systemd/network/10-fixed.link`:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/setup-fixed-link.sh | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/setup-fixed-link.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/setup-fixed-link.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 sudo bash ~/setup-fixed-link.sh
 ```
 
@@ -128,13 +130,17 @@ for a new worker, or an installed worker that still runs in test mode ( user and
 **1. on the worker**, install the agent. an installed worker: use the update command instead, it keeps the settings ( from the dashboard the orange update agent button does the same ), the agent must be updated first because an old one can not read signed messages:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update -y; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 a new worker:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 > **note, Raspberry Pi / worker without a GPU:** add `--pi` to the install command above ( limited telemetry ) and to later agent updates, `--pi` is only for the agent install / update. follow the same steps below for certificates, signing etc. [more on the Pi install and update](reference.md#raspberry-pi--worker-without-a-gpu)
@@ -152,13 +158,17 @@ sudo systemctl unset-environment ENROLL_COUNT
 **3. on the dashboard server**, get the command that sets the public key on the worker:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 **4. on the worker**, run that command, then enforce:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/command-signing-set.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --require; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 **5. check**, the log must say `verify=on`, and `date` from Send Cmd must run:
@@ -307,7 +317,9 @@ python -m pip install -r requirements.txt
 2. on the dashboard server, get the command that sets the public key on the worker:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 run the PowerShell one it prints (under "windows workers") in PowerShell on the worker.
@@ -337,7 +349,9 @@ sudo docker compose restart mosquitto
 then run this on each worker to undo the certificates: it goes back to the test mode of step 1 (user and password, certificate not checked) and keeps connecting:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/certs-unverified.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" -y; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 use it before the server certificates are replaced (fresh certificates, in the server README), or on a worker that stopped connecting after a certificate change. run steps 2 and 3 again afterwards to enroll it with the new certificates.
@@ -370,7 +384,9 @@ keryx miner and keryxd node settings ( aux service, log, api ): [keryx.md](../Mi
 the miner launcher library (`/usr/local/bin/lib`: `00-get_rig_conf.sh`, `01-miner_install.sh`, `02-load_configs.sh`, `03-cpu_threads.sh`, `04-algo_config.sh`) is written by [write-script-files.sh](../Miner-scripts/write-script-files.sh). to install or refresh it on a worker, curl and run:
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/write-script-files.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 the miner versions are not set on the worker: the flightsheet carries the miner version ( or the template's fallback `version` ), see [miner latest version](../Miner-scripts/README.md#miner-latest-version). there is no `/etc/rigcontrol/miner.conf` any more, an old one is ignored and can be deleted ( `write-miner_conf.sh` is gone ).
@@ -381,10 +397,12 @@ see [Miner-scripts](../Miner-scripts) for the launchers. the launchers are for t
 
 [update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. the workers no longer read `miner.conf`, use the printed versions to update the `version` of the miner templates ( Settings > Server > Templates ) instead. the dashboard's quick action **C** runs it by default (an existing install keeps its saved quick actions, paste the lines into A, B or C yourself). run it on one worker to get the latest versions, then send the printed command to the workers that need it. with the latest miner versions on ( the default ) `miner.conf` is only the fallback, you do not need this.
 
-1. check that quick action C has the run line. `--output` only prints the command and never writes `miner.conf`, miner names can be added to check only those ( `... | sudo bash -s -- xmrig rigel --output` )
+1. check that quick action C has the run line. `--output` only prints the command and never writes `miner.conf`, miner names can be added to check only those ( run the same command as `sudo bash "$f" xmrig rigel --output` )
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh | sudo bash -s -- --output
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_miner_versions.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/update_miner_versions.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --output; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 2. send quick action C to one worker only. the command response shows the version checks and, between the dashed lines, the complete command with the latest versions
@@ -393,7 +411,7 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Mi
 
 ## Update notes
 
-**download check:** the agent `install.sh`, `rebuild-agent-conf.sh`, the watchdog service script and the Windows `update.bat` download `SHA256SUMS` ( repo root, one `<sha256>  <path>` line per script, made by `tools/make-sha256sums.bat` before a push ) and compare each downloaded file with its line, a file that differs is refused and nothing is installed. a file that is not listed ( Windows `.bat` / `.ps1` ) or no `SHA256SUMS` is shown as "not verified" and it goes on. right after a push GitHub can serve the old copy for a moment, run it again. `RIGCONTROL_SKIP_VERIFY=1` skips the check ( Linux ). the install.sh you pipe into bash is not checked itself.
+**download check:** the agent `install.sh`, `rebuild-agent-conf.sh`, the watchdog service script and the Windows `update.bat` download `SHA256SUMS` ( repo root, one `<sha256>  <path>` line for every file in the repo, made by `tools/make-sha256sums.bat` before a push ) and compare each downloaded file with its line, a file that differs is refused and nothing is installed. a file that is not listed or no `SHA256SUMS` is shown as "not verified" and it goes on. the one-line commands in the docs and the dashboard's update buttons check the script itself the same way before they run it ( download to a temp file, compare the sha256, run, remove, they stop when it does not match ). right after a push GitHub can serve the old copy for a moment, run it again. `RIGCONTROL_SKIP_VERIFY=1` skips the check inside the installers ( Linux ).
 
 ** update.. 'OSN_PRIMARY=0' (default): local GPU/CPU/memory stats. Set 'OSN_PRIMARY=1' to use OctaSpace node (osn) metrics instead. **
 

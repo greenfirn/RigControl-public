@@ -31,7 +31,9 @@ run the `scp` line on its own (it asks for the password and swallows any lines p
 one command downloads the new files and does a quick update of the web files and the server program, then rebuilds and restarts only the `rigcontrol-ws` container. on the Pi:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 a plain update changes only the web files (`static`) and the server program. `.env`, `docker-compose.yml`, `templates.json`, `rigcontrol_config.json`, the Dockerfile and the scripts are not touched.
@@ -39,13 +41,17 @@ a plain update changes only the web files (`static`) and the server program. `.e
 add `--all` to also pick up everything else server related: the new options are added to your `.env`, `docker-compose.yml`, `templates.json` and `rigcontrol_config.json`, everything you already set is kept (values, your own added lines, comments), each file gets a backup `<file>.bak-<date>`, the scripts are updated and the guides are saved to the server:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --all; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 the themes folder is a lot of files, so it is only copied with `--themes`. `--update --themes` on its own only copies the theme files, nothing is rebuilt or restarted (add it to `--update --all`, `--caddy` or `--mos` to copy the themes as part of that update). for a big change to the Caddyfile or `mosquitto.conf`, add `--caddy` and / or `--mos` (with `--update`, or `--update --all`). `--caddy` replaces `caddy/Caddyfile` with the new one (your allowed networks, the `remote_ip` lines, are kept) and recreates caddy. `--mos` replaces `mosquitto/config/mosquitto.conf` with the new one (your `require_certificate` setting is kept) and recreates mosquitto, all the workers reconnect. the old file is kept as `<file>.bak-<date>`, check it for any other changes of your own (for example an enabled `listener 1883`):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --caddy --mos
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --caddy --mos; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 certificates, passwords and databases are never changed by an update. what each option updates:
@@ -70,7 +76,9 @@ certificates, passwords and databases are never changed by an update. what each 
 to check what is out of date before updating, run the compare script on the server (nothing is changed, it downloads the files from GitHub to a temp folder and compares them with the installed ones, add `--diff` to see what is different, `--dir` if the server folder is not found). from the dashboard, Ctrl+click the yellow update server button to run it on the server worker. it lists each group with the option that fixes it, and the new options your `.env`, `docker-compose.yml`, `rigcontrol_config.json` and `templates.json` do not have yet:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 backups are kept as `<file>.bak-<date>` for the merged and replaced files. never touched by any option: certificates, the broker password file, `accessKeys.csv`, the databases and `.env` values you set.

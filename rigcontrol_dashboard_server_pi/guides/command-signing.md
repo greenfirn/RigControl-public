@@ -23,7 +23,9 @@ the workers need to understand the signature before the server sends one. update
 ## 2. update the server
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --all; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 `--all` is needed this once: it brings the new `requirements.txt` (with `cryptography`) and rebuilds the server container.
@@ -33,10 +35,12 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 run on the dashboard server, use the command it prints to set the public key on the workers:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
-the private key (`mosquitto/config/certs/command-signing.key`) never leaves the server. print the command again with `... | sudo bash -s -- --show`.
+the private key (`mosquitto/config/certs/command-signing.key`) never leaves the server. print the command again: run the same command with `--show` after `bash "$f"`.
 
 ## 4. test, then enforce
 
@@ -46,7 +50,9 @@ with Send Cmd on one worker:
 2. send this, it makes the worker refuse unsigned messages:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/command-signing-set.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --require; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 3. send `date` again, it must still run
@@ -63,6 +69,6 @@ a refused server message is only written to the worker's log (`Server message RE
 
 ## the key
 
-keep a copy of `command-signing.key` somewhere safe. to replace it run ``... | sudo bash -s -- --new` on the key script` (the old key is kept as `.bak-<date>`), then give every worker the new public key, until then they refuse the commands (when enforcing). to stop signing, move the key file away, and send `--optional` to the workers.
+keep a copy of `command-signing.key` somewhere safe. to replace it run the key script command with `--new` after `bash "$f"` (the old key is kept as `.bak-<date>`), then give every worker the new public key, until then they refuse the commands (when enforcing). to stop signing, move the key file away, and send `--optional` to the workers.
 
 the Windows dashboard server signs too: install `cryptography` (it is in `requirements.txt`) and set the environment variable `COMMAND_SIGN_KEY_FILE` to the path of the key file.

@@ -63,7 +63,9 @@ this makes the broker's identity (valid 100 years). use your Pi's static IP:
 
 ```
 cd ~/rigcontrol-server
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-server-cert.sh | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-server-cert.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-server-cert.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 sudo bash mosquitto-server-cert.sh 10.10.0.10
 ```
 
@@ -174,7 +176,9 @@ when the workers are enrolled, give the dashboard server its own certificate and
 
 ```
 cd ~/rigcontrol-server
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 sudo bash mosquitto-client-cert.sh rigcontrol-dashboard
 sudo sed -i 's/^MQTT_TLS_INSECURE=.*/MQTT_TLS_INSECURE=false/; s/^#\(MQTT_CA_FILE=\)/\1/; s/^#\(MQTT_CLIENT_CERT=\)/\1/; s/^#\(MQTT_CLIENT_KEY=\)/\1/' .env
 sudo docker compose up -d --force-recreate rigcontrol-ws

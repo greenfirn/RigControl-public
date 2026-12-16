@@ -21,7 +21,9 @@ install the agent, certificates, signed commands, miner api ports and idle minin
 on the worker. use your dashboard server's IP, the user `admin` and the MQTT password you set in the server install. put single quotes around the password:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --server 10.10.0.10 --user admin --pass 'YOUR_MQTT_PASSWORD'; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 it asks a few questions (answer `y`), installs python, downloads the agent and starts it. after a minute the worker shows on the dashboard. this connection is encrypted but the worker does not check the server yet, steps 2 to 4 add that.
@@ -29,25 +31,33 @@ it asks a few questions (answer `y`), installs python, downloads the agent and s
 to update an installed agent later (keeps all your settings, more options in [updating an install](reference.md#updating-an-install), for a Raspberry Pi / no GPU worker add `--pi`, see [Raspberry Pi / worker without a GPU](reference.md#raspberry-pi--worker-without-a-gpu)):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 to update without any questions, add `-y` (replaces all the agent files, also use this for the dashboard Send Cmd, there is no terminal there to answer):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update -y; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 the miner services are now named `miner-control_gpu` / `_cpu` / `_aux` ( was `docker_events_*` ). an agent update does not change an existing agent conf, this renames the service names in it ( the commented example lines and any `*_SERVICE_NAME` value, the old conf is kept as `.bak-names-<date>`, `--restart` restarts the agent so it reports the new names, `--dry-run` only shows the changed lines ):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/update-service-names.sh | sudo bash -s -- --restart
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/update-service-names.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/update-service-names.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --restart; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 to check whether a worker has the latest agent files, run the compare script on it (nothing is changed, it downloads the files from GitHub to a temp folder and compares them with the installed ones, add `--diff` to see what is different). from the dashboard, Ctrl+click the orange update agent button to run it on the selected workers:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/compare-agent-files.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/compare-agent-files.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/compare-agent-files.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 it checks the agent, telemetry, command runner and service files, the new options your `rigcontrol-agent.conf` does not have yet, and the cpu / gpu / aux service files (skipped when not installed).
@@ -125,13 +135,17 @@ the next step after the certificates. the dashboard server signs everything it s
 **b. update the server**, on the dashboard server. `--all` is needed this once:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --all; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 **c. create the signing key**, on the dashboard server. use the command it prints to set the public key on the workers:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/command-signing-keys.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 **d. test and enforce**, with Send Cmd on one worker:
@@ -140,7 +154,9 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 2. send this, it makes the worker refuse unsigned commands:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh | sudo bash -s -- --require
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/command-signing-set.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/command-signing-set.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --require; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 3. send `date` again, it must still run

@@ -32,21 +32,25 @@ unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || { echo "could not unpack the download"
 TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
 SRV="$TOP/rigcontrol_dashboard_server_pi"
 [ -d "$SRV" ] && [ -d "$TOP/static" ] || { echo "the download does not contain the server files"; exit 2; }
-# the unpacked zip is checked against SHA256SUMS ( downloaded separately from raw, repo root, made by tools/make-sha256sums.bat ) before it is compared,
-# so the comparison is made with the genuine files. a file that differs = stop ( exit 2 ), SHA256SUMS not available = "not verified" and it goes on.
+# the unpacked zip is compared with SHA256SUMS ( the sha256 of every file in the repo, downloaded separately from raw, repo root, made by
+# tools/make-sha256sums.bat ) before it is used: every listed file must be there with the same sha256 and the zip must have no unlisted file, so the
+# comparison is made with the genuine files. a difference = stop ( exit 2 ), SHA256SUMS not available = "not verified" and it goes on.
 # RIGCONTROL_SKIP_VERIFY=1 skips the check
 verify_tree() {
-    local sums="$TMP/SHA256SUMS" f want got ok=0 bad=0
+    local sums="$TMP/SHA256SUMS" line want f got n=0 bad=0 extra
     if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then echo "download: verify skipped"; return 0; fi
     curl -fsSL --connect-timeout 15 "${RIGCONTROL_SUMS_URL:-${RIGCONTROL_RAW_ROOT:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main}/SHA256SUMS}" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "download: not verified ( SHA256SUMS is not available )"; return 0; }
-    while read -r want f; do
-        case "$f" in static/*|rigcontrol_dashboard_server_pi/*) ;; *) continue ;; esac
-        [ -f "$TOP/$f" ] || continue
+    while IFS= read -r line; do
+        want="${line%% *}"; f="${line#*  }"
+        [ -n "$f" ] || continue
+        if [ ! -f "$TOP/$f" ]; then echo "MISSING $f ( listed in SHA256SUMS, not in the download )" >&2; bad=1; continue; fi
         got="$(sha256sum < "$TOP/$f" | cut -d' ' -f1)"
-        if [ "$got" = "$want" ]; then ok=$((ok + 1)); else echo "REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; fi
+        if [ "$got" = "$want" ]; then n=$((n + 1)); else echo "REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; fi
     done < "$sums"
-    [ "$bad" -eq 0 ] || { echo "a file of the download does not match SHA256SUMS, nothing was compared ( run it again, right after a push GitHub can serve an old copy for a moment, RIGCONTROL_SKIP_VERIFY=1 skips the check )" >&2; exit 2; }
-    echo "download: $ok files match SHA256SUMS"
+    extra="$(comm -13 <(cut -c67- "$sums" | LC_ALL=C sort) <(cd "$TOP" && find . -type f | sed 's|^\./||' | grep -vx 'SHA256SUMS' | LC_ALL=C sort))"
+    if [ -n "$extra" ]; then echo "$extra" | sed 's/^/NOT LISTED /' | head -n 20 >&2; bad=1; fi
+    [ "$bad" -eq 0 ] || { echo "the download does not match SHA256SUMS, nothing was compared ( run it again, right after a push GitHub can serve an old copy for a moment, RIGCONTROL_SKIP_VERIFY=1 skips the check )" >&2; exit 2; }
+    echo "download: all $n files match SHA256SUMS"
 }
 verify_tree
 MERGE="$SRV/scripts/merge_settings.py"
@@ -154,5 +158,7 @@ fi
 
 echo
 if [ "$TOTAL_DIFF" -eq 0 ]; then echo "everything matches GitHub"; exit 0; fi
-echo "$TOTAL_DIFF difference(s). update: curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update   (add --all, --themes, --caddy, --mos as listed)"
+echo "$TOTAL_DIFF difference(s). update with:"
+echo "f=\$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh\" -o \"\$f\" && echo \"\$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '\$2==\"rigcontrol_dashboard_server_pi/install.sh\" {print \$1}')  \$f\" | sha256sum -c - && sudo bash \"\$f\" --update; rc=\$?; rm -f \"\$f\"; (exit \$rc)"
+echo "(add --all, --themes, --caddy, --mos as listed)"
 exit 1

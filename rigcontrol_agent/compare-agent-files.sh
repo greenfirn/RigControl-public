@@ -146,7 +146,8 @@ for f in files:
 print()
 print("%d same, %d different, %d missing, %d skipped" % (same, diff, missing, skipped))
 if diff or missing:
-    print("update the agent: curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update -y")
+    print("update the agent:")
+    print("f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --update -y; rc=$?; rm -f \"$f\"; (exit $rc)")
     print("the cpu / gpu / aux service files are not part of the agent update, see the README for those")
 sys.exit(1 if (diff or missing) else 0)
 PY

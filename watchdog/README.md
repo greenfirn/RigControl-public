@@ -5,7 +5,9 @@ Mining Watchdog and Log Watcher, configured from the dashboard's Watchdog Config
 Install or update ( your config is kept, options it does not have yet are added ):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="watchdog/rigcontrol_watchdog.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 Start it from the WD button in the dashboard, or `sudo systemctl enable --now rigcontrol_watchdog.service`.
@@ -15,7 +17,9 @@ Docker rows ( `[docker=keyword:miner:algo]` ): tick **Docker** under When Trigge
 Start fresh ( overwrites everything: a new empty config, no backup, the action counts reset ):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="watchdog/rigcontrol_watchdog.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --clean; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 The install is two scripts: `rigcontrol_watchdog.sh` ( the program, the config, the venv ) and `rigcontrol_watchdog-service.sh` ( the systemd service ), the first one runs the second.

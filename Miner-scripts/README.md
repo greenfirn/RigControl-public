@@ -19,7 +19,9 @@
 run this first on each worker ( before [Miner-control](#miner-control) ): it rewrites the miner scripts ( `/usr/local/bin/lib` ) from github, which miner-control uses. then restart the miner services.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/write-script-files.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Miner-control

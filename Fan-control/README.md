@@ -31,14 +31,18 @@ sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/ma
 sudo py-nvtool
 
 # 2. write fan_curve.py + fan-curve.service, enable and (re)start it. safe to run again to update,
-#    it keeps the installed curve, or set one: ... | sudo bash -s -- --curve "30:30,40:45,50:65,55:90,65:100"
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash
+#    it keeps the installed curve, or set one: add --curve "30:30,40:45,50:65,55:90,65:100" after bash "$f"
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Fan-control/py-nvtool/install_fan-curve.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 To install with your own fan curve (`temp(°C):fan(%)` points), add `--curve`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash -s -- --curve "30:30,45:55,55:65,60:85,65:100"
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Fan-control/py-nvtool/install_fan-curve.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --curve "30:30,45:55,55:65,60:85,65:100"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 step 1 installs the RigControl copy of py-nvtool ([py-nvtool/py-nvtool.py](../py-nvtool/py-nvtool.py)), upstream v0.2.0 with one change: when a call resets the locked clocks (`--setcore 0` / `--setmem 0`) the core and mem offsets are applied first, upstream applies them last. unlocking the mem clock changes the GPU's power profile, and with a very high core offset still on the GPU can need a reset. a reset call should include `--setcoreoffset 0`. details in [NOTICE.md](../py-nvtool/NOTICE.md). the fan daemon does not use the offsets, so it works the same with the upstream original (`wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py`, then `chmod +x` and `sudo cp` it to `/usr/sbin/py-nvtool`), only the reset order differs.
@@ -59,7 +63,7 @@ use one well planned fan curve at all times, for every algo. the fan speed is li
 | File | Purpose |
 |---|---|
 | [install_fan-curve.sh](py-nvtool/install_fan-curve.sh) | One-time setup for a new worker: writes `fan_curve.py` and `fan-curve.service`, enables and starts the service |
-| [fan_curve.sh](py-nvtool/fan_curve.sh) | Rewrites only `/usr/local/bin/fan_curve.py` (the daemon) and restarts the service if it is installed. Update the daemon without touching the service settings: `curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan_curve.sh \| sudo bash` |
+| [fan_curve.sh](py-nvtool/fan_curve.sh) | Rewrites only `/usr/local/bin/fan_curve.py` (the daemon) and restarts the service if it is installed. Update the daemon without touching the service settings: run the install command from step 2 above with `fan_curve.sh` in place of `install_fan-curve.sh` ( both in the url and in the `awk` path ) |
 | [fan-curve.service.sh](py-nvtool/fan-curve.service.sh) | Rewrites only the systemd unit, then reloads and restarts it. Edit the `--curve` and other flags in this script, then run it |
 | [gpu-burn-test.txt](py-nvtool/gpu-burn-test.txt), [render-stress-test.txt](py-nvtool/render-stress-test.txt) | Commands to load the GPUs (gpu-burn, a Blender render) while you watch the fan curve work |
 | `/usr/sbin/py-nvtool` | The RigControl copy of [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) ([py-nvtool/](../py-nvtool/py-nvtool.py), offsets applied first on a clock reset). NVML bindings plus a command line tool (clocks, offsets, power limit, fans), also used by `gpu_reset_poststop.sh` (written by [gpu_reset - Nvidia(py-nvtool).sh](<../Overclocks/gpu_reset - Nvidia(py-nvtool).sh>)) |
@@ -95,7 +99,9 @@ The cooldown hold only delays fan *decreases*: after a temp dip of `--cooldown-d
 To change only the curve, one command on the worker, the points are `temp(°C):fan(%)`. the service is updated and restarted, the other flags stay as they are:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan-curve.service.sh | sudo bash -s -- --curve "30:30,40:45,50:65,55:90,65:100"
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan-curve.service.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Fan-control/py-nvtool/fan-curve.service.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --curve "30:30,40:45,50:65,55:90,65:100"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 the same `--curve` option works for the install script. when it is left out, an install keeps the curve of the installed service.

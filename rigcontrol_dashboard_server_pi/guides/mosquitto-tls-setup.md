@@ -17,7 +17,9 @@ openssl version || (sudo apt update && sudo apt install -y openssl)
 
    ```
    cd ~/rigcontrol-server
-   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-server-cert.sh | bash
+   f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-server-cert.sh" -o "$f" \
+     && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-server-cert.sh" {print $1}')  $f" | sha256sum -c - \
+     && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
    ```
 
    and run it from there with `sudo bash mosquitto-server-cert.sh 10.10.0.10`. or run the commands below by hand)

@@ -11,7 +11,9 @@ Three parts, each on its own or in any combination: **miner** ( start / stop the
 **Run oc control only** is an option: no miner is started or stopped here ( something else runs it ), miner-control only applies an overclock profile when the miner would start and resets the clocks when it would stop. Set it in the conf with `--miner-start-stop false --oc-algo NAME` ( add `--reset-oc true` to reset the clocks when it stops ), or per flightsheet in the Advanced group of the flightsheet window ( `MINER_START_STOP` = false, `OC_ALGO` = the profile; the flightsheet needs no miner ). A flightsheet value replaces the conf value for that flightsheet, `( conf )` / empty uses the conf value. The same works with only the custom scripts ( `--start-script`, `--stop-script` ). With `MINER_START_STOP` false in the conf a service needs no flightsheet at all: when no rig config exists for it ( `rig-gpu.json` / `rig-cpu.json` / `rig-aux.json` ) it starts and runs with the conf settings only. With `MINER_START_STOP` true a missing rig config is an error and the service exits. With `MINER_START_STOP` false ( conf or flightsheet ) the checks for a miner are skipped: the miner install and versions, cpu threads, algo and api settings, and the miner binary check, so a fresh rig needs only `miner-control.conf`. miner-control can also be installed on its own, without the miner scripts ( `/usr/local/bin/lib`, from `write-script-files.sh` ): with `MINER_START_STOP` false in the conf it runs from `miner-control.conf` only ( no flightsheet, so no per-flightsheet settings ). An overclock profile also needs `gpu_apply_ocs.sh` and the profile files, `RESET_OC_ON_IDLE` needs `gpu_reset_poststop.sh`; custom start / stop scripts need nothing else. With `MINER_START_STOP` true the miner scripts are needed.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --miner-start-stop false --oc-algo pearlhash --reset-oc true --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --miner-start-stop false --oc-algo pearlhash --reset-oc true --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Install / update
@@ -19,7 +21,9 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 installs or updates, enables and restarts the gpu service ( `cpu` / `aux` for the other types ). a setting you do not give keeps its current value, a setting never set gets its default. add `--rm-old` the first time, when the worker still has the old `docker_events_*` services.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 **download check:** `miner-control.sh` and the service scripts are checked against the sha256 listed in `SHA256SUMS` in the repo root ( same as `sha256sum file` compared with its line ), a file that differs is not run, a file that is not listed is shown as "not verified" and goes on. `RIGCONTROL_SKIP_VERIFY=1` skips the check.
@@ -29,7 +33,9 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 no container watching, the miner runs while the service is active.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker false --podman false --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Nosana ( podman )
@@ -37,7 +43,9 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 Nosana runs podman inside a docker container named `podman`. idle mining: the miner runs while no job container runs in it, its `tunnel-api-*` / `frpc-api-*` containers are ignored, checks every 5 seconds.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5 --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5 --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Clore
@@ -45,7 +53,9 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 idle mining: the miner runs while no container runs, Clore's `cloreai/monitoring` container does not stop it.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ### Clore idle job ( watch container + image )
@@ -53,7 +63,9 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 The miner runs only while Clore's idle job container is running ( example names: container `ubuntu_24`, image `clore_idle_job` - check yours with `docker ps` ). The image keyword is **contains**, so `clore_idle_job` also matches a longer image name. When a container list and an image list are both supplied, a container is only watched when its name **and** its image match; with only one of them supplied, that one decides.
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Flightsheet lists

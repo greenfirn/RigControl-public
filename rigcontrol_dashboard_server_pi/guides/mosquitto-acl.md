@@ -9,7 +9,9 @@ needs `require_certificate true` and every worker online with its certificate. s
 on the dashboard server:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 it writes `mosquitto/config/acl`, adds `acl_file` and `use_identity_as_username true` to `mosquitto.conf` (a backup is kept as `mosquitto.conf.bak-acl-<date>`) and restarts mosquitto. if the broker does not start, the old `mosquitto.conf` is put back.
@@ -17,7 +19,9 @@ it writes `mosquitto/config/acl`, adds `acl_file` and `use_identity_as_username 
 other clients on the same broker that use topics outside `rigcontrol/` (Home Assistant, zigbee2mqtt) need their certificate names added, they would lose access otherwise:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --full homeassistant,zigbee2mqtt
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --full homeassistant,zigbee2mqtt; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 a second dashboard server (for example the Windows one) with its own certificate name: add `--dashboard rigcontrol-dashboard,that-name`.
@@ -49,7 +53,9 @@ only `rigcontrol/<worker name>/ctl hello` should show on the server, the publish
 ## 3. back out
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --off
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --off; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 * the user name and password of the broker (`admin`) are no longer used by clients on the certificate port, the name in the certificate is their user name

@@ -2,12 +2,16 @@
 
 Copy-paste commands for the agent, watchdog, miner scripts and miner-control. Run them over ssh or from Send Cmd on the worker.
 
+Every command that runs a script from GitHub downloads it to a temp file, compares its sha256 with the line for that file in `SHA256SUMS` ( the sha256 of every file in the repo ), and only runs it when they match, then removes the temp file. a script that does not match, or a `SHA256SUMS` that can not be downloaded or does not list the file, stops the command ( `FAILED` / `no properly formatted SHA256 checksum lines found` ), nothing is run. right after a push GitHub can serve the old copy for a moment, run it again.
+
 ## Update the agent
 
 Over ssh ( asks questions ):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Update the agent on a Raspberry Pi ( limited telemetry )
@@ -15,7 +19,9 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 Over ssh ( asks questions ):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --update --pi
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --pi; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 **[ FOR EXPERIMENTAL USE, TESTING ]**
@@ -25,7 +31,9 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/ri
 Over ssh or from Send Cmd. Overwrites everything: a new empty watchdog config, no backup, the action counts reset.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh | bash -s -- --clean
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="watchdog/rigcontrol_watchdog.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --clean; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Install py-nvtool ( NVIDIA )
@@ -51,7 +59,9 @@ sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/ma
 Over ssh or from Send Cmd, with the example curve of the Fan-control README ( temp°C:fan% points ). Needs py-nvtool ( above ) in `/usr/sbin/py-nvtool` first.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash -s -- --curve "30:30,45:55,55:65,60:85,65:100"
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Fan-control/py-nvtool/install_fan-curve.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --curve "30:30,45:55,55:65,60:85,65:100"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Update the miner scripts
@@ -59,7 +69,9 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fa
 Over ssh or from Send Cmd ( no questions asked, then restart the miner services ):
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/write-script-files.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/write-script-files.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 ## Update the miner template versions ( server )
@@ -80,31 +92,41 @@ Over ssh or from Send Cmd. Installs or updates `miner-control.sh`, keeps the cur
 Install / update, enables and restarts the GPU service ( `cpu` / `aux` for the other types ):
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 No docker, no podman, just run the miner ( no container watching, the miner runs while the service is active ):
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman false --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker false --podman false --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 Nosana ( podman runs inside the docker container `podman`, its tunnel-api- / frpc-api- containers are ignored, checks every 5 seconds ):
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5 --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker false --podman true --podman-in-docker podman --podman-ignored-containers tunnel-api-,frpc-api- --idle-check-interval 5 --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 Clore ( the `cloreai/monitoring` container never stops the miner ):
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker true --podman false --docker-ignored-images cloreai/monitoring --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 Clore idle job, watch container + image ( the miner runs only while the idle job container runs; example names: container `ubuntu_24`, image `clore_idle_job` - check yours with `docker ps`; when a container list and an image list are both supplied, a container is watched only when its name **and** its image match ):
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f" --docker true --podman false --docker-watch-containers ubuntu_24 --docker-watch-images clore_idle_job --service gpu --enable; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 | Flag | Conf setting | Default | What it does |
@@ -168,17 +190,23 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 GPU:
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh" | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 CPU:
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_cpu-service.sh" | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_cpu-service.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/service-files/miner-control_cpu-service.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 AUX:
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_aux-service.sh" | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/service-files/miner-control_aux-service.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/service-files/miner-control_aux-service.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```

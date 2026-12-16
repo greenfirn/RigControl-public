@@ -23,13 +23,17 @@ the dashboard server install, connect the workers, certificates, signed commands
 on the Pi. use the Pi's static IP:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --ip 10.10.0.10
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --ip 10.10.0.10; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 it asks for your time zone, the MQTT password and the login password (typed hidden), and whether to set up email. everything can also be given as options, put single quotes around passwords:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --ip 10.10.0.10 --pass 'YOUR_MQTT_PASSWORD' --web-pass 'YOUR_LOGIN_PASSWORD' --tz America/Toronto
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --ip 10.10.0.10 --pass 'YOUR_MQTT_PASSWORD' --web-pass 'YOUR_LOGIN_PASSWORD' --tz America/Toronto; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 what it does, in order:
@@ -58,7 +62,9 @@ options:
 to update later, a quick update of the web files and the server program (only `rigcontrol-ws` is restarted):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 a plain update changes only the web files (`static`) and the server program. `.env`, `docker-compose.yml`, `templates.json`, `rigcontrol_config.json`, the Dockerfile and the scripts are not touched.
@@ -66,13 +72,17 @@ a plain update changes only the web files (`static`) and the server program. `.e
 to also pick up everything else server related, add `--all`. the new options are added to your `.env`, `docker-compose.yml`, `templates.json` and `rigcontrol_config.json`, everything you already set is kept (your values, your own added lines, your comments), a backup of each file is kept as `<file>.bak-<date>`, the scripts are updated and the guides are saved to the server. add `-y` to skip the questions:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --all
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --all; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 the themes folder is a lot of files, so it is only copied with `--themes`. `--update --themes` on its own only copies the theme files, nothing is rebuilt or restarted (add it to `--update --all`, `--caddy` or `--mos` to copy the themes as part of that update). for a big change to the Caddyfile or `mosquitto.conf`, add `--caddy` and / or `--mos` (with `--update`, or `--update --all`). `--caddy` replaces `caddy/Caddyfile` with the new one (your allowed networks, the `remote_ip` lines, are kept) and recreates caddy. `--mos` replaces `mosquitto/config/mosquitto.conf` with the new one (your `require_certificate` setting is kept) and recreates mosquitto, all the workers reconnect. the old file is kept as `<file>.bak-<date>`, check it for any other changes of your own (for example an enabled `listener 1883`):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh | sudo bash -s -- --update --caddy --mos
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --update --caddy --mos; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 what each option updates:
@@ -97,7 +107,9 @@ what each option updates:
 to check what is out of date before updating, run the compare script on the server (nothing is changed, it downloads the files from GitHub to a temp folder and compares them with the installed ones, add `--diff` to see what is different, `--dir` if the server folder is not found). from the dashboard, Ctrl+click the yellow update server button to run it on the server worker. it lists each group with the option that fixes it, and the new options your `.env`, `docker-compose.yml`, `rigcontrol_config.json` and `templates.json` do not have yet:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 backups are kept as `<file>.bak-<date>` for the merged and replaced files. never touched by any option: certificates, the broker password file, `accessKeys.csv`, the databases and `.env` values you set.
@@ -148,10 +160,12 @@ on every worker run the agent install, see the [agent README](../rigcontrol_agen
 to show the Pi itself on the dashboard, install the normal agent with `--pi` ( same agent, same service, signed messages included, only the telemetry is limited, no GPU ):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh | sudo bash -s -- --server 127.0.0.1 --user admin --pass 'YOUR_MQTT_PASSWORD' --pi
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --server 127.0.0.1 --user admin --pass 'YOUR_MQTT_PASSWORD' --pi; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
-to update it later: `... | sudo bash -s -- --update --pi`. keep using `--pi` on every install and update of the Pi, without it the full telemetry is installed. the certificate and signed command steps below are the same as for any worker.
+to update it later run the same command with `--update --pi` as the arguments ( after `bash "$f"` ). keep using `--pi` on every install and update of the Pi, without it the full telemetry is installed. the certificate and signed command steps below are the same as for any worker.
 
 ## 4. Verified certificates ( recommended )
 
@@ -173,7 +187,9 @@ when the workers are enrolled, give the dashboard server its own certificate and
 
 ```
 cd ~/rigcontrol-server
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-client-cert.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 sudo bash mosquitto-client-cert.sh rigcontrol-dashboard
 sudo sed -i 's/^MQTT_TLS_INSECURE=.*/MQTT_TLS_INSECURE=false/; s/^#\(MQTT_CA_FILE=\)/\1/; s/^#\(MQTT_CLIENT_CERT=\)/\1/; s/^#\(MQTT_CLIENT_KEY=\)/\1/' .env
 sudo docker compose up -d --force-recreate rigcontrol-ws
@@ -204,13 +220,17 @@ the next step after the certificates. the dashboard server signs everything it s
 certificates prove a client is one of yours, they do not stop a worker from using another worker's topics. with topic rules the broker only lets a worker use its own topics (`rigcontrol/<worker name>/...`) and read the broadcasts, the dashboard server can use all of `rigcontrol/`. needs step 6 (require certificates). run on the dashboard server, not from Send Cmd, it restarts the broker:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 other clients of the same broker (Home Assistant, zigbee2mqtt) need their certificate names added, they would lose access otherwise:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --full homeassistant,zigbee2mqtt
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f" --full homeassistant,zigbee2mqtt; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 check that every worker shows online and a command runs. the script keeps a backup of `mosquitto.conf` and puts it back if the broker does not start, `-s -- --off` removes the rules. the tests and details are in the [broker topic rules guide](guides/mosquitto-acl.md).

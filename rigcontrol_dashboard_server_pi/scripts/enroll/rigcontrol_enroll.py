@@ -272,7 +272,10 @@ def main():
     log(f"one-time code: {shown}   valid {args.timeout // 60} min, {args.count} worker(s)")
     log(f"ca sha256: {fp}")
     log("run on the worker (after install.sh, step 1, works):")
-    log(f"curl -fsSL {args.install_url} | sudo bash -s -- --server {ip} --code {shown} --ca-sha256 {fp}")
+    base, _, rel = args.install_url.partition("/rigcontrol_agent/")
+    rpath = "rigcontrol_agent/" + rel
+    sums = base + "/SHA256SUMS"
+    log(f'f=$(mktemp); curl -fsSL "{args.install_url}" -o "$f" && echo "$(curl -fsSL {sums} | awk \'$2=="{rpath}" {{print $1}}\')  $f" | sha256sum -c - && sudo bash "$f" --server {ip} --code {shown} --ca-sha256 {fp}; rc=$?; rm -f "$f"; (exit $rc)')
     while not st.stop and time.time() < st.deadline:
         srv.handle_request()
     srv.server_close()

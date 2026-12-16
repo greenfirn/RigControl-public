@@ -15,7 +15,9 @@ the NVIDIA `gpu_apply_ocs` scripts here are examples from my own rigs, in the cu
 1. write the script on the node once (it writes `/usr/local/bin/gpu_reset_poststop.sh`, py-nvtool must be installed):
 
 ```
-curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Overclocks/gpu_reset-Nvidia(py-nvtool).sh" | bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Overclocks/gpu_reset-Nvidia(py-nvtool).sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Overclocks/gpu_reset-Nvidia(py-nvtool).sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
 2. in CUBE, **Hosting → Idle Jobs**, open the custom job and set the **Stop script** field to the command, it must start with `sudo` (the script needs root to change clocks):

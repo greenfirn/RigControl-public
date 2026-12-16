@@ -159,7 +159,9 @@ the worker checks the server's certificate but has no certificate of its own (no
 
    ```
    cd ~/rigcontrol-server
-   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-ca-copy.sh | bash
+   f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-ca-copy.sh" -o "$f" \
+     && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/scripts/mosquitto-ca-copy.sh" {print $1}')  $f" | sha256sum -c - \
+     && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
    bash mosquitto-ca-copy.sh user@WORKER [user@WORKER2 ...]
    ```
 

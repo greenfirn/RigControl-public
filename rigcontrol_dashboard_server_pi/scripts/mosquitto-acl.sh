@@ -80,7 +80,7 @@ sed -i '0,/^require_certificate true/s//require_certificate true\nuse_identity_a
 echo "backup: $BAK"
 if restart_check; then
     echo "done. every worker now uses only rigcontrol/<its name>/..., check that they show online and that a command runs."
-    echo "back out: curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh | sudo bash -s -- --off"
+    echo "back out: f=\$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh\" -o \"\$f\" && echo \"\$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '\$2==\"rigcontrol_dashboard_server_pi/scripts/mosquitto-acl.sh\" {print \$1}')  \$f\" | sha256sum -c - && sudo bash \"\$f\" --off; rc=\$?; rm -f \"\$f\"; (exit \$rc)"
 else
     cp -p "$BAK" "$CONF"
     ( cd "$SRV" && docker compose restart mosquitto >/dev/null 2>&1 ) || true

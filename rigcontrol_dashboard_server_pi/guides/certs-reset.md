@@ -15,7 +15,9 @@ creates a new CA and a new broker (server) certificate, valid 100 years, and set
 2. every worker, including the agent on the dashboard pi itself. the agent restarts, it is back in a few seconds:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh | sudo bash -s -- -y
+   f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/certs-unverified.sh" -o "$f" \
+     && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/certs-unverified.sh" {print $1}')  $f" | sha256sum -c - \
+     && sudo bash "$f" -y; rc=$?; rm -f "$f"; (exit $rc)
    ```
 
    it sets `MQTT_TLS_INSECURE=1`, comments out `MQTT_CA_FILE`, `MQTT_CLIENT_CERT`, `MQTT_CLIENT_KEY` in `/etc/rigcontrol/rigcontrol-agent.conf` (a backup is kept) and keeps user and password. workers that were never given certificates are already in test mode, skip them.
