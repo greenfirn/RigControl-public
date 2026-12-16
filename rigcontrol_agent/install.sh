@@ -521,7 +521,7 @@ else
     echo "  will keep as they are: ${keep[*]:-none}"
     if has_file rigcontrol-agent-local.sh; then
         echo "  new config, your current settings applied:"
-        grep -E '^(BROKER_HOST|BROKER_PORT|BROKER_USER|BROKER_PASS|MQTT_TLS|MQTT_TLS_INSECURE|MQTT_CA_FILE|MQTT_CLIENT_CERT|MQTT_CLIENT_KEY)=' "$LOCAL_SH" | sed 's/^/    /'
+        grep -E '^(BROKER_HOST|BROKER_PORT|BROKER_USER|BROKER_PASS|MQTT_TLS|MQTT_TLS_INSECURE|MQTT_CA_FILE|MQTT_CLIENT_CERT|MQTT_CLIENT_KEY)=' "$LOCAL_SH" | sed -e 's/^BROKER_PASS=.*/BROKER_PASS=(set)/' -e 's/^/    /'
         echo "  (the old config is backed up first)"
     fi
     echo

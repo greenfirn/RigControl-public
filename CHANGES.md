@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## agent install.sh: confirm details no longer prints BROKER_PASS
+
+**What:** the "confirm details" block printed `BROKER_PASS=<the password>` ( it showed in the dashboard's raw output ), it now prints `BROKER_PASS=(set)`. The password written to the config is unchanged.
+
+**Verified:** `bash -n`, and the grep / sed line run on a sample file ( password replaced, other lines unchanged ). NOT run on a worker. Passwords already printed in earlier outputs should be rotated.
+
 ## Installers check downloads against SHA256SUMS ( no more downloading twice )
 
 **What:** `rigcontrol_agent/install.sh`, `Miner-scripts/Miner-control/install.sh`, `rebuild-agent-conf.sh`, the watchdog service script ( in `rigcontrol_watchdog.sh` ) and `windows/update.bat` download `SHA256SUMS` once and compare each downloaded file with its line ( Linux `sha256sum`, Windows `certutil -hashfile` ). Differs = refused, nothing installed ( rebuild-conf keeps the file's descriptions ). `SHA256SUMS` missing / file not listed / no sha256sum / certutil failed = "not verified" and it goes on. `RIGCONTROL_SKIP_VERIFY=1` skips ( Linux ), `RIGCONTROL_SUMS_URL` / `MINER_CONTROL_SUMS_URL` point to another list. `update.bat` skips the downloaded `SHA256SUMS` when it copies the update folder. `tools/make-sha256sums.ps1` now also hashes `rigcontrol_agent/windows` `*.txt` / `*.conf` ( 56 files in my copy, `.bat` / `.ps1` are not hashed because their repo line endings are not known, so those stay "not verified" ). READMEs updated. `SHA256SUMS` itself is NOT in the zip: run `tools\make-sha256sums.bat` after the last edit and before every push, a stale list refuses good files.
