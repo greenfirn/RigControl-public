@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## tools/make-sha256sums.bat: closes after a 10 second timeout
+
+**What:** the last line is `timeout /t 10` ( any key closes it sooner ) instead of `pause`.
+
+**Verified:** file edit only, not run ( no Windows ).
+
 ## compare-agent-files.sh / compare-server-files.sh: check the downloaded copies against SHA256SUMS
 
 **What:** both compare scripts download `SHA256SUMS` ( raw, repo root ) and check the files they downloaded before comparing: the agent one checks the 8 scripts it downloads, the server one checks the unpacked zip files under `static/` and `rigcontrol_dashboard_server_pi/`. A file that differs = `REFUSED`, nothing is compared, exit 2. `SHA256SUMS` not available / a file not listed = "not verified" and it goes on. `RIGCONTROL_SKIP_VERIFY=1` skips, `RIGCONTROL_SUMS_URL` ( and `RIGCONTROL_RAW_ROOT` for the server one ) point elsewhere. The compare itself is unchanged ( the agent one compares the files its downloaded scripts write, so a hash of the repo script can not show what is installed; the server one still needs the zip for the settings, Caddyfile / mosquitto.conf, guides, themes and `--diff` checks ).
