@@ -7948,9 +7948,6 @@ body.tabs-top .view-tabs .view-tab {
 .wd-gpus-worker[data-rig-name] {
     cursor: pointer;
 }
-.wd-gpus-worker[data-rig-name]:hover {
-    outline: 1px solid var(--text-accent);
-}
 .wd-grid-nolabel .wd-field-label {
     display: none;
 }
@@ -7980,11 +7977,6 @@ body.tabs-top .view-tabs .view-tab {
 #gpus-tab-info .wd-gpus-worker + .wd-gpus-worker ,
 #cpus-tab-info .wd-gpus-worker + .wd-gpus-worker {
     margin-top: 0;
-}
-#gpus-tab-info .wd-gpus-worker[data-rig-name]:hover ,
-#cpus-tab-info .wd-gpus-worker[data-rig-name]:hover {
-    outline: 1px solid var(--console-link);
-    outline-offset: -1px;
 }
 #gpus-tab-info .wd-field-label ,
 #cpus-tab-info .wd-field-label {
@@ -8027,10 +8019,6 @@ body.tabs-top .view-tabs .view-tab {
 }
 .rig-row:nth-child(even) {
     background: var(--surface-row);
-}
-.rig-row:not(.selected):hover {
-    outline: 1px solid var(--console-link);
-    outline-offset: -1px;
 }
 .rig-row .rig-name:not([class*="watchdog"]) {
     color: var(--console-link);

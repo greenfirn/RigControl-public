@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview, GPU's and CPU's rows: no mouse-over outline
+
+**What:** the 1px blue outline that showed when the mouse was over a worker row on the Overview ( `.rig-row:not(.selected):hover` ) and on the GPU's / CPU's tabs ( `.wd-gpus-worker[data-rig-name]:hover`, two rules ) is removed. The outline of a selected row stays, and the worker name still changes colour when the mouse is over the name on the Overview.
+
+**Verified:** the three rules gone, `grep` finds no `:hover` outline left for these rows, braces balanced. NOT run: a browser.
+
 ## GPU's tab: select each GPU, GPU reset resets the ticked GPUs
 
 **What:** on the GPU's tab a worker with more than one GPU has a checkbox on each GPU line ( `wd-gpu-select`, in a column of its own between the worker checkbox and the name ). The worker checkbox still selects the worker with all its GPUs; unticking a GPU of a selected worker leaves the other GPUs ticked, ticking every GPU is the same as the worker checkbox, unticking the last one deselects the worker. A worker with one GPU has only its worker checkbox ( that is its GPU ). The other toolbar buttons ( start, stop, restart, ... ) still act on whole workers: a worker counts as selected when any of its GPUs is ticked. The GPU reset dialog lists the GPUs ( `r1 ( GPU 1 ), r2` ) and sends one command per group: workers with all GPUs get `nvidia-smi -r`, a worker with ticked GPUs gets `for GPU_I in 1 3; do nvidia-smi -r -i "$GPU_I"; done` ( one reset per GPU, the exit code is the last failure ). The GPU index is the GPU's `index` from the telemetry ( the nvidia-smi index ). Selecting by GPU only exists on the GPU's tab: a selection made there and then reset from the Overview still resets only the ticked GPUs ( the dialog shows them ). The select-all checkbox in the header selects whole workers. Layout: all rows on the GPU's tab and the header get 24px more left padding ( 34 to 58px, header 46 to 70px ) so the columns stay lined up, single-GPU rows have an empty gap there; the CPU's tab is unchanged.
