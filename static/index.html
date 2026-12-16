@@ -744,6 +744,25 @@
             </div>
         </div>
     </div>
+    <div id="gpu-reset-modal" class="cmd-modal hidden">
+        <div class="cmd-dialog update-agent-dialog">
+            <div class="cmd-header">
+                <span>GPU reset</span>
+                <button type="button" class="cmd-header-close" id="btn-gpu-reset-close-x" title="Close">&#10005;</button>
+            </div>
+            <div class="cmd-body">
+                <div class="input-help" id="gpu-reset-text"></div>
+                <div class="input-help update-agent-gap">Yes = reset, then start the GPU miner and fan services again ( the ones that were running ).</div>
+                <div class="input-help">No = just reset, the GPU miner and fan services stay stopped until you start them ( nvidia-persistenced is always started again ).</div>
+                <div class="input-help update-agent-gap">Mining on the GPUs stops for about a minute and the GPU clocks and offsets are cleared ( the miner applies the overclock again when it starts ). A GPU that a docker container still uses, or one the driver can not reset, fails and needs a reboot.</div>
+            </div>
+            <div class="cmd-footer">
+                <button class="cmd-btn ok" id="btn-gpu-reset-yes" title="Reset the GPUs, then start the services again">Yes</button>
+                <button class="cmd-btn ok" id="btn-gpu-reset-no" title="Just reset the GPUs, leave the services stopped">No</button>
+                <button class="cmd-btn cancel" id="btn-gpu-reset-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
     <div id="update-server-modal" class="cmd-modal hidden">
         <div class="cmd-dialog update-server-dialog">
             <div class="cmd-header">
@@ -1013,6 +1032,11 @@
                             <label for="toolbar-icon-input-btn-action-disable">Disable</label>
                             <input type="text" id="toolbar-icon-input-btn-action-disable" class="toolbar-icon-input" value="⊘" title="Custom text/icon for the Disable button - leave as-is to keep the default">
                             <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-disable" alt="">
+                        </span>
+                        <span class="toolbar-icon-field">
+                            <label for="toolbar-icon-input-btn-action-gpureset">GPU reset</label>
+                            <input type="text" id="toolbar-icon-input-btn-action-gpureset" class="toolbar-icon-input" value="GPU reset" title="Custom text/icon for the GPU reset button ( Overview and GPU's tabs, shown when a worker is selected ) - leave as-is to keep the default">
+                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-gpureset" alt="">
                         </span>
                         <span class="toolbar-icon-field">
                             <label for="toolbar-icon-input-btn-action-reboot">Reboot</label>
@@ -1943,6 +1967,7 @@
             <button class="action-btn" id="btn-action-restart" title="Restart ALL/CPU/GPU/AUX/WD">↻</button>
             <button class="action-btn" id="btn-action-enable" title="Enable All/CPU/GPU/AUX/WD so they start on boot">&#10003;</button>
             <button class="action-btn" id="btn-action-disable" title="Disable All/CPU/GPU/AUX/WD so they don't start on boot">⊘</button>
+            <button class="action-btn" id="btn-action-gpureset" style="display:none;" title="Reset the GPUs on the selected workers ( stops the GPU miner and fan services, nvidia-smi -r, starts them again )">GPU reset</button>
         </div>
         <div class="action-quick-buttons">
             <button class="action-btn" id="btn-quick-a" title="Quick action A - Ctrl+click to edit">A</button>

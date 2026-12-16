@@ -326,7 +326,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
     "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
-    "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable",
+    "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
@@ -887,6 +887,11 @@ const POWER_ICON_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ff8f8f" stroke-width="2.4" stroke-linecap="round">' +
     '<path d="M12 3.5v8"/><path d="M7.2 6.9a7.6 7.6 0 1 0 9.6 0"/></svg>'
 );
+const GPU_RESET_ICON_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '<g stroke="#ffa657" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8.5" cy="12" r="2.4"/><path d="M14 10.5h5M14 13.5h5"/></g>' +
+    '<g stroke="#ff8f8f" stroke-width="2.6"><path d="M6.5 5.5l11 13M17.5 5.5l-11 13"/></g></svg>'
+);
 const REBOOT_ICON_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ff8f8f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M18.2 8.6A7.4 7.4 0 1 1 12 4.6"/><path d="M11.4 1.6L15.2 4.6L11.4 7.6Z" fill="#ff8f8f"/></svg>'
@@ -910,6 +915,7 @@ const TOOLBAR_BTN_ICON_DEFAULTS = {
     "btn-action-restart": "\u21BB",
     "btn-action-enable": ENABLE_ICON_DATA_URI,
     "btn-action-disable": DISABLE_ICON_DATA_URI,
+    "btn-action-gpureset": GPU_RESET_ICON_DATA_URI,
     "btn-action-reboot": REBOOT_ICON_DATA_URI,
     "btn-action-shutdown": POWER_ICON_DATA_URI,
     "btn-quick-a": "A",
@@ -6912,6 +6918,7 @@ function renderGpusTab() {
         html += `<div class="wd-gpus-worker ${workerIdx++ % 2 === 0 ? "wd-w-a" : "wd-w-b"}${selectedRigs.has(rigName) ? " selected" : ""}" data-rig-name="${wdEsc(rigName)}" title="Open config for ${wdEsc(rigName)}"><input type="checkbox" class="rig-select-checkbox wd-tab-select" data-rig-name="${wdEsc(rigName)}" title="Select worker"${selectedRigs.has(rigName) ? " checked" : ""}>${sections}</div>`;
     });
     el.innerHTML = html ? wdTabHeaderHtml("GPU's", ["Name", ...TAB_COLS_GPU.filter((l) => !hiddenGpuCols.has(l))], "wd-grid-line-gpu") + html : `<div class="worker-detail-placeholder">No GPUs reported</div>`;
+    updateGpuResetButton();
     wdTabHeaderSync(el);
     autoSizeTabGrid(el);
 }
@@ -7739,6 +7746,7 @@ function getSelectAllEligibleRigNames() {
     return getVisibleRigNames().filter(name => !rigsState[name]?.data?.exclude_from_totals);
 }
 function updateSelectButton() {
+    updateGpuResetButton();
     const btn = document.getElementById("btn-toggle-select");
     const eligible = getSelectAllEligibleRigNames();
     const allSelected = eligible.length > 0 && eligible.every(name => selectedRigs.has(name));
@@ -8884,6 +8892,7 @@ function switchViewTab(tabName) {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
     syncMinerViewVisibility();
+    updateGpuResetButton();
     const wdBar = document.getElementById("action-bar");
     if (wdBar && ["workers", "gpus", "cpus"].includes(tabName)) {
         const wdPanel = document.querySelector(`.view-tab-panel[data-tab-panel="${tabName}"]`);
@@ -10646,6 +10655,67 @@ function runUpdateServer() {
     const input = document.getElementById("cmd-input");
     if (input) input.value = `# updating server, please wait for reply details\n# safe to close this window\n${command}`;
     submitCmd();
+}
+function buildGpuResetCommand(restart) {
+    const lines = [
+        '# GPU reset: stop the GPU miner, fan and persistence services, nvidia-smi -r, start nvidia-persistenced again' + (restart ? ', start the miner and fan services again' : ', leave the miner and fan services stopped'),
+        'GPU_SVC="${GPU_SERVICE_NAME:-miner-control_gpu.service}"',
+        'GPU_WAS=0; FAN_WAS=0; PERS_WAS=0',
+        'if systemctl is-active --quiet "$GPU_SVC"; then GPU_WAS=1; fi',
+        'if systemctl is-active --quiet fan-curve.service; then FAN_WAS=1; fi',
+        'if systemctl is-active --quiet nvidia-persistenced.service; then PERS_WAS=1; fi',
+        'if [ "$GPU_WAS" = 1 ]; then sudo systemctl stop "$GPU_SVC"; fi',
+        'if [ "$FAN_WAS" = 1 ]; then sudo systemctl stop fan-curve.service; fi',
+        'if [ "$PERS_WAS" = 1 ]; then sudo systemctl stop nvidia-persistenced.service; fi',
+        'sleep 3',
+        'sudo nvidia-smi -r; RC=$?',
+        'echo "nvidia-smi -r exit code: $RC"',
+        'if [ "$PERS_WAS" = 1 ]; then sudo systemctl start nvidia-persistenced.service; fi',
+    ];
+    if (restart) {
+        lines.push(
+            'if [ "$FAN_WAS" = 1 ]; then sudo systemctl start fan-curve.service; fi',
+            'if [ "$GPU_WAS" = 1 ]; then sudo systemctl start "$GPU_SVC"; fi',
+            'echo "started again: gpu miner=$GPU_WAS fan=$FAN_WAS persistence=$PERS_WAS ( 1 = it was running before )"'
+        );
+    } else {
+        lines.push('echo "left stopped: gpu miner=$GPU_WAS fan=$FAN_WAS ( 1 = it was running before, start it from the dashboard ), nvidia-persistenced started again: $PERS_WAS"');
+    }
+    lines.push(
+        'if [ "$RC" != 0 ]; then echo "the reset failed: another process still holds a GPU ( docker container, desktop ), or this GPU / driver does not support it, a reboot is needed"; fi',
+        '( exit "$RC" )'
+    );
+    return lines.join("\n");
+}
+function actionGpuReset() {
+    const names = Array.from(selectedRigs);
+    if (names.length === 0) {
+        alert("No workers selected");
+        return;
+    }
+    const shown = names.length > 12 ? `${names.slice(0, 12).join(", ")}, +${names.length - 12} more` : names.join(", ");
+    const text = document.getElementById("gpu-reset-text");
+    if (text) text.textContent = `Reset the GPUs on ${names.length} selected worker${names.length === 1 ? "" : "s"}? ${shown}`;
+    document.getElementById("gpu-reset-modal")?.classList.remove("hidden");
+}
+function closeGpuResetModal() {
+    document.getElementById("gpu-reset-modal")?.classList.add("hidden");
+}
+function runGpuReset(restart) {
+    if (selectedRigs.size === 0) {
+        alert("No workers selected");
+        return;
+    }
+    closeGpuResetModal();
+    setActionOutputLabel(restart ? "Resetting GPUs and restarting the services on {n}" : "Resetting GPUs on {n}");
+    sendCommandToSelectedRigs(buildGpuResetCommand(restart));
+}
+function updateGpuResetButton() {
+    const btn = document.getElementById("btn-action-gpureset");
+    if (!btn) return;
+    const tab = colPickerTab();
+    const show = (tab === "gpus" || tab === "workers") && selectedRigs.size > 0;
+    btn.style.display = show ? "" : "none";
 }
 function actionReboot() {
     if (!confirmPowerAction("Reboot", "Mining stops and the workers go offline until they boot back up.")) return;
@@ -19512,6 +19582,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-action-restart")?.addEventListener("click", actionRestart);
     document.getElementById("btn-action-enable")?.addEventListener("click", actionEnable);
     document.getElementById("btn-action-disable")?.addEventListener("click", actionDisable);
+    document.getElementById("btn-action-gpureset")?.addEventListener("click", actionGpuReset);
+    document.getElementById("btn-gpu-reset-yes")?.addEventListener("click", () => runGpuReset(true));
+    document.getElementById("btn-gpu-reset-no")?.addEventListener("click", () => runGpuReset(false));
+    document.getElementById("btn-gpu-reset-cancel")?.addEventListener("click", closeGpuResetModal);
+    document.getElementById("btn-gpu-reset-close-x")?.addEventListener("click", closeGpuResetModal);
     document.getElementById("btn-action-reboot")?.addEventListener("click", actionReboot);
     document.getElementById("btn-action-shutdown")?.addEventListener("click", actionShutdown);
     document.getElementById("btn-update-agent")?.addEventListener("click", actionUpdateAgent);

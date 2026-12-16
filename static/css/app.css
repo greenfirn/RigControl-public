@@ -1687,7 +1687,9 @@ h1 {
 #btn-update-server-run,
 #btn-update-server-compare,
 #btn-update-agent-yes,
-#btn-update-agent-no {
+#btn-gpu-reset-yes,
+#btn-update-agent-no ,
+#btn-gpu-reset-no {
     border-color: var(--button-apply-qa-border);
     color: var(--button-apply-qa-text);
     background: var(--button-apply-qa-bg);
@@ -1696,7 +1698,9 @@ h1 {
 #btn-update-server-run:hover,
 #btn-update-server-compare:hover,
 #btn-update-agent-yes:hover,
-#btn-update-agent-no:hover {
+#btn-gpu-reset-yes:hover,
+#btn-update-agent-no:hover ,
+#btn-gpu-reset-no:hover {
     background: var(--button-apply-qa-hover-bg);
 }
 #btn-unlock-close {
@@ -1709,14 +1713,16 @@ h1 {
 }
 #btn-qa-cancel,
 #btn-update-server-cancel,
-#btn-update-agent-cancel {
+#btn-update-agent-cancel ,
+#btn-gpu-reset-cancel {
     border-color: var(--button-close-qa-border);
     color: var(--button-close-qa-text);
     background: var(--button-close-qa-bg);
 }
 #btn-qa-cancel:hover,
 #btn-update-server-cancel:hover,
-#btn-update-agent-cancel:hover {
+#btn-update-agent-cancel:hover ,
+#btn-gpu-reset-cancel:hover {
     background: var(--button-close-qa-hover-bg);
 }
 #btn-refresh-cancel {
@@ -9564,6 +9570,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .cmd-header,
 #quick-actions-modal .cmd-header,
 #update-agent-modal .cmd-header,
+#gpu-reset-modal .cmd-header,
 #update-server-modal .cmd-header,
 #color-scheme-modal .cmd-header,
 #color-scheme-json-modal .cmd-header,
@@ -9580,6 +9587,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .cmd-footer,
 #quick-actions-modal .cmd-footer,
 #update-agent-modal .cmd-footer,
+#gpu-reset-modal .cmd-footer,
 #update-server-modal .cmd-footer,
 #color-scheme-modal .cmd-footer,
 #color-scheme-json-modal .cmd-footer,
@@ -9596,6 +9604,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .cmd-body,
 #quick-actions-modal .cmd-body,
 #update-agent-modal .cmd-body,
+#gpu-reset-modal .cmd-body,
 #update-server-modal .cmd-body,
 #color-scheme-modal .cmd-body,
 #color-scheme-json-modal .cmd-body,
@@ -9613,6 +9622,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .fs-list,
 #quick-actions-modal .fs-list,
 #update-agent-modal .fs-list,
+#gpu-reset-modal .fs-list,
 #update-server-modal .fs-list,
 #color-scheme-modal .fs-list,
 #color-scheme-json-modal .fs-list,
@@ -9626,6 +9636,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .fs-list-panel,
 #quick-actions-modal .fs-list-panel,
 #update-agent-modal .fs-list-panel,
+#gpu-reset-modal .fs-list-panel,
 #update-server-modal .fs-list-panel,
 #color-scheme-modal .fs-list-panel,
 #color-scheme-json-modal .fs-list-panel,
@@ -9639,6 +9650,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .fs-editor-panel,
 #quick-actions-modal .fs-editor-panel,
 #update-agent-modal .fs-editor-panel,
+#gpu-reset-modal .fs-editor-panel,
 #update-server-modal .fs-editor-panel,
 #color-scheme-modal .fs-editor-panel,
 #color-scheme-json-modal .fs-editor-panel,
@@ -9685,6 +9697,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .cmd-body,
 #quick-actions-modal .cmd-body,
 #update-agent-modal .cmd-body,
+#gpu-reset-modal .cmd-body,
 #update-server-modal .cmd-body,
 #color-scheme-modal .cmd-body,
 #color-scheme-json-modal .cmd-body,
@@ -9702,6 +9715,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 #raw-content-modal .cmd-dialog,
 #quick-actions-modal .cmd-dialog,
 #update-agent-modal .cmd-dialog,
+#gpu-reset-modal .cmd-dialog,
 #update-server-modal .cmd-dialog,
 #color-scheme-modal .cmd-dialog,
 #color-scheme-json-modal .cmd-dialog,
@@ -9805,6 +9819,7 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     border: 1px solid var(--border-modal);
 }
 #update-agent-modal .cmd-body,
+#gpu-reset-modal .cmd-body,
 #update-server-modal .cmd-body {
     background: transparent;
     margin: 0;
@@ -9814,8 +9829,10 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
     gap: 8px;
 }
 #update-agent-modal .cmd-header,
+#gpu-reset-modal .cmd-header,
 #update-server-modal .cmd-header,
 #update-agent-modal .cmd-footer,
+#gpu-reset-modal .cmd-footer,
 #update-server-modal .cmd-footer {
     background: transparent;
 }
@@ -10201,8 +10218,11 @@ body #templates-coin-modal .cmd-footer,
 body #templates-miner-modal .cmd-body,
 body #templates-coin-modal .cmd-body,
 body #update-agent-modal .cmd-header,
+body #gpu-reset-modal .cmd-header,
 body #update-agent-modal .cmd-footer,
+body #gpu-reset-modal .cmd-footer,
 body #update-agent-modal .cmd-body,
+body #gpu-reset-modal .cmd-body,
 body #update-server-modal .cmd-header,
 body #update-server-modal .cmd-footer,
 body #update-server-modal .cmd-body,
@@ -10225,6 +10245,7 @@ body #fs-miner-config-modal .cmd-body,
 body #templates-miner-modal .cmd-body,
 body #templates-coin-modal .cmd-body,
 body #update-agent-modal .cmd-body,
+body #gpu-reset-modal .cmd-body,
 body #update-server-modal .cmd-body,
 body #color-scheme-modal .cmd-body,
 body #color-scheme-json-modal .cmd-body,
