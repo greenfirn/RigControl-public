@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs: "Reload from Server" renamed in COMMANDS.md and TEMPLATES.md
+
+**What:** both docs now say "Reload and Apply" like the button.
+
+**Verified:** text only.
+
 ## Templates tab: scroll to the top after Reload and Apply / Apply
 
 **What:** after "Reload and Apply" loads templates.json, and after Apply saved it, the box and the page scroll back to the top ( the status text is at the top ). New `scrollTemplatesConfigTop()`.
