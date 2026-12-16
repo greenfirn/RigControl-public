@@ -17220,6 +17220,13 @@ function sendItConfEdit() {
 function resizeTemplatesConfigRaw() {
     autoGrowTextareaKeepScroll(document.getElementById("templates-config-raw"));
 }
+function scrollTemplatesConfigTop() {
+    const rawEl = document.getElementById("templates-config-raw");
+    if (!rawEl) return;
+    rawEl.scrollTop = 0;
+    for (let n = rawEl.parentElement; n; n = n.parentElement) { if (n.scrollTop) n.scrollTop = 0; }
+    window.scrollTo(0, 0);
+}
 function loadTemplatesConfigTab() {
     const rawEl = document.getElementById("templates-config-raw");
     const statusEl = document.getElementById("templates-config-status");
@@ -17233,6 +17240,7 @@ function loadTemplatesConfigTab() {
             if (rawEl) rawEl.value = data.content ?? "";
             resizeTemplatesConfigRaw();
             if (statusEl) statusEl.textContent = "Loaded from server";
+            scrollTemplatesConfigTop();
         })
         .catch(err => {
             console.error("Failed to load templates.json", err);
@@ -17805,6 +17813,7 @@ function applyTemplatesConfig() {
         })
         .then(() => {
             if (statusEl) statusEl.textContent = "Saved and applied";
+            scrollTemplatesConfigTop();
         })
         .catch(err => {
             console.error("Failed to save templates.json", err);

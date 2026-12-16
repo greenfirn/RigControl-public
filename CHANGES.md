@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates tab: scroll to the top after Reload and Apply / Apply
+
+**What:** after "Reload and Apply" loads templates.json, and after Apply saved it, the box and the page scroll back to the top ( the status text is at the top ). New `scrollTemplatesConfigTop()`.
+
+**Verified:** `node --check`; not run in a browser.
+
 ## Templates tab: "Reload from Server" is now "Reload and Apply"
 
 **What:** the button label is "⟳ Reload and Apply" ( it reloads templates.json from the server into the box and now also applies it to this dashboard, the update buttons and templates ), tooltip updated. The right hand "Apply" ( validate and save to the server ) is unchanged.
