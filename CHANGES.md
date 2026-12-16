@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker List Header Text default 12
+
+**What:** the default of `--font-size-worker-header` ( the "Worker List Header Text" size box in the theme list ) is 12px, was 10px. Themes that set `size-worker-header` keep their value.
+
+**Verified:** CSS read back. NOT run: a browser, the header row at 12px is not seen ( a 12px header over 10px rows may want the column widths checked ).
+
 ## Installer downloads are compared with a second download from GitHub
 
 **What:** every script that downloads single files from GitHub now downloads each file twice and compares the sha256 of the two, the same check as `sha256sum file; curl -fsSL <raw url> | sha256sum`, no `SHA256SUMS` file to keep up to date. A file that differs is refused and nothing is installed / run ( run it again, GitHub can serve two copies for a moment after a push ). A second download that fails shows "not verified" and the install goes on. `RIGCONTROL_SKIP_VERIFY=1` skips it. Where: `rigcontrol_agent/install.sh` ( each agent file, the result is on its line ), `Miner-scripts/Miner-control/install.sh` ( `fetch_run`: miner-control.sh, the service scripts ), `rigcontrol_agent/rebuild-agent-conf.sh` ( the template, on a mismatch the descriptions already in the file are kept ), `watchdog/rigcontrol_watchdog.sh` ( the service script was `curl | bash`, it is now downloaded, compared, then run ), `rigcontrol_agent/windows/update.bat` ( second `curl.exe` to `<file>.verify`, compared with `fc /b`, the `.verify` copy deleted, an update folder with `LOCAL=1` is not downloaded so not checked ).
