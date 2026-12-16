@@ -6133,6 +6133,9 @@ function wdFlightsheetMeta(fs, svc) {
         block,
     };
 }
+function dockerIsCpuContainer(c) {
+    return /xmrig|rabid-miner-cpu/i.test(`${c.image || ""} ${c.name || ""}`);
+}
 function orderImagesByMiners(images, minerNames) {
     const toks = (str) => String(str || "").toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
     const left = images.slice();
@@ -6715,7 +6718,7 @@ function renderCpusTab() {
         const svcStr = svc ? (svc.state === "active" && svc.uptime_seconds ? wdFmtSecs(svc.uptime_seconds) : (svc.state || "unknown")) : "--";
         const minerNames = [...new Set(algos.map((a) => a.minerName).filter(Boolean))].join(", ");
         const fsIds = [activeFlightsheetId(d, "cpu")].filter(Boolean);
-        const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(Array.from(new Set(DataHelper.getDockerContainers(d).map((c) => c.image).filter(Boolean))), algos.map((a) => a.minerName).filter(Boolean)).join(" | ");
+        const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(Array.from(new Set(DataHelper.getDockerContainers(d).filter(dockerIsCpuContainer).map((c) => c.image).filter(Boolean))), algos.map((a) => a.minerName).filter(Boolean)).join(" | ");
         const algoNames = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))].join(", ");
         const pools = [...new Set(algos.map((a) => wdPoolNoPort(a.pool)).filter((p) => p && p !== "unknown"))].join(", ");
         let acc = 0, rej = 0, haveShares = false, hr = 0;
@@ -6948,7 +6951,8 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
             const minerName = miner ? miner.name : "";
             const fsIds = [activeFlightsheetId(d, "gpu")].filter(Boolean);
-            const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(dockerImages, miners.map((m) => m.name).filter(Boolean)).join(" | ");
+            const tabImages = Array.from(new Set(dockerList.filter((c) => !dockerIsCpuContainer(c)).map((c) => c.image).filter(Boolean)));
+            const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(tabImages, miners.map((m) => m.name).filter(Boolean)).join(" | ");
             const fMinerHr = dockerNoStats
                 ? `<div class="wd-field" title="${wdEsc(minerTip || `Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${dockerImages.join(", ")}`)}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`
                 : wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim(), false, minerTip);

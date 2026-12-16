@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's / CPU's tabs: container image tooltip split
+
+**What:** with no active flightsheet the Miner tooltip listed the docker images of both GPU and CPU containers. The GPU's tab now lists only non-CPU images, the CPU's tab only CPU images ( image or container name contains `xmrig` or `rabid-miner-cpu`, the same patterns the agent uses for CPU miners ). Overview is unchanged.
+
+**Verified:** node syntax check only, not loaded in a browser. The split is by name; the telemetry has no cpu / gpu tag per container.
+
 ## GPU's / CPU's tabs: Miner tooltip shows only its own flightsheet id
 
 **What:** the GPU's tab Miner tooltip shows the active GPU flightsheet id only, the CPU's tab the active CPU flightsheet id only ( not `cpu | gpu | aux` ). Overview is unchanged. With no active service the docker image fallback is as before.
