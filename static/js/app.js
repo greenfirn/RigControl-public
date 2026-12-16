@@ -6483,9 +6483,9 @@ function wdSend(svc) {
 function wdFmtSecs(sec) {
     return DataHelper.getFormattedSystemUptime(sec).value;
 }
-function wdSection(title, fieldsHtml, gridClass) {
+function wdSection(title, fieldsHtml, gridClass, prefixHtml, itemClass) {
     if (!fieldsHtml) return "";
-    return `<div class="wd-item">${title ? `<div class="wd-item-title">${wdEsc(title)}</div>` : ""}<div class="wd-grid${gridClass ? " " + gridClass : ""}">${fieldsHtml}</div></div>`;
+    return `<div class="wd-item${itemClass ? " " + itemClass : ""}">${prefixHtml || ""}${title ? `<div class="wd-item-title">${wdEsc(title)}</div>` : ""}<div class="wd-grid${gridClass ? " " + gridClass : ""}">${fieldsHtml}</div></div>`;
 }
 function wdPoolNoPort(p) {
     return String(p || "").trim().replace(/^[a-z+]+:\/\//i, "").replace(/\/.*$/, "").replace(/:\d+$/, "");
@@ -6775,6 +6775,36 @@ function initGpuClocksModal() {
         try { navigator.clipboard.writeText(ta.value); } catch (e) { document.execCommand("copy"); }
     });
 }
+const selectedGpus = new Map();
+function gpuIsSelected(rig, idx, totalGpus) {
+    if (!selectedRigs.has(rig)) return false;
+    const set = selectedGpus.get(rig);
+    return !set || set.has(idx);
+}
+function toggleGpuSelection(rig, idx) {
+    const d = rigsState[rig] && rigsState[rig].data;
+    let gpus = d ? DataHelper.getGpus(d) : [];
+    if (d && gpus.length === 0) gpus = DataHelper.getAllGpus(d);
+    const all = gpus.map((g, i) => g.index ?? i);
+    if (!all.includes(idx)) return;
+    let set = selectedGpus.get(rig);
+    if (!selectedRigs.has(rig)) set = new Set();
+    else if (!set) set = new Set(all);
+    if (set.has(idx)) set.delete(idx); else set.add(idx);
+    if (set.size === 0) {
+        selectedRigs.delete(rig);
+        selectedGpus.delete(rig);
+    } else {
+        selectedRigs.add(rig);
+        if (all.every((i) => set.has(i))) selectedGpus.delete(rig); else selectedGpus.set(rig, set);
+    }
+    scheduleRender();
+}
+function pruneSelectedGpus() {
+    for (const rig of Array.from(selectedGpus.keys())) {
+        if (!selectedRigs.has(rig)) selectedGpus.delete(rig);
+    }
+}
 function buildGpuSectionsHtml(d, withDetails, rigLabel) {
     const watts = (v) => (typeof v === "number" ? `${v.toFixed(0)}W` : "--");
     const num = (v) => (v === null || v === undefined || v === "--" || !Number.isFinite(Number(v)));
@@ -6898,7 +6928,8 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
                 ? `<div class="wd-field" title="Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${wdEsc(dockerImages.join(", "))}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`
                 : wdFieldHtml("Miner", (hrStr === "--" && !minerName) ? "--" : `${hrStr === "--" ? "" : hrStr} ${minerName}`.trim());
             const gpuLineCols = [["Power / limit", fPowerH], ["Core / Mem", fTempH], ["Usage / Fan", fUsageH], ["Core clock / Offset", fCore], ["Mem clock", fMem], ["GPU service", fGpuSvc], ["Algo", fAlgo], ["Pool", fPool], ["Accepted / Rejected", fShares], ["Efficiency", fEff], ["Miner", fMinerHr]];
-            html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-line-gpu wd-grid-nolabel");
+            const gpuCb = (rigLabel && !singleGpu) ? `<input type="checkbox" class="rig-select-checkbox wd-gpu-select" data-rig-name="${wdEsc(rigLabel)}" data-gpu-index="${gi}" title="Select GPU ${gi}"${gpuIsSelected(rigLabel, gi) ? " checked" : ""}>` : "";
+            html += wdSection("", fName + gpuLineCols.filter(([l]) => !hiddenGpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-line-gpu wd-grid-nolabel", gpuCb, gpuCb ? "wd-gpu-item" : "");
         }
     });
     return html;
@@ -6906,6 +6937,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
 function renderGpusTab() {
     const el = document.getElementById("gpus-tab-info");
     if (!el) return;
+    pruneSelectedGpus();
     const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs").filter(rigMatchesSearch).sort((a, b) => naturalCompare(a, b));
     let html = "";
     let workerIdx = 0;
@@ -7403,7 +7435,16 @@ function initWorkerDetail() {
     document.getElementById("gpus-tab-info")?.addEventListener("click", (ev) => {
         if (ev.target.closest(".wd-tab-select-all")) {
             ev.stopPropagation();
+            selectedGpus.clear();
             toggleSelectAllRows();
+            return;
+        }
+        const gpuCb = ev.target.closest(".wd-gpu-select");
+        if (gpuCb) {
+            ev.stopPropagation();
+            const nm = gpuCb.dataset.rigName;
+            const gi = Number(gpuCb.dataset.gpuIndex);
+            if (nm && Number.isFinite(gi)) toggleGpuSelection(nm, gi);
             return;
         }
         const wdCb = ev.target.closest(".wd-tab-select");
@@ -7411,6 +7452,7 @@ function initWorkerDetail() {
             ev.stopPropagation();
             const nm = wdCb.dataset.rigName;
             if (nm) {
+                selectedGpus.delete(nm);
                 if (selectedRigs.has(nm)) selectedRigs.delete(nm); else selectedRigs.add(nm);
                 scheduleRender();
             }
@@ -10655,9 +10697,10 @@ function runUpdateServer() {
     if (input) input.value = `# updating server, please wait for reply details\n# safe to close this window\n${command}`;
     submitCmd();
 }
-function buildGpuResetCommand(restart) {
+function buildGpuResetCommand(restart, gpuIndexes) {
+    const idx = Array.isArray(gpuIndexes) && gpuIndexes.length ? gpuIndexes.filter((n) => Number.isInteger(n) && n >= 0) : [];
     const lines = [
-        '# GPU reset: stop the GPU miner, fan and persistence services, nvidia-smi -r, start nvidia-persistenced again' + (restart ? ', start the miner and fan services again' : ', leave the miner and fan services stopped'),
+        '# GPU reset: stop the GPU miner, fan and persistence services, nvidia-smi -r' + (idx.length ? ' ( GPU ' + idx.join(", ") + ' )' : ' ( all GPUs )') + ', start nvidia-persistenced again' + (restart ? ', start the miner and fan services again' : ', leave the miner and fan services stopped'),
         'GPU_SVC="${GPU_SERVICE_NAME:-miner-control_gpu.service}"',
         'GPU_WAS=0; FAN_WAS=0; PERS_WAS=0',
         'if systemctl is-active --quiet "$GPU_SVC"; then GPU_WAS=1; fi',
@@ -10667,10 +10710,16 @@ function buildGpuResetCommand(restart) {
         'if [ "$FAN_WAS" = 1 ]; then sudo systemctl stop fan-curve.service; fi',
         'if [ "$PERS_WAS" = 1 ]; then sudo systemctl stop nvidia-persistenced.service; fi',
         'sleep 3',
-        'sudo nvidia-smi -r; RC=$?',
-        'echo "nvidia-smi -r exit code: $RC"',
-        'if [ "$PERS_WAS" = 1 ]; then sudo systemctl start nvidia-persistenced.service; fi',
     ];
+    if (idx.length) {
+        lines.push('RC=0', `for GPU_I in ${idx.join(" ")}; do sudo nvidia-smi -r -i "$GPU_I" || RC=$?; done`);
+    } else {
+        lines.push('sudo nvidia-smi -r; RC=$?');
+    }
+    lines.push(
+        'echo "nvidia-smi -r exit code: $RC"',
+        'if [ "$PERS_WAS" = 1 ]; then sudo systemctl start nvidia-persistenced.service; fi'
+    );
     if (restart) {
         lines.push(
             'if [ "$FAN_WAS" = 1 ]; then sudo systemctl start fan-curve.service; fi',
@@ -10686,28 +10735,45 @@ function buildGpuResetCommand(restart) {
     );
     return lines.join("\n");
 }
+function gpuResetTargets() {
+    pruneSelectedGpus();
+    return Array.from(selectedRigs).map((rig) => {
+        const set = selectedGpus.get(rig);
+        return { rig, gpus: set ? Array.from(set).sort((a, b) => a - b) : null };
+    });
+}
 function actionGpuReset() {
-    const names = Array.from(selectedRigs);
-    if (names.length === 0) {
+    const targets = gpuResetTargets();
+    if (targets.length === 0) {
         alert("No workers selected");
         return;
     }
-    const shown = names.length > 12 ? `${names.slice(0, 12).join(", ")}, +${names.length - 12} more` : names.join(", ");
+    const label = (t) => t.gpus ? `${t.rig} ( GPU ${t.gpus.join(", ")} )` : t.rig;
+    const shown = targets.length > 12 ? `${targets.slice(0, 12).map(label).join(", ")}, +${targets.length - 12} more` : targets.map(label).join(", ");
     const text = document.getElementById("gpu-reset-text");
-    if (text) text.textContent = `Reset the GPUs on ${names.length} selected worker${names.length === 1 ? "" : "s"}? ${shown}`;
+    if (text) text.textContent = `Reset the GPUs on ${targets.length} selected worker${targets.length === 1 ? "" : "s"}? ${shown}`;
     document.getElementById("gpu-reset-modal")?.classList.remove("hidden");
 }
 function closeGpuResetModal() {
     document.getElementById("gpu-reset-modal")?.classList.add("hidden");
 }
 function runGpuReset(restart) {
-    if (selectedRigs.size === 0) {
+    const targets = gpuResetTargets();
+    if (targets.length === 0) {
         alert("No workers selected");
         return;
     }
     closeGpuResetModal();
     setActionOutputLabel(restart ? "Resetting GPUs and restarting the services on {n}" : "Resetting GPUs on {n}");
-    sendCommandToSelectedRigs(buildGpuResetCommand(restart));
+    const whole = targets.filter((t) => !t.gpus).map((t) => t.rig);
+    if (whole.length) {
+        cmdModalRigOverride = whole;
+        sendCommandToSelectedRigs(buildGpuResetCommand(restart));
+    }
+    targets.filter((t) => t.gpus).forEach((t) => {
+        cmdModalRigOverride = [t.rig];
+        sendCommandToSelectedRigs(buildGpuResetCommand(restart, t.gpus));
+    });
 }
 function updateGpuResetButton() {
     const btn = document.getElementById("btn-action-gpureset");

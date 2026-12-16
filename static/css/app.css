@@ -10358,6 +10358,24 @@ body #cmd-modal .fs-list-panel {
     gap: 6px 16px;
 }
 
+/* GPU's tab: a checkbox on each GPU line of a worker with more than one GPU, in a column of its own between the worker checkbox and the name */
+#gpus-tab-info .wd-gpus-worker {
+    padding-left: 58px;
+}
+#gpus-tab-info .wd-tab-header.wd-tab-header-cols {
+    padding-left: 70px;
+}
+#gpus-tab-info .wd-gpu-item {
+    position: relative;
+}
+#gpus-tab-info .wd-gpu-select {
+    position: absolute;
+    left: -24px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+}
+
 /* Action output: the whole bar ( box and clear button ) is hidden while there is no output, it shows again when text is added */
 .action-status:has(> #action-output:empty) {
     display: none;
