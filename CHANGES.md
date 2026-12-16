@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU's / CPU's tabs: Miner tooltip shows only its own flightsheet id
+
+**What:** the GPU's tab Miner tooltip shows the active GPU flightsheet id only, the CPU's tab the active CPU flightsheet id only ( not `cpu | gpu | aux` ). Overview is unchanged. With no active service the docker image fallback is as before.
+
+**Verified:** node syntax check only, not loaded in a browser.
+
+## Send Cmd: Output tab hides the toolbar
+
+**What:** on the Output tab of the Send Cmd window the toolbar ( search, Name, Apply to, Clear & Send / Send / Save / Delete / Clear All ) is hidden along with the saved command list, so only the output shows. Switching back to Send or History shows it again.
+
+**Verified:** css edit only, not loaded in a browser.
+
 ## GPU's and CPU's tabs: Miner column tooltip
 
 **What:** the Miner column in the GPU's and CPU's tabs shows the same tooltip as the Overview Miner column ( active flightsheet ids `cpu | gpu | aux`, or the docker image names ordered like the miners when no service is active ).

@@ -6714,7 +6714,7 @@ function renderCpusTab() {
         const svc = d.cpu_service;
         const svcStr = svc ? (svc.state === "active" && svc.uptime_seconds ? wdFmtSecs(svc.uptime_seconds) : (svc.state || "unknown")) : "--";
         const minerNames = [...new Set(algos.map((a) => a.minerName).filter(Boolean))].join(", ");
-        const fsIds = [...new Set(["cpu", "gpu", "aux"].map((sv) => activeFlightsheetId(d, sv)).filter(Boolean))];
+        const fsIds = [activeFlightsheetId(d, "cpu")].filter(Boolean);
         const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(Array.from(new Set(DataHelper.getDockerContainers(d).map((c) => c.image).filter(Boolean))), algos.map((a) => a.minerName).filter(Boolean)).join(" | ");
         const algoNames = [...new Set(algos.map((a) => DataHelper.getAlgorithmName(a)).filter((n) => n && n !== "--"))].join(", ");
         const pools = [...new Set(algos.map((a) => wdPoolNoPort(a.pool)).filter((p) => p && p !== "unknown"))].join(", ");
@@ -6947,7 +6947,7 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
         } else {
             const fAlgoHr = wdFieldHtml("Algo / Hashrate", `${algoNames || "--"} / ${hrStr}`);
             const minerName = miner ? miner.name : "";
-            const fsIds = [...new Set(["cpu", "gpu", "aux"].map((svc) => activeFlightsheetId(d, svc)).filter(Boolean))];
+            const fsIds = [activeFlightsheetId(d, "gpu")].filter(Boolean);
             const minerTip = fsIds.length ? fsIds.join(" | ") : orderImagesByMiners(dockerImages, miners.map((m) => m.name).filter(Boolean)).join(" | ");
             const fMinerHr = dockerNoStats
                 ? `<div class="wd-field" title="${wdEsc(minerTip || `Docker image${dockerImages.length > 1 ? "s" : ""}, no miner stats: ${dockerImages.join(", ")}`)}"><div class="wd-field-label">Miner</div><div class="wd-field-value">${wdEsc(dockerMinerText)}</div></div>`

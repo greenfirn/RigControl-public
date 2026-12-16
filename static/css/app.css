@@ -10452,6 +10452,7 @@ body #cmd-modal .fs-list-panel {
 #cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output-resize-divider {
     display: none;
 }
-#cmd-modal.cmd-tab-output .cmd-dialog > .fs-list-panel {
+body #cmd-modal.cmd-tab-output .cmd-dialog > .fs-list-panel,
+body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
     display: none;
 }
