@@ -12,6 +12,22 @@ newest first.
     * **the installers check what they download:** the agent `install.sh`, the Windows `update.bat`, the Miner-control `install.sh`, `rebuild-agent-conf.sh`, the watchdog service script and the compare scripts compare each downloaded file with its line. a file that is not listed ( or a missing `SHA256SUMS` ) shows `not verified` and the update goes on. `RIGCONTROL_SKIP_VERIFY=1` skips the check inside the installers ( Linux ).
     * **server, plain `--update`:** it no longer downloads the whole repo zip: it downloads `SHA256SUMS`, then only the web files ( `static/` ) and the server program one by one and compares each, nothing is copied on a mismatch. if `SHA256SUMS` is not available it falls back to the full zip download and says it is not checked. `RIGCONTROL_FULL_DOWNLOAD=1` forces the zip.
     * **server, `--update --all`, `--themes`, `--caddy`, `--mos` and a new install** still download the repo zip. after it is unpacked the whole zip is compared with `SHA256SUMS`: every listed file must be there with the same sha256 and the zip must not hold a file that is not listed, otherwise nothing is copied. the Windows server update is not checked yet.
+    * **IMPORTANT, server with existing update buttons: replace the old `updates` commands.** the update buttons ( update agent, update server, compare ) run the commands saved in your server's `static/config/templates.json`, and an update keeps the values you already have, so the buttons keep running the old `curl ... | sudo bash` commands that do not check the script first ( the installers themselves still check their downloads ). on the dashboard server: first remove the old `updates` block ( a backup is kept as `templates.json.bak-updates` ):
+
+      ```
+      T=$(ls ~/rigcontrol-server/rigcontrol-ws/static/config/templates.json /home/*/rigcontrol-server/rigcontrol-ws/static/config/templates.json 2>/dev/null | head -1); echo "$T"
+      sudo cp -p "$T" "$T.bak-updates"
+      sudo python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d.pop('updates',None); json.dump(d,open(p,'w'),indent=2,ensure_ascii=False)" "$T"
+      ```
+
+      then run the server update with `--all`, it adds the new `updates` commands back from the repo, then Ctrl+F5 in the browser. you can also edit the nine `updates` entries by hand in Settings > Server > Templates.
+
+      ```
+      f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
+        && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_dashboard_server_pi/install.sh" {print $1}')  $f" | sha256sum -c - \
+        && sudo bash "$f" --update --all; rc=$?; rm -f "$f"; (exit $rc)
+      ```
+
     * **agent, on each worker:** nothing extra to do, the check runs on the next update.
     * **not checked:** the Windows dashboard server install / update ( `install.ps1`, a zip download ), the PowerShell one-liners ( `irm ... | iex` ), a direct `curl -o` download such as py-nvtool, and the usage comments inside the scripts, which still show the old `curl ... | sudo bash` form.
     * **the update output no longer prints the broker password** ( `BROKER_PASS=(set)` ), rotate it if an earlier output with it was shared.

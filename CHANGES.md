@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES.md: replace the old updates commands in an existing server
+
+**What:** Dec 16 note: an existing server's `templates.json` keeps its old `updates` commands ( the merge only adds missing keys ), so the update buttons still run the unverified `curl | bash`. Two code blocks: remove the `updates` block ( backup `.bak-updates` ), then `--update --all` ( verified form ) to add the new ones back.
+
+**Verified:** text only. The python line was not run ( the same one given in chat ); the update command is the generated verified form.
+
 ## READMEs: download check notes for the server update, Windows server, main README
 
 **What:** a "download check" paragraph ( reworded: every update verifies each downloaded file, the plain update and the zip options differ only in what they download ) in the Pi server step-by-step ( update section ) and `guides/server-reference.md` ( update server ): what a plain `--update` downloads and compares, what the zip options compare, the fallbacks and `RIGCONTROL_SKIP_VERIFY`. The Windows server `step-by-step.md` Update section says its zip download is not checked yet. The main README links `SHA256SUMS` under the update notes. Nothing about how to regenerate `SHA256SUMS` ( not wanted ).
