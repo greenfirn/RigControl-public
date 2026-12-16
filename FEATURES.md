@@ -13,7 +13,7 @@
 * **TLS:** the connection between the server and the workers is encrypted, each worker verifies the server's certificate, and the broker requires every worker to present its own certificate, so only your workers connect, see [verified certificates](rigcontrol_dashboard_server_pi/step-by-step.md#4-verified-certificates--recommended-)
 * **signed messages:** everything the server sends a worker ( commands, refresh, check, stats requests, settings ) is signed with a key only the server holds, and workers refuse anything that is not signed, see [signed commands](rigcontrol_dashboard_server_pi/step-by-step.md#7-signed-commands--optional-)
 * **update from github:** toolbar buttons update the agent on the selected workers ( full worker agent or the Pi limited agent ) and the dashboard server from GitHub, your settings are kept, Ctrl+click compares the files with GitHub without changing anything
-* **sha256 verified updates from github:** the agent, miner-control, watchdog and plain dashboard server updates compare every downloaded file with its line in `SHA256SUMS` ( repo root ) before anything is installed, a file that does not match is refused and nothing is changed, see [important update notes](IMPORTANT-UPDATES.md)
+* **sha256 verified updates from github:** the agent, miner-control, watchdog and Pi dashboard server updates compare every downloaded file with its line in `SHA256SUMS` ( repo root ) before anything is installed, a file that does not match is refused and nothing is changed, see [important update notes](IMPORTANT-UPDATES.md)
 
 ## Agent ( worker )
 

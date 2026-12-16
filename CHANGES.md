@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server install.sh: zip downloads ( --all, --themes, --caddy, --mos, new install ) are sha256 checked after unpacking
+
+**What:** after the repo zip is unpacked, `verify_tree` downloads `SHA256SUMS` from raw ( not from the zip ) and compares every file of the unpacked tree that it lists under `static/` and `rigcontrol_dashboard_server_pi/`, before anything is copied. Differs = refused, nothing copied. `SHA256SUMS` not available / no sha256sum = "not verified" and it goes on. `tools/make-sha256sums.ps1` now also hashes the server `rigcontrol-ws` `*.py` / `*.sh` / `Dockerfile` / `requirements.txt` / `rigcontrol_config.json`, `docker-compose.yml`, `.env.example`, `scripts/*.py`, `caddy/Caddyfile`, `mosquitto/config/mosquitto.conf` ( 76 files in my copy ). Themes, guides / docs and the `.db` files are not hashed. IMPORTANT-UPDATES Dec 16 and FEATURES updated. Windows server update still unchecked.
+
+**Verified:** the new function run on a zip built from my tree, served locally: good ( 29 files ok ), a changed `docker-compose.yml` hash refused with an error before any copy, no `SHA256SUMS` = not verified and continues, `RIGCONTROL_SKIP_VERIFY=1`; `bash -n`. NOT run: a full `--all` update on a Pi, the PowerShell script ( hashes reproduced in Python ), real GitHub zip vs raw timing ( a push can briefly make them differ: rerun ).
+
 ## ha-docker README: access from the internet ( Tailscale )
 
 **What:** new section: `tailscale serve --bg --https=8443 http://127.0.0.1:8123`, status, off command, tailnet-IP option, the `http:` trusted proxy block as the fix for a 400, no funnel.

@@ -28,7 +28,16 @@ $sources = @(
     'static/config|*',
     'static/css|*',
     'static/js|*',
-    'rigcontrol_dashboard_server_pi/rigcontrol-ws|rigcontrol_dashboard_server.py'
+    'rigcontrol_dashboard_server_pi/rigcontrol-ws|*.py',
+    'rigcontrol_dashboard_server_pi/rigcontrol-ws|*.sh',
+    'rigcontrol_dashboard_server_pi/rigcontrol-ws|Dockerfile',
+    'rigcontrol_dashboard_server_pi/rigcontrol-ws|requirements.txt',
+    'rigcontrol_dashboard_server_pi/rigcontrol-ws|rigcontrol_config.json',
+    'rigcontrol_dashboard_server_pi|docker-compose.yml',
+    'rigcontrol_dashboard_server_pi|.env.example',
+    'rigcontrol_dashboard_server_pi/scripts|*.py',
+    'rigcontrol_dashboard_server_pi/caddy|Caddyfile',
+    'rigcontrol_dashboard_server_pi/mosquitto/config|mosquitto.conf'
 )
 
 $latin1 = [System.Text.Encoding]::GetEncoding(28591)

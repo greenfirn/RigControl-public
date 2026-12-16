@@ -19,7 +19,7 @@
 # --view-only   true (default) / false, see guides/2FA.md
 # --dir         install folder (default: ~/rigcontrol-server of the user running sudo)
 # --new         new install, replaces the settings and passwords
-# --update      quick update: the web files and the server program, only rigcontrol-ws is restarted. only those files are downloaded, each checked against SHA256SUMS ( the other options download the whole repo as a zip )
+# --update      quick update: the web files and the server program, only rigcontrol-ws is restarted. only those files are downloaded, each checked against SHA256SUMS ( the other options download the whole repo as a zip and every file SHA256SUMS lists is checked after it is unpacked )
 # --all         with --update: also merge all the other server files: the new options are added to your .env, docker-compose.yml and
 #               rigcontrol_config.json, your values are kept, a backup of each is made
 # --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all). on its own (--update --themes) only the
@@ -321,11 +321,30 @@ if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ] && [ "$DO_THEMES" -eq 0 ] &&
         echo "  using the full download instead ( not checked against SHA256SUMS )"
     fi
 fi
+# the zip is unpacked, then every file of it that SHA256SUMS lists ( downloaded separately from raw, not from the zip ) is compared before
+# anything is copied: server files and static/. a file that differs is refused, SHA256SUMS not available = "not verified" and it goes on
+verify_tree() {
+    local sums="$TMP/SHA256SUMS.tree" f want got n=0 skipped=0 bad=0
+    if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then echo "  verify skipped"; return 0; fi
+    command -v sha256sum >/dev/null 2>&1 || { echo "  not verified ( no sha256sum )"; return 0; }
+    curl -fsSL --retry 2 --connect-timeout 15 "$RAW_ROOT/SHA256SUMS" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "  not verified ( SHA256SUMS is not available )"; return 0; }
+    while read -r want f; do
+        case "$f" in static/*|rigcontrol_dashboard_server_pi/*) ;; *) continue ;; esac
+        [ -f "$TOP/$f" ] || { skipped=$((skipped + 1)); continue; }
+        got="$(sha256sum < "$TOP/$f" | cut -d' ' -f1)"
+        if [ "$got" = "$want" ]; then n=$((n + 1)); else echo "  REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; fi
+    done < "$sums"
+    [ "$bad" -eq 0 ] || die "a file of the download does not match SHA256SUMS, nothing was copied ( run it again, right after a push GitHub can serve an old copy for a moment, SHA256SUMS is made by tools/make-sha256sums.bat. RIGCONTROL_SKIP_VERIFY=1 skips the check )"
+    echo "  $n files of the download checked against SHA256SUMS, sha256 ok"
+    [ "$skipped" -eq 0 ] || echo "  ( $skipped listed files are not in the download )"
+}
+
 if [ "$FAST" -eq 0 ]; then
     curl -fsSL "$ZIP_URL" -o "$TMP/rc.zip" || die "download failed: $ZIP_URL"
     unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || die "could not unpack the download"
     TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
     SRV="$TOP/rigcontrol_dashboard_server_pi"
+    verify_tree
 fi
 [ -d "$SRV" ] && [ -d "$TOP/static" ] || die "the download does not contain the server files"
 
