@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates tab: "Reload from Server" is now "Reload and Apply"
+
+**What:** the button label is "⟳ Reload and Apply" ( it reloads templates.json from the server into the box and now also applies it to this dashboard, the update buttons and templates ), tooltip updated. The right hand "Apply" ( validate and save to the server ) is unchanged.
+
+**Verified:** text edit in `static/index.html` only, not loaded in a browser.
+
 ## Update server window: flags go before the end of the verified command; Reload from Server refreshes the buttons
 
 **What:** two fixes found while checking why the update button output had no `: OK` line. ( 1 ) the Update server window added `--all` / `--themes` / `--caddy` / `--mos` to the **end** of the `server_update` command, with the new verified form that ends in `; rc=$?; rm -f "$f"; (exit $rc)` that is a shell syntax error ( `(exit $rc) --all`, checked with dash ), so every update that ticked a flag would have failed; the flags are now inserted right after `--update`, an old style command without that tail still gets them appended. ( 2 ) Templates tab "⟳ Reload from Server" reloaded only the text box, the update buttons keep the commands loaded when the page opened ( Apply reloads them ), it now also reloads them into the dashboard.
