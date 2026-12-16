@@ -888,9 +888,8 @@ const POWER_ICON_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
     '<path d="M12 3.5v8"/><path d="M7.2 6.9a7.6 7.6 0 1 0 9.6 0"/></svg>'
 );
 const GPU_RESET_ICON_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-    '<g stroke="#ffa657" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8.5" cy="12" r="2.4"/><path d="M14 10.5h5M14 13.5h5"/></g>' +
-    '<g stroke="#ff8f8f" stroke-width="2.6"><path d="M6.5 5.5l11 13M17.5 5.5l-11 13"/></g></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ff8f8f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8.5" cy="12" r="2.4"/><path d="M14 10.5h5M14 13.5h5"/></svg>'
 );
 const REBOOT_ICON_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ff8f8f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
