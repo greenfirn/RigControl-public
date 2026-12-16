@@ -30,13 +30,13 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/wa
 
 ## Install py-nvtool ( NVIDIA )
 
-Source: [github.com/Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) ( v0.2.0 ). Over ssh or from Send Cmd.
+The RigControl copy of [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) ( v0.2.0 ). Over ssh or from Send Cmd. It has one change: when a call resets the locked clocks ( `--setcore 0` / `--setmem 0` ) the core and mem offsets are applied first, upstream applies them last. unlocking the mem clock changes the GPU's power profile, and with a very high core offset still on the GPU can need a reset, see [NOTICE.md](py-nvtool/NOTICE.md).
 
 ```bash
-wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
-chmod +x py-nvtool.py
-sudo cp py-nvtool.py /usr/sbin/py-nvtool
+sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
 ```
+
+the upstream original ( old offset order ): `wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py`
 
 ## Install fan control ( NVIDIA )
 

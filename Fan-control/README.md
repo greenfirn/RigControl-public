@@ -24,10 +24,8 @@ A small headless NVIDIA fan curve daemon. It sets fan speed from GPU temperature
 ## Install
 
 ```bash
-# 1. upstream py-nvtool, the daemon loads it as a library
-wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
-chmod +x py-nvtool.py
-sudo cp py-nvtool.py /usr/sbin/py-nvtool
+# 1. py-nvtool ( the RigControl copy of upstream v0.2.0, see below ), the daemon loads it as a library
+sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
 
 # check it works
 sudo py-nvtool
@@ -43,11 +41,7 @@ To install with your own fan curve (`temp(°C):fan(%)` points), add `--curve`:
 curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh | sudo bash -s -- --curve "30:30,45:55,55:65,60:85,65:100"
 ```
 
-If the upstream download is ever unavailable, this repo keeps a backup copy of py-nvtool ([py-nvtool/py-nvtool.py](../py-nvtool/py-nvtool.py)), install it instead of the download in step 1:
-
-```bash
-sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
-```
+step 1 installs the RigControl copy of py-nvtool ([py-nvtool/py-nvtool.py](../py-nvtool/py-nvtool.py)), upstream v0.2.0 with one change: when a call resets the locked clocks (`--setcore 0` / `--setmem 0`) the core and mem offsets are applied first, upstream applies them last. unlocking the mem clock changes the GPU's power profile, and with a very high core offset still on the GPU can need a reset. a reset call should include `--setcoreoffset 0`. details in [NOTICE.md](../py-nvtool/NOTICE.md). the fan daemon does not use the offsets, so it works the same with the upstream original (`wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py`, then `chmod +x` and `sudo cp` it to `/usr/sbin/py-nvtool`), only the reset order differs.
 
 Needs the NVIDIA driver (`libnvidia-ml.so.1`), Python 3 (stdlib only) and root. NVIDIA persistence mode (`nvidia-persistenced`) is recommended. To upgrade py-nvtool, replace `/usr/sbin/py-nvtool` and restart the fan service (`sudo systemctl restart fan-curve.service`), the daemon loads py-nvtool only when it starts. The overclock scripts run py-nvtool fresh each time and need no restart. For another location pass `--nvtool /path/to/py-nvtool` in the unit's `ExecStart` (or set `NVTOOL_PATH`).
 
@@ -63,7 +57,7 @@ use one well planned fan curve at all times, for every algo. the fan speed is li
 | [fan_curve.sh](py-nvtool/fan_curve.sh) | Rewrites only `/usr/local/bin/fan_curve.py` (the daemon) and restarts the service if it is installed. Update the daemon without touching the service settings: `curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/fan_curve.sh \| sudo bash` |
 | [fan-curve.service.sh](py-nvtool/fan-curve.service.sh) | Rewrites only the systemd unit, then reloads and restarts it. Edit the `--curve` and other flags in this script, then run it |
 | [gpu-burn-test.txt](py-nvtool/gpu-burn-test.txt), [render-stress-test.txt](py-nvtool/render-stress-test.txt) | Commands to load the GPUs (gpu-burn, a Blender render) while you watch the fan curve work |
-| `/usr/sbin/py-nvtool` | **Upstream** [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool), a backup copy is kept in [py-nvtool/](../py-nvtool/py-nvtool.py). NVML bindings plus a command line tool (clocks, offsets, power limit, fans), also used by `gpu_reset_poststop.sh` (written by [gpu_reset - Nvidia(py-nvtool).sh](<../Overclocks/gpu_reset - Nvidia(py-nvtool).sh>)) |
+| `/usr/sbin/py-nvtool` | The RigControl copy of [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) ([py-nvtool/](../py-nvtool/py-nvtool.py), offsets applied first on a clock reset). NVML bindings plus a command line tool (clocks, offsets, power limit, fans), also used by `gpu_reset_poststop.sh` (written by [gpu_reset - Nvidia(py-nvtool).sh](<../Overclocks/gpu_reset - Nvidia(py-nvtool).sh>)) |
 
 ## Usage
 
@@ -275,4 +269,4 @@ journalctl -u fan-curve.service -n 20 --no-pager
 
 ## License / attribution
 
-`py-nvtool` is [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) (GPL-3.0-or-later), which embeds NVIDIA's pynvml bindings (BSD-3-Clause, © NVIDIA Corporation). A backup copy is kept in this repo ([py-nvtool/py-nvtool.py](../py-nvtool/py-nvtool.py), see [NOTICE.md](../py-nvtool/NOTICE.md)) in case the upstream release is removed. `fan_curve.py` and `fan-curve.service` are original to this project.
+`py-nvtool` is [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) (GPL-3.0-or-later), which embeds NVIDIA's pynvml bindings (BSD-3-Clause, © NVIDIA Corporation). A modified copy ( the offsets are applied first when the locked clocks are reset ) is kept in this repo ([py-nvtool/py-nvtool.py](../py-nvtool/py-nvtool.py), see [NOTICE.md](../py-nvtool/NOTICE.md)) and is what the install steps use. `fan_curve.py` and `fan-curve.service` are original to this project.

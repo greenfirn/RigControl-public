@@ -110,11 +110,11 @@ sudo sed -i '/^[[:space:]]*vm\.nr_hugepages[[:space:]]*=/d' /etc/sysctl.conf /et
 optional, for NVIDIA workers. both use [py-nvtool](../py-nvtool/py-nvtool-install-usage.txt) (Akisoft41), a small command line tool for clocks, offsets, power limit and fans. install it on the worker once:
 
 ```
-wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
-chmod +x py-nvtool.py
-sudo cp py-nvtool.py /usr/sbin/py-nvtool
+sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
 sudo py-nvtool
 ```
+
+this is the RigControl copy of py-nvtool ( upstream v0.2.0 with the offsets applied first when the locked clocks are reset, see [NOTICE.md](../py-nvtool/NOTICE.md) ).
 
 the last line should print the GPU info. if the download is not available, this repo keeps a backup copy, see the [py-nvtool folder](../py-nvtool/py-nvtool-install-usage.txt).
 

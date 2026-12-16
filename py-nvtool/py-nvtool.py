@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 
+# RigControl copy of Akisoft41/py-nvtool v0.2.0 ( GPL-3.0-or-later ), modified: in set1() the core and mem
+# offsets are applied BEFORE the locked clocks are reset when a call contains --setcore 0 or --setmem 0
+# ( upstream applies the offsets last ). unlocking the memory clock changes the GPU's power profile, with a
+# very high core offset still on that could leave the GPU needing a reset. see py-nvtool/NOTICE.md
+
 
 ############################################
 ## from pynvml.py
@@ -5038,6 +5043,40 @@ def set1(idx, setpl, setcore, setmem, setfan, setcoreoffset, setmemoffset):
     except NVMLError as error:
       print(f" [{error}]")
       
+    def apply_offsets():
+      try:
+        if setcoreoffset != -65535:
+          print(f"  SET GPU CLOCKS OFFSET: {setcoreoffset} MHz ", end='')
+          oldcoreoffset = nvmlDeviceGetGpcClkVfOffset(handle)
+          nvmlDeviceSetGpcClkVfOffset(handle, setcoreoffset)
+          newcoreoffset = nvmlDeviceGetGpcClkVfOffset(handle)
+          if setcoreoffset != newcoreoffset:
+            print(f"({newcoreoffset} Mhz) ", end='')
+          if oldcoreoffset == newcoreoffset:
+            print(f"was already set", end='')
+          print()
+      except NVMLError as error:
+        print(f" [{error}]")
+      
+      try:
+        if setmemoffset != -65535:
+          print(f"  SET MEM CLOCKS OFFSET: {setmemoffset} MHz ", end='')
+          oldmemoffset = nvmlDeviceGetMemClkVfOffset(handle)
+          nvmlDeviceSetMemClkVfOffset(handle, setmemoffset)
+          newmemoffset = nvmlDeviceGetMemClkVfOffset(handle)
+          if setmemoffset != newmemoffset:
+            print(f"({newmemoffset} Mhz) ", end='')
+          if oldmemoffset == newmemoffset:
+            print(f"was already set", end='')
+          print()
+      except NVMLError as error:
+        print(f" [{error}]")
+
+    # a reset of the locked clocks ( --setcore 0 / --setmem 0 ) unlocks the clocks, with a high core offset still on that can crash the GPU ( needs a reset ), so the offsets go first then
+    reset_clocks = (setcore == 0 or setmem == 0)
+    if reset_clocks:
+      apply_offsets()
+
     try:
       if setcore == 0:
         print(f"  SET GPU CLOCKS LOCKED: DEFAULT ", end='')
@@ -5075,37 +5114,10 @@ def set1(idx, setpl, setcore, setmem, setfan, setcoreoffset, setmemoffset):
         print()
     except NVMLError as error:
       print(f" [{error}]")
-      
-    try:
-      if setcoreoffset != -65535:
-        print(f"  SET GPU CLOCKS OFFSET: {setcoreoffset} MHz ", end='')
-        oldcoreoffset = nvmlDeviceGetGpcClkVfOffset(handle)
-        nvmlDeviceSetGpcClkVfOffset(handle, setcoreoffset)
-        newcoreoffset = nvmlDeviceGetGpcClkVfOffset(handle)
-        if setcoreoffset != newcoreoffset:
-          print(f"({newcoreoffset} Mhz) ", end='')
-        if oldcoreoffset == newcoreoffset:
-          print(f"was already set", end='')
-        print()
-    except NVMLError as error:
-      print(f" [{error}]")
-      
-    try:
-      if setmemoffset != -65535:
-        print(f"  SET MEM CLOCKS OFFSET: {setmemoffset} MHz ", end='')
-        oldmemoffset = nvmlDeviceGetMemClkVfOffset(handle)
-        nvmlDeviceSetMemClkVfOffset(handle, setmemoffset)
-        newmemoffset = nvmlDeviceGetMemClkVfOffset(handle)
-        if setmemoffset != newmemoffset:
-          print(f"({newmemoffset} Mhz) ", end='')
-        if oldmemoffset == newmemoffset:
-          print(f"was already set", end='')
-        print()
-    except NVMLError as error:
-      print(f" [{error}]")
-      
-      
-    
+
+    if not reset_clocks:
+      apply_offsets()
+
   except NVMLError as error:
     print(f" Error {error}")
 

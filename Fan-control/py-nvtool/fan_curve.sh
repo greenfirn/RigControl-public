@@ -15,8 +15,7 @@ import time
 import types
 
 # Upstream py-nvtool (https://github.com/Akisoft41/py-nvtool), installed per its README:
-#   wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py
-#   chmod +x py-nvtool.py && sudo cp py-nvtool.py /usr/sbin/py-nvtool
+#   sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool  ( the RigControl copy, upstream v0.2.0 with the offsets applied first on a clock reset )
 DEFAULT_NVTOOL_PATH = "/usr/sbin/py-nvtool"
 
 # Set in main() by load_nvtool()
