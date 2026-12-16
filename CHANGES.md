@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates tab: up arrow first in the bottom bar
+
+**What:** the up arrow is the first button of the bottom bar, before "Reload and Apply".
+
+**Verified:** text edit only, not loaded in a browser.
+
+## Templates tab: up arrow moved to the bottom bar
+
+**What:** the up arrow is now in the bottom bar next to "Reload and Apply" ( not in the top row, you are already at the top there ), the down arrow stays first in the top row.
+
+**Verified:** text edit only, not loaded in a browser.
+
+## Templates tab: up and down buttons scroll the page, not the text box
+
+**What:** the scroll buttons ( up arrow added before the down arrow, both first in the top row ) and the scroll to top after Reload and Apply / Apply now only scroll the page and the panels around the box ( the box autosizes, so its own scroll is left alone ). One `scrollTemplatesPage(toBottom)`.
+
+**Verified:** `node --check`; not run in a browser.
+
+## Templates tab: scroll to bottom button moved to the top row
+
+**What:** the down arrow button is now the first button of the top row, before "Add/Edit miner template", not in the bottom bar.
+
+**Verified:** text edit only, not loaded in a browser.
+
+## Templates tab: scroll to bottom button
+
+**What:** a down arrow button ( SVG icon, tooltip "Scroll to the bottom of templates.json" ) next to "Reload and Apply" in the bottom bar scrolls the box and the page to the bottom ( `scrollTemplatesConfigBottom()` ). The scroll to top after Reload and Apply / Apply is unchanged.
+
+**Verified:** `node --check`; not run in a browser ( the button position / size in the footer and the scrolling are untested ).
+
 ## Docs: "Reload from Server" renamed in COMMANDS.md and TEMPLATES.md
 
 **What:** both docs now say "Reload and Apply" like the button.

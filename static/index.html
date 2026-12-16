@@ -3428,6 +3428,7 @@ nvidia-smi
                     Edits <code>static/config/templates.json</code> on this dashboard server directly - the example scripts Flightsheets/Overclock/Watchdog generate (pool/coin auto-fill lookup tables, tee targets, systemctl service names, placeholders). Saved changes apply immediately; every open dashboard picks them up on its next page load.
                 </div>
                 <div class="quick-actions-row templates-toolbar-row">
+                    <button class="cmd-btn secondary" id="btn-templates-scroll-bottom" title="Scroll the page to the bottom" aria-label="Scroll to the bottom"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 13l7 7 7-7"/></svg></button>
                     <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in known_miners below">Add/Edit miner template</button>
                     <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the templates.json text below">Add/Edit algo coin</button>
                     <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the templates.json text below">Add/Edit pool coin hint</button>
@@ -3445,6 +3446,7 @@ nvidia-smi
                 </div>
                 <div class="cmd-footer">
                     <div class="quick-actions-row">
+                        <button class="cmd-btn secondary" id="btn-templates-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
                         <button class="cmd-btn secondary" id="btn-templates-config-reload" title="Re-fetch the current templates.json from this server into the box below ( discarding any unsaved edits ) and use it in this dashboard right away: the update buttons, flightsheet templates and the other lookup tables">⟳ Reload and Apply</button>
                     </div>
                     <div class="footer-buttons-right">

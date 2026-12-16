@@ -17220,13 +17220,17 @@ function sendItConfEdit() {
 function resizeTemplatesConfigRaw() {
     autoGrowTextareaKeepScroll(document.getElementById("templates-config-raw"));
 }
-function scrollTemplatesConfigTop() {
+function scrollTemplatesPage(toBottom) {
     const rawEl = document.getElementById("templates-config-raw");
     if (!rawEl) return;
-    rawEl.scrollTop = 0;
-    for (let n = rawEl.parentElement; n; n = n.parentElement) { if (n.scrollTop) n.scrollTop = 0; }
-    window.scrollTo(0, 0);
+    for (let n = rawEl.parentElement; n; n = n.parentElement) {
+        if (toBottom) { if (n.scrollHeight > n.clientHeight) n.scrollTop = n.scrollHeight; }
+        else if (n.scrollTop) n.scrollTop = 0;
+    }
+    window.scrollTo(0, toBottom ? document.documentElement.scrollHeight : 0);
 }
+function scrollTemplatesConfigTop() { scrollTemplatesPage(false); }
+function scrollTemplatesConfigBottom() { scrollTemplatesPage(true); }
 function loadTemplatesConfigTab() {
     const rawEl = document.getElementById("templates-config-raw");
     const statusEl = document.getElementById("templates-config-status");
@@ -20425,6 +20429,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     updateConfEditTypeUi();
     document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); loadTemplatesConfig(); });
+    document.getElementById("btn-templates-scroll-top")?.addEventListener("click", scrollTemplatesConfigTop);
+    document.getElementById("btn-templates-scroll-bottom")?.addEventListener("click", scrollTemplatesConfigBottom);
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
