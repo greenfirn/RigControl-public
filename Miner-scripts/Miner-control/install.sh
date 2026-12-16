@@ -408,11 +408,34 @@ CONF
 }
 SUDO=""; [[ $EUID -eq 0 ]] || SUDO="sudo"
 run() { if [[ $DRY -eq 1 ]]; then echo "[dry-run] $*"; else "$@"; fi; }
+# verify_github <downloaded file> <url>: downloads the url again and compares the sha256 of both ( the same check as
+# sha256sum file; curl -fsSL url | sha256sum ). sets VERIFY_RESULT, returns 1 only when the two differ.
+# RIGCONTROL_SKIP_VERIFY=1 skips it, a second download that fails or no sha256sum = "not verified" and it goes on
+verify_github() {
+    local f="$1" u="$2" t a b
+    VERIFY_RESULT=""
+    [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ] && { VERIFY_RESULT="verify skipped"; return 0; }
+    command -v sha256sum >/dev/null 2>&1 || { VERIFY_RESULT="not verified ( no sha256sum )"; return 0; }
+    t="$(mktemp)"
+    if ! curl -fsSL --retry 2 --connect-timeout 15 -o "$t" "$u" 2>/dev/null || [ ! -s "$t" ]; then
+        rm -f "$t"; VERIFY_RESULT="not verified ( second download failed )"; return 0
+    fi
+    a="$(sha256sum < "$f" | cut -d' ' -f1)"; b="$(sha256sum < "$t" | cut -d' ' -f1)"; rm -f "$t"
+    if [ "$a" = "$b" ]; then VERIFY_RESULT="matches GitHub"; return 0; fi
+    VERIFY_RESULT="DOES NOT MATCH the copy on GitHub ( ${a:0:12}... vs ${b:0:12}... )"
+    return 1
+}
 fetch_run() {
     local url="$1"
     if [[ $DRY -eq 1 ]]; then echo "[dry-run] curl -fsSL $url | bash"; return 0; fi
     local tmp; tmp="$(mktemp)"
     curl -fsSL "$url" -o "$tmp" || { rm -f "$tmp"; die "download failed: $url"; }
+    if verify_github "$tmp" "$url"; then
+        echo "[miner-control] ${url##*/}: $VERIFY_RESULT"
+    else
+        rm -f "$tmp"
+        die "${url##*/} $VERIFY_RESULT, nothing was run ( run it again, right after a push GitHub can serve two different copies for a moment. RIGCONTROL_SKIP_VERIFY=1 skips the check )"
+    fi
     bash "$tmp"; rm -f "$tmp"
 }
 UNIT_DIR="${MINER_CONTROL_UNIT_DIR:-/etc/systemd/system}"

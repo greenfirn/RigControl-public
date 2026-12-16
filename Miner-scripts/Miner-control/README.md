@@ -22,6 +22,8 @@ installs or updates, enables and restarts the gpu service ( `cpu` / `aux` for th
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable
 ```
 
+**download check:** `miner-control.sh` and the service scripts are downloaded twice and compared ( the same as `sha256sum file; curl -fsSL <raw url> | sha256sum` ), a file that differs is not run. `RIGCONTROL_SKIP_VERIFY=1` skips the check.
+
 ## No docker, no podman, just run the miner
 
 no container watching, the miner runs while the service is active.

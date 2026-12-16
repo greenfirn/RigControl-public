@@ -114,12 +114,24 @@ if "%LOCAL%"=="1" (
             echo FAILED to download %%N
             set "DLFAIL=1"
         ) else (
-            echo downloaded %%N
+            curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N.verify"
+            if errorlevel 1 (
+                echo downloaded %%N, not verified ^( second download failed ^)
+            ) else (
+                fc /b "%UPD%\%%N" "%UPD%\%%N.verify" >nul
+                if errorlevel 1 (
+                    echo FAILED %%N does not match a second download from GitHub
+                    set "DLFAIL=1"
+                ) else (
+                    echo downloaded %%N, matches GitHub
+                )
+            )
+            del "%UPD%\%%N.verify" >nul 2>&1
         )
     )
 )
 if "%DLFAIL%"=="1" (
-    echo ERROR: download failed, nothing was changed.
+    echo ERROR: download failed or a file does not match GitHub, nothing was changed. Run it again, right after a push GitHub can serve two different copies for a moment.
     pause
     exit /b 1
 )

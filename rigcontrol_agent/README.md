@@ -387,6 +387,8 @@ curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Mi
 
 ## Update notes
 
+**download check:** the agent `install.sh`, `rebuild-agent-conf.sh`, the watchdog service script and the Windows `update.bat` download every file twice and compare the two ( the same as `sha256sum file; curl -fsSL <raw url> | sha256sum` ), a file that differs is refused and nothing is installed. if a second download fails the file is shown as "not verified" and it goes on. right after a push GitHub can serve two different copies for a moment, run it again. `RIGCONTROL_SKIP_VERIFY=1` skips the check ( Linux ). the install.sh you pipe into bash is not checked itself.
+
 ** update.. 'OSN_PRIMARY=0' (default): local GPU/CPU/memory stats. Set 'OSN_PRIMARY=1' to use OctaSpace node (osn) metrics instead. **
 
 ** updated agent to use .venv virtual environment, uninstall not needed requirements from system **
