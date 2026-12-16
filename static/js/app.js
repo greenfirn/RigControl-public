@@ -5877,7 +5877,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         const dockerFirstUp = dockerList[0] ? fmtUptime(dockerList[0].uptime_seconds) : "--";
         const dockerEffText = (dockerList[0]?.name || "") + (dockerFirstUp !== "--" ? ` (${dockerFirstUp})` : "") + dockerMore(dockerList.length);
         const dockerMinerText = (dockerImages[0] || "") + dockerMore(dockerImages.length);
-        const rowMinerTipText = rowFsIds.length ? rowFsIds.join(" | ") : dockerImages.join(" | ");
+        const rowMinerTipText = rowFsIds.length ? rowFsIds.join(" | ") : orderImagesByMiners(dockerImages, rowMinerSummary.map((e) => (typeof e === "object" ? e.miner : "")).filter(Boolean)).join(" | ");
         const rowFsTitle = rowMinerTipText ? ` title="${escapeHtml(rowMinerTipText)}"` : "";
         const columnHTMLs = [
             `<div class="metric"><span class="${cpuTempClass}">${cpuTempStr === "--" ? "--" : cpuTempStr + "\u00b0C"}</span></div>`,
@@ -6133,6 +6133,19 @@ function wdFlightsheetMeta(fs, svc) {
         pool: extractFsPoolListDisplay(block),
         block,
     };
+}
+function orderImagesByMiners(images, minerNames) {
+    const toks = (str) => String(str || "").toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+    const left = images.slice();
+    const out = [];
+    minerNames.forEach((m) => {
+        const mt = toks(m);
+        for (let i = 0; i < left.length;) {
+            const img = left[i].toLowerCase();
+            if (mt.some((t) => img.includes(t))) out.push(left.splice(i, 1)[0]); else i++;
+        }
+    });
+    return out.concat(left);
 }
 function activeFlightsheetId(d, svc) {
     const sv = d ? d[`${svc}_service`] : null;

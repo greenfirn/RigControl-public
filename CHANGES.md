@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner column tooltip: image names follow the miner column order
+
+**What:** when the tooltip lists docker image names ( no service active ), they are ordered like the miners in the Miner column ( cpu miners first ): an image goes next to the miner whose name shares a word of 3 or more letters / digits with it ( `xmrig-rabid` goes with `XMRig` ), images that match no miner come last in the reported order. New helper `orderImagesByMiners`.
+
+**Verified:** `node --check static/js/app.js`; the helper run in node on sample names ( xmrig image first for miners XMRig, SRBMiner, WildRig, then wildrig, then the unmatched one ). NOT run in a browser; the match is by name words only.
+
 ## Miner column tooltip: docker image names when no flightsheet service is active
 
 **What:** the Miner column tooltip lists the active flightsheet ids; when no service is active ( a container miner, where the flightsheet is saved but the service is not the one running it ) it lists the running docker image names with ` | ` instead. A row with neither has no tooltip. The docker-only row ( no miner stats ) keeps its own "Docker image, no miner stats" tooltip.
