@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview: row tooltip "+ Show details"
+
+**What:** the tooltip of an Overview worker row ( `main.title` in the row renderer ) reads "+ Show details", was "Show details".
+
+**Verified:** line read back, `node --check`. NOT run: a browser.
+
 ## Overview, GPU's and CPU's rows: no mouse-over outline
 
 **What:** the 1px blue outline that showed when the mouse was over a worker row on the Overview ( `.rig-row:not(.selected):hover` ) and on the GPU's / CPU's tabs ( `.wd-gpus-worker[data-rig-name]:hover`, two rules ) is removed. The outline of a selected row stays, and the worker name still changes colour when the mouse is over the name on the Overview.
