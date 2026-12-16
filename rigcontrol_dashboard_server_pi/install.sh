@@ -19,7 +19,7 @@
 # --view-only   true (default) / false, see guides/2FA.md
 # --dir         install folder (default: ~/rigcontrol-server of the user running sudo)
 # --new         new install, replaces the settings and passwords
-# --update      quick update: the web files and the server program, only rigcontrol-ws is restarted
+# --update      quick update: the web files and the server program, only rigcontrol-ws is restarted. only those files are downloaded, each checked against SHA256SUMS ( the other options download the whole repo as a zip )
 # --all         with --update: also merge all the other server files: the new options are added to your .env, docker-compose.yml and
 #               rigcontrol_config.json, your values are kept, a backup of each is made
 # --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all). on its own (--update --themes) only the
@@ -277,10 +277,56 @@ docker compose version >/dev/null 2>&1 || die "docker compose is not installed (
 # ---------- download ----------
 if [ "$MODE" = "new" ]; then step "2/7 downloading the files"; else step "downloading the new files"; fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-curl -fsSL "$ZIP_URL" -o "$TMP/rc.zip" || die "download failed: $ZIP_URL"
-unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || die "could not unpack the download"
-TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
-SRV="$TOP/rigcontrol_dashboard_server_pi"
+RAW_ROOT="${RIGCONTROL_RAW_ROOT:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main}"
+SRV_PY="rigcontrol_dashboard_server_pi/rigcontrol-ws/rigcontrol_dashboard_server.py"
+
+# plain --update only needs static/ and the server program: download those files one by one and check each against the sha256 in SHA256SUMS
+# ( repo root, made by tools/make-sha256sums.bat ). returns 1 ( = use the full zip download ) when SHA256SUMS is not available / does not list
+# the web files / a download fails. a file that does not match is refused and nothing is copied. RIGCONTROL_SKIP_VERIFY=1 skips the compare
+fast_download() {
+    local sums="$TMP/SHA256SUMS" list f want got bad=0 n=0 vmsg
+    curl -fsSL --retry 2 --connect-timeout 15 "$RAW_ROOT/SHA256SUMS" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "  SHA256SUMS is not available"; return 1; }
+    list="$(awk -v py="$SRV_PY" '$2 ~ /^static\// || $2 == py {print $2}' "$sums")"
+    printf '%s\n' "$list" | grep -qx 'static/index.html' && printf '%s\n' "$list" | grep -qx "$SRV_PY" || { echo "  SHA256SUMS does not list the web files"; return 1; }
+    for f in $list; do
+        mkdir -p "$TMP/fast/$(dirname "$f")"
+        curl -fsSL --retry 2 --connect-timeout 15 "$RAW_ROOT/$f" -o "$TMP/fast/$f" 2>/dev/null && [ -s "$TMP/fast/$f" ] || { echo "  could not download $f"; return 1; }
+        n=$((n + 1))
+    done
+    vmsg="sha256 ok"
+    if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then vmsg="verify skipped"
+    elif ! command -v sha256sum >/dev/null 2>&1; then vmsg="not verified ( no sha256sum )"
+    fi
+    for f in $list; do
+        if [ "$vmsg" = "sha256 ok" ]; then
+            want="$(awk -v p="$f" '$2 == p {print $1; exit}' "$sums")"
+            got="$(sha256sum < "$TMP/fast/$f" | cut -d' ' -f1)"
+            if [ "$got" != "$want" ]; then
+                echo "  REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; continue
+            fi
+        fi
+        printf '  ok  %-60s %s\n' "$f" "$vmsg"
+    done
+    [ "$bad" -eq 0 ] || die "a downloaded file does not match SHA256SUMS, nothing was copied ( run it again, right after a push GitHub can serve an old copy for a moment, SHA256SUMS is made by tools/make-sha256sums.bat. RIGCONTROL_SKIP_VERIFY=1 skips the check )"
+    echo "  $n files downloaded"
+    return 0
+}
+
+FAST=0
+if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ] && [ "$DO_THEMES" -eq 0 ] && [ "$DO_CADDY" -eq 0 ] && [ "$DO_MOS" -eq 0 ] && [ -z "${RIGCONTROL_FULL_DOWNLOAD:-}" ]; then
+    echo "  plain update: downloading only the web files and the server program, checked against SHA256SUMS"
+    if fast_download; then
+        FAST=1; TOP="$TMP/fast"; SRV="$TMP/fast/rigcontrol_dashboard_server_pi"
+    else
+        echo "  using the full download instead ( not checked against SHA256SUMS )"
+    fi
+fi
+if [ "$FAST" -eq 0 ]; then
+    curl -fsSL "$ZIP_URL" -o "$TMP/rc.zip" || die "download failed: $ZIP_URL"
+    unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || die "could not unpack the download"
+    TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
+    SRV="$TOP/rigcontrol_dashboard_server_pi"
+fi
 [ -d "$SRV" ] && [ -d "$TOP/static" ] || die "the download does not contain the server files"
 
 copy_code() {   # program, web page files, themes, compose file, scripts and guides. never your settings, certificates or databases

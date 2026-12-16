@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server install.sh: plain --update downloads only the needed files, sha256 checked
+
+**What:** `rigcontrol_dashboard_server_pi/install.sh --update` ( no `--all` / `--themes` / `--caddy` / `--mos` ) no longer downloads the repo zip: it fetches `SHA256SUMS`, downloads the 7 `static/` files and `rigcontrol_dashboard_server.py` from raw ( list taken from `SHA256SUMS` ), compares each sha256, and only then copies ( refuse + nothing copied on a mismatch ). `SHA256SUMS` missing / without the web files / a download fails = falls back to the zip ( says it is not checked ). Everything else ( new install, `--all`, `--themes`, `--caddy`, `--mos` ) still uses the zip. `RIGCONTROL_FULL_DOWNLOAD=1` forces the zip, `RIGCONTROL_SKIP_VERIFY=1` skips the compare, `RIGCONTROL_RAW_ROOT` points to another raw root. The file tree is built under the temp folder in the same layout as the unpacked zip, so the copy / restart code is unchanged. `tools/make-sha256sums.ps1` now also hashes `static/`, `static/config`, `static/css`, `static/js` and `rigcontrol_dashboard_server.py` ( binary files like `favicon.ico` are hashed as they are, text with CRLF as LF ). IMPORTANT-UPDATES Dec 16 note updated.
+
+**Verified:** the new download block extracted and run against a local web server: good ( 8 files ok ), a changed hash refused with nothing copied, no `SHA256SUMS` falls back to the zip, `RIGCONTROL_SKIP_VERIFY=1`, `--all` takes the zip path; `bash -n` on install.sh. NOT run: a full `--update` on a Pi ( docker rebuild / restart ), the PowerShell script ( the hashes were reproduced in Python ), the Windows server updater ( unchanged, still a zip ).
+
+## IMPORTANT-UPDATES.md: Dec 16 note, sha256 checked agent updates
+
+**What:** new Dec 16 entry: agent / Windows `update.bat` / miner-control / watchdog service script updates are checked against `SHA256SUMS`, server updates are stated as NOT checked yet ( zip download ), BROKER_PASS no longer printed.
+
+**Verified:** text only, nothing run.
+
 ## agent install.sh: confirm details no longer prints BROKER_PASS
 
 **What:** the "confirm details" block printed `BROKER_PASS=<the password>` ( it showed in the dashboard's raw output ), it now prints `BROKER_PASS=(set)`. The password written to the config is unchanged.

@@ -23,14 +23,25 @@ $sources = @(
     'Miner-scripts/lib|*.sh',
     'watchdog|*.sh',
     'py-nvtool|*.py',
-    'Fan-control/py-nvtool|*.sh'
+    'Fan-control/py-nvtool|*.sh',
+    'static|*',
+    'static/config|*',
+    'static/css|*',
+    'static/js|*',
+    'rigcontrol_dashboard_server_pi/rigcontrol-ws|rigcontrol_dashboard_server.py'
 )
 
 $latin1 = [System.Text.Encoding]::GetEncoding(28591)
 $sha    = [System.Security.Cryptography.SHA256]::Create()
 
+# binary files ( .ico / .png ) are hashed as they are, the text files with CRLF read as LF
+$binaryExt = @('.ico', '.png', '.jpg', '.gif', '.zip')
+
 function Get-LfHash([string]$path) {
     $bytes = [System.IO.File]::ReadAllBytes($path)
+    if ($binaryExt -contains [System.IO.Path]::GetExtension($path).ToLower()) {
+        return ((($sha.ComputeHash($bytes)) | ForEach-Object { $_.ToString('x2') }) -join '')
+    }
     $text  = $latin1.GetString($bytes).Replace("`r`n", "`n")
     $hash  = $sha.ComputeHash($latin1.GetBytes($text))
     return (($hash | ForEach-Object { $_.ToString('x2') }) -join '')
