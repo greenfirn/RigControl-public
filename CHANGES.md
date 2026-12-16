@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update server window: flags go before the end of the verified command; Reload from Server refreshes the buttons
+
+**What:** two fixes found while checking why the update button output had no `: OK` line. ( 1 ) the Update server window added `--all` / `--themes` / `--caddy` / `--mos` to the **end** of the `server_update` command, with the new verified form that ends in `; rc=$?; rm -f "$f"; (exit $rc)` that is a shell syntax error ( `(exit $rc) --all`, checked with dash ), so every update that ticked a flag would have failed; the flags are now inserted right after `--update`, an old style command without that tail still gets them appended. ( 2 ) Templates tab "⟳ Reload from Server" reloaded only the text box, the update buttons keep the commands loaded when the page opened ( Apply reloads them ), it now also reloads them into the dashboard.
+
+**Verified:** `node --check`; the flag insertion run on the real `server_update` command and the result parsed by dash ( ok ), the old append form gives `Syntax error: word unexpected`. NOT run in a browser.
+
 ## IMPORTANT-UPDATES.md: "how to update" is the first Dec 16 note
 
 **What:** the "replace the old `updates` commands" block ( remove the `updates` block, then `--update --all` ) is now the first note of Dec 16 ( top level, titled "IMPORTANT, how to update" ) with a line that the workers are then updated as usual, the sha256 notes follow it.

@@ -10707,7 +10707,10 @@ function runUpdateServer() {
         alert("No server update command in templates.json (updates.server_update)");
         return;
     }
-    if (flags.length) command += " " + flags.join(" ");
+    if (flags.length) {
+        const tailAt = command.indexOf("; rc=$?");
+        command = tailAt >= 0 ? command.slice(0, tailAt) + " " + flags.join(" ") + command.slice(tailAt) : command + " " + flags.join(" ");
+    }
     const recreate = flags.filter(f => f === "--caddy" || f === "--mos");
     const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
     if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`)) return;
@@ -20412,7 +20415,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
     updateConfEditTypeUi();
-    document.getElementById("btn-templates-config-reload")?.addEventListener("click", loadTemplatesConfigTab);
+    document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); loadTemplatesConfig(); });
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
