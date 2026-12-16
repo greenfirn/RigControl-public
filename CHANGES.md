@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## FEATURES.md: sha256 verified updates
+
+**What:** new uncategorised bullet under "update from github": agent, miner-control, watchdog and plain server updates are checked against `SHA256SUMS`, a mismatch is refused.
+
+**Verified:** text only.
+
+## IMPORTANT-UPDATES.md: plain server update sha256 verified
+
+**What:** the Dec 16 server bullet now says plain `--update` is sha256 verified ( 8 files, refused on a mismatch, falls back to the zip if `SHA256SUMS` is missing ), lists what is still unchecked ( `--all`, `--themes`, `--caddy`, `--mos`, new install, Windows server ) and the two env switches.
+
+**Verified:** text only. The behaviour itself ran on a Pi server ( all 8 files `sha256 ok`, rebuilt and restarted ).
+
 ## Server install.sh: plain --update downloads only the needed files, sha256 checked
 
 **What:** `rigcontrol_dashboard_server_pi/install.sh --update` ( no `--all` / `--themes` / `--caddy` / `--mos` ) no longer downloads the repo zip: it fetches `SHA256SUMS`, downloads the 7 `static/` files and `rigcontrol_dashboard_server.py` from raw ( list taken from `SHA256SUMS` ), compares each sha256, and only then copies ( refuse + nothing copied on a mismatch ). `SHA256SUMS` missing / without the web files / a download fails = falls back to the zip ( says it is not checked ). Everything else ( new install, `--all`, `--themes`, `--caddy`, `--mos` ) still uses the zip. `RIGCONTROL_FULL_DOWNLOAD=1` forces the zip, `RIGCONTROL_SKIP_VERIFY=1` skips the compare, `RIGCONTROL_RAW_ROOT` points to another raw root. The file tree is built under the temp folder in the same layout as the unpacked zip, so the copy / restart code is unchanged. `tools/make-sha256sums.ps1` now also hashes `static/`, `static/config`, `static/css`, `static/js` and `rigcontrol_dashboard_server.py` ( binary files like `favicon.ico` are hashed as they are, text with CRLF as LF ). IMPORTANT-UPDATES Dec 16 note updated.
