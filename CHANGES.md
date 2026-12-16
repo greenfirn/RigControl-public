@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Flightsheet examples
 
-**What:** new `Miner-scripts/flightsheet-examples.md` with two CPU template miner ( `rabid-miner-cpu`, ZMR ) Send-Cmd flightsheets ( no thread settings, and with `-t %CPU_THREADS% %CPU_AFFINITY%` ), wallet / pools / workers masked, linked in the agent README contents.
+**What:** new `Miner-scripts/flightsheet-examples.md` with two CPU template miner ( `rabid-miner-cpu`, ZMR ) Send-Cmd flightsheets ( no thread settings, and with `-t %CPU_THREADS% %CPU_AFFINITY%` ), wallet / pools / workers masked, linked in the agent README contents. Last section: copy an example into the raw content of an empty flightsheet and add your pools, wallet, etc.
 
 **Verified:** text only, not run on a worker. JSON body not re-validated after masking.
 

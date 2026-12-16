@@ -1,5 +1,7 @@
 # Flightsheet examples
 
+Note: copy the json ( the part between the `EOF2` lines ) into the raw content of an empty flightsheet in the dashboard, then replace the masked values with your own pools, wallet, etc.
+
 * [CPU, template miner, no thread settings in the command](#cpu-template-miner--rabid-miner-cpu-)
 * [CPU, template miner, threads and affinity](#cpu-template-miner-with-threads-and-affinity)
 
