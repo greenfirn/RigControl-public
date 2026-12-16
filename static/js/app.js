@@ -5839,7 +5839,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         nameEl.appendChild(nameTextEl);
         nameEl.dataset.rigName = rigName;
         nameEl.title = `Open config for ${rigName}` + (osnBusy ? " - OctaSpace verification / benchmark running" : "");
-        main.title = "+ Show details";
+        main.title = "> Show / Hide details <";
         main.appendChild(nameEl);
         mainWrap.appendChild(main);
         const rowBadges = document.createElement("div");

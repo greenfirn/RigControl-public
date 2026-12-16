@@ -1,8 +1,8 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Overview: row tooltip "+ Show details"
+## Overview: row tooltip "> Show / Hide details <"
 
-**What:** the tooltip of an Overview worker row ( `main.title` in the row renderer ) reads "+ Show details", was "Show details".
+**What:** the tooltip of an Overview worker row ( `main.title` in the row renderer ) reads "> Show / Hide details <", was "Show details".
 
 **Verified:** line read back, `node --check`. NOT run: a browser.
 
