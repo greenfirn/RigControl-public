@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## py-nvtool: update command for workers that have it
+
+**What:** an "Update py-nvtool on a worker that has it" code block in `COMMANDS.md` ( after Install py-nvtool ) and in the Fan-control README ( Install section, replacing the "replace the file and restart" sentence ): downloads the repo copy to `/usr/sbin/py-nvtool.new`, `chmod +x`, `mv -f` over `/usr/sbin/py-nvtool` ( a failed download keeps the old one ), then restarts `fan-curve.service` only when it is active.
+
+**Verified:** the two files read back. NOT run: the command on a worker ( it needs the repo pushed ).
+
 ## py-nvtool: the install uses the RigControl copy
 
 **What:** the default py-nvtool install is now the repo copy ( `py-nvtool/py-nvtool.py`, upstream v0.2.0 with the offsets applied first when a call resets the locked clocks ) instead of the upstream download. `sudo curl -fsSL .../main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool` replaces the `wget` steps in `COMMANDS.md` ( Install py-nvtool ), `Fan-control/README.md` ( Install step 1 ), `rigcontrol_agent/README.md` ( Overclocking / Extras ) and `py-nvtool/py-nvtool-install-usage.txt`; the upstream `wget` is kept as a one-line "original, old offset order" alternative. All of them explain the reorder ( unlocking the mem clock changes the power profile, with a very high core offset still on the GPU can need a reset ). `py-nvtool/NOTICE.md` is rewritten for a modified copy ( what changed, why, the upstream link ), the py-nvtool.py header has a modification notice ( GPL ), and the install comments in `fan_curve.sh` / `install_fan-curve.sh` point at the repo copy. The fan daemon does not use the offsets, so it works with either copy.

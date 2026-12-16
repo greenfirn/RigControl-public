@@ -38,6 +38,14 @@ sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/ma
 
 the upstream original ( old offset order ): `wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py`
 
+### Update py-nvtool on a worker that has it
+
+Replaces the installed py-nvtool with the repo copy, over ssh or from Send Cmd. downloads to a temp file first, so a failed download keeps the old py-nvtool, then replaces `/usr/sbin/py-nvtool` and restarts `fan-curve.service` only if it is active ( the fan daemon loads py-nvtool only when it starts ). the overclock scripts run py-nvtool fresh each time and need nothing.
+
+```bash
+sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool.new && sudo chmod +x /usr/sbin/py-nvtool.new && sudo mv -f /usr/sbin/py-nvtool.new /usr/sbin/py-nvtool && (systemctl is-active --quiet fan-curve.service && sudo systemctl restart fan-curve.service || true)
+```
+
 ## Install fan control ( NVIDIA )
 
 Over ssh or from Send Cmd, with the example curve of the Fan-control README ( temp°C:fan% points ). Needs py-nvtool ( above ) in `/usr/sbin/py-nvtool` first.
