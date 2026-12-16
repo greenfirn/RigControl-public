@@ -8,6 +8,8 @@ A self-hosted worker monitoring dashboard for Ubuntu Server / Windows workers, C
 
 --> [Important update notes](IMPORTANT-UPDATES.md) ( Dec 9, 2026 )
 
+--> Every file in the repo is listed with its sha256 in [SHA256SUMS](SHA256SUMS), the update commands and installers compare what they download with it ( [important update notes](IMPORTANT-UPDATES.md) ).
+
 ## Feature highlights
 
 See [FEATURES.md](FEATURES.md).

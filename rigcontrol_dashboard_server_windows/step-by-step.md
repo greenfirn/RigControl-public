@@ -166,6 +166,8 @@ the workers appear on this dashboard within a few seconds. the bridge shares bot
 
 ## Update
 
+the Windows server update is a zip download and is not checked against `SHA256SUMS` yet ( the Pi server update and the worker updates are ).
+
 downloads the new files, keeps your `.env`, `rigcontrol_config.json`, certificates, password and databases. close the server window (or end the python process) first, then run it and start the server again:
 
 ```

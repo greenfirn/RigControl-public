@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## READMEs: download check notes for the server update, Windows server, main README
+
+**What:** a "download check" paragraph ( reworded: every update verifies each downloaded file, the plain update and the zip options differ only in what they download ) in the Pi server step-by-step ( update section ) and `guides/server-reference.md` ( update server ): what a plain `--update` downloads and compares, what the zip options compare, the fallbacks and `RIGCONTROL_SKIP_VERIFY`. The Windows server `step-by-step.md` Update section says its zip download is not checked yet. The main README links `SHA256SUMS` under the update notes. Nothing about how to regenerate `SHA256SUMS` ( not wanted ).
+
+**Verified:** text only.
+
 ## remove-extra-files.bat: delete three files from the repo folder
 
 **What:** self-deleting `remove-extra-files.bat` ( repo root ) deletes `Miner-scripts\write-api.conf`, `images\wildrig-ng-worker-name.png` and `themes\Alien (Nostromo)-icons.json` ( the three files only your folder had, you asked for them to be removed ), then runs `tools\make-sha256sums.ps1` so `SHA256SUMS` no longer lists them, waits 10 seconds and deletes itself. Permanent delete ( no recycle bin ).

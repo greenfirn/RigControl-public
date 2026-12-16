@@ -104,6 +104,8 @@ what each option updates:
 * `--mos` (with `--update`)
   * `mosquitto/config/mosquitto.conf` replaced by the new one, your `require_certificate` setting is kept, mosquitto is recreated and the workers reconnect
 
+**download check:** every update verifies each file it downloads against `SHA256SUMS` ( repo root, the sha256 of every file in the repo ) before anything is copied. a plain `--update` downloads only the web files ( `static/` ) and the server program, `--all`, `--themes`, `--caddy`, `--mos` and a new install download the whole repo as a zip, the files are checked the same way. a changed, missing or unlisted file is refused and nothing is copied. the one-line commands above also check the install script itself before they run it. if `SHA256SUMS` can not be downloaded nothing can be compared: a plain update falls back to the zip and says it is not checked, the other options show `not verified` and go on. right after a push GitHub can serve the old copy for a moment, run it again. `RIGCONTROL_SKIP_VERIFY=1` skips the compare.
+
 to check what is out of date before updating, run the compare script on the server (nothing is changed, it downloads the files from GitHub to a temp folder and compares them with the installed ones, add `--diff` to see what is different, `--dir` if the server folder is not found). from the dashboard, Ctrl+click the yellow update server button to run it on the server worker. it lists each group with the option that fixes it, and the new options your `.env`, `docker-compose.yml`, `rigcontrol_config.json` and `templates.json` do not have yet:
 
 ```
