@@ -5777,7 +5777,6 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${escapeHtml(watchdogTip)}">wd</span>`
             : "";
         const rowFsIds = [...new Set(["cpu", "gpu", "aux"].map((svc) => activeFlightsheetId(d, svc)).filter(Boolean))];
-        const rowFsTitle = rowFsIds.length ? ` title="${escapeHtml(rowFsIds.join(" | "))}"` : "";
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         if (minerRight !== "") {
             minerRight =
@@ -5878,6 +5877,8 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         const dockerFirstUp = dockerList[0] ? fmtUptime(dockerList[0].uptime_seconds) : "--";
         const dockerEffText = (dockerList[0]?.name || "") + (dockerFirstUp !== "--" ? ` (${dockerFirstUp})` : "") + dockerMore(dockerList.length);
         const dockerMinerText = (dockerImages[0] || "") + dockerMore(dockerImages.length);
+        const rowMinerTipText = rowFsIds.length ? rowFsIds.join(" | ") : dockerImages.join(" | ");
+        const rowFsTitle = rowMinerTipText ? ` title="${escapeHtml(rowMinerTipText)}"` : "";
         const columnHTMLs = [
             `<div class="metric"><span class="${cpuTempClass}">${cpuTempStr === "--" ? "--" : cpuTempStr + "\u00b0C"}</span></div>`,
             `<div class="metric">${(cpuUtil === "--" || cpuUtil === null || cpuUtil === undefined || cpuUtil === "") ? "--" : cpuUtil + "%"}</div>`,
