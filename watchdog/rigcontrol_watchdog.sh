@@ -1237,21 +1237,24 @@ else
     WD_SVC_TMP="$(mktemp)"
     WD_SVC_ERR="ERROR: could not run rigcontrol_watchdog-service.sh - the watchdog program is installed, run the service script to create rigcontrol_watchdog.service."
     curl -fsSL "$WD_SVC_URL" -o "$WD_SVC_TMP" && [ -s "$WD_SVC_TMP" ] || { rm -f "$WD_SVC_TMP"; echo "$WD_SVC_ERR"; exit 1; }
-    # the same check as: sha256sum file; curl -fsSL url | sha256sum
+    # compared with the line for watchdog/rigcontrol_watchdog-service.sh in SHA256SUMS ( made by tools/make-sha256sums.bat )
     if command -v sha256sum >/dev/null 2>&1 && [ "${RIGCONTROL_SKIP_VERIFY:-0}" != "1" ]; then
-        WD_SVC_TMP2="$(mktemp)"
-        if curl -fsSL "$WD_SVC_URL" -o "$WD_SVC_TMP2" && [ -s "$WD_SVC_TMP2" ]; then
-            if [ "$(sha256sum < "$WD_SVC_TMP" | cut -d' ' -f1)" = "$(sha256sum < "$WD_SVC_TMP2" | cut -d' ' -f1)" ]; then
-                echo "rigcontrol_watchdog-service.sh: matches GitHub"
-            else
-                rm -f "$WD_SVC_TMP" "$WD_SVC_TMP2"
-                echo "rigcontrol_watchdog-service.sh does not match a second download from GitHub, nothing was run ( run it again, RIGCONTROL_SKIP_VERIFY=1 skips the check )"
-                echo "$WD_SVC_ERR"; exit 1
-            fi
-        else
-            echo "rigcontrol_watchdog-service.sh: not verified ( second download failed )"
+        WD_SUMS="$(mktemp)"
+        WD_SUMS_URL="${RIGCONTROL_SUMS_URL:-${WD_SVC_URL%/watchdog/rigcontrol_watchdog-service.sh}/SHA256SUMS}"
+        WD_WANT=""
+        if curl -fsSL "$WD_SUMS_URL" -o "$WD_SUMS" 2>/dev/null; then
+            WD_WANT="$(awk '$2=="watchdog/rigcontrol_watchdog-service.sh" {print $1; exit}' "$WD_SUMS")"
         fi
-        rm -f "$WD_SVC_TMP2"
+        rm -f "$WD_SUMS"
+        if [ -z "$WD_WANT" ]; then
+            echo "rigcontrol_watchdog-service.sh: not verified ( not in SHA256SUMS )"
+        elif [ "$(sha256sum < "$WD_SVC_TMP" | cut -d' ' -f1)" = "$WD_WANT" ]; then
+            echo "rigcontrol_watchdog-service.sh: sha256 ok"
+        else
+            rm -f "$WD_SVC_TMP"
+            echo "rigcontrol_watchdog-service.sh does not match SHA256SUMS, nothing was run ( run it again, RIGCONTROL_SKIP_VERIFY=1 skips the check )"
+            echo "$WD_SVC_ERR"; exit 1
+        fi
     fi
     bash "$WD_SVC_TMP" || { rm -f "$WD_SVC_TMP"; echo "$WD_SVC_ERR"; exit 1; }
     rm -f "$WD_SVC_TMP"

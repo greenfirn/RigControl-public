@@ -108,30 +108,22 @@ if "%LOCAL%"=="1" (
     echo == downloading the files from GitHub into the update folder ==
     mkdir "%UPD%" >nul 2>&1
     set "DLFAIL=0"
+    set "SUMS_OK=0"
+    curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS" -o "%UPD%\SHA256SUMS"
+    if not errorlevel 1 set "SUMS_OK=1"
     for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py update.bat) do (
         curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
         if errorlevel 1 (
             echo FAILED to download %%N
             set "DLFAIL=1"
         ) else (
-            curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N.verify"
-            if errorlevel 1 (
-                echo downloaded %%N, not verified ^( second download failed ^)
-            ) else (
-                fc /b "%UPD%\%%N" "%UPD%\%%N.verify" >nul
-                if errorlevel 1 (
-                    echo FAILED %%N does not match a second download from GitHub
-                    set "DLFAIL=1"
-                ) else (
-                    echo downloaded %%N, matches GitHub
-                )
-            )
-            del "%UPD%\%%N.verify" >nul 2>&1
+            call :verify "%%N"
+            if errorlevel 1 set "DLFAIL=1"
         )
     )
 )
 if "%DLFAIL%"=="1" (
-    echo ERROR: download failed or a file does not match GitHub, nothing was changed. Run it again, right after a push GitHub can serve two different copies for a moment.
+    echo ERROR: download failed or a file does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment ^( SHA256SUMS is made by tools\make-sha256sums.bat ^).
     pause
     exit /b 1
 )
@@ -245,6 +237,7 @@ exit /b 0
 
 :one
 set "NAME=%~nx1"
+if /i "%NAME%"=="SHA256SUMS" goto :eof
 if /i "%NAME%"=="update.bat" (
     fc /b "%~1" "%HERE%update.bat" >nul 2>&1
     if errorlevel 1 (
@@ -266,3 +259,30 @@ if errorlevel 1 (
     echo Updated %NAME%
 )
 goto :eof
+
+:verify
+rem compares the sha256 of the downloaded file %~1 with its line in SHA256SUMS, errorlevel 1 only when it differs
+set "VF=%~1"
+set "WANT="
+set "GOT="
+if "%SUMS_OK%"=="0" (
+    echo downloaded %VF%, not verified ^( SHA256SUMS not available ^)
+    exit /b 0
+)
+for /f "tokens=1,2" %%A in ('type "%UPD%\SHA256SUMS"') do if "%%B"=="rigcontrol_agent/windows/%VF%" set "WANT=%%A"
+if not defined WANT (
+    echo downloaded %VF%, not verified ^( not listed in SHA256SUMS ^)
+    exit /b 0
+)
+for /f "skip=1 tokens=*" %%H in ('certutil -hashfile "%UPD%\%VF%" SHA256') do if not defined GOT set "GOT=%%H"
+if not defined GOT (
+    echo downloaded %VF%, not verified ^( certutil failed ^)
+    exit /b 0
+)
+set "GOT=%GOT: =%"
+if /i "%GOT%"=="%WANT%" (
+    echo downloaded %VF%, sha256 ok
+    exit /b 0
+)
+echo FAILED %VF% does not match SHA256SUMS
+exit /b 1

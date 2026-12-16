@@ -408,21 +408,26 @@ CONF
 }
 SUDO=""; [[ $EUID -eq 0 ]] || SUDO="sudo"
 run() { if [[ $DRY -eq 1 ]]; then echo "[dry-run] $*"; else "$@"; fi; }
-# verify_github <downloaded file> <url>: downloads the url again and compares the sha256 of both ( the same check as
-# sha256sum file; curl -fsSL url | sha256sum ). sets VERIFY_RESULT, returns 1 only when the two differ.
-# RIGCONTROL_SKIP_VERIFY=1 skips it, a second download that fails or no sha256sum = "not verified" and it goes on
+SUMS_URL="${MINER_CONTROL_SUMS_URL:-${RAW%/Miner-scripts/Miner-control}/SHA256SUMS}"
+# verify_github <downloaded file> <path of the file in the repo>: compares its sha256 with the line for that path in SHA256SUMS
+# ( downloaded once per run from SUMS_URL ). sets VERIFY_RESULT, returns 1 only when the hash differs.
+# SHA256SUMS not available / file not listed / no sha256sum = "not verified" and it goes on. RIGCONTROL_SKIP_VERIFY=1 skips the check
+SUMS_TMP=""
 verify_github() {
-    local f="$1" u="$2" t a b
+    local f="$1" p="$2" want got
     VERIFY_RESULT=""
     [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ] && { VERIFY_RESULT="verify skipped"; return 0; }
     command -v sha256sum >/dev/null 2>&1 || { VERIFY_RESULT="not verified ( no sha256sum )"; return 0; }
-    t="$(mktemp)"
-    if ! curl -fsSL --retry 2 --connect-timeout 15 -o "$t" "$u" 2>/dev/null || [ ! -s "$t" ]; then
-        rm -f "$t"; VERIFY_RESULT="not verified ( second download failed )"; return 0
+    if [ -z "$SUMS_TMP" ]; then
+        SUMS_TMP="$(mktemp)"
+        curl -fsSL --retry 2 --connect-timeout 15 -o "$SUMS_TMP" "$SUMS_URL" 2>/dev/null || : > "$SUMS_TMP"
     fi
-    a="$(sha256sum < "$f" | cut -d' ' -f1)"; b="$(sha256sum < "$t" | cut -d' ' -f1)"; rm -f "$t"
-    if [ "$a" = "$b" ]; then VERIFY_RESULT="matches GitHub"; return 0; fi
-    VERIFY_RESULT="DOES NOT MATCH the copy on GitHub ( ${a:0:12}... vs ${b:0:12}... )"
+    [ -s "$SUMS_TMP" ] || { VERIFY_RESULT="not verified ( SHA256SUMS not available )"; return 0; }
+    want="$(awk -v p="$p" '$2==p {print $1; exit}' "$SUMS_TMP")"
+    [ -n "$want" ] || { VERIFY_RESULT="not verified ( not listed in SHA256SUMS )"; return 0; }
+    got="$(sha256sum < "$f" | cut -d' ' -f1)"
+    if [ "$got" = "$want" ]; then VERIFY_RESULT="sha256 ok"; return 0; fi
+    VERIFY_RESULT="sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )"
     return 1
 }
 fetch_run() {
@@ -430,11 +435,11 @@ fetch_run() {
     if [[ $DRY -eq 1 ]]; then echo "[dry-run] curl -fsSL $url | bash"; return 0; fi
     local tmp; tmp="$(mktemp)"
     curl -fsSL "$url" -o "$tmp" || { rm -f "$tmp"; die "download failed: $url"; }
-    if verify_github "$tmp" "$url"; then
+    if verify_github "$tmp" "${url#"${RAW%/Miner-scripts/Miner-control}/"}"; then
         echo "[miner-control] ${url##*/}: $VERIFY_RESULT"
     else
         rm -f "$tmp"
-        die "${url##*/} $VERIFY_RESULT, nothing was run ( run it again, right after a push GitHub can serve two different copies for a moment. RIGCONTROL_SKIP_VERIFY=1 skips the check )"
+        die "${url##*/} $VERIFY_RESULT, nothing was run ( run it again, right after a push GitHub can serve an old copy for a moment, SHA256SUMS is made by tools/make-sha256sums.bat. RIGCONTROL_SKIP_VERIFY=1 skips the check )"
     fi
     bash "$tmp"; rm -f "$tmp"
 }

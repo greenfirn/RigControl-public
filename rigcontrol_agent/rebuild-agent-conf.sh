@@ -24,19 +24,22 @@ elif ! curl -fsS --max-time 15 "$TEMPLATE_URL" -o "$TPL" 2>/dev/null; then
     echo "could not fetch the current template, keeping the descriptions already in the file"
     : > "$TPL"
 elif command -v sha256sum >/dev/null 2>&1 && [ "${RIGCONTROL_SKIP_VERIFY:-0}" != "1" ]; then
-    # the same check as: sha256sum file; curl -fsSL url | sha256sum
-    TPL2="$(mktemp)"
-    if curl -fsS --max-time 15 "$TEMPLATE_URL" -o "$TPL2" 2>/dev/null && [ -s "$TPL2" ]; then
-        if [ "$(sha256sum < "$TPL" | cut -d' ' -f1)" = "$(sha256sum < "$TPL2" | cut -d' ' -f1)" ]; then
-            echo "template: matches GitHub"
-        else
-            echo "the template does not match a second download from GitHub, keeping the descriptions already in the file ( run it again, RIGCONTROL_SKIP_VERIFY=1 skips the check )"
-            : > "$TPL"
-        fi
-    else
-        echo "template: not verified ( second download failed )"
+    # compared with the line for rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh in SHA256SUMS ( made by tools/make-sha256sums.bat )
+    SUMS="$(mktemp)"
+    SUMS_URL="${RIGCONTROL_SUMS_URL:-${TEMPLATE_URL%/rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh}/SHA256SUMS}"
+    WANT=""
+    if curl -fsSL --max-time 15 "$SUMS_URL" -o "$SUMS" 2>/dev/null; then
+        WANT="$(awk '$2=="rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh" {print $1; exit}' "$SUMS")"
     fi
-    rm -f "$TPL2"
+    rm -f "$SUMS"
+    if [ -z "$WANT" ]; then
+        echo "template: not verified ( not in SHA256SUMS )"
+    elif [ "$(sha256sum < "$TPL" | cut -d' ' -f1)" = "$WANT" ]; then
+        echo "template: sha256 ok"
+    else
+        echo "the template does not match SHA256SUMS, keeping the descriptions already in the file ( run it again, RIGCONTROL_SKIP_VERIFY=1 skips the check )"
+        : > "$TPL"
+    fi
 fi
 python3 - "$CONF" "$NEW" "$TPL" <<'PY'
 import re, sys

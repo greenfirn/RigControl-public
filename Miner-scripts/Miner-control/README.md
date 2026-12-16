@@ -22,7 +22,7 @@ installs or updates, enables and restarts the gpu service ( `cpu` / `aux` for th
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" | bash -s -- --service gpu --enable
 ```
 
-**download check:** `miner-control.sh` and the service scripts are downloaded twice and compared ( the same as `sha256sum file; curl -fsSL <raw url> | sha256sum` ), a file that differs is not run. `RIGCONTROL_SKIP_VERIFY=1` skips the check.
+**download check:** `miner-control.sh` and the service scripts are checked against the sha256 listed in `SHA256SUMS` in the repo root ( same as `sha256sum file` compared with its line ), a file that differs is not run, a file that is not listed is shown as "not verified" and goes on. `RIGCONTROL_SKIP_VERIFY=1` skips the check.
 
 ## No docker, no podman, just run the miner
 

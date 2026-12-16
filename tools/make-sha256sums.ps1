@@ -13,6 +13,8 @@ $sources = @(
     'rigcontrol_agent/ubuntu|*.py',
     'rigcontrol_agent/rasp|*.sh',
     'rigcontrol_agent/windows|*.py',
+    'rigcontrol_agent/windows|*.txt',
+    'rigcontrol_agent/windows|*.conf',
     'rigcontrol_dashboard_server_pi|*.sh',
     'rigcontrol_dashboard_server_pi/scripts|*.sh',
     'Miner-scripts|*.sh',
