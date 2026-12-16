@@ -5777,7 +5777,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${escapeHtml(watchdogTip)}">wd</span>`
             : "";
         const rowFsIds = [...new Set(["cpu", "gpu", "aux"].map((svc) => activeFlightsheetId(d, svc)).filter(Boolean))];
-        const rowFsTitle = rowFsIds.length ? ` title="${escapeHtml("Flightsheets: " + rowFsIds.join(" | "))}"` : "";
+        const rowFsTitle = rowFsIds.length ? ` title="${escapeHtml(rowFsIds.join(" | "))}"` : "";
         const finalMinerSummary = rowMinerSummary.filter(minerEntryMatchesFilter).map((e) => (typeof e === "object" ? e.text : e)).filter(Boolean).join(" | ");
         if (minerRight !== "") {
             minerRight =

@@ -8,7 +8,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Overview Miner column tooltip: active flightsheet ids
 
-**What:** hovering the Miner column of a worker row shows `Flightsheets: <cpu id> | <gpu id> | <aux id>`, the applied flightsheet ids the worker reports, in cpu, gpu, aux order, duplicates and unset services left out. No applied flightsheet = no tooltip. The docker-only row ( no miner stats ) keeps its own container / image tooltip.
+**What:** hovering the Miner column of a worker row shows `<cpu id> | <gpu id> | <aux id>` ( no prefix ), the applied flightsheet ids the worker reports, in cpu, gpu, aux order, duplicates and unset services left out. No applied flightsheet = no tooltip. The docker-only row ( no miner stats ) keeps its own container / image tooltip.
 
 **Verified:** `node --check static/js/app.js`. NOT run in a browser.
 
