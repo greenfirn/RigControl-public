@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet examples
+
+**What:** new `Miner-scripts/flightsheet-examples.md` with two CPU template miner ( `rabid-miner-cpu`, ZMR ) Send-Cmd flightsheets ( no thread settings, and with `-t %CPU_THREADS% %CPU_AFFINITY%` ), wallet / pools / workers masked, linked in the agent README contents.
+
+**Verified:** text only, not run on a worker. JSON body not re-validated after masking.
+
 ## Templates tab: up arrow first in the bottom bar
 
 **What:** the up arrow is the first button of the bottom bar, before "Reload and Apply".
