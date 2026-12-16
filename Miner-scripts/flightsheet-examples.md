@@ -1,19 +1,16 @@
 # Flightsheet examples
 
-Note: copy the json ( the part between the `EOF2` lines ) into the raw content of an empty flightsheet in the dashboard, then replace the masked values with your own pools, wallet, etc.
+Copy the code block into the raw content of an empty flightsheet and add your pools, wallet, etc.
 
 * [CPU, template miner, no thread settings in the command](#cpu-template-miner--rabid-miner-cpu-)
 * [CPU, template miner, threads and affinity](#cpu-template-miner-with-threads-and-affinity)
-
-Flightsheets sent from the dashboard ( Send-Cmd ) as a script. Wallets and pools are masked: replace `WALLET`, `POOL_EAST` and `POOL_WEST` with your own, and `APPLY_TO` with your worker names.
 
 ## CPU, template miner ( `rabid-miner-cpu` )
 
 CPU flightsheet for the template miner `rabid-miner-cpu`, ZMR ( `rx/zecnero2` ), two pool urls ( east and west ).
 
 ```bash
-# APPLY_TO=worker-1,worker-2
-tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF2'
+tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'
 {
   "flightsheetID": "cpu-zecnero-no-threads-rabid-n1-868560",
   "items": [
@@ -50,13 +47,13 @@ tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF2'
     }
   ]
 }
-EOF2
+EOF
 sudo systemctl restart "${CPU_SERVICE_NAME:-miner-control_cpu.service}"
 ```
 
 Notes:
 
-* `tee ... rig-cpu.json` writes the flightsheet the CPU service reads, then the service is restarted to start the new one. The heredoc end marker is `EOF2` here so it does not clash with this page; any marker works if it matches.
+* `tee ... rig-cpu.json` writes the flightsheet the CPU service reads, then the service is restarted to start the new one.
 * `tpl_miner` / `miner_alt` select the template miner, `tpl_args` are its arguments ( `%CPU_THREADS%` and `%CPU_AFFINITY%` are filled in from the worker's CPU settings, so no thread count is hard coded ).
 * `miner_command` is the argument line the launcher runs. `%WORKER_NAME%` is replaced with the worker's name.
 * `install_url` is the miner download, `install_sha256_url` its checksum file.
@@ -67,8 +64,7 @@ Notes:
 Same miner and pools, but the thread count and affinity are part of the command: `-t %CPU_THREADS% %CPU_AFFINITY%` is in `miner_command` and `user_config`, and the values come from the worker's CPU settings. Different workers can run different thread counts with the same flightsheet.
 
 ```bash
-# APPLY_TO=worker-1,worker-2,worker-3
-tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF2'
+tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF'
 {
   "flightsheetID": "cpu-zecnero-threads-rabid-n1-580582",
   "items": [
@@ -106,6 +102,6 @@ tee /etc/rigcontrol/rig-cpu.json > /dev/null <<'EOF2'
     }
   ]
 }
-EOF2
+EOF
 sudo systemctl restart "${CPU_SERVICE_NAME:-miner-control_cpu.service}"
 ```
