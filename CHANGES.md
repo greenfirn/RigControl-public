@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: Check time font size
+
+**What:** the Check time label and time box use the same font size and color as the checkbox labels above them ( `var(--font-size-checkbox-label)`, secondary text color ) instead of inheriting the larger modal size. `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## GitHub token moved to Settings > Server > GitHub Token
 
 **What:** new Server sub tab **GitHub Token** ( Settings, Backups, GitHub Token ) holds the token box, Save token, Test token, the Workers dropdown and Apply token to workers, with its own status line. The Miner Versions tab only has the note `GitHub rate limit token: see Settings > Server > GitHub Token`. `index.html`, `app.js`, IMPORTANT-UPDATES. **Verified:** `node --check`, div balance below; not rendered, no browser. Rerun `tools\make-sha256sums.bat` before pushing.
