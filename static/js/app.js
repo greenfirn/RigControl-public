@@ -14897,6 +14897,8 @@ function initScheduler() {
     window.addEventListener("scroll", closeDays, true);
     rows.addEventListener("change", onEdit);
     rows.addEventListener("input", onEdit);
+    rows.addEventListener("focusin", (e) => markActiveRow(rows, e.target));
+    rows.addEventListener("click", (e) => markActiveRow(rows, e.target));
     rows.addEventListener("click", (e) => {
         const del = e.target.closest && e.target.closest(".sched-del");
         if (del) { del.closest(".sched-row")?.remove(); schedCheckOverlaps(); }
@@ -15662,6 +15664,12 @@ function fanPlotHide() {
     fanPlotDraft = null;
     fanPlotDrag = -1;
 }
+function markActiveRow(tbody, target) {
+    const tr = target.closest && target.closest("tr");
+    if (!tr || !tbody.contains(tr)) return;
+    tbody.querySelectorAll("tr.row-active").forEach((r) => { if (r !== tr) r.classList.remove("row-active"); });
+    tr.classList.add("row-active");
+}
 function initFanPlot() {
     const svg = document.getElementById("fan-plot");
     if (!svg || svg.dataset.wired) return;
@@ -15732,6 +15740,8 @@ function initFanPlot() {
     rows.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("fan-value")) { if (fanPlotActive !== e.target) fanPlotDraft = null; fanPlotActive = e.target; fanPlotDraw(); } });
     rows.addEventListener("input", (e) => { if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) fanSizeValueInputs(); if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) { if (e.target.classList.contains("fan-value")) { fanPlotActive = e.target; fanPlotDraft = null; } fanPlotDraw(); } });
     rows.addEventListener("click", () => setTimeout(fanPlotDraw, 0));
+    rows.addEventListener("focusin", (e) => markActiveRow(rows, e.target));
+    rows.addEventListener("click", (e) => markActiveRow(rows, e.target));
     document.getElementById("btn-fan-plot-close")?.addEventListener("click", fanPlotHide);
     document.getElementById("btn-fan-plot-close-btn")?.addEventListener("click", fanPlotHide);
     rows.addEventListener("click", (e) => {
@@ -17444,6 +17454,10 @@ function openWdConfigModal() {
     const tbody = document.getElementById("wdconfig-rows");
     if (tbody && tbody.children.length === 0) {
         addWdConfigRow();
+    }
+    const logTbody = document.getElementById("wdconfig-logterm-rows");
+    if (logTbody && logTbody.children.length === 0) {
+        addWdLogTermRow();
     }
     const count = selectedRigs.size;
     const countEl = document.getElementById("wdconfig-target-count");

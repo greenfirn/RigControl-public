@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler and Fan rows highlight the active row
+
+**What:** the row you click or type in gets the selected row background ( the same color as the selected Watchdog row ) in the Scheduler and Fan tables. Overlap red rows in the Scheduler keep their red.
+
+**Verified:** node syntax check, not run in a browser. If you meant a different background ( for example every row tinted ), tell me.
+
+## Watchdog log terms show an empty first row
+
+**What:** opening the Watchdog tab with no log term rows adds an empty one ( like the algorithm table above it ). Only when the table is empty, loaded profiles are not touched.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Scheduler shows an empty first row
 
 **What:** opening the Scheduler tab with no rows adds an empty schedule row ( like + Add Schedule ), the way the Fan tab does. It only happens when the editor has no rows, so loaded schedules are not touched.
