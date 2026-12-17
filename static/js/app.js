@@ -15056,7 +15056,6 @@ function fanSizeServiceFields() {
     document.getElementById("fan-modal")?.style.setProperty("--fan-svc-w", px);
     const grid = document.querySelector("#fan-modal .fan-service-grid");
     if (grid) {
-        grid.style.gridTemplateColumns = `repeat(4, ${px})`;
         grid.querySelectorAll(".field-group").forEach((g) => { g.style.width = px; g.style.minWidth = "0"; });
     }
 }

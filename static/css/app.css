@@ -10763,8 +10763,8 @@ body:not(.tabs-top) .view-tabs-sub {
 #fan-modal #btn-fan-plot-apply:hover {
     background: color-mix(in srgb, var(--text-success) 24%, transparent);
 }
-.fan-service-grid { display: grid; grid-template-columns: repeat(4, var(--fan-svc-w, 120px)); gap: 12px 22px; justify-content: start; }
-.fan-service-grid .field-group { width: var(--fan-svc-w, 120px); min-width: 0; flex: none; }
+.fan-service-grid { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: flex-end; }
+.fan-service-grid .field-group { width: var(--fan-svc-w, 120px); min-width: 0; flex: 0 0 auto; }
 .fan-service-grid .field-group label { white-space: nowrap; }
 .fan-service-grid .fan-svc-input { width: 100%; box-sizing: border-box; }
 #fan-modal .fan-item-grid {
