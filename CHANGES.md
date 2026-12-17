@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner configuration popup: one frame around the tabs and the upper fields
+
+**What:** the GPU / CPU / AUX tab line no longer has its own frame; it is the first row inside the same frame as the custom miner, ALGO, WALLET, POOL, PASS and ARGS fields. Same tab ids and classes. `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Christmas themes: snow
 
 **What:** the three Christmas themes ( `christmas - candy cane`, `christmas - colors`, `christmas - santa clause` ) now turn on the Snow effect ( speed 4, 250 flakes ) when loaded. Added `starfield`, `starfieldDirection`, `starfieldSpeed`, `starfieldCount` to each theme file, nothing else changed. **Verified:** each file still parses as JSON with the new keys. NOT run: loading them in the dashboard. They need the server update with `--themes` to reach the server. Rerun `tools\make-sha256sums.bat` before pushing.
