@@ -10971,3 +10971,7 @@ body:not(.tabs-top) .view-tabs-sub {
 .fan-table tbody tr.row-active td,
 .oc-table tbody tr.row-active td,
 .sched-table tbody tr.row-active td { border-bottom-color: var(--list-item-selected); }
+.action-output-row.action-output-pinned {
+    box-shadow: inset 0 0 0 1px #ffd54f;
+    color: #ffd54f;
+}

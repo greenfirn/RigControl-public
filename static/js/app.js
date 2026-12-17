@@ -4754,6 +4754,10 @@ function initWebSocket() {
                     handleStatsResponseProgress(msg.stats_response_progress);
                     return;
                 }
+                if (msg.miner_updates !== undefined) {
+                    setMinerUpdates(msg.miner_updates);
+                    return;
+                }
                 if (msg.status_log_event) {
                     if (!msg.status_log_event.no_link) showStatusLogLink(msg.status_log_event);
                     const evtRig = /\[HISTORY\]/.test(msg.status_log_event?.title || "") ? "" : msg.status_log_event?.rig;
@@ -7921,6 +7925,25 @@ function flagActionOutputNew(el, fail, sev) {
     clearTimeout(actionOutputNewTimer);
     actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new", "has-new-fail", "sev-flash", ...ACTION_OUTPUT_SEV_ORDER.map(x => "fsev-" + x)), ACTION_OUTPUT_NEW_MS);
 }
+let minerUpdatesState = { updates: [] };
+function renderMinerUpdatesNotice() {
+    const el = document.getElementById("action-output");
+    if (!el) return;
+    el.querySelector(".action-output-pinned")?.remove();
+    const ups = (minerUpdatesState && minerUpdatesState.updates) || [];
+    if (!ups.length) return;
+    const row = document.createElement("div");
+    row.className = "action-output-row single-line action-output-pinned";
+    row.dataset.severity = "warn";
+    const text = `Newer miner versions available: ${ups.map((u) => `${u.name} ${u.current || "-"} -> ${u.latest}`).join(", ")} ( Settings > Server > Templates > Miner version update, then Apply )`;
+    row.textContent = text;
+    row.title = text;
+    el.insertBefore(row, el.firstChild);
+}
+function setMinerUpdates(state) {
+    minerUpdatesState = state || { updates: [] };
+    renderMinerUpdatesNotice();
+}
 function prependActionOutputRow(rowEl, fail, sev) {
     const el = document.getElementById("action-output");
     if (!el || !rowEl) return;
@@ -7929,8 +7952,9 @@ function prependActionOutputRow(rowEl, fail, sev) {
     stamp.className = "action-output-timestamp";
     stamp.textContent = new Date().toLocaleTimeString();
     rowEl.insertBefore(stamp, rowEl.firstChild);
-    el.insertBefore(rowEl, el.firstChild);
-    const rows = el.querySelectorAll(".action-output-row");
+    const pinned = el.querySelector(".action-output-pinned");
+    el.insertBefore(rowEl, pinned ? pinned.nextSibling : el.firstChild);
+    const rows = el.querySelectorAll(".action-output-row:not(.action-output-pinned)");
     if (rows.length > MAX_ACTION_OUTPUT_ROWS) {
         for (let i = MAX_ACTION_OUTPUT_ROWS; i < rows.length; i++) {
             rows[i].remove();
@@ -7946,6 +7970,7 @@ function setActionOutput(text, fail) {
 function clearActionOutput() {
     const el = document.getElementById("action-output");
     if (el) el.innerHTML = "";
+    renderMinerUpdatesNotice();
     actionOutputSev = "";
     if (el) el.classList.remove("has-new", "has-new-fail", "sev-flash", "sev-persist", ...ACTION_OUTPUT_SEV_ORDER.map(x => "fsev-" + x), ...ACTION_OUTPUT_SEV_CLASSES);
 }
@@ -9337,6 +9362,56 @@ function initDocsViewer() {
     });
 }
 
+async function loadMinerVersionCheck() {
+    const st = document.getElementById("miner-check-status");
+    try {
+        const res = await fetch(`${API}/api/miner-version-check`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const d = await res.json();
+        const en = document.getElementById("miner-check-enabled");
+        const tm = document.getElementById("miner-check-time");
+        if (en) en.checked = !!d.enabled;
+        const au = document.getElementById("miner-check-auto-update");
+        if (au) au.checked = !!d.auto_update;
+        if (tm) tm.value = d.time || "00:00";
+        if (st) {
+            const when = d.checked ? new Date(d.checked * 1000).toLocaleString() : "never";
+            st.textContent = `Last check: ${when}${d.failed ? `, ${d.failed} could not be checked` : ""}${(d.updates || []).length ? `, ${d.updates.length} newer` : ""}`;
+        }
+    } catch (err) {
+        if (st) st.textContent = "Could not load the miner version check setting ( " + err.message + " )";
+    }
+}
+async function saveMinerVersionCheck() {
+    const st = document.getElementById("miner-check-status");
+    const time = document.getElementById("miner-check-time")?.value || "00:00";
+    try {
+        const res = await fetch(`${API}/api/miner-version-check`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, auto_update: !!document.getElementById("miner-check-auto-update")?.checked, time }),
+        });
+        if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
+        if (st) st.textContent = "Saved";
+    } catch (err) {
+        if (st) st.textContent = "Save failed ( " + err.message + " )";
+    }
+}
+async function runMinerVersionCheck() {
+    const st = document.getElementById("miner-check-status");
+    const btn = document.getElementById("btn-miner-check-run");
+    if (btn) btn.disabled = true;
+    if (st) st.textContent = "Checking GitHub...";
+    try {
+        const res = await fetch(`${API}/api/miner-version-check/run`, { method: "POST" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await loadMinerVersionCheck();
+    } catch (err) {
+        if (st) st.textContent = "Check failed ( " + err.message + " )";
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
 function switchSettingsMainTab(tabName) {
     const serverGroup = tabName === "server" || tabName === "backups";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
@@ -9358,6 +9433,7 @@ function switchSettingsMainTab(tabName) {
     });
     if (tabName === "server") {
         loadPendingCmds();
+        loadMinerVersionCheck();
     }
     if (tabName === "docs") {
         docsEnsureLoaded();
@@ -22394,6 +22470,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
+    document.getElementById("btn-miner-check-save")?.addEventListener("click", saveMinerVersionCheck);
+    document.getElementById("btn-miner-check-run")?.addEventListener("click", runMinerVersionCheck);
     document.getElementById("btn-templates-add-algocoin")?.addEventListener("click", () => tcOpen("algocoin"));
     document.getElementById("btn-templates-add-poolhint")?.addEventListener("click", () => tcOpen("poolhint"));
     document.getElementById("templates-coin-select")?.addEventListener("change", () => tcOnSelect(tcKindNow));
@@ -22531,6 +22609,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-action-output-clear")?.addEventListener("click", (ev) => {
         ev.stopPropagation();
         clearActionOutput();
+        fetch(`${API}/api/action-notices`, { method: "DELETE" }).catch(() => {});
     });
     setActionMode(currentActionMode);
     await loadConfig();

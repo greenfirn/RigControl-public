@@ -259,6 +259,8 @@ _mqtt_client_ref: "aiomqtt.Client | None" = None
 mqtt_stop: asyncio.Event | None = None
 mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
+miner_version_task: asyncio.Task | None = None
+miner_version_check: dict = {"enabled": True, "auto_update": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}}
 dashboard_since = 0.0
 last_refresh_ts = 0.0
 OFFLINE_GRACE_PERIOD = 60
@@ -1594,6 +1596,7 @@ default_config = {
     "scheduler_profiles": {},
     "fan_profiles": {},
     "fan_migrated": False,
+    "miner_version_check": {"enabled": True, "auto_update": False, "time": "00:00"},
     "telemetry_visible_groups": None
 }
 def _client_ip(request: Request) -> str:
@@ -2407,6 +2410,10 @@ def load_all_settings():
             scheduler_profiles.update(config.get("scheduler_profiles") or {})
             fan_profiles.update(config.get("fan_profiles") or {})
             fan_migrated = bool(config.get("fan_migrated", False))
+            miner_version_check.update(config.get("miner_version_check") or {})
+            action_notices[:] = [n for n in (config.get("action_notices") or []) if isinstance(n, dict) and n.get("text")][-20:]
+            if not isinstance(miner_version_check.get("latest"), dict):
+                miner_version_check["latest"] = {}
             telemetry_visible_groups = config.get("telemetry_visible_groups", None)
             os.environ["EMAIL_ENABLED"] = str(notification_settings.get("email_enabled", True))
             os.environ["SMS_PRIMARY_ENABLED"] = str(notification_settings.get("sms_primary_enabled", False))
@@ -2489,6 +2496,8 @@ def save_all_settings():
             "scheduler_profiles": scheduler_profiles,
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
+            "miner_version_check": miner_version_check,
+            "action_notices": action_notices,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
             "worker_applied": worker_applied
@@ -3129,7 +3138,156 @@ async def push_action_notice_to_ws(text: str, persist: bool = False, fail: bool 
         action_notices.append({"text": text, "ts": ts})
         del action_notices[:-20]
         log(f"[Notice] {text}")
+        await save_all_settings_async()
     await ws_send_all({"action_notice": text, "ts": ts, "fail": True} if fail else {"action_notice": text, "ts": ts})
+MINER_BUILTIN_REPOS = {
+    "xmrig": "xmrig/xmrig", "bzminer": "bzminer/bzminer", "wildrig-multi": "andru-kun/wildrig-multi", "wildrig-ng": "andru-kun/wildrig-ng",
+    "srbminer": "doktor83/SRBMiner-Multi", "srbminer-multi": "doktor83/SRBMiner-Multi", "srbminer-gpu": "doktor83/SRBMiner-Multi",
+    "srbminer-cpu": "doktor83/SRBMiner-Multi", "srbminer-multi-cpu": "doktor83/SRBMiner-Multi", "rigel": "rigelminer/rigel",
+    "lolminer": "Lolliedieb/lolMiner-releases", "onezerominer": "OneZeroMiner/OneZeroMiner", "gminer": "develsoftware/GMinerRelease",
+    "teamredminer": "todxx/teamredminer", "trex": "trexminer/T-Rex", "t-rex": "trexminer/T-Rex",
+}
+MINER_BUILTIN_STRIP_V = {"xmrig", "onezerominer", "teamredminer"}
+_miner_check_running = False
+def miner_repo_for(name, d):
+    """( repo, strip_v ) of a known miner template: its GitHub release install_url, or the built-in table, else None"""
+    m = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/download/", str((d or {}).get("install_url") or ""))
+    if m:
+        return m.group(1), "v%VERSION%" in str(d.get("install_url"))
+    if name in MINER_BUILTIN_REPOS:
+        return MINER_BUILTIN_REPOS[name], name in MINER_BUILTIN_STRIP_V
+    return None
+def _github_json(url):
+    import urllib.request, urllib.error
+    hdr = {"Accept": "application/vnd.github+json", "User-Agent": "rigcontrol-miner-version-check"}
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        hdr["Authorization"] = "Bearer " + token
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=20) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise RuntimeError(f"HTTP {e.code}" + (" ( GitHub rate limit )" if e.code == 403 else ""))
+def github_latest_tag(repo):
+    j = _github_json(f"https://api.github.com/repos/{repo}/releases/latest")
+    if isinstance(j, dict) and j.get("tag_name"):
+        return j["tag_name"]
+    rel = _github_json(f"https://api.github.com/repos/{repo}/releases?per_page=10") or []
+    for r in rel:
+        if not r.get("draft") and r.get("tag_name"):
+            return r["tag_name"]
+    return None
+def _known_miners():
+    with open(_templates_file_path(), "r", encoding="utf-8") as f:
+        known = (json.load(f) or {}).get("known_miners")
+    return known if isinstance(known, dict) else {}
+def miner_lookup_latest(known):
+    """Blocking, run in a thread: latest GitHub release of each known miner. Returns ( {name: version}, failed names )"""
+    latest, failed, cache = {}, [], {}
+    for name, d in known.items():
+        info = miner_repo_for(name, d) if isinstance(d, dict) else None
+        if not info:
+            continue
+        repo, strip_v = info
+        if repo not in cache:
+            try:
+                cache[repo] = github_latest_tag(repo)
+            except Exception as e:
+                cache[repo] = None
+                log(f"[MinerVersions] {repo}: {e}")
+        tag = cache[repo]
+        if not tag:
+            failed.append(name)
+            continue
+        latest[name] = re.sub(r"^[vV]", "", tag) if strip_v else tag
+    return latest, failed
+def miner_updates_list():
+    """Miners whose latest known release differs from the template version now, so it clears itself once the templates are updated"""
+    try:
+        known = _known_miners()
+    except Exception:
+        return []
+    out = []
+    for name, ver in sorted((miner_version_check.get("latest") or {}).items()):
+        d = known.get(name)
+        if isinstance(d, dict) and str(d.get("version") or "") != ver:
+            out.append({"name": name, "current": str(d.get("version") or ""), "latest": ver})
+    return out
+def miner_updates_payload():
+    return {"updates": miner_updates_list(), "checked": miner_version_check.get("checked") or 0,
+            "failed": miner_version_check.get("failed") or 0}
+def apply_miner_template_versions(ups):
+    """Blocking, run in a thread: writes the new versions into templates.json ( backup next to it first ), same 4 space layout the Templates tab saves"""
+    path = _templates_file_path()
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+    cfg = json.loads(text)
+    known = cfg.get("known_miners") or {}
+    changed = 0
+    for u in ups:
+        d = known.get(u["name"])
+        if isinstance(d, dict) and str(d.get("version") or "") != u["latest"]:
+            d["version"] = u["latest"]
+            changed += 1
+    if changed:
+        write_text_atomic(path.with_name(path.name + ".bak-versions"), text)
+        write_text_atomic(path, json.dumps(cfg, indent=4, ensure_ascii=False) + "\n")
+    return changed
+async def push_miner_updates():
+    await ws_send_all({"miner_updates": miner_updates_payload()})
+async def check_miner_versions():
+    """One check now: looks up the latest releases ( thread ), keeps them, tells the dashboards"""
+    global _miner_check_running
+    if _miner_check_running:
+        return
+    _miner_check_running = True
+    try:
+        miner_version_check["last_run_date"] = datetime.now().strftime("%Y-%m-%d")
+        known = await asyncio.to_thread(_known_miners)
+        latest, failed = await asyncio.to_thread(miner_lookup_latest, known)
+        miner_version_check["latest"].update(latest)
+        miner_version_check["failed"] = len(failed)
+        miner_version_check["checked"] = time.time()
+        await save_all_settings_async()
+        ups = miner_updates_list()
+        auto_note = ""
+        if ups and miner_version_check.get("auto_update"):
+            try:
+                n = await asyncio.to_thread(apply_miner_template_versions, ups)
+                auto_note = f", {n} template version(s) updated automatically ( backup: templates.json.bak-versions )"
+                await push_action_notice_to_ws("Miner template versions updated automatically: " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in ups), persist=True)
+                ups = miner_updates_list()
+            except Exception as e:
+                auto_note = f", automatic template update failed: {e}"
+        log(f"[MinerVersions] Checked {len(latest) + len(failed)} miner(s): {len(ups)} newer"
+            + (f", {len(failed)} could not be checked ( {', '.join(failed)} )" if failed else "")
+            + (": " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in ups) if ups else "") + auto_note)
+        await push_miner_updates()
+    except Exception as e:
+        log(f"[MinerVersions] Check failed: {e}")
+    finally:
+        _miner_check_running = False
+def _parse_hhmm(s):
+    m = re.match(r"^([01]\d|2[0-3]):([0-5]\d)$", str(s or ""))
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+async def miner_version_loop():
+    """Once a day at the set time ( the server's local time ), also right away when today's check was missed ( server was off )"""
+    log("[MinerVersions] Loop started")
+    await asyncio.sleep(30)
+    while True:
+        try:
+            if miner_version_check.get("enabled"):
+                now = datetime.now()
+                if (miner_version_check.get("last_run_date") != now.strftime("%Y-%m-%d")
+                        and (now.hour, now.minute) >= _parse_hhmm(miner_version_check.get("time"))):
+                    await check_miner_versions()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log(f"[MinerVersions] Loop error: {e}")
+        await asyncio.sleep(60)
 async def push_cmd_response_to_ws(resp: dict):
     message = {"cmd_response": resp}
     await ws_send_all(message)
@@ -3366,11 +3524,14 @@ async def websocket_endpoint(websocket: WebSocket):
             dashboard_since = time.time()
     log(f"[WS] Client connected (total: {len(connected_clients)})")
     for _n in list(action_notices):
-        if time.time() - _n["ts"] < 86400:
-            try:
-                await websocket.send_json({"action_notice": _n["text"], "ts": _n["ts"]})
-            except Exception:
-                break
+        try:
+            await websocket.send_json({"action_notice": _n["text"], "ts": _n["ts"]})
+        except Exception:
+            break
+    try:
+        await websocket.send_json({"miner_updates": miner_updates_payload()})
+    except Exception:
+        pass
     if first_client:
         last_refresh_ts = time.time()
         schedule_push(WS_PUSH_MIN_INTERVAL)
@@ -4400,6 +4561,31 @@ async def update_quick_actions(payload: QuickActionsIn):
         "message": "Quick actions updated",
         "quick_actions": quick_actions
     }
+@router.delete("/api/action-notices")
+async def clear_action_notices():
+    """Clear in the dashboard's Action Output: the kept server notices are dropped too, so they are not shown again on the next open"""
+    action_notices.clear()
+    await save_all_settings_async()
+    return {"status": "success"}
+@router.get("/api/miner-version-check")
+async def get_miner_version_check():
+    return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "time": miner_version_check.get("time") or "00:00",
+            "running": _miner_check_running, **miner_updates_payload()}
+@router.put("/api/miner-version-check")
+async def put_miner_version_check(payload: dict):
+    t = str(payload.get("time") or "00:00")
+    if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", t):
+        raise HTTPException(400, "time must be HH:MM ( 24 hour )")
+    miner_version_check["enabled"] = bool(payload.get("enabled"))
+    miner_version_check["auto_update"] = bool(payload.get("auto_update"))
+    miner_version_check["time"] = t
+    await save_all_settings_async()
+    log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}, automatic template update {'on' if miner_version_check['auto_update'] else 'off'}")
+    return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "time": t}
+@router.post("/api/miner-version-check/run")
+async def run_miner_version_check():
+    await check_miner_versions()
+    return {"status": "success", **miner_updates_payload()}
 @router.get("/api/schedules")
 async def get_schedules():
     return list(scheduler_profiles.values())
@@ -4475,7 +4661,7 @@ async def update_telemetry_columns(payload: TelemetryColumnsIn):
     }
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global mqtt_stop, mqtt_task, scheduler_task, dashboard_since, last_offline_ping_ts
+    global mqtt_stop, mqtt_task, scheduler_task, miner_version_task, dashboard_since, last_offline_ping_ts
     load_all_settings()
     async with clients_lock:
         connected_clients.clear()
@@ -4520,6 +4706,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         log(f"[LocalDB Init] Error checking status log database: {e}")
     scheduler_task = asyncio.create_task(scheduler_loop())
+    miner_version_task = asyncio.create_task(miner_version_loop())
     yield
     log("[Shutdown] Dashboard server stopping")
     stop_notification_workers()
@@ -4531,6 +4718,9 @@ async def lifespan(app: FastAPI):
     if scheduler_task:
         scheduler_task.cancel()
         scheduler_task = None
+    if miner_version_task:
+        miner_version_task.cancel()
+        miner_version_task = None
     log("[Shutdown] Closing SQLite connections across all threads...")
     local_flightsheet_db.close_all()
     local_overclock_db.close_all()
@@ -4701,6 +4891,7 @@ async def save_templates_config(payload: dict):
     except Exception as e:
         raise HTTPException(500, f"Failed to save templates.json: {e}")
     log(f"[Templates] Saved {path}")
+    await push_miner_updates()
     return {"ok": True}
 @router.get("/sw.js")
 async def dashboard_service_worker():

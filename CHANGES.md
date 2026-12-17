@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action Output server notices stay until cleared
+
+**What:** the server notices that are kept for dashboards that open later ( worker booted / service disabled, miner templates updated automatically ) are no longer dropped after 24 hours: every dashboard that connects gets them until Action Output is cleared. The Clear button now also tells the server ( `DELETE /api/action-notices` ), so cleared notices are not shown again on the next open. They are also saved in `rigcontrol_config.json` ( `action_notices` ) so a server restart keeps them. Still the last 20 only. Old ones show with their date and time in front ( as before for notices older than a minute ). Clearing on one dashboard does not remove the rows already shown on another open dashboard until it reloads.
+
+**Verified:** py_compile of both servers, `node --check`; NOT run: a real server, the Clear button or a reconnect in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner version check: automatic template update option ( off by default )
+
+**What:** new checkbox **Update the templates automatically** in Settings > Server > Miner Versions ( off by default, saved with the check setting as `auto_update` ). When it is on and a check finds newer versions ( the nightly one or Check now ), the server writes them into the `version` of the known miner templates in `templates.json` itself ( 4 space layout like the Templates tab saves, the old file is kept as `templates.json.bak-versions` ), shows "Miner template versions updated automatically: xmrig 6.21.0 -> 6.22.0" in Action Output ( kept like other server notices ) and the pinned "newer versions" message goes away. Off = only reported, as before. Workers are not touched, they pick the template version up from the flightsheet the next time it is applied.
+
+**Verified:** py_compile of both servers; stub test on a temp templates.json: with the option off nothing is written and the update list stays, with it on the version is written, other content ( including non ASCII ) is kept, the backup holds the old version, the update list empties and the notice is sent. NOT run: a real server, real GitHub, the checkbox in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Nightly check for newer miner versions
+
+**What:** Settings > Server has a new **Miner Versions** box: a **Check for newer miner versions** checkbox ( on by default ), a **Check Time** ( 00:00 by default, the server's local time ), **Save** and **Check now**. The dashboard server ( Pi and Windows ) runs a daily task: at that time it looks up the latest GitHub release of every known miner in `templates.json` ( same repos and version rules as the Miner version update button ) and keeps the results in `rigcontrol_config.json` ( `miner_version_check` ). If the server was off at that time the check runs when it is next up, the same day. A miner is flagged when its latest release differs from the template `version`. A flagged list is a pinned, yellow bordered message at the top of Action Output ( "Newer miner versions available: xmrig 6.21.0 -> 6.22.0 ... " ) sent to every dashboard when it connects and when a check finishes; Clear does not remove it. It goes away by itself once the templates hold the new versions ( the server re-evaluates when `templates.json` is saved ). New endpoints `GET / PUT /api/miner-version-check` and `POST /api/miner-version-check/run`. `GITHUB_TOKEN` in the server environment is used when set ( rate limit ).
+
+**Verified:** py_compile of both servers; the lookup / compare / push functions run with a stubbed GitHub lookup on a temp templates.json ( two miners flagged, one custom miner from its install_url repo, the message list empties after the template versions are bumped, bad time falls back to 00:00 ); `node --check`. NOT run: the real server loop at midnight, real GitHub calls, the Settings box and the pinned row in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Install / remove services row is a dark grey banner
 
 **What:** the install / remove service row at the top of the Flightsheets, Scheduler, Fan and Watchdog tabs ( `.fs-install-services` ) has a dark grey background ( `#2f3237` ), padding and rounded corners instead of the line under it.
