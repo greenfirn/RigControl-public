@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan load header reads as one sentence
+
+**What:** after Load from worker the Fan header reads "( 1 ) worker selected - loaded from: NAME the fan service settings and curve ( as the default )" ( header note "- loaded from: NAME", status "the fan service settings and curve ( as the default )" ).
+
+**Verified:** node syntax check, not run in a browser.
+
+## Fan load status note shortened
+
+**What:** the status after Load from worker reads "Loaded the fan service settings and curve ( as the default )", the worker name is already in the header.
+
+**Verified:** node syntax check.
+
 ## Fan Service Settings: 4 per row
 
 **What:** the Fan Service Settings fields are laid out 4 per row ( 2 rows of 4 ).

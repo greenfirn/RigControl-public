@@ -15364,7 +15364,7 @@ async function fanDeleteProfile() {
 }
 function fanSetLoadedNote(rig) {
     const el = document.getElementById("fan-loaded-note");
-    if (el) el.textContent = rig ? ` - loaded from worker: ${rig}` : "";
+    if (el) el.textContent = rig ? ` - loaded from: ${rig}` : "";
 }
 function fanClearEditor() {
     fanSetLoadedNote("");
@@ -15488,7 +15488,7 @@ function fanHandleFetchResult(r) {
         defInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
     fanSetLoadedNote(r.rig);
-    if (st) st.textContent = `Loaded the fan service settings and curve ( as the default ) from ${r.rig}`;
+    if (st) st.textContent = "the fan service settings and curve ( as the default )";
 }
 function fanSendIt() {
     if (fanCheckedIds.size > 0) { fanSendChecked(); return; }
