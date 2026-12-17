@@ -10716,3 +10716,11 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
 .fs-install-services .svc-apply-to { margin-right: 10px; }
 .fan-table .fan-col-del { width: 44px; }
 .fan-table td, .fan-table th { vertical-align: middle; }
+body.tabs-top .view-tabs-sub {
+    padding-top: 0;
+}
+body:not(.tabs-top) .view-tabs-sub {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-modal);
+}

@@ -2566,7 +2566,7 @@ function initSideNav() {
     btn.dataset.wired = "1";
     let collapsed = false;
     try { collapsed = localStorage.getItem(SIDE_NAV_COLLAPSED_KEY) === "1"; } catch (e) {}
-    document.querySelectorAll("#view-tabs .view-tab").forEach((tab) => {
+    document.querySelectorAll("#view-tabs .view-tab, #view-tabs-sub .view-tab").forEach((tab) => {
         const text = tab.querySelector(".view-tab-text");
         if (text) tab.title = text.textContent.trim();
     });
@@ -2898,7 +2898,7 @@ function resetSavedTabWidthsOnce() {
     } catch (e) {}
 }
 function mainTabsWidth() {
-    const tabs = Array.from(document.querySelectorAll("#view-tabs .view-tab")).filter((t) => t.offsetParent !== null);
+    const tabs = Array.from(document.querySelectorAll("#view-tabs .view-tab, #view-tabs-sub .view-tab")).filter((t) => t.offsetParent !== null);
     if (!tabs.length) return 0;
     const lefts = tabs.map((t) => t.getBoundingClientRect().left);
     const rights = tabs.map((t) => t.getBoundingClientRect().right);
@@ -3587,7 +3587,7 @@ function saveTabLayout(mode) {
 function placeWorkerDetailBar() {
     const bar = document.getElementById("worker-detail-bar");
     const wrap = document.getElementById("sticky-top-wrap");
-    const tabs = document.getElementById("view-tabs");
+    const tabs = document.getElementById("view-tabs-sub") || document.getElementById("view-tabs");
     if (!bar || !wrap) return;
     if (tabs && tabs.parentElement === wrap) tabs.insertAdjacentElement("afterend", bar);
     else wrap.appendChild(bar);
@@ -3599,6 +3599,8 @@ function applyTabLayout(mode) {
     if (tabs) {
         const target = document.getElementById(value === "top" ? "sticky-top-wrap" : "side-nav");
         if (target && tabs.parentElement !== target) target.appendChild(tabs);
+        const sub = document.getElementById("view-tabs-sub");
+        if (target && sub && sub.parentElement !== target) target.appendChild(sub);
     }
     placeWorkerDetailBar();
     const select = document.getElementById("tab-layout-select");
@@ -8918,7 +8920,7 @@ function initViewTabs() {
     const tabBar = document.getElementById("view-tabs");
     if (!tabBar || tabBar.dataset.wired) return;
     tabBar.dataset.wired = "1";
-    tabBar.querySelectorAll(".view-tab").forEach((tab) => {
+    document.querySelectorAll("#view-tabs .view-tab, #view-tabs-sub .view-tab").forEach((tab) => {
         tab.addEventListener("click", () => {
             if (tab.dataset.tabPanel === "stats") {
                 openStatsModal();
