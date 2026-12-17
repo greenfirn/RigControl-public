@@ -10098,7 +10098,7 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 .docs-open-github {
     color: var(--text-accent);
     font-size: var(--font-size-label);
-    margin-left: auto;
+    margin-left: 6px;
 }
 .docs-viewer-status {
     margin: 4px 0 6px;

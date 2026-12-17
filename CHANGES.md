@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings Docs: Open on GitHub link left justified
+
+**What:** the Open on GitHub link in the Docs viewer bar now sits right after Reload with the other controls instead of being pushed to the right edge.
+
+**Verified:** CSS only, not run in a browser.
+
 ## Fan list column widths no longer smaller than their headers
 
 **What:** the measured widths of the first four columns now use the header's own font ( weight, letter spacing, uppercase ) and 14px extra, so a column is never narrower than its header title.
