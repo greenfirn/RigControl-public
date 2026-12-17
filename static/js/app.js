@@ -15686,6 +15686,7 @@ function initFanPlot() {
     rows.addEventListener("input", (e) => { if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) { if (e.target.classList.contains("fan-value")) { fanPlotActive = e.target; fanPlotDraft = null; } fanPlotDraw(); } });
     rows.addEventListener("click", () => setTimeout(fanPlotDraw, 0));
     document.getElementById("btn-fan-plot-close")?.addEventListener("click", fanPlotHide);
+    document.getElementById("btn-fan-plot-close-btn")?.addEventListener("click", fanPlotHide);
     rows.addEventListener("click", (e) => {
         const g = e.target.closest && e.target.closest(".fan-plot-open");
         if (!g) return;

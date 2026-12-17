@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot buttons: Apply, Reset, Close
+
+**What:** the plot module's buttons are Apply ( green ), Reset ( Clear colors ) and a Close button right justified. The colors were missing because the module moved out of the Fan tab, their rules were scoped to it, they now apply to the module itself.
+
+**Verified:** CSS / markup / node syntax check, not run in a browser.
+
 ## Fan plot module opens centered
 
 **What:** the plot module opens in the middle of the screen like Send Cmd / Logs instead of next to the field.

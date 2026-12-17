@@ -10828,3 +10828,44 @@ body:not(.tabs-top) .view-tabs-sub {
     left: 50%;
     transform: translate(-50%, -50%);
 }
+#fan-plot-wrap .fan-plot-btns {
+    justify-content: flex-start;
+    gap: 10px;
+    margin-top: 6px;
+}
+#fan-plot-wrap .fan-plot-btns .fan-plot-close-btn {
+    margin-left: auto;
+}
+#fan-plot-wrap .cmd-btn {
+    min-width: 3.7em;
+    height: 2.3em;
+    padding: 0 0.8em;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: var(--font-size-module-btn);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s, border-color 0.2s;
+    flex: 0 0 auto;
+}
+#fan-plot-wrap #btn-fan-plot-apply {
+    border-color: var(--text-success);
+    color: var(--text-success);
+    background: color-mix(in srgb, var(--text-success) 12%, transparent);
+}
+#fan-plot-wrap #btn-fan-plot-apply:hover {
+    background: color-mix(in srgb, var(--text-success) 24%, transparent);
+}
+#fan-plot-wrap #btn-fan-plot-reset {
+    border-color: var(--button-clear-border);
+    background: var(--button-clear-bg);
+    color: var(--button-clear-text);
+    opacity: 0.85;
+}
+#fan-plot-wrap #btn-fan-plot-reset:hover {
+    background: var(--button-clear-hover-bg);
+    border-color: var(--button-clear-hover-border);
+    opacity: 1;
+}
