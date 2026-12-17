@@ -10731,7 +10731,7 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
     margin-bottom: 8px;
     border-bottom: 1px solid var(--border-modal);
 }
-.sched-del { min-width: 0; padding-left: 0; padding-right: 0; width: 100%; }
+.sched-del { flex: 0 0 auto; }
 .fs-install-services .svc-apply-to { margin-right: 10px; }
 .fan-table .fan-col-del { width: 44px; }
 .fan-table td, .fan-table th { vertical-align: middle; }

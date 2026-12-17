@@ -14474,7 +14474,7 @@ function schedAddRow(data) {
         `<td><input type="time" class="sched-stop fs-field-input" value="${wdEsc(d.stop || "06:00")}"></td>` +
         `<td><details class="sched-days"><summary class="sched-days-summary">${wdEsc(schedDaysLabel(days))}</summary><div class="sched-days-list">${dayBoxes}</div></details></td>` +
         `<td class="sched-slot"></td>` +
-        `<td><button type="button" class="cmd-btn danger sched-del" title="Delete this row" aria-label="Delete this row">&#10005;</button></td>`;
+        `<td><button type="button" class="oc-remove-row sched-del" title="Remove row" aria-label="Remove row">&times;</button></td>`;
     document.getElementById("sched-rows")?.appendChild(tr);
     schedRefreshRow(tr);
     return tr;

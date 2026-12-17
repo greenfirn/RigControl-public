@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler row remove button same size as the other tabs
+
+**What:** the row x in the Scheduler is the same small x button as in Overclocking / Fan ( 24px ), it was a full size button.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Scheduler and Fan rows highlight the active row
 
 **What:** the row you click or type in gets the selected row background ( the same color as the selected Watchdog row ) in the Scheduler and Fan tables. Overlap red rows in the Scheduler keep their red.
