@@ -937,6 +937,39 @@
             </div>
         </div>
     </div>
+    <div id="active-wp-modal" class="cmd-modal row-collapsed hidden">
+        <div class="cmd-dialog active-wp-dialog">
+            <div class="cmd-footer">
+                <label class="wallpaper-fit-toggle" title="Animated background behind the page: stars flying toward you or past sideways ( nearer ones move faster ), or falling snow. Needs transparent page surfaces, the Starfield theme sets them. Saved with the theme. Shown still when the system asks for reduced motion">
+                    Effect
+                    <select id="starfield-direction" class="starfield-select">
+                        <option value="off">Off</option>
+                        <option value="forward">Stars - toward</option>
+                        <option value="left">Stars - left</option>
+                        <option value="right">Stars - right</option>
+                        <option value="hyper">Stars - hyperspace</option>
+                        <option value="snow">Snow</option>
+                        <option value="rain">Rain</option>
+                        <option value="matrix">Matrix rain</option>
+                        <option value="embers">Embers</option>
+                        <option value="fireflies">Fireflies</option>
+                        <option value="bubbles">Bubbles</option>
+                        <option value="network">Network</option>
+                        <option value="aurora">Aurora</option>
+                        <option value="fog">Fog</option>
+                        <option value="fleet">Fleet ( one dot per worker )</option>
+                    </select>
+                </label>
+                <label class="wallpaper-fit-toggle" title="Effect speed ( 1 slow - 10 fast )">
+                    Speed <input type="range" id="starfield-speed" min="1" max="10" step="1" value="5" class="starfield-range">
+                </label>
+                <label class="wallpaper-fit-toggle" title="Number of stars / flakes ( 50 - 1000 )">
+                    Count <input type="range" id="starfield-count" min="50" max="1000" step="50" value="300" class="starfield-range">
+                </label>
+                <button type="button" class="cmd-btn cancel" id="btn-active-wp-close">Close</button>
+            </div>
+        </div>
+    </div>
     <div id="color-scheme-modal" class="cmd-modal hidden">
         <div class="cmd-dialog">
             <div class="cmd-header">
@@ -2080,32 +2113,6 @@
                 <label class="wallpaper-fit-toggle" title="Solid color shown behind the wallpaper when it doesn't fill the whole screen (e.g. with Fit) - pick something matching the image's edges instead of it fading into the default background">
                     BG <input type="color" id="color-wallpaper-backdrop" class="color-picker-input">
                 </label>
-                <label class="wallpaper-fit-toggle" title="Animated background behind the page: stars flying toward you or past sideways ( nearer ones move faster ), or falling snow. Needs transparent page surfaces, the Starfield theme sets them. Saved with the theme. Shown still when the system asks for reduced motion">
-                    Effect
-                    <select id="starfield-direction" class="starfield-select">
-                        <option value="off">Off</option>
-                        <option value="forward">Stars - toward</option>
-                        <option value="left">Stars - left</option>
-                        <option value="right">Stars - right</option>
-                        <option value="hyper">Stars - hyperspace</option>
-                        <option value="snow">Snow</option>
-                        <option value="rain">Rain</option>
-                        <option value="matrix">Matrix rain</option>
-                        <option value="embers">Embers</option>
-                        <option value="fireflies">Fireflies</option>
-                        <option value="bubbles">Bubbles</option>
-                        <option value="network">Network</option>
-                        <option value="aurora">Aurora</option>
-                        <option value="fog">Fog</option>
-                        <option value="fleet">Fleet ( one dot per worker )</option>
-                    </select>
-                </label>
-                <label class="wallpaper-fit-toggle" title="Effect speed ( 1 slow - 10 fast )">
-                    Speed <input type="range" id="starfield-speed" min="1" max="10" step="1" value="5" class="starfield-range">
-                </label>
-                <label class="wallpaper-fit-toggle" title="Number of stars / flakes ( 50 - 1000 )">
-                    Count <input type="range" id="starfield-count" min="50" max="1000" step="50" value="300" class="starfield-range">
-                </label>
                 <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-wallpaper-clear-themes" title="Remove the main background wallpaper">&#10005;</button>
                 <input type="file" id="wallpaper-file-input" accept="image/*" style="display:none">
                 <button type="button" class="cmd-btn secondary" id="btn-color-scheme-collapse" title="Collapse this panel down to just this footer row so you can see the live page, click again to bring it back">Collapse</button>
@@ -2165,6 +2172,9 @@
         <span class="action-mode-sep"></span>
         <button class="action-btn" id="btn-color-scheme" title="Themes">
            🎨
+        </button>
+        <button class="action-btn" id="btn-active-wp" title="Active wallpaper: animated stars, snow, rain, matrix rain and more behind the page">
+           ✨
         </button>
         <button class="action-btn" id="btn-remote-logout" title="Log out of remote unlock (return to view-only)" style="display:none;">
            🔒

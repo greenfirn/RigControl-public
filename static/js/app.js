@@ -285,7 +285,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -9211,6 +9211,12 @@ function initRefreshTimer() {
 }
 function setupRefreshTimerEventListeners() {
     document.getElementById("btn-color-scheme")?.addEventListener("click", openColorSchemeModal);
+    document.getElementById("btn-active-wp")?.addEventListener("click", () => {
+        document.getElementById("active-wp-modal")?.classList.toggle("hidden");
+    });
+    document.getElementById("btn-active-wp-close")?.addEventListener("click", () => {
+        document.getElementById("active-wp-modal")?.classList.add("hidden");
+    });
     document.getElementById("btn-close-color-scheme")?.addEventListener("click", closeColorSchemeModal);
     document.getElementById("btn-color-scheme-close-x")?.addEventListener("click", closeColorSchemeModal);
     document.getElementById("btn-refresh-now")?.addEventListener("click", triggerManualRefresh);
