@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES note for the Fan tab
+
+**What:** added an update note for the new Fan tab ( what moved, the one-time migration on first open, send the fan profiles and the overclock profiles again ).
+
+**Verified:** text only.
+
 ## Fan plot Apply tooltip
 
 **What:** removed "( nothing is sent to the workers )" from the plot Apply button's tooltip.
