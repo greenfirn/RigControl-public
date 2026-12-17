@@ -2540,17 +2540,13 @@ nvidia-smi
             <div class="cmd-body">
                 <div class="settings-section">
                     <div class="sched-top-row">
-                        <label class="checkbox-label" title="Off: the scheduler on the worker does nothing, the schedule rows are kept.">
-                            <input type="checkbox" id="sched-enabled" checked>
-                            <span class="checkbox-text">Scheduler enabled</span>
-                        </label>
                         <span class="sched-worker-time" id="sched-worker-time"></span>
                     </div>
                     <div class="section-header">Schedules <span class="wdconfig-section-header-hint">At the start time the flightsheet is applied to its slot ( the slot is taken from the flightsheet ), at the stop time the flightsheet that was running before is put back. A stop time earlier than the start time runs overnight into the next day. Times are the worker's local time. A flightsheet is copied to the worker when you Apply, apply again after editing it.</span></div>
                     <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
                         <button class="cmd-btn" id="btn-sched-add-row" title="Add a schedule row">+ Add Schedule</button>
                         <button class="cmd-btn secondary" id="btn-sched-load" title="Load the schedule saved on the worker in Apply to ( or the one selected worker )">&#8635; Load from worker</button>
-                        <button class="cmd-btn secondary" id="btn-sched-install" title="Install or update the scheduler service on the selected workers ( the service runs the schedule, it is not installed by default )">Install service</button>
+                        <button class="cmd-btn secondary" id="btn-sched-install" title="Write the scheduler service on the Apply to workers without a full agent update ( the agent install / update does it too ). It is not enabled or started, Save and start scheduler does that.">Install service</button>
                     </div>
                     <div class="wdconfig-table-wrap">
                         <table class="wdconfig-table sched-table">
@@ -2587,7 +2583,7 @@ nvidia-smi
                     <input type="checkbox" id="confirm-sched">
                     <span class="checkbox-text">Confirm</span>
                 </label>
-                <select id="sched-send-mode" class="cmd-select" title="Save only: writes the schedule to the workers, the scheduler service is not touched ( a running service picks the change up within seconds ). Save and start scheduler: writes the schedule, then enables and starts the scheduler service ( install it first with Install service ).">
+                <select id="sched-send-mode" class="cmd-select" title="Save only: writes the schedule to the workers, the scheduler service is not touched ( a running service picks the change up within seconds ). Save and start scheduler: writes the schedule, then enables and starts the scheduler service ( the agent install / update writes the service, Install service does it for a worker that has not been updated ).">
                     <option value="save">Save only</option>
                     <option value="start">Save and start scheduler</option>
                 </select>

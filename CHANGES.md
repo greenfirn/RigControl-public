@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler tab: layout fixes, no enabled checkbox
+
+**What:** the red empty box under the table was the overlap warning, `.hidden` has no global rule so it showed empty: `.sched-warning.hidden` now hides it. The bottom bar ( Apply to, Confirm, mode, Send it !, Clear ) was stacked full width because `.field-group` and `.cmd-btn-row` stretch: it is one wrapping row now ( Apply to takes the free width ). The "Scheduler enabled" checkbox is removed, a send always writes `enabled: true`, what happens on send is chosen with Save only / Save and start scheduler.
+
+**Verified:** node syntax check, CSS read against the screenshot, not loaded in a browser.
+
+## Scheduler service installed by the agent install / update ( not enabled or started )
+
+**What:** the scheduler installer moved to `rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh` ( `scheduler/rigcontrol_scheduler.sh` is gone, delete it from your repo if you already pushed it ) and is part of `rigcontrol_agent/install.sh` ( new install and update, also the per-file update choice ), `compare-agent-files.sh` and `generate-copy-paste-update.bat` ( `copy-paste-update.sh` itself is NOT regenerated, run the bat ). It writes `/usr/local/bin/rigcontrol_scheduler.py`, `rigcontrol_scheduler.service` and a disabled default `/etc/rigcontrol/rigcontrol-scheduler.json` ( an existing one is kept ), runs `daemon-reload`, and does not enable or start the service; a service that is already running is restarted to load the new program. **Save and start scheduler** ( Scheduler tab ) enables and starts it. **Install service** in the tab now sends this script's verified command.
+
+**Verified:** bash syntax of both scripts; the installer run with paths pointed at a temp tree and a stub `systemctl`: first run writes the files, calls only `daemon-reload` and `is-active` ( no enable / start ), a second run with an active service restarts it, an edited schedule file is kept. NOT run: `rigcontrol_agent/install.sh` itself with the new file, a real worker. Rerun `tools\make-sha256sums.bat` before pushing ( the new file is in `rigcontrol_agent/ubuntu/` and the agent installer downloads and checks it ).
+
 ## Flight Sheets: Install service per slot
 
 **What:** a row under "Apply to slot" with **GPU**, **CPU** and **AUX** buttons that install that slot's miner-control service ( `miner-control_<slot>.service` ) on the Apply to workers ( the selected workers when it is on Workers ), with the sha256 verified `Miner-scripts/Miner-control/install.sh --service <slot>` command. The service is installed, not enabled ( no `--enable` ), sending a flightsheet to the slot restarts it, which starts it. Confirm copies the command to Send Cmd first, same as Send it.

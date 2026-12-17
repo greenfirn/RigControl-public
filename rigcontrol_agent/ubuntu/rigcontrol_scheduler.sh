@@ -1,8 +1,9 @@
 #!/bin/bash
-# RigControl Scheduler - installs the scheduler service on a worker
-#   sudo bash rigcontrol_scheduler.sh            install / update the service, enable it, start it
+# RigControl Scheduler - writes the scheduler program and the systemd service on a worker, does NOT enable or start it
+#   sudo bash rigcontrol_scheduler.sh            write the files ( the agent install / update runs this )
 #   sudo bash rigcontrol_scheduler.sh --remove   stop, disable and remove the service
-# The schedule itself is edited in the dashboard ( Scheduler tab ) and saved to /etc/rigcontrol/rigcontrol-scheduler.json
+# The schedule itself is edited in the dashboard ( Scheduler tab ) and saved to /etc/rigcontrol/rigcontrol-scheduler.json,
+# the Scheduler tab's "Save and start scheduler" enables and starts the service ( an already running service is restarted here to load the new program )
 set -euo pipefail
 if [ "$(id -u)" -ne 0 ]; then echo "run as root: sudo bash $0" >&2; exit 1; fi
 if [ "${1:-}" = "--remove" ]; then
@@ -197,6 +198,4 @@ WantedBy=multi-user.target
 EOF
 [ -f /etc/rigcontrol/rigcontrol-scheduler.json ] || printf '{\n  "enabled": false,\n  "schedules": []\n}\n' > /etc/rigcontrol/rigcontrol-scheduler.json
 systemctl daemon-reload
-systemctl enable --now rigcontrol_scheduler.service
-systemctl restart rigcontrol_scheduler.service
-echo "scheduler service installed and running. edit the schedule in the dashboard ( Scheduler tab ), it is disabled until you apply one."
+if systemctl is-active --quiet rigcontrol_scheduler.service; then systemctl restart rigcontrol_scheduler.service; echo "scheduler service updated and restarted"; else echo "scheduler service installed, not enabled and not started ( Scheduler tab > Save and start scheduler )"; fi

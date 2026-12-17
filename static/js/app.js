@@ -14270,7 +14270,7 @@ async function deleteFlightsheet() {
 }
 const SCHED_CONF_PATH = "/etc/rigcontrol/rigcontrol-scheduler.json";
 const SCHED_DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
-const SCHED_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/scheduler/rigcontrol_scheduler.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"scheduler/rigcontrol_scheduler.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
+const SCHED_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
 let pendingSchedFetchRig = null;
 let schedApplyToRigs = new Set();
 let schedRowSeq = 0;
@@ -14432,7 +14432,7 @@ function schedBuildConf() {
             });
         });
     });
-    return { enabled: !!document.getElementById("sched-enabled")?.checked, schedules };
+    return { enabled: true, schedules };
 }
 function schedBuildCommand(conf, mode) {
     const tag = "RIGCONTROL_SCHEDULER_CONF_EOF";
@@ -14494,8 +14494,6 @@ function schedHandleFetchResult(r) {
     }
     const tbody = document.getElementById("sched-rows");
     if (tbody) tbody.innerHTML = "";
-    const enabledEl = document.getElementById("sched-enabled");
-    if (enabledEl) enabledEl.checked = !!conf.enabled;
     const seen = new Map();
     conf.schedules.forEach((s) => {
         const key = s.row || s.id;
@@ -14580,7 +14578,6 @@ function initScheduler() {
     document.getElementById("btn-sched-clear")?.addEventListener("click", () => { rows.innerHTML = ""; schedCheckOverlaps(); });
     document.getElementById("btn-sched-load")?.addEventListener("click", schedLoadFromWorker);
     document.getElementById("btn-sched-send-it")?.addEventListener("click", schedSendIt);
-    document.getElementById("sched-enabled")?.addEventListener("change", () => {});
     document.getElementById("btn-sched-install")?.addEventListener("click", () => schedSend(SCHED_INSTALL_CMD, "Installing the scheduler service on {n}"));
     document.getElementById("btn-sched-apply-to-toggle")?.addEventListener("click", (e) => {
         e.stopPropagation();

@@ -6,11 +6,13 @@ The schedule is edited in the dashboard's **Scheduler** tab and saved on each wo
 
 ## Install the service on a worker
 
-Use **Install service** in the Scheduler tab ( sends the command to the workers in Apply to ), or run on the worker:
+The agent install and update ( `rigcontrol_agent/install.sh` ) write the scheduler program and `rigcontrol_scheduler.service` on every worker. The service is **not enabled and not started** there, **Save and start scheduler** in the Scheduler tab does that when you send a schedule ( or `sudo systemctl enable --now rigcontrol_scheduler.service` on the worker ).
+
+**Install service** in the Scheduler tab writes just the service on the workers in Apply to, without a full agent update ( also not enabled or started, a service that is already running is restarted to load the new program ). The same command on a worker:
 
 ```bash
-f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/scheduler/rigcontrol_scheduler.sh" -o "$f" \
-  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="scheduler/rigcontrol_scheduler.sh" {print $1}')  $f" | sha256sum -c - \
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh" {print $1}')  $f" | sha256sum -c - \
   && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 

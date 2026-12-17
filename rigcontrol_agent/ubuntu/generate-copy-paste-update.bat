@@ -2,7 +2,7 @@
 setlocal
 cd /d %~dp0
 set OUT=copy-paste-update.sh
-for %%F in (rigcontrol-agent-local.sh rigcontrol_telemetry.sh rigcontrol_cmd.sh rigcontrol_agent.sh rigcontrol_agent-service.sh) do (
+for %%F in (rigcontrol-agent-local.sh rigcontrol_telemetry.sh rigcontrol_cmd.sh rigcontrol_agent.sh rigcontrol_agent-service.sh rigcontrol_scheduler.sh) do (
     if not exist "%%F" (
         echo ERROR: %%F not found in %cd% - aborting, nothing written.
         pause
@@ -21,6 +21,8 @@ for %%F in (rigcontrol-agent-local.sh rigcontrol_telemetry.sh rigcontrol_cmd.sh 
     type "rigcontrol_agent.sh"
     echo.
     type "rigcontrol_agent-service.sh"
+    echo.
+    type "rigcontrol_scheduler.sh"
 ) > "%OUT%"
 echo.
 echo Wrote %OUT%:

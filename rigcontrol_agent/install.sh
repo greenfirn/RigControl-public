@@ -26,6 +26,7 @@ FILES_NEW=(
     rigcontrol_telemetry.sh
     rigcontrol_agent.sh
     rigcontrol_agent-service.sh
+    rigcontrol_scheduler.sh
 )
 FILES_UPDATE=(
     rigcontrol-agent-local.sh
@@ -33,6 +34,7 @@ FILES_UPDATE=(
     rigcontrol_telemetry.sh
     rigcontrol_agent.sh
     rigcontrol_agent-service.sh
+    rigcontrol_scheduler.sh
 )
 
 PI=0
@@ -142,6 +144,7 @@ file_desc() {
         rigcontrol_telemetry.sh)     echo "/usr/local/bin/rigcontrol_telemetry.py, your flags are kept" ;;
         rigcontrol_agent.sh)         echo "/usr/local/bin/rigcontrol_agent.py" ;;
         rigcontrol_agent-service.sh) echo "python venv + systemd service, starts / re-starts the agent" ;;
+        rigcontrol_scheduler.sh)     echo "/usr/local/bin/rigcontrol_scheduler.py + rigcontrol_scheduler.service, not enabled or started" ;;
     esac
 }
 
@@ -587,6 +590,7 @@ for f in "${PRE[@]}"; do
             ;;
         rigcontrol_cmd.sh)   run_script "$n" "${#PRE[@]}" "$f" "writes /usr/local/bin/rigcontrol_cmd.sh" ;;
         rigcontrol_agent.sh) run_script "$n" "${#PRE[@]}" "$f" "writes /usr/local/bin/rigcontrol_agent.py" ;;
+        rigcontrol_scheduler.sh) run_script "$n" "${#PRE[@]}" "$f" "writes the scheduler service, not enabled or started" ;;
     esac
 done
 

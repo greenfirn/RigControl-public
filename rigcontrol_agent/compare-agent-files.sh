@@ -26,6 +26,7 @@ FILES=(
     "rigcontrol_agent/ubuntu/rigcontrol_cmd.sh"
     "rigcontrol_agent/ubuntu/rigcontrol_agent-service.sh"
     "rigcontrol_agent/ubuntu/rigcontrol-agent-local.sh"
+    "rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh"
     "Miner-scripts/Miner-control/service-files/miner-control_cpu-service.sh"
     "Miner-scripts/Miner-control/service-files/miner-control_gpu-service.sh"
     "Miner-scripts/Miner-control/service-files/miner-control_aux-service.sh"

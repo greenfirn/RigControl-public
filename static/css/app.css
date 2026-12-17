@@ -10514,3 +10514,25 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
 }
 .sched-bottom-row { flex-wrap: wrap; align-items: center; gap: 10px; }
 .fs-install-services .fs-install-service { min-width: 52px; }
+.sched-warning.hidden { display: none; }
+#scheduler-modal .sched-bottom-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    margin-top: 12px;
+    width: auto;
+}
+#scheduler-modal .sched-bottom-row .fs-apply-to-group {
+    flex: 1 1 260px;
+    min-width: 160px;
+}
+#scheduler-modal .sched-bottom-row .send-confirm-label,
+#scheduler-modal .sched-bottom-row .cmd-select,
+#scheduler-modal .sched-bottom-row .cmd-btn {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    margin-bottom: 0;
+}
