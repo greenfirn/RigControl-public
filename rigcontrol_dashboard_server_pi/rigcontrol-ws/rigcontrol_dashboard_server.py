@@ -84,6 +84,7 @@ class FanProfilePutIn(BaseModel):
     name: str
     apply_to: List[str] = []
     apply_algo: str = ""
+    default_fan: str = ""
     rows: List[dict] = []
 class QuickActionsIn(BaseModel):
     a: Optional[str] = ""
@@ -4420,6 +4421,7 @@ async def put_fan_profile(fan_id: str, payload: FanProfilePutIn):
         "name": name,
         "apply_to": [str(x) for x in payload.apply_to],
         "apply_algo": (payload.apply_algo or "").strip(),
+        "default_fan": (payload.default_fan or "").strip(),
         "rows": payload.rows,
         "updated": int(time.time()),
     }

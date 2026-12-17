@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan default: unknown algos go back to the default
+
+**What:** the first row of the Fan table is now a fixed **default ( no algo matches )** row with its own Fan % or Curve field ( it plots like the others ). In the generated `gpu_apply_fans.sh` the `*)` case uses it: a curve updates fan-curve.service ( restart only if changed ), a percent stops the service and sets the fixed speed. Blank default keeps the old behavior ( fans left alone, exit 0 ), and a row with an empty Fan field still leaves the fans alone. The default is saved in the profile ( `default_fan`, both servers ), shown as a Default column in the saved list, and with several checked profiles per worker different defaults refuse to send. Install passes `--curve` with the default when it is a curve.
+
+**Verified:** generated fan script run with stub py-nvtool / systemctl: unknown algo with a curve default ( rewrites `--curve` ), percent default ( stops service, setfan 60 ), blank default ( nothing, exit 0 ), a blank row with a default set ( nothing ); Install command text with the curve; node syntax check, py_compile of both servers. NOT run in a browser or on a worker, and the new server field was not curl tested ( same pattern as the other fields ).
+
+## Fan Send it ! option: Restart service
+
+**What:** a **Restart service** checkbox next to Confirm in the Fan toolbar. When checked, Send it ! ( single or checked profiles ) restarts `fan-curve.service` right after the script is written and before Apply Algo runs, so a percent algo can still stop the service afterwards. A worker without the service prints a note and nothing is restarted. Off by default, not stored in the profile.
+
+**Verified:** node syntax check, command text checked, not run on a worker or in a browser.
+
 ## Fan plot hint wording
 
 **What:** the plot hint now says "( the plot is a draft until Applied )".

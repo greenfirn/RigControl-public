@@ -14957,11 +14957,21 @@ const FAN_SCRIPT_HEADER =
     "FAN_VALUE=\"\"\n" +
     "\n" +
     "case \"$ALGO_LOWER\" in\n";
+function fanScriptFallback(def) {
+    const d = classifyOcFanValue(def);
+    if (d.type === "none") {
+        return "    *)\n" +
+            "        echo \"No fan setting defined for algo '$ALGO' - fans left as they are\"\n" +
+            "        exit 0\n" +
+            "        ;;\n";
+    }
+    return "    *)\n" +
+        "        echo \"No fan setting defined for algo '$ALGO' - using the default\"\n" +
+        `        FAN_MODE="${d.type}"\n` +
+        `        FAN_VALUE="${d.value}"\n` +
+        "        ;;\n";
+}
 const FAN_SCRIPT_FOOTER =
-    "    *)\n" +
-    "        echo \"No fan setting defined for algo '$ALGO' - fans left as they are\"\n" +
-    "        exit 0\n" +
-    "        ;;\n" +
     "esac\n" +
     "\n" +
     "if [[ \"$FAN_MODE\" == \"percent\" ]]; then\n" +
@@ -15018,6 +15028,31 @@ function fanUpdateTargetCount() {
     if (c) c.textContent = n;
     if (l) l.textContent = n === 1 ? "worker" : "workers";
 }
+function fanInstallCommand() {
+    const d = classifyOcFanValue(fanDefaultValue());
+    if (d.type !== "curve") return FAN_INSTALL_CMD;
+    return FAN_INSTALL_CMD.replace('&& bash \"$f\";', `&& bash \"$f\" --curve \"${d.value}\";`);
+}
+function fanAddDefaultRow(value) {
+    const tbody = document.getElementById("fan-rows");
+    if (!tbody) return;
+    const tr = document.createElement("tr");
+    tr.className = "fan-row fan-default-row";
+    tr.innerHTML = `
+        <td><span class="fan-default-label" title="Used when the algo has no row below, the fans go back to this ( a curve updates fan-curve.service, a % stops it and sets the fixed speed ). Install uses a curve here as the service's starting curve. Blank = fans left as they are for an unknown algo.">default ( no algo matches )</span></td>
+        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(value || "")}" value="${escapeHtml(value || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /></td>
+        <td class="fan-col-del"></td>
+    `;
+    tbody.insertBefore(tr, tbody.firstChild);
+}
+function fanDefaultValue() {
+    return (document.querySelector("#fan-rows .fan-default-row .fan-value")?.value || "").trim();
+}
+function fanResetRows(defaultFan) {
+    const tbody = document.getElementById("fan-rows");
+    if (tbody) tbody.innerHTML = "";
+    fanAddDefaultRow(defaultFan);
+}
 function fanAddRow(row) {
     const tbody = document.getElementById("fan-rows");
     if (!tbody) return;
@@ -15044,7 +15079,12 @@ function fanAddRow(row) {
 }
 function fanCollectRows(opts) {
     const rows = [];
-    for (const tr of document.querySelectorAll("#fan-rows .fan-row")) {
+    const defRaw = fanDefaultValue();
+    if (defRaw !== "" && classifyOcFanValue(defRaw).type === "none") {
+        alert(`The default fan value must be a percent like 75, or a curve like ${FAN_CURVE_EXAMPLE} ( blank = leave the fans alone ).`);
+        return null;
+    }
+    for (const tr of document.querySelectorAll("#fan-rows .fan-row:not(.fan-default-row)")) {
         const algoNames = tr.querySelector(".fan-algo").value.split(",").map((a) => a.trim()).filter(Boolean);
         const fan = tr.querySelector(".fan-value").value.trim();
         if (!algoNames.length) continue;
@@ -15064,16 +15104,19 @@ function fanCollectRows(opts) {
     }
     return rows;
 }
-function fanBuildScript(rows) {
+function fanBuildScript(rows, def) {
     let body = FAN_SCRIPT_HEADER;
     for (const r of rows) {
         const fan = classifyOcFanValue(r.fan);
         body += fillPlaceholders(FAN_BLOCK, { "ALGO": r.algoNames.map((a) => a.toLowerCase()).join("|"), "Fan Mode": fan.type, "Fan Value": fan.value });
     }
-    return body + FAN_SCRIPT_FOOTER;
+    return body + fanScriptFallback(def) + FAN_SCRIPT_FOOTER;
 }
-function fanBuildCommand(rows, applyAlgo) {
-    let cmd = `tee ${FAN_SCRIPT_PATH} > /dev/null <<'EOF'\n` + fanBuildScript(rows) + `EOF\nsudo chmod +x ${FAN_SCRIPT_PATH}`;
+function fanBuildCommand(rows, applyAlgo, def) {
+    let cmd = `tee ${FAN_SCRIPT_PATH} > /dev/null <<'EOF'\n` + fanBuildScript(rows, def) + `EOF\nsudo chmod +x ${FAN_SCRIPT_PATH}`;
+    if (document.getElementById("fan-restart-service")?.checked) {
+        cmd += `\n\nif systemctl cat fan-curve.service > /dev/null 2>&1; then sudo systemctl restart fan-curve.service && echo "fan-curve.service restarted"; else echo "fan-curve.service is not installed on this worker, nothing restarted"; fi`;
+    }
     if (applyAlgo) cmd += `\n\nsudo ${FAN_SCRIPT_PATH} ${applyAlgo}`;
     return cmd;
 }
@@ -15135,6 +15178,7 @@ function fanRenderList() {
             p.name || "",
             (p.apply_to && p.apply_to.length) ? p.apply_to.join(", ") : "Workers",
             p.apply_algo || "",
+            p.default_fan || "",
             rows.map((r) => r.algo).join(" | "),
             rows.map((r) => r.fan).join(" | "),
         ];
@@ -15168,8 +15212,7 @@ function fanSelectProfile(id) {
     fanApplyToRigs = new Set((p.apply_to || []).filter((n) => rigNames.has(n)));
     fanApplyAlgo = p.apply_algo || "";
     fanUpdateApplyToLabel();
-    const tbody = document.getElementById("fan-rows");
-    if (tbody) tbody.innerHTML = "";
+    fanResetRows(p.default_fan || "");
     (p.rows || []).forEach((r) => fanAddRow(r));
     if (!(p.rows || []).length) fanAddRow();
     fanPopulateApplyAlgo();
@@ -15189,7 +15232,7 @@ async function fanSaveProfile() {
     const id = existing ? existing.id : `fan-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
     const st = document.getElementById("fan-status");
     try {
-        const res = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, apply_to: Array.from(fanApplyToRigs), apply_algo: fanApplyAlgo, rows: rows.map((r) => ({ algo: r.algo, fan: r.fan })) }) });
+        const res = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, apply_to: Array.from(fanApplyToRigs), apply_algo: fanApplyAlgo, default_fan: fanDefaultValue(), rows: rows.map((r) => ({ algo: r.algo, fan: r.fan })) }) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         fanSelectedId = id;
         document.querySelectorAll("#fan-rows .fan-value").forEach((i) => { i.dataset.orig = i.value; });
@@ -15222,8 +15265,7 @@ async function fanDeleteProfile() {
     if (st) st.textContent = failed.length ? `Failed to delete: ${failed.join(", ")}` : `Deleted ${list.length} fan profile${list.length !== 1 ? "s" : ""}`;
 }
 function fanClearEditor() {
-    const tbody = document.getElementById("fan-rows");
-    if (tbody) tbody.innerHTML = "";
+    fanResetRows("");
     const nameEl = document.getElementById("fan-name");
     if (nameEl) nameEl.value = "";
     fanSelectedId = "";
@@ -15255,7 +15297,7 @@ function fanSendChecked() {
         const targets = (p.apply_to && p.apply_to.length) ? p.apply_to : Array.from(selectedRigs);
         if (!targets.length) { alert(`"${p.name}" has no Apply To workers and no workers are selected`); return; }
         for (const w of targets) {
-            if (!byWorker.has(w)) byWorker.set(w, { rows: [], applyAlgo: "", seen: new Map() });
+            if (!byWorker.has(w)) byWorker.set(w, { rows: [], applyAlgo: "", seen: new Map(), def: "", defFrom: "" });
             const e = byWorker.get(w);
             for (const r of (p.rows || [])) {
                 const names = String(r.algo || "").split(",").map((a) => a.trim()).filter(Boolean);
@@ -15267,10 +15309,14 @@ function fanSendChecked() {
                 e.rows.push({ algo: names.join(", "), algoNames: names, fan: r.fan || "" });
             }
             if (p.apply_algo) e.applyAlgo = p.apply_algo;
+            if ((p.default_fan || "").trim()) {
+                if (e.def && e.def !== p.default_fan.trim()) { alert(`"${e.defFrom}" and "${p.name}" have different default fan values for ${w}. Nothing was sent.`); return; }
+                e.def = p.default_fan.trim(); e.defFrom = p.name;
+            }
         }
     }
     const cmds = new Map();
-    byWorker.forEach((e, w) => { if (e.rows.length) cmds.set(w, fanBuildCommand(e.rows, e.applyAlgo)); });
+    byWorker.forEach((e, w) => { if (e.rows.length) cmds.set(w, fanBuildCommand(e.rows, e.applyAlgo, e.def)); });
     if (cmds.size === 0) { alert("The checked fan profiles have no rows"); return; }
     const distinct = new Set(cmds.values());
     if (document.getElementById("confirm-fan")?.checked && distinct.size > 1) {
@@ -15297,7 +15343,7 @@ function fanSendIt() {
     const rows = fanCollectRows();
     if (rows === null) return;
     if (!rows.length) { alert("Add at least one algo row"); return; }
-    fanSend(fanBuildCommand(rows, fanApplyAlgo), fanApplyAlgo ? `Sending fan settings and applying "${fanApplyAlgo}" on {n}` : "Sending fan settings to {n}");
+    fanSend(fanBuildCommand(rows, fanApplyAlgo, fanDefaultValue()), fanApplyAlgo ? `Sending fan settings and applying "${fanApplyAlgo}" on {n}` : "Sending fan settings to {n}");
 }
 function fanRemoveService() {
     const targets = svcTargets("fan");
@@ -15311,7 +15357,8 @@ function openFanModal() {
     fanUpdateTargetCount();
     const status = document.getElementById("fan-status");
     if (status) status.textContent = "";
-    if (!document.querySelector("#fan-rows .fan-row")) fanAddRow();
+    if (!document.querySelector("#fan-rows .fan-default-row")) fanResetRows("");
+    if (!document.querySelector("#fan-rows .fan-row:not(.fan-default-row)")) fanAddRow();
     fanLoadProfiles().then(() => fanMigrateFromOverclocks());
 }
 function fanPopulateApplyToList() {
@@ -15392,7 +15439,7 @@ function fanPlotDraw(dragLabel) {
     const rg = fanPlotRange(pts);
     const X = (temp) => l + (temp - rg.min) / (rg.max - rg.min) * (w - l - r);
     const Y = (pct) => t + (100 - pct) / 100 * (h - t - b);
-    const algo = input ? (input.closest("tr")?.querySelector(".fan-algo")?.value.trim() || "") : "";
+    const algo = input ? (input.closest("tr")?.classList.contains("fan-default-row") ? "default" : (input.closest("tr")?.querySelector(".fan-algo")?.value.trim() || "")) : "";
     const title = document.getElementById("fan-plot-title");
     if (title) title.textContent = (algo ? `Fan curve plot - ${algo}` : "Fan curve plot") + (fanPlotDraft ? "  ( changed, not applied to the Fan % or Curve field yet )" : "");
     let g = "";
@@ -15523,7 +15570,7 @@ function initFan() {
     document.getElementById("btn-fan-delete")?.addEventListener("click", fanDeleteProfile);
     document.getElementById("btn-fan-send-it")?.addEventListener("click", fanSendIt);
     document.getElementById("btn-fan-remove-service")?.addEventListener("click", fanRemoveService);
-    document.getElementById("btn-fan-install")?.addEventListener("click", () => fanSend(FAN_INSTALL_CMD, "Installing fan-curve.service on {n}", svcTargets("fan"), "fan"));
+    document.getElementById("btn-fan-install")?.addEventListener("click", () => fanSend(fanInstallCommand(), "Installing fan-curve.service on {n}", svcTargets("fan"), "fan"));
     document.getElementById("fan-select-all-checkbox")?.addEventListener("change", (e) => {
         fanCheckedIds = e.target.checked ? new Set(fanProfiles.map((p) => p.id)) : new Set();
         fanRenderList();
