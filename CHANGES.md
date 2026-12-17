@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan tab loads from the worker when opened
+
+**What:** opening the Fan tab with exactly one worker selected ( or one in Apply to ) runs Load from worker automatically. It is skipped when the editor already holds work ( a profile selected, a name typed or an algo row filled ), so switching tabs never wipes edits.
+
+**Verified:** node syntax check, not run in a browser or on a worker.
+
 ## Fan: Load from worker clears, loads the service settings and the default curve
 
 **What:** **Load from worker** ( one Apply to worker ) now clears the editor, reads `fan-curve.service` and fills the Fan Service Settings with the flags found in it ( interval, hysteresis, ... ), and puts the service's `--curve` into the **default** row ( a service with only a curve just loads the default ). Algo rows are left empty, profile name cleared. A worker without the service shows a status message.

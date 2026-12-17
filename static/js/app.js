@@ -15452,6 +15452,9 @@ function openFanModal() {
     if (!document.querySelector("#fan-rows .fan-default-row")) fanResetRows(FAN_CURVE_EXAMPLE);
     if (!document.querySelector("#fan-rows .fan-row:not(.fan-default-row)")) fanAddRow();
     fanLoadProfiles().then(() => fanMigrateFromOverclocks());
+    const pristine = !fanSelectedId && !(document.getElementById("fan-name")?.value || "").trim()
+        && ![...document.querySelectorAll("#fan-rows .fan-row:not(.fan-default-row) .fan-algo")].some((i) => i.value.trim() !== "");
+    if (pristine && fanTargetRigs().length === 1) fanLoadFromWorker();
 }
 function fanPopulateApplyToList() {
     const container = document.getElementById("fan-apply-to-workers");
