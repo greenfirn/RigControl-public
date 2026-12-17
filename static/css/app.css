@@ -10547,7 +10547,7 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
 .sched-table .sched-col-time { width: 110px; }
 .sched-table .sched-col-days { width: 190px; }
 .sched-table .sched-col-slot { width: 90px; }
-.sched-table .sched-col-del { width: 80px; }
+.sched-table .sched-col-del { width: 44px; }
 .sched-table td, .sched-table th { padding: 4px 6px; vertical-align: middle; }
 .sched-table .fs-field-input { width: 100%; box-sizing: border-box; }
 .sched-days { position: relative; }
@@ -10563,18 +10563,18 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
 }
 .sched-days-summary::-webkit-details-marker { display: none; }
 .sched-days-list {
-    position: absolute;
-    z-index: 30;
-    left: 0;
-    top: 100%;
+    position: fixed;
+    z-index: 2000;
+    box-sizing: border-box;
     display: grid;
     grid-template-columns: repeat(2, auto);
     gap: 4px 14px;
     padding: 8px 10px;
-    background: var(--surface-panel);
-    border: 1px solid var(--border-secondary);
-    border-radius: 4px;
-    box-shadow: var(--shadow-popup);
+    overflow-y: auto;
+    background: var(--surface-modal);
+    border: 1px solid var(--button-border);
+    border-radius: 5px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 .sched-row.sched-overlap td { background: rgba(255, 82, 82, 0.12); }
 .sched-warning {
@@ -10636,3 +10636,4 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
     margin-bottom: 8px;
     border-bottom: 1px solid var(--border-modal);
 }
+.sched-del { min-width: 0; padding-left: 0; padding-right: 0; width: 100%; }

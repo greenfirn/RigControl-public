@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler: row delete is an X
+
+**What:** the row Delete button is a red X ( tooltip "Delete this row" ), the column is narrower.
+
+**Verified:** node syntax check only, not loaded in a browser.
+
+## Scheduler: days list opens over the panel
+
+**What:** the days checklist was clipped by the table / panel ( no room to choose the days ). It is now a fixed position list placed under ( or above, when there is no room ) the Days box with the same helper as the Apply to dropdowns, above everything else, and it closes when another one opens or the page scrolls / resizes.
+
+**Verified:** node syntax check only, not loaded in a browser.
+
+## Remove row label shortened
+
+**What:** the remove labels in the Flight Sheets, Scheduler and Watchdog install / remove rows are now just "Disable and remove:".
+
+**Verified:** text edit only.
+
 ## Install / remove service rows: divider below
 
 **What:** the install / remove service row of the Flight Sheets, Scheduler and Watchdog tabs has a thin grey divider ( `--border-modal` ) below it, with a little space above and below.

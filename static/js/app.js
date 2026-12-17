@@ -14398,7 +14398,7 @@ function schedAddRow(data) {
         `<td><input type="time" class="sched-stop fs-field-input" value="${wdEsc(d.stop || "06:00")}"></td>` +
         `<td><details class="sched-days"><summary class="sched-days-summary">${wdEsc(schedDaysLabel(days))}</summary><div class="sched-days-list">${dayBoxes}</div></details></td>` +
         `<td class="sched-slot"></td>` +
-        `<td><button type="button" class="cmd-btn danger sched-del" title="Delete this row">Delete</button></td>`;
+        `<td><button type="button" class="cmd-btn danger sched-del" title="Delete this row" aria-label="Delete this row">&#10005;</button></td>`;
     document.getElementById("sched-rows")?.appendChild(tr);
     schedRefreshRow(tr);
     return tr;
@@ -14809,6 +14809,15 @@ function initScheduler() {
         if (tr) schedRefreshRow(tr);
         schedCheckOverlaps();
     };
+    rows.addEventListener("toggle", (e) => {
+        const d = e.target;
+        if (!d || !d.classList || !d.classList.contains("sched-days") || !d.open) return;
+        document.querySelectorAll(".sched-days[open]").forEach((o) => { if (o !== d) o.removeAttribute("open"); });
+        positionFloatingList(d.querySelector(".sched-days-list"), d.querySelector("summary"), { minWidth: 190 });
+    }, true);
+    const closeDays = () => document.querySelectorAll(".sched-days[open]").forEach((o) => o.removeAttribute("open"));
+    window.addEventListener("resize", closeDays);
+    window.addEventListener("scroll", closeDays, true);
     rows.addEventListener("change", onEdit);
     rows.addEventListener("input", onEdit);
     rows.addEventListener("click", (e) => {
