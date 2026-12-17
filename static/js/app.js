@@ -15089,7 +15089,7 @@ function fanAddDefaultRow(value) {
     tr.className = "fan-row fan-default-row";
     tr.innerHTML = `
         <td><span class="fan-default-label" title="Used when the algo has no row below, the fans go back to this ( a curve updates fan-curve.service, a % stops it and sets the fixed speed ). Install uses a curve here as the service's starting curve. Blank = fans left as they are for an unknown algo.">default ( no algo matches )</span></td>
-        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(value || "")}" value="${escapeHtml(value || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /><button type="button" class="fan-plot-open" title="Open the fan curve plot for this field">&#9881;</button></td>
+        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(value || "")}" value="${escapeHtml(value || "")}" /><button type="button" class="fan-plot-open" title="Open the fan curve plot for this field">&#9881;</button></td>
         <td class="fan-col-del"></td>
     `;
     tbody.insertBefore(tr, tbody.firstChild);
@@ -15117,7 +15117,7 @@ function fanAddRow(row) {
                 <div class="wdconfig-algo-suggestions hidden"></div>
             </span>
         </td>
-        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(r.fan || "")}" value="${escapeHtml(r.fan || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /><button type="button" class="fan-plot-open" title="Open the fan curve plot for this field">&#9881;</button></td>
+        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(r.fan || "")}" value="${escapeHtml(r.fan || "")}" /><button type="button" class="fan-plot-open" title="Open the fan curve plot for this field">&#9881;</button></td>
         <td class="fan-col-del"><button type="button" class="oc-remove-row fan-del" title="Remove row">&times;</button></td>
     `;
     const algoInput = tr.querySelector(".fan-algo");

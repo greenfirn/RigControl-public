@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Empty Fan % or Curve boxes have no placeholder text
+
+**What:** removed the "e.g. 75 or 30:30,40:45,..." placeholder from the Fan % or Curve boxes ( default row too ), an empty box is now blank and as wide as its column title.
+
+**Verified:** node syntax check.
+
 ## Fan Service Settings fields are number boxes with up / down spinners
 
 **What:** the 8 Fan Service Settings fields are number inputs with spinners ( interval steps 0.5 from 0.5, the others step 1 from 0, max backoff from 1 ). Blank still means leave the value on the worker as it is, the saved values and the command are unchanged.
