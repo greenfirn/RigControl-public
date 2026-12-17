@@ -3164,7 +3164,7 @@ def miner_repo_for(name, d):
 def _github_json(url):
     import urllib.request, urllib.error
     hdr = {"Accept": "application/vnd.github+json", "User-Agent": "rigcontrol-miner-version-check"}
-    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    token = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
     if token:
         hdr["Authorization"] = "Bearer " + token
     try:
@@ -4710,7 +4710,7 @@ async def clear_action_notices():
     return {"status": "success"}
 @router.get("/api/miner-version-check")
 async def get_miner_version_check():
-    return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "check_templates": bool(miner_version_check.get("check_templates")), "time": miner_version_check.get("time") or "00:00",
+    return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "check_templates": bool(miner_version_check.get("check_templates")), "github_token_set": bool(str(miner_version_check.get("github_token") or "").strip()), "time": miner_version_check.get("time") or "00:00",
             "running": _miner_check_running, **miner_updates_payload()}
 @router.put("/api/miner-version-check")
 async def put_miner_version_check(payload: dict):
@@ -4724,6 +4724,73 @@ async def put_miner_version_check(payload: dict):
     await save_all_settings_async()
     log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}, automatic template update {'on' if miner_version_check['auto_update'] else 'off'}")
     return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "check_templates": miner_version_check["check_templates"], "time": t}
+@router.get("/api/github-latest-tag")
+async def get_github_latest_tag(repo: str):
+    """Latest release tag of a GitHub repo, looked up by the server so the saved GitHub token is used ( the Templates tab Miner version update uses it )"""
+    if not re.match(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", repo or ""):
+        raise HTTPException(400, "repo must look like owner/name")
+    try:
+        tag = await asyncio.to_thread(github_latest_tag, repo)
+    except Exception as e:
+        raise HTTPException(502, str(e))
+    return {"repo": repo, "tag": tag}
+@router.put("/api/miner-version-check/token")
+async def put_miner_version_token(payload: dict):
+    """GitHub token that raises the API rate limit, saved in rigcontrol_config.json, an empty value removes it, it is never sent back"""
+    tok = str((payload or {}).get("token") or "").strip()
+    if tok and (len(tok) > 400 or not re.match(r"^[A-Za-z0-9_-]+$", tok)):
+        raise HTTPException(400, "that does not look like a GitHub token ( letters, digits, _ and - only )")
+    miner_version_check["github_token"] = tok
+    await save_all_settings_async()
+    log(f"[MinerVersions] GitHub token {'saved' if tok else 'removed'}")
+    return {"status": "success", "github_token_set": bool(tok)}
+def github_token_test(tok):
+    """Blocking: asks GitHub for the rate limit with the token ( no token = anonymous ), returns ( ok, text )"""
+    import urllib.request, urllib.error
+    hdr = {"Accept": "application/vnd.github+json", "User-Agent": "rigcontrol-miner-version-check"}
+    if tok:
+        hdr["Authorization"] = "Bearer " + tok
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://api.github.com/rate_limit", headers=hdr), timeout=20) as r:
+            core = (json.loads(r.read().decode("utf-8")).get("resources") or {}).get("core") or {}
+        who = "token accepted" if tok else "no token, anonymous"
+        return True, f"GitHub: {who}, {core.get('remaining', '?')} of {core.get('limit', '?')} requests left this hour"
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            return False, "GitHub rejected the token ( bad or expired )"
+        return False, f"GitHub answered HTTP {e.code}"
+    except Exception as e:
+        return False, f"Could not reach GitHub ( {e} )"
+@router.post("/api/miner-version-check/token/test")
+async def test_miner_version_token(payload: dict):
+    """Tests the token typed in the box, or the saved one when the box is empty"""
+    tok = str((payload or {}).get("token") or "").strip() or str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+    if tok and not re.match(r"^[A-Za-z0-9_-]+$", tok):
+        return {"ok": False, "text": "That does not look like a GitHub token ( letters, digits, _ and - only )"}
+    ok, text = await asyncio.to_thread(github_token_test, tok)
+    return {"ok": ok, "text": text}
+@router.post("/api/miner-version-check/token/apply")
+async def apply_miner_version_token(payload: dict):
+    """Sends the saved GitHub token to the chosen workers: sets GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf ( removes it when no token is saved ).
+    The token is only built into the command here, it is not logged and the command is not kept for a re-send"""
+    rigs_list = [str(r) for r in ((payload or {}).get("rigs") or []) if r]
+    if not rigs_list:
+        raise HTTPException(400, "no workers selected")
+    tok = str(miner_version_check.get("github_token") or "").strip()
+    conf = "/etc/rigcontrol/rigcontrol-agent.conf"
+    if tok:
+        if not re.match(r"^[A-Za-z0-9_-]+$", tok):
+            raise HTTPException(400, "the saved token has characters that cannot be sent, save it again")
+        command = (f"sudo touch {conf} && sudo sed -i '/^GITHUB_TOKEN=/d' {conf} && echo 'GITHUB_TOKEN={tok}' | sudo tee -a {conf} > /dev/null"
+                   f" && echo 'GITHUB_TOKEN saved in {conf}'")
+    else:
+        command = (f"if [ -f {conf} ]; then sudo sed -i '/^GITHUB_TOKEN=/d' {conf}; fi; echo 'GITHUB_TOKEN removed from {conf}'")
+    cmd_id = new_cmd_id("cmd")
+    msg = {"id": cmd_id, "command": command}
+    for rig in rigs_list:
+        await mqtt_publish(f"rigcontrol/{rig}/cmd", sign_cmd_msg(rig, msg))
+    log(f"[MinerVersions] GitHub token {'sent to' if tok else 'removal sent to'} {len(rigs_list)} worker(s): {', '.join(rigs_list)}")
+    return {"status": "sent", "id": cmd_id, "rigs": rigs_list, "removed": not tok}
 @router.post("/api/miner-version-check/run")
 async def run_miner_version_check():
     await check_miner_versions()

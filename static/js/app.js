@@ -9375,6 +9375,8 @@ async function loadMinerVersionCheck() {
         const en = document.getElementById("miner-check-enabled");
         const tm = document.getElementById("miner-check-time");
         if (en) en.checked = !!d.enabled;
+        const tk = document.getElementById("miner-check-token");
+        if (tk) { tk.value = ""; tk.placeholder = d.github_token_set ? "token saved ( enter a new one to replace )" : "not set"; }
         const ct = document.getElementById("miner-check-templates");
         if (ct) ct.checked = !!d.check_templates;
         const au = document.getElementById("miner-check-auto-update");
@@ -9401,6 +9403,63 @@ async function saveMinerVersionCheck() {
         if (st) st.textContent = "Saved";
     } catch (err) {
         if (st) st.textContent = "Save failed ( " + err.message + " )";
+    }
+}
+async function saveMinerCheckToken() {
+    const st = document.getElementById("miner-check-status");
+    const tk = document.getElementById("miner-check-token");
+    try {
+        const res = await fetch(`${API}/api/miner-version-check/token`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: tk ? tk.value : "" }),
+        });
+        if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
+        const d = await res.json();
+        if (tk) { tk.value = ""; tk.placeholder = d.github_token_set ? "token saved ( enter a new one to replace )" : "not set"; }
+        if (st) st.textContent = d.github_token_set ? "GitHub token saved" : "GitHub token removed";
+    } catch (err) {
+        if (st) st.textContent = "Token save failed ( " + err.message + " )";
+    }
+}
+async function testMinerCheckToken() {
+    const st = document.getElementById("miner-check-status");
+    const tk = document.getElementById("miner-check-token");
+    if (st) st.textContent = "Testing the GitHub token...";
+    try {
+        const res = await fetch(`${API}/api/miner-version-check/token/test`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: tk ? tk.value : "" }),
+        });
+        if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
+        const d = await res.json();
+        if (st) st.textContent = d.text;
+    } catch (err) {
+        if (st) st.textContent = "Token test failed ( " + err.message + " )";
+    }
+}
+async function applyMinerTokenToWorkers() {
+    const st = document.getElementById("miner-check-status");
+    const targets = svcTargets("gh");
+    if (targets.length === 0) {
+        alert("No workers selected");
+        return;
+    }
+    if (!confirm(`Send the saved GitHub token ( or remove it, when none is saved ) to GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf on:\n\n${targets.join("\n")}\n\nThe token is sent in a command to the workers.`)) return;
+    try {
+        const res = await fetch(`${API}/api/miner-version-check/token/apply`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rigs: targets }),
+        });
+        if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
+        const d = await res.json();
+        const msg = `GitHub token ${d.removed ? "removal" : ""} sent to ${targets.length} worker${targets.length === 1 ? "" : "s"}`.replace("  ", " ");
+        if (st) st.textContent = msg;
+        setActionOutput(msg, false);
+    } catch (err) {
+        if (st) st.textContent = "Apply token failed ( " + err.message + " )";
     }
 }
 async function runMinerVersionCheck() {
@@ -19669,18 +19728,13 @@ function templatesMinerRepo(name, def) {
     return null;
 }
 async function templatesLatestTag(repo) {
-    const hdr = { Accept: "application/vnd.github+json" };
-    let res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: hdr });
-    if (res.ok) {
-        const j = await res.json();
-        if (j && j.tag_name) return j.tag_name;
-    } else if (res.status !== 404) {
-        throw new Error(`HTTP ${res.status}${res.status === 403 ? " ( GitHub rate limit, try later )" : ""}`);
+    const res = await fetch(`${API}/api/github-latest-tag?repo=${encodeURIComponent(repo)}`);
+    if (!res.ok) {
+        let msg = "";
+        try { msg = (await res.json()).detail || ""; } catch (e) { /* keep the status */ }
+        throw new Error(msg || `HTTP ${res.status}`);
     }
-    res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, { headers: hdr });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const rel = (await res.json()).find((r) => !r.draft && r.tag_name);
-    return rel ? rel.tag_name : null;
+    return (await res.json()).tag || null;
 }
 async function updateTemplatesMinerVersions() {
     const rawEl = document.getElementById("templates-config-raw");
@@ -22482,6 +22536,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
     document.getElementById("btn-miner-check-save")?.addEventListener("click", saveMinerVersionCheck);
+    document.getElementById("btn-miner-check-token-save")?.addEventListener("click", saveMinerCheckToken);
+    document.getElementById("btn-miner-check-token-test")?.addEventListener("click", testMinerCheckToken);
+    document.getElementById("btn-miner-check-token-apply")?.addEventListener("click", applyMinerTokenToWorkers);
     document.getElementById("btn-miner-check-run")?.addEventListener("click", runMinerVersionCheck);
     document.getElementById("btn-templates-add-algocoin")?.addEventListener("click", () => tcOpen("algocoin"));
     document.getElementById("btn-templates-add-poolhint")?.addEventListener("click", () => tcOpen("poolhint"));

@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: Test token button
+
+**What:** a **Test token** button next to Save token. The server asks GitHub `/rate_limit` with the token typed in the box ( or the saved one when the box is empty, or none ) and the status line shows `token accepted, N of 5000 requests left this hour`, `rejected ( bad or expired )` or why it could not be reached. Nothing is saved by testing. Both servers ( `POST /api/miner-version-check/token/test` ), `index.html`, `app.js`. **Verified:** py_compile of both servers, `node --check`; not run against GitHub, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: apply the GitHub token to workers
+
+**What:** the Miner Versions tab has the usual Workers dropdown ( `-Workers-` = the selected workers, Select All, Clear, specific workers ) and an **Apply token to workers** button. The server sets `GITHUB_TOKEN` in `/etc/rigcontrol/rigcontrol-agent.conf` on those workers ( replaces an existing line ), or removes the line when no token is saved. Workers already read it from there for miner downloads and version lookups ( `01-miner_install.sh` ), nothing to restart. The token is only put into the command on the server ( `POST /api/miner-version-check/token/apply` ), never given to the browser, not written to the server log and the command is not kept for a re-send, so an offline worker misses it, apply again when it is back. The token is still in the MQTT command and may show in the worker's agent log. Token characters are limited to letters, digits, `_` and `-`. Both servers, `index.html`, `app.js`. **Verified:** py_compile of both servers, `node --check`; the worker command was not run on a real worker, nothing run against a real server or browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: GitHub token tooltip
+
+**What:** the GitHub token box tooltip says where to create the token ( profile picture > Settings > Developer settings > Personal access tokens > Tokens ( classic ) > Generate new token ). `index.html`. **Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: GitHub token box
+
+**What:** a password type **GitHub token** box with a **Save token** button on the Miner Versions tab. The token is saved in the server's `rigcontrol_config.json` ( `miner_version_check.github_token` ) and used for the GitHub lookups ( the `GITHUB_TOKEN` environment variable is still the fallback ). It is never sent back to the dashboard, only a "token saved" placeholder; saving the empty box removes it. Note it is in the config file, so it is also in server backups of that file. The Templates tab Miner version update button used to call GitHub from the browser, it now asks the server ( `GET /api/github-latest-tag?repo=owner/name` ) so the saved token is used for every GitHub call the dashboard makes. Both servers ( `PUT /api/miner-version-check/token` ), `index.html`, `app.js`, IMPORTANT-UPDATES. **Verified:** py_compile of both servers, `node --check`; not run on a real server or against GitHub, no browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: only the version actually running
 
 **What:** each telemetry report now replaces what is recorded for that worker, so a miner that is no longer running ( stopped or switched ) is dropped instead of keeping its old version. Check now rows read `rig2: xmrig up to date ( 6.25.0 )` and `rig3: no miner running`. Both servers. **Verified:** py_compile of both servers; not run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.

@@ -3902,6 +3902,25 @@ nvidia-smi
                                 <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
                                 <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now">Check now</button>
                             </div>
+                            <div class="miner-check-row">
+                                <label for="miner-check-token">GitHub token</label>
+                                <input type="password" id="miner-check-token" class="fs-field-input miner-check-token" autocomplete="off" spellcheck="false" placeholder="not set" title="Optional. A GitHub personal access token ( no scopes needed ) raises the GitHub API rate limit for every GitHub lookup the dashboard makes. Get one on github.com: click your profile picture > Settings > Developer settings > Personal access tokens > Tokens ( classic ) > Generate new token ( classic ), leave every scope unticked, set an expiry and copy the token shown once. Saved in the server's rigcontrol_config.json, never sent back to the dashboard. Save with the box empty to remove it.">
+                                <button type="button" class="cmd-btn" id="btn-miner-check-token-save" title="Save the GitHub token on the server">Save token</button>
+                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-test" title="Ask GitHub if the token works and how many requests are left this hour. Tests what is typed in the box, or the saved token when the box is empty.">Test token</button>
+                            </div>
+                            <div class="miner-check-row">
+                                <div class="field-group fs-apply-to-group svc-apply-to" data-key="gh">
+                                    <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the Apply token button acts on. Defaults to whatever's selected in the main worker list.">Workers</button>
+                                    <div class="fs-apply-to-list hidden svc-apply-to-list">
+                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                        <div class="fs-apply-to-sep"></div>
+                                        <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                                    </div>
+                                </div>
+                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-apply" title="Sends the saved GitHub token to the chosen workers: it is set as GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf and used by miner downloads and version lookups on the worker ( raises the GitHub rate limit there ). With no token saved the line is removed from the workers. The token is sent in a command to the workers.">Apply token to workers</button>
+                            </div>
                             <div class="input-help" id="miner-check-status"></div>
                         </div>
                     </div>
