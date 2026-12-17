@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overclocking: "Manual - py-nvtool Command" hidden by default
+
+**What:** the command text area and its copy / send buttons are hidden until the title is clicked. Title shows down arrows when hidden, up arrows when shown. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Wallets: filter/search row inside the list frame
 
 **What:** the algo filter and search row moved into the top of the Wallets list frame; the toolbar frame, which only held that row, is removed. `index.html`, `app.css`. **Verified:** div balance only; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

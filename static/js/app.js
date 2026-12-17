@@ -3083,6 +3083,18 @@ function closeRawContentModal() {
     rawContentPortalRecord = null;
     modal.classList.add("hidden");
 }
+function initOcCmdPreviewToggle() {
+    const row = document.getElementById("oc-cmd-preview-row");
+    const lbl = document.getElementById("oc-cmd-preview-toggle");
+    if (!row || !lbl) return;
+    const flip = () => {
+        const hidden = row.classList.toggle("oc-cmd-collapsed");
+        const ar = hidden ? "\u25BC" : "\u25B2";
+        lbl.textContent = ar + " Manual - py-nvtool Command (selected algo) " + ar;
+    };
+    lbl.addEventListener("click", flip);
+    lbl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+}
 function initRawContentTriggers() {
     document.querySelectorAll(".fs-raw-label-clickable").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -21799,6 +21811,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initStatuslogColResizer();
     restoreStatuslogListWidth();
     initRawContentTriggers();
+    initOcCmdPreviewToggle();
     restoreResizableDialogSize("raw-content-modal", "rigcontrol_raw_content_modal_size");
     setupResizableDialogSizeSaving("raw-content-modal", "rigcontrol_raw_content_modal_size");
     setupFsPoolsDialogSizeSaving();

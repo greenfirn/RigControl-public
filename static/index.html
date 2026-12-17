@@ -3354,9 +3354,9 @@ nvidia-smi
                 </div>
                 <div class="tab-toolbar-frame">
                 <div class="oc-list-toolbar">
-                    <div class="oc-toolbar-row oc-cmd-preview-row">
+                    <div class="oc-toolbar-row oc-cmd-preview-row oc-cmd-collapsed" id="oc-cmd-preview-row">
                         <div class="field-group oc-cmd-preview-field">
-                            <label for="oc-cmd-preview" title="Live py-nvtool command line for whichever algorithm row above is currently focused/selected">Manual - py-nvtool Command (selected algo)</label>
+                            <label id="oc-cmd-preview-toggle" class="oc-cmd-preview-toggle" role="button" tabindex="0" title="Click to show or hide the py-nvtool command line for whichever algorithm row above is currently focused/selected">&#9660; Manual - py-nvtool Command (selected algo) &#9660;</label>
                             <div class="fs-field-input-with-btn">
                                 <textarea id="oc-cmd-preview" rows="5" spellcheck="false" class="fs-field-input oc-cmd-preview-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit, gpu reset will apply default power limit when no power limit is specified before miner is loaded. One setting per line, like the Overclock apply script. Drag the bottom corner to resize. Editable - edits here do not change the algorithm rows above, and are overwritten if you switch to another row or edit its values."></textarea>
                             </div>
