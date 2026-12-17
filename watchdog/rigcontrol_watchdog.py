@@ -54,7 +54,9 @@ DEFAULT_ALGO_SETTINGS = {
     "actions": dict(DEFAULT_ACTIONS),
     "custom_script": "",
 }
+MOCK_TRIGGERS = False  # MOCK_TRIGGERS "1" in the conf: every check, grace, cooldown and counter runs, actions are only logged
 DEFAULT_GLOBAL_SETTINGS = {
+    "mock_triggers": False,
     "mining_watchdog_enabled": True,  # False skips hashrate/watts monitoring entirely
     "mining_interval_seconds": 30,  # how often the mining watchdog re-checks health
     "no_stats_checks": 10,  # a block that was reporting and has no stats for this many checks in a row counts as a fail, 0 = off
@@ -226,6 +228,7 @@ def settings_for(conf, algo_name):
     key = (algo_name or "").strip().lower()
     return conf.get(key) or conf.get("default")
 def load_global_watchdog_settings(path):
+    global MOCK_TRIGGERS
     settings = dict(DEFAULT_GLOBAL_SETTINGS)
     try:
         with open(path, "r") as f:
@@ -233,6 +236,11 @@ def load_global_watchdog_settings(path):
     except Exception as e:
         log(f"[conf] Error reading {path} for global settings: {e}")
         return settings
+    m = re.search(r'^MOCK_TRIGGERS\s+"(\d)"\s*$', text, re.MULTILINE)
+    settings["mock_triggers"] = bool(m and m.group(1) == "1")
+    if settings["mock_triggers"] != MOCK_TRIGGERS:
+        log("[MOCK] Mock Triggers is " + ("ON - actions are only logged, nothing is restarted, stopped, run or sent" if settings["mock_triggers"] else "off - actions are real again"))
+    MOCK_TRIGGERS = settings["mock_triggers"]
     m = re.search(r'^MINING_WATCHDOG_ENABLED\s+"(\d)"\s*$', text, re.MULTILINE)
     if m:
         settings["mining_watchdog_enabled"] = m.group(1) == "1"
@@ -292,6 +300,9 @@ def load_global_watchdog_settings(path):
         settings["system_rules"] = _parse_system_rules(m.group(1), _parse_system_rule_scripts(text))
     return settings
 def stop_watchdog_service():
+    if MOCK_TRIGGERS:
+        log("[MOCK] would stop rigcontrol_watchdog.service ( stop after fails reached ) - not stopping it")
+        return
     try:
         subprocess.run(
             ["sudo", "systemctl", "stop", "rigcontrol_watchdog.service"],
@@ -352,6 +363,8 @@ def load_agent_service_names():
         "aux_service": cfg.get("AUX_SERVICE_NAME", "").strip() or AUX_SERVICE_DEFAULT,
     }
 def publish_alert(rig, algo, reasons, actions, source="mining_watchdog"):
+    if MOCK_TRIGGERS:
+        reasons = "[MOCK - nothing was done] " + str(reasons)
     payload_text = json.dumps({
         "rig": rig,
         "algo": algo,
@@ -751,12 +764,18 @@ def trigger_system_rule_actions(label, actions, detail, restarted_this_cycle, ag
     if actions.get("ACTION_STOP_MINING"):
         for key, default in (("cpu_service", CPU_SERVICE_DEFAULT), ("gpu_service", GPU_SERVICE_DEFAULT), ("aux_service", AUX_SERVICE_DEFAULT)):
             svc = agent_service_names.get(key, default)
+            if MOCK_TRIGGERS:
+                log(f"[MOCK] would stop {svc} ( ACTION_STOP_MINING ) - not stopping it")
+                continue
             log(f"[system] ACTION_STOP_MINING - stopping {svc}")
             _run_cmd(["systemctl", "stop", svc], timeout=30)
     publish_alert(RIG_NAME, label, detail, [k for k, v in actions.items() if v], source="system_watchdog")
     if actions.get("ACTION_REBOOT_RIG"):
         reboot_rig()
     elif actions.get("ACTION_SHUTDOWN"):
+        if MOCK_TRIGGERS:
+            log("[MOCK] would power the rig off ( ACTION_SHUTDOWN ) - not shutting down")
+            return
         log("[system] ACTION_SHUTDOWN - powering off now ...")
         _run_cmd(["systemctl", "poweroff"], timeout=10)
 def trigger_log_watcher_term_actions_no_alert(label, actions, restarted_this_cycle, agent_service_names, custom_script_text=""):
@@ -937,6 +956,9 @@ def service_is_active(service_name):
         log(f"[systemd] Error checking {service_name}: {e}")
         return False
 def restart_service(service_name):
+    if MOCK_TRIGGERS:
+        log(f"[MOCK] would restart {service_name} - not restarting it")
+        return
     log(f"[systemd] Restarting {service_name} ...")
     try:
         result = subprocess.run(
@@ -950,12 +972,18 @@ def restart_service(service_name):
     except Exception as e:
         log(f"[systemd] Error restarting {service_name}: {e}")
 def reboot_rig():
+    if MOCK_TRIGGERS:
+        log("[MOCK] would reboot the rig - not rebooting")
+        return
     log("[system] ACTION_REBOOT_RIG - rebooting now ...")
     try:
         subprocess.run(["systemctl", "reboot"], timeout=10)
     except Exception as e:
         log(f"[system] Error triggering reboot: {e}")
 def run_custom_script(algo, script_text):
+    if MOCK_TRIGGERS:
+        log(f"[MOCK] would run the custom script for '{algo}' ( {len(script_text.strip().splitlines())} lines ) - not running it")
+        return
     if not script_text.strip():
         log(f"[custom-script] ACTION_CUSTOM_SCRIPT enabled for '{algo}' but the script body is empty - skipping")
         return
@@ -1028,6 +1056,9 @@ def _write_mining_algo_counts():
 def restart_docker_containers(algo):
     """ACTION_RESTART_DOCKER: restarts the running docker container(s) whose name has the keyword of a [docker=keyword:...] row"""
     kw = split_conf_key(algo)[1]
+    if MOCK_TRIGGERS:
+        log(f"[MOCK] would restart the docker container(s) for '{algo}' - not restarting them")
+        return []
     if not kw:
         log(f"[docker-restart] '{algo}' is not a docker row ( no [docker=keyword:...] keyword ) - nothing to restart")
         return []
@@ -1307,6 +1338,7 @@ def _merge_defaults():
         ("LOG_WATCHER_ENABLED", "1" if g["log_watcher_enabled"] else "0"),
         ("LOG_WATCHER_INTERVAL_SECONDS", num(g["log_watcher_interval_seconds"])),
         ("LOG_WATCHER_STALE_SECONDS", num(g["log_watcher_stale_seconds"])),
+        ("MOCK_TRIGGERS", "0"),
         ("LOG_WATCHER_SLOTS", ""),
         ("LOG_WATCHER_TERMS", ""),
         ("SYSTEM_WATCHDOG_ENABLED", "1" if g["system_watchdog_enabled"] else "0"),

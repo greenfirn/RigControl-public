@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog tab popup text
+
+**What:** the popup shown when opening the Watchdog tab now reads "in development, use with caution" / "test with mock option, only alerts sent" ( was the octaspace container miners note ).
+
+**Verified:** `node --check` only.
+
+## Mock Triggers checkbox ( watchdog test mode )
+
+**What:** new **Mock Triggers** checkbox left of Confirm in Watchdog Config. It is saved in the config as `MOCK_TRIGGERS "1"`. With it on, the worker watchdog runs everything as usual ( checks, grace, cooldown, Taken counts, stop-after counters ) and still publishes the Status Log alert, but every action is only logged as `[MOCK] would ...`: service restarts, docker restart, custom script, stop mining, reboot, shutdown, and stopping the watchdog service itself. The alert reasons start with `[MOCK - nothing was done]`, email / sms notifications are still sent so they can be tested. It is read each cycle, so sending the config with it unticked makes actions real again without restarting the watchdog ( a log line says when it changes ).
+
+**Verified:** stub test on the worker: all actions ( restart cpu / gpu / aux / fan, custom script, stop mining, reboot, stop watchdog service, docker ) produced `[MOCK]` lines and no subprocess call, alert text marked, turning it off makes `restart_service` real again; `node --check`, `bash -n`. NOT run: browser, a real worker. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog alert flashes its own severity, then returns to the highest
 
 **What:** a new watchdog alert flashes the border in its own severity color ( e.g. Warn ), then the border goes back to the highest severity held since the last clear ( e.g. Critical ). Before, a lower alert flashed in the held highest color.

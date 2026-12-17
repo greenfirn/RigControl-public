@@ -8974,7 +8974,7 @@ function initViewTabs() {
             } else if (tab.dataset.tabPanel === "overclocking") {
                 openOverclocksModal();
             } else if (tab.dataset.tabPanel === "watchdog") {
-                alert("warning still in development !\n\ntesting octaspace container miners (idle jobs) email notify only\n\nwd pauses when container no longer exists / rental starts");
+                alert("in development, use with caution\ntest with mock option, only alerts sent");
                 openWdConfigModal();
             } else {
                 switchViewTab(tab.dataset.tabPanel);
@@ -18372,6 +18372,8 @@ function resetWdSystemState() {
     selectedWdSysRuleRowId = null;
     const en = document.getElementById("wdconfig-system-enabled");
     if (en) en.checked = false;
+    const mockEl = document.getElementById("wdconfig-mock-triggers");
+    if (mockEl) mockEl.checked = false;
     const iv = document.getElementById("wdconfig-system-interval");
     if (iv) iv.value = WD_SYSTEM_INTERVAL_DEFAULT;
     updateWdEditingSysRuleLabel();
@@ -18405,6 +18407,9 @@ function refreshWdSystemCounts() {
 function parseWdSystemFromRaw(rawText) {
     resetWdSystemState();
     const en = document.getElementById("wdconfig-system-enabled");
+    const mockEl = document.getElementById("wdconfig-mock-triggers");
+    const mockM = rawText.match(/^MOCK_TRIGGERS\s+"(\d)"\s*$/m);
+    if (mockEl) mockEl.checked = !!mockM && mockM[1] === "1";
     const em = rawText.match(/^SYSTEM_WATCHDOG_ENABLED\s+"(\d)"\s*$/m);
     if (en && em) en.checked = em[1] === "1";
     const iv = document.getElementById("wdconfig-system-interval");
@@ -18522,6 +18527,7 @@ function buildWdConfigRawFromSettings() {
         `MINING_WATCHDOG_ENABLED "${miningEnabled ? "1" : "0"}"`,
         `MINING_INTERVAL_SECONDS "${miningInterval}"`,
         ...WD_GLOBAL_NUMBER_FIELDS.map(([id, key, def]) => `${key} "${wdGlobalNumberValue(id, def)}"`),
+        `MOCK_TRIGGERS "${document.getElementById("wdconfig-mock-triggers")?.checked ? "1" : "0"}"`,
         `LOG_WATCHER_ENABLED "${logWatcherEnabled ? "1" : "0"}"`,
         `LOG_WATCHER_INTERVAL_SECONDS "${logWatcherInterval}"`,
         `LOG_WATCHER_SLOTS "${logWatcherSlots}"`,
@@ -22120,6 +22126,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         rebuildWdRawFromSettings();
     });
     document.getElementById("wdconfig-system-enabled")?.addEventListener("input", () => rebuildWdRawFromSettings());
+    document.getElementById("wdconfig-mock-triggers")?.addEventListener("change", () => rebuildWdRawFromSettings());
     document.getElementById("btn-wdconfig-refresh-counts")?.addEventListener("click", refreshMiningAlgoCounts);
     document.getElementById("wdconfig-logwatcher-panel")?.addEventListener("input", (e) => {
         if (e.target && e.target.id === "wdconfig-logwatcher-custom-script") {
