@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler tab: Save, Delete and Clear button styling
+
+**What:** the Save button had no styling: the Flight Sheets tab styles its buttons by id ( `#btn-save-fs`, `#btn-delete-fs`, `#btn-clear-fs` ), so the Scheduler's `#btn-sched-save`, `#btn-sched-delete` and `#btn-sched-clear` are added to those same rules ( save colors, danger colors, clear colors, with hover ).
+
+**Verified:** css only, not loaded in a browser.
+
+## Scheduler tab: filter row order
+
+**What:** the filter row is now algo, miner, then the search box last ( the search takes the free width ).
+
+**Verified:** text edit only, not loaded in a browser.
+
 ## Scheduler tab: Scheduler Name, saved schedules list
 
 **What:** a **Scheduler Name** field left of Apply to, **Save** and **Delete** buttons and a list under the toolbar in the Flight Sheets list style ( columns Scheduler Name, Apply To, On, Flightsheet, Slot, Start, Stop, Days, rows joined with | ). An entry is a named schedule set: the name, the Apply to workers and all rows. Click an entry to load it, Save with the same name overwrites, Delete asks first. Saving is refused for overlapping rows, same as Send it !. Stored on the dashboard server: new `GET /api/schedules`, `PUT` / `DELETE /api/schedules/{id}` in both server programs, kept in `rigcontrol_config.json` under `scheduler_profiles` ( added as `{}` to both shipped configs, an existing config gets it on the first save, `--update --all` adds it ). Not part of the server's backup / restore list.

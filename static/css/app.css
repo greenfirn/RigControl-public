@@ -1778,6 +1778,7 @@ h1 {
 #btn-new-oc:hover {
     background: var(--button-new-hover-bg) !important;
 }
+#btn-sched-save,
 #btn-save-fs,
 #btn-save-oc,
 #btn-save-wallet,
@@ -1792,6 +1793,7 @@ h1 {
     background: var(--button-save-bg);
     color: var(--button-save-text);
 }
+#btn-sched-save:hover,
 #btn-save-fs:hover,
 #btn-save-oc:hover,
 #btn-save-wallet:hover,
@@ -3912,12 +3914,14 @@ h1 {
 .wd-toolbar .cmd-btn.send-it:hover {
     background: var(--button-send-it-hover-bg);
 }
-#fs-modal #btn-delete-fs {
+#fs-modal #btn-delete-fs,
+#scheduler-modal #btn-sched-delete {
     background-color: var(--button-danger-bg);
     border-color: var(--button-danger-border);
     color: var(--button-danger-text);
 }
-#fs-modal #btn-delete-fs:hover {
+#fs-modal #btn-delete-fs:hover,
+#scheduler-modal #btn-sched-delete:hover {
     background-color: var(--button-danger-hover-bg);
     border-color: var(--button-danger-hover-border);
 }
@@ -3925,13 +3929,15 @@ h1 {
     border-color: var(--button-new-border);
     opacity: 0.85;
 }
-#fs-modal #btn-clear-fs {
+#fs-modal #btn-clear-fs,
+#scheduler-modal #btn-sched-clear {
     border-color: var(--button-clear-border);
     background: var(--button-clear-bg);
     color: var(--button-clear-text);
     opacity: 0.85;
 }
-#fs-modal #btn-clear-fs:hover {
+#fs-modal #btn-clear-fs:hover,
+#scheduler-modal #btn-sched-clear:hover {
     background: var(--button-clear-hover-bg);
     border-color: var(--button-clear-hover-border);
 }
