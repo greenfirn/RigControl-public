@@ -17816,6 +17816,22 @@ function wdScopeCellHtml(mode, name, image, defaultMode) {
         `<input type="text" class="wdconfig-docker wdconfig-scope-name" value="${escapeHtml(name || "")}" placeholder="name"${off} autocomplete="off" title="Container mode: a word in the container name ( anywhere, no case ), blank = any name" />` +
         `<input type="text" class="wdconfig-scope-image" value="${escapeHtml(image || "")}" placeholder="image"${off} autocomplete="off" title="Container mode: a word in the container image ( anywhere, no case ), blank = any image" /></td>`;
 }
+function wdEnabledCellHtml(enabled) {
+    return `<td class="wdconfig-enabled-cell"><input type="checkbox" class="wdconfig-row-enabled"${enabled === false ? "" : " checked"} title="On: this row is actively checked. Off: it is kept in the config but skipped by the watchdog." /></td>`;
+}
+function wdBindEnabledCell(tr, onChange) {
+    const cb = tr.querySelector(".wdconfig-row-enabled");
+    if (!cb) return;
+    tr.classList.toggle("wdconfig-row-disabled", !cb.checked);
+    cb.addEventListener("click", (ev) => ev.stopPropagation());
+    cb.addEventListener("change", () => {
+        tr.classList.toggle("wdconfig-row-disabled", !cb.checked);
+        onChange();
+    });
+}
+function wdRowEnabled(tr) {
+    return tr.querySelector(".wdconfig-row-enabled")?.checked !== false;
+}
 function wdScopeRowValues(tr) {
     return {
         mode: tr.querySelector(".wdconfig-scope-mode")?.value || "regular",
@@ -17870,6 +17886,7 @@ function addWdConfigRow(row, opts) {
     tr.className = "wdconfig-row";
     tr.dataset.wdRowId = rowId;
     tr.innerHTML = `
+        ${wdEnabledCellHtml(r.enabled)}
         <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex. With a Docker word: the miner running in that container." autocomplete="off" /></td>
         ${wdScopeCellHtml(r.mode, r.docker, r.image, "regular")}
         <td>
@@ -17915,6 +17932,7 @@ function addWdConfigRow(row, opts) {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         rebuildWdRawFromSettings();
     });
+    wdBindEnabledCell(tr, () => rebuildWdRawFromSettings());
     algoInput.addEventListener("input", () => {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         if (!algoInput.dataset.suppressSuggestions) renderWdAlgoSuggestions(algoInput);
@@ -17938,6 +17956,7 @@ function collectWdConfigRows() {
         }
         rows.push({
             miner: (tr.querySelector(".wdconfig-miner")?.value || "").trim(),
+            enabled: wdRowEnabled(tr),
             mode: wdScopeRowValues(tr).mode,
             docker: wdScopeRowValues(tr).name,
             image: wdScopeRowValues(tr).image,
@@ -18051,6 +18070,7 @@ function addWdLogTermRow(row, opts) {
         .map(sev => `<option value="${sev}"${sev === r.severity ? " selected" : ""}>${WD_LOG_WATCHER_SEVERITY_LABELS[sev]}</option>`)
         .join("");
     tr.innerHTML = `
+        ${wdEnabledCellHtml(r.enabled)}
         <td><select class="wdconfig-logterm-slot" title="Which worker log this term scans - All checks every enabled Watch Slot above">${slotOptions}</select></td>
         <td><input type="text" class="wdconfig-input wdconfig-logterm-contains" value="${escapeHtml(r.contains)}" placeholder="e.g. error, timeout" autocomplete="off" title="Comma-separated list - line must contain ALL of these to match" /></td>
         <td><input type="text" class="wdconfig-input wdconfig-logterm-notcontains" value="${escapeHtml(r.notContains)}" placeholder="e.g. debug" autocomplete="off" title="Comma-separated list - line must contain NONE of these to match" /></td>
@@ -18063,6 +18083,7 @@ function addWdLogTermRow(row, opts) {
         <td><button class="wdconfig-remove-row" title="Remove term">&times;</button></td>
     `;
     wdBindScopeCell(tr, () => rebuildWdRawFromSettings());
+    wdBindEnabledCell(tr, () => rebuildWdRawFromSettings());
     const slotSelect = tr.querySelector(".wdconfig-logterm-slot");
     slotSelect.addEventListener("change", () => {
         if (rowId === selectedWdLogTermRowId) updateWdEditingLogTermLabel();
@@ -18114,7 +18135,7 @@ function collectWdLogTermRows() {
         const customScript = rowId === selectedWdLogTermRowId
             ? (document.getElementById("wdconfig-logwatcher-custom-script")?.value || "")
             : (wdLogTermScripts.get(rowId) || "");
-        rows.push({ contains, notContains, severity, actions, customScript, slot, grace, cooldown, stopAfterFails, scope: wdScopeEncode(wdScopeRowValues(tr)) });
+        rows.push({ contains, notContains, severity, actions, customScript, slot, grace, cooldown, stopAfterFails, scope: wdScopeEncode(wdScopeRowValues(tr)), enabled: wdRowEnabled(tr) });
     }
     return rows;
 }
@@ -18531,6 +18552,7 @@ function addWdSysRuleRow(row, opts) {
     const typeOptions = `<option value=""${r.type ? "" : " selected"}>- choose hardware -</option>` +
         WD_SYSTEM_TYPES.map(([v, l]) => `<option value="${v}"${v === r.type ? " selected" : ""}>${l}</option>`).join("");
     tr.innerHTML = `
+        ${wdEnabledCellHtml(r.enabled)}
         <td><select class="wdconfig-sysrule-type" title="What to monitor">${typeOptions}</select></td>
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-temp" min="0" step="1" value="${r.temp || 0}" title="Temperature limit in C, 0 = off" /></td>
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-power" min="0" step="1" value="${r.power || 0}" title="GPU power limit in W, 0 = off" /></td>
@@ -18549,6 +18571,7 @@ function addWdSysRuleRow(row, opts) {
         if (rowId === selectedWdSysRuleRowId) updateWdEditingSysRuleLabel();
     });
     wdBindScopeCell(tr, () => rebuildWdRawFromSettings());
+    wdBindEnabledCell(tr, () => rebuildWdRawFromSettings());
     const sysSevSelect = tr.querySelector(".wdconfig-sysrule-severity");
     sysSevSelect.addEventListener("change", () => { sysSevSelect.dataset.severity = sysSevSelect.value; });
     tr.querySelector(".wdconfig-sysrule-hosts").addEventListener("input", (e) => {
@@ -18596,6 +18619,7 @@ function collectWdSysRuleRows() {
             stopAfter: num(".wdconfig-sysrule-stop-after", 0),
             severity: tr.querySelector(".wdconfig-sysrule-severity")?.value || "warn",
             scope: wdScopeEncode(wdScopeRowValues(tr)),
+            enabled: wdRowEnabled(tr),
         });
     }
     return rows;
@@ -18659,8 +18683,8 @@ function parseWdSystemFromRaw(rawText) {
         rm[1].split(";").forEach((entry, idx) => {
             if (!entry.trim()) return;
             const p = entry.split("|").map((x) => x.trim());
-            while (p.length < 10) p.push("");
-            const [type, temp, power, hosts, actionsRaw, grace, cooldown, stopAfter, severityRaw, scopeRaw] = p;
+            while (p.length < 11) p.push("");
+            const [type, temp, power, hosts, actionsRaw, grace, cooldown, stopAfter, severityRaw, scopeRaw, enabledRaw] = p;
             const scd = wdScopeDecode(scopeRaw, "both");
             if (!WD_SYSTEM_TYPES.some(([v]) => v === type)) return;
             const keys = new Set(actionsRaw.split(",").map((a) => a.trim()).filter(Boolean));
@@ -18671,7 +18695,7 @@ function parseWdSystemFromRaw(rawText) {
                 actions, customScript: scripts.get(idx) || "",
                 grace: Math.max(1, Number(grace) || 1), cooldown: Math.max(0, Number(cooldown) || 0), stopAfter: Math.max(0, Number(stopAfter) || 0),
                 severity: WD_LOG_WATCHER_SEVERITIES.includes(severityRaw) ? severityRaw : "warn",
-                mode: scd.mode, cname: scd.name, cimage: scd.image,
+                mode: scd.mode, cname: scd.name, cimage: scd.image, enabled: enabledRaw !== "0",
             }, { skipSelect: true, skipRebuild: true });
         });
     }
@@ -18684,7 +18708,7 @@ function buildWdSystemConfLines() {
     const rows = collectWdSysRuleRows();
     const rules = rows.map((r) => {
         const keys = Object.entries(r.actions).filter(([, v]) => v).map(([k]) => k).join(",");
-        return `${r.type}|${r.temp}|${r.power}|${r.hosts}|${keys}|${r.grace}|${r.cooldown}|${r.stopAfter}|${r.severity}|${r.scope}`;
+        return `${r.type}|${r.temp}|${r.power}|${r.hosts}|${keys}|${r.grace}|${r.cooldown}|${r.stopAfter}|${r.severity}|${r.scope}|${r.enabled ? "1" : "0"}`;
     }).join(";");
     const lines = [
         `SYSTEM_WATCHDOG_ENABLED "${en ? "1" : "0"}"`,
@@ -18750,7 +18774,7 @@ function buildWdConfigRawFromSettings() {
                 .filter(([, v]) => v)
                 .map(([k]) => k)
                 .join(",");
-            return `${t.contains}|${t.notContains}|${t.severity}|${actionKeys}|${t.slot || "all"}|${t.grace || 1}|${t.cooldown || 0}|${t.stopAfterFails || 0}|${t.scope || "both"}`;
+            return `${t.contains}|${t.notContains}|${t.severity}|${actionKeys}|${t.slot || "all"}|${t.grace || 1}|${t.cooldown || 0}|${t.stopAfterFails || 0}|${t.scope || "both"}|${t.enabled === false ? "0" : "1"}`;
         })
         .join(";");
     const lines = [
@@ -18793,6 +18817,7 @@ function buildWdConfigRawFromSettings() {
         const dockerName = scv.mode === "container" ? wdScopeKeyword(scv) : "";
         lines.push(dockerName ? (minerName ? `[docker=${dockerName}:${minerName}:${algo}]` : `[docker=${dockerName}:${algo}]`) : minerName ? `[${minerName}:${algo}]` : `[${algo}]`);
         if (scv.mode === "both") lines.push('SCOPE "both"');
+        if (!wdRowEnabled(tr)) lines.push('ENABLED "0"');
         lines.push(`MIN_HASHRATE_HS "${trueHashrateHs}"`);
         lines.push(`MIN_WATTS_TOTAL "${inputs[2].value}"`);
         lines.push(`MAX_WATTS_TOTAL "${inputs[3].value}"`);
@@ -18859,6 +18884,7 @@ function parseWdAlgoBlock(blockText) {
         stopAfterFails: kv.STOP_AFTER_FAILS !== undefined ? Math.max(0, Number(kv.STOP_AFTER_FAILS) || 0) : WD_STOP_AFTER_FAILS_DEFAULT,
         severity: WD_LOG_WATCHER_SEVERITIES.includes(kv.SEVERITY) ? kv.SEVERITY : "warn",
         scope: kv.SCOPE || "",
+        enabled: kv.ENABLED !== "0",
         settings: {
             actions,
             customScript,
@@ -18913,6 +18939,7 @@ function populateWdSettingsFromRaw(rawText) {
             const rawParts = entry.split("|");
             let contains, notContains, severityRaw, actionsRaw, slotRaw, legacyScriptB64 = "", graceRaw = "", cooldownRaw = "", stopAfterRaw = "";
             const scopeRaw = rawParts.length >= 9 ? rawParts[8] : "";
+            const enabledRaw = rawParts.length >= 10 ? rawParts[9].trim() : "";
             if (rawParts.length >= 8) {
                 [contains, notContains, severityRaw, actionsRaw, slotRaw, graceRaw, cooldownRaw, stopAfterRaw] = rawParts;
             } else if (rawParts.length === 7) {
@@ -18950,6 +18977,7 @@ function populateWdSettingsFromRaw(rawText) {
                 mode: wdScopeDecode(scopeRaw, "both").mode,
                 cname: wdScopeDecode(scopeRaw, "both").name,
                 cimage: wdScopeDecode(scopeRaw, "both").image,
+                enabled: enabledRaw !== "0",
             }, { skipSelect: true, skipRebuild: true });
         });
     }
@@ -18982,6 +19010,7 @@ function populateWdSettingsFromRaw(rawText) {
                 : wdScopeDecode(parsed.scope, "regular");
             addWdConfigRow({
                 miner,
+                enabled: parsed.enabled,
                 mode: sc.mode,
                 docker: sc.name,
                 image: sc.image,

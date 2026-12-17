@@ -100,7 +100,7 @@ def _parse_log_watcher_term_scripts(text):
     return scripts
 def _parse_log_watcher_terms(raw_value, legacy_script="", term_scripts=None):
     """Parses LOG_WATCHER_TERMS - ';'-separated rows. Current format (8 fields) is
-    '<contains-csv>|<not-contains-csv>|<severity>|<actions-csv>|<slot>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>' plus an optional 9th field <scope> ( both, regular, container or container=keyword, empty = both ).
+    '<contains-csv>|<not-contains-csv>|<severity>|<actions-csv>|<slot>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>' plus an optional 9th field <scope> ( both, regular, container or container=name~image, empty = both ) and a 10th <enabled> ( 1 or 0, empty = 1 ).
     Older saved rows may have exactly 7 fields (pre-stop-after-fails, defaults to 0/disabled),
     exactly 6 (oldest format, with an inline base64 script in slot 5 instead of grace/cooldown),
     or 5-and-under (pre-grace/cooldown, no embedded script) - those are read with
@@ -118,6 +118,7 @@ def _parse_log_watcher_terms(raw_value, legacy_script="", term_scripts=None):
         legacy_script_b64 = ""
         grace_raw, cooldown_raw, stop_after_raw = "", "", ""
         scope_raw = raw_parts[8] if len(raw_parts) >= 9 else ""
+        enabled_raw = raw_parts[9].strip() if len(raw_parts) >= 10 else ""
         if len(raw_parts) >= 8:
             contains_raw, not_contains_raw, severity, actions_raw, slot_raw, grace_raw, cooldown_raw, stop_after_raw = raw_parts[:8]
         elif len(raw_parts) == 7:
@@ -169,6 +170,7 @@ def _parse_log_watcher_terms(raw_value, legacy_script="", term_scripts=None):
             "grace_checks": grace_checks,
             "cooldown_seconds": cooldown_seconds,
             "stop_after_fails": stop_after_fails,
+            "enabled": enabled_raw != "0",
             "scope": parse_scope(scope_raw, "both")[0],
             "container": parse_scope(scope_raw, "both")[1],
         })
@@ -207,6 +209,7 @@ def _parse_block(body):
         "severity": kv.get("SEVERITY", "warn").strip().lower() if kv.get("SEVERITY", "warn").strip().lower() in LOG_WATCHER_SEVERITIES else "warn",
         "check_interval_seconds": max(5, int(num("CHECK_INTERVAL_SECONDS", DEFAULT_ALGO_SETTINGS["check_interval_seconds"], int))),
         "scope_raw": kv.get("SCOPE", ""),
+        "enabled": kv.get("ENABLED", "1").strip() != "0",
         "actions": actions,
         "custom_script": custom_script,
     }
@@ -513,7 +516,7 @@ def run_log_watcher_cycle(global_settings):
     # matched it this cycle.
     matched_this_cycle = {}
     container_names = scope_container_names(t.get("scope", "both") for t in terms)
-    active_terms = {i for i, t in enumerate(terms) if scope_active(t.get("scope", "both"), t.get("container", ""), container_names)}
+    active_terms = {i for i, t in enumerate(terms) if t.get("enabled", True) and scope_active(t.get("scope", "both"), t.get("container", ""), container_names)}
     for slot in slots:
         path = LOG_WATCHER_SLOT_LOG_PATHS.get(slot)
         if not path or not os.path.isfile(path):
@@ -603,7 +606,7 @@ def _parse_system_rule_scripts(text):
     return scripts
 def _parse_system_rules(raw_value, scripts=None):
     """SYSTEM_RULES - ';'-separated rows of
-    '<type>|<temp-limit-C>|<power-limit-W>|<hosts-csv>|<actions-csv>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>|<severity>|<scope>' ( scope: both, regular, container or container=keyword, empty = both ).
+    '<type>|<temp-limit-C>|<power-limit-W>|<hosts-csv>|<actions-csv>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>|<severity>|<scope>|<enabled>' ( enabled: 1 or 0, empty = 1; scope: both, regular, container or container=keyword, empty = both ).
     type is gpu_crash, gpu_temp, cpu_temp or internet, a limit of 0 is off, hosts only matter for internet.
     Each rule's custom script comes from SYSTEM_RULE_SCRIPT_BEGIN <index> / END blocks ( the index is the row position )."""
     scripts = scripts or {}
@@ -613,9 +616,9 @@ def _parse_system_rules(raw_value, scripts=None):
         if not row:
             continue
         parts = [p.strip() for p in row.split("|")]
-        while len(parts) < 10:
+        while len(parts) < 11:
             parts.append("")
-        rtype, temp_raw, power_raw, hosts_raw, actions_raw, grace_raw, cooldown_raw, stop_raw, sev_raw, scope_raw = parts[:10]
+        rtype, temp_raw, power_raw, hosts_raw, actions_raw, grace_raw, cooldown_raw, stop_raw, sev_raw, scope_raw, enabled_raw = parts[:11]
         scope, scope_kw = parse_scope(scope_raw, "both")
         rtype = rtype.lower()
         if rtype not in SYSTEM_RULE_TYPES:
@@ -638,6 +641,7 @@ def _parse_system_rules(raw_value, scripts=None):
             "severity": sev_raw.lower() if sev_raw.lower() in LOG_WATCHER_SEVERITIES else "warn",
             "scope": scope,
             "container": scope_kw,
+            "enabled": enabled_raw != "0",
             "custom_script": scripts.get(idx, ""),
         })
     return rules
@@ -815,7 +819,7 @@ def run_system_cycle(global_settings):
     counts_changed = False
     container_names = scope_container_names(r.get("scope", "both") for r in rules)
     for idx, rule in enumerate(rules):
-        if not scope_active(rule.get("scope", "both"), rule.get("container", ""), container_names):
+        if not rule.get("enabled", True) or not scope_active(rule.get("scope", "both"), rule.get("container", ""), container_names):
             continue
         st = _system_rule_state.setdefault(idx, {"consecutive": 0, "last_action_ts": 0.0, "count": 0})
         try:
@@ -954,7 +958,7 @@ def monitored_items(conf, pairs, container_names=()):
     active = []
     for ckey, settings in conf.items():
         m, kw, a = split_conf_key(ckey)
-        if (m or kw) and scope_active(settings.get("scope", "regular"), settings.get("container", ""), container_names):
+        if (m or kw) and settings.get("enabled", True) and scope_active(settings.get("scope", "regular"), settings.get("container", ""), container_names):
             active.append((ckey, m, bool(kw or settings.get("scope") == "container"), a.lower()))
     active.sort(key=lambda r: (not r[2], not r[1]))
     items = {}
@@ -1158,6 +1162,7 @@ def format_conf_summary(conf):
         max_w = f"{s['max_watts_total']:.1f}W" if s["max_watts_total"] > 0 else "off"
         stop_after = s['stop_after_fails'] if s['stop_after_fails'] > 0 else "off"
         lines.append(
+            ("  (disabled)" if not s.get("enabled", True) else "") +
             f"  [{algo}] min_hashrate={min_hr} min_watts={min_w} max_watts={max_w} "
             f"grace={s['grace_checks']} cooldown={s['cooldown_seconds']}s stop_after={stop_after} "
             f"interval={s['check_interval_seconds']}s actions=[{_format_actions(s['actions'])}]"
@@ -1204,7 +1209,7 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
     container_names = docker_containers()
     docker_mode = bool(container_names)
     shown_names = ", ".join(f"{n} ({i})" for n, i in container_names)
-    if docker_mode and not any(scope_active(c["scope"], c["container"], container_names) for c in conf.values() if c["scope"] != "regular"):
+    if docker_mode and not any(scope_active(c["scope"], c["container"], container_names) for c in conf.values() if c["scope"] != "regular" and c.get("enabled", True)):
         log(f"[docker] running: {shown_names} - no Container or Both row matches them ( name and image ), nothing is checked")
         _set_wd_state("no_match", ", ".join(n for n, _ in container_names))
         return sleep_seconds
@@ -1272,7 +1277,7 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
             if consecutive_fails.pop(algo, None):
                 log(f"[check] '{algo}' no longer has a config block - clearing its fail counter, not monitoring it")
             continue
-        if not scope_active(settings.get("scope", "regular"), settings.get("container", ""), container_names):
+        if not settings.get("enabled", True) or not scope_active(settings.get("scope", "regular"), settings.get("container", ""), container_names):
             continue
         if hashrate is None:
             reasons = [f"no miner stats for {no_stats[algo]} checks in a row"]

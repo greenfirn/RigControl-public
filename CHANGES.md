@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: On checkbox on every row
+
+**What:** a checkbox as the first column of the System, Mining and Logs tables ( off rows are dimmed ) and the note `* only enable rows you want actively checked` above each table. An off row stays in the config but the watchdog skips it ( no counters, no actions ): Mining block `ENABLED "0"` ( written only when off ), `SYSTEM_RULES` 11th field, `LOG_WATCHER_TERMS` 10th field; rows without it are on, new rows start on. Mining table CSS column widths shifted by one column. Worker ( `.sh` / `.py` ), `index.html`, `app.js`, `app.css`, IMPORTANT-UPDATES. **Verified:** py_compile, stub tests ( Mining enabled / disabled blocks, System 11 field and Logs 10 field parsing, disabled rows skipped in the Mining rows, the summary line says disabled ), `node --check`, div balance; NOT run on a real worker or in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: warning when a row Mode is set to Both
 
 **What:** choosing Both in a row's Mode ( System, Mining, Logs ) asks first with a popup that lists what it can complicate ( actions firing while a container runs another workload, container hashrate counted under the same algorithm, counters running across both situations ), Cancel keeps the old mode. Not asked when a saved config is loaded. `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.

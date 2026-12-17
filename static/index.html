@@ -353,10 +353,12 @@
                                 <button class="cmd-btn secondary" id="btn-wdconfig-sysrule-refresh-counts" title="Re-fetch each rule's Taken count from the selected worker">&#8635; Refresh Counts</button>
                                 <span class="wdconfig-editing-algo-label" id="wdconfig-editing-sysrule-label"></span>
                             </div>
+                            <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
                             <div class="wdconfig-table-wrap">
                                 <table class="wdconfig-table wdconfig-sysrule-table">
                                     <thead>
                                         <tr>
+                                            <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
                                             <th title="What to monitor: GPU crash ( nvidia-smi errors or a GPU gone ), GPU temp / power, CPU temp, Internet not responding">Hardware</th>
                                             <th title="Triggers above this temperature, GPU temp and CPU temp rules ( 0 = off )">Temp Limit (&deg;C)</th>
                                             <th title="Triggers when a GPU draws more than this, GPU temp rule ( 0 = off )">Power Limit (W)</th>
@@ -467,11 +469,13 @@
                             </span>
                             <span class="wdconfig-editing-algo-label" id="wdconfig-editing-algo-label"></span>
                         </div>
+                        <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
                         <div class="wdconfig-table-wrap">
                             <datalist id="wdconfig-miner-list"></datalist>
                             <table class="wdconfig-table">
                                 <thead>
                                     <tr>
+                                        <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
                                         <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row. ">Miner</th>
                                         <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
                                         <th>Algorithm</th>
@@ -565,10 +569,12 @@
                                 <button class="cmd-btn secondary" id="btn-wdconfig-logterm-refresh-counts" title="Re-fetch each term's Taken count from the selected worker">↻ Refresh Counts</button>
                                 <span class="wdconfig-editing-algo-label" id="wdconfig-editing-logterm-label"></span>
                             </div>
+                            <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
                             <div class="wdconfig-table-wrap">
                                 <table class="wdconfig-table wdconfig-logterm-table">
                                     <thead>
                                         <tr>
+                                            <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
                                             <th title="Which worker log this term scans - All checks every enabled Watch Slot above">Slot</th>
                                             <th title="Comma-separated list - line must contain ALL of these to match">Contains</th>
                                             <th title="Comma-separated list - line must contain NONE of these to match">Not Contains</th>

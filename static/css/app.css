@@ -6177,12 +6177,12 @@ h1 {
     flex: 0 0 auto;
     cursor: pointer;
 }
-.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(4) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(5) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(6) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(7) .wdconfig-input,
 .wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(8) .wdconfig-input,
-.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(9) .wdconfig-input {
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(9) .wdconfig-input,
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(10) .wdconfig-input {
     max-width: 77px;
 }
 .wdconfig-logterm-table td .wdconfig-input {
@@ -10999,3 +10999,6 @@ body:not(.tabs-top) .view-tabs-sub {
 .wdconfig-scope-cell select { min-width: 84px; }
 .wdconfig-scope-cell input[type="text"] { width: 76px; margin-left: 4px; }
 .wdconfig-scope-cell input[type="text"]:disabled { opacity: 0.35; }
+.wdconfig-enabled-cell { text-align: center; width: 30px; }
+.wdconfig-row-disabled td:not(.wdconfig-enabled-cell) { opacity: 0.45; }
+.wdconfig-table-note { font-size: var(--font-size-hint-sm); color: var(--text-secondary); margin: 2px 0 4px; }
