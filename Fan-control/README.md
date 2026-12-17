@@ -134,7 +134,7 @@ When a GPU goes to a VM the log shows (and `systemctl status` shows `GPU passthr
 
 ### Fan settings per algo ( dashboard Fan tab )
 
-the fan setting does not have to be the same for every algo. the dashboard's Fan tab has a row per algo with a Fan % or Curve field, and writes `/usr/local/bin/gpu_apply_fans.sh <algo>` on the workers (Send it !). the overclock script `gpu_apply_ocs.sh <algo>` (run when the miner starts) calls it at its end when it exists, or run it on its own with the Apply Algo option:
+the fan setting does not have to be the same for every algo. the dashboard's Fan tab has a row per algo with a Fan % or Curve field, and writes `/usr/local/bin/gpu_apply_fans.sh <algo>` on the workers (Send it !). the overclock script `gpu_apply_ocs.sh <algo>` (run when the miner starts) calls it at its end when it exists. run it on its own with the Apply Algo option, `- Default -` runs it with no algo, which applies the default row:
 
 * a curve, `temp:percent` points like `30:30,40:45,50:65,55:90,65:100`: the script writes it as `--curve` into `/etc/systemd/system/fan-curve.service` and restarts the fan daemon, only when the curve actually changed
 * a single number, like `70`: a fixed fan percent. the script stops `fan-curve.service` (it would override the fixed speed) and sets the percent with py-nvtool
@@ -153,17 +153,12 @@ an example with three algo rows, the complete script the Fan tab generates: `pea
 ```bash
 tee /usr/local/bin/gpu_apply_fans.sh > /dev/null <<'EOF'
 #!/bin/bash
-# gpu_apply_fans.sh <algo_name> / <custom miner name>
+# gpu_apply_fans.sh [algo_name / custom miner name]  ( no algo = the default setting )
 # Generated from the dashboard's Fan tab - edit there, not by hand.
 # Called by gpu_apply_ocs.sh at the end of an overclock apply, or run on its own.
 # An algo without a fan setting is left alone ( not an error ).
 
 ALGO="${1:-}"
-if [[ -z "$ALGO" ]]; then
-    echo "Usage: $0 <algo_name>"
-    exit 1
-fi
-
 ALGO_LOWER=$(echo "$ALGO" | tr '[:upper:]' '[:lower:]')
 FAN_MODE=""
 FAN_VALUE=""
@@ -182,7 +177,7 @@ case "$ALGO_LOWER" in
         FAN_VALUE="70"
         ;;
     *)
-        echo "No fan setting defined for algo '$ALGO' - fans left as they are"
+        echo "No fan setting defined for algo '${ALGO:-none}' - fans left as they are"
         exit 0
         ;;
 esac
@@ -198,14 +193,14 @@ if [[ "$FAN_MODE" == "percent" ]]; then
             sleep 0.25
         done
     fi
-    echo "Setting fans for algo '$ALGO': ${FAN_VALUE}%"
+    echo "Setting fans for algo '${ALGO:-none}': ${FAN_VALUE}%"
     py-nvtool --setfan "$FAN_VALUE"
 elif [[ "$FAN_MODE" == "curve" ]]; then
     FAN_SVC=/etc/systemd/system/fan-curve.service
     if [[ -f "$FAN_SVC" ]]; then
         CURRENT_CURVE=$(sed -n 's/.*--curve "\([^"]*\)".*/\1/p' "$FAN_SVC")
         if [[ "$CURRENT_CURVE" != "$FAN_VALUE" ]]; then
-            echo "Fan curve changed for algo '$ALGO' - updating fan-curve.service and restarting it..."
+            echo "Fan curve changed for algo '${ALGO:-none}' - updating fan-curve.service and restarting it..."
             sed -i "s|--curve \"[^\"]*\"|--curve \"$FAN_VALUE\"|" "$FAN_SVC"
             systemctl daemon-reload
             systemctl restart fan-curve.service
@@ -217,7 +212,7 @@ elif [[ "$FAN_MODE" == "curve" ]]; then
         echo "WARNING: fan-curve.service is not installed - use Install in the Fan tab, then apply again"
     fi
 else
-    echo "No fan setting for algo '$ALGO' - fans left as they are"
+    echo "No fan setting for algo '${ALGO:-none}' - fans left as they are"
 fi
 EOF
 sudo chmod +x /usr/local/bin/gpu_apply_fans.sh

@@ -14941,16 +14941,12 @@ const FAN_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent
 const FAN_REMOVE_CMD = 'sudo systemctl disable --now fan-curve.service 2>/dev/null; sudo rm -f /etc/systemd/system/fan-curve.service /usr/local/bin/fan_curve.py; sudo systemctl daemon-reload; sudo systemctl reset-failed fan-curve.service 2>/dev/null; echo "fan-curve.service stopped, disabled and removed ( the GPU fans go back to automatic control )"';
 const FAN_SCRIPT_HEADER =
     "#!/bin/bash\n" +
-    "# gpu_apply_fans.sh <algo_name> / <custom miner name>\n" +
+    "# gpu_apply_fans.sh [algo_name / custom miner name]  ( no algo = the default setting )\n" +
     "# Generated from the dashboard's Fan tab - edit there, not by hand.\n" +
     "# Called by gpu_apply_ocs.sh at the end of an overclock apply, or run on its own.\n" +
     "# An algo without a fan setting is left alone ( not an error ).\n" +
     "\n" +
     "ALGO=\"${1:-}\"\n" +
-    "if [[ -z \"$ALGO\" ]]; then\n" +
-    "    echo \"Usage: $0 <algo_name>\"\n" +
-    "    exit 1\n" +
-    "fi\n" +
     "\n" +
     "ALGO_LOWER=$(echo \"$ALGO\" | tr '[:upper:]' '[:lower:]')\n" +
     "FAN_MODE=\"\"\n" +
@@ -14961,12 +14957,12 @@ function fanScriptFallback(def) {
     const d = classifyOcFanValue(def);
     if (d.type === "none") {
         return "    *)\n" +
-            "        echo \"No fan setting defined for algo '$ALGO' - fans left as they are\"\n" +
+            "        echo \"No fan setting defined for algo '${ALGO:-none}' - fans left as they are\"\n" +
             "        exit 0\n" +
             "        ;;\n";
     }
     return "    *)\n" +
-        "        echo \"No fan setting defined for algo '$ALGO' - using the default\"\n" +
+        "        echo \"No fan setting defined for algo '${ALGO:-none}' - using the default\"\n" +
         `        FAN_MODE="${d.type}"\n` +
         `        FAN_VALUE="${d.value}"\n` +
         "        ;;\n";
@@ -14985,14 +14981,14 @@ const FAN_SCRIPT_FOOTER =
     "            sleep 0.25\n" +
     "        done\n" +
     "    fi\n" +
-    "    echo \"Setting fans for algo '$ALGO': ${FAN_VALUE}%\"\n" +
+    "    echo \"Setting fans for algo '${ALGO:-none}': ${FAN_VALUE}%\"\n" +
     "    py-nvtool --setfan \"$FAN_VALUE\"\n" +
     "elif [[ \"$FAN_MODE\" == \"curve\" ]]; then\n" +
     "    FAN_SVC=/etc/systemd/system/fan-curve.service\n" +
     "    if [[ -f \"$FAN_SVC\" ]]; then\n" +
     "        CURRENT_CURVE=$(sed -n 's/.*--curve \"\\([^\"]*\\)\".*/\\1/p' \"$FAN_SVC\")\n" +
     "        if [[ \"$CURRENT_CURVE\" != \"$FAN_VALUE\" ]]; then\n" +
-    "            echo \"Fan curve changed for algo '$ALGO' - updating fan-curve.service and restarting it...\"\n" +
+    "            echo \"Fan curve changed for algo '${ALGO:-none}' - updating fan-curve.service and restarting it...\"\n" +
     "            sed -i \"s|--curve \\\"[^\\\"]*\\\"|--curve \\\"$FAN_VALUE\\\"|\" \"$FAN_SVC\"\n" +
     "            systemctl daemon-reload\n" +
     "            systemctl restart fan-curve.service\n" +
@@ -15004,7 +15000,7 @@ const FAN_SCRIPT_FOOTER =
     "        echo \"WARNING: fan-curve.service is not installed - use Install in the Fan tab, then apply again\"\n" +
     "    fi\n" +
     "else\n" +
-    "    echo \"No fan setting for algo '$ALGO' - fans left as they are\"\n" +
+    "    echo \"No fan setting for algo '${ALGO:-none}' - fans left as they are\"\n" +
     "fi\n";
 const FAN_BLOCK =
     "    %ALGO%)\n" +
@@ -15015,7 +15011,7 @@ let fanProfiles = [];
 let fanSelectedId = "";
 let fanCheckedIds = new Set();
 let fanApplyToRigs = new Set();
-let fanApplyAlgo = "";
+let fanApplyAlgo = "__default__";
 let fanMigrated = false;
 let fanRowSeq = 0;
 function fanTargetRigs() {
@@ -15114,12 +15110,7 @@ function fanBuildScript(rows, def) {
 }
 function fanBuildCommand(rows, applyAlgo, def) {
     let cmd = `tee ${FAN_SCRIPT_PATH} > /dev/null <<'EOF'\n` + fanBuildScript(rows, def) + `EOF\nsudo chmod +x ${FAN_SCRIPT_PATH}`;
-    if (document.getElementById("fan-restart-service")?.checked) {
-        const dc = classifyOcFanValue(def);
-        const setCurve = dc.type === "curve" ? `sudo sed -i "s|--curve \\"[^\\"]*\\"|--curve \\"${dc.value}\\"|" /etc/systemd/system/fan-curve.service && sudo systemctl daemon-reload && echo "default curve ${dc.value} written to fan-curve.service" && ` : "";
-        cmd += `\n\nif systemctl cat fan-curve.service > /dev/null 2>&1; then ${setCurve}sudo systemctl restart fan-curve.service && echo "fan-curve.service restarted"; else echo "fan-curve.service is not installed on this worker, nothing restarted"; fi`;
-    }
-    if (applyAlgo) cmd += `\n\nsudo ${FAN_SCRIPT_PATH} ${applyAlgo}`;
+    if (applyAlgo) cmd += `\n\nsudo ${FAN_SCRIPT_PATH}${applyAlgo === "__default__" ? "" : " " + applyAlgo}`;
     return cmd;
 }
 function fanPopulateApplyAlgo() {
@@ -15127,8 +15118,8 @@ function fanPopulateApplyAlgo() {
     if (!sel) return;
     const names = [];
     document.querySelectorAll("#fan-rows .fan-algo").forEach((i) => i.value.split(",").map((a) => a.trim()).filter(Boolean).forEach((n) => { if (!names.includes(n)) names.push(n); }));
-    if (fanApplyAlgo && !names.includes(fanApplyAlgo)) fanApplyAlgo = "";
-    sel.innerHTML = `<option value="">- save only -</option>` + names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    if (fanApplyAlgo && fanApplyAlgo !== "__default__" && !names.includes(fanApplyAlgo)) fanApplyAlgo = "";
+    sel.innerHTML = `<option value="">- save only -</option><option value="__default__" title="Run the script for an algo with no row, so the default fan setting is applied">- Default -</option>` + names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
     sel.value = fanApplyAlgo;
 }
 async function fanLoadProfiles() {
@@ -15271,7 +15262,7 @@ function fanClearEditor() {
     const nameEl = document.getElementById("fan-name");
     if (nameEl) nameEl.value = "";
     fanSelectedId = "";
-    fanApplyAlgo = "";
+    fanApplyAlgo = "__default__";
     fanAddRow();
     fanPlotActive = null;
     fanPlotDraft = null;

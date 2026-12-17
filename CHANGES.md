@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan: "default" in Apply Algo, Restart service checkbox removed
+
+**What:** the Apply Algo dropdown has a **- Default -** entry ( selected by default, also after Clear, internal value `__default__` so it can't clash with an algo name ) that runs `gpu_apply_fans.sh` with no algo at all ( the script no longer needs an algo argument: no algo falls to the default row, `__default__` is only the dropdown's internal value ), which has no row so it falls to the default row: a curve is written into fan-curve.service and the service restarts if it changed ( or starts if it was stopped ), a percent stops the service and sets the fixed speed, a blank default does nothing. **- save only -** is still there, a loaded profile keeps its saved choice. The Restart service checkbox and its code are gone.
+
+**Verified:** node syntax check. The script path is the one tested for unknown algos earlier. NOT run in a browser or on a worker.
+
 ## Restart service tooltip shortened
 
 **What:** the tooltip is now "Restart service with default curve applied, when no Apply Algo chosen". Behavior unchanged.
