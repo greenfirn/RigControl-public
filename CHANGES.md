@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: template notice without names
+
+**What:** with "Check template versions too" ticked and templates behind, the Action Output message gets a plain `Templates have available updates` part, no names ( the worker part still lists workers ). app.js, index.html tooltip.
+
+**Verified:** `node --check`. NOT run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: Action Output only lists workers
+
+**What:** the Action Output message only notifies about workers that need a miner update. The "Check template versions too" box no longer adds a `Templates behind` part to it, templates behind are only counted in the Miner Versions status line ( and updated when auto update is on ). app.js, index.html tooltip.
+
+**Verified:** `node --check`. NOT run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: optional template check
+
+**What:** new checkbox "Check template versions too" ( off by default, `check_templates` ) in Settings > Server > Miner Versions. When on, the daily check / Check now also looks up every known miner template and the Action Output message gets a `Templates behind: name cur -> latest` part. The auto update checkbox is unchanged and also updates those templates when this box is on. Both servers, app.js, index.html.
+
+**Verified:** py_compile of both servers, `node --check`. NOT run on a real server or browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner version check: based on what the workers report
+
+**What:** the template `version` is only a fallback, so the check no longer compares against it. While a dashboard is open the server records the miner version each worker reports ( `miner_<name>` telemetry, saved in `rigcontrol_config.json` under `miner_version_check.seen` ). The daily check and Check now look up the latest GitHub release of only those miners and the pinned Action Output message lists the workers that are behind, e.g. `Workers need a miner update: xmrig 6.25.0: rig1 6.24.0, rig2 6.23.1`. It clears once a worker reports the new version. Miners without a GitHub repo ( rabid-miner-cpu, custom log miners ) are skipped. Auto template update now only touches the templates of the checked miners. Both servers, `static/js/app.js`, `static/index.html` tooltips, IMPORTANT-UPDATES, FEATURES.
+
+**Verified:** stub test of record / lookup / list on both servers ( behind worker listed, current and newer-than-latest not, unknown version and custom log skipped, nothing recorded without a dashboard, srbminer listed once ); py_compile of both servers, `node --check`. NOT run on a real server, real workers or GitHub, no browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner version message: one line per download
 
 **What:** templates that share a download ( the five srbminer ones, same GitHub repo ) are listed once in the pinned "Newer miner versions available" message and in the automatic update notice ( the first name, e.g. `srbminer 3.0.0 -> 3.1.0` ). The automatic update still writes the new version into every template that shares it.

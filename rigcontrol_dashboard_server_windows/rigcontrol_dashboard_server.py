@@ -260,7 +260,7 @@ mqtt_stop: asyncio.Event | None = None
 mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
-miner_version_check: dict = {"enabled": True, "auto_update": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}}
+miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 dashboard_since = 0.0
 last_refresh_ts = 0.0
 OFFLINE_GRACE_PERIOD = 60
@@ -1596,7 +1596,7 @@ default_config = {
     "scheduler_profiles": {},
     "fan_profiles": {},
     "fan_migrated": False,
-    "miner_version_check": {"enabled": True, "auto_update": False, "time": "00:00"},
+    "miner_version_check": {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00"},
     "telemetry_visible_groups": None
 }
 def _client_ip(request: Request) -> str:
@@ -2414,6 +2414,8 @@ def load_all_settings():
             action_notices[:] = [n for n in (config.get("action_notices") or []) if isinstance(n, dict) and n.get("text")][-20:]
             if not isinstance(miner_version_check.get("latest"), dict):
                 miner_version_check["latest"] = {}
+            if not isinstance(miner_version_check.get("seen"), dict):
+                miner_version_check["seen"] = {}
             telemetry_visible_groups = config.get("telemetry_visible_groups", None)
             os.environ["EMAIL_ENABLED"] = str(notification_settings.get("email_enabled", True))
             os.environ["SMS_PRIMARY_ENABLED"] = str(notification_settings.get("sms_primary_enabled", False))
@@ -2929,6 +2931,8 @@ async def handle_rig_report(data: dict, now: float):
     if not rig_name or rig_name == "all":
         return
     was_offline = record_rig_report(rig_name, data, now)
+    if data.get("type") != "check" and record_miner_versions(rig_name, data):
+        spawn_bg(save_all_settings_async())
     follow_up_pending_cmds(rig_name, now, was_offline)
     if data.get("type") == "check":
         up = data.get("uptime")
@@ -3183,11 +3187,44 @@ def _known_miners():
     with open(_templates_file_path(), "r", encoding="utf-8") as f:
         known = (json.load(f) or {}).get("known_miners")
     return known if isinstance(known, dict) else {}
-def miner_lookup_latest(known):
-    """Blocking, run in a thread: latest GitHub release of each known miner. Returns ( {name: version}, failed names )"""
+MINER_KEY_ALIASES = {"wildrig": "wildrig-multi"}
+MINER_NO_VERSION = {"", "unknown", "n/a", "na", "none", "-", "null"}
+def miner_template_name(key):
+    """Template name of a telemetry key ( miner_wildrig_ng -> wildrig-ng ), None for miners that cannot be checked"""
+    k = key[6:] if key.startswith("miner_") else key
+    if k.startswith("custom_log") or k == "rabid_miner_cpu":
+        return None
+    k = k.replace("_", "-")
+    return MINER_KEY_ALIASES.get(k, k)
+def norm_ver(v):
+    return re.sub(r"^[vV]", "", str(v or "").strip())
+def ver_tuple(v):
+    p = re.findall(r"\d+", norm_ver(v))
+    return tuple(int(x) for x in p) if p else None
+def record_miner_versions(rig, data):
+    """Keeps the miner version each worker reports, only while a dashboard is open. True when something changed"""
+    if dashboard_since <= 0 or not isinstance(data, dict):
+        return False
+    seen = miner_version_check.setdefault("seen", {})
+    changed = False
+    for key, val in data.items():
+        if not key.startswith("miner_") or not isinstance(val, dict):
+            continue
+        name = miner_template_name(key)
+        ver = norm_ver(val.get("miner_version"))
+        if not name or ver.lower() in MINER_NO_VERSION:
+            continue
+        mine = seen.setdefault(name, {})
+        if mine.get(rig) != ver:
+            mine[rig] = ver
+            changed = True
+    return changed
+def miner_lookup_latest(known, names):
+    """Blocking, run in a thread: latest GitHub release of the miners the workers use. Returns ( {name: version}, failed names )"""
     latest, failed, cache = {}, [], {}
-    for name, d in known.items():
-        info = miner_repo_for(name, d) if isinstance(d, dict) else None
+    for name in names:
+        d = known.get(name)
+        info = miner_repo_for(name, d if isinstance(d, dict) else {})
         if not info:
             continue
         repo, strip_v = info
@@ -3201,33 +3238,83 @@ def miner_lookup_latest(known):
         if not tag:
             failed.append(name)
             continue
-        latest[name] = re.sub(r"^[vV]", "", tag) if strip_v else tag
+        latest[name] = norm_ver(tag)
     return latest, failed
 def miner_updates_list():
-    """Miners whose latest known release differs from the template version now, so it clears itself once the templates are updated"""
+    """Workers running an older version than the latest release of their miner, from what the workers reported ( the template version is not used ).
+    It clears itself once a worker reports the new version"""
+    with known_rigs_lock:
+        rig_names = set(known_rigs)
+    try:
+        known = _known_miners()
+    except Exception:
+        known = {}
+    out = []
+    latest = miner_version_check.get("latest") or {}
+    for name, per_rig in sorted((miner_version_check.get("seen") or {}).items()):
+        lat = latest.get(name)
+        if not lat or not isinstance(per_rig, dict):
+            continue
+        lt = ver_tuple(lat)
+        workers = []
+        for rig, ver in sorted(per_rig.items()):
+            if rig not in rig_names:
+                continue
+            vt = ver_tuple(ver)
+            behind = (vt < lt) if (vt and lt) else (norm_ver(ver) != norm_ver(lat))
+            if behind:
+                workers.append({"rig": rig, "current": ver})
+        if workers:
+            info = miner_repo_for(name, known.get(name) if isinstance(known.get(name), dict) else {})
+            out.append({"name": name, "latest": lat, "repo": info[0] if info else name, "workers": workers})
+    return out
+def miner_updates_shown(ups):
+    """One entry per download: miners that share a release ( the srbminer ones ) are listed once, their workers joined"""
+    by, out = {}, []
+    for u in ups:
+        key = (u.get("repo"), u["latest"])
+        if key in by:
+            have = {w["rig"] for w in by[key]["workers"]}
+            by[key]["workers"] += [w for w in u["workers"] if w["rig"] not in have]
+        else:
+            by[key] = {"name": u["name"], "latest": u["latest"], "workers": list(u["workers"])}
+            out.append(by[key])
+    return out
+def miner_templates_behind():
+    """Only with the check templates box ticked: templates whose version differs from the latest release found"""
+    if not miner_version_check.get("check_templates"):
+        return []
+    out, seen = [], set()
+    for u in template_version_updates((miner_version_check.get("latest") or {}).keys()):
+        key = ((miner_repo_for(u["name"], {}) or (u["name"],))[0], u["latest"])
+        if key not in seen:
+            seen.add(key)
+            out.append(u)
+    return out
+def miner_updates_payload():
+    return {"updates": miner_updates_shown(miner_updates_list()), "templates": miner_templates_behind(), "checked": miner_version_check.get("checked") or 0,
+            "failed": miner_version_check.get("failed") or 0}
+def template_version_updates(names):
+    """Templates of the checked miners whose version differs from the latest release ( for the automatic template update )"""
     try:
         known = _known_miners()
     except Exception:
         return []
+    latest = miner_version_check.get("latest") or {}
     out = []
-    for name, ver in sorted((miner_version_check.get("latest") or {}).items()):
+    for name in sorted(names):
         d = known.get(name)
-        if isinstance(d, dict) and str(d.get("version") or "") != ver:
-            info = miner_repo_for(name, d)
-            out.append({"name": name, "current": str(d.get("version") or ""), "latest": ver, "repo": info[0] if info else name})
+        if name in latest and isinstance(d, dict) and str(d.get("version") or "") != latest[name]:
+            out.append({"name": name, "current": str(d.get("version") or ""), "latest": latest[name]})
     return out
-def miner_updates_shown(ups):
-    """One entry per download: templates that share a release ( the srbminer ones ) are listed once"""
+def miner_updates_shown_templates(tups):
     seen, out = set(), []
-    for u in ups:
-        key = (u.get("repo"), u["latest"])
+    for u in tups:
+        key = (miner_repo_for(u["name"], {}) or (u["name"],))[0], u["latest"]
         if key not in seen:
             seen.add(key)
-            out.append({"name": u["name"], "current": u["current"], "latest": u["latest"]})
+            out.append(u)
     return out
-def miner_updates_payload():
-    return {"updates": miner_updates_shown(miner_updates_list()), "checked": miner_version_check.get("checked") or 0,
-            "failed": miner_version_check.get("failed") or 0}
 def apply_miner_template_versions(ups):
     """Blocking, run in a thread: writes the new versions into templates.json ( backup next to it first ), same 4 space layout the Templates tab saves"""
     path = _templates_file_path()
@@ -3256,24 +3343,28 @@ async def check_miner_versions():
     try:
         miner_version_check["last_run_date"] = datetime.now().strftime("%Y-%m-%d")
         known = await asyncio.to_thread(_known_miners)
-        latest, failed = await asyncio.to_thread(miner_lookup_latest, known)
+        names = {n for n, per in (miner_version_check.get("seen") or {}).items() if per}
+        if miner_version_check.get("check_templates"):
+            names |= {n for n, d in known.items() if isinstance(d, dict)}
+        names = sorted(names)
+        latest, failed = await asyncio.to_thread(miner_lookup_latest, known, names)
         miner_version_check["latest"].update(latest)
         miner_version_check["failed"] = len(failed)
         miner_version_check["checked"] = time.time()
         await save_all_settings_async()
-        ups = miner_updates_list()
+        ups = miner_updates_shown(miner_updates_list())
         auto_note = ""
-        if ups and miner_version_check.get("auto_update"):
+        tups = template_version_updates(latest.keys()) if miner_version_check.get("auto_update") else []
+        if tups:
             try:
-                n = await asyncio.to_thread(apply_miner_template_versions, ups)
+                n = await asyncio.to_thread(apply_miner_template_versions, tups)
                 auto_note = f", {n} template version(s) updated automatically ( backup: templates.json.bak-versions )"
-                await push_action_notice_to_ws("Miner template versions updated automatically: " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in miner_updates_shown(ups)), persist=True)
-                ups = miner_updates_list()
+                await push_action_notice_to_ws("Miner template versions updated automatically: " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in miner_updates_shown_templates(tups)), persist=True)
             except Exception as e:
                 auto_note = f", automatic template update failed: {e}"
-        log(f"[MinerVersions] Checked {len(latest) + len(failed)} miner(s): {len(ups)} newer"
+        log(f"[MinerVersions] Checked {len(latest) + len(failed)} miner(s) in use: {len(ups)} with workers behind"
             + (f", {len(failed)} could not be checked ( {', '.join(failed)} )" if failed else "")
-            + (": " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in miner_updates_shown(ups)) if ups else "") + auto_note)
+            + (": " + ", ".join(f"{u['name']} {u['latest']} ( {', '.join(w['rig'] + ' ' + w['current'] for w in u['workers'])} )" for u in ups) if ups else "") + auto_note)
         await push_miner_updates()
     except Exception as e:
         log(f"[MinerVersions] Check failed: {e}")
@@ -4579,7 +4670,7 @@ async def clear_action_notices():
     return {"status": "success"}
 @router.get("/api/miner-version-check")
 async def get_miner_version_check():
-    return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "time": miner_version_check.get("time") or "00:00",
+    return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "check_templates": bool(miner_version_check.get("check_templates")), "time": miner_version_check.get("time") or "00:00",
             "running": _miner_check_running, **miner_updates_payload()}
 @router.put("/api/miner-version-check")
 async def put_miner_version_check(payload: dict):
@@ -4588,10 +4679,11 @@ async def put_miner_version_check(payload: dict):
         raise HTTPException(400, "time must be HH:MM ( 24 hour )")
     miner_version_check["enabled"] = bool(payload.get("enabled"))
     miner_version_check["auto_update"] = bool(payload.get("auto_update"))
+    miner_version_check["check_templates"] = bool(payload.get("check_templates"))
     miner_version_check["time"] = t
     await save_all_settings_async()
     log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}, automatic template update {'on' if miner_version_check['auto_update'] else 'off'}")
-    return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "time": t}
+    return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "check_templates": miner_version_check["check_templates"], "time": t}
 @router.post("/api/miner-version-check/run")
 async def run_miner_version_check():
     await check_miner_versions()

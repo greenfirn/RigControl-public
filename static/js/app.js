@@ -7931,11 +7931,15 @@ function renderMinerUpdatesNotice() {
     if (!el) return;
     el.querySelector(".action-output-pinned")?.remove();
     const ups = (minerUpdatesState && minerUpdatesState.updates) || [];
-    if (!ups.length) return;
+    const tps = (minerUpdatesState && minerUpdatesState.templates) || [];
+    if (!ups.length && !tps.length) return;
     const row = document.createElement("div");
     row.className = "action-output-row single-line action-output-pinned";
     row.dataset.severity = "warn";
-    const text = `Newer miner versions available: ${ups.map((u) => `${u.name} ${u.current || "-"} -> ${u.latest}`).join(", ")} ( Settings > Server > Templates > Miner version update, then Apply )`;
+    const parts = [];
+    if (ups.length) parts.push(`Workers need a miner update: ${ups.map((u) => `${u.name} ${u.latest}: ${(u.workers || []).map((w) => `${w.rig} ${w.current || "-"}`).join(", ")}`).join(" | ")}`);
+    if (tps.length) parts.push("Templates have available updates");
+    const text = parts.join(" || ");
     row.textContent = text;
     row.title = text;
     el.insertBefore(row, el.firstChild);
@@ -9371,12 +9375,14 @@ async function loadMinerVersionCheck() {
         const en = document.getElementById("miner-check-enabled");
         const tm = document.getElementById("miner-check-time");
         if (en) en.checked = !!d.enabled;
+        const ct = document.getElementById("miner-check-templates");
+        if (ct) ct.checked = !!d.check_templates;
         const au = document.getElementById("miner-check-auto-update");
         if (au) au.checked = !!d.auto_update;
         if (tm) tm.value = d.time || "00:00";
         if (st) {
             const when = d.checked ? new Date(d.checked * 1000).toLocaleString() : "never";
-            st.textContent = `Last check: ${when}${d.failed ? `, ${d.failed} could not be checked` : ""}${(d.updates || []).length ? `, ${d.updates.length} newer` : ""}`;
+            st.textContent = `Last check: ${when}${d.failed ? `, ${d.failed} could not be checked` : ""}${(d.updates || []).length ? `, ${d.updates.length} newer` : ""}${(d.templates || []).length ? `, ${d.templates.length} template(s) behind` : ""}`;
         }
     } catch (err) {
         if (st) st.textContent = "Could not load the miner version check setting ( " + err.message + " )";
@@ -9389,7 +9395,7 @@ async function saveMinerVersionCheck() {
         const res = await fetch(`${API}/api/miner-version-check`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, auto_update: !!document.getElementById("miner-check-auto-update")?.checked, time }),
+            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, auto_update: !!document.getElementById("miner-check-auto-update")?.checked, check_templates: !!document.getElementById("miner-check-templates")?.checked, time }),
         });
         if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
         if (st) st.textContent = "Saved";
