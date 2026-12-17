@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: checkbox row shows disabled when the slot is not checked
+
+**What:** the VERSION box and SSL / TLS / APPLY_* / DISABLE / ENABLE / RESTART row are greyed out and unclickable when the active GPU / CPU / AUX slot is not checked in "Apply to slot", ( same look as the locked fields panel ). They unlock as soon as the slot is checked. Miner choice does not matter. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Flightsheets: VERSION box moved before SSL
 
 **What:** the VERSION box moved from the Miner configuration popup footer to the start of the checkbox row, before SSL. Same id, so the existing version logic is untouched. `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

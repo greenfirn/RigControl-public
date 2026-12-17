@@ -11670,6 +11670,7 @@ function fsSyncSlotChecksUI() {
         panel.classList.toggle("fs-slot-locked", locked);
         panel.inert = locked;
     }
+    fsUpdateChecksRowLock();
     const hint = document.getElementById("fs-slot-writes-hint");
     if (hint) hint.textContent = "choose which type(s) of miners this fs applies, un-checked slots will not replace current fs ( each slot is its own config and service )";
 }
@@ -13651,11 +13652,19 @@ function syncFsMcPoolTokenField() {
     const el = document.getElementById("fs-mc-pool-token");
     if (el) el.value = fsPoolUrlToken || "%URL%";
 }
+function fsUpdateChecksRowLock() {
+    const row = document.getElementById("fs-checks-row");
+    if (!row) return;
+    const locked = !fsSlotChecked[getCurrentFsServiceType()];
+    row.classList.toggle("fs-slot-locked", locked);
+    row.inert = locked;
+}
 function fsSlotHasRealContent(values) {
     return !!((values.MINER && values.MINER.trim()) || (values.CUSTOM_MINER && values.CUSTOM_MINER.trim())
         || (values.MC_MINER_START_STOP || "").trim() === "false");
 }
 function fsUpdateRestartCheckboxDisabled() {
+    fsUpdateChecksRowLock();
     for (const id of ["fs-field-disable", "fs-field-enable", "fs-field-restart"]) {
         const el = document.getElementById(id);
         if (el) el.disabled = false;
