@@ -11094,3 +11094,5 @@ body #fs-miner-config-modal .fs-miner-config-slot-tokens { border: 2px solid var
 #oc-modal .oc-cmd-collapsed .fs-field-input-with-btn:has(textarea),
 #oc-modal .oc-cmd-collapsed .fs-field-input-with-btn,
 #oc-modal .oc-cmd-collapsed .oc-cmd-preview-send-group { display: none !important; }
+#fs-modal .fs-fields-row > .fs-mc-version-field { margin-right: 6px; }
+body #fs-miner-config-modal .fs-miner-config-footer-right { margin-left: auto; }

@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: VERSION box moved before SSL
+
+**What:** the VERSION box moved from the Miner configuration popup footer to the start of the checkbox row, before SSL. Same id, so the existing version logic is untouched. `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Flightsheets: checkbox row at the bottom of the tabs frame
 
 **What:** the SSL / TLS / APPLY_OC / APPLY_FANS / RESET_OC / DISABLE / ENABLE / RESTART row moved to the bottom of the frame holding the GPU / CPU / AUX tabs ( they apply per tab ), and stays out of the Miner configuration popup. `index.html`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
