@@ -2080,20 +2080,20 @@
                 <label class="wallpaper-fit-toggle" title="Solid color shown behind the wallpaper when it doesn't fill the whole screen (e.g. with Fit) - pick something matching the image's edges instead of it fading into the default background">
                     BG <input type="color" id="color-wallpaper-backdrop" class="color-picker-input">
                 </label>
-                <label class="wallpaper-fit-toggle" title="Animated star field behind the page ( stars flying toward you ). Needs transparent page surfaces, the Starfield theme sets them. Saved with the theme. Shown still when the system asks for reduced motion">
-                    <input type="checkbox" id="starfield-checkbox"> Stars
-                </label>
-                <label class="wallpaper-fit-toggle" title="Star field direction: toward you, or flying past sideways ( nearer stars move faster )">
+                <label class="wallpaper-fit-toggle" title="Animated background behind the page: stars flying toward you or past sideways ( nearer ones move faster ), or falling snow. Needs transparent page surfaces, the Starfield theme sets them. Saved with the theme. Shown still when the system asks for reduced motion">
+                    Effect
                     <select id="starfield-direction" class="starfield-select">
-                        <option value="forward">Toward</option>
-                        <option value="left">Left</option>
-                        <option value="right">Right</option>
+                        <option value="off">Off</option>
+                        <option value="forward">Stars - toward</option>
+                        <option value="left">Stars - left</option>
+                        <option value="right">Stars - right</option>
+                        <option value="snow">Snow</option>
                     </select>
                 </label>
-                <label class="wallpaper-fit-toggle" title="Star field speed ( 1 slow - 10 fast )">
+                <label class="wallpaper-fit-toggle" title="Effect speed ( 1 slow - 10 fast )">
                     Speed <input type="range" id="starfield-speed" min="1" max="10" step="1" value="5" class="starfield-range">
                 </label>
-                <label class="wallpaper-fit-toggle" title="Number of stars ( 50 - 1000 )">
+                <label class="wallpaper-fit-toggle" title="Number of stars / flakes ( 50 - 1000 )">
                     Count <input type="range" id="starfield-count" min="50" max="1000" step="50" value="300" class="starfield-range">
                 </label>
                 <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-wallpaper-clear-themes" title="Remove the main background wallpaper">&#10005;</button>

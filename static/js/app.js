@@ -3292,7 +3292,7 @@ function initColorSchemeControls() {
 }
 const STARFIELD_STORAGE_KEY = "rigcontrol_starfield";
 const STARFIELD_DEFAULT = { on: false, speed: 5, count: 300, dir: "forward" };
-const STARFIELD_DIRS = ["forward", "left", "right"];
+const STARFIELD_DIRS = ["forward", "left", "right", "snow"];
 const starfield = { raf: 0, last: 0, stars: [], w: 0, h: 0, canvas: null, ctx: null, settings: null };
 function normalizeStarfield(s) {
     const n = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -3316,11 +3316,34 @@ function saveStarfieldSettings(s) {
     }
 }
 function starfieldNewStar(initial) {
+    if (starfield.settings && starfield.settings.dir === "snow") {
+        return { x: Math.random(), y: initial ? Math.random() : 0, z: 0.1 + Math.random() * 0.9, p: Math.random() * 6.283 };
+    }
     if (starfield.settings && starfield.settings.dir !== "forward") {
         const edge = starfield.settings.dir === "left" ? 1 : 0;
         return { x: initial ? Math.random() : edge, y: Math.random(), z: 0.1 + Math.random() * 0.9 };
     }
     return { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: initial ? Math.random() : 1 };
+}
+function starfieldDrawSnow(dt, ts) {
+    const { ctx, w, h, stars, settings } = starfield;
+    ctx.clearRect(0, 0, w, h);
+    const t = (ts || 0) / 1000;
+    for (const s of stars) {
+        const near = 1 - s.z;
+        s.y += dt * settings.speed * 0.000025 * (0.3 + near * 1.4);
+        if (s.y > 1) {
+            Object.assign(s, starfieldNewStar(false));
+            continue;
+        }
+        const px = (s.x + Math.sin(t * 0.6 + s.p) * 0.015 * (0.4 + near)) * w;
+        const r = 0.8 + near * 2.6;
+        const shade = Math.round(150 + near * 105);
+        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.beginPath();
+        ctx.arc(px, s.y * h, r, 0, 6.283);
+        ctx.fill();
+    }
 }
 function starfieldDrawSide(dt) {
     const { ctx, w, h, stars, settings } = starfield;
@@ -3345,7 +3368,8 @@ function starfieldResize() {
     starfield.w = c.width = window.innerWidth;
     starfield.h = c.height = window.innerHeight;
 }
-function starfieldDraw(dt) {
+function starfieldDraw(dt, ts) {
+    if (starfield.settings.dir === "snow") return starfieldDrawSnow(dt, ts);
     if (starfield.settings.dir !== "forward") return starfieldDrawSide(dt);
     const { ctx, w, h, stars, settings } = starfield;
     ctx.clearRect(0, 0, w, h);
@@ -3371,7 +3395,7 @@ function starfieldFrame(ts) {
     if (!starfield.settings || !starfield.settings.on || document.hidden) return;
     const dt = Math.min(64, ts - (starfield.last || ts));
     starfield.last = ts;
-    starfieldDraw(dt);
+    starfieldDraw(dt, ts);
     starfield.raf = requestAnimationFrame(starfieldFrame);
 }
 function starfieldStop() {
@@ -3408,12 +3432,10 @@ function applyStarfieldSettings(s) {
         starfield.canvas.style.display = settings.on ? "" : "none";
         starfieldResize();
     }
-    const on = document.getElementById("starfield-checkbox");
     const speed = document.getElementById("starfield-speed");
     const count = document.getElementById("starfield-count");
     const dirEl = document.getElementById("starfield-direction");
-    if (dirEl) dirEl.value = settings.dir;
-    if (on) on.checked = settings.on;
+    if (dirEl) dirEl.value = settings.on ? settings.dir : "off";
     if (speed) speed.value = String(settings.speed);
     if (count) count.value = String(settings.count);
     if (settings.on) starfieldStart(); else starfieldStop();
@@ -3426,12 +3448,12 @@ function applyThemeDataStarfield(data) {
 function initStarfieldControls() {
     applyStarfieldSettings(loadStarfieldSettings());
     const read = () => normalizeStarfield({
-        on: document.getElementById("starfield-checkbox")?.checked,
+        on: (document.getElementById("starfield-direction")?.value || "off") !== "off",
         speed: Number(document.getElementById("starfield-speed")?.value),
         count: Number(document.getElementById("starfield-count")?.value),
-        dir: document.getElementById("starfield-direction")?.value
+        dir: document.getElementById("starfield-direction")?.value === "off" ? (starfield.settings && starfield.settings.dir) : document.getElementById("starfield-direction")?.value
     });
-    for (const id of ["starfield-checkbox", "starfield-speed", "starfield-count", "starfield-direction"]) {
+    for (const id of ["starfield-speed", "starfield-count", "starfield-direction"]) {
         document.getElementById(id)?.addEventListener("change", () => {
             const s = read();
             applyStarfieldSettings(s);
