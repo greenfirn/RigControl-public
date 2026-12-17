@@ -10631,3 +10631,8 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
 .fs-install-services .fs-install-service:hover {
     background: color-mix(in srgb, var(--text-success) 24%, transparent);
 }
+.fs-install-services {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border-modal);
+}

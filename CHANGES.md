@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Install / remove service rows: divider below
+
+**What:** the install / remove service row of the Flight Sheets, Scheduler and Watchdog tabs has a thin grey divider ( `--border-modal` ) below it, with a little space above and below.
+
+**Verified:** css only, not loaded in a browser.
+
 ## Watchdog tab: install / remove service buttons
 
 **What:** a row above the Mining / Logs tabs: **Install** ( green, runs the sha256 verified `watchdog/rigcontrol_watchdog.sh` command: program, venv, an empty config if there is none, `rigcontrol_watchdog.service`, existing config kept, the service is not started ) and **Remove** ( asks first, stops, disables and removes `rigcontrol_watchdog.service` and `/usr/local/bin/rigcontrol_watchdog.py`, the config is kept ). Both go to the Watchdog tab's Apply to workers ( the selected workers when it is on Workers ), the tab's Confirm checkbox copies the command to Send Cmd first.
