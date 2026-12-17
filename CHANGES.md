@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Stats: toolbar framed
+
+**What:** the Stats controls row ( Worker, Time Range, Start Date, Load, Algorithm, Hashrate Scale ) has the same 2px `--border-frame` rounded frame as the other tab toolbars, in place of the thin line under it. `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Wallets: form, toolbar and list framed
+
+**What:** the Wallets tab has the same framing as Flightsheets: the form panel, the toolbar ( wrapped in `tab-toolbar-frame` ) and the list panel each have the 2px `--border-frame` rounded border. `index.html`, `app.css`. **Verified:** div balance; not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Fan and Scheduler: upper area framed
+
+**What:** everything above the toolbar in the Fan tab ( install / remove services row, settings sections, Fan Service Settings ) and in the Scheduler tab ( install / remove services row, schedule settings ) sits in one frame with the same 2px `--border-frame` rounded border as the toolbar and list. `index.html`, `app.css`. **Verified:** div balance; not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Status Log: equal spacing around the search row controls
 
 **What:** the Status Log search row ( severity filter, search boxes ) had 0 padding above and 12px below its controls, it now has 10px above and below. `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.

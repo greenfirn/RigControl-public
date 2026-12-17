@@ -2660,6 +2660,7 @@ nvidia-smi
                         </div>
                     </div>
                 </div>
+                <div class="tab-toolbar-frame">
                 <div class="wallet-list-toolbar">
                     <div class="wallet-search-row">
                         <select id="wallet-algo-filter" class="cmd-select" title="Filter the list to a single ALGO">
@@ -2673,6 +2674,7 @@ nvidia-smi
                             autocomplete="off"
                         />
                     </div>
+                </div>
                 </div>
                 <div class="fs-list-panel">
                     <div class="wallet-list-header">
@@ -2698,6 +2700,7 @@ nvidia-smi
                 <span id="sched-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
+                <div class="tab-upper-frame">
                 <div class="fs-slot-writes fs-install-services" id="sched-service-row">
                     <div class="field-group fs-apply-to-group svc-apply-to" data-key="sched">
                         <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the buttons in this row act on. Defaults to whatever's selected in the main worker list.">Workers</button>
@@ -2749,6 +2752,7 @@ nvidia-smi
                         </table>
                     </div>
                     <div class="sched-warning hidden" id="sched-warning"></div>
+                </div>
                 </div>
                 <div class="tab-toolbar-frame">
                 <div class="fs-list-toolbar">
@@ -2818,6 +2822,7 @@ nvidia-smi
                 <span id="fan-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
+                <div class="tab-upper-frame">
                 <div class="section-header">- Fan settings are only used when the flightsheet has APPLY_FANS enabled.</div>
                 <div style="height: 1em;"></div>
                 <div class="fs-slot-writes fs-install-services" id="fan-service-row">
@@ -2889,6 +2894,7 @@ nvidia-smi
                         <div class="field-group"><label for="fan-svc-reinit_after" title="--reinit-after: Restart NVML after this many failed temperature reads in a row ( 0 disables )">Reinit after</label><input type="number" min="0" step="1" id="fan-svc-reinit_after" class="fs-field-input fan-svc-input" data-key="reinit_after" placeholder="5" title="--reinit-after: Restart NVML after this many failed temperature reads in a row ( 0 disables )" autocomplete="off" /></div>
                         <div class="field-group"><label for="fan-svc-ignore_after" title="--ignore-after: After this many failures in a row on a GPU reset its fans to AUTO and stop controlling it until the service restarts ( 0 disables )">Ignore after</label><input type="number" min="0" step="1" id="fan-svc-ignore_after" class="fs-field-input fan-svc-input" data-key="ignore_after" placeholder="10" title="--ignore-after: After this many failures in a row on a GPU reset its fans to AUTO and stop controlling it until the service restarts ( 0 disables )" autocomplete="off" /></div>
                     </div>
+                </div>
                 </div>
                 <div class="tab-toolbar-frame">
                 <div class="fs-list-toolbar">
