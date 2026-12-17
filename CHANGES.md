@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Commands page: Install / update miner-control starts with the no-service example
+
+**What:** the first example in "Install / update miner-control" ( Settings > Docs > Commands ) is now the install / update only command with no `--service` ( any worker, no GPU needed, no service written or restarted ), the GPU `--service gpu --enable` one is the second.
+
+**Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Update notes: stop the services first
 
 **What:** the "every worker" steps in the Dec 17 notes now start with stopping the services ( miner-control gpu / cpu / aux and the watchdog, with the `systemctl stop` command ) before any update, and end with starting them again. The agent is not stopped ( the worker would show offline ).

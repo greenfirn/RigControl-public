@@ -89,6 +89,14 @@ Add `--write` to save, `-m xmrig` to check only one template ( repeatable ). The
 
 Over ssh or from Send Cmd. Installs or updates `miner-control.sh`, keeps the current conf values ( a setting never set gets its default ). Add flags from the table to change a setting, add `--rm-old` the first time when the worker still has the old `docker_events_*` services. `--help` lists the flags.
 
+Install / update only ( works on any worker, no GPU needed ): writes the script and conf, keeps your conf values, no service is written, enabled or restarted ( restart your miner-control service yourself afterwards ):
+
+```bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
+```
+
 Install / update, enables and restarts the GPU service ( `cpu` / `aux` for the other types ):
 
 ```bash
