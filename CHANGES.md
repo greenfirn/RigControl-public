@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler tab: text field background
+
+**What:** the Scheduler Name box was grey: the Flight Sheets tab styles `.fs-field-input` ( background, border, focus ) under `#fs-modal` only, so `#scheduler-modal .fs-field-input` and its `:focus` are added to those rules. The flightsheet dropdown and the time fields in the rows use the same class and get the same look.
+
+**Verified:** css only, not loaded in a browser.
+
 ## Scheduler tab: Save, Delete and Clear button styling
 
 **What:** the Save button had no styling: the Flight Sheets tab styles its buttons by id ( `#btn-save-fs`, `#btn-delete-fs`, `#btn-clear-fs` ), so the Scheduler's `#btn-sched-save`, `#btn-sched-delete` and `#btn-sched-clear` are added to those same rules ( save colors, danger colors, clear colors, with hover ).
