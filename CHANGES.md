@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: Check time not bold
+
+**What:** the Check time label and time box are forced to normal weight, font and size ( `app.css` ). **Verified:** not rendered, no browser here; if it still looks off, send a screenshot. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: checkbox label
+
+**What:** the "Workers miner versions" checkbox is now "Workers running miners". `index.html`. **Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: checkbox label
 
 **What:** the "Check workers for newer miner versions" checkbox is now "Workers miner versions". `index.html`. **Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.

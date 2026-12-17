@@ -10992,3 +10992,4 @@ body:not(.tabs-top) .view-tabs-sub {
 .miner-check-row > label { white-space: nowrap; flex: 0 0 auto; width: auto; margin: 0; }
 .miner-check-row > input[type="time"], .miner-check-row > input.miner-check-time { width: 120px; min-width: 120px; max-width: 120px; box-sizing: border-box; flex: 0 0 120px; }
 .miner-check-row > .input-help { white-space: nowrap; margin: 0; display: inline; }
+.miner-check-row > label, .miner-check-row > input[type="time"], .miner-check-row > input.miner-check-time { font-weight: 400; font-style: normal; font-family: inherit; font-size: inherit; text-shadow: none; letter-spacing: normal; }
