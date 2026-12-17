@@ -8634,6 +8634,7 @@ function initCmdMainTabs() {
 function switchCmdMainTab(tabName) {
     cmdActiveTab = tabName;
     document.getElementById("cmd-modal")?.classList.toggle("cmd-tab-output", tabName === "output");
+    document.getElementById("cmd-modal")?.setAttribute("data-cmd-tab", tabName);
     document.querySelectorAll("#cmd-main-tabs .cmd-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
     });

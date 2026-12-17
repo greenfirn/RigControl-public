@@ -11140,6 +11140,25 @@ body #cmd-modal .cmd-history-vsizer.dragging::after { background: var(--text-acc
 #starfield-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
 .starfield-range { width: 70px; vertical-align: middle; }
 .starfield-select { width: auto; }
-#active-wp-modal { align-items: flex-start; padding-top: 52px; }
+#active-wp-modal { align-items: center; justify-content: center; }
 #active-wp-modal .cmd-dialog { width: fit-content; max-width: 98vw; }
 #active-wp-modal .cmd-footer { gap: 14px; padding: 6px 12px; flex-wrap: wrap; }
+#cmd-modal .cmd-sep-bars { flex: 0 0 auto; }
+body #cmd-modal .cmd-sep-bars .cmd-resize-divider,
+body #cmd-modal .cmd-sep-bars .cmd-output-resize-divider,
+body #cmd-modal .cmd-sep-bars .cmd-history-vsizer { display: none; position: relative; height: 10px; margin: 0 8px; cursor: row-resize; background: transparent; border: 0; z-index: 3; }
+body #cmd-modal[data-cmd-tab="send"] #cmd-resize-divider,
+body #cmd-modal[data-cmd-tab="output"] #cmd-output-resize-divider,
+body #cmd-modal[data-cmd-tab="history"] #cmd-history-vsizer { display: block; }
+body #cmd-modal .cmd-sep-bars .cmd-resize-divider::after,
+body #cmd-modal .cmd-sep-bars .cmd-output-resize-divider::after,
+body #cmd-modal .cmd-sep-bars .cmd-history-vsizer::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; border-radius: 2px; transform: none; width: auto; background: var(--border-divider-soft, var(--border-frame)); }
+body #cmd-modal .cmd-sep-bars .cmd-resize-divider:hover::after,
+body #cmd-modal .cmd-sep-bars .cmd-resize-divider.dragging::after,
+body #cmd-modal .cmd-sep-bars .cmd-output-resize-divider:hover::after,
+body #cmd-modal .cmd-sep-bars .cmd-output-resize-divider.dragging::after,
+body #cmd-modal .cmd-sep-bars .cmd-history-vsizer:hover::after,
+body #cmd-modal .cmd-sep-bars .cmd-history-vsizer.dragging::after { background: var(--text-accent); }
+body #cmd-modal.cmd-tab-output .cmd-upper-frame { flex: 1 1 auto; min-height: 0; }
+body #cmd-modal.cmd-tab-output .cmd-sep-bars { display: none; }
+body #cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output { border: 2px solid var(--border-frame); border-radius: 6px; }

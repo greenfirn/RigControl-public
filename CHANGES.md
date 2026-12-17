@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Active wallpaper dialog centered
+
+**What:** the thin Active wallpaper dialog is centered on the screen ( was under the toolbar ). `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Send Cmd: Output box framed and fills the open area
+
+**What:** the Output text area has the 2px `--border-frame` border, and in the Output tab the tab frame now stretches to fill the whole open area ( the toolbar and list are hidden there, and the output bar is not needed ). `app.css`. **Verified:** not rendered; the fill rests on the dialog being a column flex box as before, tell me if a gap remains. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Send Cmd: resize bars between the frames
+
+**What:** the drag bars ( command box height, History list height, Output height ) moved out of the tab frame to sit between the tab frame and the toolbar frame, visible again as a thin line ( accent colour on hover / drag ). Only the bar for the open tab shows ( the modal gets a `data-cmd-tab` attribute ). Same ids and same drag code. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; div balance; not run in a browser, so dragging each bar is untested. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Active wallpaper toolbar button and thin dialog
 
 **What:** new toolbar button ( sparkles icon ) right after the Themes button. It opens a thin one-row dialog under the toolbar with the Effect dropdown, Speed, Count and Close; the page stays usable while it is open and the button toggles it. The three controls moved there from the Color Scheme footer ( same ids, so saving with a theme and loading are unchanged ). View-only mode disables the button like the Themes one. The dialog uses the same grey popup theme rules. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; div balance; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.

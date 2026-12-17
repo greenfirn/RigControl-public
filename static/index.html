@@ -2329,7 +2329,7 @@
         </div>
     </div>
     </div>
-    <div id="cmd-modal" class="cmd-float-panel hidden">
+    <div id="cmd-modal" class="cmd-float-panel hidden" data-cmd-tab="send">
         <div class="cmd-dialog">
             <div class="cmd-header">
                 <span class="cmd-target">
@@ -2354,7 +2354,6 @@
     df -h
     nvidia-smi
     "></textarea>
-                    <div class="cmd-resize-divider" id="cmd-resize-divider" title="Drag to resize"></div>
                 </div>
                 <div class="cmd-main-tab-panel hidden" data-tab-panel="history">
                     <div class="cmd-history-panel">
@@ -2377,12 +2376,15 @@
                             placeholder="Select an entry on the left to see its full command text here. You can edit it, and the edited text is what gets sent."
                         ></textarea>
                     </div>
-                    <div class="cmd-history-vsizer" id="cmd-history-vsizer" title="Drag to resize"></div>
                 </div>
                 <div class="cmd-main-tab-panel hidden" data-tab-panel="output">
                     <pre id="cmd-output" class="cmd-output"></pre>
-                    <div class="cmd-output-resize-divider" id="cmd-output-resize-divider" title="Drag to resize"></div>
                 </div>
+            </div>
+            <div class="cmd-sep-bars">
+                <div class="cmd-resize-divider" id="cmd-resize-divider" title="Drag to resize"></div>
+                <div class="cmd-history-vsizer" id="cmd-history-vsizer" title="Drag to resize"></div>
+                <div class="cmd-output-resize-divider" id="cmd-output-resize-divider" title="Drag to resize"></div>
             </div>
             <div class="saved-cmd-toolbar">
                 <input
