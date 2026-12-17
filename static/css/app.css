@@ -10021,6 +10021,7 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #statuslog-modal .statuslog-search-row {
     background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: none;
+    padding: 10px 12px;
     margin: 0 3px 3px;
     border-radius: 3px;
     box-shadow: 0 0 0 2px var(--frame-fill), 0 0 0 3px var(--border-modal);

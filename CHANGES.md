@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Status Log: equal spacing around the search row controls
+
+**What:** the Status Log search row ( severity filter, search boxes ) had 0 padding above and 12px below its controls, it now has 10px above and below. `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Flightsheets, Scheduler, Overclocking, Fan: lists and forms framed like the toolbar
 
 **What:** in these tabs the toolbar sits between the form and the lists inside the same body ( not below it like in Status Log ), so a ring around the body can not separate them. The list panel ( all four tabs ) and the form panel ( Flightsheets, Overclocking ) now have the same 2px `--border-frame` rounded frame as the toolbar, so form, toolbar and list read as three separate blocks. The Scheduler and Fan settings sections above the toolbar are not framed. `app.css`. **Verified:** not rendered, no browser here, send a screenshot if the lists look cramped or overflow. Rerun `tools\make-sha256sums.bat` before pushing.
