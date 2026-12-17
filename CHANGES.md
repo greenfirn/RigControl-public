@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot module opens centered
+
+**What:** the plot module opens in the middle of the screen like Send Cmd / Logs instead of next to the field.
+
+**Verified:** node syntax check, not run in a browser.
+
+## Fan plot module resizable
+
+**What:** the plot module can be stretched from its bottom right corner ( min 360 x 300 ), the plot scales with it ( it keeps its proportions inside the module ). Default size 660 x 400.
+
+**Verified:** CSS only, not run in a browser.
+
+## Fan plot popup is a full module
+
+**What:** the plot popup is now a real floating module like Send Cmd / Logs ( same frame, header with the title and a close x ) and is moved to the page body when the Fan tab starts, so it is no longer clipped or stacked behind the tabs. It still opens next to the gear button's field. Its CSS reuses the Logs module rules ( copies of the `#logs-modal` frame / header / theme selectors for `#fan-plot-wrap` ).
+
+**Verified:** node syntax check, not run in a browser ( stacking order, the frame / theme styling and positioning need a look ).
+
 ## Popups default to 80% of the screen width
 
 **What:** the big popups now default to 80% of the window width: Send Cmd ( was 75% ), Logs ( was 70% ), Raw content ( was 720px ), Quick actions ( was the tab row width ), the known miner / coin templates editors ( was 760px ), the miner configuration popup ( was 480px ) and the color scheme JSON popup ( was 560px ). The small dialogs ( unlock, pools, wallet save, custom URL, GPU clocks / reset, update agent / server, color scheme ) are unchanged. A size you dragged and saved still wins.

@@ -15599,15 +15599,7 @@ function fanPlotCoords(ev) {
 }
 function fanPlotPosition() {
     const pop = document.getElementById("fan-plot-wrap");
-    const input = fanPlotInput();
-    if (!pop || pop.classList.contains("hidden") || !input) return;
-    const r = input.getBoundingClientRect();
-    const ph = pop.offsetHeight, pw = pop.offsetWidth;
-    let top = r.bottom + 6;
-    if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
-    let left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8);
-    pop.style.top = `${top}px`;
-    pop.style.left = `${left}px`;
+    if (pop) { pop.style.top = ""; pop.style.left = ""; }
 }
 function fanPlotShow() {
     const pop = document.getElementById("fan-plot-wrap");
@@ -15627,6 +15619,8 @@ function initFanPlot() {
     const svg = document.getElementById("fan-plot");
     if (!svg || svg.dataset.wired) return;
     svg.dataset.wired = "1";
+    const popEl = document.getElementById("fan-plot-wrap");
+    if (popEl && popEl.parentElement !== document.body) document.body.appendChild(popEl);
     const clampV = (v) => Math.max(0, Math.min(100, v));
     svg.addEventListener("pointerdown", (ev) => {
         const c = ev.target.closest && ev.target.closest(".fan-plot-pt");
