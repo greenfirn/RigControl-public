@@ -15007,6 +15007,16 @@ const FAN_BLOCK =
     "        FAN_MODE=\"%Fan Mode%\"\n" +
     "        FAN_VALUE=\"%Fan Value%\"\n" +
     "        ;;\n";
+const FAN_SERVICE_FLAGS = {
+    interval: ["--interval", false],
+    hysteresis: ["--hysteresis", false],
+    cooldown_delta: ["--cooldown-delta", false],
+    cooldown_seconds: ["--cooldown-seconds", false],
+    resume_delay: ["--resume-delay", false],
+    max_backoff: ["--max-backoff", false],
+    reinit_after: ["--reinit-after", true],
+    ignore_after: ["--ignore-after", true],
+};
 let fanProfiles = [];
 let fanSelectedId = "";
 let fanCheckedIds = new Set();
@@ -15108,8 +15118,37 @@ function fanBuildScript(rows, def) {
     }
     return body + fanScriptFallback(def) + FAN_SCRIPT_FOOTER;
 }
-function fanBuildCommand(rows, applyAlgo, def) {
+function fanServiceValues(silent) {
+    const out = {};
+    for (const inp of document.querySelectorAll("#fan-modal .fan-svc-input")) {
+        const v = inp.value.trim();
+        if (v === "") continue;
+        const isInt = FAN_SERVICE_FLAGS[inp.dataset.key][1];
+        if (!(isInt ? /^\d+$/ : /^\d+(\.\d+)?$/).test(v)) {
+            if (!silent) alert(`Fan Service Settings: "${v}" is not a valid ${isInt ? "whole number" : "number"} for ${FAN_SERVICE_FLAGS[inp.dataset.key][0]}`);
+            return null;
+        }
+        out[inp.dataset.key] = v;
+    }
+    return out;
+}
+function fanSetServiceValues(svc) {
+    document.querySelectorAll("#fan-modal .fan-svc-input").forEach((inp) => { inp.value = (svc && svc[inp.dataset.key]) || ""; });
+}
+function fanServiceCommand(svc) {
+    const keys = Object.keys(svc || {}).filter((k) => FAN_SERVICE_FLAGS[k]);
+    if (!keys.length) return "";
+    const seds = keys.map((k) => `-e 's/${FAN_SERVICE_FLAGS[k][0]} [0-9.]+/${FAN_SERVICE_FLAGS[k][0]} ${svc[k]}/'`).join(" ");
+    return `\n\nFAN_SVC=/etc/systemd/system/fan-curve.service\n` +
+        `if [ -f "$FAN_SVC" ]; then\n` +
+        `    before=$(sudo cksum < "$FAN_SVC")\n` +
+        `    sudo sed -i -E ${seds} "$FAN_SVC"\n` +
+        `    if [ "$before" != "$(sudo cksum < "$FAN_SVC")" ]; then sudo systemctl daemon-reload && sudo systemctl restart fan-curve.service && echo "fan service settings changed, fan-curve.service restarted"; else echo "fan service settings unchanged"; fi\n` +
+        `else echo "fan-curve.service is not installed on this worker, service settings not applied"; fi`;
+}
+function fanBuildCommand(rows, applyAlgo, def, svc) {
     let cmd = `tee ${FAN_SCRIPT_PATH} > /dev/null <<'EOF'\n` + fanBuildScript(rows, def) + `EOF\nsudo chmod +x ${FAN_SCRIPT_PATH}`;
+    cmd += fanServiceCommand(svc);
     if (applyAlgo) cmd += `\n\nsudo ${FAN_SCRIPT_PATH}${applyAlgo === "__default__" ? "" : " " + applyAlgo}`;
     return cmd;
 }
@@ -15206,6 +15245,9 @@ function fanSelectProfile(id) {
     fanApplyAlgo = p.apply_algo || "";
     fanUpdateApplyToLabel();
     fanResetRows(p.default_fan || "");
+    fanSetServiceValues(p.service);
+    const svcApplyEl = document.getElementById("fan-svc-apply");
+    if (svcApplyEl) svcApplyEl.checked = !!p.service_apply;
     (p.rows || []).forEach((r) => fanAddRow(r));
     if (!(p.rows || []).length) fanAddRow();
     fanPopulateApplyAlgo();
@@ -15221,11 +15263,13 @@ async function fanSaveProfile() {
     if (!name) { alert("Enter a fan name"); return; }
     const rows = fanCollectRows();
     if (rows === null) return;
+    const svcVals = fanServiceValues();
+    if (svcVals === null) return;
     const existing = fanProfiles.find((p) => p.name === name);
     const id = existing ? existing.id : `fan-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
     const st = document.getElementById("fan-status");
     try {
-        const res = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, apply_to: Array.from(fanApplyToRigs), apply_algo: fanApplyAlgo, default_fan: fanDefaultValue(), rows: rows.map((r) => ({ algo: r.algo, fan: r.fan })) }) });
+        const res = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, apply_to: Array.from(fanApplyToRigs), apply_algo: fanApplyAlgo, default_fan: fanDefaultValue(), service: svcVals, service_apply: !!document.getElementById("fan-svc-apply")?.checked, rows: rows.map((r) => ({ algo: r.algo, fan: r.fan })) }) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         fanSelectedId = id;
         document.querySelectorAll("#fan-rows .fan-value").forEach((i) => { i.dataset.orig = i.value; });
@@ -15258,7 +15302,10 @@ async function fanDeleteProfile() {
     if (st) st.textContent = failed.length ? `Failed to delete: ${failed.join(", ")}` : `Deleted ${list.length} fan profile${list.length !== 1 ? "s" : ""}`;
 }
 function fanClearEditor() {
-    fanResetRows("");
+    fanResetRows(FAN_CURVE_EXAMPLE);
+    fanSetServiceValues(null);
+    const svcApplyEl = document.getElementById("fan-svc-apply");
+    if (svcApplyEl) svcApplyEl.checked = false;
     const nameEl = document.getElementById("fan-name");
     if (nameEl) nameEl.value = "";
     fanSelectedId = "";
@@ -15290,7 +15337,7 @@ function fanSendChecked() {
         const targets = (p.apply_to && p.apply_to.length) ? p.apply_to : Array.from(selectedRigs);
         if (!targets.length) { alert(`"${p.name}" has no Apply To workers and no workers are selected`); return; }
         for (const w of targets) {
-            if (!byWorker.has(w)) byWorker.set(w, { rows: [], applyAlgo: "", seen: new Map(), def: "", defFrom: "" });
+            if (!byWorker.has(w)) byWorker.set(w, { rows: [], applyAlgo: "", seen: new Map(), def: "", defFrom: "", svc: {}, svcFrom: {} });
             const e = byWorker.get(w);
             for (const r of (p.rows || [])) {
                 const names = String(r.algo || "").split(",").map((a) => a.trim()).filter(Boolean);
@@ -15302,6 +15349,11 @@ function fanSendChecked() {
                 e.rows.push({ algo: names.join(", "), algoNames: names, fan: r.fan || "" });
             }
             if (p.apply_algo) e.applyAlgo = p.apply_algo;
+            for (const [k, v] of (p.service_apply ? Object.entries(p.service || {}) : [])) {
+                if (!FAN_SERVICE_FLAGS[k] || String(v).trim() === "") continue;
+                if (e.svc[k] !== undefined && e.svc[k] !== String(v)) { alert(`"${e.svcFrom[k]}" and "${p.name}" have different ${FAN_SERVICE_FLAGS[k][0]} values for ${w}. Nothing was sent.`); return; }
+                e.svc[k] = String(v); e.svcFrom[k] = p.name;
+            }
             if ((p.default_fan || "").trim()) {
                 if (e.def && e.def !== p.default_fan.trim()) { alert(`"${e.defFrom}" and "${p.name}" have different default fan values for ${w}. Nothing was sent.`); return; }
                 e.def = p.default_fan.trim(); e.defFrom = p.name;
@@ -15309,7 +15361,7 @@ function fanSendChecked() {
         }
     }
     const cmds = new Map();
-    byWorker.forEach((e, w) => { if (e.rows.length) cmds.set(w, fanBuildCommand(e.rows, e.applyAlgo, e.def)); });
+    byWorker.forEach((e, w) => { if (e.rows.length) cmds.set(w, fanBuildCommand(e.rows, e.applyAlgo, e.def, e.svc)); });
     if (cmds.size === 0) { alert("The checked fan profiles have no rows"); return; }
     const distinct = new Set(cmds.values());
     if (document.getElementById("confirm-fan")?.checked && distinct.size > 1) {
@@ -15336,7 +15388,9 @@ function fanSendIt() {
     const rows = fanCollectRows();
     if (rows === null) return;
     if (!rows.length) { alert("Add at least one algo row"); return; }
-    fanSend(fanBuildCommand(rows, fanApplyAlgo, fanDefaultValue()), fanApplyAlgo ? `Sending fan settings and applying "${fanApplyAlgo}" on {n}` : "Sending fan settings to {n}");
+    const svc = fanServiceValues();
+    if (svc === null) return;
+    fanSend(fanBuildCommand(rows, fanApplyAlgo, fanDefaultValue(), document.getElementById("fan-svc-apply")?.checked ? svc : {}), fanApplyAlgo ? `Sending fan settings and applying "${fanApplyAlgo}" on {n}` : "Sending fan settings to {n}");
 }
 function fanRemoveService() {
     const targets = svcTargets("fan");
@@ -15350,7 +15404,7 @@ function openFanModal() {
     fanUpdateTargetCount();
     const status = document.getElementById("fan-status");
     if (status) status.textContent = "";
-    if (!document.querySelector("#fan-rows .fan-default-row")) fanResetRows("");
+    if (!document.querySelector("#fan-rows .fan-default-row")) fanResetRows(FAN_CURVE_EXAMPLE);
     if (!document.querySelector("#fan-rows .fan-row:not(.fan-default-row)")) fanAddRow();
     fanLoadProfiles().then(() => fanMigrateFromOverclocks());
 }

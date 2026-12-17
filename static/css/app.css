@@ -10746,3 +10746,6 @@ body:not(.tabs-top) .view-tabs-sub {
 #fan-modal #btn-fan-plot-apply:hover {
     background: color-mix(in srgb, var(--text-success) 24%, transparent);
 }
+.fan-service-grid { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.fan-service-grid .field-group { min-width: 120px; flex: 0 0 auto; }
+.fan-service-grid .fan-svc-input { width: 110px; }

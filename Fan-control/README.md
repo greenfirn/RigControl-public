@@ -142,6 +142,8 @@ the fan setting does not have to be the same for every algo. the dashboard's Fan
 
 fan settings stay as they are until a new setting is applied: a curve stays in `fan-curve.service` and a fixed percent stays set, also after the miner stops or the algo changes to one without a fan setting.
 
+the Fan tab's **Fan Service Settings** box ( saved with each profile ) holds the daemon options `--interval`, `--hysteresis`, `--cooldown-delta`, `--cooldown-seconds`, `--resume-delay`, `--max-backoff`, `--reinit-after` and `--ignore-after`. with **Apply service settings on send** checked, Send it ! rewrites those flags in `fan-curve.service` and restarts it only when something changed, blank fields are left as they are on the worker. unchecked, they are only saved with the profile.
+
 the Fan tab also has the install / remove buttons for `fan-curve.service` ( only needed for curves ). Install runs `install_fan-curve.sh` verified against SHA256SUMS, which enables and starts the service with the script's built in curve, or with the Fan tab's default value when that is a curve.
 
 earlier versions had the fan setting inside the Overclocking tab ( a Fan % or Curve column ). when the Fan tab is opened for the first time, the fan values found in the saved overclock profiles are copied into Fan profiles of the same name. the overclock profiles are not changed, saving one again drops the fan lines from its script.

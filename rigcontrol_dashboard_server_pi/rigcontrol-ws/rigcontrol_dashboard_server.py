@@ -85,6 +85,8 @@ class FanProfilePutIn(BaseModel):
     apply_to: List[str] = []
     apply_algo: str = ""
     default_fan: str = ""
+    service: Dict[str, str] = {}
+    service_apply: bool = False
     rows: List[dict] = []
 class QuickActionsIn(BaseModel):
     a: Optional[str] = ""
@@ -4422,6 +4424,8 @@ async def put_fan_profile(fan_id: str, payload: FanProfilePutIn):
         "apply_to": [str(x) for x in payload.apply_to],
         "apply_algo": (payload.apply_algo or "").strip(),
         "default_fan": (payload.default_fan or "").strip(),
+        "service": {str(k): str(v).strip() for k, v in (payload.service or {}).items() if str(v).strip() != ""},
+        "service_apply": bool(payload.service_apply),
         "rows": payload.rows,
         "updated": int(time.time()),
     }

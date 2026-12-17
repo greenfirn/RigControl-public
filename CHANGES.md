@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan Service Settings ( daemon options ) per profile
+
+**What:** a Fan Service Settings box in the Fan tab with the fan_curve.py options ( interval, hysteresis, cooldown delta / seconds, resume delay, max backoff, reinit after, ignore after ), blank = leave as is, the service default shown as placeholder. They are saved in the fan profile ( `service`, `service_apply` on both servers ). A **Apply service settings on send** checkbox ( off by default, saved with the profile ) decides whether Send it ! writes them: the flags are rewritten in fan-curve.service with sed, and daemon-reload + restart only run when the unit actually changed ( before an Apply Algo ). A worker without the unit prints a note. With several checked profiles per worker, conflicting values for the same option refuse to send. Install does not use them ( the installer only takes --curve ), use Send it ! after installing. Numbers are validated ( whole numbers for reinit / ignore after ).
+
+**Verified:** the generated command run in bash with stub systemctl on a copy of the unit ( flags rewritten, daemon-reload + restart; second run unchanged, no restart ); node syntax check, py_compile of both servers. NOT run on a worker or in a browser, new server fields not curl tested.
+
+## New fan profile starts with the install default curve
+
+**What:** a new ( or cleared ) Fan profile fills the default row with `30:30,40:45,50:65,55:90,65:100`, the curve `install_fan-curve.sh` puts in fan-curve.service ( the same as the curve example button ). Loaded profiles keep their own default, profiles saved before the default existed stay blank. Clear it to leave the fans alone for unknown algos.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Fan: "default" in Apply Algo, Restart service checkbox removed
 
 **What:** the Apply Algo dropdown has a **- Default -** entry ( selected by default, also after Clear, internal value `__default__` so it can't clash with an algo name ) that runs `gpu_apply_fans.sh` with no algo at all ( the script no longer needs an algo argument: no algo falls to the default row, `__default__` is only the dropdown's internal value ), which has no row so it falls to the default row: a curve is written into fan-curve.service and the service restarts if it changed ( or starts if it was stopped ), a percent stops the service and sets the fixed speed, a blank default does nothing. **- save only -** is still there, a loaded profile keeps its saved choice. The Restart service checkbox and its code are gone.
