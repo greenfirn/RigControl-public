@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd: "Ctrl+Enter to send" note moved to a tooltip
+
+**What:** the note under the command box is removed; the command box now shows "Ctrl+Enter to send" as its tooltip. `index.html`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Logs / Config and Send Cmd: divider lines removed
 
 **What:** the thin vertical separators inside the Logs / Config toolbar are hidden, and the Send / History / Output tab strip in Send Cmd no longer draws its bottom line ( the frames now do the separating ). `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
