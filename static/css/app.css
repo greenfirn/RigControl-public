@@ -11181,4 +11181,6 @@ body #cmd-modal .cmd-output { padding: 6px 8px; margin: 0; border-bottom-width: 
 #wdconfig-modal .wdconfig-table .wdconfig-input.wdconfig-algo { min-width: 130px; }
 #header-bar,
 #action-bar,
-#filter-bar { background: color-mix(in srgb, var(--surface-app) var(--worker-list-mix, 100%), transparent); }
+#filter-bar,
+#sticky-top-wrap,
+#action-stats-bar { background: transparent; }

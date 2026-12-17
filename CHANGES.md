@@ -1,8 +1,8 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Header, action and filter bars use the worker list fade
+## Header, action and filter bars: no background
 
-**What:** the header bar, action bar and filter bar had a hard-coded solid background that no wallpaper setting touched ( so they hid the Active wallpaper ). They now use the same mix as the worker list: `--worker-list-mix`, the Worker list opacity up / down buttons in Color Scheme and the theme's `workerListOpacity`. At the default 100% they look as before; lowering the worker list opacity fades the bars with the list ( the Starfield theme sets 35% ). This replaces the earlier rule that made them transparent only while an Effect was on. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+**What:** removed the solid full-width background of the header bar, action bar and filter bar ( and the sticky wrapper and info panel row ), in every theme. They stay sticky, but scrolled rows now show behind the buttons and panels instead of being hidden, and the wallpaper / Effect shows across the top. This replaces the worker-list-fade version from the previous change. `app.css`. **Verified:** not rendered; text of scrolled rows can run behind the toolbar buttons, tell me if that is hard to read and I can bring back a light tint. Rerun `tools\make-sha256sums.bat` before pushing.
 
 ## Active wallpaper shows through the toolbars and info panels
 
