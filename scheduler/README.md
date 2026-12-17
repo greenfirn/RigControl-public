@@ -30,7 +30,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 
 ## What the service does
 
-* Every 20 seconds it works out which row is active per slot. When one starts it saves the current `/etc/rigcontrol/rig-<slot>.json`, writes the schedule's flightsheet there and restarts the slot's miner service ( `CPU_SERVICE_NAME` / `GPU_SERVICE_NAME` / `AUX_SERVICE_NAME` from `rigcontrol-agent.conf`, else `miner-control_<slot>.service` ).
+* Every 10 seconds it works out which row is active per slot. When one starts it saves the current `/etc/rigcontrol/rig-<slot>.json`, writes the schedule's flightsheet there and restarts the slot's miner service ( `CPU_SERVICE_NAME` / `GPU_SERVICE_NAME` / `AUX_SERVICE_NAME` from `rigcontrol-agent.conf`, else `miner-control_<slot>.service` ).
 * When the row ends it writes the saved flightsheet back and restarts the service. If there was no flightsheet before, it is left as it is and a line is logged.
 * What is applied is kept in `/var/lib/rigcontrol/scheduler-state.json`, so a reboot inside a window does not apply it twice.
 * Log: `journalctl -u rigcontrol_scheduler -f`.

@@ -108,6 +108,26 @@ def load_json(path, default):
         return default
 
 
+_conf_cache = {}
+
+
+def load_conf(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        _conf_cache.pop(path, None)
+        return {}
+    key = (st.st_mtime_ns, st.st_size)
+    hit = _conf_cache.get(path)
+    if hit and hit[0] == key:
+        return hit[1]
+    conf = load_json(path, {})
+    if hit:
+        log(f"schedule file changed, reloaded ( {len(conf.get('schedules', []))} rows )")
+    _conf_cache[path] = (key, conf)
+    return conf
+
+
 def restart(slot):
     svc = service_name(slot)
     r = subprocess.run(["systemctl", "restart", svc], capture_output=True, text=True)
@@ -130,7 +150,7 @@ def sched_hash(sched):
 
 def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop_service, active=service_active):
     now = now or datetime.now()
-    conf = load_json(conf_path, {})
+    conf = load_conf(conf_path)
     state = load_json(state_path, {})
     if not conf.get("enabled", False):
         return state
@@ -190,7 +210,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--conf", default="/etc/rigcontrol/rigcontrol-scheduler.json")
     ap.add_argument("--state", default="/var/lib/rigcontrol/scheduler-state.json")
-    ap.add_argument("--interval", type=int, default=20)
+    ap.add_argument("--interval", type=int, default=10)
     ap.add_argument("--once", action="store_true")
     args = ap.parse_args()
     log(f"started, conf={args.conf}")

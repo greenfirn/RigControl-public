@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler checks every 10 seconds
+
+**What:** the worker scheduler's check interval default is 10 seconds ( was 20 ), so a start / stop time or a saved schedule change is acted on within about 10 seconds. The unit file has no `--interval`, so the new default applies after the next agent update and a scheduler service restart.
+
+**Verified:** py compile of the extracted script, not run on a worker.
+
+## Scheduler reads its schedule file only when it changed
+
+**What:** the worker scheduler no longer parses `rigcontrol-scheduler.json` on every 20 second check, it compares the file's modified time and size and only re-reads it when they changed ( logs "schedule file changed, reloaded" ). The checks themselves still run every 20 seconds, they have to, to notice a start / stop time passing, they just reuse the parsed schedule.
+
+**Verified:** the extracted script: 5 checks with an unchanged file parse it once, an edit is picked up on the next check; the earlier simulated clock cases ( start, overnight, stop restore, edits mid-window ) still give the same results. NOT run as a service on a real worker, the installer was not re-run.
+
 ## Scheduler leaves an already running flightsheet alone
 
 **What:** when a schedule starts and the slot's service is running with exactly that flightsheet already in `rig-<slot>.json`, nothing is written or restarted, it just keeps running. At the stop time the slot is stopped ( there is no different previous flightsheet to put back ). A different flightsheet, or the same one saved but not running, behaves as before ( written and restarted at the start ).
