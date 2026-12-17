@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan % or Curve boxes share one width
+
+**What:** all the Fan % or Curve boxes are the same width, at least the longest of the column title and the longest value in any row ( plus 28px ), so they stay aligned and a short value never shrinks below the longest one. The Algorithm boxes still size individually.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Fan Service Settings boxes taller for the spinners
 
 **What:** the 8 boxes are taller ( 3.2em ) and the up / down arrows fill the full height, the width is exactly the longest title ( no extra padding ).

@@ -15070,17 +15070,19 @@ function fanSizeValueInputs() {
         ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
         return Math.ceil(ctx.measureText(th.textContent.trim()).width) + 28;
     };
-    const size = (sel, idx) => {
-        const min = headW(idx);
-        document.querySelectorAll(sel).forEach((inp) => {
+    const size = (sel, idx, uniform) => {
+        let widest = headW(idx);
+        const items = [...document.querySelectorAll(sel)].map((inp) => {
             const cs = getComputedStyle(inp);
             ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-            const text = inp.value || inp.placeholder || "";
-            inp.style.width = `${Math.max(min, Math.ceil(ctx.measureText(text).width) + 28)}px`;
+            const w = Math.ceil(ctx.measureText(inp.value || inp.placeholder || "").width) + 28;
+            widest = Math.max(widest, w);
+            return [inp, w];
         });
+        items.forEach(([inp, w]) => { inp.style.width = `${uniform ? widest : Math.max(headW(idx), w)}px`; });
     };
     size("#fan-rows .fan-algo", 0);
-    size("#fan-rows .fan-value", 1);
+    size("#fan-rows .fan-value", 1, true);
 }
 function fanAddDefaultRow(value) {
     const tbody = document.getElementById("fan-rows");
