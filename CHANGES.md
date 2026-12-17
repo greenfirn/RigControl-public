@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flight Sheets: service buttons on one line, green install buttons
+
+**What:** "Disable and remove a service:" CPU / GPU / AUX now follows the install buttons on the same line ( it wraps on a narrow panel ), and the install buttons ( GPU, CPU, AUX ) are green ( success color border and text, light green background, hover ).
+
+**Verified:** css / html only, not loaded in a browser.
+
 ## Scheduler tab: Remove service button
 
 **What:** **Remove service** next to Install service: asks first, then stops, disables and removes `rigcontrol_scheduler.service` and `/usr/local/bin/rigcontrol_scheduler.py` on the Apply to workers ( the selected workers when it is on Workers ). The schedule file and the state file are kept, a flightsheet a schedule applied stays as it is. It is a local command ( no download ), Confirm copies it to Send Cmd as well. Note the agent install / update writes the service again.
