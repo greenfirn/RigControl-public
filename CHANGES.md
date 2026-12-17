@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan Service Settings boxes taller for the spinners
+
+**What:** the 8 boxes are taller ( 3.2em ) and the up / down arrows fill the full height, the width is exactly the longest title ( no extra padding ).
+
+**Verified:** CSS / node syntax check, not run in a browser.
+
 ## Empty Fan % or Curve boxes have no placeholder text
 
 **What:** removed the "e.g. 75 or 30:30,40:45,..." placeholder from the Fan % or Curve boxes ( default row too ), an empty box is now blank and as wide as its column title.

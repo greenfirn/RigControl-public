@@ -10874,3 +10874,6 @@ body:not(.tabs-top) .view-tabs-sub {
 .fan-table td:nth-child(1) { width: 1%; white-space: nowrap; }
 .fan-table td:nth-child(1) .fan-algo { width: auto; max-width: none; }
 .fan-table td:nth-child(1) .wdconfig-algo-autocomplete { display: inline-block; }
+.fan-service-grid .fan-svc-input { padding-top: 0; padding-bottom: 0; height: 3.2em; }
+.fan-service-grid .fan-svc-input::-webkit-inner-spin-button,
+.fan-service-grid .fan-svc-input::-webkit-outer-spin-button { opacity: 1; height: 100%; cursor: pointer; }

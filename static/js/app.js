@@ -15052,7 +15052,7 @@ function fanSizeServiceFields() {
         ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
         w = Math.max(w, ctx.measureText(l.textContent.trim()).width);
     });
-    const px = `${Math.ceil(w) + 24}px`;
+    const px = `${Math.ceil(w)}px`;
     document.getElementById("fan-modal")?.style.setProperty("--fan-svc-w", px);
     const grid = document.querySelector("#fan-modal .fan-service-grid");
     if (grid) {
