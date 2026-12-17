@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets: checkbox row at the bottom of the tabs frame
+
+**What:** the SSL / TLS / APPLY_OC / APPLY_FANS / RESET_OC / DISABLE / ENABLE / RESTART row moved to the bottom of the frame holding the GPU / CPU / AUX tabs ( they apply per tab ), and stays out of the Miner configuration popup. `index.html`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog System table: unused columns hidden with their titles
 
 **What:** the Temp Limit, Power Limit and Hosts columns ( title and cells ) are hidden whenever no rule row uses them, and shown again as soon as a row with a matching hardware type exists. `app.js`. **Verified:** `node --check`; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

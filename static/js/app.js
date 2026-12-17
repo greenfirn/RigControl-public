@@ -13891,26 +13891,6 @@ function openFsMinerConfigModal() {
     fsMcMoveIntoSlot(document.getElementById("fs-field-args-only")?.closest("label.checkbox-label"), "fs-mc-slot-args-only");
     fsMcMoveIntoSlot(document.getElementById("fs-custom-miner-row"), "fs-mc-slot-custom");
     fsMcMoveIntoSlot(document.querySelector(".fs-click-to-fill-group"), "fs-mc-slot-tokens");
-    for (const id of ["fs-field-ssl", "fs-field-tls", "fs-field-apply-oc", "fs-field-apply-fans", "fs-field-reset-oc"]) {
-        const inputEl = document.getElementById(id);
-        const label = inputEl ? inputEl.closest("label.checkbox-label") : null;
-        fsMcMoveIntoSlot(label, "fs-mc-slot-checks");
-    }
-    {
-        const disableEl = document.getElementById("fs-field-disable");
-        const disableLabel = disableEl ? disableEl.closest("label.checkbox-label") : null;
-        fsMcMoveIntoSlot(disableLabel, "fs-mc-slot-disable");
-    }
-    {
-        const enableEl = document.getElementById("fs-field-enable");
-        const enableLabel = enableEl ? enableEl.closest("label.checkbox-label") : null;
-        fsMcMoveIntoSlot(enableLabel, "fs-mc-slot-enable");
-    }
-    {
-        const restartEl = document.getElementById("fs-field-restart");
-        const restartLabel = restartEl ? restartEl.closest("label.checkbox-label") : null;
-        fsMcMoveIntoSlot(restartLabel, "fs-mc-slot-restart");
-    }
     fsMcCancelSnapshot = {
         slots: JSON.parse(JSON.stringify(fsDualModeSlots)),
         dualActive: fsDualModeActive,

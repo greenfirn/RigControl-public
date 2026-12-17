@@ -273,15 +273,11 @@
                 <div class="fs-miner-config-slot fs-miner-config-slot-tokens" id="fs-mc-slot-tokens"></div>
             </div>
             <div class="fs-mc-bottom-frame">
-                    <div class="fs-miner-config-slot fs-miner-config-slot-checks" id="fs-mc-slot-checks"></div>
                 <div class="cmd-footer fs-miner-config-footer">
                     <div class="fs-mc-version-field" title="Miner version used by this flightsheet only - instead of the latest release ( MINER_LATEST_VERSIONS ) and and instead of the template fallback version. Leave blank to use the latest release ( or the template version when the lookup is off or fails ).">
                         <input type="text" id="fs-field-miner-version" class="fs-field-input" autocomplete="off" placeholder="VERSION" aria-label="Miner version" />
                     </div>
                     <div class="fs-miner-config-footer-right">
-                        <div class="fs-miner-config-slot fs-mc-restart-slot" id="fs-mc-slot-disable"></div>
-                        <div class="fs-miner-config-slot fs-mc-restart-slot" id="fs-mc-slot-enable"></div>
-                        <div class="fs-miner-config-slot fs-mc-restart-slot" id="fs-mc-slot-restart"></div>
                         <button class="cmd-btn" id="btn-fs-mc-clear">Clear</button>
                         <button class="cmd-btn cancel" id="btn-fs-mc-cancel">Cancel</button>
                         <button class="cmd-btn ok" id="btn-fs-mc-apply">Apply</button>
@@ -3192,40 +3188,40 @@ nvidia-smi
                             <div class="input-help">* MINER_START_STOP false - no miner start, stops for this flightsheet</div>
                         </div>
                     </div>
-                        <div class="fs-fields-row">
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="SSL">
-                                <input type="checkbox" id="fs-field-ssl">
-                                <span class="checkbox-text">SSL</span>
-                            </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="TLS">
-                                <input type="checkbox" id="fs-field-tls">
-                                <span class="checkbox-text">TLS</span>
-                            </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden">
-                                <input type="checkbox" id="fs-field-apply-oc">
-                                <span class="checkbox-text">APPLY_OC</span>
-                            </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="miner-control runs gpu_apply_fans.sh ( the Fan tab setting for this flightsheet's algo ) when it starts the miner. Separate from APPLY_OC.">
-                                <input type="checkbox" id="fs-field-apply-fans">
-                                <span class="checkbox-text">APPLY_FANS</span>
-                            </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden">
-                                <input type="checkbox" id="fs-field-reset-oc" checked>
-                                <span class="checkbox-text">RESET_OC</span>
-                            </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Disable the miner-control service for this tab after applying">
-                                <input type="checkbox" id="fs-field-disable" disabled>
-                                <span class="checkbox-text">DISABLE</span>
-                            </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Enable the miner-control service for this tab after applying">
-                                <input type="checkbox" id="fs-field-enable" disabled>
-                                <span class="checkbox-text">ENABLE</span>
-                            </label>
-                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="Restart the miner-control service for this tab after applying">
-                                <input type="checkbox" id="fs-field-restart" disabled>
-                                <span class="checkbox-text">RESTART</span>
-                            </label>
-                        </div>
+                    <div class="fs-fields-row">
+                        <label class="checkbox-label fs-checkbox-inline" title="SSL">
+                            <input type="checkbox" id="fs-field-ssl">
+                            <span class="checkbox-text">SSL</span>
+                        </label>
+                        <label class="checkbox-label fs-checkbox-inline" title="TLS">
+                            <input type="checkbox" id="fs-field-tls">
+                            <span class="checkbox-text">TLS</span>
+                        </label>
+                        <label class="checkbox-label fs-checkbox-inline">
+                            <input type="checkbox" id="fs-field-apply-oc">
+                            <span class="checkbox-text">APPLY_OC</span>
+                        </label>
+                        <label class="checkbox-label fs-checkbox-inline" title="miner-control runs gpu_apply_fans.sh ( the Fan tab setting for this flightsheet's algo ) when it starts the miner. Separate from APPLY_OC.">
+                            <input type="checkbox" id="fs-field-apply-fans">
+                            <span class="checkbox-text">APPLY_FANS</span>
+                        </label>
+                        <label class="checkbox-label fs-checkbox-inline">
+                            <input type="checkbox" id="fs-field-reset-oc" checked>
+                            <span class="checkbox-text">RESET_OC</span>
+                        </label>
+                        <label class="checkbox-label fs-checkbox-inline" title="Disable the miner-control service for this tab after applying">
+                            <input type="checkbox" id="fs-field-disable" disabled>
+                            <span class="checkbox-text">DISABLE</span>
+                        </label>
+                        <label class="checkbox-label fs-checkbox-inline" title="Enable the miner-control service for this tab after applying">
+                            <input type="checkbox" id="fs-field-enable" disabled>
+                            <span class="checkbox-text">ENABLE</span>
+                        </label>
+                        <label class="checkbox-label fs-checkbox-inline" title="Restart the miner-control service for this tab after applying">
+                            <input type="checkbox" id="fs-field-restart" disabled>
+                            <span class="checkbox-text">RESTART</span>
+                        </label>
+                    </div>
                 </div>
                 <div class="tab-toolbar-frame">
                 <div class="fs-list-toolbar">
