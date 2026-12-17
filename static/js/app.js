@@ -2526,6 +2526,27 @@ function syncHeaderBarHeightVar() {
     const filterBar = document.getElementById("filter-bar");
     document.documentElement.style.setProperty("--action-bar-height", `${(actionBar ? actionBar.offsetHeight : 0) + (filterBar ? filterBar.offsetHeight : 0)}px`);
 }
+function setupToolbarAutoHide() {
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+    const setHidden = (hidden) => document.body.classList.toggle("bars-hidden", hidden);
+    window.addEventListener("scroll", () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+            ticking = false;
+            const y = window.scrollY || 0;
+            const delta = y - lastY;
+            if (y <= 40) setHidden(false);
+            else if (delta > 6) setHidden(true);
+            else if (delta < -6) setHidden(false);
+            if (Math.abs(delta) > 6 || y <= 40) lastY = y;
+        });
+    }, { passive: true });
+    document.addEventListener("mousemove", (e) => {
+        if (e.clientY <= 6 && document.body.classList.contains("bars-hidden")) setHidden(false);
+    }, { passive: true });
+}
 function setupHeaderBarHeightSync() {
     const wrap = document.getElementById("sticky-top-wrap");
     if (!wrap) return;
@@ -22255,6 +22276,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (e) { console.error("icon dropdowns failed", e); }
     initColorSchemeControls();
     initWallpaperControls();
+    setupToolbarAutoHide();
     initStarfieldControls();
     initStatPanelStyleControls();
     initToolbarBtnStyleControls();

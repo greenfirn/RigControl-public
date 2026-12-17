@@ -11184,3 +11184,6 @@ body #cmd-modal .cmd-output { padding: 6px 8px; margin: 0; border-bottom-width: 
 #filter-bar,
 #sticky-top-wrap,
 #action-stats-bar { background: transparent; }
+#sticky-top-wrap, #action-bar, #filter-bar { transition: transform 0.25s ease; }
+body.bars-hidden #sticky-top-wrap, body.bars-hidden #action-bar, body.bars-hidden #filter-bar { transform: translateY(-130%); pointer-events: none; }
+body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-bar-height-main: 0px; }

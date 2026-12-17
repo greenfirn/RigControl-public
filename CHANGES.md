@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Toolbars slide away when scrolling down
+
+**What:** the header bar ( with the info panels ), action bar and filter bar slide up out of view while you scroll down the page, and slide back when you scroll up, reach the top ( within 40px ), or move the mouse to the very top edge of the window. While hidden the sticky list headers move up to the top too ( the bar height variables are 0 ). `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. The scroll thresholds ( 6px per scroll step, 40px from the top ) and the 0.25s slide are guesses, and I have not checked that every sticky header below the bars lines up while the bars are away. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Header, action and filter bars: no background
 
 **What:** removed the solid full-width background of the header bar, action bar and filter bar ( and the sticky wrapper and info panel row ), in every theme. They stay sticky, but scrolled rows now show behind the buttons and panels instead of being hidden, and the wallpaper / Effect shows across the top. This replaces the worker-list-fade version from the previous change. `app.css`. **Verified:** not rendered; text of scrolled rows can run behind the toolbar buttons, tell me if that is hard to read and I can bring back a light tint. Rerun `tools\make-sha256sums.bat` before pushing.
