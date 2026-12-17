@@ -717,7 +717,9 @@
                             ></textarea>
                         </div>
                     </div>
-                    <div class="wdconfig-toolbar-row wdconfig-toolbar-row-bottom">
+                </div>
+                </div>
+                <div class="fs-list-panel">
                         <div class="wdconfig-search-row">
                             <select id="wdconfig-status-filter" class="cmd-select" title="Filter the list to profiles with Mining Watchdog or Log Watcher enabled">
                                 <option value="">All</option>
@@ -735,10 +737,6 @@
                                 autocomplete="off"
                             />
                         </div>
-                    </div>
-                </div>
-                </div>
-                <div class="fs-list-panel">
                     <div class="fs-list-header">
                         <div class="fs-item-grid">
                             <span class="fs-item-col fs-item-col-name">Watchdog Profile Name</span>
@@ -2662,8 +2660,7 @@ nvidia-smi
                         </div>
                     </div>
                 </div>
-                <div class="tab-toolbar-frame">
-                <div class="wallet-list-toolbar">
+                <div class="fs-list-panel">
                     <div class="wallet-search-row">
                         <select id="wallet-algo-filter" class="cmd-select" title="Filter the list to a single ALGO">
                             <option value="">All algos</option>
@@ -2676,9 +2673,6 @@ nvidia-smi
                             autocomplete="off"
                         />
                     </div>
-                </div>
-                </div>
-                <div class="fs-list-panel">
                     <div class="wallet-list-header">
                         <input type="checkbox" class="rig-select-checkbox" id="wallet-select-all-checkbox" title="Select / unselect all visible wallets">
                         <span>Name</span>
@@ -2727,15 +2721,6 @@ nvidia-smi
                     <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
                         <button class="cmd-btn" id="btn-sched-add-row" title="Add a schedule row">+ Add Schedule</button>
                         <button class="cmd-btn secondary" id="btn-sched-load" title="Load the schedule saved on the worker in Apply to ( or the one selected worker )">&#8635; Load from worker</button>
-                    </div>
-                    <div class="sched-filter-row">
-                        <select id="sched-algo-filter" class="cmd-select" title="Filter the flightsheet dropdowns to a single ALGO">
-                            <option value="">All algos</option>
-                        </select>
-                        <select id="sched-miner-filter" class="cmd-select" title="Filter the flightsheet dropdowns to a single MINER">
-                            <option value="">All miners</option>
-                        </select>
-                        <input type="text" id="sched-fs-search" class="sched-search" placeholder="Search flightsheets..." autocomplete="off" title="Filter the flightsheet dropdowns in the rows by name or pool. A row's selected flightsheet always stays in its dropdown.">
                     </div>
                     <div class="wdconfig-table-wrap">
                         <table class="wdconfig-table sched-table">
@@ -2795,6 +2780,15 @@ nvidia-smi
                 </div>
                 </div>
                 <div class="fs-list-panel">
+                    <div class="sched-filter-row">
+                        <select id="sched-algo-filter" class="cmd-select" title="Filter the flightsheet dropdowns to a single ALGO">
+                            <option value="">All algos</option>
+                        </select>
+                        <select id="sched-miner-filter" class="cmd-select" title="Filter the flightsheet dropdowns to a single MINER">
+                            <option value="">All miners</option>
+                        </select>
+                        <input type="text" id="sched-fs-search" class="sched-search" placeholder="Search flightsheets..." autocomplete="off" title="Filter the flightsheet dropdowns in the rows by name or pool. A row's selected flightsheet always stays in its dropdown.">
+                    </div>
                     <div class="fs-list-header">
                         <input type="checkbox" class="rig-select-checkbox" id="sched-select-all-checkbox" title="Select / unselect all saved schedules. Send it ! sends the checked ones ( each to its own Apply To workers ), Delete deletes them.">
                         <div class="fs-item-grid sched-item-grid">
@@ -3283,7 +3277,9 @@ nvidia-smi
                             spellcheck="false"
                         ></textarea>
                     </div>
-                    <div class="fs-toolbar-row fs-toolbar-row-bottom">
+                </div>
+                </div>
+                <div class="fs-list-panel">
                         <div class="fs-search-row">
                             <select id="fs-algo-filter" class="cmd-select" title="Filter the list to a single ALGO">
                                 <option value="">All algos</option>
@@ -3299,10 +3295,6 @@ nvidia-smi
                                 autocomplete="off"
                             />
                         </div>
-                    </div>
-                </div>
-                </div>
-                <div class="fs-list-panel">
                     <div class="fs-list-header">
                         <input type="checkbox" class="rig-select-checkbox" id="fs-select-all-checkbox" title="Select / unselect all visible flightsheets">
                         <div class="fs-item-grid">
@@ -3428,7 +3420,9 @@ nvidia-smi
                             spellcheck="false"
                         ></textarea>
                     </div>
-                    <div class="oc-toolbar-row oc-toolbar-row-bottom">
+                </div>
+                </div>
+                <div class="fs-list-panel">
                         <div class="oc-search-row">
                             <select id="oc-algo-filter" class="cmd-select" title="Filter the list to a single Apply Algo">
                                 <option value="">All algos</option>
@@ -3441,10 +3435,6 @@ nvidia-smi
                                 autocomplete="off"
                             />
                         </div>
-                    </div>
-                </div>
-                </div>
-                <div class="fs-list-panel">
                     <div class="oc-list-header">
                         <input type="checkbox" class="rig-select-checkbox" id="oc-select-all-checkbox" title="Select / unselect all visible overclock profiles">
                         <div class="fs-item-grid">

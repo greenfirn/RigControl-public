@@ -11083,3 +11083,10 @@ body #fs-miner-config-modal .fs-mc-bottom-frame { border: 2px solid var(--border
 body #fs-miner-config-modal .fs-mc-bottom-frame .fs-miner-config-footer { margin: 0; }
 body #fs-miner-config-modal #fs-miner-config-tabs { border: 2px solid var(--border-frame); border-radius: 6px; margin: 8px 8px 4px; padding: 6px 8px; box-sizing: border-box; }
 body #fs-miner-config-modal .fs-miner-config-slot-tokens { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; }
+#fs-modal .fs-list-panel > .fs-search-row,
+#oc-modal .fs-list-panel > .oc-search-row,
+#wdconfig-modal .fs-list-panel > .wdconfig-search-row { width: 100%; flex: 0 0 auto; box-sizing: border-box; margin-bottom: 8px; }
+#fs-modal .fs-list-panel .fs-search,
+#oc-modal .fs-list-panel .fs-search,
+#wdconfig-modal .fs-list-panel .fs-search { flex: 1 1 auto; width: auto; min-width: 80px; margin-left: auto; }
+#wallet-modal .fs-list-panel > .wallet-search-row { width: 100%; flex: 0 0 auto; box-sizing: border-box; margin-bottom: 8px; }

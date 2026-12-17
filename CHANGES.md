@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Wallets: filter/search row inside the list frame
+
+**What:** the algo filter and search row moved into the top of the Wallets list frame; the toolbar frame, which only held that row, is removed. `index.html`, `app.css`. **Verified:** div balance only; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Flightsheets, Overclocking, Watchdog: filter/search row inside the list frame
+
+**What:** the algo / miner / status filter and search row moved from the bottom of the toolbar frame to the top of the list frame ( same as the Scheduler ). Empty toolbar bottom rows removed. `index.html`, `app.css`. **Verified:** div balance only; not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Scheduler: filter row inside the list frame
+
+**What:** the algo / miner / search filter row moved from the upper area into the top of the Scheduler list frame. `index.html`. **Verified:** div balance only; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner configuration popup: checkbox row and footer in one frame
 
 **What:** in the Miner configuration popup the checkbox row ( SSL, TLS, APPLY_OC, APPLY_FANS, RESET_OC, and DISABLE / ENABLE / RESTART in the footer ) and the footer row ( version, Clear, Cancel, Apply ) are wrapped in one 2px `--border-frame` rounded frame. The checks slot moved from the popup body to the frame ( same id, the script still fills it ). The checkboxes are hidden in the Flightsheets tab itself ( they only show in this popup ), so the earlier move of that row into the toolbar frame is undone. `index.html`, `app.css`. **Verified:** div balance; not rendered, no browser here, send a screenshot if the popup layout looks off. Rerun `tools\make-sha256sums.bat` before pushing. The GPU / CPU / AUX tabs and the "Click to insert into the active field" tokens box each get their own frame too.
