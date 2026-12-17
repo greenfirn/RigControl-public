@@ -1186,7 +1186,6 @@ const WD_DOCKER_RESUME_DELAY_DEFAULT = 30;
 const WD_GLOBAL_NUMBER_FIELDS = [
     ["wdconfig-no-stats-checks", "NO_STATS_CHECKS", 10],
     ["wdconfig-miner-resume-delay", "MINER_RESUME_DELAY_SECONDS", WD_DOCKER_RESUME_DELAY_DEFAULT],
-    ["wdconfig-docker-resume-delay", "DOCKER_RESUME_DELAY_SECONDS", WD_DOCKER_RESUME_DELAY_DEFAULT],
     ["wdconfig-log-stale-seconds", "LOG_WATCHER_STALE_SECONDS", 300],
 ];
 function resetWdGlobalNumberFields() {
@@ -17724,7 +17723,8 @@ function updateWdEditingAlgoLabel() {
     }
     const tr = document.querySelector(`#wdconfig-rows .wdconfig-row[data-wd-row-id="${selectedWdRowId}"]`);
     const algoOnly = tr?.querySelector(".wdconfig-algo")?.value.trim();
-    const dockerOnly = tr?.querySelector(".wdconfig-docker")?.value.trim();
+    const scv = tr ? wdScopeRowValues(tr) : null;
+    const dockerOnly = scv && scv.mode === "container" ? wdScopeKeyword(scv) : "";
     const minerPart = tr?.querySelector(".wdconfig-miner")?.value.trim();
     const minerOnly = [dockerOnly ? `docker ${dockerOnly}` : "", minerPart].filter(Boolean).join(" ");
     const algoName = algoOnly && minerOnly ? `${minerOnly} ${algoOnly}` : algoOnly;
@@ -17802,6 +17802,63 @@ function stepWdInterval(inputId, direction) {
 function wdSeverityOptions(sel) {
     return WD_LOG_WATCHER_SEVERITIES.map(sev => `<option value="${sev}"${sev === sel ? " selected" : ""}>${WD_LOG_WATCHER_SEVERITY_LABELS[sev]}</option>`).join("");
 }
+const WD_SCOPE_MODES = [["regular", "Regular"], ["container", "Container"], ["both", "Both"]];
+const WD_SCOPE_BOTH_WARNING = "Mode Both: this row is checked all the time, also while a docker container is running.\n\nThis can add complications:\n- a row set up for your normal miner can fail or act ( restart services, reboot, notify ) while a container runs a different workload with other hashrate / power / log output\n- Mining rows can count the container's hashrate under the same algorithm\n- grace, cooldown and Stop After Fails counters keep counting across both situations\n\nUse Regular for the normal miner and Container for the container rows unless the row really must run in both cases.\n\nSet this row to Both?";
+const WD_SCOPE_TITLE = "Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.";
+function wdScopeClean(v) {
+    return String(v || "").replace(/[\s\[\]:;|"~=*]/g, "");
+}
+function wdScopeCellHtml(mode, name, image, defaultMode) {
+    const m = WD_SCOPE_MODES.some(([v]) => v === mode) ? mode : defaultMode;
+    const opts = WD_SCOPE_MODES.map(([v, l]) => `<option value="${v}"${v === m ? " selected" : ""}>${l}</option>`).join("");
+    const off = m === "container" ? "" : " disabled";
+    return `<td class="wdconfig-scope-cell"><select class="wdconfig-scope-mode" title="${WD_SCOPE_TITLE}">${opts}</select>` +
+        `<input type="text" class="wdconfig-docker wdconfig-scope-name" value="${escapeHtml(name || "")}" placeholder="name"${off} autocomplete="off" title="Container mode: a word in the container name ( anywhere, no case ), blank = any name" />` +
+        `<input type="text" class="wdconfig-scope-image" value="${escapeHtml(image || "")}" placeholder="image"${off} autocomplete="off" title="Container mode: a word in the container image ( anywhere, no case ), blank = any image" /></td>`;
+}
+function wdScopeRowValues(tr) {
+    return {
+        mode: tr.querySelector(".wdconfig-scope-mode")?.value || "regular",
+        name: wdScopeClean(tr.querySelector(".wdconfig-scope-name")?.value),
+        image: wdScopeClean(tr.querySelector(".wdconfig-scope-image")?.value),
+    };
+}
+function wdScopeKeyword(v) {
+    return v.image ? `${v.name}~${v.image}` : (v.name || "*");
+}
+function wdScopeEncode(v) {
+    if (v.mode !== "container") return v.mode;
+    return v.name || v.image ? `container=${v.name}~${v.image}` : "container";
+}
+function wdScopeDecode(raw, defaultMode) {
+    const t = String(raw || "").trim().toLowerCase();
+    if (t === "both" || t === "regular" || t === "container") return { mode: t, name: "", image: "" };
+    if (t.startsWith("container=")) {
+        const [n, i] = t.slice(10).split("~");
+        return { mode: "container", name: wdScopeClean(n), image: wdScopeClean(i) };
+    }
+    return { mode: defaultMode, name: "", image: "" };
+}
+function wdBindScopeCell(tr, onChange) {
+    const mode = tr.querySelector(".wdconfig-scope-mode");
+    const fields = tr.querySelectorAll(".wdconfig-scope-name, .wdconfig-scope-image");
+    if (!mode) return;
+    let lastMode = mode.value;
+    mode.addEventListener("change", () => {
+        if (mode.value === "both" && lastMode !== "both" && !confirm(WD_SCOPE_BOTH_WARNING)) {
+            mode.value = lastMode;
+            return;
+        }
+        lastMode = mode.value;
+        fields.forEach((f) => { f.disabled = mode.value !== "container"; });
+        onChange();
+    });
+    fields.forEach((f) => f.addEventListener("input", () => {
+        const c = wdScopeClean(f.value);
+        if (c !== f.value) f.value = c;
+        onChange();
+    }));
+}
 function addWdConfigRow(row, opts) {
     const r = row || { miner: "", docker: "", algo: "", minHashrate: 1, minWatts: 20, maxWatts: 0, grace: 3, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT, severity: "warn" };
     const sevNow = WD_LOG_WATCHER_SEVERITIES.includes(r.severity) ? r.severity : "warn";
@@ -17814,7 +17871,7 @@ function addWdConfigRow(row, opts) {
     tr.dataset.wdRowId = rowId;
     tr.innerHTML = `
         <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex. With a Docker word: the miner running in that container." autocomplete="off" /></td>
-        <td><input type="text" class="wdconfig-docker" value="${escapeHtml(r.docker || "")}" placeholder="off" title="Word in the name of the docker container the miner runs in, e.g. octa_idle_job_ ( anywhere in the name, no case ). Blank = not a docker row. While a container with that word is running only the docker rows are checked, otherwise they are ignored." autocomplete="off" /></td>
+        ${wdScopeCellHtml(r.mode, r.docker, r.image, "regular")}
         <td>
             <span class="wdconfig-algo-autocomplete">
                 <input type="text" class="wdconfig-input wdconfig-algo" value="${escapeHtml(r.algo)}" placeholder="e.g. kheavyhash" autocomplete="off" />
@@ -17850,12 +17907,11 @@ function addWdConfigRow(row, opts) {
     });
     const algoInput = tr.querySelector(".wdconfig-algo");
     const wdMinerInput = tr.querySelector(".wdconfig-miner");
-    const wdDockerInput = tr.querySelector(".wdconfig-docker");
     wdMinerInput.addEventListener("input", () => {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         rebuildWdRawFromSettings();
     });
-    wdDockerInput.addEventListener("input", () => {
+    wdBindScopeCell(tr, () => {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         rebuildWdRawFromSettings();
     });
@@ -17882,7 +17938,9 @@ function collectWdConfigRows() {
         }
         rows.push({
             miner: (tr.querySelector(".wdconfig-miner")?.value || "").trim(),
-            docker: (tr.querySelector(".wdconfig-docker")?.value || "").trim(),
+            mode: wdScopeRowValues(tr).mode,
+            docker: wdScopeRowValues(tr).name,
+            image: wdScopeRowValues(tr).image,
             algo,
             minHashrate: nums[0] * getWdHashrateMultiplier(),
             minWatts: nums[1],
@@ -17976,7 +18034,7 @@ function selectFirstWdLogTermRow() {
     }
 }
 function addWdLogTermRow(row, opts) {
-    const r = row || { contains: "", notContains: "", severity: "warn", actions: {}, customScript: "", slot: "gpu", grace: 1, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT };
+    const r = row || { contains: "", notContains: "", severity: "warn", actions: {}, customScript: "", slot: "gpu", grace: 1, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT, mode: "both" };
     const tbody = document.getElementById("wdconfig-logterm-rows");
     if (!tbody) return;
     const rowId = String(++wdLogTermRowIdCounter);
@@ -18000,9 +18058,11 @@ function addWdLogTermRow(row, opts) {
         <td><input type="number" class="wdconfig-input wdconfig-logterm-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive matching Log Watcher cycles required before it acts" /></td>
         <td><input type="number" class="wdconfig-input wdconfig-logterm-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this term" /></td>
         <td><input type="number" class="wdconfig-input wdconfig-logterm-stop-after" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this term has acted this many times since it last started. 0 disables this - the service never stops itself for this term." /></td>
+        ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "both")}
         <td class="wdconfig-logterm-taken" title="Times this term has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">${wdLogTermTakenCounts.has(rowId) ? wdLogTermTakenCounts.get(rowId) : "—"}</td>
         <td><button class="wdconfig-remove-row" title="Remove term">&times;</button></td>
     `;
+    wdBindScopeCell(tr, () => rebuildWdRawFromSettings());
     const slotSelect = tr.querySelector(".wdconfig-logterm-slot");
     slotSelect.addEventListener("change", () => {
         if (rowId === selectedWdLogTermRowId) updateWdEditingLogTermLabel();
@@ -18054,7 +18114,7 @@ function collectWdLogTermRows() {
         const customScript = rowId === selectedWdLogTermRowId
             ? (document.getElementById("wdconfig-logwatcher-custom-script")?.value || "")
             : (wdLogTermScripts.get(rowId) || "");
-        rows.push({ contains, notContains, severity, actions, customScript, slot, grace, cooldown, stopAfterFails });
+        rows.push({ contains, notContains, severity, actions, customScript, slot, grace, cooldown, stopAfterFails, scope: wdScopeEncode(wdScopeRowValues(tr)) });
     }
     return rows;
 }
@@ -18458,7 +18518,7 @@ function applyWdSysRuleTypeFields(tr) {
     tr.querySelector(".wdconfig-sysrule-hosts").disabled = !use.hosts;
 }
 function addWdSysRuleRow(row, opts) {
-    const r = row || { type: "", temp: 0, power: 0, hosts: "", actions: {}, customScript: "", grace: 3, cooldown: 600, stopAfter: 0, severity: "warn" };
+    const r = row || { type: "", temp: 0, power: 0, hosts: "", actions: {}, customScript: "", grace: 3, cooldown: 600, stopAfter: 0, severity: "warn", mode: "both" };
     const sysSev = WD_LOG_WATCHER_SEVERITIES.includes(r.severity) ? r.severity : "warn";
     const tbody = document.getElementById("wdconfig-sysrule-rows");
     if (!tbody) return;
@@ -18479,6 +18539,7 @@ function addWdSysRuleRow(row, opts) {
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this rule" /></td>
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-stop-after" min="0" step="1" value="${r.stopAfter || 0}" title="Stops the watchdog service itself once this rule has acted this many times, 0 = never" /></td>
         <td><select class="wdconfig-severity-select wdconfig-sysrule-severity" data-severity="${sysSev}" title="Severity shown on the Status Log entry and the Action Output row when this rule acts">${wdSeverityOptions(sysSev)}</select></td>
+        ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "both")}
         <td class="wdconfig-sysrule-taken" title="Times this rule has acted since the worker's watchdog service last (re)started">${wdSysRuleTakenCounts.has(rowId) ? wdSysRuleTakenCounts.get(rowId) : "-"}</td>
         <td><button class="wdconfig-remove-row" title="Remove rule">&times;</button></td>
     `;
@@ -18487,6 +18548,7 @@ function addWdSysRuleRow(row, opts) {
         applyWdSysRuleTypeFields(tr);
         if (rowId === selectedWdSysRuleRowId) updateWdEditingSysRuleLabel();
     });
+    wdBindScopeCell(tr, () => rebuildWdRawFromSettings());
     const sysSevSelect = tr.querySelector(".wdconfig-sysrule-severity");
     sysSevSelect.addEventListener("change", () => { sysSevSelect.dataset.severity = sysSevSelect.value; });
     tr.querySelector(".wdconfig-sysrule-hosts").addEventListener("input", (e) => {
@@ -18533,6 +18595,7 @@ function collectWdSysRuleRows() {
             cooldown: num(".wdconfig-sysrule-cooldown", 0),
             stopAfter: num(".wdconfig-sysrule-stop-after", 0),
             severity: tr.querySelector(".wdconfig-sysrule-severity")?.value || "warn",
+            scope: wdScopeEncode(wdScopeRowValues(tr)),
         });
     }
     return rows;
@@ -18596,8 +18659,9 @@ function parseWdSystemFromRaw(rawText) {
         rm[1].split(";").forEach((entry, idx) => {
             if (!entry.trim()) return;
             const p = entry.split("|").map((x) => x.trim());
-            while (p.length < 9) p.push("");
-            const [type, temp, power, hosts, actionsRaw, grace, cooldown, stopAfter, severityRaw] = p;
+            while (p.length < 10) p.push("");
+            const [type, temp, power, hosts, actionsRaw, grace, cooldown, stopAfter, severityRaw, scopeRaw] = p;
+            const scd = wdScopeDecode(scopeRaw, "both");
             if (!WD_SYSTEM_TYPES.some(([v]) => v === type)) return;
             const keys = new Set(actionsRaw.split(",").map((a) => a.trim()).filter(Boolean));
             const actions = {};
@@ -18607,6 +18671,7 @@ function parseWdSystemFromRaw(rawText) {
                 actions, customScript: scripts.get(idx) || "",
                 grace: Math.max(1, Number(grace) || 1), cooldown: Math.max(0, Number(cooldown) || 0), stopAfter: Math.max(0, Number(stopAfter) || 0),
                 severity: WD_LOG_WATCHER_SEVERITIES.includes(severityRaw) ? severityRaw : "warn",
+                mode: scd.mode, cname: scd.name, cimage: scd.image,
             }, { skipSelect: true, skipRebuild: true });
         });
     }
@@ -18619,7 +18684,7 @@ function buildWdSystemConfLines() {
     const rows = collectWdSysRuleRows();
     const rules = rows.map((r) => {
         const keys = Object.entries(r.actions).filter(([, v]) => v).map(([k]) => k).join(",");
-        return `${r.type}|${r.temp}|${r.power}|${r.hosts}|${keys}|${r.grace}|${r.cooldown}|${r.stopAfter}|${r.severity}`;
+        return `${r.type}|${r.temp}|${r.power}|${r.hosts}|${keys}|${r.grace}|${r.cooldown}|${r.stopAfter}|${r.severity}|${r.scope}`;
     }).join(";");
     const lines = [
         `SYSTEM_WATCHDOG_ENABLED "${en ? "1" : "0"}"`,
@@ -18685,7 +18750,7 @@ function buildWdConfigRawFromSettings() {
                 .filter(([, v]) => v)
                 .map(([k]) => k)
                 .join(",");
-            return `${t.contains}|${t.notContains}|${t.severity}|${actionKeys}|${t.slot || "all"}|${t.grace || 1}|${t.cooldown || 0}|${t.stopAfterFails || 0}`;
+            return `${t.contains}|${t.notContains}|${t.severity}|${actionKeys}|${t.slot || "all"}|${t.grace || 1}|${t.cooldown || 0}|${t.stopAfterFails || 0}|${t.scope || "both"}`;
         })
         .join(";");
     const lines = [
@@ -18724,8 +18789,10 @@ function buildWdConfigRawFromSettings() {
         const scriptLines = (settings.customScript || "").split("\n");
         const trueHashrateHs = Math.round((Number(inputs[1].value) || 0) * getWdHashrateMultiplier());
         const minerName = (tr.querySelector(".wdconfig-miner")?.value || "").trim().replace(/[\[\]:\n]/g, "");
-        const dockerName = (tr.querySelector(".wdconfig-docker")?.value || "").trim().replace(/[\[\]:\n]/g, "");
+        const scv = wdScopeRowValues(tr);
+        const dockerName = scv.mode === "container" ? wdScopeKeyword(scv) : "";
         lines.push(dockerName ? (minerName ? `[docker=${dockerName}:${minerName}:${algo}]` : `[docker=${dockerName}:${algo}]`) : minerName ? `[${minerName}:${algo}]` : `[${algo}]`);
+        if (scv.mode === "both") lines.push('SCOPE "both"');
         lines.push(`MIN_HASHRATE_HS "${trueHashrateHs}"`);
         lines.push(`MIN_WATTS_TOTAL "${inputs[2].value}"`);
         lines.push(`MAX_WATTS_TOTAL "${inputs[3].value}"`);
@@ -18791,6 +18858,7 @@ function parseWdAlgoBlock(blockText) {
         cooldown: Number(kv.COOLDOWN_SECONDS) || 0,
         stopAfterFails: kv.STOP_AFTER_FAILS !== undefined ? Math.max(0, Number(kv.STOP_AFTER_FAILS) || 0) : WD_STOP_AFTER_FAILS_DEFAULT,
         severity: WD_LOG_WATCHER_SEVERITIES.includes(kv.SEVERITY) ? kv.SEVERITY : "warn",
+        scope: kv.SCOPE || "",
         settings: {
             actions,
             customScript,
@@ -18844,6 +18912,7 @@ function populateWdSettingsFromRaw(rawText) {
             if (!entry.trim()) return;
             const rawParts = entry.split("|");
             let contains, notContains, severityRaw, actionsRaw, slotRaw, legacyScriptB64 = "", graceRaw = "", cooldownRaw = "", stopAfterRaw = "";
+            const scopeRaw = rawParts.length >= 9 ? rawParts[8] : "";
             if (rawParts.length >= 8) {
                 [contains, notContains, severityRaw, actionsRaw, slotRaw, graceRaw, cooldownRaw, stopAfterRaw] = rawParts;
             } else if (rawParts.length === 7) {
@@ -18878,6 +18947,9 @@ function populateWdSettingsFromRaw(rawText) {
                 grace,
                 cooldown,
                 stopAfterFails,
+                mode: wdScopeDecode(scopeRaw, "both").mode,
+                cname: wdScopeDecode(scopeRaw, "both").name,
+                cimage: wdScopeDecode(scopeRaw, "both").image,
             }, { skipSelect: true, skipRebuild: true });
         });
     }
@@ -18896,7 +18968,8 @@ function populateWdSettingsFromRaw(rawText) {
             const colon = headerText.indexOf(":");
             const head = colon > 0 ? headerText.slice(0, colon).trim() : "";
             const isDocker = /^docker=/i.test(head) && head.length > 7;
-            const docker = isDocker ? head.slice(7).trim() : "";
+            const dockerKw = isDocker ? head.slice(7).trim() : "";
+            const [dockerName, dockerImage] = dockerKw.split("~");
             const afterHead = colon > 0 && head ? headerText.slice(colon + 1).trim() : headerText;
             const innerColon = isDocker ? afterHead.indexOf(":") : -1;
             const miner = isDocker ? (innerColon > 0 ? afterHead.slice(0, innerColon).trim() : "") : head;
@@ -18904,9 +18977,14 @@ function populateWdSettingsFromRaw(rawText) {
             if (!algo) continue;
             const blockEnd = i + 1 < blockStarts.length ? blockStarts[i + 1].headerIndex : rawText.length;
             const parsed = parseWdAlgoBlock(rawText.slice(headerEnd, blockEnd));
+            const sc = isDocker
+                ? { mode: "container", name: wdScopeClean(dockerName), image: wdScopeClean(dockerImage) }
+                : wdScopeDecode(parsed.scope, "regular");
             addWdConfigRow({
                 miner,
-                docker,
+                mode: sc.mode,
+                docker: sc.name,
+                image: sc.image,
                 algo,
                 minHashrate: parsed.minHashrate,
                 minWatts: parsed.minWatts,
@@ -19045,7 +19123,8 @@ function applyMiningAlgoCounts(countsObj) {
     document.querySelectorAll("#wdconfig-rows .wdconfig-row").forEach(tr => {
         const algoOnly = tr.querySelector(".wdconfig-algo")?.value.trim().toLowerCase();
         const minerOnly = (tr.querySelector(".wdconfig-miner")?.value || "").trim().toLowerCase();
-        const dockerOnly = (tr.querySelector(".wdconfig-docker")?.value || "").trim().toLowerCase();
+        const scv = wdScopeRowValues(tr);
+        const dockerOnly = scv.mode === "container" ? wdScopeKeyword(scv).toLowerCase() : "";
         const algo = algoOnly && dockerOnly ? `docker=${dockerOnly}:${minerOnly ? minerOnly + ":" : ""}${algoOnly}` : algoOnly && minerOnly ? `${minerOnly}:${algoOnly}` : algoOnly;
         const cell = tr.querySelector(".wdconfig-taken");
         if (!algo || !cell) return;

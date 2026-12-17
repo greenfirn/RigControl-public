@@ -12,7 +12,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 
 Start it from the WD button in the dashboard, or `sudo systemctl enable --now rigcontrol_watchdog.service`.
 
-Docker rows ( `[docker=keyword:miner:algo]` ): tick **Docker** under When Triggered ( `ACTION_RESTART_DOCKER "1"` ) to restart the running container(s) whose name has the row's keyword when the row's hashrate / power check fails ( `docker restart`, logged as `[docker-restart]` ). Restart CPU / GPU / AUX restart the miner-control services, not the container, so untick them on that row if only the container should restart. On a row without a docker keyword it does nothing. The restart is subject to the row's grace checks and cooldown like every other action.
+Container rows ( Mode: Container in the Mining tab, written as `[docker=name~image:miner:algo]` ): tick **Docker** under When Triggered ( `ACTION_RESTART_DOCKER "1"` ) to restart the running container(s) that match the row's container name and image words when the row's hashrate / power check fails ( `docker restart`, logged as `[docker-restart]` ). Restart CPU / GPU / AUX restart the miner-control services, not the container, so untick them on that row if only the container should restart. On a row that is not a Container row, or has no name / image word, it does nothing. The restart is subject to the row's grace checks and cooldown like every other action.
 
 Start fresh ( overwrites everything: a new empty config, no backup, the action counts reset ):
 

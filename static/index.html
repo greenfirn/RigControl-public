@@ -365,6 +365,7 @@
                                             <th title="Minimum seconds between actions triggered by this rule">Cooldown (s)</th>
                                             <th title="Stops the watchdog SERVICE itself once this rule has acted this many times since it last started, 0 = never">Stop After Fails</th>
                                             <th title="Severity shown on the Status Log entry and the Action Output row when this rule acts - Good, Warn, Important, Critical">Severity</th>
+                                            <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
                                             <th title="Times this rule has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">Taken</th>
                                             <th></th>
                                         </tr>
@@ -389,7 +390,7 @@
                 <div class="wdconfig-main-tab-panel hidden" data-tab-panel="mining">
                 <div class="fs-editor-panel">
                     <div class="wdconfig-mining-pause-note" title="Checked once per Mining Watchdog cycle, independently of the Log Watcher loop.">
-                        Mining checks pause automatically (fail counters reset, nothing flagged) whenever no CPU/GPU/AUX miner-control service is active, or whenever a Docker container is running that no Docker row matches. While a container matching a Docker row is running, only the Docker rows are checked. When that container is gone, checks stay paused until a miner-control service is restarted, then resume after the Miner Settle / Docker Settle wait.
+                        Mining checks pause automatically ( nothing flagged ) whenever no CPU/GPU/AUX miner-control service is active. Each row has a Mode: Regular rows are checked only while no docker container is running, Container rows only while a running container matches the row's container name and image words, Both rows always. While a container runs that no Container or Both row matches, nothing is checked.
                     </div>
                     <div class="wdconfig-settings-panel" id="wdconfig-settings-panel">
                         <div class="wdconfig-upper-panel">
@@ -404,10 +405,6 @@
                                     <div class="field-group wdconfig-interval-group" title="Seconds to wait after a miner service ( cpu / gpu / aux ) is started or restarted before checking again, so the miner can settle. 0 = no wait.">
                                         <label for="wdconfig-miner-resume-delay">Miner Settle (s)</label>
                                         <input type="number" id="wdconfig-miner-resume-delay" min="0" step="1" value="30" class="wdconfig-narrow-input" />
-                                    </div>
-                                    <div class="field-group wdconfig-interval-group" title="Seconds to wait before checking resumes after a docker container is gone and a miner service has been restarted ( monitoring is paused while the container is gone ). 0 = no wait.">
-                                        <label for="wdconfig-docker-resume-delay">Docker Settle (s)</label>
-                                        <input type="number" id="wdconfig-docker-resume-delay" min="0" step="1" value="30" class="wdconfig-narrow-input" />
                                     </div>
                                 </div>
                             </div>
@@ -433,7 +430,7 @@
                                         <input type="checkbox" id="wdconfig-action-restart-fan">
                                         <span class="checkbox-text">Fan</span>
                                     </label>
-                                    <label class="checkbox-label" title="Docker rows only: restart the running container(s) whose name has the row's keyword">
+                                    <label class="checkbox-label" title="Container rows only: restarts the running container(s) that match the row's container name and image words">
                                         <input type="checkbox" id="wdconfig-action-restart-docker">
                                         <span class="checkbox-text">Docker</span>
                                     </label>
@@ -476,7 +473,7 @@
                                 <thead>
                                     <tr>
                                         <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row. ">Miner</th>
-                                        <th title="Optional. A word in the name of the docker container the miner runs in, for example octa_idle_job_ ( matched anywhere in the name, no case ). Blank = not a docker row. While a container with that word is running only the docker rows are checked ( the miner is read from the container's published API port ), when none is running the docker rows are ignored. With a Miner as well, the row is for that miner in the container.">Docker</th>
+                                        <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
                                         <th>Algorithm</th>
                                         <th title="Minimum acceptable combined hashrate across every GPU/thread mining this algo, typed in whatever unit is selected via the toggle above (always converted to/from H/s under the hood). 0 disables this check.">Min <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span></th>
                                         <th title="Minimum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Min Watts</th>
@@ -579,6 +576,7 @@
                                             <th title="Consecutive matching Log Watcher cycles required before it acts">Grace Checks</th>
                                             <th title="Minimum seconds between actions triggered by this term">Cooldown (s)</th>
                                             <th title="Stops the watchdog SERVICE itself (not just this worker's miners) once this term has acted this many times since it last started - protects against endlessly acting on a persistently unhealthy worker. 0 disables this - the service never stops itself for this term.">Stop After Fails</th>
+                                            <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
                                             <th title="Times this term has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">Taken</th>
                                             <th></th>
                                         </tr>

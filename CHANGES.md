@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: warning when a row Mode is set to Both
+
+**What:** choosing Both in a row's Mode ( System, Mining, Logs ) asks first with a popup that lists what it can complicate ( actions firing while a container runs another workload, container hashrate counted under the same algorithm, counters running across both situations ), Cancel keeps the old mode. Not asked when a saved config is loaded. `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog: Mode ( Regular / Container / Both ) on System, Mining and Logs rows
+
+**What:** every row has a Mode cell ( select + container name word + image word ). Regular = only while no container runs, Container = only while a running container matches the name and image words ( blank part matches anything ), Both = always ( this is also the way to keep a row watched while a container exists ). Worker: `parse_scope`, `scope_active`, `container_matches`, `docker_containers` ( `docker ps` name + image ); Mining rows ( `[docker=name~image:...]` header for Container, `SCOPE "both"` in the block for Both, Regular default ), `SYSTEM_RULES` 10th field, `LOG_WATCHER_TERMS` 9th field. A running container that no Container or Both row matches still backs off ( nothing checked, state `no_match` ). Removed the docker take over / pause logic, `DOCKER_RESUME_DELAY_SECONDS` ( worker, dashboard field, merge keys ), the fail counter clear when containers start / stop, and the `active_docker_rows` function. The restart docker action matches containers by name and image. `watchdog/rigcontrol_watchdog.sh` and `.py` ( same code ), `static/index.html`, `static/js/app.js`, `static/css/app.css`, `watchdog/README.md`, IMPORTANT-UPDATES. **Verified:** py_compile of the watchdog, stub tests of scope parsing / matching, the monitored rows with and without containers, the System and Logs field parsing ( 5 cases ); `node --check`; div balance. NOT run on a real worker, with real docker, or in a browser, so the new Mode cells have not been looked at. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: Check time font size
 
 **What:** the Check time label and time box use the same font size and color as the checkbox labels above them ( `var(--font-size-checkbox-label)`, secondary text color ) instead of inheriting the larger modal size. `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.

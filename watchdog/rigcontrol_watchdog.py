@@ -61,7 +61,6 @@ DEFAULT_GLOBAL_SETTINGS = {
     "mining_interval_seconds": 30,  # how often the mining watchdog re-checks health
     "no_stats_checks": 10,  # a block that was reporting and has no stats for this many checks in a row counts as a fail, 0 = off
     "miner_resume_delay_seconds": 30,  # wait after a miner service ( re )start before checking it
-    "docker_resume_delay_seconds": 30,  # wait after a miner service restart, following a gone docker container, before checking resumes
     "log_watcher_enabled": False,
     "log_watcher_interval_seconds": 10,  # how often the log watcher re-scans its log(s)
     "log_watcher_stale_seconds": 300,  # warn when a watched log file was not written to for this long ( 0 = off )
@@ -101,7 +100,7 @@ def _parse_log_watcher_term_scripts(text):
     return scripts
 def _parse_log_watcher_terms(raw_value, legacy_script="", term_scripts=None):
     """Parses LOG_WATCHER_TERMS - ';'-separated rows. Current format (8 fields) is
-    '<contains-csv>|<not-contains-csv>|<severity>|<actions-csv>|<slot>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>'.
+    '<contains-csv>|<not-contains-csv>|<severity>|<actions-csv>|<slot>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>' plus an optional 9th field <scope> ( both, regular, container or container=keyword, empty = both ).
     Older saved rows may have exactly 7 fields (pre-stop-after-fails, defaults to 0/disabled),
     exactly 6 (oldest format, with an inline base64 script in slot 5 instead of grace/cooldown),
     or 5-and-under (pre-grace/cooldown, no embedded script) - those are read with
@@ -118,6 +117,7 @@ def _parse_log_watcher_terms(raw_value, legacy_script="", term_scripts=None):
         raw_parts = row.split("|")
         legacy_script_b64 = ""
         grace_raw, cooldown_raw, stop_after_raw = "", "", ""
+        scope_raw = raw_parts[8] if len(raw_parts) >= 9 else ""
         if len(raw_parts) >= 8:
             contains_raw, not_contains_raw, severity, actions_raw, slot_raw, grace_raw, cooldown_raw, stop_after_raw = raw_parts[:8]
         elif len(raw_parts) == 7:
@@ -169,6 +169,8 @@ def _parse_log_watcher_terms(raw_value, legacy_script="", term_scripts=None):
             "grace_checks": grace_checks,
             "cooldown_seconds": cooldown_seconds,
             "stop_after_fails": stop_after_fails,
+            "scope": parse_scope(scope_raw, "both")[0],
+            "container": parse_scope(scope_raw, "both")[1],
         })
     return terms
 def _log_watcher_term_matches(line_lower, term):
@@ -204,6 +206,7 @@ def _parse_block(body):
         "stop_after_fails": max(0, int(num("STOP_AFTER_FAILS", DEFAULT_ALGO_SETTINGS["stop_after_fails"], int))),
         "severity": kv.get("SEVERITY", "warn").strip().lower() if kv.get("SEVERITY", "warn").strip().lower() in LOG_WATCHER_SEVERITIES else "warn",
         "check_interval_seconds": max(5, int(num("CHECK_INTERVAL_SECONDS", DEFAULT_ALGO_SETTINGS["check_interval_seconds"], int))),
+        "scope_raw": kv.get("SCOPE", ""),
         "actions": actions,
         "custom_script": custom_script,
     }
@@ -222,7 +225,12 @@ def load_watchdog_conf(path):
             continue
         body_start = m.end()
         body_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
-        thresholds[algo.lower()] = _parse_block(text[body_start:body_end])
+        block = _parse_block(text[body_start:body_end])
+        block["scope"], block["container"] = parse_scope(block.pop("scope_raw", ""), "regular")
+        head_kw = split_conf_key(algo)[1]
+        if head_kw:
+            block["scope"], block["container"] = "container", head_kw
+        thresholds[algo.lower()] = block
     return thresholds
 def settings_for(conf, algo_name):
     key = (algo_name or "").strip().lower()
@@ -256,9 +264,6 @@ def load_global_watchdog_settings(path):
     m = re.search(r'^MINER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
     if m:
         settings["miner_resume_delay_seconds"] = int(m.group(1))
-    m = re.search(r'^DOCKER_RESUME_DELAY_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
-    if m:
-        settings["docker_resume_delay_seconds"] = int(m.group(1))
     m = re.search(r'^LOG_WATCHER_ENABLED\s+"(\d)"\s*$', text, re.MULTILINE)
     if m:
         settings["log_watcher_enabled"] = m.group(1) == "1"
@@ -507,6 +512,8 @@ def run_log_watcher_cycle(global_settings):
     # firing happens in the second pass below, once per term regardless of how many lines/slots
     # matched it this cycle.
     matched_this_cycle = {}
+    container_names = scope_container_names(t.get("scope", "both") for t in terms)
+    active_terms = {i for i, t in enumerate(terms) if scope_active(t.get("scope", "both"), t.get("container", ""), container_names)}
     for slot in slots:
         path = LOG_WATCHER_SLOT_LOG_PATHS.get(slot)
         if not path or not os.path.isfile(path):
@@ -528,6 +535,8 @@ def run_log_watcher_cycle(global_settings):
                 continue
             line_lower = line.lower()
             for idx, term in enumerate(terms):
+                if idx not in active_terms:
+                    continue
                 term_slot = term.get("slot", "all")
                 if term_slot != "all" and term_slot != slot:
                     continue
@@ -594,7 +603,7 @@ def _parse_system_rule_scripts(text):
     return scripts
 def _parse_system_rules(raw_value, scripts=None):
     """SYSTEM_RULES - ';'-separated rows of
-    '<type>|<temp-limit-C>|<power-limit-W>|<hosts-csv>|<actions-csv>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>|<severity>'.
+    '<type>|<temp-limit-C>|<power-limit-W>|<hosts-csv>|<actions-csv>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>|<severity>|<scope>' ( scope: both, regular, container or container=keyword, empty = both ).
     type is gpu_crash, gpu_temp, cpu_temp or internet, a limit of 0 is off, hosts only matter for internet.
     Each rule's custom script comes from SYSTEM_RULE_SCRIPT_BEGIN <index> / END blocks ( the index is the row position )."""
     scripts = scripts or {}
@@ -604,9 +613,10 @@ def _parse_system_rules(raw_value, scripts=None):
         if not row:
             continue
         parts = [p.strip() for p in row.split("|")]
-        while len(parts) < 9:
+        while len(parts) < 10:
             parts.append("")
-        rtype, temp_raw, power_raw, hosts_raw, actions_raw, grace_raw, cooldown_raw, stop_raw, sev_raw = parts[:9]
+        rtype, temp_raw, power_raw, hosts_raw, actions_raw, grace_raw, cooldown_raw, stop_raw, sev_raw, scope_raw = parts[:10]
+        scope, scope_kw = parse_scope(scope_raw, "both")
         rtype = rtype.lower()
         if rtype not in SYSTEM_RULE_TYPES:
             continue
@@ -626,6 +636,8 @@ def _parse_system_rules(raw_value, scripts=None):
             "cooldown_seconds": num(cooldown_raw, 0, int, 0),
             "stop_after_fails": num(stop_raw, 0, int, 0),
             "severity": sev_raw.lower() if sev_raw.lower() in LOG_WATCHER_SEVERITIES else "warn",
+            "scope": scope,
+            "container": scope_kw,
             "custom_script": scripts.get(idx, ""),
         })
     return rules
@@ -801,7 +813,10 @@ def run_system_cycle(global_settings):
     restarted_this_cycle = set()
     now = time.time()
     counts_changed = False
+    container_names = scope_container_names(r.get("scope", "both") for r in rules)
     for idx, rule in enumerate(rules):
+        if not scope_active(rule.get("scope", "both"), rule.get("container", ""), container_names):
+            continue
         st = _system_rule_state.setdefault(idx, {"consecutive": 0, "last_action_ts": 0.0, "count": 0})
         try:
             bad, detail = system_evaluate(rule)
@@ -885,52 +900,74 @@ def split_conf_key(key):
             return _norm_miner(miner), kw, algo.strip()
         return "", kw, rest
     return _norm_miner(head), "", rest
-def docker_container_names():
-    """Names of the running docker containers ( empty when there are none or docker is not available )"""
+def parse_scope(raw, default):
+    """Where a row is checked: 'both', 'regular' ( no docker container is running ), 'container' ( any running container ) or
+    'container=name~image' ( a running container with the name keyword in its name and the image keyword in its image, either part can be left out ). Returns ( scope, lower case keyword )"""
+    v = str(raw or "").strip().lower()
+    if v in ("both", "regular", "container"):
+        return v, ""
+    if v.startswith("container="):
+        kw = v[len("container="):].strip()
+        return "container", kw
+    return default, ""
+def container_matches(keyword, name, image):
+    """A container qualifies when its name has the name keyword and its image has the image keyword, the keyword is
+    'name~image', a blank part or * matches anything"""
+    n, _, i = str(keyword or "").partition("~")
+    n, i = n.strip().lower(), i.strip().lower()
+    n = "" if n == "*" else n
+    i = "" if i == "*" else i
+    return (not n or n in str(name).lower()) and (not i or i in str(image).lower())
+def scope_active(scope, keyword, containers):
+    """Both rows are always checked, Container rows while a container with the name and image keywords runs, Regular rows while no container runs.
+    containers is a list of ( name, image )"""
+    if scope == "both":
+        return True
+    if scope == "container":
+        return any(container_matches(keyword, n, i) for n, i in containers)
+    return not containers
+def scope_container_names(scopes):
+    """Running containers as ( name, image ), only asked for when a row is not set to Both"""
+    return docker_containers() if any(sc != "both" for sc in scopes) else []
+def docker_containers():
+    """( name, image ) of the running docker containers ( empty when there are none or docker is not available )"""
     try:
-        result = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=5)
+        result = subprocess.run(["docker", "ps", "--format", "{{.Names}}\t{{.Image}}"], capture_output=True, text=True, timeout=5)
     except Exception:
         return []
     if result.returncode != 0:
         return []
-    return [n.strip() for n in result.stdout.split("\n") if n.strip()]
-def active_docker_rows(conf, container_names):
-    """[docker=keyword:algo] blocks whose keyword is in the name of a running container ( no case, anywhere in the name )"""
-    names = [n.lower() for n in container_names]
-    rows = []
-    for ckey in conf:
-        m, kw, a = split_conf_key(ckey)
-        if kw and any(kw in n for n in names):
-            rows.append((ckey, kw, a.lower(), m))
-    rows.sort(key=lambda r: not r[3])
-    return rows
+    out = []
+    for line in result.stdout.split("\n"):
+        if line.strip():
+            name, _, image = line.partition("\t")
+            out.append((name.strip(), image.strip()))
+    return out
+def docker_container_names():
+    return [n for n, _ in docker_containers()]
 def monitored_items(conf, pairs, container_names=()):
-    """A running miner + algo uses its own [miner:algo] block when there is one ( the miner name is matched
-    without case, dashes or spaces, and a longer name such as wildrig-ng matches the wildrig stats ), the
-    other algo hashrates are added up under the plain [algo] block. A [docker=keyword:algo] block is for the
-    miner in a docker container whose name has the keyword: while such a container is running only those
-    blocks are checked, a [docker=keyword:miner:algo] block for its miner first, then [docker=keyword:algo]
-    ( the hashrates of the algo are added up ), otherwise they are ignored"""
-    docker_rows = active_docker_rows(conf, container_names)
-    items = {}
-    if docker_rows:
-        for ids, algo, hr in pairs:
-            for ckey, kw, a, m in docker_rows:
-                if a == algo and (not m or any(m == i or m.startswith(i) for i in ids)):
-                    items[ckey] = items.get(ckey, 0.0) + hr
-                    break
-        return items
-    specific = []
-    for ckey in conf:
+    """A running miner + algo uses the most specific active row: [docker=keyword:miner:algo] or [docker=keyword:algo] ( Container rows,
+    while their container runs ), then [miner:algo], then the plain [algo] row ( a longer miner name such as wildrig-ng matches the wildrig
+    stats ). Rows are active as their scope says ( Both always, Container while a matching container runs, Regular while no container
+    runs ). Hashrates of an algo with no row of its own are added up under the plain [algo] key; with a container running and no
+    active row for it they are ignored"""
+    active = []
+    for ckey, settings in conf.items():
         m, kw, a = split_conf_key(ckey)
-        if m and not kw:
-            specific.append((ckey, m, a.lower()))
+        if (m or kw) and scope_active(settings.get("scope", "regular"), settings.get("container", ""), container_names):
+            active.append((ckey, m, bool(kw or settings.get("scope") == "container"), a.lower()))
+    active.sort(key=lambda r: (not r[2], not r[1]))
+    items = {}
     for ids, algo, hr in pairs:
-        key = algo
-        for ckey, m, a in specific:
-            if a == algo and any(m == i or m.startswith(i) for i in ids):
+        key = None
+        for ckey, m, is_container, a in active:
+            if a == algo and (not m or any(m == i or m.startswith(i) for i in ids)):
                 key = ckey
                 break
+        if key is None:
+            if container_names and not scope_active((conf.get(algo) or {}).get("scope", "regular"), (conf.get(algo) or {}).get("container", ""), container_names):
+                continue
+            key = algo
         items[key] = items.get(key, 0.0) + hr
     return items
 CPU_SERVICE_DEFAULT = "miner-control_cpu.service"
@@ -1053,18 +1090,18 @@ def _write_mining_algo_counts():
         os.replace(tmp_path, MINING_ALGO_COUNTS_PATH)
     except Exception as e:
         log(f"[mining] Error writing algo counts to {MINING_ALGO_COUNTS_PATH}: {e}")
-def restart_docker_containers(algo):
+def restart_docker_containers(algo, keyword=""):
     """ACTION_RESTART_DOCKER: restarts the running docker container(s) whose name has the keyword of a [docker=keyword:...] row"""
-    kw = split_conf_key(algo)[1]
+    kw = (keyword or split_conf_key(algo)[1] or "").lower()
     if MOCK_TRIGGERS:
         log(f"[MOCK] would restart the docker container(s) for '{algo}' - not restarting them")
         return []
-    if not kw:
-        log(f"[docker-restart] '{algo}' is not a docker row ( no [docker=keyword:...] keyword ) - nothing to restart")
+    if not kw.replace("~", "").replace("*", "").strip():
+        log(f"[docker-restart] '{algo}' has no container name or image keyword - nothing to restart")
         return []
-    names = [n for n in docker_container_names() if kw in n.lower()]
+    names = [n for n, i in docker_containers() if container_matches(kw, n, i)]
     if not names:
-        log(f"[docker-restart] no running container with '{kw}' in its name - nothing to restart")
+        log(f"[docker-restart] no running container matches '{kw}' ( name~image ) - nothing to restart")
         return []
     done = []
     for name in names:
@@ -1101,7 +1138,7 @@ def trigger_actions(algo, settings, reasons, restarted_this_cycle, service_names
         restart_service(FAN_SERVICE)
         restarted_this_cycle.add(FAN_SERVICE)
     if actions["ACTION_RESTART_DOCKER"]:
-        restart_docker_containers(algo)
+        restart_docker_containers(algo, settings.get('container', ''))
     if actions["ACTION_CUSTOM_SCRIPT"]:
         run_custom_script(algo, settings["custom_script"])
     publish_alert(RIG_NAME, f"[{settings.get('severity', 'warn').upper()}] {algo} unhealthy", summary, [k for k, v in actions.items() if v], source="mining_watchdog")
@@ -1164,50 +1201,19 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
     if last_conf_state.get("summary") != conf_summary:
         log(f"[config] Currently monitored algorithm(s) from {conf_path}:\n{conf_summary}")
         last_conf_state["summary"] = conf_summary
-    docker_mode = False
-    container_names = docker_container_names()
-    if container_names:
-        if not active_docker_rows(conf, container_names):
-            if consecutive_fails:
-                log("[skip] Docker container(s) running - docker workload has taken over, resetting fail counters")
-            log(f"[docker] running: {', '.join(container_names)} - no docker row matches them, nothing is checked")
-            _set_wd_state("no_match", ", ".join(container_names))
-            consecutive_fails.clear()
-            return sleep_seconds
-        docker_mode = True
+    container_names = docker_containers()
+    docker_mode = bool(container_names)
+    shown_names = ", ".join(f"{n} ({i})" for n, i in container_names)
+    if docker_mode and not any(scope_active(c["scope"], c["container"], container_names) for c in conf.values() if c["scope"] != "regular"):
+        log(f"[docker] running: {shown_names} - no Container or Both row matches them ( name and image ), nothing is checked")
+        _set_wd_state("no_match", ", ".join(n for n, _ in container_names))
+        return sleep_seconds
     cpu_service = agent_service_names["cpu_service"]
     gpu_service = agent_service_names["gpu_service"]
     aux_service = agent_service_names["aux_service"]
     stamps = {n: service_start_stamp(n) for n in (cpu_service, gpu_service, aux_service)}
     prev_stamps = last_conf_state.get("svc_stamps")
     last_conf_state["svc_stamps"] = stamps
-    if docker_mode:
-        last_conf_state["docker_was_on"] = True
-        last_conf_state.pop("docker_paused", None)
-    elif last_conf_state.pop("docker_was_on", None):
-        last_conf_state["docker_paused"] = stamps
-        consecutive_fails.clear()
-        log("[docker mode] container gone - monitoring paused until a miner service is restarted or a docker row container starts")
-    paused = last_conf_state.get("docker_paused")
-    resume_delay = global_settings.get("docker_resume_delay_seconds", 30)
-    if paused is not None and not docker_mode:
-        if any(stamps.get(n) != v for n, v in paused.items()) and (
-                service_is_active(cpu_service) or service_is_active(gpu_service) or service_is_active(aux_service)):
-            if "resume_at" not in last_conf_state:
-                last_conf_state["resume_at"] = time.time() + resume_delay
-                log(f"[paused] a miner service was restarted - waiting {resume_delay}s for the miner to settle")
-            if time.time() < last_conf_state["resume_at"]:
-                consecutive_fails.clear()
-                _set_wd_state("settling", "a miner service was restarted")
-                return sleep_seconds
-            log("[docker mode] miner settled - monitoring resumed")
-            last_conf_state.pop("docker_paused", None)
-            last_conf_state.pop("resume_at", None)
-        else:
-            log("[paused] docker container gone - waiting for a miner service restart or a docker container, nothing is checked")
-            consecutive_fails.clear()
-            _set_wd_state("paused", "docker container gone")
-            return sleep_seconds
     if not docker_mode and not service_is_active(cpu_service) and not service_is_active(gpu_service) and not service_is_active(aux_service):
         if consecutive_fails:
             log(f"[skip] Neither {cpu_service}, {gpu_service}, nor {aux_service} is active - resetting fail counters")
@@ -1228,22 +1234,12 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         if last_conf_state.pop("miner_resume_at", None):
             log("[check] miner settled - monitoring resumed")
     total_gpu_watts, pairs = collect_snapshot()
-    if docker_mode:
-        watched = []
-        for kw in sorted({r[1] for r in active_docker_rows(conf, container_names)}):
-            watched.append(f"{', '.join(n for n in container_names if kw in n.lower())} (word '{kw}')")
-        others = [n for n in container_names if not any(kw in n.lower() for kw in {r[1] for r in active_docker_rows(conf, container_names)})]
-        log("[docker] watching " + "; ".join(watched) + (f" | other running, not watched: {', '.join(others)}" if others else ""))
-        for _ckey, _kw, _a, _m in active_docker_rows(conf, container_names):
-            log(f"[docker] actions on fail [{_ckey}]: {_format_actions(conf[_ckey]['actions'])}")
-        docker_note = ", ".join(container_names)
-        if last_conf_state.get("docker_mode") != docker_note:
-            log(f"[docker mode] on - container(s) running: {docker_note}; only the docker rows are checked")
-            last_conf_state["docker_mode"] = docker_note
-    elif last_conf_state.get("docker_mode"):
-        log("[docker mode] off - no container with a docker row word is running, the normal rows are checked again")
-        last_conf_state["docker_mode"] = None
-    _set_wd_state("docker" if docker_mode else "monitoring", ", ".join(container_names) if docker_mode else "")
+    docker_note = shown_names if docker_mode else ""
+    if last_conf_state.get("docker_mode") != docker_note:
+        log(f"[docker] container(s) running: {docker_note} - the Container and Both rows are checked" if docker_mode
+            else "[docker] no container running - the Regular and Both rows are checked")
+        last_conf_state["docker_mode"] = docker_note
+    _set_wd_state("docker" if docker_mode else "monitoring", ", ".join(n for n, _ in container_names) if docker_mode else "")
     log("[reading] GPU " + f"{total_gpu_watts:.1f}W | " + (" | ".join(
         f"{'/'.join(sorted(ids)) or '?'} {algo} {format_hashrate(hr)}" for ids, algo, hr in pairs
     ) if pairs else "no miner stats from the agent"))
@@ -1275,6 +1271,8 @@ def run_one_cycle(conf_path, consecutive_fails, last_action_ts, last_conf_state=
         if settings is None:
             if consecutive_fails.pop(algo, None):
                 log(f"[check] '{algo}' no longer has a config block - clearing its fail counter, not monitoring it")
+            continue
+        if not scope_active(settings.get("scope", "regular"), settings.get("container", ""), container_names):
             continue
         if hashrate is None:
             reasons = [f"no miner stats for {no_stats[algo]} checks in a row"]
@@ -1334,7 +1332,6 @@ def _merge_defaults():
         ("MINING_INTERVAL_SECONDS", num(g["mining_interval_seconds"])),
         ("NO_STATS_CHECKS", num(g["no_stats_checks"])),
         ("MINER_RESUME_DELAY_SECONDS", num(g["miner_resume_delay_seconds"])),
-        ("DOCKER_RESUME_DELAY_SECONDS", num(g["docker_resume_delay_seconds"])),
         ("LOG_WATCHER_ENABLED", "1" if g["log_watcher_enabled"] else "0"),
         ("LOG_WATCHER_INTERVAL_SECONDS", num(g["log_watcher_interval_seconds"])),
         ("LOG_WATCHER_STALE_SECONDS", num(g["log_watcher_stale_seconds"])),
