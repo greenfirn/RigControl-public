@@ -3883,19 +3883,19 @@ nvidia-smi
                         <div class="miner-check-box">
                             <label class="checkbox-label" title="The dashboard server records the miner versions the workers report while a dashboard is open, and once a day at the time set here looks up the latest GitHub release of only those miners. Workers running an older version are listed in a message in Action Output every time the dashboard is opened, until they report the new version.">
                                 <input type="checkbox" id="miner-check-enabled" checked>
-                                <span class="checkbox-text">Check for newer miner versions</span>
+                                <span class="checkbox-text">Check workers for newer miner versions</span>
                             </label>
-                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Templates ) of every known miner, not only the miners the workers use, with the latest release. Off by default.">
+                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Templates ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
                                 <input type="checkbox" id="miner-check-templates">
                                 <span class="checkbox-text">Check template versions too</span>
                             </label>
                             <label class="checkbox-label" title="When a newer release of a miner in use is found, the server writes it into the templates.json miner template version itself ( the fallback version, the worker message does not depend on it ) ( a backup is kept as templates.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
                                 <input type="checkbox" id="miner-check-auto-update">
-                                <span class="checkbox-text">Update the templates automatically</span>
+                                <span class="checkbox-text">Update versions in templates</span>
                             </label>
                             <div class="miner-check-row">
                                 <label for="miner-check-time">Check time</label>
-                                <input type="time" id="miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input miner-check-time" />
+                                <input type="time" id="miner-check-time" class="fs-field-input miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input miner-check-time" />
                                 <span class="input-help">daily, server time</span>
                             </div>
                             <div class="miner-check-row">

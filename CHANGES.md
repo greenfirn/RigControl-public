@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: checkbox labels
+
+**What:** "Check for newer miner versions" is now "Check workers for newer miner versions", "Update the templates automatically" is now "Update versions in templates". `index.html`, IMPORTANT-UPDATES. **Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: template check and auto update cover all templates
+
+**What:** reverted the narrowing. With "Check template versions too" ticked the check looks up every known miner template and "Update the templates automatically" updates all templates that are behind. The worker message still lists only the miners the workers run, the template part is only `Templates have available updates`. With the template box off, only miners the workers run are looked up ( so only those can be auto updated ). Both servers, index.html tooltip, IMPORTANT-UPDATES. **Verified:** py_compile of both servers, record / lookup stub test; not run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: template check only covers miners in use
+
+**What:** "Check template versions too" no longer looks up every known miner. It compares only the templates of miners the workers have reported ( same as the auto update ), so nothing outside the miners in use is checked or updated. Both servers, index.html tooltip, IMPORTANT-UPDATES. **Verified:** py_compile of both servers, record / lookup stub test; not run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: time box width
+
+**What:** the Check time box got the same `fs-field-input` class as the Scheduler time boxes and a fixed 120px width. `index.html`, `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: auto update only for miners the workers run
+
+**What:** "Update the templates automatically" now only updates the templates of miners that workers have reported, also when "Check template versions too" is ticked ( that box only adds the `Templates have available updates` notice ). Both servers. **Verified:** py_compile of both servers; not run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: restart hint in the worker message
 
 **What:** the workers part of the Action Output message ends with `( with MINER_LATEST_VERSIONS on restart miners to update )`. `app.js`. **Verified:** `node --check` only, not in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
