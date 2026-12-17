@@ -10456,3 +10456,61 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .fs-list-panel,
 body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
     display: none;
 }
+.sched-top-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+.sched-worker-time {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+.sched-table {
+    table-layout: fixed;
+    width: 100%;
+}
+.sched-table .sched-col-on { width: 44px; }
+.sched-table .sched-col-time { width: 110px; }
+.sched-table .sched-col-days { width: 190px; }
+.sched-table .sched-col-slot { width: 90px; }
+.sched-table .sched-col-del { width: 80px; }
+.sched-table td, .sched-table th { padding: 4px 6px; vertical-align: middle; }
+.sched-table .fs-field-input { width: 100%; box-sizing: border-box; }
+.sched-days { position: relative; }
+.sched-days-summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 4px 8px;
+    border: 1px solid var(--border-secondary);
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sched-days-summary::-webkit-details-marker { display: none; }
+.sched-days-list {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    top: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 4px 14px;
+    padding: 8px 10px;
+    background: var(--surface-panel);
+    border: 1px solid var(--border-secondary);
+    border-radius: 4px;
+    box-shadow: var(--shadow-popup);
+}
+.sched-row.sched-overlap td { background: rgba(255, 82, 82, 0.12); }
+.sched-warning {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--text-danger);
+    border-radius: 4px;
+    color: var(--text-danger);
+    white-space: pre-line;
+}
+.sched-bottom-row { flex-wrap: wrap; align-items: center; gap: 10px; }
+.fs-install-services .fs-install-service { min-width: 52px; }

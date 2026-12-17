@@ -36,6 +36,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 * [miner api port table ( api flags for each miner )](#miner-api-port-table)
 * [miner scripts ( install the miner launcher scripts )](#miner-scripts)
 * [flightsheet examples ( CPU template miner )](../Miner-scripts/flightsheet-examples.md)
+* [scheduler ( run a flightsheet on a schedule )](../scheduler/README.md)
 * [update miner versions on workers](#update-miner-versions-on-workers)
 * [custom api / logs](#custom-api--logs)
 

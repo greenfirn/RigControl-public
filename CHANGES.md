@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flight Sheets: Install service per slot
+
+**What:** a row under "Apply to slot" with **GPU**, **CPU** and **AUX** buttons that install that slot's miner-control service ( `miner-control_<slot>.service` ) on the Apply to workers ( the selected workers when it is on Workers ), with the sha256 verified `Miner-scripts/Miner-control/install.sh --service <slot>` command. The service is installed, not enabled ( no `--enable` ), sending a flightsheet to the slot restarts it, which starts it. Confirm copies the command to Send Cmd first, same as Send it.
+
+**Verified:** node syntax check, the generated command parsed by dash. NOT run in a browser or on a worker. Needs `Miner-scripts/Miner-control/install.sh` in `SHA256SUMS` ( already there, rerun `tools\make-sha256sums.bat` before pushing anyway ).
+
+## Scheduler tab and worker scheduler service
+
+**What:** new top-level **Scheduler** tab ( next to Flight Sheets ) and a worker service. Each row: on / off, flightsheet, start, stop, days of the week ( checklist dropdown ), slot ( from the flightsheet ). A stop earlier than the start runs overnight. Rows that overlap in the same slot are marked and a warning is shown, **Send it !** refuses to send while any overlap exists. Bottom bar: Apply to ( worker selector, same as the Watchdog ), Confirm, a mode ( **Save only** / **Save and start scheduler** ), Send it !, Clear; top buttons: Add Schedule, Load from worker, Install service. The schedule is written to `/etc/rigcontrol/rigcontrol-scheduler.json` with the flightsheet json embedded. New `scheduler/rigcontrol_scheduler.sh` installs `rigcontrol_scheduler.py` and `rigcontrol_scheduler.service` ( `--remove` removes them ): every 20 s it applies the active row's flightsheet to `rig-<slot>.json`, restarts the slot's miner service, and puts the previous flightsheet back when the row ends ( state in `/var/lib/rigcontrol/scheduler-state.json` ). The service is not installed by default, Install service sends the sha256 verified command. Docs: `scheduler/README.md`, linked in the agent README contents.
+
+**Verified:** worker logic ( start, overnight, stop restore, cpu with no previous, repeated ticks do nothing ) run with a simulated clock and temp files, python and bash syntax checked, the tab's overlap check, flightsheet parsing and generated command run in node. NOT run: the tab in a browser, the installer / systemd service on a real worker, Send it on real workers. Rerun `tools\make-sha256sums.bat` before pushing ( new files, and Install service needs `scheduler/rigcontrol_scheduler.sh` in `SHA256SUMS` ).
+
 ## GPU's / CPU's tabs: container image tooltip split
 
 **What:** with no active flightsheet the Miner tooltip listed the docker images of both GPU and CPU containers. The GPU's tab now lists only non-CPU images, the CPU's tab only CPU images ( image or container name contains `xmrig` or `rabid-miner-cpu`, the same patterns the agent uses for CPU miners ). Overview is unchanged.

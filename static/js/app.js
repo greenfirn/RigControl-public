@@ -929,6 +929,7 @@ const TAB_ICON_DEFAULTS = {
     "stats": "\uD83D\uDCCA",
     "wallets": "\uD83D\uDCB0",
     "flightsheets": "\uD83D\uDCCB",
+    "scheduler": "\uD83D\uDD53",
     "overclocking": "\u26A1",
     "watchdog": "\uD83D\uDC15",
     "statuslog": "\uD83D\uDCDC",
@@ -2897,6 +2898,7 @@ const DEFAULT_WIDTH_TABS = [
     ["stats-modal", "rigcontrol_stats_modal_width", false],
     ["wallet-modal", "rigcontrol_wallet_modal_width", false],
     ["fs-modal", "rigcontrol_fs_modal_width", false],
+    ["scheduler-modal", "rigcontrol_scheduler_modal_width", false],
     ["oc-modal", "rigcontrol_oc_modal_width", false],
     ["wdconfig-modal", "rigcontrol_wdconfig_modal_width", false],
     ["refresh-modal", "rigcontrol_refresh_modal_width", false],
@@ -4872,6 +4874,11 @@ function handleCommandResponse(response) {
         if (statusEl) {
             statusEl.textContent = `returncode=${r.returncode} · last refreshed ${new Date().toLocaleTimeString()}`;
         }
+        return;
+    }
+    if (pendingSchedFetchRig && r.rig === pendingSchedFetchRig) {
+        pendingSchedFetchRig = null;
+        schedHandleFetchResult(r);
         return;
     }
     if (pendingWdConfigFetchRig && r.rig === pendingWdConfigFetchRig) {
@@ -8931,6 +8938,8 @@ function initViewTabs() {
                 openWalletsModal();
             } else if (tab.dataset.tabPanel === "flightsheets") {
                 openFlightsheetsModal();
+            } else if (tab.dataset.tabPanel === "scheduler") {
+                openSchedulerModal();
             } else if (tab.dataset.tabPanel === "overclocking") {
                 openOverclocksModal();
             } else if (tab.dataset.tabPanel === "watchdog") {
@@ -14159,6 +14168,27 @@ async function sendSelectedFlightsheets(ids) {
     const status = document.getElementById("fs-status");
     if (status) status.textContent = `Sent ${prepared.length} flightsheet${prepared.length === 1 ? "" : "s"}`;
 }
+function fsInstallServiceCommand(slot) {
+    return "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Miner-scripts/Miner-control/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --service " + slot + "; rc=$?; rm -f \"$f\"; (exit $rc)";
+}
+function fsInstallService(slot) {
+    const targets = fsApplyToRigs.size > 0 ? Array.from(fsApplyToRigs) : Array.from(selectedRigs);
+    if (targets.length === 0) {
+        alert("No workers selected");
+        return;
+    }
+    const cmd = fsInstallServiceCommand(slot);
+    const label = `Installing the ${slot.toUpperCase()} service on {n}`;
+    cmdModalRigOverride = targets;
+    if (document.getElementById("confirm-fs")?.checked) {
+        document.getElementById("cmd-input").value = (fsApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + cmd;
+        openCmdModal();
+        pendingSendLabel = label;
+    } else {
+        pendingSendLabel = label;
+        sendDirect(cmd);
+    }
+}
 function sendItFs() {
     const checkedIds = Array.from(selectedFlightsheetIds).filter(id => flightsheets.some(f => f.FlightsheetId === id));
     if (checkedIds.length > 1 || (checkedIds.length === 1 && checkedIds[0] !== selectedFlightsheetId)) {
@@ -14237,6 +14267,338 @@ async function deleteFlightsheet() {
     } catch (err) {
         alert(err.message);
     }
+}
+const SCHED_CONF_PATH = "/etc/rigcontrol/rigcontrol-scheduler.json";
+const SCHED_DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
+const SCHED_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/scheduler/rigcontrol_scheduler.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"scheduler/rigcontrol_scheduler.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
+let pendingSchedFetchRig = null;
+let schedApplyToRigs = new Set();
+let schedRowSeq = 0;
+function schedParseFlightsheet(value) {
+    const blocks = [];
+    const re = /tee\s+\/etc\/rigcontrol\/rig-(cpu|gpu|aux)\.json[^\n]*<<\s*['"]?(\w+)['"]?[ \t]*\n([\s\S]*?)\n\2[ \t]*(?:\n|$)/g;
+    let m;
+    while ((m = re.exec(String(value || ""))) !== null) {
+        try {
+            const json = JSON.parse(m[3]);
+            if (json && typeof json === "object") blocks.push({ slot: m[1], json });
+        } catch (e) {}
+    }
+    return blocks;
+}
+function schedFlightsheetById(id) {
+    return flightsheets.find((f) => f.FlightsheetId === id) || null;
+}
+function schedTargetRigs() {
+    return schedApplyToRigs.size > 0 ? Array.from(schedApplyToRigs) : Array.from(selectedRigs);
+}
+function schedUpdateTargetCount() {
+    const n = schedTargetRigs().length;
+    const c = document.getElementById("sched-target-count");
+    const l = document.getElementById("sched-target-label");
+    if (c) c.textContent = n;
+    if (l) l.textContent = n === 1 ? "worker" : "workers";
+}
+function schedDaysLabel(days) {
+    const set = new Set(days);
+    if (set.size === 7) return "Every day";
+    if (set.size === 0) return "None";
+    const order = SCHED_DAYS.filter(([k]) => set.has(k)).map(([k]) => k);
+    if (order.join() === "mon,tue,wed,thu,fri") return "Mon - Fri";
+    if (order.join() === "sat,sun") return "Sat, Sun";
+    return SCHED_DAYS.filter(([k]) => set.has(k)).map(([, l]) => l).join(", ");
+}
+function schedFlightsheetOptions(selectedId) {
+    const sorted = [...flightsheets].sort((a, b) => naturalCompare(a.Name, b.Name));
+    let html = `<option value="">- select flightsheet -</option>`;
+    let found = false;
+    sorted.forEach((fs) => {
+        const blocks = schedParseFlightsheet(fs.Value);
+        if (!blocks.length) return;
+        if (fs.FlightsheetId === selectedId) found = true;
+        html += `<option value="${wdEsc(fs.FlightsheetId)}"${fs.FlightsheetId === selectedId ? " selected" : ""}>${wdEsc(fs.Name)}</option>`;
+    });
+    if (selectedId && !found) html += `<option value="${wdEsc(selectedId)}" selected>${wdEsc(selectedId)} ( not in the dashboard )</option>`;
+    return html;
+}
+function schedAddRow(data) {
+    const d = data || {};
+    const tr = document.createElement("tr");
+    tr.className = "sched-row";
+    tr.dataset.id = d.id || `s${Date.now().toString(36)}${schedRowSeq++}`;
+    const days = Array.isArray(d.days) ? d.days : ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const dayBoxes = SCHED_DAYS.map(([k, l]) => `<label class="checkbox-label"><input type="checkbox" class="sched-day" value="${k}"${days.includes(k) ? " checked" : ""}> ${l}</label>`).join("");
+    tr.innerHTML =
+        `<td><input type="checkbox" class="sched-on"${d.enabled === false ? "" : " checked"} title="Off: this row is kept but not run"></td>` +
+        `<td><select class="sched-fs fs-field-input">${schedFlightsheetOptions(d.flightsheet_id || "")}</select></td>` +
+        `<td><input type="time" class="sched-start fs-field-input" value="${wdEsc(d.start || "22:00")}"></td>` +
+        `<td><input type="time" class="sched-stop fs-field-input" value="${wdEsc(d.stop || "06:00")}"></td>` +
+        `<td><details class="sched-days"><summary class="sched-days-summary">${wdEsc(schedDaysLabel(days))}</summary><div class="sched-days-list">${dayBoxes}</div></details></td>` +
+        `<td class="sched-slot"></td>` +
+        `<td><button type="button" class="cmd-btn danger sched-del" title="Delete this row">Delete</button></td>`;
+    document.getElementById("sched-rows")?.appendChild(tr);
+    schedRefreshRow(tr);
+    return tr;
+}
+function schedRowSlots(tr) {
+    const fs = schedFlightsheetById(tr.querySelector(".sched-fs")?.value || "");
+    return fs ? Array.from(new Set(schedParseFlightsheet(fs.Value).map((b) => b.slot))) : [];
+}
+function schedRefreshRow(tr) {
+    const days = Array.from(tr.querySelectorAll(".sched-day:checked")).map((c) => c.value);
+    const sum = tr.querySelector(".sched-days-summary");
+    if (sum) sum.textContent = schedDaysLabel(days);
+    const slotCell = tr.querySelector(".sched-slot");
+    if (slotCell) slotCell.textContent = schedRowSlots(tr).join(" + ") || "--";
+}
+function schedRowData(tr) {
+    return {
+        el: tr,
+        id: tr.dataset.id,
+        enabled: !!tr.querySelector(".sched-on")?.checked,
+        fsId: tr.querySelector(".sched-fs")?.value || "",
+        start: tr.querySelector(".sched-start")?.value || "",
+        stop: tr.querySelector(".sched-stop")?.value || "",
+        days: Array.from(tr.querySelectorAll(".sched-day:checked")).map((c) => c.value),
+        slots: schedRowSlots(tr),
+    };
+}
+function schedHhmm(text) {
+    const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(text || ""));
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+function schedIntervals(row) {
+    const a = schedHhmm(row.start), b = schedHhmm(row.stop);
+    if (a === null || b === null || a === b) return [];
+    const week = 10080;
+    const out = [];
+    SCHED_DAYS.forEach(([k], i) => {
+        if (!row.days.includes(k)) return;
+        const s = i * 1440 + a;
+        const e = a < b ? i * 1440 + b : i * 1440 + 1440 + b;
+        if (e > week) { out.push([s, week]); out.push([0, e - week]); } else out.push([s, e]);
+    });
+    return out;
+}
+function schedOverlaps(rowA, rowB) {
+    const ia = schedIntervals(rowA), ib = schedIntervals(rowB);
+    return ia.some(([s1, e1]) => ib.some(([s2, e2]) => s1 < e2 && s2 < e1));
+}
+function schedFindConflicts(rows) {
+    const live = rows.filter((r) => r.enabled && r.slots.length);
+    const out = [];
+    for (let i = 0; i < live.length; i++) {
+        for (let j = i + 1; j < live.length; j++) {
+            const shared = live[i].slots.filter((s) => live[j].slots.includes(s));
+            if (shared.length && schedOverlaps(live[i], live[j])) out.push({ a: live[i], b: live[j], slots: shared });
+        }
+    }
+    return out;
+}
+function schedCheckOverlaps() {
+    const rows = Array.from(document.querySelectorAll("#sched-rows .sched-row")).map(schedRowData);
+    const conflicts = schedFindConflicts(rows);
+    const bad = new Set();
+    conflicts.forEach((c) => { bad.add(c.a.el); bad.add(c.b.el); });
+    rows.forEach((r) => r.el.classList.toggle("sched-overlap", bad.has(r.el)));
+    const box = document.getElementById("sched-warning");
+    if (box) {
+        box.classList.toggle("hidden", conflicts.length === 0);
+        box.textContent = conflicts.map((c) => `Row ${rows.indexOf(c.a) + 1} and row ${rows.indexOf(c.b) + 1} overlap in the ${c.slots.join(" + ")} slot. Change the times or days, or switch one row off.`).join("\n");
+    }
+    return conflicts;
+}
+function schedBuildConf() {
+    const rows = Array.from(document.querySelectorAll("#sched-rows .sched-row")).map(schedRowData);
+    for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const n = i + 1;
+        const fs = schedFlightsheetById(r.fsId);
+        if (!fs || !r.slots.length) { alert(`Row ${n}: select a flightsheet`); return null; }
+        if (schedHhmm(r.start) === null || schedHhmm(r.stop) === null) { alert(`Row ${n}: set a start and a stop time`); return null; }
+        if (r.start === r.stop) { alert(`Row ${n}: start and stop time are the same`); return null; }
+        if (!r.days.length) { alert(`Row ${n}: select at least one day`); return null; }
+    }
+    const conflicts = schedCheckOverlaps();
+    if (conflicts.length) { alert("Overlapping schedules can't be sent, see the warning under the table."); return null; }
+    const schedules = [];
+    rows.forEach((r) => {
+        const fs = schedFlightsheetById(r.fsId);
+        schedParseFlightsheet(fs.Value).forEach((b) => {
+            schedules.push({
+                id: `${r.id}-${b.slot}`, row: r.id, enabled: r.enabled,
+                flightsheet_id: fs.FlightsheetId, name: fs.Name, slot: b.slot,
+                start: r.start, stop: r.stop, days: r.days, json: b.json,
+            });
+        });
+    });
+    return { enabled: !!document.getElementById("sched-enabled")?.checked, schedules };
+}
+function schedBuildCommand(conf, mode) {
+    const tag = "RIGCONTROL_SCHEDULER_CONF_EOF";
+    let cmd =
+        `sudo mkdir -p /etc/rigcontrol\n` +
+        `tee ${SCHED_CONF_PATH} > /dev/null <<'${tag}'\n` +
+        JSON.stringify(conf, null, 2) + "\n" + tag + "\n";
+    if (mode === "start") {
+        cmd += `if systemctl cat rigcontrol_scheduler.service > /dev/null 2>&1; then sudo systemctl enable --now rigcontrol_scheduler.service && echo "scheduler service enabled and running"; else echo "scheduler service is not installed on this worker, use Install service first"; fi`;
+    } else {
+        cmd += `if systemctl is-active --quiet rigcontrol_scheduler.service; then echo "schedule saved, the running scheduler service picks it up within seconds"; else echo "schedule saved, the scheduler service is not running ( use Save and start scheduler )"; fi`;
+    }
+    return cmd;
+}
+function schedSend(command, label) {
+    const targets = schedTargetRigs();
+    if (targets.length === 0) { alert("No workers selected"); return; }
+    cmdModalRigOverride = targets;
+    if (document.getElementById("confirm-sched")?.checked) {
+        const input = document.getElementById("cmd-input");
+        if (input) input.value = (schedApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + command;
+        openCmdModal();
+        pendingSendLabel = label;
+    } else {
+        pendingSendLabel = label;
+        sendDirect(command);
+    }
+}
+function schedSendIt() {
+    const conf = schedBuildConf();
+    if (conf === null) return;
+    const mode = document.getElementById("sched-send-mode")?.value === "start" ? "start" : "save";
+    schedSend(schedBuildCommand(conf, mode), mode === "start" ? "Sending schedule and starting the scheduler on {n}" : "Sending schedule to {n}");
+}
+function schedLoadFromWorker() {
+    const targets = schedTargetRigs();
+    const statusEl = document.getElementById("sched-status");
+    if (targets.length !== 1) { if (statusEl) statusEl.textContent = "Select one worker to load its schedule"; return; }
+    const rig = targets[0];
+    pendingSchedFetchRig = rig;
+    if (statusEl) statusEl.textContent = `Loading the schedule from ${rig}…`;
+    cmdModalRigOverride = [rig];
+    sendCommandToSelectedRigs(`cat ${SCHED_CONF_PATH}`, { silent: true }).catch((err) => {
+        console.error("Failed to request the schedule", err);
+        if (pendingSchedFetchRig === rig) pendingSchedFetchRig = null;
+        if (statusEl) statusEl.textContent = "";
+        alert(`Failed to load the schedule from ${rig}`);
+    });
+}
+function schedHandleFetchResult(r) {
+    const statusEl = document.getElementById("sched-status");
+    let conf = null;
+    if (r.returncode === 0 && r.stdout && r.stdout.trim()) {
+        try { conf = JSON.parse(stripAnsi(r.stdout).replace(/^\[RAW EXECUTION\]\r?\n/, "")); } catch (e) { conf = null; }
+    }
+    if (!conf || !Array.isArray(conf.schedules)) {
+        if (statusEl) statusEl.textContent = `No schedule found on ${r.rig}`;
+        return;
+    }
+    const tbody = document.getElementById("sched-rows");
+    if (tbody) tbody.innerHTML = "";
+    const enabledEl = document.getElementById("sched-enabled");
+    if (enabledEl) enabledEl.checked = !!conf.enabled;
+    const seen = new Map();
+    conf.schedules.forEach((s) => {
+        const key = s.row || s.id;
+        if (seen.has(key)) return;
+        seen.set(key, true);
+        schedAddRow({ id: key, enabled: s.enabled !== false, flightsheet_id: s.flightsheet_id, start: s.start, stop: s.stop, days: s.days });
+    });
+    schedCheckOverlaps();
+    if (statusEl) statusEl.textContent = `Loaded the schedule from ${r.rig}`;
+}
+function schedTick() {
+    const el = document.getElementById("sched-worker-time");
+    if (el) el.textContent = "Times are the worker's local time";
+}
+function openSchedulerModal() {
+    closeCmdModal();
+    switchViewTab("scheduler");
+    loadFlightsheets().then(() => {
+        document.querySelectorAll("#sched-rows .sched-row").forEach((tr) => {
+            const sel = tr.querySelector(".sched-fs");
+            if (sel) sel.innerHTML = schedFlightsheetOptions(sel.value);
+            schedRefreshRow(tr);
+        });
+        schedCheckOverlaps();
+    });
+    schedTick();
+    schedUpdateTargetCount();
+    const status = document.getElementById("sched-status");
+    if (status) status.textContent = "";
+}
+function schedPopulateApplyToList() {
+    const container = document.getElementById("sched-apply-to-workers");
+    if (!container) return;
+    container.innerHTML = "";
+    Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort().forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "fs-apply-to-worker-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = schedApplyToRigs.has(name);
+        cb.addEventListener("change", () => {
+            if (cb.checked) schedApplyToRigs.add(name); else schedApplyToRigs.delete(name);
+            schedUpdateApplyToLabel();
+        });
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.appendChild(cb);
+        row.appendChild(span);
+        container.appendChild(row);
+    });
+}
+function schedUpdateApplyToLabel() {
+    const btn = document.getElementById("btn-sched-apply-to-toggle");
+    if (btn) btn.textContent = schedApplyToRigs.size === 0 ? "Workers" : schedApplyToRigs.size === 1 ? Array.from(schedApplyToRigs)[0] : `${schedApplyToRigs.size} workers`;
+    document.getElementById("sched-apply-to-workers-option")?.classList.toggle("fs-apply-to-active", schedApplyToRigs.size === 0);
+    schedUpdateTargetCount();
+}
+function schedCloseApplyTo() {
+    document.getElementById("sched-apply-to-list")?.classList.add("hidden");
+}
+function initScheduler() {
+    const rows = document.getElementById("sched-rows");
+    if (!rows || rows.dataset.wired) return;
+    rows.dataset.wired = "1";
+    const onEdit = (e) => {
+        const tr = e.target.closest && e.target.closest(".sched-row");
+        if (tr) schedRefreshRow(tr);
+        schedCheckOverlaps();
+    };
+    rows.addEventListener("change", onEdit);
+    rows.addEventListener("input", onEdit);
+    rows.addEventListener("click", (e) => {
+        const del = e.target.closest && e.target.closest(".sched-del");
+        if (del) { del.closest(".sched-row")?.remove(); schedCheckOverlaps(); }
+    });
+    document.addEventListener("click", (e) => {
+        document.querySelectorAll(".sched-days[open]").forEach((d) => { if (!d.contains(e.target)) d.removeAttribute("open"); });
+        const wrap = document.getElementById("sched-apply-to-wrap");
+        if (wrap && !wrap.contains(e.target)) schedCloseApplyTo();
+    });
+    document.getElementById("btn-sched-add-row")?.addEventListener("click", () => { schedAddRow(); schedCheckOverlaps(); });
+    document.getElementById("btn-sched-clear")?.addEventListener("click", () => { rows.innerHTML = ""; schedCheckOverlaps(); });
+    document.getElementById("btn-sched-load")?.addEventListener("click", schedLoadFromWorker);
+    document.getElementById("btn-sched-send-it")?.addEventListener("click", schedSendIt);
+    document.getElementById("sched-enabled")?.addEventListener("change", () => {});
+    document.getElementById("btn-sched-install")?.addEventListener("click", () => schedSend(SCHED_INSTALL_CMD, "Installing the scheduler service on {n}"));
+    document.getElementById("btn-sched-apply-to-toggle")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const list = document.getElementById("sched-apply-to-list");
+        if (!list) return;
+        if (list.classList.contains("hidden")) {
+            schedPopulateApplyToList();
+            list.classList.remove("hidden");
+            positionApplyToDropdown("btn-sched-apply-to-toggle", "sched-apply-to-list");
+        } else list.classList.add("hidden");
+    });
+    document.getElementById("sched-apply-to-workers-option")?.addEventListener("click", () => { schedApplyToRigs.clear(); schedUpdateApplyToLabel(); schedCloseApplyTo(); });
+    document.getElementById("sched-apply-to-select-all-btn")?.addEventListener("click", () => {
+        schedApplyToRigs = new Set(Object.keys(rigsState || {}).filter((n) => n !== "rigs"));
+        schedUpdateApplyToLabel();
+        schedPopulateApplyToList();
+    });
+    document.getElementById("sched-apply-to-clear-btn")?.addEventListener("click", () => { schedApplyToRigs.clear(); schedUpdateApplyToLabel(); schedPopulateApplyToList(); });
 }
 function openFlightsheetsModal() {
     closeCmdModal();
@@ -20436,6 +20798,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     updateConfEditTypeUi();
     document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); loadTemplatesConfig(); });
+    initScheduler();
+    document.querySelectorAll(".fs-install-service").forEach((b) => b.addEventListener("click", () => fsInstallService(b.dataset.service)));
     document.getElementById("btn-templates-scroll-top")?.addEventListener("click", scrollTemplatesConfigTop);
     document.getElementById("btn-templates-scroll-bottom")?.addEventListener("click", scrollTemplatesConfigBottom);
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);

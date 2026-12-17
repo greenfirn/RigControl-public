@@ -1,0 +1,33 @@
+# Scheduler
+
+Runs a flightsheet on a worker between a start and a stop time, on chosen days of the week. At the stop time the flightsheet that was running before is put back.
+
+The schedule is edited in the dashboard's **Scheduler** tab and saved on each worker in `/etc/rigcontrol/rigcontrol-scheduler.json`. A small service on the worker ( `rigcontrol_scheduler.service` ) runs it with the worker's local time, so it keeps working if the dashboard server is offline.
+
+## Install the service on a worker
+
+Use **Install service** in the Scheduler tab ( sends the command to the workers in Apply to ), or run on the worker:
+
+```bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/scheduler/rigcontrol_scheduler.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="scheduler/rigcontrol_scheduler.sh" {print $1}')  $f" | sha256sum -c - \
+  && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
+```
+
+Remove it with the same command and `--remove` after `bash "$f"`. The schedule file and the state file are kept.
+
+## Using the tab
+
+* **Apply to** picks the workers ( on Workers it uses the workers selected in the main list ), **Load from worker** shows the schedule saved on one worker.
+* Each row: on / off, a flightsheet, start, stop, days and the slot ( cpu, gpu or aux, taken from the flightsheet ). A flightsheet that writes more than one slot runs all of them.
+* A stop time earlier than the start time runs overnight into the next day.
+* Rows that overlap in the same slot are marked in red with a warning under the table, and **Send it !** refuses to send until they are fixed. Switched off rows are not checked.
+* **Send it !** with **Save only** writes the schedule, the scheduler service is not touched ( a running service picks the change up within about 20 seconds ). **Save and start scheduler** also enables and starts the service.
+* The flightsheet is copied to the worker when you send, send again after editing a flightsheet.
+
+## What the service does
+
+* Every 20 seconds it works out which row is active per slot. When one starts it saves the current `/etc/rigcontrol/rig-<slot>.json`, writes the schedule's flightsheet there and restarts the slot's miner service ( `CPU_SERVICE_NAME` / `GPU_SERVICE_NAME` / `AUX_SERVICE_NAME` from `rigcontrol-agent.conf`, else `miner-control_<slot>.service` ).
+* When the row ends it writes the saved flightsheet back and restarts the service. If there was no flightsheet before, it is left as it is and a line is logged.
+* What is applied is kept in `/var/lib/rigcontrol/scheduler-state.json`, so a reboot inside a window does not apply it twice.
+* Log: `journalctl -u rigcontrol_scheduler -f`.

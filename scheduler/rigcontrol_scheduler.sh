@@ -1,0 +1,202 @@
+#!/bin/bash
+# RigControl Scheduler - installs the scheduler service on a worker
+#   sudo bash rigcontrol_scheduler.sh            install / update the service, enable it, start it
+#   sudo bash rigcontrol_scheduler.sh --remove   stop, disable and remove the service
+# The schedule itself is edited in the dashboard ( Scheduler tab ) and saved to /etc/rigcontrol/rigcontrol-scheduler.json
+set -euo pipefail
+if [ "$(id -u)" -ne 0 ]; then echo "run as root: sudo bash $0" >&2; exit 1; fi
+if [ "${1:-}" = "--remove" ]; then
+    systemctl disable --now rigcontrol_scheduler.service 2>/dev/null || true
+    rm -f /etc/systemd/system/rigcontrol_scheduler.service /usr/local/bin/rigcontrol_scheduler.py
+    systemctl daemon-reload
+    echo "scheduler service removed ( /etc/rigcontrol/rigcontrol-scheduler.json and /var/lib/rigcontrol/scheduler-state.json were kept )"
+    exit 0
+fi
+mkdir -p /etc/rigcontrol /var/lib/rigcontrol
+tee /usr/local/bin/rigcontrol_scheduler.py > /dev/null <<'EOF'
+#!/usr/bin/env python3
+"""
+RigControl scheduler: applies a flightsheet to a slot ( cpu / gpu / aux ) between a start and a stop time on chosen days
+and puts the previous flightsheet back at the stop time.
+Reads /etc/rigcontrol/rigcontrol-scheduler.json ( written by the dashboard's Scheduler tab ) and
+/etc/rigcontrol/rigcontrol-agent.conf ( CPU_SERVICE_NAME / GPU_SERVICE_NAME / AUX_SERVICE_NAME ).
+Uses the worker's local time. State ( what is applied, the flightsheet to restore ) is kept in /var/lib/rigcontrol/scheduler-state.json.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+SLOTS = ("cpu", "gpu", "aux")
+AGENT_CONF = "/etc/rigcontrol/rigcontrol-agent.conf"
+
+
+def log(msg):
+    print(f"[Scheduler] {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} {msg}", flush=True)
+
+
+def parse_hhmm(text):
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", str(text or "").strip())
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def is_active(sched, weekday, minute):
+    start, stop = parse_hhmm(sched.get("start")), parse_hhmm(sched.get("stop"))
+    days = {d for d in sched.get("days", []) if d in DAYS}
+    if start is None or stop is None or start == stop or not days:
+        return False
+    today, yesterday = DAYS[weekday], DAYS[(weekday - 1) % 7]
+    if start < stop:
+        return today in days and start <= minute < stop
+    return (today in days and minute >= start) or (yesterday in days and minute < stop)
+
+
+def desired_for_slot(schedules, slot, weekday, minute):
+    active = [s for s in schedules if s.get("enabled", True) and s.get("slot") == slot and is_active(s, weekday, minute)]
+    if not active:
+        return None
+    return max(active, key=lambda s: parse_hhmm(s.get("start")) or 0)
+
+
+def read_agent_conf_value(key):
+    try:
+        with open(AGENT_CONF, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith(key + "="):
+                    return line.split("=", 1)[1].strip().strip("\"'")
+    except OSError:
+        pass
+    return ""
+
+
+def service_name(slot):
+    return read_agent_conf_value(f"{slot.upper()}_SERVICE_NAME") or f"miner-control_{slot}.service"
+
+
+def slot_path(slot):
+    return f"/etc/rigcontrol/rig-{slot}.json"
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def write_text(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def restart(slot):
+    svc = service_name(slot)
+    r = subprocess.run(["systemctl", "restart", svc], capture_output=True, text=True)
+    log(f"{slot}: restart {svc} rc={r.returncode}" + (f" {r.stderr.strip()}" if r.returncode else ""))
+
+
+def sched_hash(sched):
+    return hashlib.sha256(json.dumps(sched.get("json"), sort_keys=True).encode()).hexdigest()[:16]
+
+
+def apply_tick(conf_path, state_path, now=None, do_restart=restart):
+    now = now or datetime.now()
+    conf = load_json(conf_path, {})
+    state = load_json(state_path, {})
+    if not conf.get("enabled", False):
+        return state
+    schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
+    changed = False
+    for slot in SLOTS:
+        want = desired_for_slot(schedules, slot, now.weekday(), now.hour * 60 + now.minute)
+        cur = state.get(slot) or {}
+        if want is not None:
+            h = sched_hash(want)
+            if cur.get("id") == want.get("id") and cur.get("hash") == h:
+                continue
+            body = want.get("json")
+            if not isinstance(body, dict):
+                log(f"{slot}: schedule {want.get('id')} has no flightsheet json, skipped")
+                continue
+            previous = cur.get("previous") if cur.get("id") else read_text(slot_path(slot))
+            write_text(slot_path(slot), json.dumps(body, indent=2) + "\n")
+            state[slot] = {"id": want.get("id"), "hash": h, "previous": previous}
+            log(f"{slot}: applying {body.get('flightsheetID', want.get('flightsheet_id'))} ( schedule {want.get('id')} )")
+            do_restart(slot)
+            changed = True
+        elif cur.get("id"):
+            previous = cur.get("previous")
+            if previous is not None:
+                write_text(slot_path(slot), previous)
+                log(f"{slot}: schedule ended, previous flightsheet restored")
+                do_restart(slot)
+            else:
+                log(f"{slot}: schedule ended, there was no previous flightsheet to restore")
+            state[slot] = {}
+            changed = True
+    if changed:
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        write_text(state_path, json.dumps(state, indent=2))
+    return state
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--conf", default="/etc/rigcontrol/rigcontrol-scheduler.json")
+    ap.add_argument("--state", default="/var/lib/rigcontrol/scheduler-state.json")
+    ap.add_argument("--interval", type=int, default=20)
+    ap.add_argument("--once", action="store_true")
+    args = ap.parse_args()
+    log(f"started, conf={args.conf}")
+    while True:
+        try:
+            apply_tick(args.conf, args.state)
+        except Exception as e:
+            log(f"error: {e}")
+        if args.once:
+            return 0
+        time.sleep(args.interval)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+EOF
+chmod 755 /usr/local/bin/rigcontrol_scheduler.py
+tee /etc/systemd/system/rigcontrol_scheduler.service > /dev/null <<'EOF'
+[Unit]
+Description=RigControl Scheduler
+After=miner-control_gpu.service miner-control_cpu.service rigcontrol-agent.service
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /usr/local/bin/rigcontrol_scheduler.py --conf /etc/rigcontrol/rigcontrol-scheduler.json
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+[Install]
+WantedBy=multi-user.target
+EOF
+[ -f /etc/rigcontrol/rigcontrol-scheduler.json ] || printf '{\n  "enabled": false,\n  "schedules": []\n}\n' > /etc/rigcontrol/rigcontrol-scheduler.json
+systemctl daemon-reload
+systemctl enable --now rigcontrol_scheduler.service
+systemctl restart rigcontrol_scheduler.service
+echo "scheduler service installed and running. edit the schedule in the dashboard ( Scheduler tab ), it is disabled until you apply one."
