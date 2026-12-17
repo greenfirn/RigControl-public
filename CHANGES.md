@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot Apply tooltip
+
+**What:** removed "( nothing is sent to the workers )" from the plot Apply button's tooltip.
+
+**Verified:** text only.
+
 ## Fan Service Settings ( daemon options ) per profile
 
 **What:** a Fan Service Settings box in the Fan tab with the fan_curve.py options ( interval, hysteresis, cooldown delta / seconds, resume delay, max backoff, reinit after, ignore after ), blank = leave as is, the service default shown as placeholder. They are saved in the fan profile ( `service`, `service_apply` on both servers ). A **Apply service settings on send** checkbox ( off by default, saved with the profile ) decides whether Send it ! writes them: the flags are rewritten in fan-curve.service with sed, and daemon-reload + restart only run when the unit actually changed ( before an Apply Algo ). A worker without the unit prints a note. With several checked profiles per worker, conflicting values for the same option refuse to send. Install does not use them ( the installer only takes --curve ), use Send it ! after installing. Numbers are validated ( whole numbers for reinit / ignore after ).
