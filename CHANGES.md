@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog Logs tab: Stale Log (s) box styled
+
+**What:** the Stale Log (s) box in the Logs tab had no styling ( the number box rules only covered the Mining tab's panel and the loops row ). It now has the same size, border, background and font as the other small number boxes. `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: grey frame on the System, Mining and Logs tabs
 
 **What:** the System, Mining and Logs panels of the Watchdog tab have a 2px border in `--border-frame` ( Themes > Colors > Tab Frame Border ), rounded, with 10px below it so it is clearly set apart from the toolbar under it ( 1px in the List Border color was too faint ). `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.

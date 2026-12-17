@@ -11037,3 +11037,20 @@ body:not(.tabs-top) .view-tabs-sub {
     border-color: var(--text-accent);
 }
 #wdconfig-modal .wdconfig-main-tab-panel { border: 2px solid var(--border-frame); border-radius: 6px; margin-bottom: 10px; }
+#wdconfig-modal .wdconfig-global-row .field-group input.wdconfig-narrow-input {
+    box-sizing: border-box;
+    width: 64px;
+    max-width: 64px;
+    padding: 6px 5px;
+    text-align: center;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 3px;
+    color: var(--text-primary);
+    font-size: var(--font-size-input);
+    transition: border-color 0.2s ease;
+}
+#wdconfig-modal .wdconfig-global-row .field-group input.wdconfig-narrow-input:focus {
+    outline: none;
+    border-color: var(--text-accent);
+}
