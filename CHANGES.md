@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan tab: service settings hidden unless "Apply service settings on send" is checked
+
+**What:** the Interval / Hysteresis / Cooldown ... boxes are hidden while the checkbox is un-checked and shown when checked ( CSS only, so loading a profile follows the checkbox too ). The values are kept. `app.css`. **Verified:** not rendered; needs a browser with `:has()` support ( current Chrome / Edge / Firefox ). Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Flightsheets: DISABLE / ENABLE / RESTART no longer start disabled
 
 **What:** the three boxes had a hard-coded `disabled` in the HTML that only cleared after a miner edit, so they looked disabled when the tab opened. Removed; the row-wide lock ( slot not checked ) is now the only disable rule. `index.html`. **Verified:** grep for other `disabled` writes on these ids ( only the old enable call, now a no-op ); not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
