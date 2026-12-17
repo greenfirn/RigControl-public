@@ -2915,7 +2915,7 @@ function applyDefaultTabWidth(containerId) {
     try { if (localStorage.getItem(key)) return; } catch (e) {}
     const tabsW = mainTabsWidth();
     if (!tabsW) return;
-    let w = tabsW + 20;
+    let w = measureContent ? tabsW + 20 : Math.round(window.innerWidth * 0.8);
     let lock = false;
     if (measureContent) {
         if (dialog.dataset.autoWidthLocked) return;

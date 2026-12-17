@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Default tab width 80% of the screen
+
+**What:** the tabs whose default width followed the width of the tab row ( Stats, Wallets, Flight Sheets, Scheduler, Overclocking, Fan, Watchdog, Settings, Status Log, Worker detail ) now default to 80% of the window width. Overview / GPU's / CPU's keep their content based width. A width you dragged and saved is kept.
+
+**Verified:** node syntax check only, not run in a browser.
+
 ## Fan plot buttons: Apply / Reset
 
 **What:** the buttons under the plot are just Apply ( green, like the Install buttons ) and Reset ( the Clear button colors ). Same actions as before.
