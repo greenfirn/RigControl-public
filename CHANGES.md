@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan: Load from worker clears, loads the service settings and the default curve
+
+**What:** **Load from worker** ( one Apply to worker ) now clears the editor, reads `fan-curve.service` and fills the Fan Service Settings with the flags found in it ( interval, hysteresis, ... ), and puts the service's `--curve` into the **default** row ( a service with only a curve just loads the default ). Algo rows are left empty, profile name cleared. A worker without the service shows a status message.
+
+**Verified:** the parsing run in node on the sample unit ( all 8 flags + curve ) and on a curve-only unit ( curve as default, no service values ); node syntax check. NOT run on a worker or in a browser.
+
 ## IMPORTANT-UPDATES note for the Scheduler
 
 **What:** added an update note for the Scheduler tab ( what it does, that the agent update writes the service but doesn't enable or start it, how to start it ).

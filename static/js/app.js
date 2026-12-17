@@ -4868,6 +4868,11 @@ function handleCommandResponse(response) {
         }
         return;
     }
+    if (pendingFanFetchRig && r.rig === pendingFanFetchRig) {
+        pendingFanFetchRig = null;
+        fanHandleFetchResult(r);
+        return;
+    }
     if (pendingSchedFetchRig && r.rig === pendingSchedFetchRig) {
         pendingSchedFetchRig = null;
         schedHandleFetchResult(r);
@@ -14368,6 +14373,7 @@ const SCHED_CONF_PATH = "/etc/rigcontrol/rigcontrol-scheduler.json";
 const SCHED_DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
 const SCHED_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/ubuntu/rigcontrol_scheduler.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
 let pendingSchedFetchRig = null;
+let pendingFanFetchRig = null;
 let schedApplyToRigs = new Set();
 let schedRowSeq = 0;
 function schedParseFlightsheet(value) {
@@ -15383,6 +15389,45 @@ function fanSendChecked() {
         sendDirect(cmd);
     });
 }
+function fanLoadFromWorker() {
+    const targets = fanTargetRigs();
+    const st = document.getElementById("fan-status");
+    if (targets.length !== 1) { if (st) st.textContent = "Select one worker to load its fan curve"; return; }
+    const rig = targets[0];
+    pendingFanFetchRig = rig;
+    if (st) st.textContent = `Loading the fan curve from ${rig}…`;
+    cmdModalRigOverride = [rig];
+    sendCommandToSelectedRigs(`cat /etc/systemd/system/fan-curve.service`, { silent: true }).catch((err) => {
+        console.error("Failed to request the fan curve", err);
+        if (pendingFanFetchRig === rig) pendingFanFetchRig = null;
+        if (st) st.textContent = "";
+        alert(`Failed to load the fan curve from ${rig}`);
+    });
+}
+function fanHandleFetchResult(r) {
+    const st = document.getElementById("fan-status");
+    const text = r.returncode === 0 ? stripAnsi(r.stdout || "").replace(/^\[RAW EXECUTION\]\r?\n/, "") : "";
+    const cm = text.match(/--curve\s+"([^"]*)"/);
+    const curve = classifyOcFanValue(cm ? cm[1] : "");
+    const svc = {};
+    for (const [k, [flag]] of Object.entries(FAN_SERVICE_FLAGS)) {
+        const m = text.match(new RegExp(flag.replace(/-/g, "\\-") + "\\s+([0-9.]+)"));
+        if (m) svc[k] = m[1];
+    }
+    if (curve.type !== "curve" && !Object.keys(svc).length) {
+        if (st) st.textContent = `No fan-curve.service settings found on ${r.rig} ( is it installed? )`;
+        return;
+    }
+    fanClearEditor();
+    fanSetServiceValues(svc);
+    const defInput = document.querySelector("#fan-rows .fan-default-row .fan-value");
+    if (defInput) {
+        defInput.value = curve.type === "curve" ? curve.value : "";
+        defInput.dataset.orig = defInput.value;
+        defInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (st) st.textContent = `Loaded the fan service settings and curve ( as the default ) from ${r.rig}`;
+}
 function fanSendIt() {
     if (fanCheckedIds.size > 0) { fanSendChecked(); return; }
     const rows = fanCollectRows();
@@ -15612,6 +15657,7 @@ function initFan() {
     });
     rows.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("fan-value")) window.__fanLastValueInput = e.target; });
     document.getElementById("fan-algo-apply-select")?.addEventListener("change", (e) => { fanApplyAlgo = e.target.value; });
+    document.getElementById("btn-fan-load-worker")?.addEventListener("click", fanLoadFromWorker);
     document.getElementById("btn-fan-clear")?.addEventListener("click", fanClearEditor);
     document.getElementById("btn-fan-save")?.addEventListener("click", fanSaveProfile);
     document.getElementById("btn-fan-delete")?.addEventListener("click", fanDeleteProfile);
