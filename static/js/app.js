@@ -3292,7 +3292,7 @@ function initColorSchemeControls() {
 }
 const STARFIELD_STORAGE_KEY = "rigcontrol_starfield";
 const STARFIELD_DEFAULT = { on: false, speed: 5, count: 300, dir: "forward" };
-const STARFIELD_DIRS = ["forward", "left", "right", "snow"];
+const STARFIELD_DIRS = ["forward", "left", "right", "snow", "hyper", "matrix", "rain", "embers", "fireflies", "bubbles", "network", "aurora", "fog", "fleet"];
 const starfield = { raf: 0, last: 0, stars: [], w: 0, h: 0, canvas: null, ctx: null, settings: null };
 function normalizeStarfield(s) {
     const n = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -3315,8 +3315,20 @@ function saveStarfieldSettings(s) {
         console.error("Failed to save the star field settings", err);
     }
 }
-function starfieldNewStar(initial) {
-    if (starfield.settings && starfield.settings.dir === "snow") {
+function starfieldNewStar(initial, idx, n) {
+    const mode = starfield.settings && starfield.settings.dir;
+    const R = Math.random;
+    if (mode === "matrix") return { x: (idx + 0.5) / n, y: initial ? R() * 1.3 : -R() * 0.3, z: 0.2 + R() * 0.8, c: [] };
+    if (mode === "rain") return { x: R(), y: initial ? R() : -0.05, z: 0.1 + R() * 0.9 };
+    if (mode === "embers") return { x: R(), y: initial ? R() : 1.02, z: 0.1 + R() * 0.9, p: R() * 6.283 };
+    if (mode === "bubbles") return { x: R(), y: initial ? R() : 1.05, z: 0.1 + R() * 0.9, p: R() * 6.283 };
+    if (mode === "fireflies") return { x: R(), y: R(), z: 0.2 + R() * 0.8, p: R() * 6.283, a: R() * 6.283 };
+    if (mode === "network") { const a = R() * 6.283; return { x: R(), y: R(), z: 0.5, vx: Math.cos(a), vy: Math.sin(a) }; }
+    if (mode === "fog") return { x: R(), y: R(), z: 0.4 + R() * 0.6, p: R() * 6.283 };
+    if (mode === "aurora") return { x: 0, y: 0.1 + idx * 0.12, z: 0.5, p: R() * 6.283 };
+    if (mode === "fleet") return { x: R(), y: R(), z: 0.5, p: R() * 6.283, a: R() * 6.283 };
+    if (mode === "hyper") return { x: R() * 2 - 1, y: R() * 2 - 1, z: initial ? R() : 1 };
+    if (mode === "snow") {
         return { x: Math.random(), y: initial ? Math.random() : 0, z: 0.1 + Math.random() * 0.9, p: Math.random() * 6.283 };
     }
     if (starfield.settings && starfield.settings.dir !== "forward") {
@@ -3368,8 +3380,161 @@ function starfieldResize() {
     starfield.w = c.width = window.innerWidth;
     starfield.h = c.height = window.innerHeight;
 }
+const MATRIX_CHARS = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ";
+const fleetCache = { at: 0, list: [] };
+function starfieldFleet() {
+    const now = Date.now();
+    if (now - fleetCache.at < 2000) return fleetCache.list;
+    fleetCache.at = now;
+    const list = [];
+    try {
+        for (const name of Object.keys(rigsState || {})) {
+            if (name === "rigs") continue;
+            const d = rigsState[name] && rigsState[name].data;
+            let color = "239,68,68";
+            if (d) {
+                const miners = DataHelper.getActiveMiners(d);
+                color = miners && miners.length ? "74,222,128" : "250,204,21";
+            }
+            list.push(color);
+        }
+    } catch (err) {
+        console.error("Star field: could not read the worker states", err);
+    }
+    fleetCache.list = list;
+    return list;
+}
+function starfieldDrawMore(dt, ts) {
+    const { ctx, w, h, stars, settings } = starfield;
+    const mode = settings.dir, sp = settings.speed, t = (ts || 0) / 1000;
+    ctx.clearRect(0, 0, w, h);
+    if (mode === "hyper") {
+        const cx = w / 2, cy = h / 2, scale = Math.max(w, h) * 0.5 * 0.35;
+        const step = dt * sp * 0.00018;
+        ctx.lineCap = "round";
+        for (const s of stars) {
+            s.z -= step;
+            const px = cx + (s.x / s.z) * scale, py = cy + (s.y / s.z) * scale;
+            if (s.z <= 0.03 || px < 0 || px > w || py < 0 || py > h) { Object.assign(s, starfieldNewStar(false)); continue; }
+            const z2 = s.z + 0.05 + sp * 0.008;
+            const tx = cx + (s.x / z2) * scale, ty = cy + (s.y / z2) * scale;
+            const near = 1 - s.z, shade = Math.round(110 + near * 145);
+            ctx.strokeStyle = `rgb(${shade},${shade},${255})`;
+            ctx.lineWidth = 0.6 + near * 2;
+            ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(px, py); ctx.stroke();
+        }
+    } else if (mode === "matrix") {
+        ctx.font = "14px monospace";
+        const n = stars.length;
+        for (const s of stars) {
+            s.y += dt * sp * 0.00006 * (0.4 + s.z);
+            if (Math.random() < 0.15 * dt / 16 || !s.c.length) s.c.unshift(MATRIX_CHARS[Math.floor(Math.random() * MATRIX_CHARS.length)]);
+            if (s.c.length > 14) s.c.length = 14;
+            if (s.y * h - 14 * 14 > h) { Object.assign(s, starfieldNewStar(false, stars.indexOf(s), n)); continue; }
+            const x = s.x * w;
+            for (let k = 0; k < s.c.length; k++) {
+                const a = (k === 0 ? 1 : (1 - k / s.c.length)) * (0.4 + s.z * 0.6);
+                ctx.fillStyle = k === 0 ? `rgba(220,255,220,${a})` : `rgba(0,230,80,${a})`;
+                ctx.fillText(s.c[k], x, s.y * h - k * 14);
+            }
+        }
+    } else if (mode === "rain") {
+        ctx.lineWidth = 1;
+        for (const s of stars) {
+            const near = 1 - s.z;
+            s.y += dt * sp * 0.00012 * (0.5 + near * 1.5);
+            s.x += dt * sp * 0.00001 * (0.5 + near);
+            if (s.y > 1.02 || s.x > 1.02) { Object.assign(s, starfieldNewStar(false)); continue; }
+            const len = 6 + near * 18;
+            ctx.strokeStyle = `rgba(170,200,255,${0.25 + near * 0.5})`;
+            ctx.beginPath(); ctx.moveTo(s.x * w, s.y * h); ctx.lineTo(s.x * w - len * 0.12, s.y * h - len); ctx.stroke();
+        }
+    } else if (mode === "embers") {
+        for (const s of stars) {
+            const near = 1 - s.z;
+            s.y -= dt * sp * 0.00003 * (0.4 + near * 1.2);
+            if (s.y < -0.02) { Object.assign(s, starfieldNewStar(false)); continue; }
+            const x = (s.x + Math.sin(t * 0.8 + s.p) * 0.02) * w;
+            const a = Math.min(1, s.y * 1.3) * (0.4 + near * 0.6);
+            ctx.fillStyle = `rgba(255,${Math.round(90 + s.y * 120)},30,${a})`;
+            ctx.beginPath(); ctx.arc(x, s.y * h, 0.8 + near * 2.2, 0, 6.283); ctx.fill();
+        }
+    } else if (mode === "bubbles") {
+        ctx.lineWidth = 1;
+        for (const s of stars) {
+            const near = 1 - s.z;
+            s.y -= dt * sp * 0.00002 * (0.4 + near * 1.2);
+            if (s.y < -0.05) { Object.assign(s, starfieldNewStar(false)); continue; }
+            const x = (s.x + Math.sin(t * 0.9 + s.p) * 0.012) * w, r = 3 + near * 12;
+            ctx.strokeStyle = `rgba(160,220,255,${0.25 + near * 0.4})`;
+            ctx.beginPath(); ctx.arc(x, s.y * h, r, 0, 6.283); ctx.stroke();
+            ctx.fillStyle = `rgba(255,255,255,${0.2 + near * 0.3})`;
+            ctx.beginPath(); ctx.arc(x - r * 0.35, s.y * h - r * 0.35, Math.max(1, r * 0.18), 0, 6.283); ctx.fill();
+        }
+    } else if (mode === "fireflies" || mode === "fleet") {
+        const colors = mode === "fleet" ? starfieldFleet() : null;
+        const list = mode === "fleet" ? stars.slice(0, Math.max(1, colors.length)) : stars;
+        list.forEach((s, i) => {
+            s.a += (Math.random() - 0.5) * 0.3;
+            const v = dt * sp * 0.000012 * (mode === "fleet" ? 0.6 : 1);
+            s.x += Math.cos(s.a) * v; s.y += Math.sin(s.a) * v;
+            if (s.x < 0) s.x += 1; else if (s.x > 1) s.x -= 1;
+            if (s.y < 0) s.y += 1; else if (s.y > 1) s.y -= 1;
+            const pulse = 0.5 + 0.5 * Math.sin(t * (0.8 + s.z) + s.p);
+            const rgb = mode === "fleet" ? (colors[i] || "239,68,68") : "200,255,120";
+            const r = mode === "fleet" ? 6 : 1.5 + s.z * 1.8;
+            ctx.fillStyle = `rgba(${rgb},${0.08 + pulse * 0.12})`;
+            ctx.beginPath(); ctx.arc(s.x * w, s.y * h, r * 3.5, 0, 6.283); ctx.fill();
+            ctx.fillStyle = `rgba(${rgb},${0.45 + pulse * 0.55})`;
+            ctx.beginPath(); ctx.arc(s.x * w, s.y * h, r, 0, 6.283); ctx.fill();
+        });
+    } else if (mode === "network") {
+        const n = Math.min(stars.length, 150), maxD = Math.min(w, h) * 0.18;
+        for (let i = 0; i < n; i++) {
+            const s = stars[i];
+            s.x += s.vx * dt * sp * 0.0000045; s.y += s.vy * dt * sp * 0.0000045;
+            if (s.x < 0 || s.x > 1) s.vx = -s.vx;
+            if (s.y < 0 || s.y > 1) s.vy = -s.vy;
+        }
+        ctx.lineWidth = 1;
+        for (let i = 0; i < n; i++) {
+            const a = stars[i];
+            for (let k = i + 1; k < n; k++) {
+                const b = stars[k], dx = (a.x - b.x) * w, dy = (a.y - b.y) * h, d = Math.sqrt(dx * dx + dy * dy);
+                if (d < maxD) { ctx.strokeStyle = `rgba(120,180,255,${(1 - d / maxD) * 0.5})`; ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke(); }
+            }
+            ctx.fillStyle = "rgba(200,225,255,0.85)";
+            ctx.beginPath(); ctx.arc(a.x * w, a.y * h, 2, 0, 6.283); ctx.fill();
+        }
+    } else if (mode === "aurora") {
+        const cols = [[60, 255, 160], [60, 200, 255], [170, 110, 255], [90, 255, 200], [255, 120, 200]];
+        stars.slice(0, 5).forEach((s, i) => {
+            const c = cols[i % cols.length], base = h * (0.12 + i * 0.08), amp = h * 0.06, bh = h * 0.28;
+            const g = ctx.createLinearGradient(0, base - amp, 0, base + bh);
+            g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},0.28)`);
+            g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.moveTo(0, h);
+            for (let x = 0; x <= w + 16; x += 16) {
+                const y = base + Math.sin(x * 0.004 + t * 0.15 * sp * 0.4 + s.p) * amp + Math.sin(x * 0.011 - t * 0.1 * sp * 0.4 + s.p * 2) * amp * 0.4;
+                if (x === 0) ctx.lineTo(0, y); else ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w + 16, base + bh); ctx.lineTo(0, base + bh); ctx.closePath(); ctx.fill();
+        });
+    } else if (mode === "fog") {
+        for (const s of stars) {
+            s.x += dt * sp * 0.0000035 * (0.3 + s.z);
+            if (s.x > 1.4) s.x = -0.4;
+            const r = Math.max(w, h) * (0.12 + s.z * 0.2), x = s.x * w, y = (s.y + Math.sin(t * 0.1 + s.p) * 0.03) * h;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, "rgba(190,200,220,0.10)"); g.addColorStop(1, "rgba(190,200,220,0)");
+            ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+    }
+}
 function starfieldDraw(dt, ts) {
     if (starfield.settings.dir === "snow") return starfieldDrawSnow(dt, ts);
+    if (!["forward", "left", "right"].includes(starfield.settings.dir)) return starfieldDrawMore(dt, ts);
     if (starfield.settings.dir !== "forward") return starfieldDrawSide(dt);
     const { ctx, w, h, stars, settings } = starfield;
     ctx.clearRect(0, 0, w, h);
@@ -3406,7 +3571,9 @@ function starfieldStop() {
 function starfieldStart() {
     starfieldStop();
     if (!starfield.settings || !starfield.settings.on || !starfield.canvas) return;
-    starfield.stars = Array.from({ length: starfield.settings.count }, () => starfieldNewStar(true));
+    const mode = starfield.settings.dir;
+    const n = mode === "matrix" ? Math.max(10, Math.round(starfield.settings.count / 3)) : mode === "aurora" ? 5 : mode === "fog" ? Math.max(4, Math.min(20, Math.round(starfield.settings.count / 40))) : mode === "fleet" ? Math.max(1, Object.keys(rigsState || {}).length + 50) : starfield.settings.count;
+    starfield.stars = Array.from({ length: n }, (_, i) => starfieldNewStar(true, i, n));
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         starfieldDraw(0);
         return;
