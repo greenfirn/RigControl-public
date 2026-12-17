@@ -84,6 +84,10 @@ class NotificationSettings(BaseModel):
     docker_sms_primary_enabled: bool = False
     docker_sms_secondary_enabled: bool = False
     model_config = ConfigDict(from_attributes=True)
+class SchedulePutIn(BaseModel):
+    name: str
+    apply_to: List[str] = []
+    rows: List[dict] = []
 class QuickActionsIn(BaseModel):
     a: Optional[str] = ""
     b: Optional[str] = ""
@@ -283,6 +287,7 @@ quick_actions = {
     "b": "",
     "c": ""
 }
+scheduler_profiles: Dict[str, dict] = {}
 telemetry_visible_groups: Optional[list] = None
 rig_offline_notifications: Dict[str, float] = {}
 rig_offline_notifications_lock = threading.Lock()
@@ -1576,6 +1581,7 @@ default_config = {
         "b": "",
         "c": ""
     },
+    "scheduler_profiles": {},
     "telemetry_visible_groups": None
 }
 def _client_ip(request: Request) -> str:
@@ -2386,6 +2392,7 @@ def load_all_settings():
             service_states.update(config.get("service_states") or {})
             worker_applied.update(config.get("worker_applied") or {})
             quick_actions.update(config.get("quick_actions", {}))
+            scheduler_profiles.update(config.get("scheduler_profiles") or {})
             telemetry_visible_groups = config.get("telemetry_visible_groups", None)
             os.environ["EMAIL_ENABLED"] = str(notification_settings.get("email_enabled", True))
             os.environ["SMS_PRIMARY_ENABLED"] = str(notification_settings.get("sms_primary_enabled", False))
@@ -2465,6 +2472,7 @@ def save_all_settings():
             "cmd_retry_max_age": CMD_RETRY_MAX_AGE,
             "notification_settings": notification_settings,
             "quick_actions": quick_actions,
+            "scheduler_profiles": scheduler_profiles,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
             "worker_applied": worker_applied
@@ -4376,6 +4384,30 @@ async def update_quick_actions(payload: QuickActionsIn):
         "message": "Quick actions updated",
         "quick_actions": quick_actions
     }
+@router.get("/api/schedules")
+async def get_schedules():
+    return list(scheduler_profiles.values())
+@router.put("/api/schedules/{schedule_id}")
+async def put_schedule(schedule_id: str, payload: SchedulePutIn):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(400, "Schedule name is required")
+    scheduler_profiles[schedule_id] = {
+        "id": schedule_id,
+        "name": name,
+        "apply_to": [str(x) for x in payload.apply_to],
+        "rows": payload.rows,
+        "updated": int(time.time()),
+    }
+    await save_all_settings_async()
+    log(f"[Schedules] Saved {schedule_id} ( {name}, {len(payload.rows)} rows )")
+    return {"status": "ok", "id": schedule_id}
+@router.delete("/api/schedules/{schedule_id}")
+async def delete_schedule(schedule_id: str):
+    existed = scheduler_profiles.pop(schedule_id, None) is not None
+    await save_all_settings_async()
+    log(f"[Schedules] Deleted {schedule_id} ( existed: {existed} )")
+    return {"status": "deleted", "id": schedule_id, "deleted_count": 1 if existed else 0}
 @router.get("/api/telemetry-columns")
 async def get_telemetry_columns():
     return {"visible_groups": telemetry_visible_groups}

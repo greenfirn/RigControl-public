@@ -14309,18 +14309,58 @@ function schedDaysLabel(days) {
     if (order.join() === "sat,sun") return "Sat, Sun";
     return SCHED_DAYS.filter(([k]) => set.has(k)).map(([, l]) => l).join(", ");
 }
+let schedFilter = { q: "", algo: "", miner: "" };
+function schedFsMeta(fs) {
+    const raw = fs.Value || "";
+    const minerRaw = extractFsRawValue(raw, "MINER");
+    return {
+        algo: extractFsRawValue(raw, "ALGO"),
+        pool: extractFsPoolListDisplay(raw),
+        miner: (!minerRaw || minerRaw === "custom") ? (extractFsRawValue(raw, "CUSTOM_MINER") || minerRaw) : minerRaw,
+    };
+}
 function schedFlightsheetOptions(selectedId) {
     const sorted = [...flightsheets].sort((a, b) => naturalCompare(a.Name, b.Name));
+    const q = schedFilter.q.trim().toLowerCase();
     let html = `<option value="">- select flightsheet -</option>`;
     let found = false;
     sorted.forEach((fs) => {
-        const blocks = schedParseFlightsheet(fs.Value);
-        if (!blocks.length) return;
-        if (fs.FlightsheetId === selectedId) found = true;
-        html += `<option value="${wdEsc(fs.FlightsheetId)}"${fs.FlightsheetId === selectedId ? " selected" : ""}>${wdEsc(fs.Name)}</option>`;
+        if (!schedParseFlightsheet(fs.Value).length) return;
+        const keep = fs.FlightsheetId === selectedId;
+        if (!keep) {
+            const m = schedFsMeta(fs);
+            if (q && !fs.Name.toLowerCase().includes(q) && !(m.pool || "").toLowerCase().includes(q)) return;
+            if (schedFilter.algo && (schedFilter.algo === FS_ALGO_FILTER_NONE ? m.algo !== "" : m.algo !== schedFilter.algo)) return;
+            if (schedFilter.miner && m.miner !== schedFilter.miner) return;
+        }
+        if (keep) found = true;
+        html += `<option value="${wdEsc(fs.FlightsheetId)}"${keep ? " selected" : ""}>${wdEsc(fs.Name)}</option>`;
     });
     if (selectedId && !found) html += `<option value="${wdEsc(selectedId)}" selected>${wdEsc(selectedId)} ( not in the dashboard )</option>`;
     return html;
+}
+function schedRefreshFilterLists() {
+    const metas = flightsheets.filter((fs) => schedParseFlightsheet(fs.Value).length).map(schedFsMeta);
+    const algos = [...new Set(metas.map((m) => m.algo).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const miners = [...new Set(metas.map((m) => m.miner).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    if (!algos.includes(schedFilter.algo) && schedFilter.algo !== FS_ALGO_FILTER_NONE) schedFilter.algo = "";
+    if (!miners.includes(schedFilter.miner)) schedFilter.miner = "";
+    const algoSel = document.getElementById("sched-algo-filter");
+    const minerSel = document.getElementById("sched-miner-filter");
+    if (algoSel) {
+        algoSel.innerHTML = `<option value="">All algos</option><option value="${FS_ALGO_FILTER_NONE}">(no algo)</option>` + algos.map((a) => `<option value="${wdEsc(a)}">${wdEsc(a)}</option>`).join("");
+        algoSel.value = schedFilter.algo;
+    }
+    if (minerSel) {
+        minerSel.innerHTML = `<option value="">All miners</option>` + miners.map((m) => `<option value="${wdEsc(m)}">${wdEsc(m)}</option>`).join("");
+        minerSel.value = schedFilter.miner;
+    }
+}
+function schedApplyFilters() {
+    document.querySelectorAll("#sched-rows .sched-row").forEach((tr) => {
+        const sel = tr.querySelector(".sched-fs");
+        if (sel) sel.innerHTML = schedFlightsheetOptions(sel.value);
+    });
 }
 function schedAddRow(data) {
     const d = data || {};
@@ -14409,7 +14449,7 @@ function schedCheckOverlaps() {
     }
     return conflicts;
 }
-function schedBuildConf() {
+function schedCollectValidated() {
     const rows = Array.from(document.querySelectorAll("#sched-rows .sched-row")).map(schedRowData);
     for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
@@ -14421,7 +14461,12 @@ function schedBuildConf() {
         if (!r.days.length) { alert(`Row ${n}: select at least one day`); return null; }
     }
     const conflicts = schedCheckOverlaps();
-    if (conflicts.length) { alert("Overlapping schedules can't be sent, see the warning under the table."); return null; }
+    if (conflicts.length) { alert("Overlapping schedules can't be saved or sent, see the warning under the table."); return null; }
+    return rows;
+}
+function schedBuildConf() {
+    const rows = schedCollectValidated();
+    if (rows === null) return null;
     const schedules = [];
     rows.forEach((r) => {
         const fs = schedFlightsheetById(r.fsId);
@@ -14447,6 +14492,113 @@ function schedBuildCommand(conf, mode) {
         cmd += `if systemctl is-active --quiet rigcontrol_scheduler.service; then echo "schedule saved, the running scheduler service picks it up within seconds"; else echo "schedule saved, the scheduler service is not running ( use Save and start scheduler )"; fi`;
     }
     return cmd;
+}
+let schedProfiles = [];
+let schedSelectedId = "";
+async function schedLoadProfiles() {
+    try {
+        const res = await fetch(`${API}/api/schedules`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        schedProfiles = (Array.isArray(data) ? data : []).sort((a, b) => naturalCompare(a.name || "", b.name || ""));
+    } catch (e) {
+        console.error("Failed to load schedules", e);
+        schedProfiles = [];
+    }
+    schedRenderList();
+}
+function schedRenderList() {
+    const list = document.getElementById("sched-list");
+    if (!list) return;
+    list.innerHTML = "";
+    schedProfiles.forEach((p) => {
+        const rows = Array.isArray(p.rows) ? p.rows : [];
+        const fsName = (r) => { const f = schedFlightsheetById(r.flightsheet_id); return f ? f.Name : (r.fs_name || r.flightsheet_id || ""); };
+        const slotsOf = (r) => { const f = schedFlightsheetById(r.flightsheet_id); return f ? Array.from(new Set(schedParseFlightsheet(f.Value).map((b) => b.slot))).join("+") : ""; };
+        const join = (fn) => rows.map(fn).join(" | ");
+        const cols = [
+            p.name || "",
+            (p.apply_to && p.apply_to.length) ? p.apply_to.join(", ") : "Workers",
+            `${rows.filter((r) => r.enabled !== false).length}/${rows.length}`,
+            join(fsName),
+            join(slotsOf),
+            join((r) => r.start || ""),
+            join((r) => r.stop || ""),
+            join((r) => schedDaysLabel(r.days || [])),
+        ];
+        const item = document.createElement("div");
+        item.className = "fs-item" + (p.id === schedSelectedId ? " selected" : "");
+        item.dataset.id = p.id;
+        item.innerHTML = `<div class="fs-item-grid sched-item-grid">${cols.map((c) => `<span class="fs-item-col" title="${wdEsc(c)}">${wdEsc(c)}</span>`).join("")}</div>`;
+        item.addEventListener("click", () => schedSelectProfile(p.id));
+        list.appendChild(item);
+    });
+}
+function schedSelectProfile(id) {
+    const p = schedProfiles.find((x) => x.id === id);
+    if (!p) return;
+    schedSelectedId = id;
+    const nameEl = document.getElementById("sched-name");
+    if (nameEl) nameEl.value = p.name || "";
+    const rigNames = new Set(Object.keys(rigsState || {}).filter((n) => n !== "rigs"));
+    schedApplyToRigs = new Set((p.apply_to || []).filter((n) => rigNames.has(n)));
+    schedUpdateApplyToLabel();
+    const tbody = document.getElementById("sched-rows");
+    if (tbody) tbody.innerHTML = "";
+    (p.rows || []).forEach((r) => schedAddRow({ id: r.id, enabled: r.enabled !== false, flightsheet_id: r.flightsheet_id, start: r.start, stop: r.stop, days: r.days }));
+    schedCheckOverlaps();
+    schedRenderList();
+    const st = document.getElementById("sched-status");
+    if (st) st.textContent = `Loaded "${p.name}"`;
+}
+async function schedSaveProfile() {
+    const name = (document.getElementById("sched-name")?.value || "").trim();
+    if (!name) { alert("Enter a scheduler name"); return; }
+    const rows = schedCollectValidated();
+    if (rows === null) return;
+    const existing = schedProfiles.find((p) => p.name === name);
+    const id = existing ? existing.id : `sched-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+    const body = {
+        name,
+        apply_to: Array.from(schedApplyToRigs),
+        rows: rows.map((r) => ({ id: r.id, enabled: r.enabled, flightsheet_id: r.fsId, fs_name: (schedFlightsheetById(r.fsId) || {}).Name || "", start: r.start, stop: r.stop, days: r.days })),
+    };
+    const st = document.getElementById("sched-status");
+    try {
+        const res = await fetch(`${API}/api/schedules/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        schedSelectedId = id;
+        await schedLoadProfiles();
+        if (st) st.textContent = `Saved "${name}"`;
+    } catch (e) {
+        console.error("Failed to save the schedule", e);
+        alert("Failed to save the schedule");
+    }
+}
+async function schedDeleteProfile() {
+    const p = schedProfiles.find((x) => x.id === schedSelectedId);
+    if (!p) { alert("Select a saved schedule in the list first"); return; }
+    if (!confirm(`Delete the saved schedule "${p.name}"?\n\nThe workers are not changed.`)) return;
+    try {
+        const res = await fetch(`${API}/api/schedules/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        schedSelectedId = "";
+        await schedLoadProfiles();
+        const st = document.getElementById("sched-status");
+        if (st) st.textContent = `Deleted "${p.name}"`;
+    } catch (e) {
+        console.error("Failed to delete the schedule", e);
+        alert("Failed to delete the schedule");
+    }
+}
+function schedClearEditor() {
+    const rows = document.getElementById("sched-rows");
+    if (rows) rows.innerHTML = "";
+    const nameEl = document.getElementById("sched-name");
+    if (nameEl) nameEl.value = "";
+    schedSelectedId = "";
+    schedCheckOverlaps();
+    schedRenderList();
 }
 function schedSend(command, label) {
     const targets = schedTargetRigs();
@@ -14513,11 +14665,10 @@ function openSchedulerModal() {
     closeCmdModal();
     switchViewTab("scheduler");
     loadFlightsheets().then(() => {
-        document.querySelectorAll("#sched-rows .sched-row").forEach((tr) => {
-            const sel = tr.querySelector(".sched-fs");
-            if (sel) sel.innerHTML = schedFlightsheetOptions(sel.value);
-            schedRefreshRow(tr);
-        });
+        schedLoadProfiles();
+        schedRefreshFilterLists();
+        schedApplyFilters();
+        document.querySelectorAll("#sched-rows .sched-row").forEach((tr) => schedRefreshRow(tr));
         schedCheckOverlaps();
     });
     schedTick();
@@ -14575,8 +14726,13 @@ function initScheduler() {
         const wrap = document.getElementById("sched-apply-to-wrap");
         if (wrap && !wrap.contains(e.target)) schedCloseApplyTo();
     });
+    document.getElementById("sched-fs-search")?.addEventListener("input", (e) => { schedFilter.q = e.target.value; schedApplyFilters(); });
+    document.getElementById("sched-algo-filter")?.addEventListener("change", (e) => { schedFilter.algo = e.target.value; schedApplyFilters(); });
+    document.getElementById("sched-miner-filter")?.addEventListener("change", (e) => { schedFilter.miner = e.target.value; schedApplyFilters(); });
     document.getElementById("btn-sched-add-row")?.addEventListener("click", () => { schedAddRow(); schedCheckOverlaps(); });
-    document.getElementById("btn-sched-clear")?.addEventListener("click", () => { rows.innerHTML = ""; schedCheckOverlaps(); });
+    document.getElementById("btn-sched-clear")?.addEventListener("click", schedClearEditor);
+    document.getElementById("btn-sched-save")?.addEventListener("click", schedSaveProfile);
+    document.getElementById("btn-sched-delete")?.addEventListener("click", schedDeleteProfile);
     document.getElementById("btn-sched-load")?.addEventListener("click", schedLoadFromWorker);
     document.getElementById("btn-sched-send-it")?.addEventListener("click", schedSendIt);
     document.getElementById("btn-sched-install")?.addEventListener("click", () => schedSend(SCHED_INSTALL_CMD, "Installing the scheduler service on {n}"));

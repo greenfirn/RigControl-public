@@ -2548,6 +2548,15 @@ nvidia-smi
                         <button class="cmd-btn secondary" id="btn-sched-load" title="Load the schedule saved on the worker in Apply to ( or the one selected worker )">&#8635; Load from worker</button>
                         <button class="cmd-btn secondary" id="btn-sched-install" title="Write the scheduler service on the Apply to workers without a full agent update ( the agent install / update does it too ). It is not enabled or started, Save and start scheduler does that.">Install service</button>
                     </div>
+                    <div class="sched-filter-row">
+                        <input type="text" id="sched-fs-search" class="sched-search" placeholder="Search flightsheets..." autocomplete="off" title="Filter the flightsheet dropdowns in the rows by name or pool. A row's selected flightsheet always stays in its dropdown.">
+                        <select id="sched-algo-filter" class="cmd-select" title="Filter the flightsheet dropdowns to a single ALGO">
+                            <option value="">All algos</option>
+                        </select>
+                        <select id="sched-miner-filter" class="cmd-select" title="Filter the flightsheet dropdowns to a single MINER">
+                            <option value="">All miners</option>
+                        </select>
+                    </div>
                     <div class="wdconfig-table-wrap">
                         <table class="wdconfig-table sched-table">
                             <thead>
@@ -2568,6 +2577,10 @@ nvidia-smi
                 </div>
                 <div class="fs-list-toolbar">
                     <div class="fs-toolbar-row fs-toolbar-row-top">
+                        <div class="field-group fs-name-group">
+                            <label for="sched-name">Scheduler Name</label>
+                            <input type="text" id="sched-name" class="fs-field-input" placeholder="Scheduler name" autocomplete="off" />
+                        </div>
                         <div class="field-group fs-apply-to-group" id="sched-apply-to-wrap">
                             <label>Apply to</label>
                             <button type="button" class="fs-apply-to-toggle" id="btn-sched-apply-to-toggle" title="Choose which worker(s) the schedule is sent to. Defaults to whatever's selected in the main worker list.">Workers</button>
@@ -2592,8 +2605,26 @@ nvidia-smi
                                 <span class="checkbox-text">Confirm</span>
                             </label>
                             <button class="cmd-btn send-it" id="btn-sched-send-it" title="Send the schedule to the workers in Apply to ( the selected workers when it is on Workers ) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
+                            <button class="cmd-btn" id="btn-sched-save" title="Save this schedule on the dashboard server under the name ( the same name overwrites ). Overlapping rows can't be saved.">Save</button>
+                            <button class="cmd-btn danger" id="btn-sched-delete" title="Delete the selected saved schedule from the dashboard server ( the workers are not changed )">Delete</button>
                             <button class="cmd-btn" id="btn-sched-clear" title="Remove all schedule rows ( nothing is changed on the workers until you Send it )">Clear</button>
                         </div>
+                    </div>
+                </div>
+                <div class="fs-list-panel">
+                    <div class="fs-list-header">
+                        <div class="fs-item-grid sched-item-grid">
+                            <span class="fs-item-col">Scheduler Name</span>
+                            <span class="fs-item-col" title="Which worker(s) the schedule is sent to">Apply To</span>
+                            <span class="fs-item-col" title="Rows switched on / rows">On</span>
+                            <span class="fs-item-col" title="The flightsheet of each row">Flightsheet</span>
+                            <span class="fs-item-col" title="The slot of each row, from its flightsheet">Slot</span>
+                            <span class="fs-item-col">Start</span>
+                            <span class="fs-item-col">Stop</span>
+                            <span class="fs-item-col">Days</span>
+                        </div>
+                    </div>
+                    <div id="sched-list" class="fs-list">
                     </div>
                 </div>
             </div>

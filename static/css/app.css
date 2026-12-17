@@ -3340,13 +3340,15 @@ h1 {
     gap: 12px;
     background: var(--surface-modal);
 }
-#fs-modal .fs-list-panel {
+#fs-modal .fs-list-panel,
+#scheduler-modal .fs-list-panel {
     display: flex;
     flex-direction: column;
     width: 100%;
     gap: 8px;
 }
-#fs-modal .fs-list {
+#fs-modal .fs-list,
+#scheduler-modal .fs-list {
     overflow-y: visible;
     border: 1px solid var(--border-list);
     background: var(--surface-modal-panel);
@@ -3429,12 +3431,15 @@ h1 {
     border-color: var(--text-accent);
 }
 #fs-modal .fs-list-header,
-#fs-modal .fs-item {
+#fs-modal .fs-item,
+#scheduler-modal .fs-list-header,
+#scheduler-modal .fs-item {
     display: flex;
     align-items: center;
     gap: 8px;
 }
-#fs-modal .fs-item-grid {
+#fs-modal .fs-item-grid,
+#scheduler-modal .fs-item-grid {
     display: grid;
     grid-template-columns: 2fr 1.1fr 0.8fr 1fr 1fr 1.3fr;
     gap: 10px;
@@ -3442,12 +3447,14 @@ h1 {
     flex: 1 1 auto;
     min-width: 0;
 }
-#fs-modal .fs-item-col {
+#fs-modal .fs-item-col,
+#scheduler-modal .fs-item-col {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-#fs-modal .fs-list-header {
+#fs-modal .fs-list-header,
+#scheduler-modal .fs-list-header {
     padding: 6px 8px;
     font-size: var(--font-size-list-header);
     font-weight: 600;
@@ -3458,7 +3465,8 @@ h1 {
     border: 1px solid var(--border-list);
     border-bottom: none;
 }
-#fs-modal .fs-item {
+#fs-modal .fs-item,
+#scheduler-modal .fs-item {
     font-size: var(--font-size-list-item);
     padding: 6px 8px;
     border-bottom: 1px solid var(--border-list-item);
@@ -3466,10 +3474,12 @@ h1 {
     background: transparent;
     color: var(--list-item-text);
 }
-#fs-modal .fs-item:hover {
+#fs-modal .fs-item:hover,
+#scheduler-modal .fs-item:hover {
     background: var(--list-item-hover);
 }
-#fs-modal .fs-item.selected {
+#fs-modal .fs-item.selected,
+#scheduler-modal .fs-item.selected {
     background: var(--list-item-selected);
     color: var(--text-accent);
 }
@@ -3926,20 +3936,24 @@ h1 {
     border-color: var(--button-clear-hover-border);
 }
 #fs-modal .fs-list::-webkit-scrollbar,
-#fs-modal .fs-editor-panel::-webkit-scrollbar {
+#fs-modal .fs-editor-panel::-webkit-scrollbar,
+#scheduler-modal .fs-list::-webkit-scrollbar {
     width: 10px;
 }
 #fs-modal .fs-list::-webkit-scrollbar-track,
-#fs-modal .fs-editor-panel::-webkit-scrollbar-track {
+#fs-modal .fs-editor-panel::-webkit-scrollbar-track,
+#scheduler-modal .fs-list::-webkit-scrollbar-track {
     background: var(--list-scrollbar-track);
 }
 #fs-modal .fs-list::-webkit-scrollbar-thumb,
-#fs-modal .fs-editor-panel::-webkit-scrollbar-thumb {
+#fs-modal .fs-editor-panel::-webkit-scrollbar-thumb,
+#scheduler-modal .fs-list::-webkit-scrollbar-thumb {
     background: var(--list-scrollbar-thumb);
     border-radius: 5px;
 }
 #fs-modal .fs-list,
-#fs-modal .fs-editor-panel {
+#fs-modal .fs-editor-panel,
+#scheduler-modal .fs-list {
     scrollbar-width: thin;
     scrollbar-color: var(--list-scrollbar-thumb) var(--list-scrollbar-track);
 }
@@ -9528,7 +9542,9 @@ body[data-info-label-style="italic"] #scheduler-modal .cmd-header .wdconfig-stat
 #statuslog-modal .statuslog-list-header,
 #refresh-modal .cmd-footer,
 #wdconfig-modal .wdconfig-mining-pause-note,
-.info-panels-list {
+.info-panels-list,
+#scheduler-modal .fs-list,
+#scheduler-modal .fs-list-header {
     background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border-color: var(--border-modal);
     border-width: 0.5px;
@@ -9551,7 +9567,8 @@ body[data-info-label-style="italic"] #scheduler-modal .cmd-header .wdconfig-stat
 #oc-modal .fs-list,
 #wallet-modal .fs-list,
 #wdconfig-modal .fs-list,
-#statuslog-modal .fs-list {
+#statuslog-modal .fs-list,
+#scheduler-modal .fs-list {
     background: transparent;
     border: none;
     border-radius: 0;
@@ -9565,7 +9582,8 @@ body[data-info-label-style="italic"] #scheduler-modal .cmd-header .wdconfig-stat
 #oc-modal .fs-editor-panel,
 #wallet-modal .fs-editor-panel,
 #wdconfig-modal .fs-editor-panel,
-#statuslog-modal .fs-editor-panel {
+#statuslog-modal .fs-editor-panel,
+#scheduler-modal .fs-list-panel {
     background: transparent;
     border: none;
     box-shadow: none;
@@ -10562,13 +10580,37 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
 .sched-bottom-row { flex-wrap: wrap; align-items: center; gap: 10px; }
 .fs-install-services .fs-install-service { min-width: 52px; }
 .sched-warning.hidden { display: none; }
-#scheduler-modal .fs-toolbar-row-top .fs-apply-to-group {
-    flex: 1 1 0;
-}
 #scheduler-modal .fs-toolbar-row-top .sched-mode-group {
     flex: 0 0 auto;
     min-width: 190px;
 }
 #scheduler-modal .fs-list-toolbar {
     margin-top: 12px;
+}
+.sched-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+}
+.sched-search {
+    flex: 1 1 auto;
+    min-width: 80px;
+    padding: 6px 10px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    box-sizing: border-box;
+    font-size: var(--font-size-input);
+    border-radius: 3px;
+    outline: none;
+}
+.sched-search:focus { border-color: var(--text-accent); }
+.sched-filter-row .cmd-select {
+    flex: 0 1 165px;
+    width: 165px;
+    min-width: 110px;
+}
+#scheduler-modal .sched-item-grid {
+    grid-template-columns: 1.4fr 1fr 0.5fr 1.6fr 0.6fr 0.9fr 0.9fr 1.3fr;
 }

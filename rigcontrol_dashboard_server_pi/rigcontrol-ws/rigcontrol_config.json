@@ -21,6 +21,7 @@
     "b": "",
     "c": ""
   },
+  "scheduler_profiles": {},
   "telemetry_visible_groups": [
     "cpu_temp",
     "cpu_usage",

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler tab: Scheduler Name, saved schedules list
+
+**What:** a **Scheduler Name** field left of Apply to, **Save** and **Delete** buttons and a list under the toolbar in the Flight Sheets list style ( columns Scheduler Name, Apply To, On, Flightsheet, Slot, Start, Stop, Days, rows joined with | ). An entry is a named schedule set: the name, the Apply to workers and all rows. Click an entry to load it, Save with the same name overwrites, Delete asks first. Saving is refused for overlapping rows, same as Send it !. Stored on the dashboard server: new `GET /api/schedules`, `PUT` / `DELETE /api/schedules/{id}` in both server programs, kept in `rigcontrol_config.json` under `scheduler_profiles` ( added as `{}` to both shipped configs, an existing config gets it on the first save, `--update --all` adds it ). Not part of the server's backup / restore list.
+
+**Verified:** py_compile of both servers, the Pi server started locally and GET / PUT / DELETE / empty-name 400 tried with curl ( the entry was written to and removed from `rigcontrol_config.json` ), node syntax check. NOT run: the list, Save / Delete / load in a browser, the Windows server.
+
+## Scheduler tab: flightsheet search, algo and miner filters
+
+**What:** a filter row under Add Schedule ( search by name or pool, algo, miner, the same filters as the Flight Sheets list ) narrows the flightsheet dropdown of every row. A row's selected flightsheet always stays in its dropdown so a filter never blanks a row. The algo and miner lists are built from the flightsheets that can be scheduled.
+
+**Verified:** node syntax check only, not loaded in a browser.
+
 ## Scheduler tab: flat dark panel, grey border, width sizer
 
 **What:** the Scheduler panel now gets the same flat dark background, grey border and header label styles as the other tabs ( the `#fs-modal` rules it was missing, including the `body[data-info-label-*] ... .cmd-header` ones, are shared with `#scheduler-modal` ), and the right edge sizer works: the tab is in the resizable tab list ( width saved in `rigcontrol_scheduler_modal_width` ) and in the expand-all list.
