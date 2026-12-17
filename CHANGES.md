@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan tab: section notes moved into tooltips
+
+**What:** the notes after the "Per-Algorithm Fan Settings" and "Fan Service Settings" titles are now the titles' tooltips, same text.
+
+**Verified:** page text only, NOT run in a browser.
+
+## Overclocking rows get the active row highlight
+
+**What:** Overclocking rows now highlight the row you click or edit, same as Scheduler and Fan, and the starter row is highlighted when the tab opens. Clearing the table is not covered, the next click or edit sets it.
+
+**Verified:** `node --check` only. NOT run in a browser.
+
+## Scheduler and Fan: starter row is selected when the tab opens
+
+**What:** opening the Scheduler tab highlights its starter row, and opening the Fan tab ( or Clear, or Load from worker ) highlights the starter row below the default row, the same highlight a clicked row gets, as long as no row is already highlighted. Overclocking rows have no row highlight at all, so nothing changed there.
+
+**Verified:** `node --check` only. NOT run in a browser.
+
 ## Watchdog tab popup text
 
 **What:** the popup shown when opening the Watchdog tab now reads "in development, use with caution" / "test with mock option, only alerts sent" ( was the octaspace container miners note ).

@@ -2810,7 +2810,7 @@ nvidia-smi
                     <button class="cmd-btn danger" id="btn-fan-remove-service" title="Stop, disable and remove fan-curve.service on the Apply to workers ( asks first ). The GPU fans go back to automatic control, gpu_apply_fans.sh is kept.">Remove</button>
                 </div>
                 <div class="settings-section">
-                    <div class="section-header">Per-Algorithm Fan Settings <span class="wdconfig-section-header-hint">A plain number sets a static fan %. A curve ( temp:percent pairs, like 30:30,40:45,50:65,55:90,65:100 ) updates fan-curve.service. Blank = don't touch the fans for that algo. Applied after the overclock by gpu_apply_ocs.sh, or on its own with Apply Algo.</span></div>
+                    <div class="section-header" title="A plain number sets a static fan %. A curve ( temp:percent pairs, like 30:30,40:45,50:65,55:90,65:100 ) updates fan-curve.service. Blank = don't touch the fans for that algo. Applied after the overclock by gpu_apply_ocs.sh, or on its own with Apply Algo.">Per-Algorithm Fan Settings</div>
                     <div class="fan-plot-wrap cmd-float-panel hidden" id="fan-plot-wrap">
                         <div class="cmd-dialog">
                             <div class="cmd-header">
@@ -2847,7 +2847,7 @@ nvidia-smi
                     </div>
                 </div>
                 <div class="settings-section fan-service-settings">
-                    <div class="section-header">Fan Service Settings <span class="wdconfig-section-header-hint">Saved with the profile and written into fan-curve.service ( restarted when something changed ) by Send it !. Blank = leave the value on the worker as it is, the number shown is the service default.</span></div>
+                    <div class="section-header" title="Saved with the profile and written into fan-curve.service ( restarted when something changed ) by Send it !. Blank = leave the value on the worker as it is, the number shown is the service default.">Fan Service Settings</div>
                     <label class="checkbox-label" title="Checked: Send it ! also writes these values into fan-curve.service ( restarted if something changed ). Unchecked: the values are only saved with the profile.">
                         <input type="checkbox" id="fan-svc-apply">
                         <span class="checkbox-text">Apply service settings on send</span>

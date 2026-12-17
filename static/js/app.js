@@ -14870,6 +14870,7 @@ function openSchedulerModal() {
         schedApplyFilters();
         if (!document.querySelector("#sched-rows .sched-row")) schedAddRow();
         document.querySelectorAll("#sched-rows .sched-row").forEach((tr) => schedRefreshRow(tr));
+        activateStarterRow("sched-rows", ".sched-row");
         schedCheckOverlaps();
     });
     schedTick();
@@ -15419,6 +15420,7 @@ function fanClearEditor() {
     fanSelectedId = "";
     fanApplyAlgo = "__default__";
     fanAddRow();
+    activateStarterRow("fan-rows", ".fan-row:not(.fan-default-row)");
     fanPlotActive = null;
     fanPlotDraft = null;
     fanPlotDraw();
@@ -15556,6 +15558,7 @@ function openFanModal() {
     fanSizeServiceFields();
     if (!document.querySelector("#fan-rows .fan-default-row")) fanResetRows(FAN_CURVE_EXAMPLE);
     if (!document.querySelector("#fan-rows .fan-row:not(.fan-default-row)")) fanAddRow();
+    activateStarterRow("fan-rows", ".fan-row:not(.fan-default-row)");
     fanLoadProfiles().then(() => fanMigrateFromOverclocks());
     const pristine = !fanSelectedId && !(document.getElementById("fan-name")?.value || "").trim()
         && ![...document.querySelectorAll("#fan-rows .fan-row:not(.fan-default-row) .fan-algo")].some((i) => i.value.trim() !== "");
@@ -15693,6 +15696,12 @@ function fanPlotHide() {
     pop.classList.add("hidden");
     fanPlotDraft = null;
     fanPlotDrag = -1;
+}
+function activateStarterRow(tbodyId, rowSelector) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody || tbody.querySelector("tr.row-active")) return;
+    const tr = tbody.querySelector(rowSelector);
+    if (tr) tr.classList.add("row-active");
 }
 function markActiveRow(tbody, target) {
     const tr = target.closest && target.closest("tr");
@@ -16938,6 +16947,7 @@ function openOverclocksModal() {
     } else {
         updateOcCmdPreview();
     }
+    activateStarterRow("oc-rows", ".oc-row");
     const ocCount = selectedRigs.size;
     const ocCountEl = document.getElementById("oc-target-count");
     const ocLabelEl = document.getElementById("oc-target-label");
@@ -22086,6 +22096,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
     document.getElementById("btn-oc-add-row")?.addEventListener("click", () => addOcRow());
+    const ocRowsEl = document.getElementById("oc-rows");
+    if (ocRowsEl) {
+        ocRowsEl.addEventListener("focusin", (e) => markActiveRow(ocRowsEl, e.target));
+        ocRowsEl.addEventListener("click", (e) => markActiveRow(ocRowsEl, e.target));
+    }
     document.getElementById("btn-oc-copy-cmd-preview")?.addEventListener("click", copyOcCmdPreviewToClipboard);
     document.getElementById("btn-oc-send-cmd-preview")?.addEventListener("click", sendOcCmdPreview);
     document.getElementById("oc-raw")?.addEventListener("input", (e) => {

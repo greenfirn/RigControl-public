@@ -10965,6 +10965,8 @@ body:not(.tabs-top) .view-tabs-sub {
 .fan-service-grid .fan-svc-input::-webkit-inner-spin-button,
 .fan-service-grid .fan-svc-input::-webkit-outer-spin-button { -webkit-appearance: inner-spin-button; opacity: 1; display: block; height: 2.8em; width: 16px; margin: 0; cursor: pointer; }
 .fan-table tbody tr.row-active,
+.oc-table tbody tr.row-active,
 .sched-table tbody tr.row-active { background: var(--list-item-selected); }
 .fan-table tbody tr.row-active td,
+.oc-table tbody tr.row-active td,
 .sched-table tbody tr.row-active td { border-bottom-color: var(--list-item-selected); }
