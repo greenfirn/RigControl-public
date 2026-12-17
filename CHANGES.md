@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd: line inside the command box removed
+
+**What:** the command box ( `#cmd-input` ) had a 1px bottom border from its old divider styling, which showed as a line inside the box now that the frame surrounds it. Border removed. `app.css`. **Verified:** not rendered; if a line still shows, tell me where ( above / below the text, or at the box edge ). Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog tab: tabs line inside the frame
 
 **What:** the System / Mining / Logs tab line and the three tab panels are inside one 2px `--border-frame` frame ( the panels no longer have a frame each ). Same ids and classes. `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

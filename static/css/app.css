@@ -11164,3 +11164,4 @@ body #cmd-modal.cmd-tab-output .cmd-upper-frame { flex: 1 1 auto; min-height: 0;
 body #cmd-modal.cmd-tab-output .cmd-sep-bars { display: none; }
 body #cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output { border: 2px solid var(--border-frame); border-radius: 6px; }
 .starfield-reset-btn { width: auto !important; min-width: 0; padding: 2px 8px; }
+body #cmd-modal #cmd-input { border: 0; }
