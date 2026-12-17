@@ -15794,6 +15794,13 @@ function initFanPlot() {
         fanPlotActive = input;
         fanPlotShow();
     });
+    rows.addEventListener("dblclick", (e) => {
+        const input = e.target.closest && e.target.closest(".fan-value");
+        if (!input || !document.getElementById("fan-plot-wrap")) return;
+        if (fanPlotActive !== input) fanPlotDraft = null;
+        fanPlotActive = input;
+        fanPlotShow();
+    });
     document.addEventListener("mousedown", (e) => {
         const pop = document.getElementById("fan-plot-wrap");
         if (!pop || pop.classList.contains("hidden")) return;
