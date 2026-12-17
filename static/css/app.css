@@ -10869,3 +10869,4 @@ body:not(.tabs-top) .view-tabs-sub {
     border-color: var(--button-clear-hover-border);
     opacity: 1;
 }
+#fan-modal .fan-item-grid .fs-item-col { min-width: 0; }

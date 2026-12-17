@@ -15236,19 +15236,20 @@ function fanSizeListColumns() {
     const modal = document.getElementById("fan-modal");
     const list = document.getElementById("fan-list");
     if (!modal || !list) return;
-    const sample = list.querySelector(".fs-item-col") || modal.querySelector(".fan-item-grid .fs-item-col");
-    if (!sample) return;
-    const cs = getComputedStyle(sample);
+    const hdrCols = [...modal.querySelectorAll(".fs-list-header .fan-item-grid .fs-item-col")];
+    if (!hdrCols.length) return;
     const ctx = document.createElement("canvas").getContext("2d");
-    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const headers = [...modal.querySelectorAll(".fs-list-header .fan-item-grid .fs-item-col")].map((e) => e.textContent);
+    const fontOf = (el) => { const cs = getComputedStyle(el); return { font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, ls: parseFloat(cs.letterSpacing) || 0, upper: cs.textTransform === "uppercase" }; };
+    const width = (text, f) => { ctx.font = f.font; const t = f.upper ? text.toUpperCase() : text; return ctx.measureText(t).width + f.ls * t.length; };
+    const rowSample = list.querySelector(".fs-item-col");
+    const rowFont = rowSample ? fontOf(rowSample) : null;
     for (let c = 0; c < 4; c++) {
-        let w = ctx.measureText(headers[c] || "").width;
-        list.querySelectorAll(".fan-item-grid").forEach((g) => {
+        let w = width(hdrCols[c].textContent, fontOf(hdrCols[c]));
+        if (rowFont) list.querySelectorAll(".fan-item-grid").forEach((g) => {
             const col = g.children[c];
-            if (col) w = Math.max(w, ctx.measureText(col.textContent).width);
+            if (col) w = Math.max(w, width(col.textContent, rowFont));
         });
-        modal.style.setProperty(`--fan-c${c}`, `${Math.ceil(w) + 4}px`);
+        modal.style.setProperty(`--fan-c${c}`, `${Math.ceil(w) + 14}px`);
     }
 }
 function fanSyncSelectAll() {

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan list column widths no longer smaller than their headers
+
+**What:** the measured widths of the first four columns now use the header's own font ( weight, letter spacing, uppercase ) and 14px extra, so a column is never narrower than its header title.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Fan plot buttons: Apply, Reset, Close
 
 **What:** the plot module's buttons are Apply ( green ), Reset ( Clear colors ) and a Close button right justified. The colors were missing because the module moved out of the Fan tab, their rules were scoped to it, they now apply to the module itself.
