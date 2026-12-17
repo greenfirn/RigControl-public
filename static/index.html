@@ -310,310 +310,312 @@
                     <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove:</span>
                     <button type="button" class="cmd-btn danger" id="btn-wd-remove-service" title="Stop, disable and remove the watchdog service and program on the Apply to workers ( asks first ). The watchdog config file is kept.">Remove</button>
                 </div>
-                <div class="wdconfig-main-tabs" id="wdconfig-main-tabs">
-                    <button type="button" class="wdconfig-main-tab-btn active" id="wdconfig-main-tab-btn-system" data-tab-panel="system">System</button>
-                    <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-mining" data-tab-panel="mining">Mining</button>
-                    <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-logs" data-tab-panel="logs">Logs</button>
-                </div>
-                <div class="wdconfig-main-tab-panel" data-tab-panel="system">
-                    <div class="wdconfig-logwatcher-panel" id="wdconfig-system-panel">
-                        <div class="settings-section">
-                            <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-sysrule-when-triggered-label"></span></div>
-                            <div class="wdconfig-timing-triggers-row">
-                                <div class="wdconfig-actions-row">
-                                    <span class="wdconfig-action-group-label">Restart:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-cpu">
-                                        <span class="checkbox-text">CPU</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-gpu">
-                                        <span class="checkbox-text">GPU</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-aux">
-                                        <span class="checkbox-text">AUX</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-fan">
-                                        <span class="checkbox-text">Fan</span>
-                                    </label>
-                                    <span class="wdconfig-action-group-label">Stop:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-stop-mining">
-                                        <span class="checkbox-text">Mining</span>
-                                    </label>
-                                    <span class="wdconfig-action-group-label">Notify:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-email-notify">
-                                        <span class="checkbox-text">Email</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-sms-notify">
-                                        <span class="checkbox-text">SMS</span>
-                                    </label>
-                                    <span class="wdconfig-action-group-label">Rig:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-reboot-rig">
-                                        <span class="checkbox-text">Reboot</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-shutdown">
-                                        <span class="checkbox-text">Shutdown</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-sysrule-action-custom-script">
-                                        <span class="checkbox-text">Custom Script</span>
-                                    </label>
+                <div class="wdconfig-tabs-frame">
+                    <div class="wdconfig-main-tabs" id="wdconfig-main-tabs">
+                        <button type="button" class="wdconfig-main-tab-btn active" id="wdconfig-main-tab-btn-system" data-tab-panel="system">System</button>
+                        <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-mining" data-tab-panel="mining">Mining</button>
+                        <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-logs" data-tab-panel="logs">Logs</button>
+                    </div>
+                    <div class="wdconfig-main-tab-panel" data-tab-panel="system">
+                        <div class="wdconfig-logwatcher-panel" id="wdconfig-system-panel">
+                            <div class="settings-section">
+                                <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-sysrule-when-triggered-label"></span></div>
+                                <div class="wdconfig-timing-triggers-row">
+                                    <div class="wdconfig-actions-row">
+                                        <span class="wdconfig-action-group-label">Restart:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-restart-cpu">
+                                            <span class="checkbox-text">CPU</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-restart-gpu">
+                                            <span class="checkbox-text">GPU</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-restart-aux">
+                                            <span class="checkbox-text">AUX</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-restart-fan">
+                                            <span class="checkbox-text">Fan</span>
+                                        </label>
+                                        <span class="wdconfig-action-group-label">Stop:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-stop-mining">
+                                            <span class="checkbox-text">Mining</span>
+                                        </label>
+                                        <span class="wdconfig-action-group-label">Notify:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-email-notify">
+                                            <span class="checkbox-text">Email</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-sms-notify">
+                                            <span class="checkbox-text">SMS</span>
+                                        </label>
+                                        <span class="wdconfig-action-group-label">Rig:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-reboot-rig">
+                                            <span class="checkbox-text">Reboot</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-shutdown">
+                                            <span class="checkbox-text">Shutdown</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-sysrule-action-custom-script">
+                                            <span class="checkbox-text">Custom Script</span>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
+                            <div class="settings-section">
+                                <div class="section-header">System Monitor <span class="wdconfig-section-header-hint">Pick the hardware to watch, then its limits. Grace Checks: failing cycles in a row before it acts. Cooldown (s): time between actions. Stop After Fails: acted this many times stops the watchdog service ( 0 = never ). A limit of 0 is off.</span></div>
+                                <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
+                                    <button class="cmd-btn" id="btn-wdconfig-sysrule-add">+ Add Rule</button>
+                                    <button class="cmd-btn secondary" id="btn-wdconfig-sysrule-refresh-counts" title="Re-fetch each rule's Taken count from the selected worker">&#8635; Refresh Counts</button>
+                                    <span class="wdconfig-editing-algo-label" id="wdconfig-editing-sysrule-label"></span>
+                                </div>
+                                <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
+                                <div class="wdconfig-table-wrap">
+                                    <table class="wdconfig-table wdconfig-sysrule-table">
+                                        <thead>
+                                            <tr>
+                                                <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
+                                                <th title="Severity shown on the Status Log entry and the Action Output row when this rule acts - Good, Warn, Important, Critical">Severity</th>
+                                                <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
+                                                <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
+                                                <th title="What to monitor: GPU crash ( nvidia-smi errors or a GPU gone ), GPU temp / power, CPU temp, Internet not responding">Hardware</th>
+                                                <th title="Triggers above this temperature, GPU temp and CPU temp rules ( 0 = off )">Temp Limit (&deg;C)</th>
+                                                <th title="Triggers when a GPU draws more than this, GPU temp rule ( 0 = off )">Power Limit (W)</th>
+                                                <th title="Internet rule: host or host:port list ( port 53 if none ), triggers when none of them answer">Hosts</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="wdconfig-sysrule-rows">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="settings-section">
+                                <div class="section-header">Custom Script <span class="wdconfig-editing-algo-label" id="wdconfig-sysrule-script-selected-label"></span> <span class="wdconfig-section-header-hint">Runs for the selected rule when it triggers with Custom Script ticked.</span></div>
+                                <textarea
+                                    id="wdconfig-sysrule-custom-script"
+                                    class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                                    spellcheck="false"
+                                    disabled
+                                    placeholder="#!/bin/bash&#10;# select a rule above, then write the script that runs when it triggers"
+                                ></textarea>
+                            </div>
                         </div>
-                        <div class="settings-section">
-                            <div class="section-header">System Monitor <span class="wdconfig-section-header-hint">Pick the hardware to watch, then its limits. Grace Checks: failing cycles in a row before it acts. Cooldown (s): time between actions. Stop After Fails: acted this many times stops the watchdog service ( 0 = never ). A limit of 0 is off.</span></div>
+                    </div>
+                    <div class="wdconfig-main-tab-panel hidden" data-tab-panel="mining">
+                    <div class="fs-editor-panel">
+                        <div class="wdconfig-mining-pause-note" title="Checked once per Mining Watchdog cycle, independently of the Log Watcher loop.">
+                            Mining checks pause automatically ( nothing flagged ) whenever no CPU/GPU/AUX miner-control service is active. Each row has a Mode: Regular rows are checked only while no docker container is running, Container rows only while a running container matches the row's container name and image words, Both rows always. While a container runs that no Container or Both row matches, nothing is checked.
+                        </div>
+                        <div class="wdconfig-settings-panel" id="wdconfig-settings-panel">
+                            <div class="wdconfig-upper-panel">
+                            <div class="settings-section">
+                                <div class="color-scheme-group wdconfig-global-box">
+                                    <div class="color-scheme-group-title">Global Settings</div>
+                                    <div class="wdconfig-global-row">
+                                        <div class="field-group wdconfig-interval-group" title="A block that was reporting stats and then has none for this many checks in a row counts as a fail ( the miner API failing or the miner hung ), then its own grace checks, cooldown and actions apply. 0 = off.">
+                                            <label for="wdconfig-no-stats-checks">No Stats Checks</label>
+                                            <input type="number" id="wdconfig-no-stats-checks" min="0" step="1" value="10" class="wdconfig-narrow-input" />
+                                        </div>
+                                        <div class="field-group wdconfig-interval-group" title="Seconds to wait after a miner service ( cpu / gpu / aux ) is started or restarted before checking again, so the miner can settle. 0 = no wait.">
+                                            <label for="wdconfig-miner-resume-delay">Miner Settle (s)</label>
+                                            <input type="number" id="wdconfig-miner-resume-delay" min="0" step="1" value="30" class="wdconfig-narrow-input" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="settings-section">
+                                <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-when-triggered-selected-label"></span></div>
+                                <div class="wdconfig-timing-triggers-row">
+                                    <div class="wdconfig-actions-row">
+                                        <span class="wdconfig-action-group-label">Restart:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-restart-cpu" checked>
+                                            <span class="checkbox-text">CPU</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-restart-gpu" checked>
+                                            <span class="checkbox-text">GPU</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-restart-aux">
+                                            <span class="checkbox-text">AUX</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-restart-fan">
+                                            <span class="checkbox-text">Fan</span>
+                                        </label>
+                                        <label class="checkbox-label" title="Container rows only: restarts the running container(s) that match the row's container name and image words">
+                                            <input type="checkbox" id="wdconfig-action-restart-docker">
+                                            <span class="checkbox-text">Docker</span>
+                                        </label>
+                                        <span class="wdconfig-action-group-label">Notify:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-email-notify">
+                                            <span class="checkbox-text">Email</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-sms-notify">
+                                            <span class="checkbox-text">SMS</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-reboot-rig">
+                                            <span class="checkbox-text">Reboot</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-action-custom-script">
+                                            <span class="checkbox-text">Custom Script</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="settings-section">
+                                <div class="section-header">Per-Algorithm Thresholds <span class="wdconfig-section-header-hint">Grace Checks: fails before restart. Cooldown (s): time between restarts. Stop After Fails: acted this many times stops the watchdog service (0 disables).</span></div>
+                            </div>
                             <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
-                                <button class="cmd-btn" id="btn-wdconfig-sysrule-add">+ Add Rule</button>
-                                <button class="cmd-btn secondary" id="btn-wdconfig-sysrule-refresh-counts" title="Re-fetch each rule's Taken count from the selected worker">&#8635; Refresh Counts</button>
-                                <span class="wdconfig-editing-algo-label" id="wdconfig-editing-sysrule-label"></span>
+                                <button class="cmd-btn" id="btn-wdconfig-add-row">+ Add Algorithm</button>
+                                <button class="cmd-btn secondary" id="btn-wdconfig-refresh-counts" title="Re-fetch each algorithm's Taken count from the selected worker">↻ Refresh Counts</button>
+                                <span class="wdconfig-hashrate-unit-toggle" title="Min Hashrate display unit - always saved as true H/s regardless of what's selected">
+                                    <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span>
+                                    <button type="button" class="wdconfig-unit-btn" id="wdconfig-hashrate-unit-down" title="Smaller unit">▼</button>
+                                    <button type="button" class="wdconfig-unit-btn" id="wdconfig-hashrate-unit-up" title="Larger unit">▲</button>
+                                </span>
+                                <span class="wdconfig-editing-algo-label" id="wdconfig-editing-algo-label"></span>
                             </div>
                             <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
                             <div class="wdconfig-table-wrap">
-                                <table class="wdconfig-table wdconfig-sysrule-table">
+                                <datalist id="wdconfig-miner-list"></datalist>
+                                <table class="wdconfig-table">
                                     <thead>
                                         <tr>
                                             <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
-                                            <th title="Severity shown on the Status Log entry and the Action Output row when this rule acts - Good, Warn, Important, Critical">Severity</th>
+                                            <th title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts - Good, Warn, Important, Critical">Severity</th>
                                             <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
                                             <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
-                                            <th title="What to monitor: GPU crash ( nvidia-smi errors or a GPU gone ), GPU temp / power, CPU temp, Internet not responding">Hardware</th>
-                                            <th title="Triggers above this temperature, GPU temp and CPU temp rules ( 0 = off )">Temp Limit (&deg;C)</th>
-                                            <th title="Triggers when a GPU draws more than this, GPU temp rule ( 0 = off )">Power Limit (W)</th>
-                                            <th title="Internet rule: host or host:port list ( port 53 if none ), triggers when none of them answer">Hosts</th>
+                                            <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row. ">Miner</th>
+                                            <th>Algorithm</th>
+                                            <th title="Minimum acceptable combined hashrate across every GPU/thread mining this algo, typed in whatever unit is selected via the toggle above (always converted to/from H/s under the hood). 0 disables this check.">Min <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span></th>
+                                            <th title="Minimum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Min Watts</th>
+                                            <th title="Maximum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Max Watts</th>
                                             <th></th>
                                         </tr>
                                     </thead>
-                                    <tbody id="wdconfig-sysrule-rows">
+                                    <tbody id="wdconfig-rows">
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
-                        <div class="settings-section">
-                            <div class="section-header">Custom Script <span class="wdconfig-editing-algo-label" id="wdconfig-sysrule-script-selected-label"></span> <span class="wdconfig-section-header-hint">Runs for the selected rule when it triggers with Custom Script ticked.</span></div>
-                            <textarea
-                                id="wdconfig-sysrule-custom-script"
-                                class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
-                                spellcheck="false"
-                                disabled
-                                placeholder="#!/bin/bash&#10;# select a rule above, then write the script that runs when it triggers"
-                            ></textarea>
+                            <div class="settings-section">
+                                <div class="section-header">Custom Script <span class="wdconfig-editing-algo-label" id="wdconfig-custom-script-selected-label"></span> <span class="wdconfig-section-header-hint">Runs for whichever row is selected above, when "Custom Script" is checked in When Triggered.</span></div>
+                                <textarea
+                                    id="wdconfig-custom-script"
+                                    class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                                    spellcheck="false"
+                                    disabled
+                                    placeholder="#!/bin/bash&#10;# runs on the worker when the watchdog triggers"
+                                ></textarea>
+                            </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="wdconfig-main-tab-panel hidden" data-tab-panel="mining">
-                <div class="fs-editor-panel">
-                    <div class="wdconfig-mining-pause-note" title="Checked once per Mining Watchdog cycle, independently of the Log Watcher loop.">
-                        Mining checks pause automatically ( nothing flagged ) whenever no CPU/GPU/AUX miner-control service is active. Each row has a Mode: Regular rows are checked only while no docker container is running, Container rows only while a running container matches the row's container name and image words, Both rows always. While a container runs that no Container or Both row matches, nothing is checked.
                     </div>
-                    <div class="wdconfig-settings-panel" id="wdconfig-settings-panel">
-                        <div class="wdconfig-upper-panel">
-                        <div class="settings-section">
-                            <div class="color-scheme-group wdconfig-global-box">
-                                <div class="color-scheme-group-title">Global Settings</div>
-                                <div class="wdconfig-global-row">
-                                    <div class="field-group wdconfig-interval-group" title="A block that was reporting stats and then has none for this many checks in a row counts as a fail ( the miner API failing or the miner hung ), then its own grace checks, cooldown and actions apply. 0 = off.">
-                                        <label for="wdconfig-no-stats-checks">No Stats Checks</label>
-                                        <input type="number" id="wdconfig-no-stats-checks" min="0" step="1" value="10" class="wdconfig-narrow-input" />
-                                    </div>
-                                    <div class="field-group wdconfig-interval-group" title="Seconds to wait after a miner service ( cpu / gpu / aux ) is started or restarted before checking again, so the miner can settle. 0 = no wait.">
-                                        <label for="wdconfig-miner-resume-delay">Miner Settle (s)</label>
-                                        <input type="number" id="wdconfig-miner-resume-delay" min="0" step="1" value="30" class="wdconfig-narrow-input" />
+                    <div class="wdconfig-main-tab-panel hidden" data-tab-panel="logs">
+                        <div class="wdconfig-logwatcher-panel" id="wdconfig-logwatcher-panel">
+                            <div class="settings-section">
+                                <div class="color-scheme-group wdconfig-global-box">
+                                    <div class="color-scheme-group-title">Global Settings</div>
+                                    <div class="wdconfig-global-row">
+                                        <div class="field-group wdconfig-interval-group" title="Warns ( watchdog log and a red Action output line, no restart or other action ) when a watched log file has not been written to for this many seconds while its miner service is active. Warned once until the log is written to again. 0 = off.">
+                                            <label for="wdconfig-log-stale-seconds">Stale Log (s)</label>
+                                            <input type="number" id="wdconfig-log-stale-seconds" min="0" step="1" value="300" class="wdconfig-narrow-input" />
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="settings-section">
-                            <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-when-triggered-selected-label"></span></div>
-                            <div class="wdconfig-timing-triggers-row">
-                                <div class="wdconfig-actions-row">
-                                    <span class="wdconfig-action-group-label">Restart:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-restart-cpu" checked>
-                                        <span class="checkbox-text">CPU</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-restart-gpu" checked>
-                                        <span class="checkbox-text">GPU</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-restart-aux">
-                                        <span class="checkbox-text">AUX</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-restart-fan">
-                                        <span class="checkbox-text">Fan</span>
-                                    </label>
-                                    <label class="checkbox-label" title="Container rows only: restarts the running container(s) that match the row's container name and image words">
-                                        <input type="checkbox" id="wdconfig-action-restart-docker">
-                                        <span class="checkbox-text">Docker</span>
-                                    </label>
-                                    <span class="wdconfig-action-group-label">Notify:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-email-notify">
-                                        <span class="checkbox-text">Email</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-sms-notify">
-                                        <span class="checkbox-text">SMS</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-reboot-rig">
-                                        <span class="checkbox-text">Reboot</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-action-custom-script">
-                                        <span class="checkbox-text">Custom Script</span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="settings-section">
-                            <div class="section-header">Per-Algorithm Thresholds <span class="wdconfig-section-header-hint">Grace Checks: fails before restart. Cooldown (s): time between restarts. Stop After Fails: acted this many times stops the watchdog service (0 disables).</span></div>
-                        </div>
-                        <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
-                            <button class="cmd-btn" id="btn-wdconfig-add-row">+ Add Algorithm</button>
-                            <button class="cmd-btn secondary" id="btn-wdconfig-refresh-counts" title="Re-fetch each algorithm's Taken count from the selected worker">↻ Refresh Counts</button>
-                            <span class="wdconfig-hashrate-unit-toggle" title="Min Hashrate display unit - always saved as true H/s regardless of what's selected">
-                                <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span>
-                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-hashrate-unit-down" title="Smaller unit">▼</button>
-                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-hashrate-unit-up" title="Larger unit">▲</button>
-                            </span>
-                            <span class="wdconfig-editing-algo-label" id="wdconfig-editing-algo-label"></span>
-                        </div>
-                        <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
-                        <div class="wdconfig-table-wrap">
-                            <datalist id="wdconfig-miner-list"></datalist>
-                            <table class="wdconfig-table">
-                                <thead>
-                                    <tr>
-                                        <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
-                                        <th title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts - Good, Warn, Important, Critical">Severity</th>
-                                        <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
-                                        <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
-                                        <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row. ">Miner</th>
-                                        <th>Algorithm</th>
-                                        <th title="Minimum acceptable combined hashrate across every GPU/thread mining this algo, typed in whatever unit is selected via the toggle above (always converted to/from H/s under the hood). 0 disables this check.">Min <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span></th>
-                                        <th title="Minimum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Min Watts</th>
-                                        <th title="Maximum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Max Watts</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="wdconfig-rows">
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="settings-section">
-                            <div class="section-header">Custom Script <span class="wdconfig-editing-algo-label" id="wdconfig-custom-script-selected-label"></span> <span class="wdconfig-section-header-hint">Runs for whichever row is selected above, when "Custom Script" is checked in When Triggered.</span></div>
-                            <textarea
-                                id="wdconfig-custom-script"
-                                class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
-                                spellcheck="false"
-                                disabled
-                                placeholder="#!/bin/bash&#10;# runs on the worker when the watchdog triggers"
-                            ></textarea>
-                        </div>
-                        </div>
-                    </div>
-                </div>
-                </div>
-                <div class="wdconfig-main-tab-panel hidden" data-tab-panel="logs">
-                    <div class="wdconfig-logwatcher-panel" id="wdconfig-logwatcher-panel">
-                        <div class="settings-section">
-                            <div class="color-scheme-group wdconfig-global-box">
-                                <div class="color-scheme-group-title">Global Settings</div>
-                                <div class="wdconfig-global-row">
-                                    <div class="field-group wdconfig-interval-group" title="Warns ( watchdog log and a red Action output line, no restart or other action ) when a watched log file has not been written to for this many seconds while its miner service is active. Warned once until the log is written to again. 0 = off.">
-                                        <label for="wdconfig-log-stale-seconds">Stale Log (s)</label>
-                                        <input type="number" id="wdconfig-log-stale-seconds" min="0" step="1" value="300" class="wdconfig-narrow-input" />
+                            <div class="settings-section">
+                                <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-logterm-when-triggered-label"></span></div>
+                                <div class="wdconfig-timing-triggers-row">
+                                    <div class="wdconfig-actions-row">
+                                        <span class="wdconfig-action-group-label">Restart:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-restart-cpu">
+                                            <span class="checkbox-text">CPU</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-restart-gpu">
+                                            <span class="checkbox-text">GPU</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-restart-aux">
+                                            <span class="checkbox-text">AUX</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-restart-fan">
+                                            <span class="checkbox-text">Fan</span>
+                                        </label>
+                                        <span class="wdconfig-action-group-label">Notify:</span>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-email-notify">
+                                            <span class="checkbox-text">Email</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-sms-notify">
+                                            <span class="checkbox-text">SMS</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-reboot-rig">
+                                            <span class="checkbox-text">Reboot</span>
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="wdconfig-logterm-action-custom-script">
+                                            <span class="checkbox-text">Custom Script</span>
+                                        </label>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="settings-section">
-                            <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-logterm-when-triggered-label"></span></div>
-                            <div class="wdconfig-timing-triggers-row">
-                                <div class="wdconfig-actions-row">
-                                    <span class="wdconfig-action-group-label">Restart:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-restart-cpu">
-                                        <span class="checkbox-text">CPU</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-restart-gpu">
-                                        <span class="checkbox-text">GPU</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-restart-aux">
-                                        <span class="checkbox-text">AUX</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-restart-fan">
-                                        <span class="checkbox-text">Fan</span>
-                                    </label>
-                                    <span class="wdconfig-action-group-label">Notify:</span>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-email-notify">
-                                        <span class="checkbox-text">Email</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-sms-notify">
-                                        <span class="checkbox-text">SMS</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-reboot-rig">
-                                        <span class="checkbox-text">Reboot</span>
-                                    </label>
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" id="wdconfig-logterm-action-custom-script">
-                                        <span class="checkbox-text">Custom Script</span>
-                                    </label>
+                            <div class="settings-section">
+                                <div class="section-header">Watch Terms <span class="wdconfig-section-header-hint">Grace Checks: matching cycles before it acts. Cooldown (s): time between actions. Stop After Fails: acted this many times stops the watchdog service (0 disables). Taken: times it's actually acted since the worker's watchdog service last (re)started.</span></div>
+                                <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
+                                    <button class="cmd-btn" id="btn-wdconfig-logterm-add">+ Add Term</button>
+                                    <button class="cmd-btn secondary" id="btn-wdconfig-logterm-refresh-counts" title="Re-fetch each term's Taken count from the selected worker">↻ Refresh Counts</button>
+                                    <span class="wdconfig-editing-algo-label" id="wdconfig-editing-logterm-label"></span>
+                                </div>
+                                <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
+                                <div class="wdconfig-table-wrap">
+                                    <table class="wdconfig-table wdconfig-logterm-table">
+                                        <thead>
+                                            <tr>
+                                                <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
+                                                <th>Severity</th>
+                                                <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
+                                                <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
+                                                <th title="Which worker log this term scans - All checks every enabled Watch Slot above">Slot</th>
+                                                <th title="Comma-separated list - line must contain ALL of these to match">Contains</th>
+                                                <th title="Comma-separated list - line must contain NONE of these to match">Not Contains</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="wdconfig-logterm-rows">
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
-                        </div>
-                        <div class="settings-section">
-                            <div class="section-header">Watch Terms <span class="wdconfig-section-header-hint">Grace Checks: matching cycles before it acts. Cooldown (s): time between actions. Stop After Fails: acted this many times stops the watchdog service (0 disables). Taken: times it's actually acted since the worker's watchdog service last (re)started.</span></div>
-                            <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
-                                <button class="cmd-btn" id="btn-wdconfig-logterm-add">+ Add Term</button>
-                                <button class="cmd-btn secondary" id="btn-wdconfig-logterm-refresh-counts" title="Re-fetch each term's Taken count from the selected worker">↻ Refresh Counts</button>
-                                <span class="wdconfig-editing-algo-label" id="wdconfig-editing-logterm-label"></span>
+                            <div class="settings-section">
+                                <div class="section-header">Custom Script <span class="wdconfig-editing-algo-label" id="wdconfig-logterm-script-selected-label"></span> <span class="wdconfig-section-header-hint">Runs for whichever term is selected above, when "Custom Script" is checked in When Triggered.</span></div>
+                                <textarea
+                                    id="wdconfig-logwatcher-custom-script"
+                                    class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                                    spellcheck="false"
+                                    disabled
+                                    placeholder="#!/bin/bash&#10;# select a term above, then write the script that runs when it matches with Script enabled"
+                                ></textarea>
                             </div>
-                            <div class="wdconfig-table-note">* only enable rows you want actively checked</div>
-                            <div class="wdconfig-table-wrap">
-                                <table class="wdconfig-table wdconfig-logterm-table">
-                                    <thead>
-                                        <tr>
-                                            <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
-                                            <th>Severity</th>
-                                            <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
-                                            <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
-                                            <th title="Which worker log this term scans - All checks every enabled Watch Slot above">Slot</th>
-                                            <th title="Comma-separated list - line must contain ALL of these to match">Contains</th>
-                                            <th title="Comma-separated list - line must contain NONE of these to match">Not Contains</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="wdconfig-logterm-rows">
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <div class="settings-section">
-                            <div class="section-header">Custom Script <span class="wdconfig-editing-algo-label" id="wdconfig-logterm-script-selected-label"></span> <span class="wdconfig-section-header-hint">Runs for whichever term is selected above, when "Custom Script" is checked in When Triggered.</span></div>
-                            <textarea
-                                id="wdconfig-logwatcher-custom-script"
-                                class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
-                                spellcheck="false"
-                                disabled
-                                placeholder="#!/bin/bash&#10;# select a term above, then write the script that runs when it matches with Script enabled"
-                            ></textarea>
                         </div>
                     </div>
                 </div>

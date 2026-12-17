@@ -11055,7 +11055,8 @@ body:not(.tabs-top) .view-tabs-sub {
 #wdconfig-modal .wdconfig-scope-cell input[type="text"]:focus {
     border-color: var(--text-accent);
 }
-#wdconfig-modal .wdconfig-main-tab-panel { border: 2px solid var(--border-frame); border-radius: 6px; margin-bottom: 10px; }
+#wdconfig-modal .wdconfig-tabs-frame { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; border: 2px solid var(--border-frame); border-radius: 6px; margin-bottom: 10px; padding: 6px 8px 8px; box-sizing: border-box; }
+#wdconfig-modal .wdconfig-tabs-frame > .wdconfig-main-tab-panel { border: 0; padding: 8px 0 0; }
 #wdconfig-modal .wdconfig-global-row .field-group input.wdconfig-narrow-input {
     box-sizing: border-box;
     width: 64px;
