@@ -22,6 +22,8 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
   && sudo bash "$f" --update; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
+**WARNING: removing the agent removes this worker from the dashboard.** It stops reporting and can no longer be controlled, and the dashboard shows it offline until the agent is installed again.
+
 Remove the service ( the config in `/etc/rigcontrol` and the agent files in `/usr/local/bin` are kept ):
 
 ```bash

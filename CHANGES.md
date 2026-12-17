@@ -2,6 +2,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Docs tab: Services page, default is Add a new worker
 
+_( Services page: bold warning above the agent remove command that it removes the worker from the dashboard )_
+
 _( Services page Miner-control: first command is install / update only, the second adds `--service gpu --enable` )_
 
 _( the intro line of SERVICES.md also names the Flightsheets tab's miner-control install / remove buttons )_
