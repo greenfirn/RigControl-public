@@ -28,6 +28,7 @@
         <span class="view-tab" data-tab-panel="flightsheets"><span class="view-tab-icon" id="view-tab-icon-flightsheets">&#128203;</span><span class="view-tab-text">Flight Sheets</span></span>
         <span class="view-tab" data-tab-panel="scheduler"><span class="view-tab-icon" id="view-tab-icon-scheduler">&#128339;</span><span class="view-tab-text">Scheduler</span></span>
         <span class="view-tab" data-tab-panel="overclocking"><span class="view-tab-icon" id="view-tab-icon-overclocking">&#9889;</span><span class="view-tab-text">Overclocking</span></span>
+        <span class="view-tab" data-tab-panel="fan"><span class="view-tab-icon" id="view-tab-icon-fan">&#127744;</span><span class="view-tab-text">Fan</span></span>
         <span class="view-tab" data-tab-panel="watchdog"><span class="view-tab-icon" id="view-tab-icon-watchdog">&#128054;</span><span class="view-tab-text">Watchdog</span></span>
         <span class="view-tab" data-tab-panel="statuslog"><span class="view-tab-icon" id="view-tab-icon-statuslog">&#128220;</span><span class="view-tab-text">Status Log</span></span>
         <span class="view-tab" data-tab-panel="settings"><span class="view-tab-icon" id="view-tab-icon-settings">&#9881;&#65039;</span><span class="view-tab-text">Settings</span></span>
@@ -1190,6 +1191,11 @@
                             <label for="tab-icon-input-overclocking">Overclocking</label>
                             <input type="text" id="tab-icon-input-overclocking" class="toolbar-icon-input" value="&#9889;" title="Icon shown before the Overclocking tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
                             <img class="toolbar-icon-input-preview" id="tab-icon-preview-overclocking" alt="">
+                        </span>
+                        <span class="toolbar-icon-field">
+                            <label for="tab-icon-input-fan">Fan</label>
+                            <input type="text" id="tab-icon-input-fan" class="toolbar-icon-input" value="&#127744;" title="Icon shown before the Fan tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
+                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-fan" alt="">
                         </span>
                         <span class="toolbar-icon-field">
                             <label for="tab-icon-input-watchdog">Watchdog</label>
@@ -2662,6 +2668,103 @@ nvidia-smi
             </div>
         </div>
     </div>
+    <div class="view-tab-panel hidden" id="fan-modal" data-tab-panel="fan">
+        <div class="cmd-dialog">
+            <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
+            <div class="cmd-header">
+                <span class="cmd-target">
+                    (<span id="fan-target-count">0</span>) <span id="fan-target-label">workers</span> selected
+                </span>
+                <span id="fan-status" class="wdconfig-status"></span>
+            </div>
+            <div class="cmd-body">
+                <div class="fs-slot-writes fs-install-services" id="fan-service-row">
+                    <div class="field-group fs-apply-to-group svc-apply-to" data-key="fan">
+                        <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the buttons in this row act on. Defaults to whatever's selected in the main worker list.">Workers</button>
+                        <div class="fs-apply-to-list hidden svc-apply-to-list">
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                            <div class="fs-apply-to-sep"></div>
+                            <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                        </div>
+                    </div>
+                    <span class="fs-slot-writes-label">Install the fan curve service:</span>
+                    <button class="cmd-btn fs-install-service" id="btn-fan-install" title="Install fan-curve.service ( fan_curve.py ) on the Apply to workers with the default curve, and enable and start it. Only needed for algos with a fan curve, a plain fan % does not use the service. Fan settings are written by Send it ! below.">Install</button>
+                    <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove:</span>
+                    <button class="cmd-btn danger" id="btn-fan-remove-service" title="Stop, disable and remove fan-curve.service on the Apply to workers ( asks first ). The GPU fans go back to automatic control, gpu_apply_fans.sh is kept.">Remove</button>
+                </div>
+                <div class="settings-section">
+                    <div class="section-header">Per-Algorithm Fan Settings <span class="wdconfig-section-header-hint">A plain number sets a static fan %. A curve ( temp:percent pairs, like 30:30,40:45,50:65,55:90,65:100 ) updates fan-curve.service. Blank = don't touch the fans for that algo. Applied after the overclock by gpu_apply_ocs.sh, or on its own with Apply Algo.</span></div>
+                    <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
+                        <button class="cmd-btn" id="btn-fan-add-row" title="Add an algorithm row">+ Add Algorithm</button>
+                        <button class="cmd-btn secondary" id="fan-curve-example-btn" title="Fill the active row's Fan field with an example fan curve ( temp:percent pairs )">curve example</button>
+                    </div>
+                    <div class="wdconfig-table-wrap">
+                        <table class="wdconfig-table fan-table">
+                            <thead>
+                                <tr>
+                                    <th title="Comma-separate multiple algo names to share this row's fan setting, e.g. keryxhash,keryx-miner,keryx-minerx">Algorithm</th>
+                                    <th title="A plain number sets a static fan %. A curve like 30:30,40:45,50:65,55:90,65:100 ( temp:percent pairs ) deploys / updates the fan-curve.service instead. Blank = don't touch the fans for this algo.">Fan % or Curve</th>
+                                    <th class="fan-col-del"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="fan-rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="fs-list-toolbar">
+                    <div class="fs-toolbar-row fs-toolbar-row-top">
+                        <div class="field-group fs-name-group">
+                            <label for="fan-name">Fan Name</label>
+                            <input type="text" id="fan-name" class="fs-field-input" placeholder="Fan profile name" autocomplete="off" />
+                        </div>
+                        <div class="field-group fs-apply-to-group" id="fan-apply-to-wrap">
+                            <label>Apply to</label>
+                            <button type="button" class="fs-apply-to-toggle" id="btn-fan-apply-to-toggle" title="Choose which worker(s) the fan settings are sent to. Defaults to whatever's selected in the main worker list.">Workers</button>
+                            <div class="fs-apply-to-list hidden" id="fan-apply-to-list">
+                                <div class="fs-apply-to-item fs-apply-to-special" id="fan-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                <div class="fs-apply-to-item fs-apply-to-special" id="fan-apply-to-select-all-btn" title="Select every worker">-Select All-</div>
+                                <div class="fs-apply-to-item fs-apply-to-special" id="fan-apply-to-clear-btn" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                <div class="fs-apply-to-sep"></div>
+                                <div class="fs-apply-to-workers" id="fan-apply-to-workers"></div>
+                            </div>
+                        </div>
+                        <div class="field-group oc-algo-apply-group">
+                            <label for="fan-algo-apply-select">Apply Algo</label>
+                            <select id="fan-algo-apply-select" class="cmd-select oc-algo-apply-select" title="Choosing an algo also runs &quot;sudo /usr/local/bin/gpu_apply_fans.sh &lt;algo&gt;&quot; after the script is written, so the fan setting for that algo is applied immediately.">
+                                <option value="">-save only-</option>
+                            </select>
+                        </div>
+                        <div class="cmd-btn-row">
+                            <label class="checkbox-label send-confirm-label" title="Checked: copies the command to Send Cmd for review before sending. Unchecked: sends immediately and shows the reply in the status area on the main page.">
+                                <input type="checkbox" id="confirm-fan">
+                                <span class="checkbox-text">Confirm</span>
+                            </label>
+                            <button class="cmd-btn send-it" id="btn-fan-send-it" title="Write gpu_apply_fans.sh on the Apply to workers ( the selected workers when it is on Workers ). With checked profiles in the list, sends those, each to its own Apply To.">Send it !</button>
+                            <button class="cmd-btn" id="btn-fan-save" title="Save this fan profile on the dashboard server under the name ( the same name overwrites )">Save</button>
+                            <button class="cmd-btn danger" id="btn-fan-delete" title="Delete the selected / checked saved fan profiles from the dashboard server ( the workers are not changed )">Delete</button>
+                            <button class="cmd-btn" id="btn-fan-clear" title="Clear the editor ( nothing is changed on the workers until you Send it )">Clear</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="fs-list-panel">
+                    <div class="fs-list-header">
+                        <input type="checkbox" class="rig-select-checkbox" id="fan-select-all-checkbox" title="Select / unselect all saved fan profiles. Send it ! sends the checked ones ( each to its own Apply To workers ), Delete deletes them.">
+                        <div class="fs-item-grid fan-item-grid">
+                            <span class="fs-item-col">Fan Name</span>
+                            <span class="fs-item-col" title="Which worker(s) the fan settings are sent to">Apply To</span>
+                            <span class="fs-item-col" title="The algo applied right after sending">Apply Algo</span>
+                            <span class="fs-item-col">Algo(s)</span>
+                            <span class="fs-item-col">Fan % or Curve</span>
+                        </div>
+                    </div>
+                    <div id="fan-list" class="fs-list">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="view-tab-panel hidden" id="fs-modal" data-tab-panel="flightsheets">
         <div class="cmd-dialog">
             <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
@@ -3050,7 +3153,6 @@ nvidia-smi
                                         <th title="0 = don't lock/skip">Lock Core</th>
                                         <th>Core Offset</th>
                                         <th title="Blank = leave unchanged, 0 = reset to the default power limit">Power Limit W</th>
-                                        <th title="A plain number sets a static fan %. A curve like 30:30,40:45,50:65,55:90,65:100 (temp:percent pairs) deploys/updates the fan-curve.service instead. Blank = don't touch fan for this algo.">Fan % or Curve <button type="button" id="oc-fan-curve-example-btn" title="Fill the active row's Fan field with an example fan curve (temp:percent pairs)">curve example</button></th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -3119,7 +3221,6 @@ nvidia-smi
                     </div>
                     <div class="fs-raw-label-row">
                         <button type="button" class="fs-raw-label fs-raw-label-clickable" data-raw-target="oc-raw" data-raw-title="Overclock Raw Content" title="Full generated config text - edits here are parsed back into the fields above">&gt; Raw Content &lt;</button>
-                        <span class="fs-raw-hint">Note: fan % / curve is per algo, and last fan curve setting remains unless changed by another overclock profile.</span>
                     </div>
                     <div class="raw-content-home hidden">
                         <textarea

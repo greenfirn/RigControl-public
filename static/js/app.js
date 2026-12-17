@@ -52,8 +52,6 @@ const TEMPLATES_CONFIG = {
             "        MEM=%Lock Memory Clock%\n" +
             "        MEM_OFFSET=%Memory Clock Offset%\n" +
             "        POWER_LIMIT=%Power Limit%\n" +
-            "        FAN_MODE=\"%Fan Mode%\"\n" +
-            "        FAN_VALUE=\"%Fan Value%\"\n" +
             "        ;;\n",
         apply_script_footer:
             "    *)\n" +
@@ -62,7 +60,7 @@ const TEMPLATES_CONFIG = {
             "        ;;\n" +
             "esac\n" +
             "\n" +
-            "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE\"\n" +
+            "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT\"\n" +
             "py-nvtool --setmem \"$MEM\"\n" +
             "py-nvtool --setmemoffset \"$MEM_OFFSET\"\n" +
             "py-nvtool --setcore \"$CORE\"\n" +
@@ -70,42 +68,10 @@ const TEMPLATES_CONFIG = {
             "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
             "    py-nvtool --setpl \"$POWER_LIMIT\"\n" +
             "fi\n" +
-            "if [[ \"$FAN_MODE\" == \"percent\" ]]; then\n" +
-            "    # fan-curve.service polls temps and re-asserts its OWN fan speed on its own\n" +
-            "    # schedule - left running, it fights (and eventually overrides) the static\n" +
-            "    # percent we're about to set, so stop it first whenever this algo wants a\n" +
-            "    # fixed percent instead of the curve. Waits (up to 5s, checking every 0.25s)\n" +
-            "    # for systemd to actually report it inactive before running py-nvtool below -\n" +
-            "    # `systemctl stop` returns as soon as the stop is REQUESTED, not once the\n" +
-            "    # daemon has actually exited, so running --setfan immediately after could still\n" +
-            "    # race a curve poll that's already in flight and get overwritten right after.\n" +
-            "    if systemctl is-active --quiet fan-curve.service 2>/dev/null; then\n" +
-            "        echo \"Fan mode is 'percent' - stopping fan-curve.service so it doesn't override the fan percent...\"\n" +
-            "        systemctl stop fan-curve.service\n" +
-            "        for _ in $(seq 1 20); do\n" +
-            "            systemctl is-active --quiet fan-curve.service 2>/dev/null || break\n" +
-            "            sleep 0.25\n" +
-            "        done\n" +
-            "    fi\n" +
-            "fi\n" +
-            "if [[ \"$FAN_MODE\" == \"percent\" ]]; then\n" +
-            "    py-nvtool --setfan \"$FAN_VALUE\"\n" +
-            "fi\n" +
             "\n" +
-            "\n" +
-            "if [[ \"$FAN_MODE\" == \"curve\" ]]; then\n" +
-            "    FAN_SVC=/etc/systemd/system/fan-curve.service\n" +
-            "    if [[ -f \"$FAN_SVC\" ]]; then\n" +
-            "        CURRENT_CURVE=$(sed -n 's/.*--curve \"\\([^\"]*\\)\".*/\\1/p' \"$FAN_SVC\")\n" +
-            "        if [[ \"$CURRENT_CURVE\" != \"$FAN_VALUE\" ]]; then\n" +
-            "            echo \"Fan curve changed - updating fan-curve.service and restarting it...\"\n" +
-            "            sed -i \"s|--curve \\\"[^\\\"]*\\\"|--curve \\\"$FAN_VALUE\\\"|\" \"$FAN_SVC\"\n" +
-            "            systemctl daemon-reload\n" +
-            "            systemctl restart fan-curve.service\n" +
-            "        fi\n" +
-            "    else\n" +
-            "        echo \"WARNING: fan-curve.service is not installed - run Fan-control/py-nvtool/install_fan-curve.sh once to set it up, then re-apply OC\"\n" +
-            "    fi\n" +
+            "# Fan settings live in the dashboard's Fan tab (gpu_apply_fans.sh), nothing happens if it isn't installed\n" +
+            "if [[ -x /usr/local/bin/gpu_apply_fans.sh ]]; then\n" +
+            "    /usr/local/bin/gpu_apply_fans.sh \"$ALGO\"\n" +
             "fi\n" +
             "EOF\n" +
             "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
@@ -930,6 +896,7 @@ const TAB_ICON_DEFAULTS = {
     "wallets": "\uD83D\uDCB0",
     "flightsheets": "\uD83D\uDCCB",
     "scheduler": "\uD83D\uDD53",
+    "fan": "\uD83C\uDF00",
     "overclocking": "\u26A1",
     "watchdog": "\uD83D\uDC15",
     "statuslog": "\uD83D\uDCDC",
@@ -2900,6 +2867,7 @@ const DEFAULT_WIDTH_TABS = [
     ["fs-modal", "rigcontrol_fs_modal_width", false],
     ["scheduler-modal", "rigcontrol_scheduler_modal_width", false],
     ["oc-modal", "rigcontrol_oc_modal_width", false],
+    ["fan-modal", "rigcontrol_fan_modal_width", false],
     ["wdconfig-modal", "rigcontrol_wdconfig_modal_width", false],
     ["refresh-modal", "rigcontrol_refresh_modal_width", false],
     ["statuslog-modal", "rigcontrol_statuslog_modal_width", false],
@@ -6097,6 +6065,7 @@ function expandAllOpenModules() {
         ["fs-modal", null],
         ["scheduler-modal", null],
         ["oc-modal", null],
+        ["fan-modal", null],
         ["stats-modal", null],
         ["wdconfig-modal", null],
         ["statuslog-modal", null],
@@ -8963,6 +8932,8 @@ function initViewTabs() {
                 openFlightsheetsModal();
             } else if (tab.dataset.tabPanel === "scheduler") {
                 openSchedulerModal();
+            } else if (tab.dataset.tabPanel === "fan") {
+                openFanModal();
             } else if (tab.dataset.tabPanel === "overclocking") {
                 openOverclocksModal();
             } else if (tab.dataset.tabPanel === "watchdog") {
@@ -14962,6 +14933,454 @@ function initScheduler() {
     });
     document.getElementById("sched-apply-to-clear-btn")?.addEventListener("click", () => { schedApplyToRigs.clear(); schedUpdateApplyToLabel(); schedPopulateApplyToList(); });
 }
+const FAN_SCRIPT_PATH = "/usr/local/bin/gpu_apply_fans.sh";
+const FAN_CURVE_EXAMPLE = "30:30,40:45,50:65,55:90,65:100";
+const FAN_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Fan-control/py-nvtool/install_fan-curve.sh\" {print $1}')  $f\" | sha256sum -c - && bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
+const FAN_REMOVE_CMD = 'sudo systemctl disable --now fan-curve.service 2>/dev/null; sudo rm -f /etc/systemd/system/fan-curve.service /usr/local/bin/fan_curve.py; sudo systemctl daemon-reload; sudo systemctl reset-failed fan-curve.service 2>/dev/null; echo "fan-curve.service stopped, disabled and removed ( the GPU fans go back to automatic control )"';
+const FAN_SCRIPT_HEADER =
+    "#!/bin/bash\n" +
+    "# gpu_apply_fans.sh <algo_name> / <custom miner name>\n" +
+    "# Generated from the dashboard's Fan tab - edit there, not by hand.\n" +
+    "# Called by gpu_apply_ocs.sh at the end of an overclock apply, or run on its own.\n" +
+    "# An algo without a fan setting is left alone ( not an error ).\n" +
+    "\n" +
+    "ALGO=\"${1:-}\"\n" +
+    "if [[ -z \"$ALGO\" ]]; then\n" +
+    "    echo \"Usage: $0 <algo_name>\"\n" +
+    "    exit 1\n" +
+    "fi\n" +
+    "\n" +
+    "ALGO_LOWER=$(echo \"$ALGO\" | tr '[:upper:]' '[:lower:]')\n" +
+    "FAN_MODE=\"\"\n" +
+    "FAN_VALUE=\"\"\n" +
+    "\n" +
+    "case \"$ALGO_LOWER\" in\n";
+const FAN_SCRIPT_FOOTER =
+    "    *)\n" +
+    "        echo \"No fan setting defined for algo '$ALGO' - fans left as they are\"\n" +
+    "        exit 0\n" +
+    "        ;;\n" +
+    "esac\n" +
+    "\n" +
+    "if [[ \"$FAN_MODE\" == \"percent\" ]]; then\n" +
+    "    # fan-curve.service re-asserts its own fan speed on its own schedule and would override\n" +
+    "    # a fixed percent, so stop it first and wait ( up to 5s ) until systemd reports it inactive.\n" +
+    "    if systemctl is-active --quiet fan-curve.service 2>/dev/null; then\n" +
+    "        echo \"Fan mode is 'percent' - stopping fan-curve.service so it doesn't override the fan percent...\"\n" +
+    "        systemctl stop fan-curve.service\n" +
+    "        for _ in $(seq 1 20); do\n" +
+    "            systemctl is-active --quiet fan-curve.service 2>/dev/null || break\n" +
+    "            sleep 0.25\n" +
+    "        done\n" +
+    "    fi\n" +
+    "    echo \"Setting fans for algo '$ALGO': ${FAN_VALUE}%\"\n" +
+    "    py-nvtool --setfan \"$FAN_VALUE\"\n" +
+    "elif [[ \"$FAN_MODE\" == \"curve\" ]]; then\n" +
+    "    FAN_SVC=/etc/systemd/system/fan-curve.service\n" +
+    "    if [[ -f \"$FAN_SVC\" ]]; then\n" +
+    "        CURRENT_CURVE=$(sed -n 's/.*--curve \"\\([^\"]*\\)\".*/\\1/p' \"$FAN_SVC\")\n" +
+    "        if [[ \"$CURRENT_CURVE\" != \"$FAN_VALUE\" ]]; then\n" +
+    "            echo \"Fan curve changed for algo '$ALGO' - updating fan-curve.service and restarting it...\"\n" +
+    "            sed -i \"s|--curve \\\"[^\\\"]*\\\"|--curve \\\"$FAN_VALUE\\\"|\" \"$FAN_SVC\"\n" +
+    "            systemctl daemon-reload\n" +
+    "            systemctl restart fan-curve.service\n" +
+    "        elif ! systemctl is-active --quiet fan-curve.service 2>/dev/null; then\n" +
+    "            echo \"Fan curve unchanged but fan-curve.service is stopped - starting it...\"\n" +
+    "            systemctl start fan-curve.service\n" +
+    "        fi\n" +
+    "    else\n" +
+    "        echo \"WARNING: fan-curve.service is not installed - use Install in the Fan tab, then apply again\"\n" +
+    "    fi\n" +
+    "else\n" +
+    "    echo \"No fan setting for algo '$ALGO' - fans left as they are\"\n" +
+    "fi\n";
+const FAN_BLOCK =
+    "    %ALGO%)\n" +
+    "        FAN_MODE=\"%Fan Mode%\"\n" +
+    "        FAN_VALUE=\"%Fan Value%\"\n" +
+    "        ;;\n";
+let fanProfiles = [];
+let fanSelectedId = "";
+let fanCheckedIds = new Set();
+let fanApplyToRigs = new Set();
+let fanApplyAlgo = "";
+let fanMigrated = false;
+let fanRowSeq = 0;
+function fanTargetRigs() {
+    return fanApplyToRigs.size > 0 ? Array.from(fanApplyToRigs) : Array.from(selectedRigs);
+}
+function fanUpdateTargetCount() {
+    const n = fanTargetRigs().length;
+    const c = document.getElementById("fan-target-count");
+    const l = document.getElementById("fan-target-label");
+    if (c) c.textContent = n;
+    if (l) l.textContent = n === 1 ? "worker" : "workers";
+}
+function fanAddRow(row) {
+    const tbody = document.getElementById("fan-rows");
+    if (!tbody) return;
+    const r = row || { algo: "", fan: "" };
+    const tr = document.createElement("tr");
+    tr.className = "fan-row";
+    tr.dataset.fanRowId = String(++fanRowSeq);
+    tr.innerHTML = `
+        <td>
+            <span class="wdconfig-algo-autocomplete">
+                <input type="text" class="wdconfig-input fan-input fan-algo" value="${escapeHtml(r.algo || "")}" placeholder="e.g. kheavyhash, kawpow" autocomplete="off" />
+                <div class="wdconfig-algo-suggestions hidden"></div>
+            </span>
+        </td>
+        <td><input type="text" class="wdconfig-input fan-input fan-value" value="${escapeHtml(r.fan || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /></td>
+        <td class="fan-col-del"><button type="button" class="oc-remove-row fan-del" title="Remove row">&times;</button></td>
+    `;
+    const algoInput = tr.querySelector(".fan-algo");
+    algoInput.addEventListener("input", () => { if (!algoInput.dataset.suppressSuggestions) renderOcAlgoSuggestions(algoInput); fanPopulateApplyAlgo(); });
+    algoInput.addEventListener("focus", () => renderOcAlgoSuggestions(algoInput));
+    tr.querySelector(".fan-del").addEventListener("click", (ev) => { ev.stopPropagation(); tr.remove(); fanPopulateApplyAlgo(); });
+    tbody.appendChild(tr);
+    fanPopulateApplyAlgo();
+}
+function fanCollectRows(opts) {
+    const rows = [];
+    for (const tr of document.querySelectorAll("#fan-rows .fan-row")) {
+        const algoNames = tr.querySelector(".fan-algo").value.split(",").map((a) => a.trim()).filter(Boolean);
+        const fan = tr.querySelector(".fan-value").value.trim();
+        if (!algoNames.length) continue;
+        if (fan !== "" && classifyOcFanValue(fan).type === "none") {
+            alert(`Row "${algoNames.join(", ")}": the fan value must be a percent like 75, or a curve like ${FAN_CURVE_EXAMPLE} ( blank = don't touch the fans ).`);
+            return null;
+        }
+        rows.push({ algo: algoNames.join(", "), algoNames, fan });
+    }
+    const seen = new Map();
+    for (const r of rows) {
+        for (const n of r.algoNames) {
+            const k = n.toLowerCase();
+            if (seen.has(k)) { alert(`Algo "${n}" is in more than one row, an algo can only have one fan setting.`); return null; }
+            seen.set(k, true);
+        }
+    }
+    return rows;
+}
+function fanBuildScript(rows) {
+    let body = FAN_SCRIPT_HEADER;
+    for (const r of rows) {
+        const fan = classifyOcFanValue(r.fan);
+        body += fillPlaceholders(FAN_BLOCK, { "ALGO": r.algoNames.map((a) => a.toLowerCase()).join("|"), "Fan Mode": fan.type, "Fan Value": fan.value });
+    }
+    return body + FAN_SCRIPT_FOOTER;
+}
+function fanBuildCommand(rows, applyAlgo) {
+    let cmd = `tee ${FAN_SCRIPT_PATH} > /dev/null <<'EOF'\n` + fanBuildScript(rows) + `EOF\nsudo chmod +x ${FAN_SCRIPT_PATH}`;
+    if (applyAlgo) cmd += `\n\nsudo ${FAN_SCRIPT_PATH} ${applyAlgo}`;
+    return cmd;
+}
+function fanPopulateApplyAlgo() {
+    const sel = document.getElementById("fan-algo-apply-select");
+    if (!sel) return;
+    const names = [];
+    document.querySelectorAll("#fan-rows .fan-algo").forEach((i) => i.value.split(",").map((a) => a.trim()).filter(Boolean).forEach((n) => { if (!names.includes(n)) names.push(n); }));
+    if (fanApplyAlgo && !names.includes(fanApplyAlgo)) fanApplyAlgo = "";
+    sel.innerHTML = `<option value="">- save only -</option>` + names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    sel.value = fanApplyAlgo;
+}
+async function fanLoadProfiles() {
+    try {
+        const res = await fetch(`${API}/api/fan-profiles`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        fanProfiles = (Array.isArray(data.profiles) ? data.profiles : []).sort((a, b) => naturalCompare(a.name || "", b.name || ""));
+        fanMigrated = !!data.migrated;
+    } catch (e) {
+        console.error("Failed to load fan profiles", e);
+        fanProfiles = [];
+        fanMigrated = true;
+    }
+    fanRenderList();
+}
+async function fanMigrateFromOverclocks() {
+    if (fanMigrated) return;
+    const st = document.getElementById("fan-status");
+    try {
+        const res = await fetch(`${API}/api/overclocks`);
+        const list = res.ok ? idsSplitNames(await res.json(), "OverclockId") : [];
+        let made = 0;
+        for (const oc of list) {
+            const script = String(oc.Value || "");
+            const rows = parseOcScriptRows(script).filter((r) => (r.fan || "").trim() !== "").map((r) => ({ algo: r.algo, fan: r.fan }));
+            if (!rows.length) continue;
+            const name = oc.Name || "overclock";
+            if (fanProfiles.some((p) => p.name === name)) continue;
+            const id = `fan-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}${made}`;
+            const put = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, apply_to: getOcApplyToFromScript(script), apply_algo: "", rows }) });
+            if (put.ok) made++;
+        }
+        await fetch(`${API}/api/fan-profiles-migrated`, { method: "POST" });
+        fanMigrated = true;
+        await fanLoadProfiles();
+        if (st && made) st.textContent = `Moved the fan settings of ${made} overclock profile${made !== 1 ? "s" : ""} into Fan profiles of the same name ( the overclock profiles are unchanged until you save them )`;
+    } catch (e) {
+        console.error("Fan migration failed", e);
+    }
+}
+function fanRenderList() {
+    const list = document.getElementById("fan-list");
+    if (!list) return;
+    list.innerHTML = "";
+    fanProfiles.forEach((p) => {
+        const rows = Array.isArray(p.rows) ? p.rows : [];
+        const cols = [
+            p.name || "",
+            (p.apply_to && p.apply_to.length) ? p.apply_to.join(", ") : "Workers",
+            p.apply_algo || "",
+            rows.map((r) => r.algo).join(" | "),
+            rows.map((r) => r.fan).join(" | "),
+        ];
+        const item = document.createElement("div");
+        item.className = "fs-item" + (p.id === fanSelectedId ? " selected" : "");
+        item.dataset.id = p.id;
+        item.innerHTML = `<input type="checkbox" class="rig-select-checkbox fan-select-checkbox" title="Select fan profile"${fanCheckedIds.has(p.id) ? " checked" : ""}><div class="fs-item-grid fan-item-grid">${cols.map((c) => `<span class="fs-item-col" title="${wdEsc(c)}">${wdEsc(c)}</span>`).join("")}</div>`;
+        item.addEventListener("click", (e) => { if (!e.target.classList.contains("fan-select-checkbox")) fanSelectProfile(p.id); });
+        item.querySelector(".fan-select-checkbox").addEventListener("change", (e) => {
+            if (e.target.checked) fanCheckedIds.add(p.id); else fanCheckedIds.delete(p.id);
+            fanSyncSelectAll();
+        });
+        list.appendChild(item);
+    });
+    fanCheckedIds = new Set([...fanCheckedIds].filter((id) => fanProfiles.some((p) => p.id === id)));
+    fanSyncSelectAll();
+}
+function fanSyncSelectAll() {
+    const all = document.getElementById("fan-select-all-checkbox");
+    if (!all) return;
+    all.checked = fanProfiles.length > 0 && fanCheckedIds.size === fanProfiles.length;
+    all.indeterminate = fanCheckedIds.size > 0 && fanCheckedIds.size < fanProfiles.length;
+}
+function fanSelectProfile(id) {
+    const p = fanProfiles.find((x) => x.id === id);
+    if (!p) return;
+    fanSelectedId = id;
+    const nameEl = document.getElementById("fan-name");
+    if (nameEl) nameEl.value = p.name || "";
+    const rigNames = new Set(Object.keys(rigsState || {}).filter((n) => n !== "rigs"));
+    fanApplyToRigs = new Set((p.apply_to || []).filter((n) => rigNames.has(n)));
+    fanApplyAlgo = p.apply_algo || "";
+    fanUpdateApplyToLabel();
+    const tbody = document.getElementById("fan-rows");
+    if (tbody) tbody.innerHTML = "";
+    (p.rows || []).forEach((r) => fanAddRow(r));
+    if (!(p.rows || []).length) fanAddRow();
+    fanPopulateApplyAlgo();
+    fanRenderList();
+    const st = document.getElementById("fan-status");
+    if (st) st.textContent = `Loaded "${p.name}"`;
+}
+async function fanSaveProfile() {
+    const name = (document.getElementById("fan-name")?.value || "").trim();
+    if (!name) { alert("Enter a fan name"); return; }
+    const rows = fanCollectRows();
+    if (rows === null) return;
+    const existing = fanProfiles.find((p) => p.name === name);
+    const id = existing ? existing.id : `fan-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+    const st = document.getElementById("fan-status");
+    try {
+        const res = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, apply_to: Array.from(fanApplyToRigs), apply_algo: fanApplyAlgo, rows: rows.map((r) => ({ algo: r.algo, fan: r.fan })) }) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        fanSelectedId = id;
+        await fanLoadProfiles();
+        if (st) st.textContent = `Saved "${name}"`;
+    } catch (e) {
+        console.error("Failed to save the fan profile", e);
+        alert("Failed to save the fan profile");
+    }
+}
+async function fanDeleteProfile() {
+    const ids = fanCheckedIds.size > 0 ? [...fanCheckedIds] : (fanSelectedId ? [fanSelectedId] : []);
+    const list = ids.map((id) => fanProfiles.find((x) => x.id === id)).filter(Boolean);
+    if (!list.length) { alert("Select a saved fan profile in the list first"); return; }
+    if (!confirm(`Delete ${list.length} saved fan profile${list.length !== 1 ? "s" : ""}?\n\n${list.map((p) => p.name).join("\n")}\n\nThe workers are not changed.`)) return;
+    const failed = [];
+    for (const p of list) {
+        try {
+            const res = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            fanCheckedIds.delete(p.id);
+            if (fanSelectedId === p.id) fanSelectedId = "";
+        } catch (e) {
+            console.error("Failed to delete the fan profile", e);
+            failed.push(p.name);
+        }
+    }
+    await fanLoadProfiles();
+    const st = document.getElementById("fan-status");
+    if (st) st.textContent = failed.length ? `Failed to delete: ${failed.join(", ")}` : `Deleted ${list.length} fan profile${list.length !== 1 ? "s" : ""}`;
+}
+function fanClearEditor() {
+    const tbody = document.getElementById("fan-rows");
+    if (tbody) tbody.innerHTML = "";
+    const nameEl = document.getElementById("fan-name");
+    if (nameEl) nameEl.value = "";
+    fanSelectedId = "";
+    fanApplyAlgo = "";
+    fanAddRow();
+    fanRenderList();
+}
+function fanSend(command, label, targetsOverride, commentKey) {
+    const targets = targetsOverride || fanTargetRigs();
+    if (targets.length === 0) { alert("No workers selected"); return; }
+    cmdModalRigOverride = targets;
+    if (document.getElementById("confirm-fan")?.checked) {
+        const input = document.getElementById("cmd-input");
+        if (input) input.value = (commentKey ? svcApplyToComment(commentKey) : (fanApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "")) + command;
+        openCmdModal();
+        pendingSendLabel = label;
+    } else {
+        pendingSendLabel = label;
+        sendDirect(command);
+    }
+}
+function fanSendChecked() {
+    const profiles = [...fanCheckedIds].map((id) => fanProfiles.find((p) => p.id === id)).filter(Boolean);
+    const byWorker = new Map();
+    for (const p of profiles) {
+        const targets = (p.apply_to && p.apply_to.length) ? p.apply_to : Array.from(selectedRigs);
+        if (!targets.length) { alert(`"${p.name}" has no Apply To workers and no workers are selected`); return; }
+        for (const w of targets) {
+            if (!byWorker.has(w)) byWorker.set(w, { rows: [], applyAlgo: "", seen: new Map() });
+            const e = byWorker.get(w);
+            for (const r of (p.rows || [])) {
+                const names = String(r.algo || "").split(",").map((a) => a.trim()).filter(Boolean);
+                for (const n of names) {
+                    const prev = e.seen.get(n.toLowerCase());
+                    if (prev) { alert(`Algo "${n}" has a fan setting in both "${prev}" and "${p.name}" for ${w}. Nothing was sent.`); return; }
+                    e.seen.set(n.toLowerCase(), p.name);
+                }
+                e.rows.push({ algo: names.join(", "), algoNames: names, fan: r.fan || "" });
+            }
+            if (p.apply_algo) e.applyAlgo = p.apply_algo;
+        }
+    }
+    const cmds = new Map();
+    byWorker.forEach((e, w) => { if (e.rows.length) cmds.set(w, fanBuildCommand(e.rows, e.applyAlgo)); });
+    if (cmds.size === 0) { alert("The checked fan profiles have no rows"); return; }
+    const distinct = new Set(cmds.values());
+    if (document.getElementById("confirm-fan")?.checked && distinct.size > 1) {
+        alert("Confirm can't be used when the checked profiles send different commands to different workers, untick Confirm.");
+        return;
+    }
+    if (document.getElementById("confirm-fan")?.checked) {
+        const targets = [...cmds.keys()];
+        cmdModalRigOverride = targets;
+        const input = document.getElementById("cmd-input");
+        if (input) input.value = `# APPLY_TO=${targets.join(",")}\n` + [...distinct][0];
+        openCmdModal();
+        pendingSendLabel = "Sending fan settings to {n}";
+        return;
+    }
+    cmds.forEach((cmd, w) => {
+        cmdModalRigOverride = [w];
+        pendingSendLabel = `Sending fan settings to ${w}`;
+        sendDirect(cmd);
+    });
+}
+function fanSendIt() {
+    if (fanCheckedIds.size > 0) { fanSendChecked(); return; }
+    const rows = fanCollectRows();
+    if (rows === null) return;
+    if (!rows.length) { alert("Add at least one algo row"); return; }
+    fanSend(fanBuildCommand(rows, fanApplyAlgo), fanApplyAlgo ? `Sending fan settings and applying "${fanApplyAlgo}" on {n}` : "Sending fan settings to {n}");
+}
+function fanRemoveService() {
+    const targets = svcTargets("fan");
+    if (targets.length === 0) { alert("No workers selected"); return; }
+    if (!confirm(`Stop, disable and remove fan-curve.service on:\n\n${targets.join("\n")}\n\nThe fans go back to automatic control. gpu_apply_fans.sh is kept.`)) return;
+    fanSend(FAN_REMOVE_CMD, "Removing fan-curve.service on {n}", targets, "fan");
+}
+function openFanModal() {
+    closeCmdModal();
+    switchViewTab("fan");
+    fanUpdateTargetCount();
+    const status = document.getElementById("fan-status");
+    if (status) status.textContent = "";
+    if (!document.querySelector("#fan-rows .fan-row")) fanAddRow();
+    fanLoadProfiles().then(() => fanMigrateFromOverclocks());
+}
+function fanPopulateApplyToList() {
+    const container = document.getElementById("fan-apply-to-workers");
+    if (!container) return;
+    container.innerHTML = "";
+    Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort().forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "fs-apply-to-worker-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = fanApplyToRigs.has(name);
+        cb.addEventListener("change", () => {
+            if (cb.checked) fanApplyToRigs.add(name); else fanApplyToRigs.delete(name);
+            fanUpdateApplyToLabel();
+        });
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.appendChild(cb);
+        row.appendChild(span);
+        container.appendChild(row);
+    });
+}
+function fanUpdateApplyToLabel() {
+    const btn = document.getElementById("btn-fan-apply-to-toggle");
+    if (btn) btn.textContent = fanApplyToRigs.size === 0 ? "Workers" : fanApplyToRigs.size === 1 ? Array.from(fanApplyToRigs)[0] : `${fanApplyToRigs.size} workers`;
+    document.getElementById("fan-apply-to-workers-option")?.classList.toggle("fs-apply-to-active", fanApplyToRigs.size === 0);
+    fanUpdateTargetCount();
+}
+function fanCloseApplyTo() {
+    document.getElementById("fan-apply-to-list")?.classList.add("hidden");
+}
+function initFan() {
+    const rows = document.getElementById("fan-rows");
+    if (!rows || rows.dataset.wired) return;
+    rows.dataset.wired = "1";
+    document.addEventListener("click", (e) => {
+        const wrap = document.getElementById("fan-apply-to-wrap");
+        if (wrap && !wrap.contains(e.target)) fanCloseApplyTo();
+    });
+    document.getElementById("btn-fan-add-row")?.addEventListener("click", () => fanAddRow());
+    document.getElementById("fan-curve-example-btn")?.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        let target = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("fan-value") ? document.activeElement : (window.__fanLastValueInput && document.body.contains(window.__fanLastValueInput) ? window.__fanLastValueInput : document.querySelector("#fan-rows .fan-row .fan-value"));
+        if (!target) return;
+        target.value = FAN_CURVE_EXAMPLE;
+        target.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    rows.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("fan-value")) window.__fanLastValueInput = e.target; });
+    document.getElementById("fan-algo-apply-select")?.addEventListener("change", (e) => { fanApplyAlgo = e.target.value; });
+    document.getElementById("btn-fan-clear")?.addEventListener("click", fanClearEditor);
+    document.getElementById("btn-fan-save")?.addEventListener("click", fanSaveProfile);
+    document.getElementById("btn-fan-delete")?.addEventListener("click", fanDeleteProfile);
+    document.getElementById("btn-fan-send-it")?.addEventListener("click", fanSendIt);
+    document.getElementById("btn-fan-remove-service")?.addEventListener("click", fanRemoveService);
+    document.getElementById("btn-fan-install")?.addEventListener("click", () => fanSend(FAN_INSTALL_CMD, "Installing fan-curve.service on {n}", svcTargets("fan"), "fan"));
+    document.getElementById("fan-select-all-checkbox")?.addEventListener("change", (e) => {
+        fanCheckedIds = e.target.checked ? new Set(fanProfiles.map((p) => p.id)) : new Set();
+        fanRenderList();
+    });
+    document.getElementById("btn-fan-apply-to-toggle")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const list = document.getElementById("fan-apply-to-list");
+        if (!list) return;
+        if (list.classList.contains("hidden")) {
+            fanPopulateApplyToList();
+            list.classList.remove("hidden");
+            positionApplyToDropdown("btn-fan-apply-to-toggle", "fan-apply-to-list");
+        } else list.classList.add("hidden");
+    });
+    document.getElementById("fan-apply-to-workers-option")?.addEventListener("click", () => { fanApplyToRigs.clear(); fanUpdateApplyToLabel(); fanCloseApplyTo(); });
+    document.getElementById("fan-apply-to-select-all-btn")?.addEventListener("click", () => {
+        fanApplyToRigs = new Set(Object.keys(rigsState || {}).filter((n) => n !== "rigs"));
+        fanUpdateApplyToLabel();
+        fanPopulateApplyToList();
+    });
+    document.getElementById("fan-apply-to-clear-btn")?.addEventListener("click", () => { fanApplyToRigs.clear(); fanUpdateApplyToLabel(); fanPopulateApplyToList(); });
+}
 function openFlightsheetsModal() {
     closeCmdModal();
     switchViewTab("flightsheets");
@@ -15661,7 +16080,7 @@ function renderOcAlgoSuggestions(inputEl) {
     box.scrollTop = prevScrollTop;
 }
 function addOcRow(row, opts) {
-    const r = row || { algo: "", lockCore: 0, coreOffset: 0, powerLimit: "", lockMem: 0, memOffset: 0, fan: "" };
+    const r = row || { algo: "", lockCore: 0, coreOffset: 0, powerLimit: "", lockMem: 0, memOffset: 0 };
     const tbody = document.getElementById("oc-rows");
     if (!tbody) return;
     const rowId = String(++ocRowIdCounter);
@@ -15680,7 +16099,6 @@ function addOcRow(row, opts) {
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockCore" value="${escapeHtml(String(r.lockCore ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="coreOffset" value="${escapeHtml(String(r.coreOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="fan" value="${escapeHtml(r.fan ?? "")}" placeholder="e.g. 75 or 30:30,40:45,50:65,55:90,65:100" /></td>
         <td><button class="oc-remove-row" title="Remove row">&times;</button></td>
     `;
     tr.querySelector(".oc-remove-row").addEventListener("click", (ev) => {
@@ -15697,12 +16115,9 @@ function addOcRow(row, opts) {
         if (!algoInput.dataset.suppressSuggestions) renderOcAlgoSuggestions(algoInput);
     });
     algoInput.addEventListener("focus", () => renderOcAlgoSuggestions(algoInput));
-    const fanInput = tr.querySelector('[data-oc-field="fan"]');
-    fanInput.addEventListener("focus", () => { activeOcFanInput = fanInput; });
     tbody.appendChild(tr);
     if (!opts || !opts.skipRebuild) rebuildOcRawFromRows();
 }
-let activeOcFanInput = null;
 let activeOcRow = null;
 function getActiveOcRow() {
     if (activeOcRow && document.body.contains(activeOcRow)) return activeOcRow;
@@ -15788,22 +16203,6 @@ function sendOcCmdPreview() {
         sendDirect(raw);
     }
 }
-function initOcFanCurveExampleButton() {
-    const btn = document.getElementById("oc-fan-curve-example-btn");
-    if (!btn) return;
-    btn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        ev.preventDefault();
-        let target = activeOcFanInput;
-        if (!target || !document.body.contains(target)) {
-            target = document.querySelector('#oc-rows .oc-row [data-oc-field="fan"]');
-        }
-        if (!target) return;
-        target.value = "30:30,40:45,50:65,55:90,65:100";
-        target.dispatchEvent(new Event("input", { bubbles: true }));
-        activeOcFanInput = target;
-    });
-}
 function clearOcRows() {
     const tbody = document.getElementById("oc-rows");
     if (tbody) tbody.innerHTML = "";
@@ -15836,7 +16235,6 @@ function collectOcRows() {
             powerLimit: nums.powerLimit,
             lockMem: nums.lockMem,
             memOffset: nums.memOffset,
-            fan: field("fan"),
         });
     }
     return rows;
@@ -15847,7 +16245,6 @@ function buildOcScriptFromRows() {
     const ocCfg = TEMPLATES_CONFIG.overclocking;
     let body = ocCfg.apply_script_header;
     for (const r of rows) {
-        const fan = classifyOcFanValue(r.fan);
         const algoPattern = r.algoNames.map(a => a.toLowerCase()).join("|");
         body += fillPlaceholders(ocCfg.apply_script_algo_block, {
             "ALGO": algoPattern,
@@ -15856,8 +16253,6 @@ function buildOcScriptFromRows() {
             "Power Limit": r.powerLimit,
             "Lock Memory Clock": r.lockMem,
             "Memory Clock Offset": r.memOffset,
-            "Fan Mode": fan.type,
-            "Fan Value": fan.value,
         });
     }
     return body + ocCfg.apply_script_footer;
@@ -15939,7 +16334,7 @@ function setOcApplyInvokeLine(scriptText, algo) {
 function parseOcScriptRows(scriptText) {
     const rows = [];
     if (!scriptText) return rows;
-    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*MEM=(-?\d+(?:\.\d+)?)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?)[ \t]*\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)"/gm;
+    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*MEM=(-?\d+(?:\.\d+)?)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?)[ \t]*(?:\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)")?/gm;
     let m;
     while ((m = blockRe.exec(scriptText)) !== null) {
         rows.push({
@@ -15950,7 +16345,7 @@ function parseOcScriptRows(scriptText) {
             lockMem: Number(m[4]),
             memOffset: Number(m[5]),
             powerLimit: m[6] === "" ? "" : Number(m[6]),
-            fan: m[8] || "",
+            fan: m[8] || "",  // only present in old scripts, used to migrate fan values to the Fan tab
         });
     }
     return rows;
@@ -20288,6 +20683,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["wallet-modal", "rigcontrol_wallet_modal_width"],
         ["fs-modal", "rigcontrol_fs_modal_width"],
         ["scheduler-modal", "rigcontrol_scheduler_modal_width"],
+        ["fan-modal", "rigcontrol_fan_modal_width"],
         ["workers-modal", "rigcontrol_overview_modal_width"],
         ["worker-detail", "rigcontrol_worker_detail_width"],
         ["gpus-modal", "rigcontrol_gpus_modal_width"],
@@ -20929,7 +21325,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-oc-add-row")?.addEventListener("click", () => addOcRow());
     document.getElementById("btn-oc-copy-cmd-preview")?.addEventListener("click", copyOcCmdPreviewToClipboard);
     document.getElementById("btn-oc-send-cmd-preview")?.addEventListener("click", sendOcCmdPreview);
-    initOcFanCurveExampleButton();
     document.getElementById("oc-raw")?.addEventListener("input", (e) => {
         loadOcRowsFromScript(e.target.value);
         autoResizeOcRaw();
@@ -21184,6 +21579,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateConfEditTypeUi();
     document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); loadTemplatesConfig(); });
     initScheduler();
+    initFan();
     initSvcApplyTo();
     document.querySelectorAll(".fs-remove-service").forEach((b) => b.addEventListener("click", () => fsRemoveService(b.dataset.service)));
     document.querySelectorAll(".fs-install-service").forEach((b) => b.addEventListener("click", () => fsInstallService(b.dataset.service)));

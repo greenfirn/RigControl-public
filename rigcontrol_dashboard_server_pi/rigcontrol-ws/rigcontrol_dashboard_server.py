@@ -80,6 +80,11 @@ class SchedulePutIn(BaseModel):
     name: str
     apply_to: List[str] = []
     rows: List[dict] = []
+class FanProfilePutIn(BaseModel):
+    name: str
+    apply_to: List[str] = []
+    apply_algo: str = ""
+    rows: List[dict] = []
 class QuickActionsIn(BaseModel):
     a: Optional[str] = ""
     b: Optional[str] = ""
@@ -281,6 +286,8 @@ quick_actions = {
     "c": ""
 }
 scheduler_profiles: Dict[str, dict] = {}
+fan_profiles: Dict[str, dict] = {}
+fan_migrated: bool = False
 telemetry_visible_groups: Optional[list] = None
 rig_offline_notifications: Dict[str, float] = {}
 rig_offline_notifications_lock = threading.Lock()
@@ -1547,6 +1554,8 @@ default_config = {
         "c": ""
     },
     "scheduler_profiles": {},
+    "fan_profiles": {},
+    "fan_migrated": False,
     "telemetry_visible_groups": None
 }
 def _client_ip(request: Request) -> str:
@@ -2362,7 +2371,7 @@ def test_dynamodb_connection():
         return {"ok": False, "message": f"Connection failed: {e}"}
     raise RuntimeError("No valid AWS credentials found in CSV")
 def load_all_settings():
-    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE
+    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE, fan_migrated
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r") as f:
@@ -2379,6 +2388,8 @@ def load_all_settings():
             worker_applied.update(config.get("worker_applied") or {})
             quick_actions.update(config.get("quick_actions", {}))
             scheduler_profiles.update(config.get("scheduler_profiles") or {})
+            fan_profiles.update(config.get("fan_profiles") or {})
+            fan_migrated = bool(config.get("fan_migrated", False))
             telemetry_visible_groups = config.get("telemetry_visible_groups", None)
             os.environ["EMAIL_ENABLED"] = str(notification_settings.get("email_enabled", True))
             os.environ["SMS_PRIMARY_ENABLED"] = str(notification_settings.get("sms_primary_enabled", False))
@@ -2459,6 +2470,8 @@ def save_all_settings():
             "notification_settings": notification_settings,
             "quick_actions": quick_actions,
             "scheduler_profiles": scheduler_profiles,
+            "fan_profiles": fan_profiles,
+            "fan_migrated": fan_migrated,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
             "worker_applied": worker_applied
@@ -4394,6 +4407,37 @@ async def delete_schedule(schedule_id: str):
     await save_all_settings_async()
     log(f"[Schedules] Deleted {schedule_id} ( existed: {existed} )")
     return {"status": "deleted", "id": schedule_id, "deleted_count": 1 if existed else 0}
+@router.get("/api/fan-profiles")
+async def get_fan_profiles():
+    return {"profiles": list(fan_profiles.values()), "migrated": fan_migrated}
+@router.put("/api/fan-profiles/{fan_id}")
+async def put_fan_profile(fan_id: str, payload: FanProfilePutIn):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(400, "Fan name is required")
+    fan_profiles[fan_id] = {
+        "id": fan_id,
+        "name": name,
+        "apply_to": [str(x) for x in payload.apply_to],
+        "apply_algo": (payload.apply_algo or "").strip(),
+        "rows": payload.rows,
+        "updated": int(time.time()),
+    }
+    await save_all_settings_async()
+    log(f"[Fan] Saved {fan_id} ( {name}, {len(payload.rows)} rows )")
+    return {"status": "ok", "id": fan_id}
+@router.delete("/api/fan-profiles/{fan_id}")
+async def delete_fan_profile(fan_id: str):
+    existed = fan_profiles.pop(fan_id, None) is not None
+    await save_all_settings_async()
+    log(f"[Fan] Deleted {fan_id} ( existed: {existed} )")
+    return {"status": "deleted", "id": fan_id, "deleted_count": 1 if existed else 0}
+@router.post("/api/fan-profiles-migrated")
+async def set_fan_migrated():
+    global fan_migrated
+    fan_migrated = True
+    await save_all_settings_async()
+    return {"status": "ok", "migrated": True}
 @router.get("/api/telemetry-columns")
 async def get_telemetry_columns():
     return {"visible_groups": telemetry_visible_groups}

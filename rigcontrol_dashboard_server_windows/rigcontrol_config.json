@@ -22,6 +22,8 @@
     "c": ""
   },
   "scheduler_profiles": {},
+  "fan_profiles": {},
+  "fan_migrated": false,
   "telemetry_visible_groups": [
     "cpu_temp",
     "cpu_usage",

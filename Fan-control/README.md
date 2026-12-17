@@ -56,7 +56,7 @@ sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/ma
 
 ## Recommended
 
-use one well planned fan curve at all times, for every algo. the fan speed is linearly interpolated between the curve points, so the gaps between points are averaged out: with `40:45,50:65` a GPU at 45°C runs the fans at 55%. a curve with a few well spaced points ends in smooth fan changes, no fixed speed per algo is needed, and the fans follow the temperature whatever is mining. per algo curves and fixed percents ([below](#fan-curve-per-algo--dashboard-overclocking-)) are optional extras.
+use one well planned fan curve at all times, for every algo. the fan speed is linearly interpolated between the curve points, so the gaps between points are averaged out: with `40:45,50:65` a GPU at 45°C runs the fans at 55%. a curve with a few well spaced points ends in smooth fan changes, no fixed speed per algo is needed, and the fans follow the temperature whatever is mining. per algo curves and fixed percents ([below](#fan-settings-per-algo--dashboard-fan-tab-)) are optional extras.
 
 ## Files - py-nvtool/
 
@@ -132,28 +132,31 @@ When a GPU goes to a VM the log shows (and `systemctl status` shows `GPU passthr
 [FAN] GPU passthrough ended, fan control resumed
 ```
 
-### Fan curve per algo ( dashboard overclocking )
+### Fan settings per algo ( dashboard Fan tab )
 
-the fan curve does not have to be the same for every algo. in the dashboard's Overclock module every algo row has a Fan field, and the overclock script it generates (`/usr/local/bin/gpu_apply_ocs.sh <algo>`, run when the miner starts) applies that row's fan setting together with the clocks and power limit:
+the fan setting does not have to be the same for every algo. the dashboard's Fan tab has a row per algo with a Fan % or Curve field, and writes `/usr/local/bin/gpu_apply_fans.sh <algo>` on the workers (Send it !). the overclock script `gpu_apply_ocs.sh <algo>` (run when the miner starts) calls it at its end when it exists, or run it on its own with the Apply Algo option:
 
 * a curve, `temp:percent` points like `30:30,40:45,50:65,55:90,65:100`: the script writes it as `--curve` into `/etc/systemd/system/fan-curve.service` and restarts the fan daemon, only when the curve actually changed
 * a single number, like `70`: a fixed fan percent. the script stops `fan-curve.service` (it would override the fixed speed) and sets the percent with py-nvtool
-* empty: the fans are left as they are
+* empty, or an algo without a row: the fans are left as they are ( not an error )
 
-fan settings stay as they are until a new setting is applied: a curve stays in `fan-curve.service` and a fixed percent stays set, also after the miner stops or the algo changes to a row with an empty Fan field. only the next overclock script run with a curve or a percent changes them.
+fan settings stay as they are until a new setting is applied: a curve stays in `fan-curve.service` and a fixed percent stays set, also after the miner stops or the algo changes to one without a fan setting.
 
-where the algo comes from: the algo name is the `ALGO` field of the flightsheet (the dashboard's Flightsheets module), or the `CUSTOM_MINER` name when a flightsheet has no algo. when a flightsheet is applied to a rig it is written to `/etc/rigcontrol/rig-gpu.json`, and when the miner starts the launcher reads `ALGO` from it. if the flightsheet has the Apply OC option on, the launcher then runs `/usr/local/bin/gpu_apply_ocs.sh <ALGO>`. the script lowercases the name and picks the matching `case` block, so the name in an Overclock row must match the flightsheet's algo (several names can share a row, separated by commas in the dashboard). a name without a row stops with `No OC profile defined for algo ...`, nothing is changed. the Overclock module can also run the script for one algo by hand, from its "apply" dropdown.
+the Fan tab also has the install / remove buttons for `fan-curve.service` ( only needed for curves ). Install runs `install_fan-curve.sh` verified against SHA256SUMS, which enables and starts the service with the default curve.
 
-an example with three algo rows, the complete script the dashboard generates (`sudo tee` writes it to `/usr/local/bin/gpu_apply_ocs.sh`): `pearlhash` with its own curve, `keryxhash` and `keryx-miner` sharing one row (and one curve), and `neb_tess` with a fixed fan percent. the clock and power numbers are only an example:
+earlier versions had the fan setting inside the Overclocking tab ( a Fan % or Curve column ). when the Fan tab is opened for the first time, the fan values found in the saved overclock profiles are copied into Fan profiles of the same name. the overclock profiles are not changed, saving one again drops the fan lines from its script.
+
+where the algo comes from: the algo name is the `ALGO` field of the flightsheet (the dashboard's Flightsheets module), or the `CUSTOM_MINER` name when a flightsheet has no algo. when a flightsheet is applied to a rig it is written to `/etc/rigcontrol/rig-gpu.json`, and when the miner starts the launcher reads `ALGO` from it. if the flightsheet has the Apply OC option on, the launcher then runs `/usr/local/bin/gpu_apply_ocs.sh <ALGO>`, which calls `gpu_apply_fans.sh <ALGO>`. the scripts lowercase the name and pick the matching `case` block, so the name in a Fan row must match the flightsheet's algo (several names can share a row, separated by commas in the dashboard).
+
+an example with three algo rows, the complete script the Fan tab generates: `pearlhash` with its own curve, `keryxhash` and `keryx-miner` sharing one row (and one curve), and `neb_tess` with a fixed fan percent:
 
 ```bash
-sudo tee /usr/local/bin/gpu_apply_ocs.sh > /dev/null <<'EOF'
+tee /usr/local/bin/gpu_apply_fans.sh > /dev/null <<'EOF'
 #!/bin/bash
-# gpu_apply_ocs.sh <algo_name> / <custom miner name>
-# Generated from the dashboard's Overclock module - edit there, not by hand.
-# Note: a row's Algorithm field can list multiple comma-separated algo names
-# (e.g. keryxhash,keryx-miner,keryx-minerx) - they're combined into one case
-# pattern below, joined by '|', so they all share this row's OC settings.
+# gpu_apply_fans.sh <algo_name> / <custom miner name>
+# Generated from the dashboard's Fan tab - edit there, not by hand.
+# Called by gpu_apply_ocs.sh at the end of an overclock apply, or run on its own.
+# An algo without a fan setting is left alone ( not an error ).
 
 ALGO="${1:-}"
 if [[ -z "$ALGO" ]]; then
@@ -162,58 +165,31 @@ if [[ -z "$ALGO" ]]; then
 fi
 
 ALGO_LOWER=$(echo "$ALGO" | tr '[:upper:]' '[:lower:]')
+FAN_MODE=""
+FAN_VALUE=""
 
 case "$ALGO_LOWER" in
     pearlhash)
-        CORE=0
-        CORE_OFFSET=150
-        MEM=0
-        MEM_OFFSET=1000
-        POWER_LIMIT=250
         FAN_MODE="curve"
         FAN_VALUE="30:30,40:45,50:65,55:90,65:100"
         ;;
     keryxhash|keryx-miner)
-        CORE=0
-        CORE_OFFSET=200
-        MEM=0
-        MEM_OFFSET=1500
-        POWER_LIMIT=200
         FAN_MODE="curve"
         FAN_VALUE="30:40,40:55,50:75,60:100"
         ;;
     neb_tess)
-        CORE=0
-        CORE_OFFSET=100
-        MEM=0
-        MEM_OFFSET=800
-        POWER_LIMIT=
         FAN_MODE="percent"
         FAN_VALUE="70"
         ;;
     *)
-        echo "No OC profile defined for algo '$ALGO' - add a row for it in the dashboard's Overclock module"
-        exit 1
+        echo "No fan setting defined for algo '$ALGO' - fans left as they are"
+        exit 0
         ;;
 esac
 
-echo "Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE"
-py-nvtool --setmem "$MEM"
-py-nvtool --setmemoffset "$MEM_OFFSET"
-py-nvtool --setcore "$CORE"
-py-nvtool --setcoreoffset "$CORE_OFFSET"
-if [[ -n "$POWER_LIMIT" ]]; then
-    py-nvtool --setpl "$POWER_LIMIT"
-fi
 if [[ "$FAN_MODE" == "percent" ]]; then
-    # fan-curve.service polls temps and re-asserts its OWN fan speed on its own
-    # schedule - left running, it fights (and eventually overrides) the static
-    # percent we're about to set, so stop it first whenever this algo wants a
-    # fixed percent instead of the curve. Waits (up to 5s, checking every 0.25s)
-    # for systemd to actually report it inactive before running py-nvtool below -
-    # `systemctl stop` returns as soon as the stop is REQUESTED, not once the
-    # daemon has actually exited, so running --setfan immediately after could still
-    # race a curve poll that's already in flight and get overwritten right after.
+    # fan-curve.service re-asserts its own fan speed on its own schedule and would override
+    # a fixed percent, so stop it first and wait ( up to 5s ) until systemd reports it inactive.
     if systemctl is-active --quiet fan-curve.service 2>/dev/null; then
         echo "Fan mode is 'percent' - stopping fan-curve.service so it doesn't override the fan percent..."
         systemctl stop fan-curve.service
@@ -222,35 +198,32 @@ if [[ "$FAN_MODE" == "percent" ]]; then
             sleep 0.25
         done
     fi
-fi
-if [[ "$FAN_MODE" == "percent" ]]; then
+    echo "Setting fans for algo '$ALGO': ${FAN_VALUE}%"
     py-nvtool --setfan "$FAN_VALUE"
-fi
-
-
-# fan-curve.service is installed ONCE, separately (Fan-control/py-nvtool/install_fan-curve.sh) -
-# this only ever updates its --curve value in place, and only restarts the already-running daemon
-# when that value actually changed, instead of rewriting/bouncing the whole service on every single
-# miner (re)start regardless of whether the curve differs from before.
-if [[ "$FAN_MODE" == "curve" ]]; then
+elif [[ "$FAN_MODE" == "curve" ]]; then
     FAN_SVC=/etc/systemd/system/fan-curve.service
     if [[ -f "$FAN_SVC" ]]; then
         CURRENT_CURVE=$(sed -n 's/.*--curve "\([^"]*\)".*/\1/p' "$FAN_SVC")
         if [[ "$CURRENT_CURVE" != "$FAN_VALUE" ]]; then
-            echo "Fan curve changed - updating fan-curve.service and restarting it..."
+            echo "Fan curve changed for algo '$ALGO' - updating fan-curve.service and restarting it..."
             sed -i "s|--curve \"[^\"]*\"|--curve \"$FAN_VALUE\"|" "$FAN_SVC"
             systemctl daemon-reload
             systemctl restart fan-curve.service
+        elif ! systemctl is-active --quiet fan-curve.service 2>/dev/null; then
+            echo "Fan curve unchanged but fan-curve.service is stopped - starting it..."
+            systemctl start fan-curve.service
         fi
     else
-        echo "WARNING: fan-curve.service is not installed - run Fan-control/py-nvtool/install_fan-curve.sh once to set it up, then re-apply OC"
+        echo "WARNING: fan-curve.service is not installed - use Install in the Fan tab, then apply again"
     fi
+else
+    echo "No fan setting for algo '$ALGO' - fans left as they are"
 fi
 EOF
-sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh
+sudo chmod +x /usr/local/bin/gpu_apply_fans.sh
 ```
 
-the dashboard's Fan field has an example button that fills in `30:30,40:45,50:65,55:90,65:100`. these scripts need py-nvtool and the fan service installed (see Install), the fan curve is only applied when the fan service exists. fans of a GPU passed through to a VM are not touched.
+the dashboard's Fan tab has a curve example button that fills in `30:30,40:45,50:65,55:90,65:100`. the fan curve is only applied when the fan service exists. fans of a GPU passed through to a VM are not touched.
 
 ### Failures and back-off
 
