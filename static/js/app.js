@@ -15250,6 +15250,7 @@ function fanSelectProfile(id) {
     fanApplyToRigs = new Set((p.apply_to || []).filter((n) => rigNames.has(n)));
     fanApplyAlgo = p.apply_algo || "";
     fanUpdateApplyToLabel();
+    fanSetLoadedNote("");
     fanResetRows(p.default_fan || "");
     fanSetServiceValues(p.service);
     const svcApplyEl = document.getElementById("fan-svc-apply");
@@ -15307,7 +15308,12 @@ async function fanDeleteProfile() {
     const st = document.getElementById("fan-status");
     if (st) st.textContent = failed.length ? `Failed to delete: ${failed.join(", ")}` : `Deleted ${list.length} fan profile${list.length !== 1 ? "s" : ""}`;
 }
+function fanSetLoadedNote(rig) {
+    const el = document.getElementById("fan-loaded-note");
+    if (el) el.textContent = rig ? ` - loaded from worker: ${rig}` : "";
+}
 function fanClearEditor() {
+    fanSetLoadedNote("");
     fanResetRows(FAN_CURVE_EXAMPLE);
     fanSetServiceValues(null);
     const svcApplyEl = document.getElementById("fan-svc-apply");
@@ -15426,6 +15432,7 @@ function fanHandleFetchResult(r) {
         defInput.dataset.orig = defInput.value;
         defInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
+    fanSetLoadedNote(r.rig);
     if (st) st.textContent = `Loaded the fan service settings and curve ( as the default ) from ${r.rig}`;
 }
 function fanSendIt() {

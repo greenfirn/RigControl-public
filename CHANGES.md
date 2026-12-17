@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan header note: loaded from worker
+
+**What:** after a Load from worker the Fan header reads "( 1 ) worker selected - loaded from worker: NAME". It is cleared by Clear and by loading a saved profile.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Fan tab loads from the worker when opened
 
 **What:** opening the Fan tab with exactly one worker selected ( or one in Apply to ) runs Load from worker automatically. It is skipped when the editor already holds work ( a profile selected, a name typed or an algo row filled ), so switching tabs never wipes edits.
