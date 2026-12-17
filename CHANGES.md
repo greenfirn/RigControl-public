@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog opens on the System tab
+
+**What:** the Watchdog config tabs now start on **System** ( was Mining ), same order System, Mining, Logs. The tab you click still sticks until the page reloads.
+
+**Verified:** page text only, NOT run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Commands page: Install / update miner-control starts with the no-service example
 
 **What:** the first example in "Install / update miner-control" ( Settings > Docs > Commands ) is now the install / update only command with no `--service` ( any worker, no GPU needed, no service written or restarted ), the GPU `--service gpu --enable` one is the second.
