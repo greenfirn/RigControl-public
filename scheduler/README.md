@@ -26,7 +26,7 @@ Remove it with the same command and `--remove` after `bash "$f"`. The schedule f
 * A stop time earlier than the start time runs overnight into the next day.
 * Rows that overlap in the same slot are marked in red with a warning under the table, and **Send it !** refuses to send until they are fixed. Switched off rows are not checked.
 * **Send it !** with **Save only** writes the schedule, the scheduler service is not touched ( a running service picks the change up within about 20 seconds ). **Save and start scheduler** also enables and starts the service.
-* The flightsheet is copied to the worker when you send, send again after editing a flightsheet.
+* A flightsheet is copied to the worker when you Send it !, send again to update saved flightsheets.
 
 ## What the service does
 

@@ -14464,9 +14464,7 @@ function schedCollectValidated() {
     if (conflicts.length) { alert("Overlapping schedules can't be saved or sent, see the warning under the table."); return null; }
     return rows;
 }
-function schedBuildConf() {
-    const rows = schedCollectValidated();
-    if (rows === null) return null;
+function schedConfFromRows(rows) {
     const schedules = [];
     rows.forEach((r) => {
         const fs = schedFlightsheetById(r.fsId);
@@ -14479,6 +14477,11 @@ function schedBuildConf() {
         });
     });
     return { enabled: true, schedules };
+}
+function schedBuildConf() {
+    const rows = schedCollectValidated();
+    if (rows === null) return null;
+    return schedConfFromRows(rows);
 }
 function schedBuildCommand(conf, mode) {
     const tag = "RIGCONTROL_SCHEDULER_CONF_EOF";
@@ -14495,6 +14498,7 @@ function schedBuildCommand(conf, mode) {
 }
 let schedProfiles = [];
 let schedSelectedId = "";
+let schedCheckedIds = new Set();
 async function schedLoadProfiles() {
     try {
         const res = await fetch(`${API}/api/schedules`);
@@ -14529,10 +14533,22 @@ function schedRenderList() {
         const item = document.createElement("div");
         item.className = "fs-item" + (p.id === schedSelectedId ? " selected" : "");
         item.dataset.id = p.id;
-        item.innerHTML = `<div class="fs-item-grid sched-item-grid">${cols.map((c) => `<span class="fs-item-col" title="${wdEsc(c)}">${wdEsc(c)}</span>`).join("")}</div>`;
-        item.addEventListener("click", () => schedSelectProfile(p.id));
+        item.innerHTML = `<input type="checkbox" class="rig-select-checkbox sched-select-checkbox" title="Select schedule"${schedCheckedIds.has(p.id) ? " checked" : ""}><div class="fs-item-grid sched-item-grid">${cols.map((c) => `<span class="fs-item-col" title="${wdEsc(c)}">${wdEsc(c)}</span>`).join("")}</div>`;
+        item.addEventListener("click", (e) => { if (!e.target.classList.contains("sched-select-checkbox")) schedSelectProfile(p.id); });
+        item.querySelector(".sched-select-checkbox").addEventListener("change", (e) => {
+            if (e.target.checked) schedCheckedIds.add(p.id); else schedCheckedIds.delete(p.id);
+            schedSyncSelectAll();
+        });
         list.appendChild(item);
     });
+    schedCheckedIds = new Set([...schedCheckedIds].filter((id) => schedProfiles.some((p) => p.id === id)));
+    schedSyncSelectAll();
+}
+function schedSyncSelectAll() {
+    const all = document.getElementById("sched-select-all-checkbox");
+    if (!all) return;
+    all.checked = schedProfiles.length > 0 && schedCheckedIds.size === schedProfiles.length;
+    all.indeterminate = schedCheckedIds.size > 0 && schedCheckedIds.size < schedProfiles.length;
 }
 function schedSelectProfile(id) {
     const p = schedProfiles.find((x) => x.id === id);
@@ -14576,20 +14592,25 @@ async function schedSaveProfile() {
     }
 }
 async function schedDeleteProfile() {
-    const p = schedProfiles.find((x) => x.id === schedSelectedId);
-    if (!p) { alert("Select a saved schedule in the list first"); return; }
-    if (!confirm(`Delete the saved schedule "${p.name}"?\n\nThe workers are not changed.`)) return;
-    try {
-        const res = await fetch(`${API}/api/schedules/${encodeURIComponent(p.id)}`, { method: "DELETE" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        schedSelectedId = "";
-        await schedLoadProfiles();
-        const st = document.getElementById("sched-status");
-        if (st) st.textContent = `Deleted "${p.name}"`;
-    } catch (e) {
-        console.error("Failed to delete the schedule", e);
-        alert("Failed to delete the schedule");
+    const ids = schedCheckedIds.size > 0 ? [...schedCheckedIds] : (schedSelectedId ? [schedSelectedId] : []);
+    const list = ids.map((id) => schedProfiles.find((x) => x.id === id)).filter(Boolean);
+    if (!list.length) { alert("Select a saved schedule in the list first"); return; }
+    if (!confirm(`Delete ${list.length} saved schedule${list.length !== 1 ? "s" : ""}?\n\n${list.map((p) => p.name).join("\n")}\n\nThe workers are not changed.`)) return;
+    const failed = [];
+    for (const p of list) {
+        try {
+            const res = await fetch(`${API}/api/schedules/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            schedCheckedIds.delete(p.id);
+            if (schedSelectedId === p.id) schedSelectedId = "";
+        } catch (e) {
+            console.error("Failed to delete the schedule", e);
+            failed.push(p.name);
+        }
     }
+    await schedLoadProfiles();
+    const st = document.getElementById("sched-status");
+    if (st) st.textContent = failed.length ? `Failed to delete: ${failed.join(", ")}` : `Deleted ${list.length} schedule${list.length !== 1 ? "s" : ""}`;
 }
 function schedClearEditor() {
     const rows = document.getElementById("sched-rows");
@@ -14614,7 +14635,51 @@ function schedSend(command, label) {
         sendDirect(command);
     }
 }
+function schedSendChecked() {
+    const profiles = [...schedCheckedIds].map((id) => schedProfiles.find((p) => p.id === id)).filter(Boolean);
+    const byWorker = new Map();
+    for (const p of profiles) {
+        const targets = (p.apply_to && p.apply_to.length) ? p.apply_to : Array.from(selectedRigs);
+        if (!targets.length) { alert(`"${p.name}" has no Apply To workers and no workers are selected`); return; }
+        for (const r of (p.rows || [])) {
+            const fs = schedFlightsheetById(r.flightsheet_id);
+            const slots = fs ? Array.from(new Set(schedParseFlightsheet(fs.Value).map((b) => b.slot))) : [];
+            if (!fs || !slots.length) { alert(`"${p.name}": the flightsheet ${r.fs_name || r.flightsheet_id || ""} is not in the dashboard`); return; }
+            const row = { id: r.id, enabled: r.enabled !== false, fsId: r.flightsheet_id, start: r.start, stop: r.stop, days: r.days || [], slots, profile: p.name };
+            if (schedHhmm(row.start) === null || schedHhmm(row.stop) === null || row.start === row.stop || !row.days.length) { alert(`"${p.name}": a row has no valid start / stop / days`); return; }
+            targets.forEach((w) => { if (!byWorker.has(w)) byWorker.set(w, []); byWorker.get(w).push(row); });
+        }
+    }
+    for (const [w, rows] of byWorker) {
+        const c = schedFindConflicts(rows);
+        if (c.length) { alert(`Overlapping schedules for ${w}: "${c[0].a.profile}" and "${c[0].b.profile}" overlap in the ${c[0].slots.join(" + ")} slot. Nothing was sent.`); return; }
+    }
+    const mode = document.getElementById("sched-send-mode")?.value === "start" ? "start" : "save";
+    const cmds = new Map();
+    byWorker.forEach((rows, w) => cmds.set(w, schedBuildCommand(schedConfFromRows(rows), mode)));
+    if (cmds.size === 0) { alert("The checked schedules have no rows"); return; }
+    const distinct = new Set(cmds.values());
+    if (document.getElementById("confirm-sched")?.checked && distinct.size > 1) {
+        alert("Confirm can't be used when the checked schedules send different commands to different workers, untick Confirm.");
+        return;
+    }
+    if (document.getElementById("confirm-sched")?.checked) {
+        const targets = [...cmds.keys()];
+        cmdModalRigOverride = targets;
+        const input = document.getElementById("cmd-input");
+        if (input) input.value = `# APPLY_TO=${targets.join(",")}\n` + [...distinct][0];
+        openCmdModal();
+        pendingSendLabel = "Sending schedule to {n}";
+        return;
+    }
+    cmds.forEach((cmd, w) => {
+        cmdModalRigOverride = [w];
+        pendingSendLabel = `Sending schedule to ${w}`;
+        sendDirect(cmd);
+    });
+}
 function schedSendIt() {
+    if (schedCheckedIds.size > 0) { schedSendChecked(); return; }
     const conf = schedBuildConf();
     if (conf === null) return;
     const mode = document.getElementById("sched-send-mode")?.value === "start" ? "start" : "save";
@@ -14732,6 +14797,10 @@ function initScheduler() {
     document.getElementById("btn-sched-add-row")?.addEventListener("click", () => { schedAddRow(); schedCheckOverlaps(); });
     document.getElementById("btn-sched-clear")?.addEventListener("click", schedClearEditor);
     document.getElementById("btn-sched-save")?.addEventListener("click", schedSaveProfile);
+    document.getElementById("sched-select-all-checkbox")?.addEventListener("change", (e) => {
+        schedCheckedIds = e.target.checked ? new Set(schedProfiles.map((p) => p.id)) : new Set();
+        schedRenderList();
+    });
     document.getElementById("btn-sched-delete")?.addEventListener("click", schedDeleteProfile);
     document.getElementById("btn-sched-load")?.addEventListener("click", schedLoadFromWorker);
     document.getElementById("btn-sched-send-it")?.addEventListener("click", schedSendIt);

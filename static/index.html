@@ -2542,7 +2542,7 @@ nvidia-smi
                     <div class="sched-top-row">
                         <span class="sched-worker-time" id="sched-worker-time"></span>
                     </div>
-                    <div class="section-header">Schedules <span class="wdconfig-section-header-hint">At the start time the flightsheet is applied to its slot ( the slot is taken from the flightsheet ), at the stop time the flightsheet that was running before is put back. A stop time earlier than the start time runs overnight into the next day. Times are the worker's local time. A flightsheet is copied to the worker when you Apply, apply again after editing it.</span></div>
+                    <div class="section-header">Schedules <span class="wdconfig-section-header-hint">At the start time the flightsheet is applied to its slot ( the slot is taken from the flightsheet ), at the stop time the flightsheet that was running before is put back. A stop time earlier than the start time runs overnight into the next day. Times are the worker's local time. A flightsheet is copied to the worker when you Send it !, send again to update saved flightsheets.</span></div>
                     <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
                         <button class="cmd-btn" id="btn-sched-add-row" title="Add a schedule row">+ Add Schedule</button>
                         <button class="cmd-btn secondary" id="btn-sched-load" title="Load the schedule saved on the worker in Apply to ( or the one selected worker )">&#8635; Load from worker</button>
@@ -2604,7 +2604,7 @@ nvidia-smi
                                 <input type="checkbox" id="confirm-sched">
                                 <span class="checkbox-text">Confirm</span>
                             </label>
-                            <button class="cmd-btn send-it" id="btn-sched-send-it" title="Send the schedule to the workers in Apply to ( the selected workers when it is on Workers ) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
+                            <button class="cmd-btn send-it" id="btn-sched-send-it" title="Send the schedule to the workers in Apply to ( the selected workers when it is on Workers ) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise. If saved schedules are checked in the list, sends those instead, each to its own Apply To workers ( rows of schedules that go to the same worker are combined, overlaps are refused ).">Send it !</button>
                             <button class="cmd-btn" id="btn-sched-save" title="Save this schedule on the dashboard server under the name ( the same name overwrites ). Overlapping rows can't be saved.">Save</button>
                             <button class="cmd-btn danger" id="btn-sched-delete" title="Delete the selected saved schedule from the dashboard server ( the workers are not changed )">Delete</button>
                             <button class="cmd-btn" id="btn-sched-clear" title="Remove all schedule rows ( nothing is changed on the workers until you Send it )">Clear</button>
@@ -2613,6 +2613,7 @@ nvidia-smi
                 </div>
                 <div class="fs-list-panel">
                     <div class="fs-list-header">
+                        <input type="checkbox" class="rig-select-checkbox" id="sched-select-all-checkbox" title="Select / unselect all saved schedules. Send it ! sends the checked ones ( each to its own Apply To workers ), Delete deletes them.">
                         <div class="fs-item-grid sched-item-grid">
                             <span class="fs-item-col">Scheduler Name</span>
                             <span class="fs-item-col" title="Which worker(s) the schedule is sent to">Apply To</span>

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler tab: hint wording
+
+**What:** the Schedules hint ( and `scheduler/README.md` ) now says "A flightsheet is copied to the worker when you Send it !, send again to update saved flightsheets." ( there is no Apply button any more ).
+
+**Verified:** text edit only.
+
+## Scheduler tab: multi select in the saved schedules list
+
+**What:** the saved schedules list has a check box per entry and a select all in the header ( same as the Flight Sheets list ). With entries checked, **Delete** deletes all of them ( asks first, lists the names ) and **Send it !** sends the checked ones instead of the editor: each schedule goes to its own Apply To workers ( the selected workers when it has none ), the rows of schedules that go to the same worker are combined into one schedule file for it, and any overlap in the same slot on a worker refuses the whole send with the names of the two schedules. Confirm can only be used when every worker gets the same command ( otherwise it asks to untick it ). The mode dropdown applies to all. Clicking an entry still loads it into the editor.
+
+**Verified:** node syntax check only, not loaded in a browser, the multi send was not tried on workers.
+
 ## Scheduler tab: text field background
 
 **What:** the Scheduler Name box was grey: the Flight Sheets tab styles `.fs-field-input` ( background, border, focus ) under `#fs-modal` only, so `#scheduler-modal .fs-field-input` and its `:focus` are added to those rules. The flightsheet dropdown and the time fields in the rows use the same class and get the same look.
