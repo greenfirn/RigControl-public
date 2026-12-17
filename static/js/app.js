@@ -14838,6 +14838,7 @@ function openSchedulerModal() {
         schedLoadProfiles();
         schedRefreshFilterLists();
         schedApplyFilters();
+        if (!document.querySelector("#sched-rows .sched-row")) schedAddRow();
         document.querySelectorAll("#sched-rows .sched-row").forEach((tr) => schedRefreshRow(tr));
         schedCheckOverlaps();
     });

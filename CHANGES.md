@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler shows an empty first row
+
+**What:** opening the Scheduler tab with no rows adds an empty schedule row ( like + Add Schedule ), the way the Fan tab does. It only happens when the editor has no rows, so loaded schedules are not touched.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Fan Service Settings back to one row that wraps
 
 **What:** the 8 fields are on a single row and wrap onto the next line only when there is not enough room ( was a fixed 4 per row ). Widths and spinners are unchanged.
