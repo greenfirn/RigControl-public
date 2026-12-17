@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Install / remove rows: workers box at the far left
+
+**What:** the "Apply to:" text in front of the row's workers dropdown is removed, the Workers box is the first thing at the far left of the row ( its tooltip explains it ).
+
+**Verified:** html edit only, not loaded in a browser.
+
 ## Install / remove rows: own workers selector
 
 **What:** the install / remove service row of the Flight Sheets, Scheduler and Watchdog tabs starts with its own **Apply to** workers dropdown ( Workers = the workers selected in the main list, Select All, Clear Selected, or ticked workers ), separate for each tab and separate from the tab's own Apply to. The Install / Remove buttons of that row act on it, a Confirm copy to Send Cmd gets the `# APPLY_TO=` line from it.
