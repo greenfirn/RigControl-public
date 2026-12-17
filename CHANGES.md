@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner configuration popup: "use args only" inside the Click to insert frame
+
+**What:** the "use args only, ignore other fields" checkbox now sits at the top of the Click to insert box instead of its own row above it. `index.html`, `app.js`. **Verified:** `node --check`; order of the two moves checked ( checkbox first ); not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner configuration popup: less spacing on the edges
+
+**What:** the tabs frame and the bottom frame now line up with the popup body ( 14px side margin ) instead of adding their own 8px on top of the existing padding, and the tabs frame padding is smaller. `app.css`. **Verified:** not rendered; tell me if a particular edge still looks too wide. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner configuration popup: footer divider line removed
+
+**What:** the footer row inside the new bottom frame no longer draws its own top divider line ( and padding / background ), the frame border is the only separation. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog Timings popup joins the grey popup theme
 
 **What:** checked that the new tabs ( Scheduler, Fan, Miner Versions, GitHub Token, Watchdog tables ) and all the new frames use the same theme variables as the older tabs ( `--border-frame`, `--frame-fill`, `--surface-flat`, `--surface-modal-panel`, no hard-coded greys ). The one gap was the new Watchdog Timings popup, which was missing from the "grey popups" rules; added to every one of them. `app.css`. **Verified:** brace count balanced; grep of selectors; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
