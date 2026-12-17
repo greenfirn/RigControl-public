@@ -10763,9 +10763,10 @@ body:not(.tabs-top) .view-tabs-sub {
 #fan-modal #btn-fan-plot-apply:hover {
     background: color-mix(in srgb, var(--text-success) 24%, transparent);
 }
-.fan-service-grid { display: flex; flex-wrap: wrap; gap: 10px 14px; }
-.fan-service-grid .field-group { min-width: 120px; flex: 0 0 auto; }
-.fan-service-grid .fan-svc-input { width: 110px; }
+.fan-service-grid { display: grid; grid-template-columns: repeat(4, var(--fan-svc-w, 120px)); gap: 10px 14px; justify-content: start; }
+.fan-service-grid .field-group { width: var(--fan-svc-w, 120px); }
+.fan-service-grid .field-group label { white-space: nowrap; }
+.fan-service-grid .fan-svc-input { width: 100%; box-sizing: border-box; }
 #fan-modal .fan-item-grid {
     grid-template-columns: var(--fan-c0, auto) var(--fan-c1, auto) var(--fan-c2, auto) var(--fan-c3, auto) minmax(0, 1fr) minmax(0, 1fr);
 }
@@ -10868,3 +10869,8 @@ body:not(.tabs-top) .view-tabs-sub {
     opacity: 1;
 }
 #fan-modal .fan-item-grid .fs-item-col { min-width: 0; }
+.fan-table td:nth-child(2) { width: 1%; }
+.fan-table td:nth-child(2) .fan-value { width: auto; max-width: none; }
+.fan-table td:nth-child(1) { width: 1%; white-space: nowrap; }
+.fan-table td:nth-child(1) .fan-algo { width: auto; max-width: none; }
+.fan-table td:nth-child(1) .wdconfig-algo-autocomplete { display: inline-block; }

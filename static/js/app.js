@@ -15042,6 +15042,40 @@ function fanInstallCommand() {
     if (d.type !== "curve") return FAN_INSTALL_CMD;
     return FAN_INSTALL_CMD.replace('&& bash \"$f\";', `&& bash \"$f\" --curve \"${d.value}\";`);
 }
+function fanSizeServiceFields() {
+    const labels = [...document.querySelectorAll("#fan-modal .fan-service-grid label")];
+    if (!labels.length) return;
+    const ctx = document.createElement("canvas").getContext("2d");
+    let w = 0;
+    labels.forEach((l) => {
+        const cs = getComputedStyle(l);
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        w = Math.max(w, ctx.measureText(l.textContent.trim()).width);
+    });
+    document.getElementById("fan-modal")?.style.setProperty("--fan-svc-w", `${Math.ceil(w) + 24}px`);
+}
+function fanSizeValueInputs() {
+    const ctx = document.createElement("canvas").getContext("2d");
+    const heads = [...document.querySelectorAll("#fan-modal .fan-table thead th")];
+    const headW = (idx) => {
+        const th = heads[idx];
+        if (!th) return 0;
+        const cs = getComputedStyle(th);
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        return Math.ceil(ctx.measureText(th.textContent.trim()).width) + 28;
+    };
+    const size = (sel, idx) => {
+        const min = headW(idx);
+        document.querySelectorAll(sel).forEach((inp) => {
+            const cs = getComputedStyle(inp);
+            ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const text = inp.value || inp.placeholder || "";
+            inp.style.width = `${Math.max(min, Math.ceil(ctx.measureText(text).width) + 28)}px`;
+        });
+    };
+    size("#fan-rows .fan-algo", 0);
+    size("#fan-rows .fan-value", 1);
+}
 function fanAddDefaultRow(value) {
     const tbody = document.getElementById("fan-rows");
     if (!tbody) return;
@@ -15053,6 +15087,7 @@ function fanAddDefaultRow(value) {
         <td class="fan-col-del"></td>
     `;
     tbody.insertBefore(tr, tbody.firstChild);
+    fanSizeValueInputs();
 }
 function fanDefaultValue() {
     return (document.querySelector("#fan-rows .fan-default-row .fan-value")?.value || "").trim();
@@ -15085,6 +15120,7 @@ function fanAddRow(row) {
     tr.querySelector(".fan-del").addEventListener("click", (ev) => { ev.stopPropagation(); tr.remove(); fanPopulateApplyAlgo(); });
     tbody.appendChild(tr);
     fanPopulateApplyAlgo();
+    fanSizeValueInputs();
 }
 function fanCollectRows(opts) {
     const rows = [];
@@ -15476,6 +15512,7 @@ function openFanModal() {
     fanUpdateTargetCount();
     const status = document.getElementById("fan-status");
     if (status) status.textContent = "";
+    fanSizeServiceFields();
     if (!document.querySelector("#fan-rows .fan-default-row")) fanResetRows(FAN_CURVE_EXAMPLE);
     if (!document.querySelector("#fan-rows .fan-row:not(.fan-default-row)")) fanAddRow();
     fanLoadProfiles().then(() => fanMigrateFromOverclocks());
@@ -15684,7 +15721,7 @@ function initFanPlot() {
     document.getElementById("btn-fan-plot-reset")?.addEventListener("click", fanPlotResetActive);
     const rows = document.getElementById("fan-rows");
     rows.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("fan-value")) { if (fanPlotActive !== e.target) fanPlotDraft = null; fanPlotActive = e.target; fanPlotDraw(); } });
-    rows.addEventListener("input", (e) => { if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) { if (e.target.classList.contains("fan-value")) { fanPlotActive = e.target; fanPlotDraft = null; } fanPlotDraw(); } });
+    rows.addEventListener("input", (e) => { if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) fanSizeValueInputs(); if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) { if (e.target.classList.contains("fan-value")) { fanPlotActive = e.target; fanPlotDraft = null; } fanPlotDraw(); } });
     rows.addEventListener("click", () => setTimeout(fanPlotDraw, 0));
     document.getElementById("btn-fan-plot-close")?.addEventListener("click", fanPlotHide);
     document.getElementById("btn-fan-plot-close-btn")?.addEventListener("click", fanPlotHide);

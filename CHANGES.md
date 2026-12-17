@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan Service Settings: 4 per row
+
+**What:** the Fan Service Settings fields are laid out 4 per row ( 2 rows of 4 ).
+
+**Verified:** CSS only, not run in a browser.
+
+## Fan Service Settings fields shrink to the longest title
+
+**What:** every Fan Service Settings field is as wide as the longest title ( measured with the label font ) plus 24px, all the same width, instead of the fixed 110-120px.
+
+**Verified:** node syntax check, not run in a browser.
+
+## Fan Algorithm box sizes to its content too
+
+**What:** the Algorithm boxes size to their text ( or placeholder ) plus 28px, same as Fan % or Curve, and neither box is ever narrower than its column title plus the padding. The two columns shrink to their widest box.
+
+**Verified:** node syntax check, not run in a browser.
+
+## Fan % or Curve field sizes to its content
+
+**What:** the Fan % or Curve boxes in the Fan table are as wide as their text ( or their placeholder when empty ) plus 28px padding, and grow / shrink while typing, loading a profile or applying from the plot. The column shrinks to the widest box.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Fan plot buttons right justified
 
 **What:** Apply, Reset and Close are all right justified together in the plot module ( was Close alone on the right ).
