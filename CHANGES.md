@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: Severity is the second column
+
+**What:** Severity moved to the column right after On in the System, Mining and Logs tables ( header and cell ). The Mining table width rule for the number boxes follows the new column positions. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; the severity select is read by class, not position; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog: new rows default to Mode Regular
+
+**What:** a new System, Mining or Logs row starts with Mode Regular ( System and Logs rows were Both ). Rows loaded from a saved config keep their saved mode, a System / Logs row saved without a mode is still read as Both, so old configs behave as before. `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: Grace / Cooldown / Stop After Fails in a dialog
 
 **What:** the three columns of the System, Mining and Logs tables are one **Timings** column with a dropdown. It shows `Default` while the row has the values a new row starts with ( Mining 3 / 600 / 5, System 3 / 600 / 0, Logs 1 / 600 / 5 ) and `Configure` once they were changed ( never the values ), clicking it opens a dialog with Grace Checks, Cooldown (s) and Stop After Fails ( OK / Cancel ). The three values are still stored in the row ( hidden inputs ), so the config text is unchanged. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.

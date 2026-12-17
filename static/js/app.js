@@ -17943,6 +17943,7 @@ function addWdConfigRow(row, opts) {
     tr.dataset.wdRowId = rowId;
     tr.innerHTML = `
         ${wdEnabledCellHtml(r.enabled)}
+        <td><select class="wdconfig-severity-select" data-severity="${sevNow}" title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts">${wdSeverityOptions(sevNow)}</select></td>
         <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex. With a Docker word: the miner running in that container." autocomplete="off" /></td>
         ${wdScopeCellHtml(r.mode, r.docker, r.image, "regular")}
         <td>
@@ -17955,7 +17956,6 @@ function addWdConfigRow(row, opts) {
         <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.minWatts}" /></td>
         <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.maxWatts}" /></td>
         <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="1" step="1" value="${r.grace}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.cooldown}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this algorithm has acted this many times since it last started. 0 disables this - the service never stops itself for this algo." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
-        <td><select class="wdconfig-severity-select" data-severity="${sevNow}" title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts">${wdSeverityOptions(sevNow)}</select></td>
         <td><button class="wdconfig-remove-row" title="Remove row">&times;</button></td>
     `;
     tr.querySelector(".wdconfig-remove-row").addEventListener("click", (ev) => {
@@ -18107,7 +18107,7 @@ function selectFirstWdLogTermRow() {
     }
 }
 function addWdLogTermRow(row, opts) {
-    const r = row || { contains: "", notContains: "", severity: "warn", actions: {}, customScript: "", slot: "gpu", grace: 1, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT, mode: "both" };
+    const r = row || { contains: "", notContains: "", severity: "warn", actions: {}, customScript: "", slot: "gpu", grace: 1, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT, mode: "regular" };
     const tbody = document.getElementById("wdconfig-logterm-rows");
     if (!tbody) return;
     const rowId = String(++wdLogTermRowIdCounter);
@@ -18125,12 +18125,12 @@ function addWdLogTermRow(row, opts) {
         .join("");
     tr.innerHTML = `
         ${wdEnabledCellHtml(r.enabled)}
+        <td><select class="wdconfig-severity-select" data-severity="${r.severity}">${severityOptions}</select></td>
         <td><select class="wdconfig-logterm-slot" title="Which worker log this term scans - All checks every enabled Watch Slot above">${slotOptions}</select></td>
         <td><input type="text" class="wdconfig-input wdconfig-logterm-contains" value="${escapeHtml(r.contains)}" placeholder="e.g. error, timeout" autocomplete="off" title="Comma-separated list - line must contain ALL of these to match" /></td>
         <td><input type="text" class="wdconfig-input wdconfig-logterm-notcontains" value="${escapeHtml(r.notContains)}" placeholder="e.g. debug" autocomplete="off" title="Comma-separated list - line must contain NONE of these to match" /></td>
-        <td><select class="wdconfig-severity-select" data-severity="${r.severity}">${severityOptions}</select></td>
         <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive matching Log Watcher cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this term" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-stop-after" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this term has acted this many times since it last started. 0 disables this - the service never stops itself for this term." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
-        ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "both")}
+        ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "regular")}
         <td><button class="wdconfig-remove-row" title="Remove term">&times;</button></td>
     `;
     wdBindScopeCell(tr, () => rebuildWdRawFromSettings());
@@ -18591,7 +18591,7 @@ function applyWdSysRuleTypeFields(tr) {
     tr.querySelector(".wdconfig-sysrule-hosts").disabled = !use.hosts;
 }
 function addWdSysRuleRow(row, opts) {
-    const r = row || { type: "", temp: 0, power: 0, hosts: "", actions: {}, customScript: "", grace: 3, cooldown: 600, stopAfter: 0, severity: "warn", mode: "both" };
+    const r = row || { type: "", temp: 0, power: 0, hosts: "", actions: {}, customScript: "", grace: 3, cooldown: 600, stopAfter: 0, severity: "warn", mode: "regular" };
     const sysSev = WD_LOG_WATCHER_SEVERITIES.includes(r.severity) ? r.severity : "warn";
     const tbody = document.getElementById("wdconfig-sysrule-rows");
     if (!tbody) return;
@@ -18605,13 +18605,13 @@ function addWdSysRuleRow(row, opts) {
         WD_SYSTEM_TYPES.map(([v, l]) => `<option value="${v}"${v === r.type ? " selected" : ""}>${l}</option>`).join("");
     tr.innerHTML = `
         ${wdEnabledCellHtml(r.enabled)}
+        <td><select class="wdconfig-severity-select wdconfig-sysrule-severity" data-severity="${sysSev}" title="Severity shown on the Status Log entry and the Action Output row when this rule acts">${wdSeverityOptions(sysSev)}</select></td>
         <td><select class="wdconfig-sysrule-type" title="What to monitor">${typeOptions}</select></td>
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-temp" min="0" step="1" value="${r.temp || 0}" title="Temperature limit in C, 0 = off" /></td>
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-power" min="0" step="1" value="${r.power || 0}" title="GPU power limit in W, 0 = off" /></td>
         <td><input type="text" class="wdconfig-input wdconfig-sysrule-hosts" value="${escapeHtml(r.hosts || "")}" placeholder="1.1.1.1:53, 8.8.8.8:53" autocomplete="off" title="host or host:port list, port 53 if none, triggers when none of them answer" /></td>
         <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive failing System Monitor cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this rule" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-stop-after" min="0" step="1" value="${r.stopAfter || 0}" title="Stops the watchdog service itself once this rule has acted this many times, 0 = never" /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
-        <td><select class="wdconfig-severity-select wdconfig-sysrule-severity" data-severity="${sysSev}" title="Severity shown on the Status Log entry and the Action Output row when this rule acts">${wdSeverityOptions(sysSev)}</select></td>
-        ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "both")}
+        ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "regular")}
         <td><button class="wdconfig-remove-row" title="Remove rule">&times;</button></td>
     `;
     applyWdSysRuleTypeFields(tr);

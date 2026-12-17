@@ -385,12 +385,12 @@
                                     <thead>
                                         <tr>
                                             <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
+                                            <th title="Severity shown on the Status Log entry and the Action Output row when this rule acts - Good, Warn, Important, Critical">Severity</th>
                                             <th title="What to monitor: GPU crash ( nvidia-smi errors or a GPU gone ), GPU temp / power, CPU temp, Internet not responding">Hardware</th>
                                             <th title="Triggers above this temperature, GPU temp and CPU temp rules ( 0 = off )">Temp Limit (&deg;C)</th>
                                             <th title="Triggers when a GPU draws more than this, GPU temp rule ( 0 = off )">Power Limit (W)</th>
                                             <th title="Internet rule: host or host:port list ( port 53 if none ), triggers when none of them answer">Hosts</th>
                                             <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
-                                            <th title="Severity shown on the Status Log entry and the Action Output row when this rule acts - Good, Warn, Important, Critical">Severity</th>
                                             <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
                                             <th></th>
                                         </tr>
@@ -499,6 +499,7 @@
                                 <thead>
                                     <tr>
                                         <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
+                                        <th title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts - Good, Warn, Important, Critical">Severity</th>
                                         <th title="Optional. The miner this row applies to, matched without case, dashes or spaces against the miner name in the dashboard ( WildRig, XMRig, T-Rex ... ). Blank = any miner. A row with a miner is used for that miner + algorithm instead of the plain algorithm row. ">Miner</th>
                                         <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
                                         <th>Algorithm</th>
@@ -506,7 +507,6 @@
                                         <th title="Minimum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Min Watts</th>
                                         <th title="Maximum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Max Watts</th>
                                         <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
-                                        <th title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts - Good, Warn, Important, Critical">Severity</th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -595,10 +595,10 @@
                                     <thead>
                                         <tr>
                                             <th title="On: the row is actively checked. Off: it stays in the config but the watchdog skips it.">On</th>
+                                            <th>Severity</th>
                                             <th title="Which worker log this term scans - All checks every enabled Watch Slot above">Slot</th>
                                             <th title="Comma-separated list - line must contain ALL of these to match">Contains</th>
                                             <th title="Comma-separated list - line must contain NONE of these to match">Not Contains</th>
-                                            <th>Severity</th>
                                             <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
                                             <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
                                             <th></th>
