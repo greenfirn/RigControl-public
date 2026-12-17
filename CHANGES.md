@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Wallets tab moved to the first place of the second tab row
+
+**What:** Wallets is now the first tab of the second row ( before Flight Sheets ), out of the main row.
+
+**Verified:** tab markup checked, not run in a browser.
+
 ## Fan plot is a draft: Apply to Fan % or Curve / Reset to Fan % or Curve
 
 **What:** dragging, adding and removing points now only change the plot ( the title says when it has unapplied changes ). **Apply to Fan % or Curve** writes the plot's curve into the active row's Fan % or Curve field, **Reset to Fan % or Curve** throws the plot changes away and draws the field's value again. Typing in the field, or clicking another row's field, also drops the draft. Nothing is sent to workers by these buttons ( Send it ! does that ). Double-click on a % / empty row starts a draft from the example curve.
