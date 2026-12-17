@@ -2302,50 +2302,52 @@
                 <span id="saved-cmd-status" class="wdconfig-status"></span>
                 <button type="button" class="cmd-header-close" id="btn-close-cmd-modal" title="Close">&#10005;</button>
             </div>
-            <div class="cmd-main-tabs" id="cmd-main-tabs">
-                <button type="button" class="cmd-main-tab-btn active" id="cmd-main-tab-btn-send" data-tab-panel="send">Send</button>
-                <button type="button" class="cmd-main-tab-btn" id="cmd-main-tab-btn-history" data-tab-panel="history">History</button>
-                <button type="button" class="cmd-main-tab-btn" id="cmd-main-tab-btn-output" data-tab-panel="output">Output</button>
-            </div>
-            <div class="cmd-main-tab-panel" data-tab-panel="send">
-                <textarea
-                    id="cmd-input"
-                    spellcheck="false"
-                    placeholder="# Enter command(s) to execute on selected workers
-# Example:
-uptime
-df -h
-nvidia-smi
-"></textarea>
-                <div class="cmd-resize-divider" id="cmd-resize-divider" title="Drag to resize"></div>
-                <div class="input-help">Ctrl+Enter to send</div>
-            </div>
-            <div class="cmd-main-tab-panel hidden" data-tab-panel="history">
-                <div class="cmd-history-panel">
-                    <div class="cmd-history-list-wrap">
-                        <div class="cmd-history-list-header">
-                            <input type="checkbox" class="rig-select-checkbox" id="cmd-history-select-all" title="Select / unselect all visible history entries">
-                            <div class="fs-item-grid">
-                                <span class="fs-item-col fs-item-col-name">Command</span>
-                                <span class="fs-item-col fs-item-col-applyto">Apply To</span>
+            <div class="cmd-upper-frame">
+                <div class="cmd-main-tabs" id="cmd-main-tabs">
+                    <button type="button" class="cmd-main-tab-btn active" id="cmd-main-tab-btn-send" data-tab-panel="send">Send</button>
+                    <button type="button" class="cmd-main-tab-btn" id="cmd-main-tab-btn-history" data-tab-panel="history">History</button>
+                    <button type="button" class="cmd-main-tab-btn" id="cmd-main-tab-btn-output" data-tab-panel="output">Output</button>
+                </div>
+                <div class="cmd-main-tab-panel" data-tab-panel="send">
+                    <textarea
+                        id="cmd-input"
+                        spellcheck="false"
+                        placeholder="# Enter command(s) to execute on selected workers
+    # Example:
+    uptime
+    df -h
+    nvidia-smi
+    "></textarea>
+                    <div class="cmd-resize-divider" id="cmd-resize-divider" title="Drag to resize"></div>
+                    <div class="input-help">Ctrl+Enter to send</div>
+                </div>
+                <div class="cmd-main-tab-panel hidden" data-tab-panel="history">
+                    <div class="cmd-history-panel">
+                        <div class="cmd-history-list-wrap">
+                            <div class="cmd-history-list-header">
+                                <input type="checkbox" class="rig-select-checkbox" id="cmd-history-select-all" title="Select / unselect all visible history entries">
+                                <div class="fs-item-grid">
+                                    <span class="fs-item-col fs-item-col-name">Command</span>
+                                    <span class="fs-item-col fs-item-col-applyto">Apply To</span>
+                                </div>
+                            </div>
+                            <div id="cmd-history-list" class="fs-list">
                             </div>
                         </div>
-                        <div id="cmd-history-list" class="fs-list">
-                        </div>
+                        <div class="cmd-history-hsizer" id="cmd-history-hsizer" title="Drag to resize"></div>
+                        <textarea
+                            id="cmd-history-textarea"
+                            class="fs-pools-textarea cmd-history-textarea"
+                            spellcheck="false"
+                            placeholder="Select an entry on the left to see its full command text here. You can edit it, and the edited text is what gets sent."
+                        ></textarea>
                     </div>
-                    <div class="cmd-history-hsizer" id="cmd-history-hsizer" title="Drag to resize"></div>
-                    <textarea
-                        id="cmd-history-textarea"
-                        class="fs-pools-textarea cmd-history-textarea"
-                        spellcheck="false"
-                        placeholder="Select an entry on the left to see its full command text here. You can edit it, and the edited text is what gets sent."
-                    ></textarea>
+                    <div class="cmd-history-vsizer" id="cmd-history-vsizer" title="Drag to resize"></div>
                 </div>
-                <div class="cmd-history-vsizer" id="cmd-history-vsizer" title="Drag to resize"></div>
-            </div>
-            <div class="cmd-main-tab-panel hidden" data-tab-panel="output">
-                <pre id="cmd-output" class="cmd-output"></pre>
-                <div class="cmd-output-resize-divider" id="cmd-output-resize-divider" title="Drag to resize"></div>
+                <div class="cmd-main-tab-panel hidden" data-tab-panel="output">
+                    <pre id="cmd-output" class="cmd-output"></pre>
+                    <div class="cmd-output-resize-divider" id="cmd-output-resize-divider" title="Drag to resize"></div>
+                </div>
             </div>
             <div class="saved-cmd-toolbar">
                 <input
