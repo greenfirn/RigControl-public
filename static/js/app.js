@@ -7937,7 +7937,7 @@ function renderMinerUpdatesNotice() {
     row.className = "action-output-row single-line action-output-pinned";
     row.dataset.severity = "warn";
     const parts = [];
-    if (ups.length) parts.push(`Workers need a miner update: ${ups.map((u) => `${u.name} ${u.latest}: ${(u.workers || []).map((w) => `${w.rig} ${w.current || "-"}`).join(", ")}`).join(" | ")}`);
+    if (ups.length) parts.push(`Workers need a miner update: ${ups.map((u) => `${u.name} ${u.latest}: ${(u.workers || []).map((w) => `${w.rig} ${w.current || "-"}`).join(", ")}`).join(" | ")} ( with MINER_LATEST_VERSIONS on restart miners to update )`);
     if (tps.length) parts.push("Templates have available updates");
     const text = parts.join(" || ");
     row.textContent = text;

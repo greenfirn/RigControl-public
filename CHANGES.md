@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: restart hint in the worker message
+
+**What:** the workers part of the Action Output message ends with `( with MINER_LATEST_VERSIONS on restart miners to update )`. `app.js`. **Verified:** `node --check` only, not in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: Check time row no longer wraps
 
 **What:** the "Check time" label, time box and "daily, server time" text stay on one line ( `app.css`, `.miner-check-row` rules ). **Verified:** not rendered, sandbox has no browser; CSS only. Rerun `tools\make-sha256sums.bat` before pushing.
