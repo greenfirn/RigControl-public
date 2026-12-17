@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog tab: Enable row and toolbar in a frame
+
+**What:** the row with the Enable System Monitor / Mining Watchdog / Log Watcher checkboxes and the toolbar under it ( profile name, Apply to, buttons ) are wrapped in one frame with the same 2px `--border-frame` border as the panels above. `index.html`, `app.css`. **Verified:** div balance; not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog Logs tab: Stale Log (s) box styled
 
 **What:** the Stale Log (s) box in the Logs tab had no styling ( the number box rules only covered the Mining tab's panel and the loops row ). It now has the same size, border, background and font as the other small number boxes. `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
