@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd: resize divider lines hidden
+
+**What:** the horizontal divider bars under the command box, under the History list and under the Output box no longer draw a line. They still resize by dragging ( same spot, same cursor ) and show the accent line on hover / while dragging. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Send Cmd: "Ctrl+Enter to send" note moved to a tooltip
 
 **What:** the note under the command box is removed; the command box now shows "Ctrl+Enter to send" as its tooltip. `index.html`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

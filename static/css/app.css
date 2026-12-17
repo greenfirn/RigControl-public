@@ -11116,3 +11116,15 @@ body #cmd-modal .fs-list-panel { border: 2px solid var(--border-frame); border-r
 body #logs-modal .logs-toolbar { border: 2px solid var(--border-frame); border-radius: 6px; margin: 8px 8px 0; padding: 8px; box-sizing: border-box; }
 body #logs-modal .logs-toolbar-sep { display: none; }
 body #cmd-modal .cmd-main-tabs { border-bottom: 0; }
+body #cmd-modal .cmd-resize-divider,
+body #cmd-modal .cmd-output-resize-divider,
+body #cmd-modal .cmd-history-vsizer { background: transparent; border: 0; }
+body #cmd-modal .cmd-resize-divider::after,
+body #cmd-modal .cmd-output-resize-divider::after,
+body #cmd-modal .cmd-history-vsizer::after { background: transparent; }
+body #cmd-modal .cmd-resize-divider:hover::after,
+body #cmd-modal .cmd-resize-divider.dragging::after,
+body #cmd-modal .cmd-output-resize-divider:hover::after,
+body #cmd-modal .cmd-output-resize-divider.dragging::after,
+body #cmd-modal .cmd-history-vsizer:hover::after,
+body #cmd-modal .cmd-history-vsizer.dragging::after { background: var(--text-accent); }
