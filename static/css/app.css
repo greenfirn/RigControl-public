@@ -10829,13 +10829,11 @@ body:not(.tabs-top) .view-tabs-sub {
     transform: translate(-50%, -50%);
 }
 #fan-plot-wrap .fan-plot-btns {
-    justify-content: flex-start;
+    justify-content: flex-end;
     gap: 10px;
     margin-top: 6px;
 }
-#fan-plot-wrap .fan-plot-btns .fan-plot-close-btn {
-    margin-left: auto;
-}
+
 #fan-plot-wrap .cmd-btn {
     min-width: 3.7em;
     height: 2.3em;

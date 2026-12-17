@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot buttons right justified
+
+**What:** Apply, Reset and Close are all right justified together in the plot module ( was Close alone on the right ).
+
+**Verified:** CSS only, not run in a browser.
+
 ## Settings Docs: Open on GitHub link left justified
 
 **What:** the Open on GitHub link in the Docs viewer bar now sits right after Reload with the other controls instead of being pushed to the right edge.
