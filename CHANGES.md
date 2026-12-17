@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner configuration popup: bottom frame lines up with the frames above
+
+**What:** from a screenshot, the bottom frame ( version / Clear / Cancel / Apply ) was inset more on the right and bottom than the frames above it, because it sat outside the popup body with its own margins. It is now the last item inside the popup body, so it has exactly the same left / right edges and spacing as the other frames; it sticks to the bottom of the body when the body scrolls. `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner configuration popup: less spacing around the bottom frame
 
 **What:** the bottom frame ( version row with Clear / Cancel / Apply ) has a smaller inner padding ( 4px / 6px ), 8px below it instead of 14px, and the popup body has 8px of bottom padding instead of 14px. Side margins still line up with the frames above. `app.css`. **Verified:** not rendered; if an edge still looks too wide, tell me which one. Rerun `tools\make-sha256sums.bat` before pushing.
