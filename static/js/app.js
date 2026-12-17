@@ -17916,7 +17916,7 @@ function wdApplyMiningMinerState(tr) {
     if (!miner) return;
     const isContainer = (tr.querySelector(".wdconfig-scope-mode")?.value || "") === "container";
     miner.disabled = isContainer;
-    miner.style.visibility = isContainer ? "hidden" : "";
+    miner.style.display = isContainer ? "none" : "";
 }
 function wdFitSelectToText(sel) {
     const opt = sel.options[sel.selectedIndex];
@@ -18605,7 +18605,7 @@ function applyWdSysRuleTypeFields(tr) {
     for (const [sel, on] of [[".wdconfig-sysrule-temp", use.temp], [".wdconfig-sysrule-power", use.power], [".wdconfig-sysrule-hosts", use.hosts]]) {
         const el = tr.querySelector(sel);
         el.disabled = !on;
-        el.style.visibility = on ? "" : "hidden";
+        el.style.display = on ? "" : "none";
     }
 }
 function addWdSysRuleRow(row, opts) {
