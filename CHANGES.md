@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner version message: one line per download
+
+**What:** templates that share a download ( the five srbminer ones, same GitHub repo ) are listed once in the pinned "Newer miner versions available" message and in the automatic update notice ( the first name, e.g. `srbminer 3.0.0 -> 3.1.0` ). The automatic update still writes the new version into every template that shares it.
+
+**Verified:** stub test with the five srbminer templates + xmrig: message lists 2 entries, auto update sets all five srbminer versions; py_compile of both servers. NOT run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions tab layout
+
+**What:** the Miner Versions tab layout was broken ( checkbox text ran into the time label, buttons stacked far right ). It is now one column: the two checkboxes, a Check time row ( time box and "daily, server time" ), a Save / Check now row, then the last check line. Own classes `miner-check-box` / `miner-check-row`.
+
+**Verified:** div balance only, NOT run in a browser ( no screenshot from here ), so check it in yours.
+
 ## Miner Versions has its own tab under Server
 
 **What:** the Miner Versions box moved out of Settings > Server > Settings into its own sub-tab, **Settings > Server > Miner Versions** ( next to Settings and Backups ). Same checkbox, automatic update checkbox, time, Save and Check now.

@@ -3199,10 +3199,20 @@ def miner_updates_list():
     for name, ver in sorted((miner_version_check.get("latest") or {}).items()):
         d = known.get(name)
         if isinstance(d, dict) and str(d.get("version") or "") != ver:
-            out.append({"name": name, "current": str(d.get("version") or ""), "latest": ver})
+            info = miner_repo_for(name, d)
+            out.append({"name": name, "current": str(d.get("version") or ""), "latest": ver, "repo": info[0] if info else name})
+    return out
+def miner_updates_shown(ups):
+    """One entry per download: templates that share a release ( the srbminer ones ) are listed once"""
+    seen, out = set(), []
+    for u in ups:
+        key = (u.get("repo"), u["latest"])
+        if key not in seen:
+            seen.add(key)
+            out.append({"name": u["name"], "current": u["current"], "latest": u["latest"]})
     return out
 def miner_updates_payload():
-    return {"updates": miner_updates_list(), "checked": miner_version_check.get("checked") or 0,
+    return {"updates": miner_updates_shown(miner_updates_list()), "checked": miner_version_check.get("checked") or 0,
             "failed": miner_version_check.get("failed") or 0}
 def apply_miner_template_versions(ups):
     """Blocking, run in a thread: writes the new versions into templates.json ( backup next to it first ), same 4 space layout the Templates tab saves"""
@@ -3243,13 +3253,13 @@ async def check_miner_versions():
             try:
                 n = await asyncio.to_thread(apply_miner_template_versions, ups)
                 auto_note = f", {n} template version(s) updated automatically ( backup: templates.json.bak-versions )"
-                await push_action_notice_to_ws("Miner template versions updated automatically: " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in ups), persist=True)
+                await push_action_notice_to_ws("Miner template versions updated automatically: " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in miner_updates_shown(ups)), persist=True)
                 ups = miner_updates_list()
             except Exception as e:
                 auto_note = f", automatic template update failed: {e}"
         log(f"[MinerVersions] Checked {len(latest) + len(failed)} miner(s): {len(ups)} newer"
             + (f", {len(failed)} could not be checked ( {', '.join(failed)} )" if failed else "")
-            + (": " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in ups) if ups else "") + auto_note)
+            + (": " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in miner_updates_shown(ups)) if ups else "") + auto_note)
         await push_miner_updates()
     except Exception as e:
         log(f"[MinerVersions] Check failed: {e}")
