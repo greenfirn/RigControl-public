@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Mining tab: Mode before Miner, Container rows have no miner
+
+**What:** the Mining table has Mode before the Miner column. In Container mode the Miner box is disabled and its value is not used ( it is left out of the `[docker=name~image:algo]` header, the label and the counts key ), the container name and image pick the row. `index.html`, `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: Severity is the second column
 
 **What:** Severity moved to the column right after On in the System, Mining and Logs tables ( header and cell ). The Mining table width rule for the number boxes follows the new column positions. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; the severity select is read by class, not position; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.

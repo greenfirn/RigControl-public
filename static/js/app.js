@@ -17725,7 +17725,7 @@ function updateWdEditingAlgoLabel() {
     const algoOnly = tr?.querySelector(".wdconfig-algo")?.value.trim();
     const scv = tr ? wdScopeRowValues(tr) : null;
     const dockerOnly = scv && scv.mode === "container" ? wdScopeKeyword(scv) : "";
-    const minerPart = tr?.querySelector(".wdconfig-miner")?.value.trim();
+    const minerPart = scv && scv.mode === "container" ? "" : tr?.querySelector(".wdconfig-miner")?.value.trim();
     const minerOnly = [dockerOnly ? `docker ${dockerOnly}` : "", minerPart].filter(Boolean).join(" ");
     const algoName = algoOnly && minerOnly ? `${minerOnly} ${algoOnly}` : algoOnly;
     if (label) label.textContent = `— editing "${algoName || "(unnamed algorithm)"}"`;
@@ -17911,6 +17911,13 @@ function wdScopeDecode(raw, defaultMode) {
     }
     return { mode: defaultMode, name: "", image: "" };
 }
+function wdApplyMiningMinerState(tr) {
+    const miner = tr.querySelector(".wdconfig-miner");
+    if (!miner) return;
+    const isContainer = (tr.querySelector(".wdconfig-scope-mode")?.value || "") === "container";
+    miner.disabled = isContainer;
+    miner.title = isContainer ? "Not used by Container rows ( the container name and image pick the row )" : miner.title;
+}
 function wdBindScopeCell(tr, onChange) {
     const mode = tr.querySelector(".wdconfig-scope-mode");
     const fields = tr.querySelectorAll(".wdconfig-scope-name, .wdconfig-scope-image");
@@ -17944,8 +17951,8 @@ function addWdConfigRow(row, opts) {
     tr.innerHTML = `
         ${wdEnabledCellHtml(r.enabled)}
         <td><select class="wdconfig-severity-select" data-severity="${sevNow}" title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts">${wdSeverityOptions(sevNow)}</select></td>
-        <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex. With a Docker word: the miner running in that container." autocomplete="off" /></td>
         ${wdScopeCellHtml(r.mode, r.docker, r.image, "regular")}
+        <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex. With a Docker word: the miner running in that container." autocomplete="off" /></td>
         <td>
             <span class="wdconfig-algo-autocomplete">
                 <input type="text" class="wdconfig-input wdconfig-algo" value="${escapeHtml(r.algo)}" placeholder="e.g. kheavyhash" autocomplete="off" />
@@ -17981,7 +17988,9 @@ function addWdConfigRow(row, opts) {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         rebuildWdRawFromSettings();
     });
+    wdApplyMiningMinerState(tr);
     wdBindScopeCell(tr, () => {
+        wdApplyMiningMinerState(tr);
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         rebuildWdRawFromSettings();
     });
@@ -18009,7 +18018,7 @@ function collectWdConfigRows() {
             return null;
         }
         rows.push({
-            miner: (tr.querySelector(".wdconfig-miner")?.value || "").trim(),
+            miner: wdScopeRowValues(tr).mode === "container" ? "" : (tr.querySelector(".wdconfig-miner")?.value || "").trim(),
             enabled: wdRowEnabled(tr),
             mode: wdScopeRowValues(tr).mode,
             docker: wdScopeRowValues(tr).name,
@@ -18862,8 +18871,8 @@ function buildWdConfigRawFromSettings() {
         const settings = wdRowSettings.get(tr.dataset.wdRowId) || createDefaultWdRowSettings();
         const scriptLines = (settings.customScript || "").split("\n");
         const trueHashrateHs = Math.round((Number(inputs[1].value) || 0) * getWdHashrateMultiplier());
-        const minerName = (tr.querySelector(".wdconfig-miner")?.value || "").trim().replace(/[\[\]:\n]/g, "");
         const scv = wdScopeRowValues(tr);
+        const minerName = scv.mode === "container" ? "" : (tr.querySelector(".wdconfig-miner")?.value || "").trim().replace(/[\[\]:\n]/g, "");
         const dockerName = scv.mode === "container" ? wdScopeKeyword(scv) : "";
         lines.push(dockerName ? (minerName ? `[docker=${dockerName}:${minerName}:${algo}]` : `[docker=${dockerName}:${algo}]`) : minerName ? `[${minerName}:${algo}]` : `[${algo}]`);
         if (scv.mode === "both") lines.push('SCOPE "both"');
@@ -19201,8 +19210,8 @@ function applyMiningAlgoCounts(countsObj) {
     for (const [k, v] of Object.entries(countsObj)) lowerCounts[k.toLowerCase()] = v;
     document.querySelectorAll("#wdconfig-rows .wdconfig-row").forEach(tr => {
         const algoOnly = tr.querySelector(".wdconfig-algo")?.value.trim().toLowerCase();
-        const minerOnly = (tr.querySelector(".wdconfig-miner")?.value || "").trim().toLowerCase();
         const scv = wdScopeRowValues(tr);
+        const minerOnly = scv.mode === "container" ? "" : (tr.querySelector(".wdconfig-miner")?.value || "").trim().toLowerCase();
         const dockerOnly = scv.mode === "container" ? wdScopeKeyword(scv).toLowerCase() : "";
         const algo = algoOnly && dockerOnly ? `docker=${dockerOnly}:${minerOnly ? minerOnly + ":" : ""}${algoOnly}` : algoOnly && minerOnly ? `${minerOnly}:${algoOnly}` : algoOnly;
         const cell = tr.querySelector(".wdconfig-taken");
