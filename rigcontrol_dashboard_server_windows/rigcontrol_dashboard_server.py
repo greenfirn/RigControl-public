@@ -3291,6 +3291,33 @@ def miner_templates_behind():
             seen.add(key)
             out.append(u)
     return out
+def miner_check_report():
+    """One line per worker for Check now: up to date, newer available, or why it could not be compared"""
+    with known_rigs_lock:
+        rig_names = sorted(known_rigs)
+    latest = miner_version_check.get("latest") or {}
+    seen = miner_version_check.get("seen") or {}
+    out = []
+    for rig in rig_names:
+        found = False
+        for name in sorted(seen):
+            ver = (seen[name] or {}).get(rig)
+            if not ver:
+                continue
+            found = True
+            lat = latest.get(name)
+            if not lat:
+                out.append({"rig": rig, "miner": name, "current": ver, "state": "unknown", "text": f"{rig}: {name} {ver}, could not check the latest version"})
+                continue
+            vt, lt = ver_tuple(ver), ver_tuple(lat)
+            behind = (vt < lt) if (vt and lt) else (norm_ver(ver) != norm_ver(lat))
+            if behind:
+                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "behind", "text": f"{rig}: {name} {ver} -> {lat} available"})
+            else:
+                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "ok", "text": f"{rig}: {name} {ver} is up to date"})
+        if not found:
+            out.append({"rig": rig, "state": "none", "text": f"{rig}: no miner version reported yet"})
+    return out
 def miner_updates_payload():
     return {"updates": miner_updates_shown(miner_updates_list()), "templates": miner_templates_behind(), "checked": miner_version_check.get("checked") or 0,
             "failed": miner_version_check.get("failed") or 0}
@@ -4687,7 +4714,7 @@ async def put_miner_version_check(payload: dict):
 @router.post("/api/miner-version-check/run")
 async def run_miner_version_check():
     await check_miner_versions()
-    return {"status": "success", **miner_updates_payload()}
+    return {"status": "success", "report": miner_check_report(), **miner_updates_payload()}
 @router.get("/api/schedules")
 async def get_schedules():
     return list(scheduler_profiles.values())

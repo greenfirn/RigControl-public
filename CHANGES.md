@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions is a main Settings tab
+
+**What:** the Miner Versions tab moved out of the Server sub tabs ( Settings, Backups ) to a main Settings tab between Agent and Server. `index.html`, `app.js`, docs now say Settings > Miner Versions. **Verified:** `node --check`; not rendered, no browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: Check now reports every worker
+
+**What:** Check now adds one Action Output row per worker and miner: `rig1: xmrig 6.25.0 is up to date`, `rig2: xmrig 6.24.0 -> 6.25.0 available` ( red border ), `could not check the latest version`, or `no miner version reported yet`. The nightly check only keeps the pinned message. Both servers ( `/api/miner-version-check/run` returns `report` ), `app.js`. **Verified:** py_compile of both servers, `node --check`; report function not run on a real server, no browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: Check time not bold
 
 **What:** the Check time label and time box are forced to normal weight, font and size ( `app.css` ). **Verified:** not rendered, no browser here; if it still looks off, send a screenshot. Rerun `tools\make-sha256sums.bat` before pushing.

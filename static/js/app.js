@@ -9411,6 +9411,9 @@ async function runMinerVersionCheck() {
     try {
         const res = await fetch(`${API}/api/miner-version-check/run`, { method: "POST" });
         if (!res.ok) throw new Error("HTTP " + res.status);
+        const out = await res.json();
+        (out.report || []).forEach((r) => setActionOutput(r.text, r.state === "behind"));
+        if (!(out.report || []).length) setActionOutput("Miner version check: no workers known yet", false);
         await loadMinerVersionCheck();
     } catch (err) {
         if (st) st.textContent = "Check failed ( " + err.message + " )";
@@ -9419,7 +9422,7 @@ async function runMinerVersionCheck() {
     }
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "minerversions";
+    const serverGroup = tabName === "server" || tabName === "backups";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
     });
