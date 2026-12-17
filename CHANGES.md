@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Install / remove services row is a dark grey banner
+
+**What:** the install / remove service row at the top of the Flightsheets, Scheduler, Fan and Watchdog tabs ( `.fs-install-services` ) has a dark grey background ( `#2f3237` ), padding and rounded corners instead of the line under it.
+
+**Verified:** CSS only, NOT run in a browser, the grey is a fixed color not a theme color so it does not follow color schemes.
+
 ## Watchdog opens on the System tab
 
 **What:** the Watchdog config tabs now start on **System** ( was Mining ), same order System, Mining, Logs. The tab you click still sticks until the page reloads.

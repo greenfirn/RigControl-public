@@ -10814,9 +10814,10 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
     background: color-mix(in srgb, var(--text-success) 24%, transparent);
 }
 .fs-install-services {
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid var(--border-modal);
+    background: #2f3237;
+    padding: 8px 12px;
+    margin: 0 0 10px;
+    border-radius: 3px;
 }
 .sched-del { flex: 0 0 auto; }
 .fs-install-services .svc-apply-to { margin-right: 10px; }
