@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan tab: note text
+
+**What:** the top note now reads "- Fan settings are only used when the flightsheet has APPLY_FANS enabled, previous settings remain". `index.html`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Fan tab: service settings hidden unless "Apply service settings on send" is checked
 
 **What:** the Interval / Hysteresis / Cooldown ... boxes are hidden while the checkbox is un-checked and shown when checked ( CSS only, so loading a profile follows the checkbox too ). The values are kept. `app.css`. **Verified:** not rendered; needs a browser with `:has()` support ( current Chrome / Edge / Firefox ). Rerun `tools\make-sha256sums.bat` before pushing.
