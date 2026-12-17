@@ -17812,9 +17812,65 @@ function wdScopeCellHtml(mode, name, image, defaultMode) {
     const m = WD_SCOPE_MODES.some(([v]) => v === mode) ? mode : defaultMode;
     const opts = WD_SCOPE_MODES.map(([v, l]) => `<option value="${v}"${v === m ? " selected" : ""}>${l}</option>`).join("");
     const off = m === "container" ? "" : " disabled";
-    return `<td class="wdconfig-scope-cell"><select class="wdconfig-scope-mode" title="${WD_SCOPE_TITLE}">${opts}</select>` +
+    return `<td class="wdconfig-scope-cell"><div class="wdconfig-scope-inner"><select class="wdconfig-scope-mode" title="${WD_SCOPE_TITLE}">${opts}</select>` +
         `<input type="text" class="wdconfig-docker wdconfig-scope-name" value="${escapeHtml(name || "")}" placeholder="name"${off} autocomplete="off" title="Container mode: a word in the container name ( anywhere, no case ), blank = any name" />` +
-        `<input type="text" class="wdconfig-scope-image" value="${escapeHtml(image || "")}" placeholder="image"${off} autocomplete="off" title="Container mode: a word in the container image ( anywhere, no case ), blank = any image" /></td>`;
+        `<input type="text" class="wdconfig-scope-image" value="${escapeHtml(image || "")}" placeholder="image"${off} autocomplete="off" title="Container mode: a word in the container image ( anywhere, no case ), blank = any image" /></div></td>`;
+}
+const WD_TIMING_DEFAULTS = {
+    mining: { grace: 3, cooldown: 600, stop: WD_STOP_AFTER_FAILS_DEFAULT },
+    system: { grace: 3, cooldown: 600, stop: 0 },
+    logs: { grace: 1, cooldown: 600, stop: WD_STOP_AFTER_FAILS_DEFAULT },
+};
+let wdTimingTarget = null;
+function wdTimingValues(tr) {
+    const [g, c, st] = tr.querySelectorAll(".wdconfig-timing-hidden");
+    return { grace: Number(g?.value) || 1, cooldown: Math.max(0, Number(c?.value) || 0), stop: Math.max(0, Number(st?.value) || 0) };
+}
+function wdTimingUpdateSummary(tr, kind) {
+    const v = wdTimingValues(tr), d = WD_TIMING_DEFAULTS[kind];
+    const opt = tr.querySelector(".wdconfig-timing-select option");
+    if (opt) opt.textContent = v.grace === d.grace && v.cooldown === d.cooldown && v.stop === d.stop ? "Default" : "Configure";
+}
+function wdBindTimingCell(tr, kind, onChange) {
+    const sel = tr.querySelector(".wdconfig-timing-select");
+    if (!sel) return;
+    wdTimingUpdateSummary(tr, kind);
+    const open = () => {
+        const v = wdTimingValues(tr);
+        wdTimingTarget = { tr, kind, onChange };
+        document.getElementById("wd-timing-grace").value = v.grace;
+        document.getElementById("wd-timing-cooldown").value = v.cooldown;
+        document.getElementById("wd-timing-stop").value = v.stop;
+        document.getElementById("wd-timing-title").textContent = "Timings";
+        document.getElementById("wd-timing-modal").classList.remove("hidden");
+    };
+    sel.addEventListener("mousedown", (ev) => { ev.preventDefault(); ev.stopPropagation(); sel.blur(); open(); });
+    sel.addEventListener("click", (ev) => ev.stopPropagation());
+    sel.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " " || ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); open(); }
+    });
+}
+function closeWdTimingDialog() {
+    document.getElementById("wd-timing-modal")?.classList.add("hidden");
+    wdTimingTarget = null;
+}
+function applyWdTimingDialog() {
+    if (!wdTimingTarget) return;
+    const { tr, kind, onChange } = wdTimingTarget;
+    const vals = [
+        Math.max(1, Math.round(Number(document.getElementById("wd-timing-grace").value) || 1)),
+        Math.max(0, Math.round(Number(document.getElementById("wd-timing-cooldown").value) || 0)),
+        Math.max(0, Math.round(Number(document.getElementById("wd-timing-stop").value) || 0)),
+    ];
+    tr.querySelectorAll(".wdconfig-timing-hidden").forEach((el, i) => { el.value = vals[i]; });
+    wdTimingUpdateSummary(tr, kind);
+    closeWdTimingDialog();
+    onChange();
+}
+function initWdTimingDialog() {
+    document.getElementById("btn-wd-timing-ok")?.addEventListener("click", applyWdTimingDialog);
+    document.getElementById("btn-wd-timing-cancel")?.addEventListener("click", closeWdTimingDialog);
+    document.getElementById("btn-wd-timing-close-x")?.addEventListener("click", closeWdTimingDialog);
 }
 function wdEnabledCellHtml(enabled) {
     return `<td class="wdconfig-enabled-cell"><input type="checkbox" class="wdconfig-row-enabled"${enabled === false ? "" : " checked"} title="On: this row is actively checked. Off: it is kept in the config but skipped by the watchdog." /></td>`;
@@ -17898,11 +17954,8 @@ function addWdConfigRow(row, opts) {
         <td><input type="number" class="wdconfig-input wdconfig-hashrate" min="0" step="any" value="${formatWdHashrateForDisplay(r.minHashrate)}" /></td>
         <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.minWatts}" /></td>
         <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.maxWatts}" /></td>
-        <td><input type="number" class="wdconfig-input" min="1" step="1" value="${r.grace}" /></td>
-        <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.cooldown}" /></td>
-        <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this algorithm has acted this many times since it last started. 0 disables this - the service never stops itself for this algo." /></td>
+        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="1" step="1" value="${r.grace}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.cooldown}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this algorithm has acted this many times since it last started. 0 disables this - the service never stops itself for this algo." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
         <td><select class="wdconfig-severity-select" data-severity="${sevNow}" title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts">${wdSeverityOptions(sevNow)}</select></td>
-        <td class="wdconfig-taken" title="Times this algorithm has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">—</td>
         <td><button class="wdconfig-remove-row" title="Remove row">&times;</button></td>
     `;
     tr.querySelector(".wdconfig-remove-row").addEventListener("click", (ev) => {
@@ -17933,6 +17986,7 @@ function addWdConfigRow(row, opts) {
         rebuildWdRawFromSettings();
     });
     wdBindEnabledCell(tr, () => rebuildWdRawFromSettings());
+    wdBindTimingCell(tr, "mining", () => rebuildWdRawFromSettings());
     algoInput.addEventListener("input", () => {
         if (rowId === selectedWdRowId) updateWdEditingAlgoLabel();
         if (!algoInput.dataset.suppressSuggestions) renderWdAlgoSuggestions(algoInput);
@@ -18075,15 +18129,13 @@ function addWdLogTermRow(row, opts) {
         <td><input type="text" class="wdconfig-input wdconfig-logterm-contains" value="${escapeHtml(r.contains)}" placeholder="e.g. error, timeout" autocomplete="off" title="Comma-separated list - line must contain ALL of these to match" /></td>
         <td><input type="text" class="wdconfig-input wdconfig-logterm-notcontains" value="${escapeHtml(r.notContains)}" placeholder="e.g. debug" autocomplete="off" title="Comma-separated list - line must contain NONE of these to match" /></td>
         <td><select class="wdconfig-severity-select" data-severity="${r.severity}">${severityOptions}</select></td>
-        <td><input type="number" class="wdconfig-input wdconfig-logterm-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive matching Log Watcher cycles required before it acts" /></td>
-        <td><input type="number" class="wdconfig-input wdconfig-logterm-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this term" /></td>
-        <td><input type="number" class="wdconfig-input wdconfig-logterm-stop-after" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this term has acted this many times since it last started. 0 disables this - the service never stops itself for this term." /></td>
+        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive matching Log Watcher cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this term" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-stop-after" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this term has acted this many times since it last started. 0 disables this - the service never stops itself for this term." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
         ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "both")}
-        <td class="wdconfig-logterm-taken" title="Times this term has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">${wdLogTermTakenCounts.has(rowId) ? wdLogTermTakenCounts.get(rowId) : "—"}</td>
         <td><button class="wdconfig-remove-row" title="Remove term">&times;</button></td>
     `;
     wdBindScopeCell(tr, () => rebuildWdRawFromSettings());
     wdBindEnabledCell(tr, () => rebuildWdRawFromSettings());
+    wdBindTimingCell(tr, "system", () => rebuildWdRawFromSettings());
     const slotSelect = tr.querySelector(".wdconfig-logterm-slot");
     slotSelect.addEventListener("change", () => {
         if (rowId === selectedWdLogTermRowId) updateWdEditingLogTermLabel();
@@ -18557,12 +18609,9 @@ function addWdSysRuleRow(row, opts) {
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-temp" min="0" step="1" value="${r.temp || 0}" title="Temperature limit in C, 0 = off" /></td>
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-power" min="0" step="1" value="${r.power || 0}" title="GPU power limit in W, 0 = off" /></td>
         <td><input type="text" class="wdconfig-input wdconfig-sysrule-hosts" value="${escapeHtml(r.hosts || "")}" placeholder="1.1.1.1:53, 8.8.8.8:53" autocomplete="off" title="host or host:port list, port 53 if none, triggers when none of them answer" /></td>
-        <td><input type="number" class="wdconfig-input wdconfig-sysrule-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive failing System Monitor cycles required before it acts" /></td>
-        <td><input type="number" class="wdconfig-input wdconfig-sysrule-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this rule" /></td>
-        <td><input type="number" class="wdconfig-input wdconfig-sysrule-stop-after" min="0" step="1" value="${r.stopAfter || 0}" title="Stops the watchdog service itself once this rule has acted this many times, 0 = never" /></td>
+        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive failing System Monitor cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this rule" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-stop-after" min="0" step="1" value="${r.stopAfter || 0}" title="Stops the watchdog service itself once this rule has acted this many times, 0 = never" /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
         <td><select class="wdconfig-severity-select wdconfig-sysrule-severity" data-severity="${sysSev}" title="Severity shown on the Status Log entry and the Action Output row when this rule acts">${wdSeverityOptions(sysSev)}</select></td>
         ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "both")}
-        <td class="wdconfig-sysrule-taken" title="Times this rule has acted since the worker's watchdog service last (re)started">${wdSysRuleTakenCounts.has(rowId) ? wdSysRuleTakenCounts.get(rowId) : "-"}</td>
         <td><button class="wdconfig-remove-row" title="Remove rule">&times;</button></td>
     `;
     applyWdSysRuleTypeFields(tr);
@@ -18572,6 +18621,7 @@ function addWdSysRuleRow(row, opts) {
     });
     wdBindScopeCell(tr, () => rebuildWdRawFromSettings());
     wdBindEnabledCell(tr, () => rebuildWdRawFromSettings());
+    wdBindTimingCell(tr, "logs", () => rebuildWdRawFromSettings());
     const sysSevSelect = tr.querySelector(".wdconfig-sysrule-severity");
     sysSevSelect.addEventListener("change", () => { sysSevSelect.dataset.severity = sysSevSelect.value; });
     tr.querySelector(".wdconfig-sysrule-hosts").addEventListener("input", (e) => {
@@ -22641,6 +22691,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initScheduler();
     initFan();
     initSvcApplyTo();
+    initWdTimingDialog();
     document.querySelectorAll(".fs-remove-service").forEach((b) => b.addEventListener("click", () => fsRemoveService(b.dataset.service)));
     document.querySelectorAll(".fs-install-service").forEach((b) => b.addEventListener("click", () => fsInstallService(b.dataset.service)));
     document.getElementById("btn-templates-scroll-top")?.addEventListener("click", scrollTemplatesConfigTop);

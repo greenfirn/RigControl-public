@@ -82,6 +82,32 @@
         </div>
     </div>
     </div>
+    <div class="cmd-modal hidden" id="wd-timing-modal">
+        <div class="cmd-dialog wd-timing-dialog">
+            <div class="cmd-header">
+                <span id="wd-timing-title">Timings</span>
+                <button type="button" class="cmd-header-close" id="btn-wd-timing-close-x" title="Close">&#10005;</button>
+            </div>
+            <div class="cmd-body wd-timing-body">
+                <div class="field-group" title="Consecutive failing checks ( matching cycles for a log term ) required before it acts">
+                    <label for="wd-timing-grace">Grace Checks</label>
+                    <input type="number" id="wd-timing-grace" min="1" step="1" value="1" />
+                </div>
+                <div class="field-group" title="Minimum seconds between actions triggered by this row">
+                    <label for="wd-timing-cooldown">Cooldown (s)</label>
+                    <input type="number" id="wd-timing-cooldown" min="0" step="1" value="0" />
+                </div>
+                <div class="field-group" title="Stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never">
+                    <label for="wd-timing-stop">Stop After Fails</label>
+                    <input type="number" id="wd-timing-stop" min="0" step="1" value="0" />
+                </div>
+            </div>
+            <div class="cmd-footer">
+                <button class="cmd-btn ok" id="btn-wd-timing-ok">OK</button>
+                <button class="cmd-btn cancel" id="btn-wd-timing-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
     <div class="cmd-modal hidden" id="unlock-modal">
         <div class="cmd-dialog unlock-dialog">
             <div class="cmd-header">
@@ -363,12 +389,9 @@
                                             <th title="Triggers above this temperature, GPU temp and CPU temp rules ( 0 = off )">Temp Limit (&deg;C)</th>
                                             <th title="Triggers when a GPU draws more than this, GPU temp rule ( 0 = off )">Power Limit (W)</th>
                                             <th title="Internet rule: host or host:port list ( port 53 if none ), triggers when none of them answer">Hosts</th>
-                                            <th title="Consecutive failing System Monitor cycles required before it acts">Grace Checks</th>
-                                            <th title="Minimum seconds between actions triggered by this rule">Cooldown (s)</th>
-                                            <th title="Stops the watchdog SERVICE itself once this rule has acted this many times since it last started, 0 = never">Stop After Fails</th>
+                                            <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
                                             <th title="Severity shown on the Status Log entry and the Action Output row when this rule acts - Good, Warn, Important, Critical">Severity</th>
                                             <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
-                                            <th title="Times this rule has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">Taken</th>
                                             <th></th>
                                         </tr>
                                     </thead>
@@ -482,11 +505,8 @@
                                         <th title="Minimum acceptable combined hashrate across every GPU/thread mining this algo, typed in whatever unit is selected via the toggle above (always converted to/from H/s under the hood). 0 disables this check.">Min <span class="wdconfig-unit-label wdconfig-hashrate-unit-label">MH/s</span></th>
                                         <th title="Minimum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Min Watts</th>
                                         <th title="Maximum acceptable combined GPU power draw (W) while this algo is active. 0 disables this check. Ignored by the CPU watchdog.">Max Watts</th>
-                                        <th title="Consecutive failing checks required before a restart is triggered">Grace Checks</th>
-                                        <th title="Minimum seconds between auto-restarts triggered by this algo">Cooldown (s)</th>
-                                        <th title="Stops the watchdog SERVICE itself (not just this worker's miners) once this algorithm has acted this many times since it last started - protects against endlessly restarting things on a persistently unhealthy algo. 0 disables this - the service never stops itself for this algo.">Stop After Fails</th>
+                                        <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
                                         <th title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts - Good, Warn, Important, Critical">Severity</th>
-                                        <th title="Times this algorithm has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">Taken</th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -579,11 +599,8 @@
                                             <th title="Comma-separated list - line must contain ALL of these to match">Contains</th>
                                             <th title="Comma-separated list - line must contain NONE of these to match">Not Contains</th>
                                             <th>Severity</th>
-                                            <th title="Consecutive matching Log Watcher cycles required before it acts">Grace Checks</th>
-                                            <th title="Minimum seconds between actions triggered by this term">Cooldown (s)</th>
-                                            <th title="Stops the watchdog SERVICE itself (not just this worker's miners) once this term has acted this many times since it last started - protects against endlessly acting on a persistently unhealthy worker. 0 disables this - the service never stops itself for this term.">Stop After Fails</th>
+                                            <th title="Grace Checks: consecutive failing / matching checks before it acts. Cooldown (s): minimum seconds between actions. Stop After Fails: stops the watchdog SERVICE itself once this row has acted this many times since it last started, 0 = never. Pick Configure to change them.">Timings</th>
                                             <th title="Where this row is checked. Regular: only while no docker container is running. Container: only while a running container matches the container name and image words ( either can be left blank, both blank = any container ). Both: always checked.">Mode</th>
-                                            <th title="Times this term has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">Taken</th>
                                             <th></th>
                                         </tr>
                                     </thead>

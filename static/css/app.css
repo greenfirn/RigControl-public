@@ -10996,9 +10996,17 @@ body:not(.tabs-top) .view-tabs-sub {
 .miner-check-row > label { color: var(--text-secondary); }
 .miner-check-row > input[type="time"], .miner-check-row > input.miner-check-time { height: auto; padding: 3px 5px; }
 .wdconfig-scope-cell { white-space: nowrap; }
-.wdconfig-scope-cell select { min-width: 84px; }
-.wdconfig-scope-cell input[type="text"] { width: 76px; margin-left: 4px; }
+.wdconfig-scope-inner { display: flex; align-items: center; gap: 4px; width: 100%; }
+.wdconfig-scope-cell select { flex: 0 0 auto; width: auto; field-sizing: content; }
+.wdconfig-scope-cell input[type="text"] { flex: 1 1 60px; width: auto; min-width: 48px; box-sizing: border-box; }
 .wdconfig-scope-cell input[type="text"]:disabled { opacity: 0.35; }
 .wdconfig-enabled-cell { text-align: center; width: 30px; }
 .wdconfig-row-disabled td:not(.wdconfig-enabled-cell) { opacity: 0.45; }
 .wdconfig-table-note { font-size: var(--font-size-hint-sm); color: var(--text-secondary); margin: 2px 0 4px; }
+.wdconfig-timing-hidden { display: none; }
+.wdconfig-timing-cell .wdconfig-timing-select { width: auto; max-width: 150px; field-sizing: content; }
+#wd-timing-modal { z-index: 1200; }
+.wd-timing-dialog { width: 340px; max-width: 94vw; }
+.wd-timing-body { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.wd-timing-body .field-group { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wd-timing-body input[type="number"] { width: 110px; box-sizing: border-box; }

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: Grace / Cooldown / Stop After Fails in a dialog
+
+**What:** the three columns of the System, Mining and Logs tables are one **Timings** column with a dropdown. It shows `Default` while the row has the values a new row starts with ( Mining 3 / 600 / 5, System 3 / 600 / 0, Logs 1 / 600 / 5 ) and `Configure` once they were changed ( never the values ), clicking it opens a dialog with Grace Checks, Cooldown (s) and Stop After Fails ( OK / Cancel ). The three values are still stored in the row ( hidden inputs ), so the config text is unchanged. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog: Mode cell sizes to the column
+
+**What:** in the Mode cell the select is as wide as its text ( `field-sizing: content` where the browser has it ) and the container name / image boxes share the rest of the column width ( the controls sit in a flex row ). `app.js`, `app.css`. **Verified:** `node --check`; not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog: Taken column removed
+
+**What:** the Taken column is gone from the System, Mining and Logs tables ( header and cell ). The Refresh Counts buttons are still there, they have no column to fill now. The worker still counts actions for Stop After Fails. `index.html`, `app.js`. **Verified:** `node --check`; the code that filled the cells already skips missing cells; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: On checkbox on every row
 
 **What:** a checkbox as the first column of the System, Mining and Logs tables ( off rows are dimmed ) and the note `* only enable rows you want actively checked` above each table. An off row stays in the config but the watchdog skips it ( no counters, no actions ): Mining block `ENABLED "0"` ( written only when off ), `SYSTEM_RULES` 11th field, `LOG_WATCHER_TERMS` 10th field; rows without it are on, new rows start on. Mining table CSS column widths shifted by one column. Worker ( `.sh` / `.py` ), `index.html`, `app.js`, `app.css`, IMPORTANT-UPDATES. **Verified:** py_compile, stub tests ( Mining enabled / disabled blocks, System 11 field and Logs 10 field parsing, disabled rows skipped in the Mining rows, the summary line says disabled ), `node --check`, div balance; NOT run on a real worker or in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
