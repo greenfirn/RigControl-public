@@ -3212,6 +3212,7 @@ def record_miner_versions(rig, data):
         return False
     seen = miner_version_check.setdefault("seen", {})
     changed = False
+    now_running = set()
     for key, val in data.items():
         if not key.startswith("miner_") or not isinstance(val, dict):
             continue
@@ -3219,9 +3220,14 @@ def record_miner_versions(rig, data):
         ver = norm_ver(val.get("miner_version"))
         if not name or ver.lower() in MINER_NO_VERSION:
             continue
+        now_running.add(name)
         mine = seen.setdefault(name, {})
         if mine.get(rig) != ver:
             mine[rig] = ver
+            changed = True
+    for name, per in list(seen.items()):
+        if isinstance(per, dict) and rig in per and name not in now_running:
+            del per[rig]
             changed = True
     return changed
 def miner_lookup_latest(known, names):
@@ -3321,9 +3327,9 @@ def miner_check_report():
             if behind:
                 out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "behind", "text": f"{rig}: {name} {ver} -> {lat} available"})
             else:
-                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "ok", "text": f"{rig}: {name} {ver} is up to date"})
+                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "ok", "text": f"{rig}: {name} up to date ( {ver} )"})
         if not found:
-            out.append({"rig": rig, "state": "none", "text": f"{rig}: no miner version reported yet"})
+            out.append({"rig": rig, "state": "none", "text": f"{rig}: no miner running"})
     return out
 def miner_updates_payload():
     return {"updates": miner_updates_shown(miner_updates_list()), "templates": miner_templates_behind(), "checked": miner_version_check.get("checked") or 0,

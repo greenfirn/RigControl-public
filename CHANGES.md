@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: only the version actually running
+
+**What:** each telemetry report now replaces what is recorded for that worker, so a miner that is no longer running ( stopped or switched ) is dropped instead of keeping its old version. Check now rows read `rig2: xmrig up to date ( 6.25.0 )` and `rig3: no miner running`. Both servers. **Verified:** py_compile of both servers; not run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: skip workers excluded from totals
 
 **What:** workers set to Exclude from totals are not recorded, not listed in the Action Output message and not reported by Check now. Both servers ( `rig_excluded()` ). **Verified:** py_compile of both servers; not run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.
