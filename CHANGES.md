@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler leaves an already running flightsheet alone
+
+**What:** when a schedule starts and the slot's service is running with exactly that flightsheet already in `rig-<slot>.json`, nothing is written or restarted, it just keeps running. At the stop time the slot is stopped ( there is no different previous flightsheet to put back ). A different flightsheet, or the same one saved but not running, behaves as before ( written and restarted at the start ).
+
+**Verified:** the worker script run with a simulated clock and stub service calls: same flightsheet already running ( no restart at the start, stop at the end ), same flightsheet saved but stopped ( restart, stop ), plus the earlier cases ( stopped / running / nothing before ). NOT run as a service on a real worker.
+
 ## Scheduler only restarts what was running, stops the rest at the end
 
 **What:** before this the stop time wrote back the previous `rig-<slot>.json` and restarted the slot service even when the slot was only saved, not running ( a CPU flightsheet that was saved but stopped started mining after the night window ), and with no previous file nothing happened at the stop time so the scheduled flightsheet kept running. Now the scheduler remembers at the start whether the slot's service was active. At the stop time the previous file is put back ( if there was one ) and the service is restarted only when it was running before, otherwise it is stopped ( also when there was no previous flightsheet ). A scheduled flightsheet with no previous file stays in `rig-<slot>.json` but the service is stopped. The start still restarts the service ( so it starts if it was stopped ).

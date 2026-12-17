@@ -147,8 +147,19 @@ def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop
             if not isinstance(body, dict):
                 log(f"{slot}: schedule {want.get('id')} has no flightsheet json, skipped")
                 continue
-            previous = cur.get("previous") if cur.get("id") else read_text(slot_path(slot))
-            was_active = cur.get("was_active") if cur.get("id") else active(slot)
+            first = not cur.get("id")
+            previous = cur.get("previous") if not first else read_text(slot_path(slot))
+            was_active = cur.get("was_active") if not first else active(slot)
+            if first:
+                try:
+                    same = json.loads(previous or "") == body
+                except ValueError:
+                    same = False
+                if same and was_active:
+                    state[slot] = {"id": want.get("id"), "hash": h, "previous": None, "was_active": False}
+                    log(f"{slot}: {body.get('flightsheetID', want.get('flightsheet_id'))} is already running, left as it is until the schedule ends ( schedule {want.get('id')} )")
+                    changed = True
+                    continue
             write_text(slot_path(slot), json.dumps(body, indent=2) + "\n")
             state[slot] = {"id": want.get("id"), "hash": h, "previous": previous, "was_active": bool(was_active)}
             log(f"{slot}: applying {body.get('flightsheetID', want.get('flightsheet_id'))} ( schedule {want.get('id')} )")
