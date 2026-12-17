@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan tab: less space under the APPLY_FANS note
+
+**What:** removed the extra 1em spacer under "- Fan settings are only used when the flightsheet has APPLY_FANS enabled." `index.html`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Overclocking: "Manual - py-nvtool Command" hidden by default
 
 **What:** the command text area and its copy / send buttons are hidden until the title is clicked. Title shows down arrows when hidden, up arrows when shown. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
