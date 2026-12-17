@@ -9413,7 +9413,7 @@ async function runMinerVersionCheck() {
     }
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "backups";
+    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "minerversions";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
     });
@@ -9433,6 +9433,8 @@ function switchSettingsMainTab(tabName) {
     });
     if (tabName === "server") {
         loadPendingCmds();
+    }
+    if (tabName === "minerversions") {
         loadMinerVersionCheck();
     }
     if (tabName === "docs") {

@@ -3551,6 +3551,7 @@ nvidia-smi
             <div class="settings-main-tabs settings-sub-tabs hidden" id="settings-server-subtabs">
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-server" data-tab-panel="server">Settings</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-backups" data-tab-panel="backups">Backups</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-minerversions" data-tab-panel="minerversions">Miner Versions</button>
             </div>
                         <div class="settings-main-tab-panel hidden" data-tab-panel="general">
                 <div class="color-scheme-style-row">
@@ -3649,33 +3650,6 @@ nvidia-smi
                         <div class="input-help">Misses before offline</div>
                     </div>
                         </div>
-                    </div>
-                    <div class="color-scheme-group server-settings-group">
-                        <div class="color-scheme-group-title">Miner Versions</div>
-                        <div class="settings-row-horizontal settings-row-narrow">
-                            <div class="field-group">
-                                <label class="checkbox-label" title="The dashboard server looks up the latest GitHub release of every known miner once a day at the time set here, and compares it with the template version ( Settings > Server > Templates ). A newer one shows a message in Action Output every time the dashboard is opened, until the template versions are updated.">
-                                    <input type="checkbox" id="miner-check-enabled" checked>
-                                    <span class="checkbox-text">Check for newer miner versions</span>
-                                </label>
-                            </div>
-                            <div class="field-group">
-                                <label class="checkbox-label" title="When a newer miner version is found, the server writes it into the templates.json miner template versions itself ( a backup is kept as templates.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
-                                    <input type="checkbox" id="miner-check-auto-update">
-                                    <span class="checkbox-text">Update the templates automatically</span>
-                                </label>
-                            </div>
-                            <div class="field-group interval-field">
-                                <label for="miner-check-time">Check Time</label>
-                                <input type="time" id="miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input" />
-                                <div class="input-help">daily, server time</div>
-                            </div>
-                            <div class="field-group">
-                                <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
-                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now">Check now</button>
-                            </div>
-                        </div>
-                        <div class="input-help" id="miner-check-status"></div>
                     </div>
                 </div>
                 <div class="color-scheme-style-row">
@@ -3899,6 +3873,37 @@ nvidia-smi
                     </div>
                     <div class="footer-buttons-right">
                         <button class="cmd-btn send-it" id="btn-templates-config-apply" title="Validate as JSON and save this content to static/config/templates.json on the server">Apply</button>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-main-tab-panel hidden" data-tab-panel="minerversions">
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Newer Miner Versions</div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <div class="field-group">
+                                <label class="checkbox-label" title="The dashboard server looks up the latest GitHub release of every known miner once a day at the time set here, and compares it with the template version ( Settings > Server > Templates ). A newer one shows a message in Action Output every time the dashboard is opened, until the template versions are updated.">
+                                    <input type="checkbox" id="miner-check-enabled" checked>
+                                    <span class="checkbox-text">Check for newer miner versions</span>
+                                </label>
+                            </div>
+                            <div class="field-group">
+                                <label class="checkbox-label" title="When a newer miner version is found, the server writes it into the templates.json miner template versions itself ( a backup is kept as templates.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
+                                    <input type="checkbox" id="miner-check-auto-update">
+                                    <span class="checkbox-text">Update the templates automatically</span>
+                                </label>
+                            </div>
+                            <div class="field-group interval-field">
+                                <label for="miner-check-time">Check Time</label>
+                                <input type="time" id="miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input" />
+                                <div class="input-help">daily, server time</div>
+                            </div>
+                            <div class="field-group">
+                                <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
+                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now">Check now</button>
+                            </div>
+                        </div>
+                        <div class="input-help" id="miner-check-status"></div>
                     </div>
                 </div>
             </div>

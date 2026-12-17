@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions has its own tab under Server
+
+**What:** the Miner Versions box moved out of Settings > Server > Settings into its own sub-tab, **Settings > Server > Miner Versions** ( next to Settings and Backups ). Same checkbox, automatic update checkbox, time, Save and Check now.
+
+**Verified:** `node --check`, div balance of the moved block and the new panel; NOT run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Action Output server notices stay until cleared
 
 **What:** the server notices that are kept for dashboards that open later ( worker booted / service disabled, miner templates updated automatically ) are no longer dropped after 24 hours: every dashboard that connects gets them until Action Output is cleared. The Clear button now also tells the server ( `DELETE /api/action-notices` ), so cleared notices are not shown again on the next open. They are also saved in `rigcontrol_config.json` ( `action_notices` ) so a server restart keeps them. Still the last 20 only. Old ones show with their date and time in front ( as before for notices older than a minute ). Clearing on one dashboard does not remove the rows already shown on another open dashboard until it reloads.
