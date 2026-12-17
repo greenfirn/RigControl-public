@@ -11098,7 +11098,7 @@ body:not(.tabs-top) .view-tabs-sub {
 }
 .tab-toolbar-frame .wallet-list-toolbar { margin-top: 0 !important; }
 #stats-modal .stats-controls { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; }
-body #fs-miner-config-modal .fs-mc-bottom-frame { border: 2px solid var(--border-frame); border-radius: 6px; margin: 0 14px 14px; padding: 6px 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+body #fs-miner-config-modal .fs-mc-bottom-frame { border: 2px solid var(--border-frame); border-radius: 6px; margin: 0 14px 8px; padding: 4px 6px; box-sizing: border-box; display: flex; flex-direction: column; gap: 0; flex: 0 0 auto; }
 body #fs-miner-config-modal .fs-mc-bottom-frame .fs-miner-config-footer { margin: 0; padding: 0; border: 0 !important; box-shadow: none !important; background: transparent !important; }
 body #fs-miner-config-modal #fs-miner-config-tabs { border: 0; margin: 0 0 4px; padding: 0 0 4px; background: transparent; }
 body #fs-miner-config-modal .fs-miner-config-slot-tokens { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; }
@@ -11165,3 +11165,4 @@ body #cmd-modal.cmd-tab-output .cmd-sep-bars { display: none; }
 body #cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output { border: 2px solid var(--border-frame); border-radius: 6px; }
 .starfield-reset-btn { width: auto !important; min-width: 0; padding: 2px 8px; }
 body #cmd-modal #cmd-input { border: 0; }
+body #fs-miner-config-modal .fs-miner-config-body { padding-bottom: 8px; }

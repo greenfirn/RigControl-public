@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner configuration popup: less spacing around the bottom frame
+
+**What:** the bottom frame ( version row with Clear / Cancel / Apply ) has a smaller inner padding ( 4px / 6px ), 8px below it instead of 14px, and the popup body has 8px of bottom padding instead of 14px. Side margins still line up with the frames above. `app.css`. **Verified:** not rendered; if an edge still looks too wide, tell me which one. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Send Cmd: line inside the command box removed
 
 **What:** the command box ( `#cmd-input` ) had a 1px bottom border from its old divider styling, which showed as a line inside the box now that the frame surrounds it. Border removed. `app.css`. **Verified:** not rendered; if a line still shows, tell me where ( above / below the text, or at the box edge ). Rerun `tools\make-sha256sums.bat` before pushing.
