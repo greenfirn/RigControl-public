@@ -162,6 +162,10 @@
         "infoPanelLayout": "stacked",
         "toolbarBtnShape": "rounded",
         "toolbarBtnSize": "compact",
-        "workerListOpacity": 0.2
+        "workerListOpacity": 0.2,
+        "starfield": true,
+        "starfieldDirection": "snow",
+        "starfieldSpeed": 4,
+        "starfieldCount": 250
     }
 }

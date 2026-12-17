@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Christmas themes: snow
+
+**What:** the three Christmas themes ( `christmas - candy cane`, `christmas - colors`, `christmas - santa clause` ) now turn on the Snow effect ( speed 4, 250 flakes ) when loaded. Added `starfield`, `starfieldDirection`, `starfieldSpeed`, `starfieldCount` to each theme file, nothing else changed. **Verified:** each file still parses as JSON with the new keys. NOT run: loading them in the dashboard. They need the server update with `--themes` to reach the server. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Active wallpaper: reset buttons
 
 **What:** a small reset ( circular arrow ) button next to Speed ( back to 5 ) and Count ( back to 300 ); the Color keeps its **Auto** button ( back to the effect's own colour ). `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
