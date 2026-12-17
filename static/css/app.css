@@ -10768,7 +10768,7 @@ body:not(.tabs-top) .view-tabs-sub {
 .fan-service-grid .field-group label { white-space: nowrap; }
 .fan-service-grid .fan-svc-input { width: 100%; box-sizing: border-box; }
 #fan-modal .fan-item-grid {
-    grid-template-columns: var(--fan-c0, auto) var(--fan-c1, auto) var(--fan-c2, auto) var(--fan-c3, auto) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: var(--fan-c0, auto) var(--fan-c1, auto) var(--fan-c2, auto) var(--fan-c3, auto) var(--fan-c4, auto) minmax(0, 1fr) minmax(0, 1fr);
 }
 .fan-plot-pop.hidden { display: none; }
 .fan-plot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

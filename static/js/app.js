@@ -15250,6 +15250,7 @@ function fanRenderList() {
             (p.apply_to && p.apply_to.length) ? p.apply_to.join(", ") : "Workers",
             p.apply_algo || "",
             p.default_fan || "",
+            p.service_apply ? "true" : "false",
             rows.map((r) => r.algo).join(" | "),
             rows.map((r) => r.fan).join(" | "),
         ];
@@ -15279,7 +15280,7 @@ function fanSizeListColumns() {
     const width = (text, f) => { ctx.font = f.font; const t = f.upper ? text.toUpperCase() : text; return ctx.measureText(t).width + f.ls * t.length; };
     const rowSample = list.querySelector(".fs-item-col");
     const rowFont = rowSample ? fontOf(rowSample) : null;
-    for (let c = 0; c < 4; c++) {
+    for (let c = 0; c < 5; c++) {
         let w = width(hdrCols[c].textContent, fontOf(hdrCols[c]));
         if (rowFont) list.querySelectorAll(".fan-item-grid").forEach((g) => {
             const col = g.children[c];

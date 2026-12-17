@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan saved list: Service Settings column
+
+**What:** a **Service Settings** column after Default shows true / false for the profile's Apply service settings on send checkbox ( true = Send it ! writes its Fan Service Settings into fan-curve.service ). Sized to its content like the first four columns.
+
+**Verified:** node syntax check, not run in a browser.
+
 ## Fan load header reads as one sentence
 
 **What:** after Load from worker the Fan header reads "( 1 ) worker selected - loaded from: NAME the fan service settings and curve ( as the default )" ( header note "- loaded from: NAME", status "the fan service settings and curve ( as the default )" ).
