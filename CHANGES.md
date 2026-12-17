@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog System table: unused columns hidden with their titles
+
+**What:** the Temp Limit, Power Limit and Hosts columns ( title and cells ) are hidden whenever no rule row uses them, and shown again as soon as a row with a matching hardware type exists. `app.js`. **Verified:** `node --check`; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog tables: hidden options use display:none
 
 **What:** the System Temp / Power / Hosts boxes and the Mining Miner box that don't apply to a row are now removed from the layout ( `display: none` ) instead of being invisible placeholders. Mode's container name / image boxes already worked that way. `app.js`. **Verified:** `node --check`; not rendered. Mining Min/Max and Logs boxes have no "does not apply" case yet, so nothing was hidden there. Rerun `tools\make-sha256sums.bat` before pushing.

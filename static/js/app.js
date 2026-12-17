@@ -18599,6 +18599,27 @@ function selectFirstWdSysRuleRow() {
         updateWdSysRulePanelEnabled();
     }
 }
+function wdUpdateSysColumns() {
+    const tbody = document.getElementById("wdconfig-sysrule-rows");
+    const table = tbody && tbody.closest("table");
+    if (!table) return;
+    const heads = table.querySelectorAll("thead th");
+    const rows = [...tbody.querySelectorAll(".wdconfig-sysrule-row")];
+    for (const sel of [".wdconfig-sysrule-temp", ".wdconfig-sysrule-power", ".wdconfig-sysrule-hosts"]) {
+        const first = rows[0] && rows[0].querySelector(sel);
+        if (!first) continue;
+        const idx = [...first.closest("tr").children].indexOf(first.closest("td"));
+        const show = rows.some((tr) => tr.querySelector(sel).style.display !== "none");
+        if (heads[idx]) heads[idx].style.display = show ? "" : "none";
+        rows.forEach((tr) => { tr.children[idx].style.display = show ? "" : "none"; });
+    }
+}
+function wdWatchSysColumns() {
+    const tbody = document.getElementById("wdconfig-sysrule-rows");
+    if (!tbody || tbody.dataset.colWatch) return;
+    tbody.dataset.colWatch = "1";
+    new MutationObserver(wdUpdateSysColumns).observe(tbody, { childList: true });
+}
 function applyWdSysRuleTypeFields(tr) {
     const type = tr.querySelector(".wdconfig-sysrule-type")?.value || "";
     const use = { temp: type === "gpu_temp" || type === "cpu_temp", power: type === "gpu_temp", hosts: type === "internet" };
@@ -18607,6 +18628,8 @@ function applyWdSysRuleTypeFields(tr) {
         el.disabled = !on;
         el.style.display = on ? "" : "none";
     }
+    wdUpdateSysColumns();
+    wdWatchSysColumns();
 }
 function addWdSysRuleRow(row, opts) {
     const r = row || { type: "", temp: 0, power: 0, hosts: "", actions: {}, customScript: "", grace: 3, cooldown: 600, stopAfter: 0, severity: "warn", mode: "regular" };
