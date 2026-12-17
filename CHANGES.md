@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner configuration / Custom miner popups: tabs background transparent
+
+**What:** the GPU / CPU / AUX tab strip had its own `--surface-modal` background while the rest of the popup uses the flat dark `--surface-flat` ( the grey popup rules made the header, body and footer transparent but missed the tabs ). Now transparent like the rest. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner configuration popup: fields above the Click to insert box in one frame
 
 **What:** the custom miner, ALGO, WALLET, POOL, PASS and ARGS fields are wrapped in one 2px `--border-frame` frame ( same slot ids, the script still fills them ). `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

@@ -11108,3 +11108,5 @@ body #fs-miner-config-modal .fs-miner-config-footer-right { margin-left: auto; }
 #fs-checks-row.fs-slot-locked { opacity: 0.45; pointer-events: none; }
 .fan-service-settings:not(:has(#fan-svc-apply:checked)) .fan-service-grid { display: none; }
 body #fs-miner-config-modal .fs-mc-upper-frame { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto; }
+body #fs-miner-config-modal .fs-miner-config-tabs,
+body #fs-custom-url-modal .fs-miner-config-tabs { background: transparent; }
