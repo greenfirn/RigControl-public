@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan Service Settings spinner arrows visible again
+
+**What:** the arrows were collapsing in the tall boxes ( their height was 100% of an auto height ), they now have a fixed 2.8em height / 16px width inside the 3.2em box, always visible, and the box padding is smaller so the number and arrows fit in the longest-title width. Firefox uses its own native spinner.
+
+**Verified:** CSS only, not run in a browser ( I can't see the spinner rendering here ), tell me if they are still missing and in which browser.
+
 ## Fan % or Curve boxes share one width
 
 **What:** all the Fan % or Curve boxes are the same width, at least the longest of the column title and the longest value in any row ( plus 28px ), so they stay aligned and a short value never shrinks below the longest one. The Algorithm boxes still size individually.
