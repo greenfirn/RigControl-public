@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Mining tab: Miner box hidden in Container mode
+
+**What:** the Miner box of a Mining row is hidden ( the cell keeps its width ) while the row's Mode is Container, it was greyed out. Its value is still left out of the saved row. `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog System tab: unused limit boxes are hidden
+
+**What:** the Temp Limit, Power Limit and Hosts boxes of a System rule are hidden ( the cell keeps its width, so the columns stay aligned ) when the rule's Hardware does not use them, they were greyed out before. GPU crash uses none, CPU temp only Temp Limit, GPU temp / power Temp Limit and Power Limit, Internet only Hosts. `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: Mode cell sizes to its content
 
 **What:** the Mode select is sized to its selected text by the script ( `field-sizing: content` is not in every browser ), and the container name / image boxes are only shown in Container mode ( 84px each ), so a Regular or Both row has a narrow Mode column. `app.js`, `app.css`. **Verified:** `node --check`; not rendered, no browser here, send a screenshot if it still looks off. Rerun `tools\make-sha256sums.bat` before pushing.

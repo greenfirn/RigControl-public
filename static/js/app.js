@@ -17904,7 +17904,7 @@ function wdApplyMiningMinerState(tr) {
     if (!miner) return;
     const isContainer = (tr.querySelector(".wdconfig-scope-mode")?.value || "") === "container";
     miner.disabled = isContainer;
-    miner.title = isContainer ? "Not used by Container rows ( the container name and image pick the row )" : miner.title;
+    miner.style.visibility = isContainer ? "hidden" : "";
 }
 function wdFitSelectToText(sel) {
     const opt = sel.options[sel.selectedIndex];
@@ -18590,9 +18590,11 @@ function selectFirstWdSysRuleRow() {
 function applyWdSysRuleTypeFields(tr) {
     const type = tr.querySelector(".wdconfig-sysrule-type")?.value || "";
     const use = { temp: type === "gpu_temp" || type === "cpu_temp", power: type === "gpu_temp", hosts: type === "internet" };
-    tr.querySelector(".wdconfig-sysrule-temp").disabled = !use.temp;
-    tr.querySelector(".wdconfig-sysrule-power").disabled = !use.power;
-    tr.querySelector(".wdconfig-sysrule-hosts").disabled = !use.hosts;
+    for (const [sel, on] of [[".wdconfig-sysrule-temp", use.temp], [".wdconfig-sysrule-power", use.power], [".wdconfig-sysrule-hosts", use.hosts]]) {
+        const el = tr.querySelector(sel);
+        el.disabled = !on;
+        el.style.visibility = on ? "" : "hidden";
+    }
 }
 function addWdSysRuleRow(row, opts) {
     const r = row || { type: "", temp: 0, power: 0, hosts: "", actions: {}, customScript: "", grace: 3, cooldown: 600, stopAfter: 0, severity: "warn", mode: "regular" };
