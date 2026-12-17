@@ -11079,3 +11079,7 @@ body:not(.tabs-top) .view-tabs-sub {
 }
 .tab-toolbar-frame .wallet-list-toolbar { margin-top: 0 !important; }
 #stats-modal .stats-controls { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; }
+body #fs-miner-config-modal .fs-mc-bottom-frame { border: 2px solid var(--border-frame); border-radius: 6px; margin: 4px 8px 8px; padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+body #fs-miner-config-modal .fs-mc-bottom-frame .fs-miner-config-footer { margin: 0; }
+body #fs-miner-config-modal #fs-miner-config-tabs { border: 2px solid var(--border-frame); border-radius: 6px; margin: 8px 8px 4px; padding: 6px 8px; box-sizing: border-box; }
+body #fs-miner-config-modal .fs-miner-config-slot-tokens { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; }
