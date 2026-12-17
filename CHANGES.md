@@ -1,5 +1,41 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog alert flashes its own severity, then returns to the highest
+
+**What:** a new watchdog alert flashes the border in its own severity color ( e.g. Warn ), then the border goes back to the highest severity held since the last clear ( e.g. Critical ). Before, a lower alert flashed in the held highest color.
+
+**Verified:** `node --check`, CSS read through. NOT run in a browser.
+
+## Action Output: other messages flash over the watchdog color, then it comes back
+
+**What:** while a watchdog alert color is held, a normal message ( or a failure ) flashes in its own accent / red color as before, then the border returns to the watchdog severity color. A new watchdog alert flashes in its severity color and keeps it.
+
+**Verified:** `node --check`, CSS selectors read through. NOT run in a browser.
+
+## Watchdog alert border color stays until Action Output is cleared
+
+**What:** when a watchdog alert ( Mining, Logs or System ) arrives, the Action Output border takes its severity color and keeps it, it no longer fades after the flash. It shows the highest severity received since the last clear ( Critical over Important over Warn over Good ) and goes away when Action Output is cleared. Other messages still flash and fade as before. Replaces the previous "highest within the flash window" behavior.
+
+**Verified:** `node --check` only. NOT run in a browser.
+
+## Action Output border follows the highest recent severity
+
+**What:** the Action Output flash border takes the highest severity among the alerts that arrived during the current flash window ( Critical over Important over Warn over Good ), instead of the latest alert's. A lower severity arriving later does not lower it, it resets when the flash ends.
+
+**Verified:** `node --check` only. NOT run in a browser.
+
+## Severity for System and Mining rows, colored Action Output alerts
+
+**What:** System rules and Mining ( per algorithm ) rows got a **Severity** column ( Good, Warn, Important, Critical, same colors as the Watch Terms table ). Worker: new 9th field in `SYSTEM_RULES` and a `SEVERITY` key in each algorithm block ( added with `warn` to existing configs by the conf merge ), the alert title is now `[SEVERITY] ...` ( System: `[WARN] system gpu_temp`, Mining: `[WARN] <algo> unhealthy` ), so the Status Log entry shows the severity color and counts in the severity filter / rig badge like Watch Terms already did. Dashboard: the alert row in Action Output gets a border in the severity color and the box flashes in that color ( was the plain accent color ). Applies to all three tabs since they share the alert path.
+
+**Verified:** worker: system rule parse with and without the 9th field, conf merge adds `SEVERITY "warn"` to a block; `node --check`, `bash -n`. NOT run: browser rendering of the new column and colors, real workers. Existing Mining alert titles now carry `[WARN]` by default. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog System tab ( System Monitor )
+
+**What:** new **System** tab in Watchdog Config, before Mining. A table of rules: Hardware ( GPU crash, GPU temp / power, CPU temp, Internet not responding ), Temp Limit, Power Limit, Hosts, Grace Checks, Cooldown ( s ), Stop After Fails, Taken ( Refresh Counts reads `/run/rigcontrol/system_watchdog_counts.json` ), with a When Triggered action box and per rule Custom Script. Fields not used by the chosen hardware are disabled, rows with no hardware chosen are skipped. **Enable System Monitor** and its interval ( min 5, default 10 ) are the first box of the loops row. Worker: `rigcontrol_watchdog.sh` / `.py` read `SYSTEM_WATCHDOG_ENABLED`, `SYSTEM_INTERVAL_SECONDS`, `SYSTEM_RULES` and `SYSTEM_RULE_SCRIPT_BEGIN/END`, and run their own loop with the log watcher style grace / cooldown / stop after. New actions `ACTION_STOP_MINING` and `ACTION_SHUTDOWN`. Alerts from it show "Rule" in the server's alert label. A "lower power limit" action is not implemented.
+
+**Verified:** worker side with stub `nvidia-smi`, fake hwmon and a local socket: rule parse, GPU ok / hot / lost / count drop, CPU temp, internet up / down, grace 3 / cooldown / stop after 2 cycle, conf merge adds the new keys; `bash -n`, py_compile, `node --check`; the SYSTEM_RULES / script regex round trip in node. NOT run: any browser rendering of the new tab, real workers or GPUs, the watchdog service, Windows. The GPU count baseline resets when the watchdog restarts. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Scheduler checks every 10 seconds
 
 **What:** the worker scheduler's check interval default is 10 seconds ( was 20 ), so a start / stop time or a saved schedule change is acted on within about 10 seconds. The unit file has no `--interval`, so the new default applies after the next agent update and a scheduler service restart.

@@ -950,6 +950,66 @@ h1 {
 .action-output.expanded.has-new-fail {
     box-shadow: inset 0 0 0 1px #e5534b, 0 8px 24px var(--action-output-expanded-shadow);
 }
+.action-output.has-new.sev-flash.fsev-good {
+    box-shadow: inset 0 0 0 1px #66bb6a;
+}
+.action-output.expanded.has-new.sev-flash.fsev-good {
+    box-shadow: inset 0 0 0 1px #66bb6a, 0 8px 24px var(--action-output-expanded-shadow);
+}
+.action-output-row.status-log-link-row[data-severity="good"] {
+    box-shadow: inset 0 0 0 1px #66bb6a;
+}
+.action-output.has-new.sev-flash.fsev-warn {
+    box-shadow: inset 0 0 0 1px #ffd54f;
+}
+.action-output.expanded.has-new.sev-flash.fsev-warn {
+    box-shadow: inset 0 0 0 1px #ffd54f, 0 8px 24px var(--action-output-expanded-shadow);
+}
+.action-output-row.status-log-link-row[data-severity="warn"] {
+    box-shadow: inset 0 0 0 1px #ffd54f;
+}
+.action-output.has-new.sev-flash.fsev-important {
+    box-shadow: inset 0 0 0 1px #ff8a65;
+}
+.action-output.expanded.has-new.sev-flash.fsev-important {
+    box-shadow: inset 0 0 0 1px #ff8a65, 0 8px 24px var(--action-output-expanded-shadow);
+}
+.action-output-row.status-log-link-row[data-severity="important"] {
+    box-shadow: inset 0 0 0 1px #ff8a65;
+}
+.action-output.has-new.sev-flash.fsev-critical {
+    box-shadow: inset 0 0 0 1px #ff5252;
+}
+.action-output.expanded.has-new.sev-flash.fsev-critical {
+    box-shadow: inset 0 0 0 1px #ff5252, 0 8px 24px var(--action-output-expanded-shadow);
+}
+.action-output-row.status-log-link-row[data-severity="critical"] {
+    box-shadow: inset 0 0 0 1px #ff5252;
+}
+.action-output.sev-persist.sev-good:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #66bb6a;
+}
+.action-output.expanded.sev-persist.sev-good:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #66bb6a, 0 8px 24px var(--action-output-expanded-shadow);
+}
+.action-output.sev-persist.sev-warn:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #ffd54f;
+}
+.action-output.expanded.sev-persist.sev-warn:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #ffd54f, 0 8px 24px var(--action-output-expanded-shadow);
+}
+.action-output.sev-persist.sev-important:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #ff8a65;
+}
+.action-output.expanded.sev-persist.sev-important:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #ff8a65, 0 8px 24px var(--action-output-expanded-shadow);
+}
+.action-output.sev-persist.sev-critical:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #ff5252;
+}
+.action-output.expanded.sev-persist.sev-critical:not(.has-new) {
+    box-shadow: inset 0 0 0 1px #ff5252, 0 8px 24px var(--action-output-expanded-shadow);
+}
 .action-output:empty::before {
     content: attr(data-placeholder);
     color: var(--text-muted);
@@ -6117,12 +6177,12 @@ h1 {
     flex: 0 0 auto;
     cursor: pointer;
 }
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(4) .wdconfig-input,
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(5) .wdconfig-input,
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(6) .wdconfig-input,
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(7) .wdconfig-input,
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(8) .wdconfig-input,
-.wdconfig-table:not(.wdconfig-logterm-table) td:nth-child(9) .wdconfig-input {
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(4) .wdconfig-input,
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(5) .wdconfig-input,
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(6) .wdconfig-input,
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(7) .wdconfig-input,
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(8) .wdconfig-input,
+.wdconfig-table:not(.wdconfig-logterm-table):not(.wdconfig-sysrule-table) td:nth-child(9) .wdconfig-input {
     max-width: 77px;
 }
 .wdconfig-logterm-table td .wdconfig-input {
@@ -6135,6 +6195,33 @@ h1 {
     min-width: 0;
     max-width: 77px;
 }
+.wdconfig-sysrule-table td .wdconfig-input {
+    max-width: none;
+    min-width: 70px;
+}
+.wdconfig-sysrule-table td .wdconfig-sysrule-hosts {
+    min-width: 170px;
+}
+.wdconfig-sysrule-table td .wdconfig-sysrule-grace,
+.wdconfig-sysrule-table td .wdconfig-sysrule-cooldown,
+.wdconfig-sysrule-table td .wdconfig-sysrule-stop-after,
+.wdconfig-sysrule-table td .wdconfig-sysrule-temp,
+.wdconfig-sysrule-table td .wdconfig-sysrule-power {
+    min-width: 0;
+    max-width: 77px;
+}
+.wdconfig-sysrule-table td .wdconfig-sysrule-type {
+    padding: 4px 6px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    border-radius: 3px;
+    font-size: var(--font-size-input);
+}
+.wdconfig-sysrule-table td input:disabled {
+    opacity: 0.4;
+}
+.wdconfig-sysrule-taken,
 .wdconfig-logterm-taken,
 .wdconfig-taken {
     text-align: center;

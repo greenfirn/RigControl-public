@@ -2798,7 +2798,7 @@ async def handle_watchdog_alert(data: dict, now: float):
     wd_reasons = data.get("reasons", "")
     wd_actions = data.get("actions") or []
     wd_source = data.get("source", "mining_watchdog")
-    wd_algo_label = "Term" if wd_source == "log_watcher" else "Algorithm"
+    wd_algo_label = "Term" if wd_source == "log_watcher" else ("Rule" if wd_source == "system_watchdog" else "Algorithm")
     log(f"[WATCHDOG_ALERT] {wd_rig} '{wd_algo}': {wd_reasons} (actions={wd_actions})")
     wants_email = "ACTION_EMAIL_NOTIFY" in wd_actions
     wants_sms = "ACTION_SMS_NOTIFY" in wd_actions

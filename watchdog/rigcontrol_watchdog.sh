@@ -47,6 +47,7 @@ DEFAULT_ALGO_SETTINGS = {
     "max_watts_total": 0.0,  # 0 disables the check
     "grace_checks": 3,
     "cooldown_seconds": 600,
+    "severity": "warn",  # shown in the Status Log title and used for the dashboard's alert colour
     "stop_after_fails": 5,  # this algo's own action count reaching this stops the WHOLE watchdog
                             # service (not just this algo) - protects against endlessly restarting
                             # things on a persistently unhealthy algo. 0 disables self-stopping.
@@ -66,6 +67,9 @@ DEFAULT_GLOBAL_SETTINGS = {
     "log_watcher_slots": [],  # e.g. ["cpu", "gpu", "aux"]
     "log_watcher_terms": [],  # parsed from LOG_WATCHER_TERMS; each entry is a dict (contains/not_contains/severity/actions/custom_script/slot)
     "log_watcher_custom_script": "",  # legacy shared-script fallback (pre-per-term profiles)
+    "system_watchdog_enabled": False,
+    "system_interval_seconds": 10,  # how often the system monitor re-checks gpu / cpu / internet
+    "system_rules": [],  # parsed from SYSTEM_RULES, each entry is a dict ( type / limits / hosts / actions / grace / cooldown / stop_after / custom_script )
 }
 LOG_WATCHER_SEVERITIES = ("good", "warn", "important", "critical")
 LOG_WATCHER_SLOT_LOG_PATHS = {
@@ -197,6 +201,7 @@ def _parse_block(body):
         "grace_checks": max(1, int(num("GRACE_CHECKS", DEFAULT_ALGO_SETTINGS["grace_checks"], int))),
         "cooldown_seconds": max(0, int(num("COOLDOWN_SECONDS", DEFAULT_ALGO_SETTINGS["cooldown_seconds"], int))),
         "stop_after_fails": max(0, int(num("STOP_AFTER_FAILS", DEFAULT_ALGO_SETTINGS["stop_after_fails"], int))),
+        "severity": kv.get("SEVERITY", "warn").strip().lower() if kv.get("SEVERITY", "warn").strip().lower() in LOG_WATCHER_SEVERITIES else "warn",
         "check_interval_seconds": max(5, int(num("CHECK_INTERVAL_SECONDS", DEFAULT_ALGO_SETTINGS["check_interval_seconds"], int))),
         "actions": actions,
         "custom_script": custom_script,
@@ -274,6 +279,18 @@ def load_global_watchdog_settings(path):
         settings["log_watcher_terms"] = _parse_log_watcher_terms(
             m.group(1), legacy_script=legacy_script, term_scripts=term_scripts
         )
+    m = re.search(r'^SYSTEM_WATCHDOG_ENABLED\s+"(\d)"\s*$', text, re.MULTILINE)
+    if m:
+        settings["system_watchdog_enabled"] = m.group(1) == "1"
+    m = re.search(r'^SYSTEM_INTERVAL_SECONDS\s+"(\d+)"\s*$', text, re.MULTILINE)
+    if m:
+        try:
+            settings["system_interval_seconds"] = max(5, int(m.group(1)))
+        except ValueError:
+            pass
+    m = re.search(r'^SYSTEM_RULES\s+"([^"]*)"\s*$', text, re.MULTILINE)
+    if m:
+        settings["system_rules"] = _parse_system_rules(m.group(1), _parse_system_rule_scripts(text))
     return settings
 def stop_watchdog_service():
     try:
@@ -548,6 +565,256 @@ def run_log_watcher_cycle(global_settings):
     if counts_changed:
         _write_log_watcher_counts()
     return True
+SYSTEM_RULE_TYPES = ("gpu_crash", "gpu_temp", "cpu_temp", "internet")
+SYSTEM_ACTION_KEYS = LOG_WATCHER_TERM_ACTION_KEYS + ("ACTION_STOP_MINING", "ACTION_SHUTDOWN")
+SYSTEM_COUNTS_PATH = "/run/rigcontrol/system_watchdog_counts.json"
+SYSTEM_DEFAULT_HOSTS = "1.1.1.1:53,8.8.8.8:53"
+_SYSTEM_SCRIPT_RE = re.compile(r'SYSTEM_RULE_SCRIPT_BEGIN (\d+)\n([\s\S]*?)\nSYSTEM_RULE_SCRIPT_END')
+_system_rule_state = {}
+_system_gpu_max_count = [0]
+def _parse_system_rule_scripts(text):
+    scripts = {}
+    for m in _SYSTEM_SCRIPT_RE.finditer(text):
+        try:
+            scripts[int(m.group(1))] = m.group(2)
+        except ValueError:
+            continue
+    return scripts
+def _parse_system_rules(raw_value, scripts=None):
+    """SYSTEM_RULES - ';'-separated rows of
+    '<type>|<temp-limit-C>|<power-limit-W>|<hosts-csv>|<actions-csv>|<grace-checks>|<cooldown-seconds>|<stop-after-fails>|<severity>'.
+    type is gpu_crash, gpu_temp, cpu_temp or internet, a limit of 0 is off, hosts only matter for internet.
+    Each rule's custom script comes from SYSTEM_RULE_SCRIPT_BEGIN <index> / END blocks ( the index is the row position )."""
+    scripts = scripts or {}
+    rules = []
+    for idx, row in enumerate(raw_value.split(";")):
+        row = row.strip()
+        if not row:
+            continue
+        parts = [p.strip() for p in row.split("|")]
+        while len(parts) < 9:
+            parts.append("")
+        rtype, temp_raw, power_raw, hosts_raw, actions_raw, grace_raw, cooldown_raw, stop_raw, sev_raw = parts[:9]
+        rtype = rtype.lower()
+        if rtype not in SYSTEM_RULE_TYPES:
+            continue
+        def num(v, default, cast=float, low=0):
+            try:
+                return max(low, cast(v))
+            except (TypeError, ValueError):
+                return default
+        action_keys = {a.strip().upper() for a in actions_raw.split(",") if a.strip()}
+        rules.append({
+            "type": rtype,
+            "temp_limit": num(temp_raw, 0.0),
+            "power_limit": num(power_raw, 0.0),
+            "hosts": [h.strip() for h in (hosts_raw or SYSTEM_DEFAULT_HOSTS).split(",") if h.strip()],
+            "actions": {key: (key in action_keys) for key in SYSTEM_ACTION_KEYS},
+            "grace_checks": num(grace_raw, 1, int, 1),
+            "cooldown_seconds": num(cooldown_raw, 0, int, 0),
+            "stop_after_fails": num(stop_raw, 0, int, 0),
+            "severity": sev_raw.lower() if sev_raw.lower() in LOG_WATCHER_SEVERITIES else "warn",
+            "custom_script": scripts.get(idx, ""),
+        })
+    return rules
+def _run_cmd(cmd, timeout=15):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout or "", r.stderr or ""
+    except FileNotFoundError:
+        return None, "", "not found"
+    except Exception as e:
+        return -1, "", str(e)
+def system_check_gpu_crash():
+    rc, out, err = _run_cmd(["nvidia-smi", "--query-gpu=index,temperature.gpu", "--format=csv,noheader,nounits"])
+    if rc is None:
+        return False, ""
+    text = (out + "\n" + err).lower()
+    if rc != 0:
+        first = (err or out).strip().splitlines()[:1]
+        return True, "nvidia-smi failed" + (f" ( {first[0][:120]} )" if first else "")
+    for bad in ("unable to determine the device handle", "fallen off the bus", "gpu is lost", "err!"):
+        if bad in text:
+            return True, f"nvidia-smi reports '{bad}'"
+    count = len([ln for ln in out.splitlines() if ln.strip()])
+    if count < _system_gpu_max_count[0]:
+        return True, f"{count} of {_system_gpu_max_count[0]} GPUs found"
+    _system_gpu_max_count[0] = max(_system_gpu_max_count[0], count)
+    return False, ""
+def system_check_gpu_limits(temp_limit, power_limit):
+    rc, out, err = _run_cmd(["nvidia-smi", "--query-gpu=index,temperature.gpu,power.draw", "--format=csv,noheader,nounits"])
+    if rc != 0:
+        return False, ""
+    problems = []
+    for line in out.splitlines():
+        cols = [c.strip() for c in line.split(",")]
+        if len(cols) < 3:
+            continue
+        try:
+            idx = cols[0]
+            if temp_limit > 0 and float(cols[1]) > temp_limit:
+                problems.append(f"GPU {idx} {cols[1]}C over {temp_limit:g}C")
+            if power_limit > 0 and float(cols[2]) > power_limit:
+                problems.append(f"GPU {idx} {cols[2]}W over {power_limit:g}W")
+        except ValueError:
+            continue
+    return bool(problems), ", ".join(problems)
+def cpu_temperature(hwmon_root="/sys/class/hwmon", thermal_root="/sys/class/thermal"):
+    """CPU package temperature in C ( the hottest of the cpu sensors ), None when there is no sensor"""
+    best = None
+    try:
+        for d in sorted(os.listdir(hwmon_root)):
+            base = os.path.join(hwmon_root, d)
+            try:
+                with open(os.path.join(base, "name")) as f:
+                    name = f.read().strip()
+            except OSError:
+                continue
+            if name not in ("k10temp", "coretemp", "zenpower", "cpu_thermal", "cpu-thermal"):
+                continue
+            for fn in os.listdir(base):
+                if fn.startswith("temp") and fn.endswith("_input"):
+                    try:
+                        with open(os.path.join(base, fn)) as f:
+                            val = int(f.read().strip()) / 1000.0
+                    except (OSError, ValueError):
+                        continue
+                    best = val if best is None else max(best, val)
+    except OSError:
+        pass
+    if best is None:
+        try:
+            for d in sorted(os.listdir(thermal_root)):
+                try:
+                    with open(os.path.join(thermal_root, d, "type")) as f:
+                        ztype = f.read().strip()
+                    if ztype not in ("x86_pkg_temp", "cpu-thermal", "cpu_thermal"):
+                        continue
+                    with open(os.path.join(thermal_root, d, "temp")) as f:
+                        val = int(f.read().strip()) / 1000.0
+                    best = val if best is None else max(best, val)
+                except (OSError, ValueError):
+                    continue
+        except OSError:
+            pass
+    return best
+def system_check_cpu_temp(temp_limit):
+    if temp_limit <= 0:
+        return False, ""
+    t = cpu_temperature()
+    if t is not None and t > temp_limit:
+        return True, f"CPU {t:.0f}C over {temp_limit:g}C"
+    return False, ""
+def _host_reachable(host):
+    port = 53
+    if ":" in host:
+        host, _, p = host.rpartition(":")
+        try:
+            port = int(p)
+        except ValueError:
+            return False
+    try:
+        with socket.create_connection((host, port), timeout=3):
+            return True
+    except OSError:
+        return False
+def system_check_internet(hosts):
+    if not hosts:
+        return False, ""
+    for h in hosts:
+        if _host_reachable(h):
+            return False, ""
+    return True, "no answer from " + ", ".join(hosts)
+def system_evaluate(rule):
+    t = rule["type"]
+    if t == "gpu_crash":
+        return system_check_gpu_crash()
+    if t == "gpu_temp":
+        return system_check_gpu_limits(rule["temp_limit"], rule["power_limit"])
+    if t == "cpu_temp":
+        return system_check_cpu_temp(rule["temp_limit"])
+    if t == "internet":
+        return system_check_internet(rule["hosts"])
+    return False, ""
+def _write_system_counts():
+    counts = {str(idx): st["count"] for idx, st in _system_rule_state.items()}
+    try:
+        os.makedirs(os.path.dirname(SYSTEM_COUNTS_PATH), exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(SYSTEM_COUNTS_PATH))
+        with os.fdopen(fd, "w") as f:
+            json.dump(counts, f)
+        os.replace(tmp_path, SYSTEM_COUNTS_PATH)
+    except Exception as e:
+        log(f"[system] Error writing rule counts to {SYSTEM_COUNTS_PATH}: {e}")
+def trigger_system_rule_actions(label, actions, detail, restarted_this_cycle, agent_service_names, custom_script_text=""):
+    """Fires a system rule's actions ( the log watcher ones plus stop mining / shutdown ), always publishes to the Status Log"""
+    trigger_log_watcher_term_actions_no_alert(label, actions, restarted_this_cycle, agent_service_names, custom_script_text)
+    if actions.get("ACTION_STOP_MINING"):
+        for key, default in (("cpu_service", CPU_SERVICE_DEFAULT), ("gpu_service", GPU_SERVICE_DEFAULT), ("aux_service", AUX_SERVICE_DEFAULT)):
+            svc = agent_service_names.get(key, default)
+            log(f"[system] ACTION_STOP_MINING - stopping {svc}")
+            _run_cmd(["systemctl", "stop", svc], timeout=30)
+    publish_alert(RIG_NAME, label, detail, [k for k, v in actions.items() if v], source="system_watchdog")
+    if actions.get("ACTION_REBOOT_RIG"):
+        reboot_rig()
+    elif actions.get("ACTION_SHUTDOWN"):
+        log("[system] ACTION_SHUTDOWN - powering off now ...")
+        _run_cmd(["systemctl", "poweroff"], timeout=10)
+def trigger_log_watcher_term_actions_no_alert(label, actions, restarted_this_cycle, agent_service_names, custom_script_text=""):
+    cpu_service = agent_service_names.get("cpu_service", CPU_SERVICE_DEFAULT)
+    gpu_service = agent_service_names.get("gpu_service", GPU_SERVICE_DEFAULT)
+    aux_service = agent_service_names.get("aux_service", AUX_SERVICE_DEFAULT)
+    for flag, svc in (("ACTION_RESTART_CPU", cpu_service), ("ACTION_RESTART_GPU", gpu_service),
+                      ("ACTION_RESTART_AUX", aux_service), ("ACTION_RESTART_FAN", FAN_SERVICE)):
+        if actions.get(flag) and svc not in restarted_this_cycle:
+            restart_service(svc)
+            restarted_this_cycle.add(svc)
+    if actions.get("ACTION_CUSTOM_SCRIPT"):
+        run_custom_script(label, custom_script_text)
+def run_system_cycle(global_settings):
+    """One system monitor pass: each rule is checked, must fail grace_checks cycles in a row, and acts at most once per
+    cooldown_seconds. Returns None when a rule's stop_after_fails limit stopped the watchdog service, otherwise True."""
+    if not global_settings.get("system_watchdog_enabled"):
+        return True
+    rules = global_settings.get("system_rules") or []
+    if not rules:
+        return True
+    agent_service_names = load_agent_service_names()
+    restarted_this_cycle = set()
+    now = time.time()
+    counts_changed = False
+    for idx, rule in enumerate(rules):
+        st = _system_rule_state.setdefault(idx, {"consecutive": 0, "last_action_ts": 0.0, "count": 0})
+        try:
+            bad, detail = system_evaluate(rule)
+        except Exception as e:
+            log(f"[system] Error checking rule {idx} ( {rule['type']} ): {e}")
+            bad, detail = False, ""
+        if not bad:
+            st["consecutive"] = 0
+            continue
+        st["consecutive"] += 1
+        if st["consecutive"] < rule["grace_checks"]:
+            continue
+        since_last = now - st["last_action_ts"] if st["last_action_ts"] else rule["cooldown_seconds"] + 1
+        if since_last < rule["cooldown_seconds"]:
+            continue
+        label = f"[{rule.get('severity', 'warn').upper()}] system {rule['type']}"
+        log(f"[system] {rule['type']}: {detail} ( {st['consecutive']}/{rule['grace_checks']} checks )")
+        trigger_system_rule_actions(label, rule["actions"], detail, restarted_this_cycle, agent_service_names, rule.get("custom_script", ""))
+        st["last_action_ts"] = now
+        st["consecutive"] = 0
+        st["count"] += 1
+        counts_changed = True
+        stop_after = rule["stop_after_fails"]
+        if stop_after > 0 and st["count"] >= stop_after:
+            log(f"[system] {rule['type']} rule: {st['count']} action(s) fired, reached its limit of {stop_after}. Stopping the watchdog service itself, a human needs to look at this and restart the service once resolved.")
+            _write_system_counts()
+            stop_watchdog_service()
+            return None
+    if counts_changed:
+        _write_system_counts()
+    return True
 def algo_combined_hashrate(entry):
     cpu = entry.get("cpu_hashrate_hs")
     gpu = entry.get("gpu_hashrate_hs")
@@ -807,7 +1074,7 @@ def trigger_actions(algo, settings, reasons, restarted_this_cycle, service_names
         restart_docker_containers(algo)
     if actions["ACTION_CUSTOM_SCRIPT"]:
         run_custom_script(algo, settings["custom_script"])
-    publish_alert(RIG_NAME, f"{algo} unhealthy", summary, [k for k, v in actions.items() if v], source="mining_watchdog")
+    publish_alert(RIG_NAME, f"[{settings.get('severity', 'warn').upper()}] {algo} unhealthy", summary, [k for k, v in actions.items() if v], source="mining_watchdog")
     if actions["ACTION_REBOOT_RIG"]:
         reboot_rig()
 def _format_actions(actions):
@@ -1043,6 +1310,9 @@ def _merge_defaults():
         ("LOG_WATCHER_STALE_SECONDS", num(g["log_watcher_stale_seconds"])),
         ("LOG_WATCHER_SLOTS", ""),
         ("LOG_WATCHER_TERMS", ""),
+        ("SYSTEM_WATCHDOG_ENABLED", "1" if g["system_watchdog_enabled"] else "0"),
+        ("SYSTEM_INTERVAL_SECONDS", num(g["system_interval_seconds"])),
+        ("SYSTEM_RULES", ""),
     ]
     block_keys = [
         ("MIN_HASHRATE_HS", num(a["min_hashrate_hs"])),
@@ -1051,6 +1321,7 @@ def _merge_defaults():
         ("GRACE_CHECKS", num(a["grace_checks"])),
         ("COOLDOWN_SECONDS", num(a["cooldown_seconds"])),
         ("STOP_AFTER_FAILS", num(a["stop_after_fails"])),
+        ("SEVERITY", a["severity"]),
     ] + [(k, "1" if v else "0") for k, v in DEFAULT_ACTIONS.items()]
     return global_keys, block_keys
 def merge_conf_text(text):
@@ -1140,11 +1411,14 @@ def main():
     _write_log_watcher_counts()  # per-term action counts are in-memory only - zero them out on every start
     _mining_algo_counts.clear()
     _write_mining_algo_counts()  # same for per-algo mining watchdog action counts
+    _system_rule_state.clear()
+    _write_system_counts()  # and for the system monitor rules
     consecutive_fails = {}
     last_action_ts = {}
     last_conf_state = {}
     next_mining_check_at = 0.0
     next_log_watcher_at = 0.0
+    next_system_at = 0.0
     while True:
         now = time.time()
         try:
@@ -1174,6 +1448,15 @@ def main():
             except Exception as e:
                 log(f"[log-watcher] Unexpected error: {e}")
             next_log_watcher_at = time.time() + log_watcher_interval
+        if global_settings.get("system_watchdog_enabled") and now >= next_system_at:
+            system_interval = global_settings.get("system_interval_seconds", 10)
+            try:
+                if run_system_cycle(global_settings) is None:
+                    log("[GLOBAL] Watchdog loop stopping itself now.")
+                    break
+            except Exception as e:
+                log(f"[system] Unexpected error: {e}")
+            next_system_at = time.time() + system_interval
         time.sleep(MAIN_TICK_SECONDS)
 if __name__ == "__main__":
     try:
@@ -1192,7 +1475,7 @@ done
 if [[ "$CLEAN" == "1" ]]; then
     echo "--clean: starting fresh - the old config is overwritten with a new empty one ( no backup ), the program and the service file are written new, the action counts are reset."
     sudo rm -f /etc/rigcontrol/rigcontrol-watchdog.conf
-    sudo rm -f /run/rigcontrol/log_watcher_term_counts.json /run/rigcontrol/mining_watchdog_algo_counts.json
+    sudo rm -f /run/rigcontrol/log_watcher_term_counts.json /run/rigcontrol/mining_watchdog_algo_counts.json /run/rigcontrol/system_watchdog_counts.json
 fi
 CONF_EXISTED=1
 if [[ ! -f /etc/rigcontrol/rigcontrol-watchdog.conf ]]; then

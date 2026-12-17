@@ -1181,6 +1181,7 @@ let wdHashrateUnit = "MH/s";
 const WD_STOP_AFTER_FAILS_DEFAULT = 5;
 const WD_LOG_WATCHER_SLOT_IDS = ["cpu", "gpu", "aux"];
 const WD_LOG_WATCHER_INTERVAL_DEFAULT = 10;
+const WD_SYSTEM_INTERVAL_DEFAULT = 10;
 const WD_MINING_INTERVAL_DEFAULT = 30;
 const WD_DOCKER_RESUME_DELAY_DEFAULT = 30;
 const WD_GLOBAL_NUMBER_FIELDS = [
@@ -4893,6 +4894,21 @@ function handleCommandResponse(response) {
         }
         return;
     }
+    if (pendingSystemCountsFetchRig && r.rig === pendingSystemCountsFetchRig) {
+        pendingSystemCountsFetchRig = null;
+        const statusEl = document.getElementById("wdconfig-status");
+        if (r.returncode === 0 && r.stdout && r.stdout.trim()) {
+            try {
+                applyWdSystemCounts(JSON.parse(stripAnsi(r.stdout).replace(/^\[RAW EXECUTION\]\r?\n/, "")));
+                if (statusEl) statusEl.textContent = `Rule counts refreshed from ${r.rig}`;
+            } catch (e) {
+                if (statusEl) statusEl.textContent = `Couldn't parse rule counts from ${r.rig}`;
+            }
+        } else if (statusEl) {
+            statusEl.textContent = `No rule counts yet on ${r.rig} ( the System Monitor may not have run since the watchdog last started )`;
+        }
+        return;
+    }
     if (pendingLogWatcherCountsFetchRig && r.rig === pendingLogWatcherCountsFetchRig) {
         pendingLogWatcherCountsFetchRig = null;
         const statusEl = document.getElementById("wdconfig-status");
@@ -7889,17 +7905,26 @@ function initActionOutputIndicatorControl() {
     box.checked = isActionOutputIndicatorOff();
     box.addEventListener("change", () => setActionOutputIndicatorOff(box.checked));
 }
-function flagActionOutputNew(el, fail) {
+const ACTION_OUTPUT_SEV_ORDER = ["good", "warn", "important", "critical"];
+const ACTION_OUTPUT_SEV_CLASSES = ACTION_OUTPUT_SEV_ORDER.map(x => "sev-" + x);
+let actionOutputSev = "";
+function flagActionOutputNew(el, fail, sev) {
     if (isActionOutputIndicatorOff()) return;
+    if (sev && ACTION_OUTPUT_SEV_ORDER.indexOf(sev) > ACTION_OUTPUT_SEV_ORDER.indexOf(actionOutputSev)) actionOutputSev = sev;
+    el.classList.remove(...ACTION_OUTPUT_SEV_CLASSES);
+    if (actionOutputSev) el.classList.add("sev-persist", "sev-" + actionOutputSev);
+    el.classList.toggle("sev-flash", !!sev);
+    el.classList.remove(...ACTION_OUTPUT_SEV_ORDER.map(x => "fsev-" + x));
+    if (sev) el.classList.add("fsev-" + sev);
     el.classList.add("has-new");
     el.classList.toggle("has-new-fail", !!fail);
     clearTimeout(actionOutputNewTimer);
-    actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new", "has-new-fail"), ACTION_OUTPUT_NEW_MS);
+    actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new", "has-new-fail", "sev-flash", ...ACTION_OUTPUT_SEV_ORDER.map(x => "fsev-" + x)), ACTION_OUTPUT_NEW_MS);
 }
-function prependActionOutputRow(rowEl, fail) {
+function prependActionOutputRow(rowEl, fail, sev) {
     const el = document.getElementById("action-output");
     if (!el || !rowEl) return;
-    flagActionOutputNew(el, fail);
+    flagActionOutputNew(el, fail, sev);
     const stamp = document.createElement("span");
     stamp.className = "action-output-timestamp";
     stamp.textContent = new Date().toLocaleTimeString();
@@ -7921,7 +7946,8 @@ function setActionOutput(text, fail) {
 function clearActionOutput() {
     const el = document.getElementById("action-output");
     if (el) el.innerHTML = "";
-    if (el) el.classList.remove("has-new", "has-new-fail");
+    actionOutputSev = "";
+    if (el) el.classList.remove("has-new", "has-new-fail", "sev-flash", "sev-persist", ...ACTION_OUTPUT_SEV_ORDER.map(x => "fsev-" + x), ...ACTION_OUTPUT_SEV_CLASSES);
 }
 // a worker's reply is kept in the Status Log ( history per worker ), the action output gets a link to that entry; when it can't be saved the reply is shown as before
 async function addCmdReplyToStatusLog(r, fullText, command, fallback) {
@@ -7981,7 +8007,11 @@ function buildStatusLogLinkRow(evt) {
 }
 function showStatusLogLink(evt, fail) {
     if (!evt) return;
-    prependActionOutputRow(buildStatusLogLinkRow(evt), fail);
+    const sevMatch = /\[(GOOD|WARN|IMPORTANT|CRITICAL)\]/.exec(evt.title || "");
+    const sev = sevMatch ? sevMatch[1].toLowerCase() : "";
+    const row = buildStatusLogLinkRow(evt);
+    if (sev) row.dataset.severity = sev;
+    prependActionOutputRow(row, fail, sev);
 }
 function setCmdOutput(text) {
     const cmd = document.getElementById("cmd-output");
@@ -17459,6 +17489,10 @@ function openWdConfigModal() {
     if (logTbody && logTbody.children.length === 0) {
         addWdLogTermRow();
     }
+    const sysTbody = document.getElementById("wdconfig-sysrule-rows");
+    if (sysTbody && sysTbody.children.length === 0) {
+        addWdSysRuleRow();
+    }
     const count = selectedRigs.size;
     const countEl = document.getElementById("wdconfig-target-count");
     const labelEl = document.getElementById("wdconfig-target-label");
@@ -17591,8 +17625,12 @@ function stepWdInterval(inputId, direction) {
     el.value = next;
     rebuildWdRawFromSettings();
 }
+function wdSeverityOptions(sel) {
+    return WD_LOG_WATCHER_SEVERITIES.map(sev => `<option value="${sev}"${sev === sel ? " selected" : ""}>${WD_LOG_WATCHER_SEVERITY_LABELS[sev]}</option>`).join("");
+}
 function addWdConfigRow(row, opts) {
-    const r = row || { miner: "", docker: "", algo: "", minHashrate: 1, minWatts: 20, maxWatts: 0, grace: 3, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT };
+    const r = row || { miner: "", docker: "", algo: "", minHashrate: 1, minWatts: 20, maxWatts: 0, grace: 3, cooldown: 600, stopAfterFails: WD_STOP_AFTER_FAILS_DEFAULT, severity: "warn" };
+    const sevNow = WD_LOG_WATCHER_SEVERITIES.includes(r.severity) ? r.severity : "warn";
     const tbody = document.getElementById("wdconfig-rows");
     if (!tbody) return;
     const rowId = String(++wdRowIdCounter);
@@ -17615,6 +17653,7 @@ function addWdConfigRow(row, opts) {
         <td><input type="number" class="wdconfig-input" min="1" step="1" value="${r.grace}" /></td>
         <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.cooldown}" /></td>
         <td><input type="number" class="wdconfig-input" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this algorithm has acted this many times since it last started. 0 disables this - the service never stops itself for this algo." /></td>
+        <td><select class="wdconfig-severity-select" data-severity="${sevNow}" title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts">${wdSeverityOptions(sevNow)}</select></td>
         <td class="wdconfig-taken" title="Times this algorithm has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">—</td>
         <td><button class="wdconfig-remove-row" title="Remove row">&times;</button></td>
     `;
@@ -17630,6 +17669,11 @@ function addWdConfigRow(row, opts) {
         rebuildWdRawFromSettings();
     });
     tr.addEventListener("click", () => selectWdRow(rowId));
+    const wdSevSelect = tr.querySelector(".wdconfig-severity-select");
+    wdSevSelect.addEventListener("change", () => {
+        wdSevSelect.dataset.severity = wdSevSelect.value;
+        rebuildWdRawFromSettings();
+    });
     const algoInput = tr.querySelector(".wdconfig-algo");
     const wdMinerInput = tr.querySelector(".wdconfig-miner");
     const wdDockerInput = tr.querySelector(".wdconfig-docker");
@@ -17672,6 +17716,7 @@ function collectWdConfigRows() {
             grace: nums[3],
             cooldown: nums[4],
             stopAfterFails: nums[5],
+            severity: tr.querySelector(".wdconfig-severity-select")?.value || "warn",
         });
     }
     return rows;
@@ -18129,6 +18174,7 @@ function clearWdConfigFields() {
     selectedWdLogTermRowId = null;
     updateWdEditingLogTermLabel();
     updateWdLogTermScriptEnabled();
+    resetWdSystemState();
     const miningEnabledEl = document.getElementById("wdconfig-mining-enabled");
     if (miningEnabledEl) miningEnabledEl.checked = false;
     const miningIntervalEl = document.getElementById("wdconfig-mining-interval");
@@ -18143,6 +18189,272 @@ function clearWdConfigFields() {
     addWdConfigRow();
     const status = document.getElementById("wdconfig-status");
     if (status) status.textContent = "Cleared";
+}
+const WD_SYSTEM_TYPES = [["gpu_crash", "GPU crash"], ["gpu_temp", "GPU temp / power"], ["cpu_temp", "CPU temp"], ["internet", "Internet not responding"]];
+const WD_SYSRULE_ACTION_DEFS = [
+    ["wdconfig-sysrule-action-restart-cpu", "ACTION_RESTART_CPU"],
+    ["wdconfig-sysrule-action-restart-gpu", "ACTION_RESTART_GPU"],
+    ["wdconfig-sysrule-action-restart-aux", "ACTION_RESTART_AUX"],
+    ["wdconfig-sysrule-action-restart-fan", "ACTION_RESTART_FAN"],
+    ["wdconfig-sysrule-action-stop-mining", "ACTION_STOP_MINING"],
+    ["wdconfig-sysrule-action-email-notify", "ACTION_EMAIL_NOTIFY"],
+    ["wdconfig-sysrule-action-sms-notify", "ACTION_SMS_NOTIFY"],
+    ["wdconfig-sysrule-action-reboot-rig", "ACTION_REBOOT_RIG"],
+    ["wdconfig-sysrule-action-shutdown", "ACTION_SHUTDOWN"],
+    ["wdconfig-sysrule-action-custom-script", "ACTION_CUSTOM_SCRIPT"],
+];
+const WD_SYSTEM_COUNTS_PATH = "/run/rigcontrol/system_watchdog_counts.json";
+let wdSysRuleRowIdCounter = 0;
+let selectedWdSysRuleRowId = null;
+let wdSysRuleScripts = new Map();
+let wdSysRuleActions = new Map();
+let wdSysRuleTakenCounts = new Map();
+let pendingSystemCountsFetchRig = null;
+function wdSysTypeLabel(type) {
+    const t = WD_SYSTEM_TYPES.find(([v]) => v === type);
+    return t ? t[1] : "";
+}
+function saveWdSysRulePanel() {
+    if (!selectedWdSysRuleRowId) return;
+    const el = document.getElementById("wdconfig-sysrule-custom-script");
+    wdSysRuleScripts.set(selectedWdSysRuleRowId, el ? el.value : "");
+    const actions = {};
+    for (const [id, key] of WD_SYSRULE_ACTION_DEFS) actions[key] = !!document.getElementById(id)?.checked;
+    wdSysRuleActions.set(selectedWdSysRuleRowId, actions);
+}
+function loadWdSysRulePanel(rowId) {
+    const el = document.getElementById("wdconfig-sysrule-custom-script");
+    if (el) el.value = wdSysRuleScripts.get(rowId) || "";
+    const actions = wdSysRuleActions.get(rowId) || {};
+    for (const [id, key] of WD_SYSRULE_ACTION_DEFS) {
+        const cb = document.getElementById(id);
+        if (cb) cb.checked = !!actions[key];
+    }
+    updateWdSysRulePanelEnabled();
+}
+function updateWdSysRulePanelEnabled() {
+    const el = document.getElementById("wdconfig-sysrule-custom-script");
+    if (el) el.disabled = !selectedWdSysRuleRowId;
+    for (const [id] of WD_SYSRULE_ACTION_DEFS) {
+        const cb = document.getElementById(id);
+        if (cb) cb.disabled = !selectedWdSysRuleRowId;
+    }
+}
+function updateWdEditingSysRuleLabel() {
+    const label = document.getElementById("wdconfig-editing-sysrule-label");
+    const scriptLabel = document.getElementById("wdconfig-sysrule-script-selected-label");
+    const triggerLabel = document.getElementById("wdconfig-sysrule-when-triggered-label");
+    if (!selectedWdSysRuleRowId) {
+        if (label) label.textContent = "— select a rule row below to edit it";
+        if (scriptLabel) scriptLabel.textContent = "";
+        if (triggerLabel) triggerLabel.textContent = "";
+        return;
+    }
+    const tr = document.querySelector(`#wdconfig-sysrule-rows .wdconfig-sysrule-row[data-wd-sys-rule-row-id="${selectedWdSysRuleRowId}"]`);
+    const name = wdSysTypeLabel(tr?.querySelector(".wdconfig-sysrule-type")?.value) || "(no hardware chosen)";
+    if (label) label.textContent = `— editing "${name}"`;
+    if (scriptLabel) scriptLabel.textContent = `(${name})`;
+    if (triggerLabel) triggerLabel.textContent = `(${name})`;
+}
+function selectWdSysRuleRow(rowId) {
+    if (rowId === selectedWdSysRuleRowId) return;
+    saveWdSysRulePanel();
+    selectedWdSysRuleRowId = rowId;
+    document.querySelectorAll("#wdconfig-sysrule-rows .wdconfig-sysrule-row").forEach((tr) => {
+        tr.classList.toggle("wdconfig-row-selected", tr.dataset.wdSysRuleRowId === rowId);
+    });
+    loadWdSysRulePanel(rowId);
+    updateWdEditingSysRuleLabel();
+}
+function selectFirstWdSysRuleRow() {
+    const firstTr = document.querySelector("#wdconfig-sysrule-rows .wdconfig-sysrule-row");
+    if (firstTr) {
+        selectWdSysRuleRow(firstTr.dataset.wdSysRuleRowId);
+    } else {
+        selectedWdSysRuleRowId = null;
+        updateWdEditingSysRuleLabel();
+        updateWdSysRulePanelEnabled();
+    }
+}
+function applyWdSysRuleTypeFields(tr) {
+    const type = tr.querySelector(".wdconfig-sysrule-type")?.value || "";
+    const use = { temp: type === "gpu_temp" || type === "cpu_temp", power: type === "gpu_temp", hosts: type === "internet" };
+    tr.querySelector(".wdconfig-sysrule-temp").disabled = !use.temp;
+    tr.querySelector(".wdconfig-sysrule-power").disabled = !use.power;
+    tr.querySelector(".wdconfig-sysrule-hosts").disabled = !use.hosts;
+}
+function addWdSysRuleRow(row, opts) {
+    const r = row || { type: "", temp: 0, power: 0, hosts: "", actions: {}, customScript: "", grace: 3, cooldown: 600, stopAfter: 0, severity: "warn" };
+    const sysSev = WD_LOG_WATCHER_SEVERITIES.includes(r.severity) ? r.severity : "warn";
+    const tbody = document.getElementById("wdconfig-sysrule-rows");
+    if (!tbody) return;
+    const rowId = String(++wdSysRuleRowIdCounter);
+    wdSysRuleScripts.set(rowId, r.customScript || "");
+    wdSysRuleActions.set(rowId, r.actions || {});
+    const tr = document.createElement("tr");
+    tr.className = "wdconfig-sysrule-row";
+    tr.dataset.wdSysRuleRowId = rowId;
+    const typeOptions = `<option value=""${r.type ? "" : " selected"}>- choose hardware -</option>` +
+        WD_SYSTEM_TYPES.map(([v, l]) => `<option value="${v}"${v === r.type ? " selected" : ""}>${l}</option>`).join("");
+    tr.innerHTML = `
+        <td><select class="wdconfig-sysrule-type" title="What to monitor">${typeOptions}</select></td>
+        <td><input type="number" class="wdconfig-input wdconfig-sysrule-temp" min="0" step="1" value="${r.temp || 0}" title="Temperature limit in C, 0 = off" /></td>
+        <td><input type="number" class="wdconfig-input wdconfig-sysrule-power" min="0" step="1" value="${r.power || 0}" title="GPU power limit in W, 0 = off" /></td>
+        <td><input type="text" class="wdconfig-input wdconfig-sysrule-hosts" value="${escapeHtml(r.hosts || "")}" placeholder="1.1.1.1:53, 8.8.8.8:53" autocomplete="off" title="host or host:port list, port 53 if none, triggers when none of them answer" /></td>
+        <td><input type="number" class="wdconfig-input wdconfig-sysrule-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive failing System Monitor cycles required before it acts" /></td>
+        <td><input type="number" class="wdconfig-input wdconfig-sysrule-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this rule" /></td>
+        <td><input type="number" class="wdconfig-input wdconfig-sysrule-stop-after" min="0" step="1" value="${r.stopAfter || 0}" title="Stops the watchdog service itself once this rule has acted this many times, 0 = never" /></td>
+        <td><select class="wdconfig-severity-select wdconfig-sysrule-severity" data-severity="${sysSev}" title="Severity shown on the Status Log entry and the Action Output row when this rule acts">${wdSeverityOptions(sysSev)}</select></td>
+        <td class="wdconfig-sysrule-taken" title="Times this rule has acted since the worker's watchdog service last (re)started">${wdSysRuleTakenCounts.has(rowId) ? wdSysRuleTakenCounts.get(rowId) : "-"}</td>
+        <td><button class="wdconfig-remove-row" title="Remove rule">&times;</button></td>
+    `;
+    applyWdSysRuleTypeFields(tr);
+    tr.querySelector(".wdconfig-sysrule-type").addEventListener("change", () => {
+        applyWdSysRuleTypeFields(tr);
+        if (rowId === selectedWdSysRuleRowId) updateWdEditingSysRuleLabel();
+    });
+    const sysSevSelect = tr.querySelector(".wdconfig-sysrule-severity");
+    sysSevSelect.addEventListener("change", () => { sysSevSelect.dataset.severity = sysSevSelect.value; });
+    tr.querySelector(".wdconfig-sysrule-hosts").addEventListener("input", (e) => {
+        if (/[;|"]/.test(e.target.value)) e.target.value = e.target.value.replace(/[;|"]/g, "");
+    });
+    tr.querySelector(".wdconfig-remove-row").addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const wasSelected = rowId === selectedWdSysRuleRowId;
+        wdSysRuleScripts.delete(rowId);
+        wdSysRuleActions.delete(rowId);
+        wdSysRuleTakenCounts.delete(rowId);
+        tr.remove();
+        if (wasSelected) {
+            selectedWdSysRuleRowId = null;
+            selectFirstWdSysRuleRow();
+        }
+        rebuildWdRawFromSettings();
+    });
+    tr.addEventListener("click", () => selectWdSysRuleRow(rowId));
+    tbody.appendChild(tr);
+    if (!opts || !opts.skipSelect) selectWdSysRuleRow(rowId);
+    if (!opts || !opts.skipRebuild) rebuildWdRawFromSettings();
+}
+function collectWdSysRuleRows() {
+    const rows = [];
+    for (const tr of document.querySelectorAll("#wdconfig-sysrule-rows .wdconfig-sysrule-row")) {
+        const type = tr.querySelector(".wdconfig-sysrule-type")?.value || "";
+        if (!type) continue;
+        const num = (sel, min) => Math.max(min, Number(tr.querySelector(sel)?.value) || 0);
+        const rowId = tr.dataset.wdSysRuleRowId;
+        const actions = rowId === selectedWdSysRuleRowId
+            ? Object.fromEntries(WD_SYSRULE_ACTION_DEFS.map(([id, key]) => [key, !!document.getElementById(id)?.checked]))
+            : (wdSysRuleActions.get(rowId) || {});
+        const customScript = rowId === selectedWdSysRuleRowId
+            ? (document.getElementById("wdconfig-sysrule-custom-script")?.value || "")
+            : (wdSysRuleScripts.get(rowId) || "");
+        rows.push({
+            type,
+            temp: type === "gpu_temp" || type === "cpu_temp" ? num(".wdconfig-sysrule-temp", 0) : 0,
+            power: type === "gpu_temp" ? num(".wdconfig-sysrule-power", 0) : 0,
+            hosts: type === "internet" ? (tr.querySelector(".wdconfig-sysrule-hosts")?.value || "").replace(/[;|"]/g, "").trim() : "",
+            actions, customScript,
+            grace: num(".wdconfig-sysrule-grace", 1) || 1,
+            cooldown: num(".wdconfig-sysrule-cooldown", 0),
+            stopAfter: num(".wdconfig-sysrule-stop-after", 0),
+            severity: tr.querySelector(".wdconfig-sysrule-severity")?.value || "warn",
+        });
+    }
+    return rows;
+}
+function resetWdSystemState() {
+    const tbody = document.getElementById("wdconfig-sysrule-rows");
+    if (tbody) tbody.innerHTML = "";
+    wdSysRuleScripts.clear();
+    wdSysRuleActions.clear();
+    wdSysRuleTakenCounts.clear();
+    selectedWdSysRuleRowId = null;
+    const en = document.getElementById("wdconfig-system-enabled");
+    if (en) en.checked = false;
+    const iv = document.getElementById("wdconfig-system-interval");
+    if (iv) iv.value = WD_SYSTEM_INTERVAL_DEFAULT;
+    updateWdEditingSysRuleLabel();
+    updateWdSysRulePanelEnabled();
+}
+function applyWdSystemCounts(countsObj) {
+    document.querySelectorAll("#wdconfig-sysrule-rows .wdconfig-sysrule-row").forEach((tr, idx) => {
+        const count = countsObj[String(idx)];
+        if (count === undefined) return;
+        wdSysRuleTakenCounts.set(tr.dataset.wdSysRuleRowId, count);
+        const cell = tr.querySelector(".wdconfig-sysrule-taken");
+        if (cell) cell.textContent = count;
+    });
+}
+function refreshWdSystemCounts() {
+    const statusEl = document.getElementById("wdconfig-status");
+    if (selectedRigs.size !== 1) {
+        if (statusEl) statusEl.textContent = "Select one worker to refresh rule counts";
+        return;
+    }
+    const [rig] = selectedRigs;
+    pendingSystemCountsFetchRig = rig;
+    if (statusEl) statusEl.textContent = `Fetching rule counts from ${rig}…`;
+    sendCommandToSelectedRigs(`cat ${WD_SYSTEM_COUNTS_PATH}`, { silent: true }).catch((err) => {
+        console.error("Failed to request system rule counts", err);
+        if (pendingSystemCountsFetchRig === rig) pendingSystemCountsFetchRig = null;
+        if (statusEl) statusEl.textContent = "";
+        alert(`Failed to fetch rule counts from ${rig}`);
+    });
+}
+function parseWdSystemFromRaw(rawText) {
+    resetWdSystemState();
+    const en = document.getElementById("wdconfig-system-enabled");
+    const em = rawText.match(/^SYSTEM_WATCHDOG_ENABLED\s+"(\d)"\s*$/m);
+    if (en && em) en.checked = em[1] === "1";
+    const iv = document.getElementById("wdconfig-system-interval");
+    const im = rawText.match(/^SYSTEM_INTERVAL_SECONDS\s+"(\d+)"\s*$/m);
+    if (iv) iv.value = im ? Math.max(5, Number(im[1]) || WD_SYSTEM_INTERVAL_DEFAULT) : WD_SYSTEM_INTERVAL_DEFAULT;
+    const scripts = new Map();
+    for (const m of rawText.matchAll(/SYSTEM_RULE_SCRIPT_BEGIN (\d+)\n([\s\S]*?)\nSYSTEM_RULE_SCRIPT_END/g)) scripts.set(Number(m[1]), m[2]);
+    const rm = rawText.match(/^SYSTEM_RULES\s+"([^"]*)"\s*$/m);
+    if (rm && rm[1]) {
+        rm[1].split(";").forEach((entry, idx) => {
+            if (!entry.trim()) return;
+            const p = entry.split("|").map((x) => x.trim());
+            while (p.length < 9) p.push("");
+            const [type, temp, power, hosts, actionsRaw, grace, cooldown, stopAfter, severityRaw] = p;
+            if (!WD_SYSTEM_TYPES.some(([v]) => v === type)) return;
+            const keys = new Set(actionsRaw.split(",").map((a) => a.trim()).filter(Boolean));
+            const actions = {};
+            for (const [, key] of WD_SYSRULE_ACTION_DEFS) actions[key] = keys.has(key);
+            addWdSysRuleRow({
+                type, temp: Number(temp) || 0, power: Number(power) || 0, hosts,
+                actions, customScript: scripts.get(idx) || "",
+                grace: Math.max(1, Number(grace) || 1), cooldown: Math.max(0, Number(cooldown) || 0), stopAfter: Math.max(0, Number(stopAfter) || 0),
+                severity: WD_LOG_WATCHER_SEVERITIES.includes(severityRaw) ? severityRaw : "warn",
+            }, { skipSelect: true, skipRebuild: true });
+        });
+    }
+    selectFirstWdSysRuleRow();
+}
+function buildWdSystemConfLines() {
+    const en = document.getElementById("wdconfig-system-enabled")?.checked ?? false;
+    const ivEl = document.getElementById("wdconfig-system-interval");
+    const iv = ivEl ? Math.max(5, Number(ivEl.value) || WD_SYSTEM_INTERVAL_DEFAULT) : WD_SYSTEM_INTERVAL_DEFAULT;
+    const rows = collectWdSysRuleRows();
+    const rules = rows.map((r) => {
+        const keys = Object.entries(r.actions).filter(([, v]) => v).map(([k]) => k).join(",");
+        return `${r.type}|${r.temp}|${r.power}|${r.hosts}|${keys}|${r.grace}|${r.cooldown}|${r.stopAfter}|${r.severity}`;
+    }).join(";");
+    const lines = [
+        `SYSTEM_WATCHDOG_ENABLED "${en ? "1" : "0"}"`,
+        `SYSTEM_INTERVAL_SECONDS "${iv}"`,
+        `SYSTEM_RULES "${rules}"`,
+        "",
+    ];
+    rows.forEach((r, idx) => {
+        lines.push(`SYSTEM_RULE_SCRIPT_BEGIN ${idx}`);
+        lines.push(...(r.customScript || "").split("\n"));
+        lines.push("SYSTEM_RULE_SCRIPT_END");
+        lines.push("");
+    });
+    return lines;
 }
 function resetWdSettingsToDefaults() {
     for (const [id, checked] of Object.entries(WD_ACTION_CHECKBOX_DEFAULTS)) {
@@ -18169,6 +18481,7 @@ function resetWdSettingsToDefaults() {
     selectedWdLogTermRowId = null;
     updateWdEditingLogTermLabel();
     updateWdLogTermScriptEnabled();
+    resetWdSystemState();
 }
 function updateWdCustomScriptEnabled() {
     const script = document.getElementById("wdconfig-custom-script");
@@ -18213,6 +18526,7 @@ function buildWdConfigRawFromSettings() {
         `LOG_WATCHER_INTERVAL_SECONDS "${logWatcherInterval}"`,
         `LOG_WATCHER_SLOTS "${logWatcherSlots}"`,
         `LOG_WATCHER_TERMS "${logWatcherTerms}"`,
+        ...buildWdSystemConfLines().slice(0, 3),
         "",
     ];
     logTermRows.forEach((t, idx) => {
@@ -18221,6 +18535,7 @@ function buildWdConfigRawFromSettings() {
         lines.push("LOG_WATCHER_TERM_SCRIPT_END");
         lines.push("");
     });
+    lines.push(...buildWdSystemConfLines().slice(4));
     for (const tr of document.querySelectorAll("#wdconfig-rows .wdconfig-row")) {
         const inputs = tr.querySelectorAll(".wdconfig-input");
         const algo = inputs[0].value.trim();
@@ -18237,6 +18552,7 @@ function buildWdConfigRawFromSettings() {
         lines.push(`GRACE_CHECKS "${inputs[4].value}"`);
         lines.push(`COOLDOWN_SECONDS "${inputs[5].value}"`);
         lines.push(`STOP_AFTER_FAILS "${inputs[6].value}"`);
+        lines.push(`SEVERITY "${tr.querySelector(".wdconfig-severity-select")?.value || "warn"}"`);
         for (const [id, key] of WD_ACTION_RAW_KEYS) {
             lines.push(`${key} "${settings.actions[id] ? "1" : "0"}"`);
         }
@@ -18294,6 +18610,7 @@ function parseWdAlgoBlock(blockText) {
         grace: Number(kv.GRACE_CHECKS) || 1,
         cooldown: Number(kv.COOLDOWN_SECONDS) || 0,
         stopAfterFails: kv.STOP_AFTER_FAILS !== undefined ? Math.max(0, Number(kv.STOP_AFTER_FAILS) || 0) : WD_STOP_AFTER_FAILS_DEFAULT,
+        severity: WD_LOG_WATCHER_SEVERITIES.includes(kv.SEVERITY) ? kv.SEVERITY : "warn",
         settings: {
             actions,
             customScript,
@@ -18385,6 +18702,7 @@ function populateWdSettingsFromRaw(rawText) {
         });
     }
     selectFirstWdLogTermRow();
+    parseWdSystemFromRaw(rawText);
     const blockHeaderRe = /^\[(.+?)\]\s*$/gm;
     const blockStarts = [];
     let hm;
@@ -18416,6 +18734,7 @@ function populateWdSettingsFromRaw(rawText) {
                 grace: parsed.grace,
                 cooldown: parsed.cooldown,
                 stopAfterFails: parsed.stopAfterFails,
+                severity: parsed.severity,
             }, { skipRebuild: true, skipSelect: true, settings: parsed.settings });
         }
         selectFirstWdRow();
@@ -21787,6 +22106,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-wdconfig-add-row")?.addEventListener("click", () => addWdConfigRow());
     document.getElementById("btn-wdconfig-logterm-add")?.addEventListener("click", () => addWdLogTermRow());
     document.getElementById("btn-wdconfig-logterm-refresh-counts")?.addEventListener("click", refreshLogWatcherTermCounts);
+    document.getElementById("btn-wdconfig-sysrule-add")?.addEventListener("click", () => addWdSysRuleRow());
+    document.getElementById("btn-wdconfig-sysrule-refresh-counts")?.addEventListener("click", refreshWdSystemCounts);
+    ["input", "change"].forEach((evName) => document.getElementById("wdconfig-system-panel")?.addEventListener(evName, () => {
+        updateWdSysRulePanelEnabled();
+        rebuildWdRawFromSettings();
+    }));
+    document.getElementById("wdconfig-system-interval-up")?.addEventListener("click", () => stepWdInterval("wdconfig-system-interval", 1));
+    document.getElementById("wdconfig-system-interval-down")?.addEventListener("click", () => stepWdInterval("wdconfig-system-interval", -1));
+    document.getElementById("wdconfig-system-interval")?.addEventListener("input", () => {
+        const el = document.getElementById("wdconfig-system-interval");
+        if (el && Number(el.value) < 5) el.value = 5;
+        rebuildWdRawFromSettings();
+    });
+    document.getElementById("wdconfig-system-enabled")?.addEventListener("input", () => rebuildWdRawFromSettings());
     document.getElementById("btn-wdconfig-refresh-counts")?.addEventListener("click", refreshMiningAlgoCounts);
     document.getElementById("wdconfig-logwatcher-panel")?.addEventListener("input", (e) => {
         if (e.target && e.target.id === "wdconfig-logwatcher-custom-script") {

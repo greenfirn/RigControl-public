@@ -289,8 +289,102 @@
                     <button type="button" class="cmd-btn danger" id="btn-wd-remove-service" title="Stop, disable and remove the watchdog service and program on the Apply to workers ( asks first ). The watchdog config file is kept.">Remove</button>
                 </div>
                 <div class="wdconfig-main-tabs" id="wdconfig-main-tabs">
+                    <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-system" data-tab-panel="system">System</button>
                     <button type="button" class="wdconfig-main-tab-btn active" id="wdconfig-main-tab-btn-mining" data-tab-panel="mining">Mining</button>
                     <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-logs" data-tab-panel="logs">Logs</button>
+                </div>
+                <div class="wdconfig-main-tab-panel hidden" data-tab-panel="system">
+                    <div class="wdconfig-logwatcher-panel" id="wdconfig-system-panel">
+                        <div class="settings-section">
+                            <div class="section-header">When Triggered <span class="wdconfig-editing-algo-label" id="wdconfig-sysrule-when-triggered-label"></span></div>
+                            <div class="wdconfig-timing-triggers-row">
+                                <div class="wdconfig-actions-row">
+                                    <span class="wdconfig-action-group-label">Restart:</span>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-cpu">
+                                        <span class="checkbox-text">CPU</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-gpu">
+                                        <span class="checkbox-text">GPU</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-aux">
+                                        <span class="checkbox-text">AUX</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-restart-fan">
+                                        <span class="checkbox-text">Fan</span>
+                                    </label>
+                                    <span class="wdconfig-action-group-label">Stop:</span>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-stop-mining">
+                                        <span class="checkbox-text">Mining</span>
+                                    </label>
+                                    <span class="wdconfig-action-group-label">Notify:</span>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-email-notify">
+                                        <span class="checkbox-text">Email</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-sms-notify">
+                                        <span class="checkbox-text">SMS</span>
+                                    </label>
+                                    <span class="wdconfig-action-group-label">Rig:</span>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-reboot-rig">
+                                        <span class="checkbox-text">Reboot</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-shutdown">
+                                        <span class="checkbox-text">Shutdown</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="wdconfig-sysrule-action-custom-script">
+                                        <span class="checkbox-text">Custom Script</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <div class="section-header">System Monitor <span class="wdconfig-section-header-hint">Pick the hardware to watch, then its limits. Grace Checks: failing cycles in a row before it acts. Cooldown (s): time between actions. Stop After Fails: acted this many times stops the watchdog service ( 0 = never ). A limit of 0 is off.</span></div>
+                            <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
+                                <button class="cmd-btn" id="btn-wdconfig-sysrule-add">+ Add Rule</button>
+                                <button class="cmd-btn secondary" id="btn-wdconfig-sysrule-refresh-counts" title="Re-fetch each rule's Taken count from the selected worker">&#8635; Refresh Counts</button>
+                                <span class="wdconfig-editing-algo-label" id="wdconfig-editing-sysrule-label"></span>
+                            </div>
+                            <div class="wdconfig-table-wrap">
+                                <table class="wdconfig-table wdconfig-sysrule-table">
+                                    <thead>
+                                        <tr>
+                                            <th title="What to monitor: GPU crash ( nvidia-smi errors or a GPU gone ), GPU temp / power, CPU temp, Internet not responding">Hardware</th>
+                                            <th title="Triggers above this temperature, GPU temp and CPU temp rules ( 0 = off )">Temp Limit (&deg;C)</th>
+                                            <th title="Triggers when a GPU draws more than this, GPU temp rule ( 0 = off )">Power Limit (W)</th>
+                                            <th title="Internet rule: host or host:port list ( port 53 if none ), triggers when none of them answer">Hosts</th>
+                                            <th title="Consecutive failing System Monitor cycles required before it acts">Grace Checks</th>
+                                            <th title="Minimum seconds between actions triggered by this rule">Cooldown (s)</th>
+                                            <th title="Stops the watchdog SERVICE itself once this rule has acted this many times since it last started, 0 = never">Stop After Fails</th>
+                                            <th title="Severity shown on the Status Log entry and the Action Output row when this rule acts - Good, Warn, Important, Critical">Severity</th>
+                                            <th title="Times this rule has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">Taken</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="wdconfig-sysrule-rows">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <div class="section-header">Custom Script <span class="wdconfig-editing-algo-label" id="wdconfig-sysrule-script-selected-label"></span> <span class="wdconfig-section-header-hint">Runs for the selected rule when it triggers with Custom Script ticked.</span></div>
+                            <textarea
+                                id="wdconfig-sysrule-custom-script"
+                                class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                                spellcheck="false"
+                                disabled
+                                placeholder="#!/bin/bash&#10;# select a rule above, then write the script that runs when it triggers"
+                            ></textarea>
+                        </div>
+                    </div>
                 </div>
                 <div class="wdconfig-main-tab-panel" data-tab-panel="mining">
                 <div class="fs-editor-panel">
@@ -390,6 +484,7 @@
                                         <th title="Consecutive failing checks required before a restart is triggered">Grace Checks</th>
                                         <th title="Minimum seconds between auto-restarts triggered by this algo">Cooldown (s)</th>
                                         <th title="Stops the watchdog SERVICE itself (not just this worker's miners) once this algorithm has acted this many times since it last started - protects against endlessly restarting things on a persistently unhealthy algo. 0 disables this - the service never stops itself for this algo.">Stop After Fails</th>
+                                        <th title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts - Good, Warn, Important, Critical">Severity</th>
                                         <th title="Times this algorithm has actually acted since the worker's watchdog service last (re)started - click Refresh Counts above to update">Taken</th>
                                         <th></th>
                                     </tr>
@@ -506,6 +601,20 @@
                     </div>
                 </div>
                 <div class="wdconfig-loops-row" title="Mining Watchdog and Log Watcher run as two fully independent loops on the worker, each on its own enable state and cadence. Applies regardless of which tab is open.">
+                    <div class="wdconfig-loops-group">
+                        <label class="checkbox-label" title="When off, the System tab rules ( GPU crash, GPU / CPU temp, GPU power, internet ) are not checked on the worker.">
+                            <input type="checkbox" id="wdconfig-system-enabled">
+                            <span class="checkbox-text">Enable System Monitor</span>
+                        </label>
+                        <div class="field-group wdconfig-interval-group" title="How often the System Monitor checks (seconds)">
+                            <label for="wdconfig-system-interval">Check Interval (s)</label>
+                            <span class="wdconfig-interval-stepper">
+                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-system-interval-down" title="Decrease">&#9660;</button>
+                                <input type="number" id="wdconfig-system-interval" min="5" step="1" value="10" class="wdconfig-narrow-input" title="How often the System Monitor checks (seconds)" />
+                                <button type="button" class="wdconfig-unit-btn" id="wdconfig-system-interval-up" title="Increase">&#9650;</button>
+                            </span>
+                        </div>
+                    </div>
                     <div class="wdconfig-loops-group">
                         <label class="checkbox-label" title="When off, the mining health-check watchdog (hashrate/watts monitoring and its restart/notify actions) is skipped entirely on the worker.">
                             <input type="checkbox" id="wdconfig-mining-enabled">
