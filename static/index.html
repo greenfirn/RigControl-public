@@ -269,6 +269,12 @@
                 <span id="wdconfig-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
+                <div class="fs-slot-writes fs-install-services" id="wd-service-row">
+                    <span class="fs-slot-writes-label">Install a missing watchdog service:</span>
+                    <button type="button" class="cmd-btn fs-install-service" id="btn-wd-install-service" title="Install or update the watchdog ( program, venv, empty config if there is none, rigcontrol_watchdog.service ) on the Apply to workers ( the selected workers when it is on Workers ), with the sha256 verified command. An existing config is kept. The service is not enabled or started, use the WD button or Start after configuring it.">Install</button>
+                    <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove the watchdog service:</span>
+                    <button type="button" class="cmd-btn danger" id="btn-wd-remove-service" title="Stop, disable and remove the watchdog service and program on the Apply to workers ( asks first ). The watchdog config file is kept.">Remove</button>
+                </div>
                 <div class="wdconfig-main-tabs" id="wdconfig-main-tabs">
                     <button type="button" class="wdconfig-main-tab-btn active" id="wdconfig-main-tab-btn-mining" data-tab-panel="mining">Mining</button>
                     <button type="button" class="wdconfig-main-tab-btn" id="wdconfig-main-tab-btn-logs" data-tab-panel="logs">Logs</button>
@@ -2538,6 +2544,12 @@ nvidia-smi
                 <span id="sched-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
+                <div class="fs-slot-writes fs-install-services" id="sched-service-row">
+                    <span class="fs-slot-writes-label">Install a missing scheduler service:</span>
+                    <button class="cmd-btn fs-install-service" id="btn-sched-install" title="Write the scheduler service on the Apply to workers without a full agent update ( the agent install / update does it too ). It is not enabled or started, Save and start scheduler does that.">Install</button>
+                    <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove the scheduler service:</span>
+                    <button class="cmd-btn danger" id="btn-sched-remove-service" title="Stop, disable and remove the scheduler service on the Apply to workers ( asks first ). The schedule file and the state file are kept, and a flightsheet a schedule applied stays as it is.">Remove</button>
+                </div>
                 <div class="settings-section">
                     <div class="sched-top-row">
                         <span class="sched-worker-time" id="sched-worker-time"></span>
@@ -2546,8 +2558,6 @@ nvidia-smi
                     <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
                         <button class="cmd-btn" id="btn-sched-add-row" title="Add a schedule row">+ Add Schedule</button>
                         <button class="cmd-btn secondary" id="btn-sched-load" title="Load the schedule saved on the worker in Apply to ( or the one selected worker )">&#8635; Load from worker</button>
-                        <button class="cmd-btn secondary" id="btn-sched-install" title="Write the scheduler service on the Apply to workers without a full agent update ( the agent install / update does it too ). It is not enabled or started, Save and start scheduler does that.">Install service</button>
-                        <button class="cmd-btn danger" id="btn-sched-remove-service" title="Stop, disable and remove the scheduler service on the Apply to workers ( asks first ). The schedule file and the state file are kept, and a flightsheet a schedule applied stays as it is.">Remove service</button>
                     </div>
                     <div class="sched-filter-row">
                         <select id="sched-algo-filter" class="cmd-select" title="Filter the flightsheet dropdowns to a single ALGO">
@@ -2643,6 +2653,16 @@ nvidia-smi
             </div>
             <div class="cmd-body">
                 <div class="fs-editor-panel">
+                    <div class="fs-slot-writes fs-install-services" id="fs-install-services">
+                        <span class="fs-slot-writes-label">Install a missing service:</span>
+                        <button type="button" class="cmd-btn fs-install-service" data-service="gpu" title="Install the miner-control GPU service ( miner-control_gpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the GPU slot starts it.">GPU</button>
+                        <button type="button" class="cmd-btn fs-install-service" data-service="cpu" title="Install the miner-control CPU service ( miner-control_cpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the CPU slot starts it.">CPU</button>
+                        <button type="button" class="cmd-btn fs-install-service" data-service="aux" title="Install the miner-control AUX service ( miner-control_aux.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the AUX slot starts it.">AUX</button>
+                        <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove a service:</span>
+                        <button type="button" class="cmd-btn danger fs-remove-service" data-service="cpu" title="Stop, disable and remove the miner-control CPU service ( miner-control_cpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). Asks first. The rig-cpu.json flightsheet file is kept, install the service again to use the slot.">CPU</button>
+                        <button type="button" class="cmd-btn danger fs-remove-service" data-service="gpu" title="Stop, disable and remove the miner-control GPU service ( miner-control_gpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). Asks first. The rig-gpu.json flightsheet file is kept, install the service again to use the slot.">GPU</button>
+                        <button type="button" class="cmd-btn danger fs-remove-service" data-service="aux" title="Stop, disable and remove the miner-control AUX service ( miner-control_aux.service ) on the Apply to workers ( the selected workers when it is on Workers ). Asks first. The rig-aux.json flightsheet file is kept, install the service again to use the slot.">AUX</button>
+                    </div>
                     <select id="fs-field-service-type" style="display:none" title="Miner type - controls whether this flightsheet targets rig-gpu.json/GPU miner service, rig-cpu.json/CPU miner service, or rig-aux.json/AUX miner service on the rig" aria-hidden="true">
                         <option value="gpu">gpu</option>
                         <option value="cpu">cpu</option>
@@ -2659,16 +2679,6 @@ nvidia-smi
                         <label class="checkbox-label"><input type="checkbox" class="fs-slot-write" data-service="cpu"> CPU</label>
                         <label class="checkbox-label"><input type="checkbox" class="fs-slot-write" data-service="aux"> AUX</label>
                         <span class="fs-slot-writes-hint" id="fs-slot-writes-hint"></span>
-                    </div>
-                    <div class="fs-slot-writes fs-install-services" id="fs-install-services">
-                        <span class="fs-slot-writes-label">Install a missing service:</span>
-                        <button type="button" class="cmd-btn fs-install-service" data-service="gpu" title="Install the miner-control GPU service ( miner-control_gpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the GPU slot starts it.">GPU</button>
-                        <button type="button" class="cmd-btn fs-install-service" data-service="cpu" title="Install the miner-control CPU service ( miner-control_cpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the CPU slot starts it.">CPU</button>
-                        <button type="button" class="cmd-btn fs-install-service" data-service="aux" title="Install the miner-control AUX service ( miner-control_aux.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the AUX slot starts it.">AUX</button>
-                        <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove a service:</span>
-                        <button type="button" class="cmd-btn danger fs-remove-service" data-service="cpu" title="Stop, disable and remove the miner-control CPU service ( miner-control_cpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). Asks first. The rig-cpu.json flightsheet file is kept, install the service again to use the slot.">CPU</button>
-                        <button type="button" class="cmd-btn danger fs-remove-service" data-service="gpu" title="Stop, disable and remove the miner-control GPU service ( miner-control_gpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). Asks first. The rig-gpu.json flightsheet file is kept, install the service again to use the slot.">GPU</button>
-                        <button type="button" class="cmd-btn danger fs-remove-service" data-service="aux" title="Stop, disable and remove the miner-control AUX service ( miner-control_aux.service ) on the Apply to workers ( the selected workers when it is on Workers ). Asks first. The rig-aux.json flightsheet file is kept, install the service again to use the slot.">AUX</button>
                     </div>
                     <div class="fs-fields-panel" id="fs-fields-panel">
                         <div class="fs-fields-row">

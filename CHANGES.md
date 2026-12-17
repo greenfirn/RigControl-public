@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog tab: install / remove service buttons
+
+**What:** a row above the Mining / Logs tabs: **Install** ( green, runs the sha256 verified `watchdog/rigcontrol_watchdog.sh` command: program, venv, an empty config if there is none, `rigcontrol_watchdog.service`, existing config kept, the service is not started ) and **Remove** ( asks first, stops, disables and removes `rigcontrol_watchdog.service` and `/usr/local/bin/rigcontrol_watchdog.py`, the config is kept ). Both go to the Watchdog tab's Apply to workers ( the selected workers when it is on Workers ), the tab's Confirm checkbox copies the command to Send Cmd first.
+
+**Verified:** node syntax check, both commands syntax checked with dash. NOT run on a worker or in a browser.
+
+## Scheduler: service install / remove row at the top
+
+**What:** **Install** ( green ) and **Remove** moved out of the Add Schedule button row into a row at the top of the Scheduler panel, same look as the Flight Sheets row: "Install a missing scheduler service:" and "Disable and remove the scheduler service:". The ids and the commands are unchanged.
+
+**Verified:** html move only, not loaded in a browser.
+
+## Flight Sheets: service install / remove row at the top
+
+**What:** the "Install a missing service:" / "Disable and remove a service:" row is now the first row of the Flight Sheets editor, above the GPU / CPU / AUX tabs and the Apply to slot row.
+
+**Verified:** html move only, not loaded in a browser.
+
 ## Flight Sheets: service buttons on one line, green install buttons
 
 **What:** "Disable and remove a service:" CPU / GPU / AUX now follows the install buttons on the same line ( it wraps on a narrow panel ), and the install buttons ( GPU, CPU, AUX ) are green ( success color border and text, light green background, hover ).

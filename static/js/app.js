@@ -17533,6 +17533,26 @@ function buildWdConfigCommand() {
     }
     return document.getElementById("wdconfig-raw").value;
 }
+const WD_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"watchdog/rigcontrol_watchdog.sh\" {print $1}')  $f\" | sha256sum -c - && bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
+const WD_REMOVE_CMD = 'sudo systemctl disable --now rigcontrol_watchdog.service 2>/dev/null; sudo rm -f /etc/systemd/system/rigcontrol_watchdog.service /usr/local/bin/rigcontrol_watchdog.py; sudo systemctl daemon-reload; sudo systemctl reset-failed rigcontrol_watchdog.service 2>/dev/null; echo "watchdog service stopped, disabled and removed ( /etc/rigcontrol/rigcontrol-watchdog.conf was kept )"';
+function wdSendServiceCommand(cmd, label, removeWarning) {
+    const targets = wdApplyToRigs.size > 0 ? Array.from(wdApplyToRigs) : Array.from(selectedRigs);
+    if (targets.length === 0) {
+        alert("No workers selected");
+        return;
+    }
+    if (removeWarning && !confirm(`${removeWarning}\n\n${targets.join("\n")}`)) return;
+    cmdModalRigOverride = targets;
+    if (document.getElementById("confirm-wd")?.checked) {
+        const input = document.getElementById("cmd-input");
+        if (input) input.value = (wdApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + cmd;
+        openCmdModal();
+        pendingSendLabel = label;
+    } else {
+        pendingSendLabel = label;
+        sendDirect(cmd);
+    }
+}
 function sendItWd() {
     if (selectedRigs.size === 0 && wdApplyToRigs.size === 0) {
         alert("No workers selected");
@@ -20963,6 +20983,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-save-wdconfig")?.addEventListener("click", saveWatchdogProfileFromDialog);
     document.getElementById("btn-delete-wdconfig")?.addEventListener("click", deleteWatchdogProfile);
     document.getElementById("btn-clear-wdconfig")?.addEventListener("click", clearWdConfigFields);
+    document.getElementById("btn-wd-install-service")?.addEventListener("click", () => wdSendServiceCommand(WD_INSTALL_CMD, "Installing the watchdog service on {n}"));
+    document.getElementById("btn-wd-remove-service")?.addEventListener("click", () => wdSendServiceCommand(WD_REMOVE_CMD, "Removing the watchdog service on {n}", "Stop, disable and remove the watchdog service and program on:"));
     document.getElementById("wdconfig-search")?.addEventListener("input", filterWatchdogProfileList);
     document.getElementById("wdconfig-status-filter")?.addEventListener("change", filterWatchdogProfileList);
     document.getElementById("wdconfig-algo-filter")?.addEventListener("change", filterWatchdogProfileList);
