@@ -3201,9 +3201,14 @@ def norm_ver(v):
 def ver_tuple(v):
     p = re.findall(r"\d+", norm_ver(v))
     return tuple(int(x) for x in p) if p else None
+def rig_excluded(rig):
+    """Workers set to Exclude from totals are skipped by the miner version check"""
+    with rigs_lock:
+        d = (rigs.get(rig) or {}).get("data")
+    return bool(isinstance(d, dict) and d.get("exclude_from_totals"))
 def record_miner_versions(rig, data):
     """Keeps the miner version each worker reports, only while a dashboard is open. True when something changed"""
-    if dashboard_since <= 0 or not isinstance(data, dict):
+    if dashboard_since <= 0 or not isinstance(data, dict) or data.get("exclude_from_totals"):
         return False
     seen = miner_version_check.setdefault("seen", {})
     changed = False
@@ -3258,7 +3263,7 @@ def miner_updates_list():
         lt = ver_tuple(lat)
         workers = []
         for rig, ver in sorted(per_rig.items()):
-            if rig not in rig_names:
+            if rig not in rig_names or rig_excluded(rig):
                 continue
             vt = ver_tuple(ver)
             behind = (vt < lt) if (vt and lt) else (norm_ver(ver) != norm_ver(lat))
@@ -3299,6 +3304,8 @@ def miner_check_report():
     seen = miner_version_check.get("seen") or {}
     out = []
     for rig in rig_names:
+        if rig_excluded(rig):
+            continue
         found = False
         for name in sorted(seen):
             ver = (seen[name] or {}).get(rig)

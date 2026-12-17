@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: skip workers excluded from totals
+
+**What:** workers set to Exclude from totals are not recorded, not listed in the Action Output message and not reported by Check now. Both servers ( `rig_excluded()` ). **Verified:** py_compile of both servers; not run on a real server. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions is a main Settings tab
 
 **What:** the Miner Versions tab moved out of the Server sub tabs ( Settings, Backups ) to a main Settings tab between Agent and Server. `index.html`, `app.js`, docs now say Settings > Miner Versions. **Verified:** `node --check`; not rendered, no browser. Rerun `tools\make-sha256sums.bat` before pushing.
