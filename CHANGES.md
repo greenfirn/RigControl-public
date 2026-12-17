@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot hint wording
+
+**What:** the plot hint now says "( the plot is a draft until Applied )".
+
+**Verified:** text only.
+
 ## Default tab width 80% of the screen
 
 **What:** the tabs whose default width followed the width of the tab row ( Stats, Wallets, Flight Sheets, Scheduler, Overclocking, Fan, Watchdog, Settings, Status Log, Worker detail ) now default to 80% of the window width. Overview / GPU's / CPU's keep their content based width. A width you dragged and saved is kept.
