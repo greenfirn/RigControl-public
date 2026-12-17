@@ -114,11 +114,21 @@ def restart(slot):
     log(f"{slot}: restart {svc} rc={r.returncode}" + (f" {r.stderr.strip()}" if r.returncode else ""))
 
 
+def service_active(slot):
+    return subprocess.run(["systemctl", "is-active", "--quiet", service_name(slot)]).returncode == 0
+
+
+def stop_service(slot):
+    svc = service_name(slot)
+    r = subprocess.run(["systemctl", "stop", svc], capture_output=True, text=True)
+    log(f"{slot}: stop {svc} rc={r.returncode}" + (f" {r.stderr.strip()}" if r.returncode else ""))
+
+
 def sched_hash(sched):
     return hashlib.sha256(json.dumps(sched.get("json"), sort_keys=True).encode()).hexdigest()[:16]
 
 
-def apply_tick(conf_path, state_path, now=None, do_restart=restart):
+def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop_service, active=service_active):
     now = now or datetime.now()
     conf = load_json(conf_path, {})
     state = load_json(state_path, {})
@@ -138,19 +148,25 @@ def apply_tick(conf_path, state_path, now=None, do_restart=restart):
                 log(f"{slot}: schedule {want.get('id')} has no flightsheet json, skipped")
                 continue
             previous = cur.get("previous") if cur.get("id") else read_text(slot_path(slot))
+            was_active = cur.get("was_active") if cur.get("id") else active(slot)
             write_text(slot_path(slot), json.dumps(body, indent=2) + "\n")
-            state[slot] = {"id": want.get("id"), "hash": h, "previous": previous}
+            state[slot] = {"id": want.get("id"), "hash": h, "previous": previous, "was_active": bool(was_active)}
             log(f"{slot}: applying {body.get('flightsheetID', want.get('flightsheet_id'))} ( schedule {want.get('id')} )")
             do_restart(slot)
             changed = True
         elif cur.get("id"):
             previous = cur.get("previous")
+            was_active = cur.get("was_active", True)
             if previous is not None:
                 write_text(slot_path(slot), previous)
                 log(f"{slot}: schedule ended, previous flightsheet restored")
-                do_restart(slot)
             else:
                 log(f"{slot}: schedule ended, there was no previous flightsheet to restore")
+            if was_active and previous is not None:
+                do_restart(slot)
+            else:
+                log(f"{slot}: it was not running before the schedule, stopping it")
+                do_stop(slot)
             state[slot] = {}
             changed = True
     if changed:

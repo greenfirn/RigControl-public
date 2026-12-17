@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler only restarts what was running, stops the rest at the end
+
+**What:** before this the stop time wrote back the previous `rig-<slot>.json` and restarted the slot service even when the slot was only saved, not running ( a CPU flightsheet that was saved but stopped started mining after the night window ), and with no previous file nothing happened at the stop time so the scheduled flightsheet kept running. Now the scheduler remembers at the start whether the slot's service was active. At the stop time the previous file is put back ( if there was one ) and the service is restarted only when it was running before, otherwise it is stopped ( also when there was no previous flightsheet ). A scheduled flightsheet with no previous file stays in `rig-<slot>.json` but the service is stopped. The start still restarts the service ( so it starts if it was stopped ).
+
+**Verified:** the worker script run with a simulated clock and stub service calls over a night window: saved but stopped ( restart at start, stop at the end, old file restored ), running before ( restart, restart ), nothing before ( restart, stop ). NOT run as a service on a real worker, the installer was not re-run. The state file of a window that is already running when this is updated has no active flag and is treated as "was running" ( restart at the stop ).
+
 ## Scheduler row remove button same size as the other tabs
 
 **What:** the row x in the Scheduler is the same small x button as in Overclocking / Fan ( 24px ), it was a full size button.
