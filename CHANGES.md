@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Watchdog: grey frame on the System, Mining and Logs tabs
 
-**What:** the System, Mining and Logs panels of the Watchdog tab have a 1px border in `--border-list`, the worker list border ( Themes > Colors > List Border ). `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+**What:** the System, Mining and Logs panels of the Watchdog tab have a 2px border in `--border-frame` ( Themes > Colors > Tab Frame Border ), rounded, with 10px below it so it is clearly set apart from the toolbar under it ( 1px in the List Border color was too faint ). `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
 
 ## Mining tab: Miner box hidden in Container mode
 

@@ -11036,4 +11036,4 @@ body:not(.tabs-top) .view-tabs-sub {
 #wdconfig-modal .wdconfig-scope-cell input[type="text"]:focus {
     border-color: var(--text-accent);
 }
-#wdconfig-modal .wdconfig-main-tab-panel { border: 1px solid var(--border-list); }
+#wdconfig-modal .wdconfig-main-tab-panel { border: 2px solid var(--border-frame); border-radius: 6px; margin-bottom: 10px; }
