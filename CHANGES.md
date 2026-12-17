@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler tab: Remove service button
+
+**What:** **Remove service** next to Install service: asks first, then stops, disables and removes `rigcontrol_scheduler.service` and `/usr/local/bin/rigcontrol_scheduler.py` on the Apply to workers ( the selected workers when it is on Workers ). The schedule file and the state file are kept, a flightsheet a schedule applied stays as it is. It is a local command ( no download ), Confirm copies it to Send Cmd as well. Note the agent install / update writes the service again.
+
+**Verified:** node syntax check and the command syntax checked with dash. NOT run on a worker or in a browser.
+
+## Flight Sheets: Disable and remove a service per slot
+
+**What:** a second row after "Install a missing service:": "Disable and remove a service:" with **CPU**, **GPU**, **AUX** buttons. Each asks first ( lists the workers ), then runs `systemctl disable --now`, deletes `/etc/systemd/system/miner-control_<slot>.service`, `daemon-reload` and `reset-failed` on the Apply to workers ( the selected workers when it is on Workers ). It always uses the default `miner-control_<slot>.service` name, not `CPU_SERVICE_NAME` / `GPU_SERVICE_NAME` / `AUX_SERVICE_NAME`, so a custom service such as `keryxd.service` is never deleted. `rig-<slot>.json` is kept. Confirm copies the command to Send Cmd as well.
+
+**Verified:** node syntax check, the generated command syntax checked with dash. NOT run on a worker or in a browser.
+
+## Flight Sheets: Install service label
+
+**What:** the label of the per-slot install buttons is now "Install a missing service:".
+
+**Verified:** text edit only.
+
 ## Scheduler tab: hint wording
 
 **What:** the Schedules hint ( and `scheduler/README.md` ) now says "A flightsheet is copied to the worker when you Send it !, send again to update saved flightsheets." ( there is no Apply button any more ).

@@ -14172,6 +14172,28 @@ async function sendSelectedFlightsheets(ids) {
 function fsInstallServiceCommand(slot) {
     return "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Miner-scripts/Miner-control/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --service " + slot + "; rc=$?; rm -f \"$f\"; (exit $rc)";
 }
+function fsRemoveServiceCommand(slot) {
+    return `svc=miner-control_${slot}.service; sudo systemctl disable --now "$svc" 2>/dev/null; sudo rm -f "/etc/systemd/system/$svc"; sudo systemctl daemon-reload; sudo systemctl reset-failed "$svc" 2>/dev/null; echo "stopped, disabled and removed $svc"`;
+}
+function fsRemoveService(slot) {
+    const targets = fsApplyToRigs.size > 0 ? Array.from(fsApplyToRigs) : Array.from(selectedRigs);
+    if (targets.length === 0) {
+        alert("No workers selected");
+        return;
+    }
+    if (!confirm(`Stop, disable and remove the ${slot.toUpperCase()} service ( miner-control_${slot}.service ) on:\n\n${targets.join("\n")}\n\nThe miner in that slot stops and the service file is deleted.`)) return;
+    const cmd = fsRemoveServiceCommand(slot);
+    const label = `Removing the ${slot.toUpperCase()} service on {n}`;
+    cmdModalRigOverride = targets;
+    if (document.getElementById("confirm-fs")?.checked) {
+        document.getElementById("cmd-input").value = (fsApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + cmd;
+        openCmdModal();
+        pendingSendLabel = label;
+    } else {
+        pendingSendLabel = label;
+        sendDirect(cmd);
+    }
+}
 function fsInstallService(slot) {
     const targets = fsApplyToRigs.size > 0 ? Array.from(fsApplyToRigs) : Array.from(selectedRigs);
     if (targets.length === 0) {
@@ -14685,6 +14707,13 @@ function schedSendIt() {
     const mode = document.getElementById("sched-send-mode")?.value === "start" ? "start" : "save";
     schedSend(schedBuildCommand(conf, mode), mode === "start" ? "Sending schedule and starting the scheduler on {n}" : "Sending schedule to {n}");
 }
+const SCHED_REMOVE_CMD = 'sudo systemctl disable --now rigcontrol_scheduler.service 2>/dev/null; sudo rm -f /etc/systemd/system/rigcontrol_scheduler.service /usr/local/bin/rigcontrol_scheduler.py; sudo systemctl daemon-reload; sudo systemctl reset-failed rigcontrol_scheduler.service 2>/dev/null; echo "scheduler service stopped, disabled and removed ( the schedule file and the state file were kept )"';
+function schedRemoveService() {
+    const targets = schedTargetRigs();
+    if (targets.length === 0) { alert("No workers selected"); return; }
+    if (!confirm(`Stop, disable and remove the scheduler service on:\n\n${targets.join("\n")}\n\nSchedules stop running. The schedule file is kept, and a flightsheet a schedule applied stays as it is.`)) return;
+    schedSend(SCHED_REMOVE_CMD, "Removing the scheduler service on {n}");
+}
 function schedLoadFromWorker() {
     const targets = schedTargetRigs();
     const statusEl = document.getElementById("sched-status");
@@ -14804,6 +14833,7 @@ function initScheduler() {
     document.getElementById("btn-sched-delete")?.addEventListener("click", schedDeleteProfile);
     document.getElementById("btn-sched-load")?.addEventListener("click", schedLoadFromWorker);
     document.getElementById("btn-sched-send-it")?.addEventListener("click", schedSendIt);
+    document.getElementById("btn-sched-remove-service")?.addEventListener("click", schedRemoveService);
     document.getElementById("btn-sched-install")?.addEventListener("click", () => schedSend(SCHED_INSTALL_CMD, "Installing the scheduler service on {n}"));
     document.getElementById("btn-sched-apply-to-toggle")?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -21023,6 +21053,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateConfEditTypeUi();
     document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); loadTemplatesConfig(); });
     initScheduler();
+    document.querySelectorAll(".fs-remove-service").forEach((b) => b.addEventListener("click", () => fsRemoveService(b.dataset.service)));
     document.querySelectorAll(".fs-install-service").forEach((b) => b.addEventListener("click", () => fsInstallService(b.dataset.service)));
     document.getElementById("btn-templates-scroll-top")?.addEventListener("click", scrollTemplatesConfigTop);
     document.getElementById("btn-templates-scroll-bottom")?.addEventListener("click", scrollTemplatesConfigBottom);

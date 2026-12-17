@@ -16,7 +16,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
   && sudo bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
-Remove it with the same command and `--remove` after `bash "$f"`. The schedule file and the state file are kept.
+**Remove service** in the Scheduler tab stops, disables and removes it on the workers in Apply to ( asks first ). The same from the install command: add `--remove` after `bash "$f"`. The schedule file and the state file are kept.
 
 ## Using the tab
 
