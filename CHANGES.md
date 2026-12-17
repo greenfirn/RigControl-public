@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: grey frame on the System, Mining and Logs tabs
+
+**What:** the System, Mining and Logs panels of the Watchdog tab have a 1px grey border in `--border-frame`, the same color as the frame of the worker detail and the other tab panels ( Themes > Colors > Tab Frame Border ). `app.css`. **Verified:** not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Mining tab: Miner box hidden in Container mode
 
 **What:** the Miner box of a Mining row is hidden ( the cell keeps its width ) while the row's Mode is Container, it was greyed out. Its value is still left out of the saved row. `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
