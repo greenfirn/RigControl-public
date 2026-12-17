@@ -14169,6 +14169,75 @@ async function sendSelectedFlightsheets(ids) {
     const status = document.getElementById("fs-status");
     if (status) status.textContent = `Sent ${prepared.length} flightsheet${prepared.length === 1 ? "" : "s"}`;
 }
+const svcApplyTo = {};
+function svcTargets(key) {
+    const set = svcApplyTo[key];
+    return set && set.size > 0 ? Array.from(set) : Array.from(selectedRigs);
+}
+function svcApplyToComment(key) {
+    const set = svcApplyTo[key];
+    return set && set.size > 0 ? `# APPLY_TO=${Array.from(set).join(",")}\n` : "";
+}
+function svcUpdateLabel(wrap) {
+    const set = svcApplyTo[wrap.dataset.key] || new Set();
+    const btn = wrap.querySelector(".svc-apply-to-toggle");
+    if (btn) btn.textContent = set.size === 0 ? "Workers" : set.size === 1 ? Array.from(set)[0] : `${set.size} workers`;
+    wrap.querySelector(".svc-apply-to-workers-option")?.classList.toggle("fs-apply-to-active", set.size === 0);
+}
+function svcPopulate(wrap) {
+    const container = wrap.querySelector(".svc-apply-to-workers");
+    if (!container) return;
+    const key = wrap.dataset.key;
+    container.innerHTML = "";
+    Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort().forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "fs-apply-to-worker-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = (svcApplyTo[key] || new Set()).has(name);
+        cb.addEventListener("change", () => {
+            if (!svcApplyTo[key]) svcApplyTo[key] = new Set();
+            if (cb.checked) svcApplyTo[key].add(name); else svcApplyTo[key].delete(name);
+            svcUpdateLabel(wrap);
+        });
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.appendChild(cb);
+        row.appendChild(span);
+        container.appendChild(row);
+    });
+}
+function initSvcApplyTo() {
+    document.querySelectorAll(".svc-apply-to").forEach((wrap) => {
+        if (wrap.dataset.wired) return;
+        wrap.dataset.wired = "1";
+        const key = wrap.dataset.key;
+        svcApplyTo[key] = new Set();
+        const list = wrap.querySelector(".svc-apply-to-list");
+        const toggle = wrap.querySelector(".svc-apply-to-toggle");
+        toggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (list.classList.contains("hidden")) {
+                document.querySelectorAll(".svc-apply-to-list").forEach((l) => l.classList.add("hidden"));
+                svcPopulate(wrap);
+                list.classList.remove("hidden");
+                positionFloatingList(list, toggle, { minWidth: 220 });
+            } else list.classList.add("hidden");
+        });
+        wrap.querySelector(".svc-apply-to-workers-option").addEventListener("click", () => { svcApplyTo[key].clear(); svcUpdateLabel(wrap); list.classList.add("hidden"); });
+        wrap.querySelector(".svc-apply-to-select-all").addEventListener("click", () => {
+            svcApplyTo[key] = new Set(Object.keys(rigsState || {}).filter((n) => n !== "rigs"));
+            svcUpdateLabel(wrap);
+            svcPopulate(wrap);
+        });
+        wrap.querySelector(".svc-apply-to-clear").addEventListener("click", () => { svcApplyTo[key].clear(); svcUpdateLabel(wrap); svcPopulate(wrap); });
+    });
+    document.addEventListener("click", (e) => {
+        document.querySelectorAll(".svc-apply-to").forEach((wrap) => {
+            if (!wrap.contains(e.target)) wrap.querySelector(".svc-apply-to-list")?.classList.add("hidden");
+        });
+    });
+}
 function fsInstallServiceCommand(slot) {
     return "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Miner-scripts/Miner-control/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --service " + slot + "; rc=$?; rm -f \"$f\"; (exit $rc)";
 }
@@ -14176,7 +14245,7 @@ function fsRemoveServiceCommand(slot) {
     return `svc=miner-control_${slot}.service; sudo systemctl disable --now "$svc" 2>/dev/null; sudo rm -f "/etc/systemd/system/$svc"; sudo systemctl daemon-reload; sudo systemctl reset-failed "$svc" 2>/dev/null; echo "stopped, disabled and removed $svc"`;
 }
 function fsRemoveService(slot) {
-    const targets = fsApplyToRigs.size > 0 ? Array.from(fsApplyToRigs) : Array.from(selectedRigs);
+    const targets = svcTargets("fs");
     if (targets.length === 0) {
         alert("No workers selected");
         return;
@@ -14186,7 +14255,7 @@ function fsRemoveService(slot) {
     const label = `Removing the ${slot.toUpperCase()} service on {n}`;
     cmdModalRigOverride = targets;
     if (document.getElementById("confirm-fs")?.checked) {
-        document.getElementById("cmd-input").value = (fsApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + cmd;
+        document.getElementById("cmd-input").value = svcApplyToComment("fs") + cmd;
         openCmdModal();
         pendingSendLabel = label;
     } else {
@@ -14195,7 +14264,7 @@ function fsRemoveService(slot) {
     }
 }
 function fsInstallService(slot) {
-    const targets = fsApplyToRigs.size > 0 ? Array.from(fsApplyToRigs) : Array.from(selectedRigs);
+    const targets = svcTargets("fs");
     if (targets.length === 0) {
         alert("No workers selected");
         return;
@@ -14204,7 +14273,7 @@ function fsInstallService(slot) {
     const label = `Installing the ${slot.toUpperCase()} service on {n}`;
     cmdModalRigOverride = targets;
     if (document.getElementById("confirm-fs")?.checked) {
-        document.getElementById("cmd-input").value = (fsApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + cmd;
+        document.getElementById("cmd-input").value = svcApplyToComment("fs") + cmd;
         openCmdModal();
         pendingSendLabel = label;
     } else {
@@ -14643,13 +14712,13 @@ function schedClearEditor() {
     schedCheckOverlaps();
     schedRenderList();
 }
-function schedSend(command, label) {
-    const targets = schedTargetRigs();
+function schedSend(command, label, targetsOverride, commentKey) {
+    const targets = targetsOverride || schedTargetRigs();
     if (targets.length === 0) { alert("No workers selected"); return; }
     cmdModalRigOverride = targets;
     if (document.getElementById("confirm-sched")?.checked) {
         const input = document.getElementById("cmd-input");
-        if (input) input.value = (schedApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + command;
+        if (input) input.value = (commentKey ? svcApplyToComment(commentKey) : (schedApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "")) + command;
         openCmdModal();
         pendingSendLabel = label;
     } else {
@@ -14709,10 +14778,10 @@ function schedSendIt() {
 }
 const SCHED_REMOVE_CMD = 'sudo systemctl disable --now rigcontrol_scheduler.service 2>/dev/null; sudo rm -f /etc/systemd/system/rigcontrol_scheduler.service /usr/local/bin/rigcontrol_scheduler.py; sudo systemctl daemon-reload; sudo systemctl reset-failed rigcontrol_scheduler.service 2>/dev/null; echo "scheduler service stopped, disabled and removed ( the schedule file and the state file were kept )"';
 function schedRemoveService() {
-    const targets = schedTargetRigs();
+    const targets = svcTargets("sched");
     if (targets.length === 0) { alert("No workers selected"); return; }
     if (!confirm(`Stop, disable and remove the scheduler service on:\n\n${targets.join("\n")}\n\nSchedules stop running. The schedule file is kept, and a flightsheet a schedule applied stays as it is.`)) return;
-    schedSend(SCHED_REMOVE_CMD, "Removing the scheduler service on {n}");
+    schedSend(SCHED_REMOVE_CMD, "Removing the scheduler service on {n}", targets, "sched");
 }
 function schedLoadFromWorker() {
     const targets = schedTargetRigs();
@@ -14843,7 +14912,7 @@ function initScheduler() {
     document.getElementById("btn-sched-load")?.addEventListener("click", schedLoadFromWorker);
     document.getElementById("btn-sched-send-it")?.addEventListener("click", schedSendIt);
     document.getElementById("btn-sched-remove-service")?.addEventListener("click", schedRemoveService);
-    document.getElementById("btn-sched-install")?.addEventListener("click", () => schedSend(SCHED_INSTALL_CMD, "Installing the scheduler service on {n}"));
+    document.getElementById("btn-sched-install")?.addEventListener("click", () => schedSend(SCHED_INSTALL_CMD, "Installing the scheduler service on {n}", svcTargets("sched"), "sched"));
     document.getElementById("btn-sched-apply-to-toggle")?.addEventListener("click", (e) => {
         e.stopPropagation();
         const list = document.getElementById("sched-apply-to-list");
@@ -17545,7 +17614,7 @@ function buildWdConfigCommand() {
 const WD_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/watchdog/rigcontrol_watchdog.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"watchdog/rigcontrol_watchdog.sh\" {print $1}')  $f\" | sha256sum -c - && bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
 const WD_REMOVE_CMD = 'sudo systemctl disable --now rigcontrol_watchdog.service 2>/dev/null; sudo rm -f /etc/systemd/system/rigcontrol_watchdog.service /usr/local/bin/rigcontrol_watchdog.py; sudo systemctl daemon-reload; sudo systemctl reset-failed rigcontrol_watchdog.service 2>/dev/null; echo "watchdog service stopped, disabled and removed ( /etc/rigcontrol/rigcontrol-watchdog.conf was kept )"';
 function wdSendServiceCommand(cmd, label, removeWarning) {
-    const targets = wdApplyToRigs.size > 0 ? Array.from(wdApplyToRigs) : Array.from(selectedRigs);
+    const targets = svcTargets("wd");
     if (targets.length === 0) {
         alert("No workers selected");
         return;
@@ -17554,7 +17623,7 @@ function wdSendServiceCommand(cmd, label, removeWarning) {
     cmdModalRigOverride = targets;
     if (document.getElementById("confirm-wd")?.checked) {
         const input = document.getElementById("cmd-input");
-        if (input) input.value = (wdApplyToRigs.size > 0 ? `# APPLY_TO=${targets.join(",")}\n` : "") + cmd;
+        if (input) input.value = svcApplyToComment("wd") + cmd;
         openCmdModal();
         pendingSendLabel = label;
     } else {
@@ -21084,6 +21153,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateConfEditTypeUi();
     document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); loadTemplatesConfig(); });
     initScheduler();
+    initSvcApplyTo();
     document.querySelectorAll(".fs-remove-service").forEach((b) => b.addEventListener("click", () => fsRemoveService(b.dataset.service)));
     document.querySelectorAll(".fs-install-service").forEach((b) => b.addEventListener("click", () => fsInstallService(b.dataset.service)));
     document.getElementById("btn-templates-scroll-top")?.addEventListener("click", scrollTemplatesConfigTop);

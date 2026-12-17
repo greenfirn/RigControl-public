@@ -270,6 +270,17 @@
             </div>
             <div class="cmd-body">
                 <div class="fs-slot-writes fs-install-services" id="wd-service-row">
+                    <span class="fs-slot-writes-label">Apply to:</span>
+                    <div class="field-group fs-apply-to-group svc-apply-to" data-key="wd">
+                        <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the buttons in this row act on. Defaults to whatever's selected in the main worker list.">Workers</button>
+                        <div class="fs-apply-to-list hidden svc-apply-to-list">
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                            <div class="fs-apply-to-sep"></div>
+                            <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                        </div>
+                    </div>
                     <span class="fs-slot-writes-label">Install a missing watchdog service:</span>
                     <button type="button" class="cmd-btn fs-install-service" id="btn-wd-install-service" title="Install or update the watchdog ( program, venv, empty config if there is none, rigcontrol_watchdog.service ) on the Apply to workers ( the selected workers when it is on Workers ), with the sha256 verified command. An existing config is kept. The service is not enabled or started, use the WD button or Start after configuring it.">Install</button>
                     <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove:</span>
@@ -2545,6 +2556,17 @@ nvidia-smi
             </div>
             <div class="cmd-body">
                 <div class="fs-slot-writes fs-install-services" id="sched-service-row">
+                    <span class="fs-slot-writes-label">Apply to:</span>
+                    <div class="field-group fs-apply-to-group svc-apply-to" data-key="sched">
+                        <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the buttons in this row act on. Defaults to whatever's selected in the main worker list.">Workers</button>
+                        <div class="fs-apply-to-list hidden svc-apply-to-list">
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                            <div class="fs-apply-to-sep"></div>
+                            <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                        </div>
+                    </div>
                     <span class="fs-slot-writes-label">Install a missing scheduler service:</span>
                     <button class="cmd-btn fs-install-service" id="btn-sched-install" title="Write the scheduler service on the Apply to workers without a full agent update ( the agent install / update does it too ). It is not enabled or started, Save and start scheduler does that.">Install</button>
                     <span class="fs-slot-writes-label fs-remove-services-label">Disable and remove:</span>
@@ -2654,6 +2676,17 @@ nvidia-smi
             <div class="cmd-body">
                 <div class="fs-editor-panel">
                     <div class="fs-slot-writes fs-install-services" id="fs-install-services">
+                    <span class="fs-slot-writes-label">Apply to:</span>
+                    <div class="field-group fs-apply-to-group svc-apply-to" data-key="fs">
+                        <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the buttons in this row act on. Defaults to whatever's selected in the main worker list.">Workers</button>
+                        <div class="fs-apply-to-list hidden svc-apply-to-list">
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                            <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                            <div class="fs-apply-to-sep"></div>
+                            <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                        </div>
+                    </div>
                         <span class="fs-slot-writes-label">Install a missing service:</span>
                         <button type="button" class="cmd-btn fs-install-service" data-service="gpu" title="Install the miner-control GPU service ( miner-control_gpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the GPU slot starts it.">GPU</button>
                         <button type="button" class="cmd-btn fs-install-service" data-service="cpu" title="Install the miner-control CPU service ( miner-control_cpu.service ) on the Apply to workers ( the selected workers when it is on Workers ). It is installed but not enabled, sending a flightsheet to the CPU slot starts it.">CPU</button>
