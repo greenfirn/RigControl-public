@@ -3291,12 +3291,32 @@ function initColorSchemeControls() {
     });
 }
 const STARFIELD_STORAGE_KEY = "rigcontrol_starfield";
-const STARFIELD_DEFAULT = { on: false, speed: 5, count: 300, dir: "forward" };
+const STARFIELD_DEFAULT = { on: false, speed: 5, count: 300, dir: "forward", color: "" };
+const STARFIELD_MODE_COLORS = { forward: [255, 255, 255], left: [255, 255, 255], right: [255, 255, 255], snow: [255, 255, 255], hyper: [200, 200, 255], matrix: [0, 230, 80], rain: [170, 200, 255], embers: [255, 150, 30], fireflies: [200, 255, 120], bubbles: [160, 220, 255], network: [120, 180, 255], aurora: [60, 255, 160], fog: [190, 200, 220], fleet: [74, 222, 128] };
+function starfieldHexToRgb(hex) {
+    return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+function starfieldUpdateBase() {
+    const s = starfield.settings;
+    starfield.base = s && /^#[0-9a-f]{6}$/i.test(s.color) ? starfieldHexToRgb(s.color) : (STARFIELD_MODE_COLORS[s && s.dir] || [255, 255, 255]);
+}
+function sfRgb(k) {
+    const c = starfield.base;
+    return `rgb(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)})`;
+}
+function sfRgba(k, a) {
+    const c = starfield.base;
+    return `rgba(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)},${a})`;
+}
+function sfTint(a) {
+    const c = starfield.base;
+    return `rgba(${Math.round(c[0] + (255 - c[0]) * 0.75)},${Math.round(c[1] + (255 - c[1]) * 0.75)},${Math.round(c[2] + (255 - c[2]) * 0.75)},${a})`;
+}
 const STARFIELD_DIRS = ["forward", "left", "right", "snow", "hyper", "matrix", "rain", "embers", "fireflies", "bubbles", "network", "aurora", "fog", "fleet"];
-const starfield = { raf: 0, last: 0, stars: [], w: 0, h: 0, canvas: null, ctx: null, settings: null };
+const starfield = { base: [255, 255, 255], raf: 0, last: 0, stars: [], w: 0, h: 0, canvas: null, ctx: null, settings: null };
 function normalizeStarfield(s) {
     const n = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
-    return { on: !!(s && s.on), dir: STARFIELD_DIRS.includes(s && s.dir) ? s.dir : STARFIELD_DEFAULT.dir, speed: n(s && s.speed, 1, 10, STARFIELD_DEFAULT.speed), count: n(s && s.count, 50, 1000, STARFIELD_DEFAULT.count) };
+    return { on: !!(s && s.on), dir: STARFIELD_DIRS.includes(s && s.dir) ? s.dir : STARFIELD_DEFAULT.dir, color: s && typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color.toLowerCase() : "", speed: n(s && s.speed, 1, 10, STARFIELD_DEFAULT.speed), count: n(s && s.count, 50, 1000, STARFIELD_DEFAULT.count) };
 }
 function loadStarfieldSettings() {
     try {
@@ -3351,7 +3371,7 @@ function starfieldDrawSnow(dt, ts) {
         const px = (s.x + Math.sin(t * 0.6 + s.p) * 0.015 * (0.4 + near)) * w;
         const r = 0.8 + near * 2.6;
         const shade = Math.round(150 + near * 105);
-        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.fillStyle = sfRgb(shade / 255);
         ctx.beginPath();
         ctx.arc(px, s.y * h, r, 0, 6.283);
         ctx.fill();
@@ -3370,7 +3390,7 @@ function starfieldDrawSide(dt) {
         }
         const size = near > 0.7 ? 3 : near > 0.4 ? 2 : 1;
         const shade = Math.round(90 + near * 165);
-        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.fillStyle = sfRgb(shade / 255);
         ctx.fillRect(s.x * w, s.y * h, size, size);
     }
 }
@@ -3419,7 +3439,7 @@ function starfieldDrawMore(dt, ts) {
             const z2 = s.z + 0.05 + sp * 0.008;
             const tx = cx + (s.x / z2) * scale, ty = cy + (s.y / z2) * scale;
             const near = 1 - s.z, shade = Math.round(110 + near * 145);
-            ctx.strokeStyle = `rgb(${shade},${shade},${255})`;
+            ctx.strokeStyle = sfRgb(shade / 255);
             ctx.lineWidth = 0.6 + near * 2;
             ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(px, py); ctx.stroke();
         }
@@ -3434,7 +3454,7 @@ function starfieldDrawMore(dt, ts) {
             const x = s.x * w;
             for (let k = 0; k < s.c.length; k++) {
                 const a = (k === 0 ? 1 : (1 - k / s.c.length)) * (0.4 + s.z * 0.6);
-                ctx.fillStyle = k === 0 ? `rgba(220,255,220,${a})` : `rgba(0,230,80,${a})`;
+                ctx.fillStyle = k === 0 ? sfTint(a) : sfRgba(1, a);
                 ctx.fillText(s.c[k], x, s.y * h - k * 14);
             }
         }
@@ -3446,7 +3466,7 @@ function starfieldDrawMore(dt, ts) {
             s.x += dt * sp * 0.00001 * (0.5 + near);
             if (s.y > 1.02 || s.x > 1.02) { Object.assign(s, starfieldNewStar(false)); continue; }
             const len = 6 + near * 18;
-            ctx.strokeStyle = `rgba(170,200,255,${0.25 + near * 0.5})`;
+            ctx.strokeStyle = sfRgba(1, 0.25 + near * 0.5);
             ctx.beginPath(); ctx.moveTo(s.x * w, s.y * h); ctx.lineTo(s.x * w - len * 0.12, s.y * h - len); ctx.stroke();
         }
     } else if (mode === "embers") {
@@ -3456,7 +3476,7 @@ function starfieldDrawMore(dt, ts) {
             if (s.y < -0.02) { Object.assign(s, starfieldNewStar(false)); continue; }
             const x = (s.x + Math.sin(t * 0.8 + s.p) * 0.02) * w;
             const a = Math.min(1, s.y * 1.3) * (0.4 + near * 0.6);
-            ctx.fillStyle = `rgba(255,${Math.round(90 + s.y * 120)},30,${a})`;
+            ctx.fillStyle = sfRgba(0.55 + s.y * 0.45, a);
             ctx.beginPath(); ctx.arc(x, s.y * h, 0.8 + near * 2.2, 0, 6.283); ctx.fill();
         }
     } else if (mode === "bubbles") {
@@ -3466,7 +3486,7 @@ function starfieldDrawMore(dt, ts) {
             s.y -= dt * sp * 0.00002 * (0.4 + near * 1.2);
             if (s.y < -0.05) { Object.assign(s, starfieldNewStar(false)); continue; }
             const x = (s.x + Math.sin(t * 0.9 + s.p) * 0.012) * w, r = 3 + near * 12;
-            ctx.strokeStyle = `rgba(160,220,255,${0.25 + near * 0.4})`;
+            ctx.strokeStyle = sfRgba(1, 0.25 + near * 0.4);
             ctx.beginPath(); ctx.arc(x, s.y * h, r, 0, 6.283); ctx.stroke();
             ctx.fillStyle = `rgba(255,255,255,${0.2 + near * 0.3})`;
             ctx.beginPath(); ctx.arc(x - r * 0.35, s.y * h - r * 0.35, Math.max(1, r * 0.18), 0, 6.283); ctx.fill();
@@ -3481,7 +3501,7 @@ function starfieldDrawMore(dt, ts) {
             if (s.x < 0) s.x += 1; else if (s.x > 1) s.x -= 1;
             if (s.y < 0) s.y += 1; else if (s.y > 1) s.y -= 1;
             const pulse = 0.5 + 0.5 * Math.sin(t * (0.8 + s.z) + s.p);
-            const rgb = mode === "fleet" ? (colors[i] || "239,68,68") : "200,255,120";
+            const rgb = mode === "fleet" ? (colors[i] || "239,68,68") : starfield.base.join(",");
             const r = mode === "fleet" ? 6 : 1.5 + s.z * 1.8;
             ctx.fillStyle = `rgba(${rgb},${0.08 + pulse * 0.12})`;
             ctx.beginPath(); ctx.arc(s.x * w, s.y * h, r * 3.5, 0, 6.283); ctx.fill();
@@ -3501,13 +3521,14 @@ function starfieldDrawMore(dt, ts) {
             const a = stars[i];
             for (let k = i + 1; k < n; k++) {
                 const b = stars[k], dx = (a.x - b.x) * w, dy = (a.y - b.y) * h, d = Math.sqrt(dx * dx + dy * dy);
-                if (d < maxD) { ctx.strokeStyle = `rgba(120,180,255,${(1 - d / maxD) * 0.5})`; ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke(); }
+                if (d < maxD) { ctx.strokeStyle = sfRgba(1, (1 - d / maxD) * 0.5); ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke(); }
             }
-            ctx.fillStyle = "rgba(200,225,255,0.85)";
+            ctx.fillStyle = sfTint(0.85);
             ctx.beginPath(); ctx.arc(a.x * w, a.y * h, 2, 0, 6.283); ctx.fill();
         }
     } else if (mode === "aurora") {
-        const cols = [[60, 255, 160], [60, 200, 255], [170, 110, 255], [90, 255, 200], [255, 120, 200]];
+        const custom = !!starfield.settings.color;
+        const cols = custom ? [1, 0.75, 0.9, 0.6, 0.85].map((k) => starfield.base.map((v) => Math.round(v * k))) : [[60, 255, 160], [60, 200, 255], [170, 110, 255], [90, 255, 200], [255, 120, 200]];
         stars.slice(0, 5).forEach((s, i) => {
             const c = cols[i % cols.length], base = h * (0.12 + i * 0.08), amp = h * 0.06, bh = h * 0.28;
             const g = ctx.createLinearGradient(0, base - amp, 0, base + bh);
@@ -3527,7 +3548,7 @@ function starfieldDrawMore(dt, ts) {
             if (s.x > 1.4) s.x = -0.4;
             const r = Math.max(w, h) * (0.12 + s.z * 0.2), x = s.x * w, y = (s.y + Math.sin(t * 0.1 + s.p) * 0.03) * h;
             const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-            g.addColorStop(0, "rgba(190,200,220,0.10)"); g.addColorStop(1, "rgba(190,200,220,0)");
+            g.addColorStop(0, sfRgba(1, 0.10)); g.addColorStop(1, sfRgba(1, 0));
             ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
         }
     }
@@ -3551,7 +3572,7 @@ function starfieldDraw(dt, ts) {
         const near = 1 - s.z;
         const size = near > 0.8 ? 3 : near > 0.5 ? 2 : 1;
         const shade = Math.round(90 + near * 165);
-        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.fillStyle = sfRgb(shade / 255);
         ctx.fillRect(px, py, size, size);
     }
 }
@@ -3583,6 +3604,7 @@ function starfieldStart() {
 function applyStarfieldSettings(s) {
     const settings = normalizeStarfield(s);
     starfield.settings = settings;
+    starfieldUpdateBase();
     if (settings.on && !starfield.canvas) {
         const layer = document.getElementById("wallpaper-layer");
         if (layer) {
@@ -3603,12 +3625,14 @@ function applyStarfieldSettings(s) {
     const count = document.getElementById("starfield-count");
     const dirEl = document.getElementById("starfield-direction");
     if (dirEl) dirEl.value = settings.on ? settings.dir : "off";
+    const colorEl = document.getElementById("starfield-color");
+    if (colorEl) colorEl.value = "#" + starfield.base.map((v) => v.toString(16).padStart(2, "0")).join("");
     if (speed) speed.value = String(settings.speed);
     if (count) count.value = String(settings.count);
     if (settings.on) starfieldStart(); else starfieldStop();
 }
 function applyThemeDataStarfield(data) {
-    const s = normalizeStarfield({ on: data && data.starfield === true, speed: data && data.starfieldSpeed, count: data && data.starfieldCount, dir: data && data.starfieldDirection });
+    const s = normalizeStarfield({ on: data && data.starfield === true, speed: data && data.starfieldSpeed, count: data && data.starfieldCount, dir: data && data.starfieldDirection, color: data && data.starfieldColor });
     applyStarfieldSettings(s);
     saveStarfieldSettings(s);
 }
@@ -3618,7 +3642,28 @@ function initStarfieldControls() {
         on: (document.getElementById("starfield-direction")?.value || "off") !== "off",
         speed: Number(document.getElementById("starfield-speed")?.value),
         count: Number(document.getElementById("starfield-count")?.value),
+        color: starfield.settings ? starfield.settings.color : "",
         dir: document.getElementById("starfield-direction")?.value === "off" ? (starfield.settings && starfield.settings.dir) : document.getElementById("starfield-direction")?.value
+    });
+    document.getElementById("starfield-color")?.addEventListener("change", () => {
+        const s = { ...read(), color: document.getElementById("starfield-color").value };
+        applyStarfieldSettings(s);
+        saveStarfieldSettings(s);
+    });
+    document.getElementById("btn-starfield-color-auto")?.addEventListener("click", () => {
+        const s = { ...read(), color: "" };
+        applyStarfieldSettings(s);
+        saveStarfieldSettings(s);
+    });
+    document.getElementById("btn-starfield-speed-reset")?.addEventListener("click", () => {
+        const s = { ...read(), speed: STARFIELD_DEFAULT.speed };
+        applyStarfieldSettings(s);
+        saveStarfieldSettings(s);
+    });
+    document.getElementById("btn-starfield-count-reset")?.addEventListener("click", () => {
+        const s = { ...read(), count: STARFIELD_DEFAULT.count };
+        applyStarfieldSettings(s);
+        saveStarfieldSettings(s);
     });
     for (const id of ["starfield-speed", "starfield-count", "starfield-direction"]) {
         document.getElementById(id)?.addEventListener("change", () => {
@@ -4501,6 +4546,7 @@ function buildCurrentColorSchemeData() {
         data.starfieldSpeed = starfieldNow.speed;
         data.starfieldCount = starfieldNow.count;
         data.starfieldDirection = starfieldNow.dir;
+        if (starfieldNow.color) data.starfieldColor = starfieldNow.color;
     }
     const statPanelImage = loadStatPanelImageSettings();
     if (isHttpUrl(statPanelImage?.image)) {

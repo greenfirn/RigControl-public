@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Active wallpaper: reset buttons
+
+**What:** a small reset ( circular arrow ) button next to Speed ( back to 5 ) and Count ( back to 300 ); the Color keeps its **Auto** button ( back to the effect's own colour ). `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Active wallpaper: colour option
+
+**What:** the Active wallpaper dialog has a **Color** picker and an **Auto** button. Every effect is drawn in the picked colour ( brighter / dimmer shades of it, Matrix rain heads and Network dots in a lighter tint ); Auto goes back to each effect's own colour. Fleet keeps its green / amber / red status colours. Saved in the theme as `starfieldColor` ( only when set ). `app.js`, `index.html`. **Verified:** `node --check`; all 14 effects run 400 frames in a node stub with a custom colour and with Auto; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Active wallpaper dialog centered
 
 **What:** the thin Active wallpaper dialog is centered on the screen ( was under the toolbar ). `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

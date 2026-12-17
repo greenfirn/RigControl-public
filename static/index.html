@@ -962,9 +962,15 @@
                 </label>
                 <label class="wallpaper-fit-toggle" title="Effect speed ( 1 slow - 10 fast )">
                     Speed <input type="range" id="starfield-speed" min="1" max="10" step="1" value="5" class="starfield-range">
+                 <button type="button" class="cmd-btn starfield-reset-btn" id="btn-starfield-speed-reset" title="Reset to the default speed">&#8634;</button>
                 </label>
                 <label class="wallpaper-fit-toggle" title="Number of stars / flakes ( 50 - 1000 )">
                     Count <input type="range" id="starfield-count" min="50" max="1000" step="50" value="300" class="starfield-range">
+                 <button type="button" class="cmd-btn starfield-reset-btn" id="btn-starfield-count-reset" title="Reset to the default number of stars / flakes">&#8634;</button>
+                </label>
+                <label class="wallpaper-fit-toggle" title="Effect colour ( Auto = each effect's own colour ). Fleet keeps its green / amber / red status colours. Saved with the theme">
+                    Color <input type="color" id="starfield-color" class="color-picker-input">
+                    <button type="button" class="cmd-btn starfield-reset-btn" id="btn-starfield-color-auto" title="Back to the effect's own colour">Auto</button>
                 </label>
                 <button type="button" class="cmd-btn cancel" id="btn-active-wp-close">Close</button>
             </div>
