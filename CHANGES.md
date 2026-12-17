@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: checkbox label
+
+**What:** the "Check workers for newer miner versions" checkbox is now "Workers miner versions". `index.html`. **Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Miner Versions: group title
+
+**What:** the group title "Newer Miner Versions" is now "Check Miner Versions". `index.html`. **Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: checkbox labels
 
 **What:** "Check for newer miner versions" is now "Check workers for newer miner versions", "Update the templates automatically" is now "Update versions in templates". `index.html`, IMPORTANT-UPDATES. **Verified:** text only. Rerun `tools\make-sha256sums.bat` before pushing.
