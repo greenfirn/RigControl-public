@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheets, Scheduler, Overclocking, Fan: lists and forms framed like the toolbar
+
+**What:** in these tabs the toolbar sits between the form and the lists inside the same body ( not below it like in Status Log ), so a ring around the body can not separate them. The list panel ( all four tabs ) and the form panel ( Flightsheets, Overclocking ) now have the same 2px `--border-frame` rounded frame as the toolbar, so form, toolbar and list read as three separate blocks. The Scheduler and Fan settings sections above the toolbar are not framed. `app.css`. **Verified:** not rendered, no browser here, send a screenshot if the lists look cramped or overflow. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Flightsheets, Scheduler, Overclocking and Fan: toolbars in a frame
+
+**What:** the toolbar of each of these tabs is wrapped in a `tab-toolbar-frame`, the same 2px `--border-frame` rounded border as the Watchdog tab frames. `index.html`, `app.css`. **Verified:** div balance only; not rendered, no browser here, send a screenshot if a toolbar looks cramped. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog tab: Enable row and toolbar in a frame
 
 **What:** the row with the Enable System Monitor / Mining Watchdog / Log Watcher checkboxes and the toolbar under it ( profile name, Apply to, buttons ) are wrapped in one frame with the same 2px `--border-frame` border as the panels above. `index.html`, `app.css`. **Verified:** div balance; not rendered, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.

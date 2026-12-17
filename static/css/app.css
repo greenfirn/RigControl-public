@@ -11055,3 +11055,16 @@ body:not(.tabs-top) .view-tabs-sub {
     border-color: var(--text-accent);
 }
 #wdconfig-modal .wdconfig-bottom-frame { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.tab-toolbar-frame { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; flex: 0 0 auto; margin-top: 4px; }
+.tab-toolbar-frame .fs-list-toolbar, .tab-toolbar-frame .oc-list-toolbar { margin-top: 0 !important; }
+#fs-modal .fs-list-panel,
+#scheduler-modal .fs-list-panel,
+#fan-modal .fs-list-panel,
+#oc-modal .fs-list-panel,
+#fs-modal .cmd-body > .fs-editor-panel,
+#oc-modal .cmd-body > .fs-editor-panel {
+    border: 2px solid var(--border-frame);
+    border-radius: 6px;
+    padding: 8px;
+    box-sizing: border-box;
+}
