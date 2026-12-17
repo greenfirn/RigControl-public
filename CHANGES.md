@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Closed Apply to boxes size to the longest worker name
+
+**What:** every closed Apply to box ( the 'Workers' toggle in Send Cmd, Flight Sheets, Overclocking, Watchdog, Stats, Agent conf, Scheduler, the install / remove rows, and the per-worker ones ) is as wide as the longest of 'Workers', 'N workers' and the worker names plus its padding, and its group no longer stretches with the toolbar. `sizeWorkerToggles()` measures the text with a canvas in the box's own font, and runs after each render and on a tab switch ( only does the work when the worker names or the number of boxes changed ).
+
+**Verified:** node syntax check only, not loaded in a browser, the toolbar layout around the boxes may need a touch.
+
+## Worker dropdowns size to their longest item
+
+**What:** the Apply to worker dropdowns ( Send Cmd, Flight Sheets, Overclocking, Watchdog, Stats, Agent conf, Scheduler, the install / remove rows and the per-worker ones ) are as wide as their longest item ( a worker name, or -Clear Selected- ) plus a little padding, not a fixed 220 px / the width of the box that opens them. `positionFloatingList` got an `autoWidth` option, used by `positionApplyToDropdown` and the install / remove rows. A list wider than the window is cut to the window width.
+
+**Verified:** node syntax check only, not loaded in a browser.
+
 ## Install / remove rows: workers box at the far left
 
 **What:** the "Apply to:" text in front of the row's workers dropdown is removed, the Workers box is the first thing at the far left of the row ( its tooltip explains it ).

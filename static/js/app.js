@@ -4705,12 +4705,34 @@ function formatStatsRangeLabel(startDateStr, days) {
     const fmt = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     return days === 1 ? fmt(start) : `${fmt(start)} - ${fmt(lastDayIncluded)}`;
 }
+let workerToggleSig = "";
+let workerToggleCtx = null;
+function sizeWorkerToggles() {
+    const toggles = Array.from(document.querySelectorAll(".fs-apply-to-toggle"));
+    if (!toggles.length) return;
+    const names = Object.keys(rigsState || {}).filter((n) => n !== "rigs");
+    const sig = names.join("|") + "#" + toggles.length;
+    if (sig === workerToggleSig) return;
+    workerToggleSig = sig;
+    if (!workerToggleCtx) workerToggleCtx = document.createElement("canvas").getContext("2d");
+    const cs = getComputedStyle(toggles[0]);
+    workerToggleCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const texts = ["Workers", `${names.length} workers`, ...names];
+    const textW = Math.max(...texts.map((t) => workerToggleCtx.measureText(t).width));
+    const w = Math.ceil(textW + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 12);
+    toggles.forEach((t) => {
+        t.style.width = w + "px";
+        const g = t.closest(".fs-apply-to-group");
+        if (g) { g.style.flex = "0 0 auto"; g.style.minWidth = "0"; g.style.width = w + "px"; }
+    });
+}
 function scheduleRender() {
     if (renderScheduled) return;
     renderScheduled = true;
     requestAnimationFrame(() => {
         render();
         renderScheduled = false;
+        try { sizeWorkerToggles(); } catch (e) {}
     });
 }
 function getWebSocketUrl() {
@@ -8973,6 +8995,7 @@ function switchViewTab(tabName) {
     });
     syncMinerViewVisibility();
     updateGpuResetButton();
+    try { sizeWorkerToggles(); } catch (e) {}
     const wdBar = document.getElementById("action-bar");
     if (wdBar && ["workers", "gpus", "cpus"].includes(tabName)) {
         const wdPanel = document.querySelector(`.view-tab-panel[data-tab-panel="${tabName}"]`);
@@ -9504,7 +9527,14 @@ function positionFloatingList(list, anchor, opts) {
     const spaceAbove = r.top - gap - margin;
     const up = spaceBelow < natural && spaceAbove > spaceBelow;
     const avail = Math.max(80, up ? spaceAbove : spaceBelow);
-    const width = Math.max(o.minWidth, r.width);
+    let width = Math.max(o.minWidth, r.width);
+    if (o.autoWidth) {
+        list.style.minWidth = "0";
+        list.style.width = "max-content";
+        list.style.maxWidth = (window.innerWidth - 2 * margin) + "px";
+        width = Math.min(window.innerWidth - 2 * margin, list.scrollWidth + (list.offsetWidth - list.clientWidth) + 12);
+        list.style.width = width + "px";
+    }
     list.classList.toggle("open-upward", up);
     list.style.maxHeight = avail + "px";
     let cbLeft = 0, cbTop = 0, cbBottom = window.innerHeight;
@@ -9518,7 +9548,8 @@ function positionFloatingList(list, anchor, opts) {
     }
     list.style.left = (Math.max(margin, Math.min(r.left, window.innerWidth - width - margin)) - cbLeft) + "px";
     list.style.right = "auto";
-    if (o.matchWidth) list.style.width = r.width + "px";
+    if (o.autoWidth) { /* width set above */ }
+    else if (o.matchWidth) list.style.width = r.width + "px";
     else list.style.minWidth = width + "px";
     if (up) {
         list.style.top = "auto";
@@ -9529,7 +9560,7 @@ function positionFloatingList(list, anchor, opts) {
     }
 }
 function positionApplyToDropdown(toggleId, listId) {
-    positionFloatingList(document.getElementById(listId), document.getElementById(toggleId), { minWidth: 220 });
+    positionFloatingList(document.getElementById(listId), document.getElementById(toggleId), { autoWidth: true });
 }
 const FLOATING_SUGGESTION_SELECTOR =
     ".fs-wallet-suggestions, .fs-miner-suggestions, .fs-algo-suggestions, .fs-pass-suggestions, " +
@@ -14221,7 +14252,7 @@ function initSvcApplyTo() {
                 document.querySelectorAll(".svc-apply-to-list").forEach((l) => l.classList.add("hidden"));
                 svcPopulate(wrap);
                 list.classList.remove("hidden");
-                positionFloatingList(list, toggle, { minWidth: 220 });
+                positionFloatingList(list, toggle, { autoWidth: true });
             } else list.classList.add("hidden");
         });
         wrap.querySelector(".svc-apply-to-workers-option").addEventListener("click", () => { svcApplyTo[key].clear(); svcUpdateLabel(wrap); list.classList.add("hidden"); });
