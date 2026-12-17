@@ -11179,3 +11179,6 @@ body #cmd-modal .cmd-output { padding: 6px 8px; margin: 0; border-bottom-width: 
 #wdconfig-modal .wdconfig-table .wdconfig-enabled-cell { text-align: left; width: auto; }
 #wdconfig-modal .wdconfig-table .wdconfig-sysrule-hosts, #wdconfig-modal .wdconfig-table .wdconfig-logterm-contains, #wdconfig-modal .wdconfig-table .wdconfig-logterm-notcontains { min-width: 200px; }
 #wdconfig-modal .wdconfig-table .wdconfig-input.wdconfig-algo { min-width: 130px; }
+#header-bar,
+#action-bar,
+#filter-bar { background: color-mix(in srgb, var(--surface-app) var(--worker-list-mix, 100%), transparent); }

@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Header, action and filter bars use the worker list fade
+
+**What:** the header bar, action bar and filter bar had a hard-coded solid background that no wallpaper setting touched ( so they hid the Active wallpaper ). They now use the same mix as the worker list: `--worker-list-mix`, the Worker list opacity up / down buttons in Color Scheme and the theme's `workerListOpacity`. At the default 100% they look as before; lowering the worker list opacity fades the bars with the list ( the Starfield theme sets 35% ). This replaces the earlier rule that made them transparent only while an Effect was on. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Active wallpaper shows through the toolbars and info panels
 
 **What:** the toolbars, tab strips, info panels and similar surfaces fade their background by `--wallpaper-row-fade`, which was only above 0 when an image wallpaper was set, so with just an Effect they stayed solid and hid the stars. While an Effect is on and there is no image wallpaper the fade is now 0.6 ( surfaces about 40% opaque ), and it goes back to 0 when the Effect is turned off. Image wallpapers keep using their own opacity. `app.js`. **Verified:** `node --check`; not run in a browser, so how see-through it looks is untested ( 0.6 is a guess, tell me if you want more or less, or a control ). Rerun `tools\make-sha256sums.bat` before pushing.
