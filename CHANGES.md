@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot buttons: Apply / Reset
+
+**What:** the buttons under the plot are just Apply ( green, like the Install buttons ) and Reset ( the Clear button colors ). Same actions as before.
+
+**Verified:** CSS / markup only, not run in a browser.
+
 ## Wallets tab moved to the first place of the second tab row
 
 **What:** Wallets is now the first tab of the second row ( before Flight Sheets ), out of the main row.

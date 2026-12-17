@@ -3961,7 +3961,8 @@ h1 {
 }
 #fs-modal #btn-clear-fs,
 #scheduler-modal #btn-sched-clear ,
-#fan-modal #btn-fan-clear {
+#fan-modal #btn-fan-clear,
+#fan-modal #btn-fan-plot-reset {
     border-color: var(--button-clear-border);
     background: var(--button-clear-bg);
     color: var(--button-clear-text);
@@ -3969,7 +3970,8 @@ h1 {
 }
 #fs-modal #btn-clear-fs:hover,
 #scheduler-modal #btn-sched-clear:hover ,
-#fan-modal #btn-fan-clear:hover {
+#fan-modal #btn-fan-clear:hover,
+#fan-modal #btn-fan-plot-reset:hover {
     background: var(--button-clear-hover-bg);
     border-color: var(--button-clear-hover-border);
 }
@@ -10736,3 +10738,11 @@ body:not(.tabs-top) .view-tabs-sub {
 .fan-plot-pt.drag, .fan-plot-pt:hover { fill: #fff; stroke: var(--text-accent); stroke-width: 3; cursor: grabbing; }
 .fan-plot-label { fill: currentColor; font-size: 12px; font-weight: 600; }
 .fan-plot-hint { font-size: 0.8em; opacity: 0.65; margin-top: 4px; }
+#fan-modal #btn-fan-plot-apply {
+    border-color: var(--text-success);
+    color: var(--text-success);
+    background: color-mix(in srgb, var(--text-success) 12%, transparent);
+}
+#fan-modal #btn-fan-plot-apply:hover {
+    background: color-mix(in srgb, var(--text-success) 24%, transparent);
+}
