@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog Timings popup joins the grey popup theme
+
+**What:** checked that the new tabs ( Scheduler, Fan, Miner Versions, GitHub Token, Watchdog tables ) and all the new frames use the same theme variables as the older tabs ( `--border-frame`, `--frame-fill`, `--surface-flat`, `--surface-modal-panel`, no hard-coded greys ). The one gap was the new Watchdog Timings popup, which was missing from the "grey popups" rules; added to every one of them. `app.css`. **Verified:** brace count balanced; grep of selectors; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Fan tab: note text
 
 **What:** the top note now reads "- Fan settings are only used when the flightsheet has APPLY_FANS enabled, previous settings remain". `index.html`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
