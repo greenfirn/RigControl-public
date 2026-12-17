@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New theme "Starfield (Windows 3.1)" with an animated star field wallpaper
+
+**What:** new `themes/Starfield (Windows 3.1).json` ( black backdrop, near-black panels, cyan accents, transparent page surfaces ) and a live star field drawn on a canvas behind the dashboard ( stars flying toward you, brighter / bigger as they get close ). The stars can fly toward you ( default ) or sideways, left or right, with nearer stars moving faster ( parallax ), picked in a small dropdown ( saved as `starfieldDirection` ). The Color Scheme footer has a **Stars** checkbox plus **Speed** ( 1-10 ) and **Count** ( 50-1000 ) sliders; the three values are saved in the theme ( `starfield`, `starfieldSpeed`, `starfieldCount` ), loading any theme without them turns the stars off, Reset turns them off. The animation pauses while the browser tab is hidden and draws one still frame when the system asks for reduced motion. It is not applied unless the theme is chosen. `app.js`, `index.html`, `app.css`, new theme file. **Verified:** `node --check`; the star motion / reset / settings clamping run in a node stub ( 200 frames, no errors ); theme JSON loads. NOT run: anything in a real browser ( look, speed, CPU use ), loading the theme through the server. Install the new theme with the server update `--themes`. Rerun `tools\make-sha256sums.bat` before pushing ( new file ).
+
 ## Send Cmd: resize divider lines hidden
 
 **What:** the horizontal divider bars under the command box, under the History list and under the Output box no longer draw a line. They still resize by dragging ( same spot, same cursor ) and show the accent line on hover / while dragging. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

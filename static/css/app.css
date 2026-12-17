@@ -11128,3 +11128,6 @@ body #cmd-modal .cmd-output-resize-divider:hover::after,
 body #cmd-modal .cmd-output-resize-divider.dragging::after,
 body #cmd-modal .cmd-history-vsizer:hover::after,
 body #cmd-modal .cmd-history-vsizer.dragging::after { background: var(--text-accent); }
+#starfield-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+.starfield-range { width: 70px; vertical-align: middle; }
+.starfield-select { width: auto; }

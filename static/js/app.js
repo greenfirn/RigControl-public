@@ -3290,6 +3290,155 @@ function initColorSchemeControls() {
         }
     });
 }
+const STARFIELD_STORAGE_KEY = "rigcontrol_starfield";
+const STARFIELD_DEFAULT = { on: false, speed: 5, count: 300, dir: "forward" };
+const STARFIELD_DIRS = ["forward", "left", "right"];
+const starfield = { raf: 0, last: 0, stars: [], w: 0, h: 0, canvas: null, ctx: null, settings: null };
+function normalizeStarfield(s) {
+    const n = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+    return { on: !!(s && s.on), dir: STARFIELD_DIRS.includes(s && s.dir) ? s.dir : STARFIELD_DEFAULT.dir, speed: n(s && s.speed, 1, 10, STARFIELD_DEFAULT.speed), count: n(s && s.count, 50, 1000, STARFIELD_DEFAULT.count) };
+}
+function loadStarfieldSettings() {
+    try {
+        const raw = localStorage.getItem(STARFIELD_STORAGE_KEY);
+        return raw ? normalizeStarfield(JSON.parse(raw)) : { ...STARFIELD_DEFAULT };
+    } catch (err) {
+        console.error("Failed to read the saved star field settings, using defaults", err);
+        return { ...STARFIELD_DEFAULT };
+    }
+}
+function saveStarfieldSettings(s) {
+    try {
+        if (s && s.on) localStorage.setItem(STARFIELD_STORAGE_KEY, JSON.stringify(s));
+        else localStorage.removeItem(STARFIELD_STORAGE_KEY);
+    } catch (err) {
+        console.error("Failed to save the star field settings", err);
+    }
+}
+function starfieldNewStar(initial) {
+    if (starfield.settings && starfield.settings.dir !== "forward") {
+        const edge = starfield.settings.dir === "left" ? 1 : 0;
+        return { x: initial ? Math.random() : edge, y: Math.random(), z: 0.1 + Math.random() * 0.9 };
+    }
+    return { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: initial ? Math.random() : 1 };
+}
+function starfieldDrawSide(dt) {
+    const { ctx, w, h, stars, settings } = starfield;
+    ctx.clearRect(0, 0, w, h);
+    const sign = settings.dir === "left" ? -1 : 1;
+    for (const s of stars) {
+        const near = 1 - s.z;
+        s.x += sign * dt * settings.speed * 0.00004 * (0.15 + near * 1.6);
+        if (s.x < 0 || s.x > 1) {
+            Object.assign(s, starfieldNewStar(false));
+            continue;
+        }
+        const size = near > 0.7 ? 3 : near > 0.4 ? 2 : 1;
+        const shade = Math.round(90 + near * 165);
+        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.fillRect(s.x * w, s.y * h, size, size);
+    }
+}
+function starfieldResize() {
+    const c = starfield.canvas;
+    if (!c) return;
+    starfield.w = c.width = window.innerWidth;
+    starfield.h = c.height = window.innerHeight;
+}
+function starfieldDraw(dt) {
+    if (starfield.settings.dir !== "forward") return starfieldDrawSide(dt);
+    const { ctx, w, h, stars, settings } = starfield;
+    ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, scale = Math.max(w, h) * 0.5;
+    const step = dt * settings.speed * 0.00012;
+    for (const s of stars) {
+        s.z -= step;
+        let px = cx + (s.x / s.z) * scale * 0.35;
+        let py = cy + (s.y / s.z) * scale * 0.35;
+        if (s.z <= 0.02 || px < 0 || px > w || py < 0 || py > h) {
+            Object.assign(s, starfieldNewStar(false));
+            continue;
+        }
+        const near = 1 - s.z;
+        const size = near > 0.8 ? 3 : near > 0.5 ? 2 : 1;
+        const shade = Math.round(90 + near * 165);
+        ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.fillRect(px, py, size, size);
+    }
+}
+function starfieldFrame(ts) {
+    starfield.raf = 0;
+    if (!starfield.settings || !starfield.settings.on || document.hidden) return;
+    const dt = Math.min(64, ts - (starfield.last || ts));
+    starfield.last = ts;
+    starfieldDraw(dt);
+    starfield.raf = requestAnimationFrame(starfieldFrame);
+}
+function starfieldStop() {
+    if (starfield.raf) cancelAnimationFrame(starfield.raf);
+    starfield.raf = 0;
+    starfield.last = 0;
+}
+function starfieldStart() {
+    starfieldStop();
+    if (!starfield.settings || !starfield.settings.on || !starfield.canvas) return;
+    starfield.stars = Array.from({ length: starfield.settings.count }, () => starfieldNewStar(true));
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        starfieldDraw(0);
+        return;
+    }
+    starfield.raf = requestAnimationFrame(starfieldFrame);
+}
+function applyStarfieldSettings(s) {
+    const settings = normalizeStarfield(s);
+    starfield.settings = settings;
+    if (settings.on && !starfield.canvas) {
+        const layer = document.getElementById("wallpaper-layer");
+        if (layer) {
+            const c = document.createElement("canvas");
+            c.id = "starfield-canvas";
+            layer.after(c);
+            starfield.canvas = c;
+            starfield.ctx = c.getContext("2d");
+            window.addEventListener("resize", () => { starfieldResize(); starfieldStart(); });
+            document.addEventListener("visibilitychange", () => { if (!document.hidden) starfieldStart(); });
+        }
+    }
+    if (starfield.canvas) {
+        starfield.canvas.style.display = settings.on ? "" : "none";
+        starfieldResize();
+    }
+    const on = document.getElementById("starfield-checkbox");
+    const speed = document.getElementById("starfield-speed");
+    const count = document.getElementById("starfield-count");
+    const dirEl = document.getElementById("starfield-direction");
+    if (dirEl) dirEl.value = settings.dir;
+    if (on) on.checked = settings.on;
+    if (speed) speed.value = String(settings.speed);
+    if (count) count.value = String(settings.count);
+    if (settings.on) starfieldStart(); else starfieldStop();
+}
+function applyThemeDataStarfield(data) {
+    const s = normalizeStarfield({ on: data && data.starfield === true, speed: data && data.starfieldSpeed, count: data && data.starfieldCount, dir: data && data.starfieldDirection });
+    applyStarfieldSettings(s);
+    saveStarfieldSettings(s);
+}
+function initStarfieldControls() {
+    applyStarfieldSettings(loadStarfieldSettings());
+    const read = () => normalizeStarfield({
+        on: document.getElementById("starfield-checkbox")?.checked,
+        speed: Number(document.getElementById("starfield-speed")?.value),
+        count: Number(document.getElementById("starfield-count")?.value),
+        dir: document.getElementById("starfield-direction")?.value
+    });
+    for (const id of ["starfield-checkbox", "starfield-speed", "starfield-count", "starfield-direction"]) {
+        document.getElementById(id)?.addEventListener("change", () => {
+            const s = read();
+            applyStarfieldSettings(s);
+            saveStarfieldSettings(s);
+        });
+    }
+}
 function initWallpaperControls() {
     const fileInput = document.getElementById("wallpaper-file-input");
     const targetChoiceText =
@@ -4157,6 +4306,13 @@ function buildCurrentColorSchemeData() {
         if (typeof wallpaper.tile === "boolean") data.wallpaperTile = wallpaper.tile;
     }
     data.workerListOpacity = currentWorkerListOpacity();
+    const starfieldNow = loadStarfieldSettings();
+    if (starfieldNow.on) {
+        data.starfield = true;
+        data.starfieldSpeed = starfieldNow.speed;
+        data.starfieldCount = starfieldNow.count;
+        data.starfieldDirection = starfieldNow.dir;
+    }
     const statPanelImage = loadStatPanelImageSettings();
     if (isHttpUrl(statPanelImage?.image)) {
         data.infoPanelImageUrl = statPanelImage.image;
@@ -4253,6 +4409,8 @@ function resetThemeCustomizationsForLoad() {
     localStorage.removeItem(WORKER_LIST_OPACITY_STORAGE_KEY);
     applyWorkerListOpacity(null);
     applyWallpaperSettings(null);
+    localStorage.removeItem(STARFIELD_STORAGE_KEY);
+    applyStarfieldSettings(null);
     applyStatPanelImageSettings(null);
     applyStatPanelStyle(STAT_PANEL_STYLE_DEFAULT);
     localStorage.removeItem(TOOLBAR_BTN_STYLE_STORAGE_KEY);
@@ -4332,6 +4490,7 @@ async function applyPastedColorSchemeJson() {
     resetThemeCustomizationsForLoad();
     saveColorSchemeOverrides(data);
     applyThemeDataWallpaper(data);
+    applyThemeDataStarfield(data);
     applyThemeDataWorkerList(data);
     applyThemeDataStatPanelImage(data);
     applyThemeDataStatPanelStyle(data);
@@ -4363,6 +4522,7 @@ async function loadSelectedColorSchemeFromServer() {
         resetThemeCustomizationsForLoad();
         saveColorSchemeOverrides(data);
         applyThemeDataWallpaper(data);
+        applyThemeDataStarfield(data);
         applyThemeDataWorkerList(data);
         applyThemeDataStatPanelImage(data);
         applyThemeDataStatPanelStyle(data);
@@ -4396,6 +4556,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         saveColorSchemeOverrides(data);
         applyColorSchemeOverrides(data);
         applyThemeDataWallpaper(data);
+        applyThemeDataStarfield(data);
         applyThemeDataWorkerList(data);
         applyThemeDataStatPanelImage(data);
         applyThemeDataStatPanelStyle(data);
@@ -21834,6 +21995,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (e) { console.error("icon dropdowns failed", e); }
     initColorSchemeControls();
     initWallpaperControls();
+    initStarfieldControls();
     initStatPanelStyleControls();
     initToolbarBtnStyleControls();
     initActionOutputIndicatorControl();
