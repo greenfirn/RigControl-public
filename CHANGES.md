@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner configuration popup: fields above the Click to insert box in one frame
+
+**What:** the custom miner, ALGO, WALLET, POOL, PASS and ARGS fields are wrapped in one 2px `--border-frame` frame ( same slot ids, the script still fills them ). `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner configuration popup: "use args only" inside the Click to insert frame
 
 **What:** the "use args only, ignore other fields" checkbox now sits at the top of the Click to insert box instead of its own row above it. `index.html`, `app.js`. **Verified:** `node --check`; order of the two moves checked ( checkbox first ); not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
