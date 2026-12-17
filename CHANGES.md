@@ -2,6 +2,10 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Docs tab: Services page, default is Add a new worker
 
+_( Services page Miner-control: first command is install / update only, the second adds `--service gpu --enable` )_
+
+_( the intro line of SERVICES.md also names the Flightsheets tab's miner-control install / remove buttons )_
+
 **What:** the Settings Docs dropdown now opens on "Add a new worker" ( was Commands ), with a new **Services** entry right after it. It loads the new `SERVICES.md`: install and remove commands for every worker service ( agent, miner-control gpu / cpu / aux, watchdog incl. clean install, scheduler, fan curve ) plus status / journal commands, each in a code block with the viewer's copy button. The script commands use the same download, sha256 check, run pattern as `COMMANDS.md`, the remove commands for watchdog, scheduler ( `--remove` ) and fan are the ones the tabs' Remove buttons send. The Miner-control section notes that gpu / cpu / aux are the default service names only, custom names are not installed or removed by those commands. The agent and miner-control remove commands are new, written from the unit file names in their installers.
 
 **Verified:** page text only. NOT run: the commands on a worker ( the agent and miner-control removes especially ), the Docs tab in a browser ( the page loads from GitHub, so it shows after you push ). Rerun `tools\make-sha256sums.bat` before pushing ( new file `SERVICES.md`, changed `static/index.html` ).

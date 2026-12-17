@@ -2,7 +2,7 @@
 
 Install and remove commands for every RigControl service on a worker. Run them over ssh or from Send Cmd. Each has a copy button. The commands that run a script from GitHub download it to a temp file, compare its sha256 with its line in `SHA256SUMS`, and only run it when they match ( see [Commands](COMMANDS.md) ). Removing a service keeps its config files unless it says otherwise.
 
-The Scheduler, Fan and Watchdog tabs also have install / remove buttons that send these for you.
+The Flightsheets ( miner-control gpu / cpu / aux ), Scheduler, Fan and Watchdog tabs also have install / remove buttons that send these for you.
 
 ## Agent ( `rigcontrol-agent.service` )
 
@@ -32,7 +32,15 @@ sudo systemctl disable --now rigcontrol-agent.service 2>/dev/null; sudo rm -f /e
 
 **Note:** gpu / cpu / aux are the default service names only. These commands do not install or remove a service with a custom name ( one set in the agent conf ), for those change the name in the command yourself.
 
-Install or update, enables and restarts the GPU service ( `cpu` / `aux` for the other types, more options in [Commands](COMMANDS.md#install--update-miner-control) ):
+Install or update only, writes the miner-control script and conf and keeps your current conf values. No service is written, enabled or restarted ( more options in [Commands](COMMANDS.md#install--update-miner-control) ):
+
+```bash
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Miner-scripts/Miner-control/install.sh" {print $1}')  $f" | sha256sum -c - \
+  && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
+```
+
+Install or update and enable the GPU service ( `--service gpu --enable` writes the service, enables and restarts it, use `cpu` / `aux` for the other types ):
 
 ```bash
 f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/Miner-control/install.sh" -o "$f" \
