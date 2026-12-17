@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot is a draft: Apply to Fan % or Curve / Reset to Fan % or Curve
+
+**What:** dragging, adding and removing points now only change the plot ( the title says when it has unapplied changes ). **Apply to Fan % or Curve** writes the plot's curve into the active row's Fan % or Curve field, **Reset to Fan % or Curve** throws the plot changes away and draws the field's value again. Typing in the field, or clicking another row's field, also drops the draft. Nothing is sent to workers by these buttons ( Send it ! does that ). Double-click on a % / empty row starts a draft from the example curve.
+
+**Verified:** node syntax check only, not run in a browser.
+
+## Fan curve plot in the Fan tab
+
+**What:** above + Add Algorithm there is an SVG plot ( temp on x, fan % on y ) of the row whose Fan field was clicked last ( first row by default ). Drag a point to move it ( whole degrees / percents, kept between its neighbours, live "55C 90%" readout while dragging ), double-click empty space to add a point, double-click or right-click a point to remove it ( minimum 2 ), double-click on an empty or % row to start from the example curve. Changes stay a draft in the plot until Apply to Fan % or Curve ( see the entry above ), and typing in the field redraws the plot. A plain % shows as a dashed flat line ( not draggable ). The x axis is 20-100 C and widens if a curve has points outside it.
+
+**Verified:** node syntax check only. NOT run in a browser, so dragging, the pointer capture and the plot's look are untested.
+
 ## Second tab row: Flight Sheets, Scheduler, Overclocking, Fan, Watchdog
 
 **What:** those five tabs moved out of the main tab row into a second row directly under it ( `#view-tabs-sub`, same tab styling, top and side layouts both follow the main row, the worker detail bar goes below it ). Clicking, active highlight, icons ( Settings icon fields ), view-only disabling and default widths work as before. Fan was not in the request, it moved with its siblings, say if it should go back to the main row.

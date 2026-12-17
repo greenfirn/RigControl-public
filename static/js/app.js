@@ -15032,7 +15032,7 @@ function fanAddRow(row) {
                 <div class="wdconfig-algo-suggestions hidden"></div>
             </span>
         </td>
-        <td><input type="text" class="wdconfig-input fan-input fan-value" value="${escapeHtml(r.fan || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /></td>
+        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(r.fan || "")}" value="${escapeHtml(r.fan || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /></td>
         <td class="fan-col-del"><button type="button" class="oc-remove-row fan-del" title="Remove row">&times;</button></td>
     `;
     const algoInput = tr.querySelector(".fan-algo");
@@ -15173,6 +15173,9 @@ function fanSelectProfile(id) {
     (p.rows || []).forEach((r) => fanAddRow(r));
     if (!(p.rows || []).length) fanAddRow();
     fanPopulateApplyAlgo();
+    fanPlotActive = null;
+    fanPlotDraft = null;
+    fanPlotDraw();
     fanRenderList();
     const st = document.getElementById("fan-status");
     if (st) st.textContent = `Loaded "${p.name}"`;
@@ -15189,6 +15192,7 @@ async function fanSaveProfile() {
         const res = await fetch(`${API}/api/fan-profiles/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, apply_to: Array.from(fanApplyToRigs), apply_algo: fanApplyAlgo, rows: rows.map((r) => ({ algo: r.algo, fan: r.fan })) }) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         fanSelectedId = id;
+        document.querySelectorAll("#fan-rows .fan-value").forEach((i) => { i.dataset.orig = i.value; });
         await fanLoadProfiles();
         if (st) st.textContent = `Saved "${name}"`;
     } catch (e) {
@@ -15225,6 +15229,9 @@ function fanClearEditor() {
     fanSelectedId = "";
     fanApplyAlgo = "";
     fanAddRow();
+    fanPlotActive = null;
+    fanPlotDraft = null;
+    fanPlotDraw();
     fanRenderList();
 }
 function fanSend(command, label, targetsOverride, commentKey) {
@@ -15337,10 +15344,166 @@ function fanUpdateApplyToLabel() {
 function fanCloseApplyTo() {
     document.getElementById("fan-apply-to-list")?.classList.add("hidden");
 }
+
+const FAN_PLOT = { w: 640, h: 260, l: 44, r: 14, t: 14, b: 30 };
+let fanPlotDrag = -1;
+let fanPlotActive = null;
+function fanPlotInput() {
+    if (fanPlotActive && document.body.contains(fanPlotActive)) return fanPlotActive;
+    return document.querySelector("#fan-rows .fan-row .fan-value");
+}
+function fanPlotPoints(input) {
+    const raw = input ? input.value.trim() : "";
+    if (!/^\d+:\d+(\s*,\s*\d+:\d+)*$/.test(raw)) return null;
+    return raw.split(",").map((p) => { const [t, v] = p.trim().split(":"); return { t: Number(t), v: Number(v) }; }).sort((a, b) => a.t - b.t);
+}
+function fanPlotRange(pts) {
+    let min = 20, max = 100;
+    (pts || []).forEach((p) => { min = Math.min(min, Math.floor(p.t / 10) * 10); max = Math.max(max, Math.ceil(p.t / 10) * 10); });
+    return { min: Math.max(0, min), max };
+}
+let fanPlotDraft = null;
+function fanPlotCurrent(input) {
+    if (fanPlotDraft && fanPlotDraft.input === input) return fanPlotDraft.pts.map((p) => ({ ...p }));
+    return fanPlotPoints(input);
+}
+function fanPlotWrite(input, pts) {
+    fanPlotDraft = { input, pts: pts.map((p) => ({ ...p })) };
+}
+function fanPlotApplyActive() {
+    if (!fanPlotDraft || !document.body.contains(fanPlotDraft.input)) return;
+    const input = fanPlotDraft.input;
+    const pts = fanPlotDraft.pts;
+    fanPlotDraft = null;
+    input.value = pts.map((p) => `${p.t}:${p.v}`).join(",");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function fanPlotResetActive() {
+    fanPlotDraft = null;
+    fanPlotDraw();
+}
+function fanPlotDraw(dragLabel) {
+    const svg = document.getElementById("fan-plot");
+    if (!svg) return;
+    const input = fanPlotInput();
+    if (fanPlotDraft && fanPlotDraft.input !== input) fanPlotDraft = null;
+    const pts = fanPlotCurrent(input);
+    const { w, h, l, r, t, b } = FAN_PLOT;
+    const rg = fanPlotRange(pts);
+    const X = (temp) => l + (temp - rg.min) / (rg.max - rg.min) * (w - l - r);
+    const Y = (pct) => t + (100 - pct) / 100 * (h - t - b);
+    const algo = input ? (input.closest("tr")?.querySelector(".fan-algo")?.value.trim() || "") : "";
+    const title = document.getElementById("fan-plot-title");
+    if (title) title.textContent = (algo ? `Fan curve plot - ${algo}` : "Fan curve plot") + (fanPlotDraft ? "  ( changed, not applied to the Fan % or Curve field yet )" : "");
+    let g = "";
+    for (let v = 0; v <= 100; v += 20) g += `<line class="fan-plot-grid" x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="fan-plot-axis" x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`;
+    for (let x = Math.ceil(rg.min / 10) * 10; x <= rg.max; x += 10) g += `<line class="fan-plot-grid" x1="${X(x)}" x2="${X(x)}" y1="${t}" y2="${h - b}"/><text class="fan-plot-axis" x="${X(x)}" y="${h - b + 16}" text-anchor="middle">${x}&deg;</text>`;
+    g += `<rect class="fan-plot-bg" x="${l}" y="${t}" width="${w - l - r}" height="${h - t - b}"/>`;
+    const flat = input ? classifyOcFanValue(input.value) : { type: "none" };
+    if (pts) {
+        const line = pts.map((p) => `${X(p.t)},${Y(p.v)}`).join(" ");
+        g += `<polyline class="fan-plot-line" points="${X(rg.min)},${Y(pts[0].v)} ${line} ${X(rg.max)},${Y(pts[pts.length - 1].v)}"/>`;
+        pts.forEach((p, i) => { g += `<circle class="fan-plot-pt${i === fanPlotDrag ? " drag" : ""}" data-i="${i}" cx="${X(p.t)}" cy="${Y(p.v)}" r="7"/>`; });
+        if (fanPlotDrag >= 0 && pts[fanPlotDrag]) {
+            const p = pts[fanPlotDrag];
+            const tx = Math.min(Math.max(X(p.t), l + 40), w - r - 40);
+            g += `<text class="fan-plot-label" x="${tx}" y="${Math.max(Y(p.v) - 12, t + 10)}" text-anchor="middle">${p.t}&deg;C ${p.v}%</text>`;
+        }
+    } else if (flat.type === "percent") {
+        g += `<line class="fan-plot-line fan-plot-flat" x1="${l}" x2="${w - r}" y1="${Y(Number(flat.value))}" y2="${Y(Number(flat.value))}"/><text class="fan-plot-label" x="${w / 2}" y="${Y(Number(flat.value)) - 8}" text-anchor="middle">fixed ${flat.value}%</text>`;
+    } else {
+        g += `<text class="fan-plot-axis" x="${w / 2}" y="${h / 2}" text-anchor="middle">No curve in this row, double-click to start one</text>`;
+    }
+    svg.innerHTML = g;
+    svg._rg = rg;
+}
+function fanPlotCoords(ev) {
+    const svg = document.getElementById("fan-plot");
+    const pt = svg.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const { w, h, l, r, t, b } = FAN_PLOT;
+    const rg = svg._rg || fanPlotRange(null);
+    return {
+        t: Math.round(rg.min + (q.x - l) / (w - l - r) * (rg.max - rg.min)),
+        v: Math.round(100 - (q.y - t) / (h - t - b) * 100),
+    };
+}
+function initFanPlot() {
+    const svg = document.getElementById("fan-plot");
+    if (!svg || svg.dataset.wired) return;
+    svg.dataset.wired = "1";
+    const clampV = (v) => Math.max(0, Math.min(100, v));
+    svg.addEventListener("pointerdown", (ev) => {
+        const c = ev.target.closest && ev.target.closest(".fan-plot-pt");
+        const input = fanPlotInput();
+        if (!c || !input || ev.button !== 0) return;
+        fanPlotDrag = Number(c.dataset.i);
+        svg.setPointerCapture(ev.pointerId);
+        ev.preventDefault();
+    });
+    svg.addEventListener("pointermove", (ev) => {
+        if (fanPlotDrag < 0) return;
+        const input = fanPlotInput();
+        const pts = fanPlotCurrent(input);
+        if (!pts || !pts[fanPlotDrag]) return;
+        const q = fanPlotCoords(ev);
+        const prev = pts[fanPlotDrag - 1], next = pts[fanPlotDrag + 1];
+        const rg = svg._rg;
+        let temp = Math.max(prev ? prev.t + 1 : rg.min, Math.min(next ? next.t - 1 : rg.max, q.t));
+        pts[fanPlotDrag] = { t: temp, v: clampV(q.v) };
+        fanPlotWrite(input, pts);
+        fanPlotDraw();
+    });
+    const end = () => { if (fanPlotDrag >= 0) { fanPlotDrag = -1; fanPlotDraw(); } };
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
+    svg.addEventListener("dblclick", (ev) => {
+        const input = fanPlotInput();
+        if (!input) return;
+        const c = ev.target.closest && ev.target.closest(".fan-plot-pt");
+        let pts = fanPlotCurrent(input);
+        if (!pts) {
+            fanPlotWrite(input, fanPlotPoints({ value: FAN_CURVE_EXAMPLE }));
+            fanPlotDraw();
+            return;
+        }
+        if (c) {
+            if (pts.length <= 2) return;
+            pts.splice(Number(c.dataset.i), 1);
+        } else {
+            const q = fanPlotCoords(ev);
+            if (pts.some((p) => p.t === q.t)) return;
+            pts.push({ t: Math.max(0, q.t), v: clampV(q.v) });
+            pts.sort((a, b) => a.t - b.t);
+        }
+        fanPlotWrite(input, pts);
+        fanPlotDraw();
+    });
+    svg.addEventListener("contextmenu", (ev) => {
+        const c = ev.target.closest && ev.target.closest(".fan-plot-pt");
+        if (!c) return;
+        ev.preventDefault();
+        const input = fanPlotInput();
+        const pts = fanPlotCurrent(input);
+        if (!pts || pts.length <= 2) return;
+        pts.splice(Number(c.dataset.i), 1);
+        fanPlotWrite(input, pts);
+        fanPlotDraw();
+    });
+    document.getElementById("btn-fan-plot-apply")?.addEventListener("click", fanPlotApplyActive);
+    document.getElementById("btn-fan-plot-reset")?.addEventListener("click", fanPlotResetActive);
+    const rows = document.getElementById("fan-rows");
+    rows.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("fan-value")) { if (fanPlotActive !== e.target) fanPlotDraft = null; fanPlotActive = e.target; fanPlotDraw(); } });
+    rows.addEventListener("input", (e) => { if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) { if (e.target.classList.contains("fan-value")) { fanPlotActive = e.target; fanPlotDraft = null; } fanPlotDraw(); } });
+    rows.addEventListener("click", () => setTimeout(fanPlotDraw, 0));
+    fanPlotDraw();
+}
 function initFan() {
     const rows = document.getElementById("fan-rows");
     if (!rows || rows.dataset.wired) return;
     rows.dataset.wired = "1";
+    initFanPlot();
     document.addEventListener("click", (e) => {
         const wrap = document.getElementById("fan-apply-to-wrap");
         if (wrap && !wrap.contains(e.target)) fanCloseApplyTo();
