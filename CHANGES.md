@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: Check time row no longer wraps
+
+**What:** the "Check time" label, time box and "daily, server time" text stay on one line ( `app.css`, `.miner-check-row` rules ). **Verified:** not rendered, sandbox has no browser; CSS only. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: template notice without names
 
 **What:** with "Check template versions too" ticked and templates behind, the Action Output message gets a plain `Templates have available updates` part, no names ( the worker part still lists workers ). app.js, index.html tooltip.

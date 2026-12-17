@@ -10989,3 +10989,6 @@ body:not(.tabs-top) .view-tabs-sub {
 }
 .miner-check-row .cmd-btn { width: auto; min-width: 90px; }
 .miner-check-row .miner-check-time { width: 9em; }
+.miner-check-row > label { white-space: nowrap; flex: 0 0 auto; width: auto; margin: 0; }
+.miner-check-row > input[type="time"] { width: 9em; flex: 0 0 auto; }
+.miner-check-row > .input-help { white-space: nowrap; margin: 0; display: inline; }
