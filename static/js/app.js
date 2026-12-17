@@ -9447,7 +9447,11 @@ async function applyMinerTokenToWorkers() {
         return;
     }
     if (!confirm(`Send the saved GitHub token ( or remove it, when none is saved ) to GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf on:\n\n${targets.join("\n")}\n\nThe token is sent in a command to the workers.`)) return;
+    const who = targets.length === 1 ? targets[0] : `${targets.length} workers`;
+    const label = `Applying the GitHub token on ${who}`;
+    let batch = null;
     try {
+        batch = startReplyBatch(targets, false, label);
         const res = await fetch(`${API}/api/miner-version-check/token/apply`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -9455,10 +9459,11 @@ async function applyMinerTokenToWorkers() {
         });
         if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
         const d = await res.json();
-        const msg = `GitHub token ${d.removed ? "removal" : ""} sent to ${targets.length} worker${targets.length === 1 ? "" : "s"}`.replace("  ", " ");
-        if (st) st.textContent = msg;
-        setActionOutput(msg, false);
+        if (d.id) batch.id = d.id;
+        setActionOutput(d.removed ? `Removing the GitHub token on ${who}` : label);
+        if (st) st.textContent = `GitHub token ${d.removed ? "removal " : ""}sent to ${who}`;
     } catch (err) {
+        if (batch) replyBatches = replyBatches.filter((b) => b !== batch);
         if (st) st.textContent = "Apply token failed ( " + err.message + " )";
     }
 }

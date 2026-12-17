@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions: Apply token to workers shows replies and a Done line
+
+**What:** Apply token to workers now uses the same reply tracking as the other worker commands: each worker's reply is printed in Action Output as it arrives and a `Done: Applying the GitHub token on N workers - X OK, Y failed` summary follows. `app.js`. **Verified:** `node --check`; not run in a browser or on workers. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: Test token button
 
 **What:** a **Test token** button next to Save token. The server asks GitHub `/rate_limit` with the token typed in the box ( or the saved one when the box is empty, or none ) and the status line shows `token accepted, N of 5000 requests left this hour`, `rejected ( bad or expired )` or why it could not be reached. Nothing is saved by testing. Both servers ( `POST /api/miner-version-check/token/test` ), `index.html`, `app.js`. **Verified:** py_compile of both servers, `node --check`; not run against GitHub, no browser here. Rerun `tools\make-sha256sums.bat` before pushing.
