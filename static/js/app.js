@@ -15052,7 +15052,13 @@ function fanSizeServiceFields() {
         ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
         w = Math.max(w, ctx.measureText(l.textContent.trim()).width);
     });
-    document.getElementById("fan-modal")?.style.setProperty("--fan-svc-w", `${Math.ceil(w) + 24}px`);
+    const px = `${Math.ceil(w) + 24}px`;
+    document.getElementById("fan-modal")?.style.setProperty("--fan-svc-w", px);
+    const grid = document.querySelector("#fan-modal .fan-service-grid");
+    if (grid) {
+        grid.style.gridTemplateColumns = `repeat(4, ${px})`;
+        grid.querySelectorAll(".field-group").forEach((g) => { g.style.width = px; g.style.minWidth = "0"; });
+    }
 }
 function fanSizeValueInputs() {
     const ctx = document.createElement("canvas").getContext("2d");
