@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan Restart service applies a curve default
+
+**What:** with Restart service checked and the default row set to a curve, Send it ! writes that curve into `fan-curve.service` ( sed on `--curve`, daemon-reload ) before restarting it, so the default is live immediately. A percent or blank default only restarts. The checkbox tooltip says the default curve will be applied.
+
+**Verified:** the generated restart command run in bash with stub systemctl against a copy of the unit ( curve rewritten, daemon-reload, restart ); node syntax check. NOT run on a worker or in a browser.
+
 ## Fan default: unknown algos go back to the default
 
 **What:** the first row of the Fan table is now a fixed **default ( no algo matches )** row with its own Fan % or Curve field ( it plots like the others ). In the generated `gpu_apply_fans.sh` the `*)` case uses it: a curve updates fan-curve.service ( restart only if changed ), a percent stops the service and sets the fixed speed. Blank default keeps the old behavior ( fans left alone, exit 0 ), and a row with an empty Fan field still leaves the fans alone. The default is saved in the profile ( `default_fan`, both servers ), shown as a Default column in the saved list, and with several checked profiles per worker different defaults refuse to send. Install passes `--curve` with the default when it is a curve.

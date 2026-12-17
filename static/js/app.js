@@ -15115,7 +15115,9 @@ function fanBuildScript(rows, def) {
 function fanBuildCommand(rows, applyAlgo, def) {
     let cmd = `tee ${FAN_SCRIPT_PATH} > /dev/null <<'EOF'\n` + fanBuildScript(rows, def) + `EOF\nsudo chmod +x ${FAN_SCRIPT_PATH}`;
     if (document.getElementById("fan-restart-service")?.checked) {
-        cmd += `\n\nif systemctl cat fan-curve.service > /dev/null 2>&1; then sudo systemctl restart fan-curve.service && echo "fan-curve.service restarted"; else echo "fan-curve.service is not installed on this worker, nothing restarted"; fi`;
+        const dc = classifyOcFanValue(def);
+        const setCurve = dc.type === "curve" ? `sudo sed -i "s|--curve \\"[^\\"]*\\"|--curve \\"${dc.value}\\"|" /etc/systemd/system/fan-curve.service && sudo systemctl daemon-reload && echo "default curve ${dc.value} written to fan-curve.service" && ` : "";
+        cmd += `\n\nif systemctl cat fan-curve.service > /dev/null 2>&1; then ${setCurve}sudo systemctl restart fan-curve.service && echo "fan-curve.service restarted"; else echo "fan-curve.service is not installed on this worker, nothing restarted"; fi`;
     }
     if (applyAlgo) cmd += `\n\nsudo ${FAN_SCRIPT_PATH} ${applyAlgo}`;
     return cmd;
