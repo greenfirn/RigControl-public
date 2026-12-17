@@ -15052,7 +15052,7 @@ function fanAddDefaultRow(value) {
     tr.className = "fan-row fan-default-row";
     tr.innerHTML = `
         <td><span class="fan-default-label" title="Used when the algo has no row below, the fans go back to this ( a curve updates fan-curve.service, a % stops it and sets the fixed speed ). Install uses a curve here as the service's starting curve. Blank = fans left as they are for an unknown algo.">default ( no algo matches )</span></td>
-        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(value || "")}" value="${escapeHtml(value || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /></td>
+        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(value || "")}" value="${escapeHtml(value || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /><button type="button" class="fan-plot-open" title="Open the fan curve plot for this field">&#9881;</button></td>
         <td class="fan-col-del"></td>
     `;
     tbody.insertBefore(tr, tbody.firstChild);
@@ -15079,7 +15079,7 @@ function fanAddRow(row) {
                 <div class="wdconfig-algo-suggestions hidden"></div>
             </span>
         </td>
-        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(r.fan || "")}" value="${escapeHtml(r.fan || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /></td>
+        <td><input type="text" class="wdconfig-input fan-input fan-value" data-orig="${escapeHtml(r.fan || "")}" value="${escapeHtml(r.fan || "")}" placeholder="e.g. 75 or ${FAN_CURVE_EXAMPLE}" /><button type="button" class="fan-plot-open" title="Open the fan curve plot for this field">&#9881;</button></td>
         <td class="fan-col-del"><button type="button" class="oc-remove-row fan-del" title="Remove row">&times;</button></td>
     `;
     const algoInput = tr.querySelector(".fan-algo");
@@ -15233,6 +15233,26 @@ function fanRenderList() {
     });
     fanCheckedIds = new Set([...fanCheckedIds].filter((id) => fanProfiles.some((p) => p.id === id)));
     fanSyncSelectAll();
+    fanSizeListColumns();
+}
+function fanSizeListColumns() {
+    const modal = document.getElementById("fan-modal");
+    const list = document.getElementById("fan-list");
+    if (!modal || !list) return;
+    const sample = list.querySelector(".fs-item-col") || modal.querySelector(".fan-item-grid .fs-item-col");
+    if (!sample) return;
+    const cs = getComputedStyle(sample);
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const headers = [...modal.querySelectorAll(".fs-list-header .fan-item-grid .fs-item-col")].map((e) => e.textContent);
+    for (let c = 0; c < 4; c++) {
+        let w = ctx.measureText(headers[c] || "").width;
+        list.querySelectorAll(".fan-item-grid").forEach((g) => {
+            const col = g.children[c];
+            if (col) w = Math.max(w, ctx.measureText(col.textContent).width);
+        });
+        modal.style.setProperty(`--fan-c${c}`, `${Math.ceil(w) + 4}px`);
+    }
 }
 function fanSyncSelectAll() {
     const all = document.getElementById("fan-select-all-checkbox");
@@ -15314,6 +15334,7 @@ function fanSetLoadedNote(rig) {
 }
 function fanClearEditor() {
     fanSetLoadedNote("");
+    fanPlotHide();
     fanResetRows(FAN_CURVE_EXAMPLE);
     fanSetServiceValues(null);
     const svcApplyEl = document.getElementById("fan-svc-apply");
@@ -15452,6 +15473,7 @@ function fanRemoveService() {
 }
 function openFanModal() {
     closeCmdModal();
+    fanPlotHide();
     switchViewTab("fan");
     fanUpdateTargetCount();
     const status = document.getElementById("fan-status");
@@ -15578,6 +15600,32 @@ function fanPlotCoords(ev) {
         v: Math.round(100 - (q.y - t) / (h - t - b) * 100),
     };
 }
+function fanPlotPosition() {
+    const pop = document.getElementById("fan-plot-wrap");
+    const input = fanPlotInput();
+    if (!pop || pop.classList.contains("hidden") || !input) return;
+    const r = input.getBoundingClientRect();
+    const ph = pop.offsetHeight, pw = pop.offsetWidth;
+    let top = r.bottom + 6;
+    if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+    let left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8);
+    pop.style.top = `${top}px`;
+    pop.style.left = `${left}px`;
+}
+function fanPlotShow() {
+    const pop = document.getElementById("fan-plot-wrap");
+    if (!pop) return;
+    pop.classList.remove("hidden");
+    fanPlotDraw();
+    fanPlotPosition();
+}
+function fanPlotHide() {
+    const pop = document.getElementById("fan-plot-wrap");
+    if (!pop || pop.classList.contains("hidden")) return;
+    pop.classList.add("hidden");
+    fanPlotDraft = null;
+    fanPlotDrag = -1;
+}
 function initFanPlot() {
     const svg = document.getElementById("fan-plot");
     if (!svg || svg.dataset.wired) return;
@@ -15646,6 +15694,28 @@ function initFanPlot() {
     rows.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("fan-value")) { if (fanPlotActive !== e.target) fanPlotDraft = null; fanPlotActive = e.target; fanPlotDraw(); } });
     rows.addEventListener("input", (e) => { if (e.target.classList && (e.target.classList.contains("fan-value") || e.target.classList.contains("fan-algo"))) { if (e.target.classList.contains("fan-value")) { fanPlotActive = e.target; fanPlotDraft = null; } fanPlotDraw(); } });
     rows.addEventListener("click", () => setTimeout(fanPlotDraw, 0));
+    document.getElementById("btn-fan-plot-close")?.addEventListener("click", fanPlotHide);
+    rows.addEventListener("click", (e) => {
+        const g = e.target.closest && e.target.closest(".fan-plot-open");
+        if (!g) return;
+        const input = g.parentElement.querySelector(".fan-value");
+        const pop = document.getElementById("fan-plot-wrap");
+        if (!input || !pop) return;
+        if (!pop.classList.contains("hidden") && fanPlotActive === input) { fanPlotHide(); return; }
+        if (fanPlotActive !== input) fanPlotDraft = null;
+        fanPlotActive = input;
+        fanPlotShow();
+    });
+    document.addEventListener("mousedown", (e) => {
+        const pop = document.getElementById("fan-plot-wrap");
+        if (!pop || pop.classList.contains("hidden")) return;
+        if (pop.contains(e.target)) return;
+        if (e.target.closest && e.target.closest("#fan-curve-example-btn, #btn-fan-load-worker, .fan-plot-open")) return;
+        fanPlotHide();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") fanPlotHide(); });
+    window.addEventListener("resize", fanPlotPosition);
+    window.addEventListener("scroll", fanPlotPosition, true);
     fanPlotDraw();
 }
 function initFan() {

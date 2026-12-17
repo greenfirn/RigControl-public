@@ -2698,14 +2698,14 @@ nvidia-smi
                 </div>
                 <div class="settings-section">
                     <div class="section-header">Per-Algorithm Fan Settings <span class="wdconfig-section-header-hint">A plain number sets a static fan %. A curve ( temp:percent pairs, like 30:30,40:45,50:65,55:90,65:100 ) updates fan-curve.service. Blank = don't touch the fans for that algo. Applied after the overclock by gpu_apply_ocs.sh, or on its own with Apply Algo.</span></div>
-                    <div class="fan-plot-wrap" id="fan-plot-wrap">
-                        <div class="fan-plot-title" id="fan-plot-title">Fan curve plot</div>
+                    <div class="fan-plot-wrap fan-plot-pop hidden" id="fan-plot-wrap">
+                        <div class="fan-plot-head"><div class="fan-plot-title" id="fan-plot-title">Fan curve plot</div><button type="button" class="fan-plot-close" id="btn-fan-plot-close" title="Close the plot ( unapplied plot changes are dropped )">&times;</button></div>
                         <svg id="fan-plot" class="fan-plot" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg"></svg>
                         <div class="cmd-btn-row fan-plot-btns" style="justify-content: flex-start;">
                             <button class="cmd-btn fan-plot-apply" id="btn-fan-plot-apply" title="Write the plot's curve into the active row's Fan % or Curve field">Apply</button>
                             <button class="cmd-btn" id="btn-fan-plot-reset" title="Throw away the plot changes and draw the active row's Fan % or Curve value again">Reset</button>
                         </div>
-                        <div class="fan-plot-hint">Click a row's Fan field to plot it. Drag a point to move it ( the plot is a draft until Applied ), double-click empty space to add a point, double-click a point ( or right-click ) to remove it. A plain % shows as a flat line.</div>
+                        <div class="fan-plot-hint">Drag a point to move it ( the plot is a draft until Applied ), double-click empty space to add a point, double-click a point ( or right-click ) to remove it. A plain % shows as a flat line.</div>
                     </div>
                     <div class="cmd-btn-row wdconfig-table-btn-row" style="justify-content: flex-start;">
                         <button class="cmd-btn" id="btn-fan-add-row" title="Add an algorithm row">+ Add Algorithm</button>

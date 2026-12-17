@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan plot is a popup, opened with a gear button
+
+**What:** the plot moved out of the page into a popup window with the Apply and Reset buttons and a close button. It opens from a gear button after each Fan % or Curve box ( the default row too ), not on focus. Clicking the gear again, the x, Esc, or a click outside closes it ( unapplied plot changes are dropped ). It sits under the field ( flips above when there is no room ) and follows it on scroll / resize. Clicking the curve example / Load from worker buttons keeps it open. Dragging, adding / removing points, the draft behavior and typing in the field redrawing the plot are unchanged.
+
+**Verified:** node syntax check, not run in a browser ( positioning, the gear button layout and the click-outside handling especially ).
+
+## Fan saved list columns
+
+**What:** the first four columns ( Fan Name, Apply To, Apply Algo, Default ) are as wide as their longest entry or header, so header and rows still line up, and Algo(s) and Fan % or Curve share the remaining width.
+
+**Verified:** node syntax check, not run in a browser ( the widths are measured with a canvas using the list font ).
+
 ## Fan header note: loaded from worker
 
 **What:** after a Load from worker the Fan header reads "( 1 ) worker selected - loaded from worker: NAME". It is cleared by Clear and by loading a saved profile.
