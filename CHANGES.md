@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: Timings right after Severity
+
+**What:** Timings is the column after Severity in the System, Mining and Logs tables ( order: On, Severity, Timings, Mode, ... ), the Mining number box width rule follows. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; header order read back below; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog: Mode and Timings controls styled like the other table controls
+
+**What:** the Mode select and its container name / image boxes and the Timings select had no styling in the System and Logs tables ( the table rules only styled their own selects and `wdconfig-input` boxes ). They now use the same padding, border, background, text color and font size as the Severity and Slot selects. `app.css`. **Verified:** not rendered, no browser here, send a screenshot if anything still looks off. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: Mode right after Severity in System and Logs
 
 **What:** in the System and Logs tables Mode moved to the column after Severity ( header and cell ), the same place as in the Mining table. `index.html`, `app.js`. **Verified:** `node --check`; cells are read by class; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
