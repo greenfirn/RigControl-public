@@ -134,7 +134,7 @@ When a GPU goes to a VM the log shows (and `systemctl status` shows `GPU passthr
 
 ### Fan settings per algo ( dashboard Fan tab )
 
-the fan setting does not have to be the same for every algo. the dashboard's Fan tab has a row per algo with a Fan % or Curve field, and writes `/usr/local/bin/gpu_apply_fans.sh <algo>` on the workers (Send it !). the overclock script `gpu_apply_ocs.sh <algo>` (run when the miner starts) calls it at its end when it exists. run it on its own with the Apply Algo option, `- Default -` runs it with no algo, which applies the default row:
+the fan setting does not have to be the same for every algo. the dashboard's Fan tab has a row per algo with a Fan % or Curve field, and writes `/usr/local/bin/gpu_apply_fans.sh <algo>` on the workers (Send it !). miner-control runs it when the miner starts if the flightsheet has `APPLY_FANS` ticked ( separate from `APPLY_OC`, the overclock script does not touch the fans ). run it on its own with the Apply Algo option, `- Default -` runs it with no algo, which applies the default row:
 
 * a curve, `temp:percent` points like `30:30,40:45,50:65,55:90,65:100`: the script writes it as `--curve` into `/etc/systemd/system/fan-curve.service` and restarts the fan daemon, only when the curve actually changed
 * a single number, like `70`: a fixed fan percent. the script stops `fan-curve.service` (it would override the fixed speed) and sets the percent with py-nvtool

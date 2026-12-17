@@ -68,11 +68,6 @@ const TEMPLATES_CONFIG = {
             "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
             "    py-nvtool --setpl \"$POWER_LIMIT\"\n" +
             "fi\n" +
-            "\n" +
-            "# Fan settings live in the dashboard's Fan tab (gpu_apply_fans.sh), nothing happens if it isn't installed\n" +
-            "if [[ -x /usr/local/bin/gpu_apply_fans.sh ]]; then\n" +
-            "    /usr/local/bin/gpu_apply_fans.sh \"$ALGO\"\n" +
-            "fi\n" +
             "EOF\n" +
             "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
     },
@@ -1083,6 +1078,7 @@ const FS_FIELD_DEFAULTS = {
     "fs-field-target-container-starts-with": "",
     "fs-field-target-image-starts-with": "",
     "fs-field-mc-miner-start-stop": "",
+    "fs-field-mc-fan-algo": "",
     "fs-field-mc-reset-oc-on-idle": "",
     "fs-field-mc-oc-algo": "",
     "fs-field-mc-reset-power-limit": "",
@@ -1101,6 +1097,7 @@ const FS_FIELD_DEFAULTS = {
 const FS_CHECKBOX_FIELD_DEFAULTS = {
     "fs-field-reset-oc": true,
     "fs-field-apply-oc": false,
+    "fs-field-apply-fans": false,
     "fs-field-ssl": false,
     "fs-field-tls": false,
     "fs-field-args-only": false,
@@ -1123,6 +1120,7 @@ const FS_RAW_KEY_MAP = {
     "TARGET_CONTAINER_STARTS_WITH": { id: "fs-field-target-container-starts-with", type: "text" },
     "TARGET_IMAGE_STARTS_WITH": { id: "fs-field-target-image-starts-with", type: "text" },
     "MC_MINER_START_STOP": { id: "fs-field-mc-miner-start-stop", type: "text" },
+    "MC_FAN_ALGO": { id: "fs-field-mc-fan-algo", type: "text" },
     "MC_RESET_OC_ON_IDLE": { id: "fs-field-mc-reset-oc-on-idle", type: "text" },
     "MC_OC_ALGO": { id: "fs-field-mc-oc-algo", type: "text" },
     "MC_RESET_POWER_LIMIT": { id: "fs-field-mc-reset-power-limit", type: "text" },
@@ -1130,6 +1128,7 @@ const FS_RAW_KEY_MAP = {
     "IGNORE_CONTAINER": { id: "fs-field-ignore-container", type: "text" },
     "RESET_OC": { id: "fs-field-reset-oc", type: "checkbox" },
     "APPLY_OC": { id: "fs-field-apply-oc", type: "checkbox" },
+    "APPLY_FANS": { id: "fs-field-apply-fans", type: "checkbox" },
     "DISABLE": { id: "fs-field-disable", type: "checkbox" },
     "ENABLE": { id: "fs-field-enable", type: "checkbox" },
     "RESTART": { id: "fs-field-restart", type: "checkbox" },
@@ -1147,7 +1146,7 @@ const FS_RAW_KEY_MAP = {
 };
 const FS_FIELD_ID_TO_KEY = {};
 const FS_KEY_ORDER = [
-    "SERVICE_TYPE", "MC_ENGINE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_RESET_OC_ON_IDLE", "MC_RESET_POWER_LIMIT", "PODMAN_DOCKER", "IGNORE_CONTAINER", "IGNORE_IMAGE", "TARGET_CONTAINER", "TARGET_IMAGE", "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH", "MC_START_SCRIPT", "MC_STOP_SCRIPT", "APPLY_OC", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
+    "SERVICE_TYPE", "MC_ENGINE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_FAN_ALGO", "MC_RESET_OC_ON_IDLE", "MC_RESET_POWER_LIMIT", "PODMAN_DOCKER", "IGNORE_CONTAINER", "IGNORE_IMAGE", "TARGET_CONTAINER", "TARGET_IMAGE", "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH", "MC_START_SCRIPT", "MC_STOP_SCRIPT", "APPLY_OC", "APPLY_FANS", "RESET_OC", "DISABLE", "ENABLE", "RESTART", "VERSION",
     "MINER", "ALGO", "PASS", "POOL", "WALLET", "TEMPLATE", "ARGS",
     "CUSTOM_MINER", "CUSTOM_MINER_URL"
 ];
@@ -6215,6 +6214,7 @@ function wdRenderInfoHtml(fs, svc) {
         if (wdFlag(item.enable)) flags.push("Enable");
         if (wdFlag(item.disable)) flags.push("Disable");
         if (wdFlag(item.apply_oc)) flags.push("Apply OC");
+        if (wdFlag(item.apply_fans)) flags.push("Apply Fans");
         if (wdFlag(item.reset_oc)) flags.push("Reset OC");
         if (item.pool_ssl === true) flags.push("Pool SSL");
         if (wdFlag(mc.tls)) flags.push("TLS");
@@ -6229,7 +6229,7 @@ function wdRenderInfoHtml(fs, svc) {
             + wdFieldHtml("Template", v.TEMPLATE)
             + wdFieldHtml("Container", v.TARGET_CONTAINER)
             + wdFieldHtml("Image", v.TARGET_IMAGE)
-            + wdFieldHtml("Miner-control", ["ENGINE", "MINER_START_STOP", "OC_ALGO", "RESET_OC_ON_IDLE", "RESET_POWER_LIMIT", "START_SCRIPT", "STOP_SCRIPT"].filter((n) => v["MC_" + n]).map((n) => n + "=" + v["MC_" + n]).join(", "))
+            + wdFieldHtml("Miner-control", ["ENGINE", "MINER_START_STOP", "OC_ALGO", "FAN_ALGO", "RESET_OC_ON_IDLE", "RESET_POWER_LIMIT", "START_SCRIPT", "STOP_SCRIPT"].filter((n) => v["MC_" + n]).map((n) => n + "=" + v["MC_" + n]).join(", "))
             + wdFieldHtml("Ignore container", v.IGNORE_CONTAINER)
             + wdFieldHtml("Ignore image", v.IGNORE_IMAGE)
             + wdFieldHtml("Options", flags.join(", "))
@@ -6267,7 +6267,7 @@ function wdBuildPanels() {
                 <button type="button" class="cmd-btn send-it" id="btn-wd-send-${svc}" data-wd="send" title="Send this flightsheet to this worker - opens Send Cmd for review when Confirm is checked, sends immediately otherwise.">Send it !</button>
                 <button type="button" class="cmd-btn" id="btn-wd-save-${svc}" data-wd="save" title="Save the shown settings back into the selected flightsheet">Save</button>
             </div>
-            <div class="wd-toolbar wd-toolbar-opts"><label class="checkbox-label send-confirm-label" title="Restart this service after applying"><input type="checkbox" data-wd-opt="restart" /><span class="checkbox-text">Restart</span></label><label class="checkbox-label send-confirm-label" title="Enable the service at boot"><input type="checkbox" data-wd-opt="enable" /><span class="checkbox-text">Enable</span></label><label class="checkbox-label send-confirm-label" title="Disable the service at boot"><input type="checkbox" data-wd-opt="disable" /><span class="checkbox-text">Disable</span></label><label class="checkbox-label send-confirm-label" title="Apply overclock settings"><input type="checkbox" data-wd-opt="apply_oc" /><span class="checkbox-text">Apply OC</span></label><label class="checkbox-label send-confirm-label" title="Reset overclock settings first"><input type="checkbox" data-wd-opt="reset_oc" /><span class="checkbox-text">Reset OC</span></label></div></div>`;
+            <div class="wd-toolbar wd-toolbar-opts"><label class="checkbox-label send-confirm-label" title="Restart this service after applying"><input type="checkbox" data-wd-opt="restart" /><span class="checkbox-text">Restart</span></label><label class="checkbox-label send-confirm-label" title="Enable the service at boot"><input type="checkbox" data-wd-opt="enable" /><span class="checkbox-text">Enable</span></label><label class="checkbox-label send-confirm-label" title="Disable the service at boot"><input type="checkbox" data-wd-opt="disable" /><span class="checkbox-text">Disable</span></label><label class="checkbox-label send-confirm-label" title="Apply overclock settings"><input type="checkbox" data-wd-opt="apply_oc" /><span class="checkbox-text">Apply OC</span></label><label class="checkbox-label send-confirm-label" title="Apply the Fan tab setting when the miner starts"><input type="checkbox" data-wd-opt="apply_fans" /><span class="checkbox-text">Apply Fans</span></label><label class="checkbox-label send-confirm-label" title="Reset overclock settings first"><input type="checkbox" data-wd-opt="reset_oc" /><span class="checkbox-text">Reset OC</span></label></div></div>`;
         const q = (k) => panel.querySelector(`[data-wd="${k}"]`);
         q("algo").addEventListener("change", (e) => { wdState[svc].algo = e.target.value; wdRefreshSelect(svc); });
         q("miner").addEventListener("change", (e) => { wdState[svc].miner = e.target.value; wdRefreshSelect(svc); });
@@ -6351,13 +6351,13 @@ function wdBlockBodyMatch(block) {
     return block.match(/(<<'EOF'\n)([\s\S]*?)(\n[ \t]*EOF[ \t]*(?=\n|$))/);
 }
 function wdOptsFromBlock(block, svc) {
-    const o = { restart: false, enable: false, disable: false, apply_oc: false, reset_oc: false };
+    const o = { restart: false, enable: false, disable: false, apply_oc: false, apply_fans: false, reset_oc: false };
     if (!block) return o;
     const parsed = parseRigGpuItemsFromRaw(block);
     const it = parsed && parsed.items && parsed.items[0];
     if (it) {
         o.restart = wdFlag(it.restart); o.enable = wdFlag(it.enable); o.disable = wdFlag(it.disable);
-        o.apply_oc = wdFlag(it.apply_oc); o.reset_oc = wdFlag(it.reset_oc);
+        o.apply_oc = wdFlag(it.apply_oc); o.apply_fans = wdFlag(it.apply_fans); o.reset_oc = wdFlag(it.reset_oc);
     }
     if (new RegExp(`sudo systemctl restart ${svcRefPattern(svc)}\\s*$`, "m").test(block)) o.restart = true;
     if (new RegExp(`sudo systemctl enable ${svcRefPattern(svc)}\\s*$`, "m").test(block)) o.enable = true;
@@ -6375,7 +6375,7 @@ function wdEffectiveBlock(fs, svc) {
     if (!body || !Array.isArray(body.items)) return block;
     body.items.forEach((it) => {
         if (!it || typeof it !== "object") return;
-        ["restart", "enable", "disable", "apply_oc", "reset_oc"].forEach((k) => {
+        ["restart", "enable", "disable", "apply_oc", "apply_fans", "reset_oc"].forEach((k) => {
             if (o[k]) it[k] = "true"; else delete it[k];
         });
     });
@@ -12132,6 +12132,7 @@ function collectFsFieldValues() {
         TARGET_CONTAINER_STARTS_WITH: val("fs-field-target-container-starts-with"),
         TARGET_IMAGE_STARTS_WITH: val("fs-field-target-image-starts-with"),
         MC_MINER_START_STOP: val("fs-field-mc-miner-start-stop"),
+        MC_FAN_ALGO: val("fs-field-mc-fan-algo"),
         MC_RESET_OC_ON_IDLE: val("fs-field-mc-reset-oc-on-idle"),
         MC_OC_ALGO: val("fs-field-mc-oc-algo"),
         MC_RESET_POWER_LIMIT: val("fs-field-mc-reset-power-limit"),
@@ -12140,6 +12141,7 @@ function collectFsFieldValues() {
         TARGET_IMAGE: val("fs-field-target-image"),
         TARGET_CONTAINER: val("fs-field-target-container"),
         APPLY_OC: boolVal("fs-field-apply-oc"),
+        APPLY_FANS: boolVal("fs-field-apply-fans"),
         RESET_OC: boolVal("fs-field-reset-oc"),
         DISABLE: boolVal("fs-field-disable"),
         ENABLE: boolVal("fs-field-enable"),
@@ -12480,6 +12482,7 @@ function buildRigGpuItemObject(values, stash) {
      ["target_container_starts_with", values.TARGET_CONTAINER_STARTS_WITH],
      ["target_image_starts_with", values.TARGET_IMAGE_STARTS_WITH],
      ["mc_miner_start_stop", values.MC_MINER_START_STOP],
+     ["mc_fan_algo", values.MC_FAN_ALGO],
      ["mc_reset_oc_on_idle", values.MC_RESET_OC_ON_IDLE],
      ["mc_oc_algo", values.MC_OC_ALGO],
      ["mc_reset_power_limit", values.MC_RESET_POWER_LIMIT]].forEach(([k, v]) => {
@@ -12488,6 +12491,7 @@ function buildRigGpuItemObject(values, stash) {
     });
     if (values.RESET_OC) item.reset_oc = values.RESET_OC;
     if (values.APPLY_OC) item.apply_oc = values.APPLY_OC;
+    if (values.APPLY_FANS) item.apply_fans = values.APPLY_FANS;
     if (values.DISABLE) item.disable = values.DISABLE;
     if (values.ENABLE) item.enable = values.ENABLE;
     if (values.RESTART) item.restart = values.RESTART;
@@ -13104,6 +13108,7 @@ function fsFieldsFromRigGpuJsonItem(item) {
         TARGET_CONTAINER_STARTS_WITH: item.target_container_starts_with || "",
         TARGET_IMAGE_STARTS_WITH: item.target_image_starts_with || "",
         MC_MINER_START_STOP: item.mc_miner_start_stop || "",
+        MC_FAN_ALGO: item.mc_fan_algo || "",
         MC_RESET_OC_ON_IDLE: item.mc_reset_oc_on_idle || "",
         MC_OC_ALGO: item.mc_oc_algo || "",
         MC_RESET_POWER_LIMIT: item.mc_reset_power_limit || "",
@@ -13113,6 +13118,7 @@ function fsFieldsFromRigGpuJsonItem(item) {
         TARGET_CONTAINER: item.target_container || item.target_name || "",
         RESET_OC: item.reset_oc || "",
         APPLY_OC: item.apply_oc || "",
+        APPLY_FANS: item.apply_fans || "",
         DISABLE: item.disable || "",
         ENABLE: item.enable || "",
         RESTART: item.restart || "",
@@ -13215,7 +13221,7 @@ const FS_ADVANCED_VALUE_KEYS = [
     "ALGO", "POOL", "WALLET", "TEMPLATE", "PASS", "ARGS", "COIN", "VERSION",
     "TARGET_IMAGE", "TARGET_CONTAINER", "IGNORE_IMAGE", "IGNORE_CONTAINER", "PODMAN_DOCKER",
     "IGNORE_CONTAINER_STARTS_WITH", "IGNORE_IMAGE_STARTS_WITH", "TARGET_CONTAINER_STARTS_WITH", "TARGET_IMAGE_STARTS_WITH",
-    "MC_ENGINE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_RESET_OC_ON_IDLE",
+    "MC_ENGINE", "MC_ALWAYS_LOGS", "MC_SCREEN_SESSION", "MC_MINER_START_STOP", "MC_OC_ALGO", "MC_FAN_ALGO", "MC_RESET_OC_ON_IDLE",
     "MC_RESET_POWER_LIMIT", "MC_START_SCRIPT", "MC_STOP_SCRIPT"
 ];
 const FS_TEMPLATE_DEFAULT = "%WAL%.%WORKER_NAME%";
@@ -13361,7 +13367,7 @@ const FS_CLIPBOARD_STRIP_KEYS = [
     "target_image", "target_container", "target_name", "target_podman", "podman_docker",
     "ignore_image", "ignore_container", "ignore_image_starts_with", "ignore_container_starts_with",
     "target_image_starts_with", "target_container_starts_with",
-    "apply_oc", "reset_oc", "enable", "disable", "restart", "miner_command", "flightsheetID"
+    "apply_oc", "apply_fans", "reset_oc", "enable", "disable", "restart", "miner_command", "flightsheetID"
 ];
 function stripMinerControlKeysForClipboard(items) {
     return items.map((item) => {
@@ -13723,7 +13729,7 @@ function openFsMinerConfigModal() {
     fsMcMoveIntoSlot(document.getElementById("fs-field-args-only")?.closest("label.checkbox-label"), "fs-mc-slot-args-only");
     fsMcMoveIntoSlot(document.getElementById("fs-custom-miner-row"), "fs-mc-slot-custom");
     fsMcMoveIntoSlot(document.querySelector(".fs-click-to-fill-group"), "fs-mc-slot-tokens");
-    for (const id of ["fs-field-ssl", "fs-field-tls", "fs-field-apply-oc", "fs-field-reset-oc"]) {
+    for (const id of ["fs-field-ssl", "fs-field-tls", "fs-field-apply-oc", "fs-field-apply-fans", "fs-field-reset-oc"]) {
         const inputEl = document.getElementById(id);
         const label = inputEl ? inputEl.closest("label.checkbox-label") : null;
         fsMcMoveIntoSlot(label, "fs-mc-slot-checks");
@@ -14980,7 +14986,7 @@ const FAN_SCRIPT_HEADER =
     "#!/bin/bash\n" +
     "# gpu_apply_fans.sh [algo_name / custom miner name]  ( no algo = the default setting )\n" +
     "# Generated from the dashboard's Fan tab - edit there, not by hand.\n" +
-    "# Called by gpu_apply_ocs.sh at the end of an overclock apply, or run on its own.\n" +
+    "# Called by miner-control when the flightsheet has APPLY_FANS, or run on its own.\n" +
     "# An algo without a fan setting is left alone ( not an error ).\n" +
     "\n" +
     "ALGO=\"${1:-}\"\n" +

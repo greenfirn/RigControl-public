@@ -2793,6 +2793,8 @@ nvidia-smi
                 <span id="fan-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
+                <div class="section-header">- Fan settings are only used when the flightsheet has APPLY_FANS enabled.</div>
+                <div style="height: 1em;"></div>
                 <div class="fs-slot-writes fs-install-services" id="fan-service-row">
                     <div class="field-group fs-apply-to-group svc-apply-to" data-key="fan">
                         <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the buttons in this row act on. Defaults to whatever's selected in the main worker list.">Workers</button>
@@ -3099,6 +3101,9 @@ nvidia-smi
                                     <input type="text" id="fs-field-mc-oc-algo" class="fs-field-input" autocomplete="off" placeholder="OC_ALGO" aria-label="OC_ALGO" title="miner-control OC_ALGO: overclock profile applied with gpu_apply_ocs.sh when the miner would start. Empty = the miner-control.conf value" />
                                 </div>
                                 <div class="field-group field-half">
+                                    <input type="text" id="fs-field-mc-fan-algo" class="fs-field-input" autocomplete="off" placeholder="FAN_ALGO" aria-label="FAN_ALGO" title="miner-control FAN_ALGO: fan profile applied with gpu_apply_fans.sh ( the Fan tab setting ) when the miner would start, with or without miner start / stop. Fans only, no overclock ( RESET_OC / RESET_OC_ON_IDLE still reset on stop when set ). Empty = the miner-control.conf value" />
+                                </div>
+                                <div class="field-group field-half">
                                     <select id="fs-field-mc-reset-oc-on-idle" class="fs-field-input" aria-label="RESET_OC_ON_IDLE" title="miner-control RESET_OC_ON_IDLE: ( conf ) = not set here, the miner-control.conf value is used">
                                         <option value="">RESET_OC_ON_IDLE ( conf )</option>
                                         <option value="true">RESET_OC_ON_IDLE true</option>
@@ -3170,6 +3175,10 @@ nvidia-smi
                             <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden">
                                 <input type="checkbox" id="fs-field-apply-oc">
                                 <span class="checkbox-text">APPLY_OC</span>
+                            </label>
+                            <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden" title="miner-control runs gpu_apply_fans.sh ( the Fan tab setting for this flightsheet's algo ) when it starts the miner. Separate from APPLY_OC.">
+                                <input type="checkbox" id="fs-field-apply-fans">
+                                <span class="checkbox-text">APPLY_FANS</span>
                             </label>
                             <label class="checkbox-label fs-checkbox-inline fs-mc-portal-hidden">
                                 <input type="checkbox" id="fs-field-reset-oc" checked>

@@ -13,6 +13,7 @@ SCREEN_SESSION="${SCREEN_SESSION:-true}"
 ALWAYS_LOGS="${ALWAYS_LOGS:-true}"
 LOG_EVENTS="${LOG_EVENTS:-false}"
 MINER_START_STOP="${MINER_START_STOP:-true}"
+FAN_ALGO="${FAN_ALGO:-}"
 OC_ALGO="${OC_ALGO:-}"
 RESET_OC_ON_IDLE="${RESET_OC_ON_IDLE:-false}"
 RESET_POWER_LIMIT="${RESET_POWER_LIMIT:-}"
@@ -82,6 +83,10 @@ LOG_CHECK_INTERVAL="${LOG_CHECK_INTERVAL:-10}"
 # MINER_START_STOP  ( --miner-start-stop )
 #   true = the miner is started / stopped with the containers ( idle mining / watch lists ), as always.
 #   false = the miner is never started or stopped by miner-control ( something else runs it ), only the overclock profile ( OC_ALGO ) is applied / reset.
+#
+# FAN_ALGO  ( --fan-algo )
+#   Fan profile to apply ( /usr/local/bin/gpu_apply_fans.sh <algo>, the Fan tab setting ) when the miner would start, with or without miner start / stop, same moment and call limit as OC_ALGO. It only applies fans, no overclock. With MINER_START_STOP=false the RESET_OC / RESET_OC_ON_IDLE reset on stop still runs when set, also when only the fans were applied.
+#   Empty = off: the miner start applies the fans of its own algo when the flightsheet has Apply Fans ( APPLY_FANS ) on.
 #
 # OC_ALGO  ( --oc-algo )
 #   Overclock profile to apply ( /usr/local/bin/gpu_apply_ocs.sh <algo> ) when the miner would start ( idle mining: no container, watch lists: a watched container ), with or without miner start / stop.

@@ -54,6 +54,7 @@ SHUTDOWN_REQUESTED=0
 : "${PODMAN_WATCH_START_CALL_EVENTS:=start,unpause,restart}"
 : "${SCREEN_SESSION:=true}"
 : "${MINER_START_STOP:=true}"
+: "${FAN_ALGO:=}"
 : "${OC_ALGO:=}"
 : "${RESET_OC_ON_IDLE:=false}"
 : "${RESET_POWER_LIMIT:=}"
@@ -143,7 +144,7 @@ if [[ -n "$STANDALONE" ]]; then
     NO_MINER_MODE=1
     INCLUDES=()
     MINER_NAME=""; CUSTOM_MINER=""; MINER_BIN=""; MINER_COMMAND=""; ARGS=""; WALLET=""; PASS=""; POOL=""; ALGO=""; TEMPLATE=""; WORKER_NAME=""
-    for _v in $(echo "MC_ENGINE MC_ALWAYS_LOGS MC_SCREEN_SESSION MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_RESET_POWER_LIMIT MC_START_SCRIPT MC_STOP_SCRIPT PODMAN_DOCKER TARGET_IMAGE TARGET_CONTAINER IGNORE_IMAGE IGNORE_CONTAINER IGNORE_IMAGE_STARTS_WITH IGNORE_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH"); do printf -v "$_v" ''; done
+    for _v in $(echo "MC_ENGINE MC_ALWAYS_LOGS MC_SCREEN_SESSION MC_MINER_START_STOP MC_RESET_OC_ON_IDLE MC_OC_ALGO MC_FAN_ALGO MC_RESET_POWER_LIMIT MC_START_SCRIPT MC_STOP_SCRIPT PODMAN_DOCKER TARGET_IMAGE TARGET_CONTAINER IGNORE_IMAGE IGNORE_CONTAINER IGNORE_IMAGE_STARTS_WITH IGNORE_CONTAINER_STARTS_WITH TARGET_IMAGE_STARTS_WITH TARGET_CONTAINER_STARTS_WITH"); do printf -v "$_v" ''; done
 elif [[ -n "$NO_MINER_MODE" ]]; then
     echo "[init] MINER_START_STOP=false - skipping the miner install, miner versions, cpu threads, algo and api checks"
     INCLUDES=("$SCRIPT_DIR/lib/02-load_configs.sh")
@@ -222,6 +223,10 @@ done
 if [[ -n "${MC_OC_ALGO:-}" ]]; then
     if [[ "$MC_OC_ALGO" =~ ^[A-Za-z0-9._-]+$ ]]; then OC_ALGO="$MC_OC_ALGO"; echo "$(date): flightsheet sets OC_ALGO = $OC_ALGO"
     else echo "$(date): flightsheet value for OC_ALGO ignored ( letters, digits . _ - only ): $MC_OC_ALGO"; fi
+fi
+if [[ -n "${MC_FAN_ALGO:-}" ]]; then
+    if [[ "$MC_FAN_ALGO" =~ ^[A-Za-z0-9._-]+$ ]]; then FAN_ALGO="$MC_FAN_ALGO"; echo "$(date): flightsheet sets FAN_ALGO = $FAN_ALGO"
+    else echo "$(date): flightsheet value for FAN_ALGO ignored ( letters, digits . _ - only ): $MC_FAN_ALGO"; fi
 fi
 if [[ -n "${MC_RESET_POWER_LIMIT:-}" ]]; then
     if [[ "$MC_RESET_POWER_LIMIT" =~ ^[0-9]+$ ]]; then RESET_POWER_LIMIT="$MC_RESET_POWER_LIMIT"; echo "$(date): flightsheet sets RESET_POWER_LIMIT = $RESET_POWER_LIMIT"
@@ -551,6 +556,7 @@ start_miner_plain() {
             echo "$(date): Applying GPU clocks skipped - no ALGO or CUSTOM_MINER name available."
         fi
     fi
+    _apply_fans
     echo "$(date): Starting $SERVICE_TYPE..."
     echo "$(date): API: $API_HOST:$API_PORT"
     echo "$(date): Command: $START_CMD"
@@ -680,6 +686,7 @@ start_miner_screen() {
             echo "$(date): Applying GPU clocks skipped - no ALGO or CUSTOM_MINER name available."
         fi
     fi
+    _apply_fans
     echo "$(date): Starting $SERVICE_TYPE..."
     echo "$(date): API: $API_HOST:$API_PORT"
     echo "$(date): Command: $START_CMD"
@@ -853,6 +860,21 @@ _run_custom_script() {
     else echo "$(date): $label done"; fi
     return 0
 }
+_apply_fans() {
+    local af="${APPLY_FANS:-}"; [[ "${af,,}" == "true" ]] || return 0
+    _run_fans "${FAN_ALGO:-${ALGO:-}}"
+}
+_run_fans() {
+    if [[ ! -x /usr/local/bin/gpu_apply_fans.sh ]]; then
+        echo "$(date): APPLY_FANS is on but /usr/local/bin/gpu_apply_fans.sh is not installed ( send the Fan tab setting first ) - fans not applied"
+        return 0
+    fi
+    local fan_target="${1:-}"
+    if [[ -z "$fan_target" || "$fan_target" == "0" ]]; then fan_target="${CUSTOM_MINER:-}"; fi
+    [[ "$fan_target" == "0" ]] && fan_target=""
+    echo "$(date): Applying fan settings for '${fan_target:-default}'..."
+    /usr/local/bin/gpu_apply_fans.sh ${fan_target:+"$fan_target"} || echo "$(date): gpu_apply_fans.sh '$fan_target' failed (exit $?)"
+}
 _apply_oc_algo() {
     echo "$(date): Applying GPU clocks for '$OC_ALGO' (OC_ALGO)..."
     /usr/local/bin/gpu_apply_ocs.sh "$OC_ALGO" || echo "$(date): gpu_apply_ocs.sh '$OC_ALGO' failed (exit $?)"
@@ -878,24 +900,39 @@ start_miner() {
             if _call_ok oc_start_calls "$OC_START_CALL_LIMIT"; then _apply_oc_algo
             else echo "$(date): OC start call limit ( $OC_START_CALL_LIMIT ) reached - no OC profile apply"; fi
         fi
+        if [[ -n "$FAN_ALGO" && "${APPLY_FANS:-}" != [Tt][Rr][Uu][Ee] ]] && ! is_miner_alive_any; then
+            if _call_ok fan_start_calls "$OC_START_CALL_LIMIT"; then _run_fans "$FAN_ALGO"
+            else echo "$(date): OC start call limit ( $OC_START_CALL_LIMIT ) reached - no fan profile apply"; fi
+        fi
         if _call_ok miner_start_calls "$MINER_START_CALL_LIMIT"; then
             _start_miner_proc "$@"
         else
             echo "$(date): Miner start call limit ( $MINER_START_CALL_LIMIT ) reached - no miner start until the next miner stop"
         fi
-    elif [[ -n "$OC_ALGO" ]]; then
-        if _call_ok oc_start_calls "$OC_START_CALL_LIMIT"; then
-            echo "$(date): MINER_START_STOP=false - no miner start, only the overclock profile"
-            _apply_oc_algo
-            _st_set oc_only 1
-        else
-            echo "$(date): OC start call limit ( $OC_START_CALL_LIMIT ) reached - no OC profile apply"
+    elif [[ -n "$OC_ALGO" || -n "$FAN_ALGO" ]]; then
+        if [[ -n "$OC_ALGO" ]]; then
+            if _call_ok oc_start_calls "$OC_START_CALL_LIMIT"; then
+                echo "$(date): MINER_START_STOP=false - no miner start, only the overclock profile"
+                _apply_oc_algo
+                _st_set oc_only 1
+            else
+                echo "$(date): OC start call limit ( $OC_START_CALL_LIMIT ) reached - no OC profile apply"
+            fi
+        fi
+        if [[ -n "$FAN_ALGO" ]]; then
+            if _call_ok fan_start_calls "$OC_START_CALL_LIMIT"; then
+                echo "$(date): MINER_START_STOP=false - no miner start, only the fan profile"
+                _run_fans "$FAN_ALGO"
+                _st_set oc_only 1
+            else
+                echo "$(date): OC start call limit ( $OC_START_CALL_LIMIT ) reached - no fan profile apply"
+            fi
         fi
     fi
     return 0
 }
 stop_miner() {
-    _st_set miner_start_calls 0; _st_set oc_start_calls 0; _st_set script_start_calls 0
+    _st_set miner_start_calls 0; _st_set oc_start_calls 0; _st_set fan_start_calls 0; _st_set script_start_calls 0
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
         if _call_ok miner_stop_calls "$MINER_STOP_CALL_LIMIT"; then
             _stop_miner_proc "$@"

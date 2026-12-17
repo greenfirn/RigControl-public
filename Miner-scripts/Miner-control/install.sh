@@ -22,6 +22,7 @@ conf options ( not given = keep the current value in the existing conf, or the d
   --reset-power-limit WATTS        power limit sent with the reset ( default empty = the miner's own POWER_LIMIT )
   --reset-oc true|false            reset the GPU clocks / power limits when the miner or the overclock profile is no longer applied ( default false )
   --miner-start-stop true|false    start / stop the miner with the containers ( default true ), false = the miner is never started or stopped here
+  --fan-algo NAME                  apply this algo's fan profile ( gpu_apply_fans.sh NAME ) when the miner would start, with or without miner start / stop ( default empty = off )
   --oc-algo NAME                   apply this algo's overclock profile ( gpu_apply_ocs.sh NAME ) when the miner would start, with or without miner start / stop
   --docker-ignored-containers a,b  docker container name keywords that never start / stop the miner
   --podman-ignored-containers a,b  same for podman
@@ -85,6 +86,7 @@ while [[ $# -gt 0 ]]; do
         --reset-power-limit) need "$@"; V[RESET_POWER_LIMIT]="$2"; shift 2 ;;
         --reset-oc) need "$@"; V[RESET_OC_ON_IDLE]="$2"; shift 2 ;;
         --miner-start-stop) need "$@"; V[MINER_START_STOP]="$2"; shift 2 ;;
+        --fan-algo) need "$@"; V[FAN_ALGO]="$2"; shift 2 ;;
         --oc-algo) need "$@"; V[OC_ALGO]="$2"; shift 2 ;;
         --docker-ignored-containers) need "$@"; V[DOCKER_IGNORED_CONTAINERS]="$2"; shift 2 ;;
         --podman-ignored-containers) need "$@"; V[PODMAN_IGNORED_CONTAINERS]="$2"; shift 2 ;;
@@ -145,7 +147,7 @@ done
 for k in DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES PODMAN_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS PODMAN_IGNORED_CONTAINERS DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH; do
     [[ "${V[$k]:-}" =~ ^[A-Za-z0-9._/:@,-]*$ ]] || die "$k has a character that is not allowed ( letters, digits . _ / : @ - and commas only )"
 done
-SCALARS=(ALWAYS_LOGS LOG_EVENTS SCREEN_SESSION MINER_START_STOP OC_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MINER_START_CALL_LIMIT MINER_STOP_CALL_LIMIT OC_START_CALL_LIMIT OC_STOP_CALL_LIMIT SCRIPT_START_CALL_LIMIT SCRIPT_STOP_CALL_LIMIT DOCKER_IDLE_STOP_CALL_EVENTS DOCKER_IDLE_START_CALL_EVENTS DOCKER_WATCH_STOP_CALL_EVENTS DOCKER_WATCH_START_CALL_EVENTS PODMAN_IDLE_STOP_CALL_EVENTS PODMAN_IDLE_START_CALL_EVENTS PODMAN_WATCH_STOP_CALL_EVENTS PODMAN_WATCH_START_CALL_EVENTS MAX_LOG_BYTES LOG_CHECK_INTERVAL)
+SCALARS=(ALWAYS_LOGS LOG_EVENTS SCREEN_SESSION MINER_START_STOP OC_ALGO FAN_ALGO RESET_OC_ON_IDLE RESET_POWER_LIMIT START_SCRIPT STOP_SCRIPT DOCKER PODMAN PODMAN_IN_DOCKER_CONTAINER IDLE_CONFIRM_LOOPS IDLE_CHECK_INTERVAL STOP_EVENT_DELAY MINER_START_CALL_LIMIT MINER_STOP_CALL_LIMIT OC_START_CALL_LIMIT OC_STOP_CALL_LIMIT SCRIPT_START_CALL_LIMIT SCRIPT_STOP_CALL_LIMIT DOCKER_IDLE_STOP_CALL_EVENTS DOCKER_IDLE_START_CALL_EVENTS DOCKER_WATCH_STOP_CALL_EVENTS DOCKER_WATCH_START_CALL_EVENTS PODMAN_IDLE_STOP_CALL_EVENTS PODMAN_IDLE_START_CALL_EVENTS PODMAN_WATCH_STOP_CALL_EVENTS PODMAN_WATCH_START_CALL_EVENTS MAX_LOG_BYTES LOG_CHECK_INTERVAL)
 ARRAYS=(DOCKER_IGNORED_IMAGES DOCKER_IGNORED_CONTAINERS DOCKER_WATCH_CONTAINERS DOCKER_WATCH_IMAGES PODMAN_IGNORED_IMAGES PODMAN_IGNORED_CONTAINERS PODMAN_WATCH_CONTAINERS PODMAN_WATCH_IMAGES DOCKER_IGNORED_IMAGES_STARTS_WITH DOCKER_IGNORED_CONTAINERS_STARTS_WITH DOCKER_WATCH_CONTAINERS_STARTS_WITH DOCKER_WATCH_IMAGES_STARTS_WITH PODMAN_IGNORED_IMAGES_STARTS_WITH PODMAN_IGNORED_CONTAINERS_STARTS_WITH PODMAN_WATCH_CONTAINERS_STARTS_WITH PODMAN_WATCH_IMAGES_STARTS_WITH)
 declare -A OLD=()
 load_existing() {
@@ -174,6 +176,7 @@ for k in START_SCRIPT STOP_SCRIPT; do
     [[ "${V[$k]:-}" =~ ^(/[A-Za-z0-9._@:+-]+)*$ ]] || die "$k must be an absolute path ( letters, digits . _ @ : + - and / only ), got: ${V[$k]}"
 done
 [[ "${V[OC_ALGO]:-}" =~ ^[A-Za-z0-9._-]*$ ]] || die "--oc-algo has a character that is not allowed ( letters, digits . _ - only )"
+[[ "${V[FAN_ALGO]:-}" =~ ^[A-Za-z0-9._-]*$ ]] || die "--fan-algo has a character that is not allowed ( letters, digits . _ - only )"
 [[ "${V[PODMAN_IN_DOCKER_CONTAINER]:-}" =~ ^[A-Za-z0-9._-]*$ ]] || die "--podman-in-docker has a character that is not allowed ( letters, digits . _ - only )"
 SVC_LIST=()
 if [[ -n "$SERVICES" ]]; then
@@ -205,6 +208,7 @@ $(q ALWAYS_LOGS)
 $(q LOG_EVENTS)
 $(q MINER_START_STOP)
 $(q OC_ALGO)
+$(q FAN_ALGO)
 $(q RESET_OC_ON_IDLE)
 $(q RESET_POWER_LIMIT)
 $(q START_SCRIPT)
@@ -277,6 +281,10 @@ $(q LOG_CHECK_INTERVAL)
 # OC_ALGO  ( --oc-algo )
 #   Overclock profile to apply ( /usr/local/bin/gpu_apply_ocs.sh <algo> ) when the miner would start ( idle mining: no container, watch lists: a watched container ), with or without miner start / stop.
 #   Empty = off: the miner start applies the overclock of its own algo when the flightsheet has Apply OC on.
+#
+# FAN_ALGO  ( --fan-algo )
+#   Fan profile to apply ( /usr/local/bin/gpu_apply_fans.sh <algo>, the Fan tab setting ) when the miner would start, with or without miner start / stop, same moment and call limit as OC_ALGO. It only applies fans, no overclock. With MINER_START_STOP=false the RESET_OC / RESET_OC_ON_IDLE reset on stop still runs when set, also when only the fans were applied.
+#   Empty = off: the miner start applies the fans of its own algo when the flightsheet has Apply Fans ( APPLY_FANS ) on.
 #
 # RESET_OC_ON_IDLE  ( --reset-oc )
 #   true = /usr/local/bin/gpu_reset_poststop.sh runs when the miner / overclock profile is no longer applied ( miner stopped, or the profile ended with MINER_START_STOP=false ), also when the miner's own RESET_OC is off.
