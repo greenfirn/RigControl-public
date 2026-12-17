@@ -6073,6 +6073,7 @@ function setCollapseButtonState(btn, collapsed) {
 function expandAllOpenModules() {
     const pairs = [
         ["fs-modal", null],
+        ["scheduler-modal", null],
         ["oc-modal", null],
         ["stats-modal", null],
         ["wdconfig-modal", null],
@@ -19902,6 +19903,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ["stats-modal", "rigcontrol_stats_modal_width"],
         ["wallet-modal", "rigcontrol_wallet_modal_width"],
         ["fs-modal", "rigcontrol_fs_modal_width"],
+        ["scheduler-modal", "rigcontrol_scheduler_modal_width"],
         ["workers-modal", "rigcontrol_overview_modal_width"],
         ["worker-detail", "rigcontrol_worker_detail_width"],
         ["gpus-modal", "rigcontrol_gpus_modal_width"],

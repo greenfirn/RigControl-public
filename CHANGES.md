@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scheduler tab: flat dark panel, grey border, width sizer
+
+**What:** the Scheduler panel now gets the same flat dark background, grey border and header label styles as the other tabs ( the `#fs-modal` rules it was missing, including the `body[data-info-label-*] ... .cmd-header` ones, are shared with `#scheduler-modal` ), and the right edge sizer works: the tab is in the resizable tab list ( width saved in `rigcontrol_scheduler_modal_width` ) and in the expand-all list.
+
+**Verified:** css selectors listed and the JS syntax checked, not loaded in a browser. The earlier zip had only part of these rules, if the panel still looks different tell me what.
+
+## Scheduler tab: same styling as the Flight Sheets tab
+
+**What:** the Scheduler panel uses the Flight Sheets tab's markup for its bottom toolbar ( `fs-list-toolbar` / `fs-toolbar-row`: "Apply to" with its label above the Workers box, an "On send" dropdown with its label above, then Confirm, Send it !, Clear on the right ). The panel's dialog, header, body, toolbar and button styles are shared by adding `#scheduler-modal` to the existing `#fs-modal` rules ( 41 selectors in `app.css` ), the custom bottom-row css is gone.
+
+**Verified:** HTML div balance of the panel checked, css selectors listed, not loaded in a browser, so the spacing may still need a touch.
+
 ## Scheduler tab: layout fixes, no enabled checkbox
 
 **What:** the red empty box under the table was the overlap warning, `.hidden` has no global rule so it showed empty: `.sched-warning.hidden` now hides it. The bottom bar ( Apply to, Confirm, mode, Send it !, Clear ) was stacked full width because `.field-group` and `.cmd-btn-row` stretch: it is one wrapping row now ( Apply to takes the free width ). The "Scheduler enabled" checkbox is removed, a send always writes `enabled: true`, what happens on send is chosen with Save only / Save and start scheduler.
