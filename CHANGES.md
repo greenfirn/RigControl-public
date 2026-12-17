@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update notes: stop the services first
+
+**What:** the "every worker" steps in the Dec 17 notes now start with stopping the services ( miner-control gpu / cpu / aux and the watchdog, with the `systemctl stop` command ) before any update, and end with starting them again. The agent is not stopped ( the worker would show offline ).
+
+**Verified:** text only.
+
+## Update notes: what needs updating
+
+**What:** the Dec 16 notes for this work moved under a new **Dec 17, 2026** heading and now say what to update: APPLY_FANS / FAN_ALGO ( server update + templates.json section replace, workers: miner scripts and miner-control then restart the service, re-save and apply overclock profiles, tick APPLY_FANS ), the watchdog ( System tab, Severity, Mock Triggers: server update, watchdog installer without `--clean` on the workers, restart, send the config again ), and the Docs Services page ( nothing, loads from GitHub ).
+
+**Verified:** text only, the COMMANDS.md anchors were not clicked.
+
 ## FAN_ALGO replaces APPLY_FANS_NO_MINER
 
 **What:** the true / false `APPLY_FANS_NO_MINER` setting ( previous entry ) is replaced by **FAN_ALGO**, the same pattern as OC_ALGO: miner-control conf `FAN_ALGO`, `--fan-algo NAME` in install.sh ( letters, digits . _ - only ), flightsheet Advanced text field `FAN_ALGO` ( `mc_fan_algo` / `MC_FAN_ALGO` ). When set, miner-control runs `gpu_apply_fans.sh <FAN_ALGO>` when the miner would start: with MINER_START_STOP false it applies only the fans ( and the OC profile too if OC_ALGO is set ), with MINER_START_STOP true it does it before the miner start when the flightsheet APPLY_FANS is off, and when APPLY_FANS is on the miner start uses FAN_ALGO instead of the flightsheet algo. With MINER_START_STOP false the fan profile apply sets the same stop state as the OC profile apply ( `oc_only` ), so the reset on stop ( RESET_OC / RESET_OC_ON_IDLE, when set ) still runs after a fans-only start, whether or not an OC profile was applied. With neither OC_ALGO nor FAN_ALGO nothing is applied and nothing is reset, as before. Own call counter `fan_start_calls` with the OC start call limit. The fan log line no longer says APPLY_FANS.
