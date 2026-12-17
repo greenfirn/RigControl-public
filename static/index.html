@@ -3552,6 +3552,7 @@ nvidia-smi
             <div class="settings-main-tabs settings-sub-tabs hidden" id="settings-server-subtabs">
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-server" data-tab-panel="server">Settings</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-backups" data-tab-panel="backups">Backups</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-githubtoken" data-tab-panel="githubtoken">GitHub Token</button>
             </div>
                         <div class="settings-main-tab-panel hidden" data-tab-panel="general">
                 <div class="color-scheme-style-row">
@@ -3902,6 +3903,18 @@ nvidia-smi
                                 <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
                                 <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now">Check now</button>
                             </div>
+                            <div class="input-help">GitHub rate limit token: see Settings > Server > GitHub Token</div>
+                            <div class="input-help" id="miner-check-status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-main-tab-panel hidden" data-tab-panel="githubtoken">
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">GitHub Token</div>
+                        <div class="miner-check-box">
+                            <div class="input-help">Optional. A GitHub token ( no scopes ) raises the GitHub rate limit for the server's lookups ( Miner Versions, Templates > Miner version update ) and, applied to workers, for their miner downloads.</div>
                             <div class="miner-check-row">
                                 <label for="miner-check-token">GitHub token</label>
                                 <input type="password" id="miner-check-token" class="fs-field-input miner-check-token" autocomplete="off" spellcheck="false" placeholder="not set" title="Optional. A GitHub personal access token ( no scopes needed ) raises the GitHub API rate limit for every GitHub lookup the dashboard makes. Get one on github.com: click your profile picture > Settings > Developer settings > Personal access tokens > Tokens ( classic ) > Generate new token ( classic ), leave every scope unticked, set an expiry and copy the token shown once. Saved in the server's rigcontrol_config.json, never sent back to the dashboard. Save with the box empty to remove it.">
@@ -3921,7 +3934,7 @@ nvidia-smi
                                 </div>
                                 <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-apply" title="Sends the saved GitHub token to the chosen workers: it is set as GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf and used by miner downloads and version lookups on the worker ( raises the GitHub rate limit there ). With no token saved the line is removed from the workers. The token is sent in a command to the workers.">Apply token to workers</button>
                             </div>
-                            <div class="input-help" id="miner-check-status"></div>
+                            <div class="input-help" id="github-token-status"></div>
                         </div>
                     </div>
                 </div>

@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GitHub token moved to Settings > Server > GitHub Token
+
+**What:** new Server sub tab **GitHub Token** ( Settings, Backups, GitHub Token ) holds the token box, Save token, Test token, the Workers dropdown and Apply token to workers, with its own status line. The Miner Versions tab only has the note `GitHub rate limit token: see Settings > Server > GitHub Token`. `index.html`, `app.js`, IMPORTANT-UPDATES. **Verified:** `node --check`, div balance below; not rendered, no browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner Versions: Apply token to workers shows replies and a Done line
 
 **What:** Apply token to workers now uses the same reply tracking as the other worker commands: each worker's reply is printed in Action Output as it arrives and a `Done: Applying the GitHub token on N workers - X OK, Y failed` summary follows. `app.js`. **Verified:** `node --check`; not run in a browser or on workers. Rerun `tools\make-sha256sums.bat` before pushing.

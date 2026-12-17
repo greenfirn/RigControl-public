@@ -9406,7 +9406,7 @@ async function saveMinerVersionCheck() {
     }
 }
 async function saveMinerCheckToken() {
-    const st = document.getElementById("miner-check-status");
+    const st = document.getElementById("github-token-status");
     const tk = document.getElementById("miner-check-token");
     try {
         const res = await fetch(`${API}/api/miner-version-check/token`, {
@@ -9423,7 +9423,7 @@ async function saveMinerCheckToken() {
     }
 }
 async function testMinerCheckToken() {
-    const st = document.getElementById("miner-check-status");
+    const st = document.getElementById("github-token-status");
     const tk = document.getElementById("miner-check-token");
     if (st) st.textContent = "Testing the GitHub token...";
     try {
@@ -9440,7 +9440,7 @@ async function testMinerCheckToken() {
     }
 }
 async function applyMinerTokenToWorkers() {
-    const st = document.getElementById("miner-check-status");
+    const st = document.getElementById("github-token-status");
     const targets = svcTargets("gh");
     if (targets.length === 0) {
         alert("No workers selected");
@@ -9486,7 +9486,7 @@ async function runMinerVersionCheck() {
     }
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "backups";
+    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "githubtoken";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
     });
@@ -9507,7 +9507,7 @@ function switchSettingsMainTab(tabName) {
     if (tabName === "server") {
         loadPendingCmds();
     }
-    if (tabName === "minerversions") {
+    if (tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
     if (tabName === "docs") {
