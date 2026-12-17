@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog tables: left justified, hidden columns collapse
+
+**What:** the System, Mining and Logs tables shrink to their content and are left justified ( the On boxes too ) instead of stretching across the whole width, so the columns after a hidden one move left. A column is hidden with its title when no row uses it: System Temp / Power / Hosts ( as before ) and now Mining Miner when every row is in Container mode. Hosts / Contains / Not Contains boxes have a 200px minimum width and Algorithm 130px so the shrunken table stays usable. `app.js`, `app.css`. **Verified:** `node --check`; not run in a browser, the widths in particular are a guess, tell me which column looks too narrow or wide. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Send Cmd: less padding inside the Output box
 
 **What:** the Output box has the same 6 / 8px inner padding as the command box ( was 10px ); the frame padding around it already matches from the previous change. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.

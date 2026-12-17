@@ -18309,6 +18309,8 @@ function wdApplyMiningMinerState(tr) {
     const isContainer = (tr.querySelector(".wdconfig-scope-mode")?.value || "") === "container";
     miner.disabled = isContainer;
     miner.style.display = isContainer ? "none" : "";
+    wdUpdateMiningColumns();
+    wdWatchColumns("wdconfig-rows", wdUpdateMiningColumns);
 }
 function wdFitSelectToText(sel) {
     const opt = sel.options[sel.selectedIndex];
@@ -18991,13 +18993,13 @@ function selectFirstWdSysRuleRow() {
         updateWdSysRulePanelEnabled();
     }
 }
-function wdUpdateSysColumns() {
-    const tbody = document.getElementById("wdconfig-sysrule-rows");
+function wdUpdateTableColumns(tbodyId, rowSel, cellSels) {
+    const tbody = document.getElementById(tbodyId);
     const table = tbody && tbody.closest("table");
     if (!table) return;
     const heads = table.querySelectorAll("thead th");
-    const rows = [...tbody.querySelectorAll(".wdconfig-sysrule-row")];
-    for (const sel of [".wdconfig-sysrule-temp", ".wdconfig-sysrule-power", ".wdconfig-sysrule-hosts"]) {
+    const rows = [...tbody.querySelectorAll(rowSel)];
+    for (const sel of cellSels) {
         const first = rows[0] && rows[0].querySelector(sel);
         if (!first) continue;
         const idx = [...first.closest("tr").children].indexOf(first.closest("td"));
@@ -19006,11 +19008,20 @@ function wdUpdateSysColumns() {
         rows.forEach((tr) => { tr.children[idx].style.display = show ? "" : "none"; });
     }
 }
-function wdWatchSysColumns() {
-    const tbody = document.getElementById("wdconfig-sysrule-rows");
+function wdUpdateSysColumns() {
+    wdUpdateTableColumns("wdconfig-sysrule-rows", ".wdconfig-sysrule-row", [".wdconfig-sysrule-temp", ".wdconfig-sysrule-power", ".wdconfig-sysrule-hosts"]);
+}
+function wdUpdateMiningColumns() {
+    wdUpdateTableColumns("wdconfig-rows", ".wdconfig-row", [".wdconfig-miner"]);
+}
+function wdWatchColumns(tbodyId, fn) {
+    const tbody = document.getElementById(tbodyId);
     if (!tbody || tbody.dataset.colWatch) return;
     tbody.dataset.colWatch = "1";
-    new MutationObserver(wdUpdateSysColumns).observe(tbody, { childList: true });
+    new MutationObserver(fn).observe(tbody, { childList: true });
+}
+function wdWatchSysColumns() {
+    wdWatchColumns("wdconfig-sysrule-rows", wdUpdateSysColumns);
 }
 function applyWdSysRuleTypeFields(tr) {
     const type = tr.querySelector(".wdconfig-sysrule-type")?.value || "";

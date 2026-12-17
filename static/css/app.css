@@ -11174,3 +11174,8 @@ body #cmd-modal .cmd-sep-bars .cmd-history-vsizer { margin: 0 6px; }
 body #cmd-modal .saved-cmd-toolbar { margin: 0 6px; }
 body #cmd-modal .fs-list-panel { margin: 6px; }
 body #cmd-modal .cmd-output { padding: 6px 8px; margin: 0; border-bottom-width: 2px; }
+#wdconfig-modal .wdconfig-table { width: auto; }
+#wdconfig-modal .wdconfig-table th, #wdconfig-modal .wdconfig-table td { text-align: left; }
+#wdconfig-modal .wdconfig-table .wdconfig-enabled-cell { text-align: left; width: auto; }
+#wdconfig-modal .wdconfig-table .wdconfig-sysrule-hosts, #wdconfig-modal .wdconfig-table .wdconfig-logterm-contains, #wdconfig-modal .wdconfig-table .wdconfig-logterm-notcontains { min-width: 200px; }
+#wdconfig-modal .wdconfig-table .wdconfig-input.wdconfig-algo { min-width: 130px; }
