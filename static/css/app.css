@@ -11165,3 +11165,12 @@ body #cmd-modal.cmd-tab-output .cmd-sep-bars { display: none; }
 body #cmd-modal .cmd-main-tab-panel[data-tab-panel="output"] .cmd-output { border: 2px solid var(--border-frame); border-radius: 6px; }
 .starfield-reset-btn { width: auto !important; min-width: 0; padding: 2px 8px; }
 body #cmd-modal #cmd-input { border: 0; }
+body #cmd-modal .cmd-upper-frame { padding: 2px 4px 4px; margin: 6px 6px 0; }
+body #cmd-modal .cmd-main-tabs { padding: 4px 4px 0; }
+body #cmd-modal #cmd-input { padding: 6px 8px; }
+body #cmd-modal .cmd-sep-bars .cmd-resize-divider,
+body #cmd-modal .cmd-sep-bars .cmd-output-resize-divider,
+body #cmd-modal .cmd-sep-bars .cmd-history-vsizer { margin: 0 6px; }
+body #cmd-modal .saved-cmd-toolbar { margin: 0 6px; }
+body #cmd-modal .fs-list-panel { margin: 6px; }
+body #cmd-modal .cmd-output { padding: 6px 8px; margin: 0; border-bottom-width: 2px; }

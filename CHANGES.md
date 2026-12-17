@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Send Cmd: less padding inside the Output box
+
+**What:** the Output box has the same 6 / 8px inner padding as the command box ( was 10px ); the frame padding around it already matches from the previous change. `app.css`. **Verified:** not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Send Cmd: less padding around the command box
+
+**What:** smaller padding in the tab frame ( 2 / 4 / 4px ), around the tab buttons, inside the command box ( 6 / 8px instead of 10px ), and 6px side margins on the frames, toolbar and list instead of 8px. `app.css`. **Verified:** not rendered; tell me which edge still looks too wide. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Miner configuration popup: bottom frame lines up with the frames above
 
 **What:** from a screenshot, the bottom frame ( version / Clear / Cancel / Apply ) was inset more on the right and bottom than the frames above it, because it sat outside the popup body with its own margins. It is now the last item inside the popup body, so it has exactly the same left / right edges and spacing as the other frames; it sticks to the bottom of the body when the body scrolls. `index.html`, `app.css`. **Verified:** div balance; not rendered. Rerun `tools\make-sha256sums.bat` before pushing.
