@@ -17812,29 +17812,18 @@ function wdScopeCellHtml(mode, name, image, defaultMode) {
     const m = WD_SCOPE_MODES.some(([v]) => v === mode) ? mode : defaultMode;
     const opts = WD_SCOPE_MODES.map(([v, l]) => `<option value="${v}"${v === m ? " selected" : ""}>${l}</option>`).join("");
     const off = m === "container" ? "" : " disabled";
-    return `<td class="wdconfig-scope-cell"><div class="wdconfig-scope-inner"><select class="wdconfig-scope-mode" title="${WD_SCOPE_TITLE}">${opts}</select>` +
+    return `<td class="wdconfig-scope-cell${m === "container" ? "" : " wdconfig-scope-off"}"><div class="wdconfig-scope-inner"><select class="wdconfig-scope-mode" title="${WD_SCOPE_TITLE}">${opts}</select>` +
         `<input type="text" class="wdconfig-docker wdconfig-scope-name" value="${escapeHtml(name || "")}" placeholder="name"${off} autocomplete="off" title="Container mode: a word in the container name ( anywhere, no case ), blank = any name" />` +
         `<input type="text" class="wdconfig-scope-image" value="${escapeHtml(image || "")}" placeholder="image"${off} autocomplete="off" title="Container mode: a word in the container image ( anywhere, no case ), blank = any image" /></div></td>`;
 }
-const WD_TIMING_DEFAULTS = {
-    mining: { grace: 3, cooldown: 600, stop: WD_STOP_AFTER_FAILS_DEFAULT },
-    system: { grace: 3, cooldown: 600, stop: 0 },
-    logs: { grace: 1, cooldown: 600, stop: WD_STOP_AFTER_FAILS_DEFAULT },
-};
 let wdTimingTarget = null;
 function wdTimingValues(tr) {
     const [g, c, st] = tr.querySelectorAll(".wdconfig-timing-hidden");
     return { grace: Number(g?.value) || 1, cooldown: Math.max(0, Number(c?.value) || 0), stop: Math.max(0, Number(st?.value) || 0) };
 }
-function wdTimingUpdateSummary(tr, kind) {
-    const v = wdTimingValues(tr), d = WD_TIMING_DEFAULTS[kind];
-    const opt = tr.querySelector(".wdconfig-timing-select option");
-    if (opt) opt.textContent = v.grace === d.grace && v.cooldown === d.cooldown && v.stop === d.stop ? "Default" : "Configure";
-}
 function wdBindTimingCell(tr, kind, onChange) {
     const sel = tr.querySelector(".wdconfig-timing-select");
     if (!sel) return;
-    wdTimingUpdateSummary(tr, kind);
     const open = () => {
         const v = wdTimingValues(tr);
         wdTimingTarget = { tr, kind, onChange };
@@ -17863,7 +17852,6 @@ function applyWdTimingDialog() {
         Math.max(0, Math.round(Number(document.getElementById("wd-timing-stop").value) || 0)),
     ];
     tr.querySelectorAll(".wdconfig-timing-hidden").forEach((el, i) => { el.value = vals[i]; });
-    wdTimingUpdateSummary(tr, kind);
     closeWdTimingDialog();
     onChange();
 }
@@ -17918,10 +17906,15 @@ function wdApplyMiningMinerState(tr) {
     miner.disabled = isContainer;
     miner.title = isContainer ? "Not used by Container rows ( the container name and image pick the row )" : miner.title;
 }
+function wdFitSelectToText(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    if (opt) sel.style.width = `calc(${String(opt.text).length}ch + 30px)`;
+}
 function wdBindScopeCell(tr, onChange) {
     const mode = tr.querySelector(".wdconfig-scope-mode");
     const fields = tr.querySelectorAll(".wdconfig-scope-name, .wdconfig-scope-image");
     if (!mode) return;
+    wdFitSelectToText(mode);
     let lastMode = mode.value;
     mode.addEventListener("change", () => {
         if (mode.value === "both" && lastMode !== "both" && !confirm(WD_SCOPE_BOTH_WARNING)) {
@@ -17929,6 +17922,8 @@ function wdBindScopeCell(tr, onChange) {
             return;
         }
         lastMode = mode.value;
+        wdFitSelectToText(mode);
+        mode.closest(".wdconfig-scope-cell")?.classList.toggle("wdconfig-scope-off", mode.value !== "container");
         fields.forEach((f) => { f.disabled = mode.value !== "container"; });
         onChange();
     });
@@ -17951,7 +17946,7 @@ function addWdConfigRow(row, opts) {
     tr.innerHTML = `
         ${wdEnabledCellHtml(r.enabled)}
         <td><select class="wdconfig-severity-select" data-severity="${sevNow}" title="Severity shown on the Status Log entry and the Action Output row when this algorithm acts">${wdSeverityOptions(sevNow)}</select></td>
-        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="1" step="1" value="${r.grace}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.cooldown}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this algorithm has acted this many times since it last started. 0 disables this - the service never stops itself for this algo." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
+        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="1" step="1" value="${r.grace}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.cooldown}" /><input type="number" class="wdconfig-timing-hidden wdconfig-input" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this algorithm has acted this many times since it last started. 0 disables this - the service never stops itself for this algo." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails: click to open the dialog"><option value="configure" selected>Configure</option></select></td>
         ${wdScopeCellHtml(r.mode, r.docker, r.image, "regular")}
         <td><input type="text" class="wdconfig-miner" list="wdconfig-miner-list" value="${escapeHtml(r.miner || "")}" placeholder="any" title="Miner this row applies to ( blank = any miner ). Matched without case, dashes or spaces against the miner name in the dashboard, e.g. WildRig, XMRig, T-Rex. With a Docker word: the miner running in that container." autocomplete="off" /></td>
         <td>
@@ -18135,7 +18130,7 @@ function addWdLogTermRow(row, opts) {
     tr.innerHTML = `
         ${wdEnabledCellHtml(r.enabled)}
         <td><select class="wdconfig-severity-select" data-severity="${r.severity}">${severityOptions}</select></td>
-        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive matching Log Watcher cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this term" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-stop-after" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this term has acted this many times since it last started. 0 disables this - the service never stops itself for this term." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
+        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive matching Log Watcher cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this term" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-logterm-stop-after" min="0" step="1" value="${r.stopAfterFails ?? WD_STOP_AFTER_FAILS_DEFAULT}" title="Stops the watchdog SERVICE itself once this term has acted this many times since it last started. 0 disables this - the service never stops itself for this term." /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails: click to open the dialog"><option value="configure" selected>Configure</option></select></td>
         ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "regular")}
         <td><select class="wdconfig-logterm-slot" title="Which worker log this term scans - All checks every enabled Watch Slot above">${slotOptions}</select></td>
         <td><input type="text" class="wdconfig-input wdconfig-logterm-contains" value="${escapeHtml(r.contains)}" placeholder="e.g. error, timeout" autocomplete="off" title="Comma-separated list - line must contain ALL of these to match" /></td>
@@ -18615,7 +18610,7 @@ function addWdSysRuleRow(row, opts) {
     tr.innerHTML = `
         ${wdEnabledCellHtml(r.enabled)}
         <td><select class="wdconfig-severity-select wdconfig-sysrule-severity" data-severity="${sysSev}" title="Severity shown on the Status Log entry and the Action Output row when this rule acts">${wdSeverityOptions(sysSev)}</select></td>
-        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive failing System Monitor cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this rule" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-stop-after" min="0" step="1" value="${r.stopAfter || 0}" title="Stops the watchdog service itself once this rule has acted this many times, 0 = never" /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails. Default = the values a new row starts with, Configure = changed. Click to open the dialog."><option value="configure" selected>Default</option></select></td>
+        <td class="wdconfig-timing-cell"><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-grace" min="1" step="1" value="${r.grace || 1}" title="Consecutive failing System Monitor cycles required before it acts" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-cooldown" min="0" step="1" value="${r.cooldown || 0}" title="Minimum seconds between actions triggered by this rule" /><input type="number" class="wdconfig-timing-hidden wdconfig-input wdconfig-sysrule-stop-after" min="0" step="1" value="${r.stopAfter || 0}" title="Stops the watchdog service itself once this rule has acted this many times, 0 = never" /><select class="wdconfig-timing-select" title="Grace Checks / Cooldown / Stop After Fails: click to open the dialog"><option value="configure" selected>Configure</option></select></td>
         ${wdScopeCellHtml(r.mode, r.cname, r.cimage, "regular")}
         <td><select class="wdconfig-sysrule-type" title="What to monitor">${typeOptions}</select></td>
         <td><input type="number" class="wdconfig-input wdconfig-sysrule-temp" min="0" step="1" value="${r.temp || 0}" title="Temperature limit in C, 0 = off" /></td>

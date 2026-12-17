@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog: Mode cell sizes to its content
+
+**What:** the Mode select is sized to its selected text by the script ( `field-sizing: content` is not in every browser ), and the container name / image boxes are only shown in Container mode ( 84px each ), so a Regular or Both row has a narrow Mode column. `app.js`, `app.css`. **Verified:** `node --check`; not rendered, no browser here, send a screenshot if it still looks off. Rerun `tools\make-sha256sums.bat` before pushing.
+
+## Watchdog: Timings dropdown always says Configure
+
+**What:** the Timings dropdown in the System, Mining and Logs tables always shows `Configure` ( no `Default` / changed state ), clicking it opens the Timings dialog. `app.js`. **Verified:** `node --check`; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Watchdog: Timings right after Severity
 
 **What:** Timings is the column after Severity in the System, Mining and Logs tables ( order: On, Severity, Timings, Mode, ... ), the Mining number box width rule follows. `index.html`, `app.js`, `app.css`. **Verified:** `node --check`; header order read back below; not run in a browser. Rerun `tools\make-sha256sums.bat` before pushing.
