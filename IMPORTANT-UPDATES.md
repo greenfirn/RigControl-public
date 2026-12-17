@@ -7,6 +7,19 @@ newest first.
 > **Always, before any update:** stop the workers ( miner services ) before making any changes to the mining script files ( `Miner-scripts`, `miner-control.sh` ), or a reboot may be necessary to clear an orphaned running miner.
 
 * **Dec 16, 2026**
+  * **Overclocking script template: fan lines removed from `templates.json`.** the Overclocking script no longer sets fans, the Fan tab does ( `gpu_apply_fans.sh` ). `--update --all` only adds missing options and keeps the values you have, so it does NOT replace the old `overclocking` section in your `templates.json`. replace just that section on the dashboard server ( backs the file up first, the rest of your templates are kept ), then Ctrl+F5, re-save your overclock profiles and apply them again:
+
+```
+SRV=$(ls -d /home/*/rigcontrol-server /root/rigcontrol-server 2>/dev/null | head -1); T="$SRV/rigcontrol-ws/static/config/templates.json"; cp -p "$T" "$T.bak-$(date +%F)" && python3 - "$T" <<'PYEOF'
+import json, sys, urllib.request
+t = sys.argv[1]
+new = json.load(urllib.request.urlopen("https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/config/templates.json"))
+d = json.load(open(t))
+d["overclocking"] = new["overclocking"]
+json.dump(d, open(t, "w"), indent=4, ensure_ascii=False)
+print("overclocking section replaced")
+PYEOF
+```
   * **Watchdog: new System tab ( testing ).** Watchdog Config has a new **System** tab before Mining: add a rule, pick the hardware ( GPU crash, GPU temp / power, CPU temp, Internet not responding ), set its limits, grace checks, cooldown and stop after fails, and tick what to do when it triggers ( restart CPU / GPU / AUX / fan, stop mining, email, sms, reboot, shutdown, custom script ). **Enable System Monitor** and its check interval are the first box in the loops row. it only runs when ticked.
     * **watchdog, on each worker:** run the watchdog installer again, no `--clean`, your config is kept, then restart the watchdog if it is running. the dashboard side needs a Ctrl+F5.
     * only tested with stubbed `nvidia-smi`, fake sensors and a local socket so far, not on real workers or GPUs.

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## templates.json overclocking section had the old fan lines
+
+**What:** `static/config/templates.json` still held the old Overclocking script template ( FAN_MODE / FAN_VALUE per algo, fan-curve.service handling ). The dashboard loads that file over its built-in copy, so the generated `gpu_apply_ocs.sh` would have gone back to fan lines. The `overclocking` section now matches the built-in one: no fan lines, it calls `gpu_apply_fans.sh <algo>` if installed. Only that section changed, the rest of the file is byte for byte the same ( round trip checked ).
+
+**Verified:** JSON loads, `overclocking` has no FAN_MODE / Fan Mode / Fan Value. NOT run: the dashboard loading it. A server that keeps its own copy still has the old section: `--update --all` only adds missing options and keeps existing values, so it does not replace it. IMPORTANT-UPDATES has a command that replaces only the `overclocking` section ( backup first ), tested on a copy of the file only, not on a server. Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Docs tab: Services page, default is Add a new worker
 
 _( Services page: bold warning above the agent remove command that it removes the worker from the dashboard )_
