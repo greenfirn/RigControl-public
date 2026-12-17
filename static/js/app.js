@@ -3291,7 +3291,7 @@ function initColorSchemeControls() {
     });
 }
 const STARFIELD_STORAGE_KEY = "rigcontrol_starfield";
-const STARFIELD_DEFAULT = { on: false, speed: 5, count: 300, dir: "forward", color: "" };
+const STARFIELD_DEFAULT = { on: false, speed: 5, count: 300, dir: "forward", color: "", force: false };
 const STARFIELD_MODE_COLORS = { forward: [255, 255, 255], left: [255, 255, 255], right: [255, 255, 255], snow: [255, 255, 255], hyper: [200, 200, 255], matrix: [0, 230, 80], rain: [170, 200, 255], embers: [255, 150, 30], fireflies: [200, 255, 120], bubbles: [160, 220, 255], network: [120, 180, 255], aurora: [60, 255, 160], fog: [190, 200, 220], fleet: [74, 222, 128] };
 function starfieldHexToRgb(hex) {
     return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
@@ -3316,7 +3316,7 @@ const STARFIELD_DIRS = ["forward", "left", "right", "snow", "hyper", "matrix", "
 const starfield = { base: [255, 255, 255], raf: 0, last: 0, stars: [], w: 0, h: 0, canvas: null, ctx: null, settings: null };
 function normalizeStarfield(s) {
     const n = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
-    return { on: !!(s && s.on), dir: STARFIELD_DIRS.includes(s && s.dir) ? s.dir : STARFIELD_DEFAULT.dir, color: s && typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color.toLowerCase() : "", speed: n(s && s.speed, 1, 10, STARFIELD_DEFAULT.speed), count: n(s && s.count, 50, 1000, STARFIELD_DEFAULT.count) };
+    return { on: !!(s && s.on), force: !!(s && s.force), dir: STARFIELD_DIRS.includes(s && s.dir) ? s.dir : STARFIELD_DEFAULT.dir, color: s && typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color.toLowerCase() : "", speed: n(s && s.speed, 1, 10, STARFIELD_DEFAULT.speed), count: n(s && s.count, 50, 1000, STARFIELD_DEFAULT.count) };
 }
 function loadStarfieldSettings() {
     try {
@@ -3595,7 +3595,7 @@ function starfieldStart() {
     const mode = starfield.settings.dir;
     const n = mode === "matrix" ? Math.max(10, Math.round(starfield.settings.count / 3)) : mode === "aurora" ? 5 : mode === "fog" ? Math.max(4, Math.min(20, Math.round(starfield.settings.count / 40))) : mode === "fleet" ? Math.max(1, Object.keys(rigsState || {}).length + 50) : starfield.settings.count;
     starfield.stars = Array.from({ length: n }, (_, i) => starfieldNewStar(true, i, n));
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!starfield.settings.force && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         starfieldDraw(0);
         return;
     }
@@ -3625,6 +3625,8 @@ function applyStarfieldSettings(s) {
     const count = document.getElementById("starfield-count");
     const dirEl = document.getElementById("starfield-direction");
     if (dirEl) dirEl.value = settings.on ? settings.dir : "off";
+    const forceEl = document.getElementById("starfield-force");
+    if (forceEl) forceEl.checked = settings.force;
     const colorEl = document.getElementById("starfield-color");
     if (colorEl) colorEl.value = "#" + starfield.base.map((v) => v.toString(16).padStart(2, "0")).join("");
     if (speed) speed.value = String(settings.speed);
@@ -3632,7 +3634,7 @@ function applyStarfieldSettings(s) {
     if (settings.on) starfieldStart(); else starfieldStop();
 }
 function applyThemeDataStarfield(data) {
-    const s = normalizeStarfield({ on: data && data.starfield === true, speed: data && data.starfieldSpeed, count: data && data.starfieldCount, dir: data && data.starfieldDirection, color: data && data.starfieldColor });
+    const s = normalizeStarfield({ on: data && data.starfield === true, speed: data && data.starfieldSpeed, count: data && data.starfieldCount, dir: data && data.starfieldDirection, color: data && data.starfieldColor, force: data && data.starfieldAnimate === true });
     applyStarfieldSettings(s);
     saveStarfieldSettings(s);
 }
@@ -3643,6 +3645,7 @@ function initStarfieldControls() {
         speed: Number(document.getElementById("starfield-speed")?.value),
         count: Number(document.getElementById("starfield-count")?.value),
         color: starfield.settings ? starfield.settings.color : "",
+        force: document.getElementById("starfield-force")?.checked,
         dir: document.getElementById("starfield-direction")?.value === "off" ? (starfield.settings && starfield.settings.dir) : document.getElementById("starfield-direction")?.value
     });
     document.getElementById("starfield-color")?.addEventListener("change", () => {
@@ -3665,7 +3668,7 @@ function initStarfieldControls() {
         applyStarfieldSettings(s);
         saveStarfieldSettings(s);
     });
-    for (const id of ["starfield-speed", "starfield-count", "starfield-direction"]) {
+    for (const id of ["starfield-speed", "starfield-count", "starfield-direction", "starfield-force"]) {
         document.getElementById(id)?.addEventListener("change", () => {
             const s = read();
             applyStarfieldSettings(s);
@@ -4547,6 +4550,7 @@ function buildCurrentColorSchemeData() {
         data.starfieldCount = starfieldNow.count;
         data.starfieldDirection = starfieldNow.dir;
         if (starfieldNow.color) data.starfieldColor = starfieldNow.color;
+        if (starfieldNow.force) data.starfieldAnimate = true;
     }
     const statPanelImage = loadStatPanelImageSettings();
     if (isHttpUrl(statPanelImage?.image)) {
