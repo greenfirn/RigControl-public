@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Popups default to 80% of the screen width
+
+**What:** the big popups now default to 80% of the window width: Send Cmd ( was 75% ), Logs ( was 70% ), Raw content ( was 720px ), Quick actions ( was the tab row width ), the known miner / coin templates editors ( was 760px ), the miner configuration popup ( was 480px ) and the color scheme JSON popup ( was 560px ). The small dialogs ( unlock, pools, wallet save, custom URL, GPU clocks / reset, update agent / server, color scheme ) are unchanged. A size you dragged and saved still wins.
+
+**Verified:** CSS only plus a node syntax check, not run in a browser, the wider miner configuration and color scheme JSON popups may need a touch.
+
 ## Fan plot is a popup, opened with a gear button
 
 **What:** the plot moved out of the page into a popup window with the Apply and Reset buttons and a close button. It opens from a gear button after each Fan % or Curve box ( the default row too ), not on focus. Clicking the gear again, the x, Esc, or a click outside closes it ( unapplied plot changes are dropped ). It sits under the field ( flips above when there is no room ) and follows it on scroll / resize. Clicking the curve example / Load from worker buttons keeps it open. Dragging, adding / removing points, the draft behavior and typing in the field redrawing the plot are unchanged.
