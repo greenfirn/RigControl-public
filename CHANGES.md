@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Active wallpaper shows through the toolbars and info panels
+
+**What:** the toolbars, tab strips, info panels and similar surfaces fade their background by `--wallpaper-row-fade`, which was only above 0 when an image wallpaper was set, so with just an Effect they stayed solid and hid the stars. While an Effect is on and there is no image wallpaper the fade is now 0.6 ( surfaces about 40% opaque ), and it goes back to 0 when the Effect is turned off. Image wallpapers keep using their own opacity. `app.js`. **Verified:** `node --check`; not run in a browser, so how see-through it looks is untested ( 0.6 is a guess, tell me if you want more or less, or a control ). Rerun `tools\make-sha256sums.bat` before pushing.
+
 ## Active wallpaper: "Animate anyway" checkbox
 
 **What:** on the older Surface tablet the effect showed one still frame because the system asks the browser for reduced motion ( Windows Show animations off / battery saver ) and the effect respects that. The Active wallpaper dialog has a new **Animate anyway** checkbox that keeps it moving; it is saved per browser and in the theme ( `starfieldAnimate`, only when on ). `app.js`, `index.html`. **Verified:** `node --check`; the stub run with the setting on and off; the reduced-motion branch itself and the tablet are NOT tested here. Rerun `tools\make-sha256sums.bat` before pushing.

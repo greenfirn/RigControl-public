@@ -629,7 +629,7 @@ function applyWallpaperSettings(settings) {
     root.style.setProperty("--wallpaper-opacity", String(opacity));
     root.style.setProperty("--wallpaper-size", fit ? "contain" : (tile ? "auto" : "cover"));
     root.style.setProperty("--wallpaper-repeat", tile ? "repeat" : "no-repeat");
-    root.style.setProperty("--wallpaper-row-fade", image ? String(opacity) : "0");
+    root.style.setProperty("--wallpaper-row-fade", image ? String(opacity) : (root.dataset.activeWp === "1" ? "0.6" : "0"));
     const fitCheckbox = document.getElementById("wallpaper-fit-checkbox");
     if (fitCheckbox) fitCheckbox.checked = fit;
     const tileCheckbox = document.getElementById("wallpaper-tile-checkbox");
@@ -3605,6 +3605,9 @@ function applyStarfieldSettings(s) {
     const settings = normalizeStarfield(s);
     starfield.settings = settings;
     starfieldUpdateBase();
+    const wasOn = document.documentElement.dataset.activeWp === "1";
+    document.documentElement.dataset.activeWp = settings.on ? "1" : "0";
+    if (wasOn !== settings.on) applyWallpaperSettings(loadWallpaperSettings());
     if (settings.on && !starfield.canvas) {
         const layer = document.getElementById("wallpaper-layer");
         if (layer) {
