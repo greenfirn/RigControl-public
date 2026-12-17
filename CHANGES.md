@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Restart service tooltip shortened
+
+**What:** the tooltip is now "Restart service with default curve applied, when no Apply Algo chosen". Behavior unchanged.
+
+**Verified:** text only.
+
 ## Fan Restart service applies a curve default
 
 **What:** with Restart service checked and the default row set to a curve, Send it ! writes that curve into `fan-curve.service` ( sed on `--curve`, daemon-reload ) before restarting it, so the default is live immediately. A percent or blank default only restarts. The checkbox tooltip says the default curve will be applied.
