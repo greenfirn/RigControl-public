@@ -8141,6 +8141,9 @@ function fmtCoinAmount(v) {
 function fmtCoinUsd(v) {
     return `$${v >= 1 ? v.toFixed(2) : v.toFixed(4)}`;
 }
+function coinRow(left, right) {
+    return `<div class="stat-panel-value stat-panel-row"><span class="stat-row-left">${escapeHtml(left)}</span><span class="stat-row-right">${escapeHtml(right)}</span></div>`;
+}
 function coinPowerWatts(type, keys, rigNames) {
     let total = 0;
     const lines = [], missing = [];
@@ -8187,23 +8190,23 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames) {
         const powerTip = `${tip}\nPower ${Math.round(pw.total)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${pw.lines.length ? `\n${pw.lines.join("\n")}` : ""}${pw.missing.length ? `\nNo watts for:\n${pw.missing.join("\n")}` : ""}`;
         for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
             const short = label === "month" ? "mo" : label === "week" ? "wk" : "day";
-            let coinLine = "--";
+            let coinLeft = "--", coinRight = "";
             let amt = null;
             if (perDay !== null) {
                 amt = perDay * mult;
-                coinLine = `${fmtCoinAmount(amt)} ${sym}/${short}`;
-                if (price) coinLine += ` (${fmtCoinUsd(amt * price)})`;
+                coinLeft = `${fmtCoinAmount(amt)} ${sym}/${short}`;
+                if (price) coinRight = fmtCoinUsd(amt * price);
             }
             const kwhAmt = (pw.total / 1000) * 24 * mult;
-            let powerLine = pw.total > 0 ? `${kwhAmt >= 100 ? kwhAmt.toFixed(0) : kwhAmt.toFixed(1)} kWh` : "-- kWh";
+            const powerLeft = pw.total > 0 ? `${kwhAmt >= 100 ? kwhAmt.toFixed(0) : kwhAmt.toFixed(1)} kWh` : "-- kWh";
             const cost = pw.total > 0 && keWh > 0 ? kwhAmt * keWh : null;
-            if (cost !== null) powerLine += ` (${fmtCoinUsd(cost)})`;
-            const profitLine = amt !== null && price && cost !== null ? `${fmtCoinUsd(amt * price - cost)} profit` : "-- profit";
+            const powerRight = cost !== null ? fmtCoinUsd(cost) : "";
+            const profitRight = amt !== null && price && cost !== null ? fmtCoinUsd(amt * price - cost) : "--";
             out.push(`
             <div class="stat-panel" title="${escapeHtml(powerTip)}">
-                <div class="stat-panel-value">${escapeHtml(coinLine)}</div>
-                <div class="stat-panel-value">${escapeHtml(powerLine)}</div>
-                <div class="stat-panel-value">${escapeHtml(profitLine)}</div>
+                ${coinRow(coinLeft, coinRight)}
+                ${coinRow(powerLeft, powerRight)}
+                ${coinRow("profit", profitRight)}
                 <div class="stat-panel-label">${escapeHtml(`${c.name || sym} ( ${short} )`)}</div>
             </div>
         `);
@@ -8222,6 +8225,52 @@ function cpuWattsFor(brand) {
     if (best !== null) return { watts: Number(map[best]), key: best };
     const def = Number((coinProfit && coinProfit.cpu_default_watts) || 0);
     return def > 0 ? { watts: def, key: "default" } : null;
+}
+function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
+    const out = [];
+    if (!coinProfit || !coinProfit.enabled) return out;
+    const keWh = Number(coinProfit.kwh_price_usd || 0);
+    let usdDay = 0, anyPrice = false, anyCoin = false, watts = 0, noPrice = [];
+    const lines = [];
+    for (const sym of Object.keys(coinProfit.coins || {}).sort()) {
+        const c = coinProfit.coins[sym];
+        if (!c) continue;
+        const keys = new Set((c.algos || []).map(coinAlgoKey));
+        for (const type of (c.worker_types || [])) {
+            const matched = Object.keys(algoTotals).filter((n) => keys.has(coinAlgoKey(n)) && algoTotals[n] > 0 && !!algoIsCpu[n] === (type === "cpu"));
+            if (!matched.length) continue;
+            const hs = matched.reduce((a, n) => a + algoTotals[n], 0);
+            const ok = c.network_hashrate_hs > 0 && c.block_time_s > 0 && c.reward_coins >= 0 && c.reward_coins !== null;
+            if (!ok) continue;
+            anyCoin = true;
+            const perDay = (hs / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins * (1 - (c.pool_fee_pct || 0) / 100);
+            const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
+            const pw = coinPowerWatts(type, keys, rigNames);
+            watts += pw.total;
+            if (price) { usdDay += perDay * price; anyPrice = true; } else noPrice.push(sym);
+            lines.push(`${sym}: ${fmtCoinAmount(perDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(perDay * price)} )` : ", no price"}, ${Math.round(pw.total)} W`);
+        }
+    }
+    if (!anyCoin) return out;
+    const tip = `All coins together ( ${rigNames.length} selected worker(s) )\n${lines.join("\n")}\nPower ${Math.round(watts)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${noPrice.length ? `\nNo price, not in the USD totals: ${noPrice.join(", ")}` : ""}`;
+    for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
+        const short = label === "month" ? "mo" : label === "week" ? "wk" : "day";
+        const kwhAmt = (watts / 1000) * 24 * mult;
+        const cost = watts > 0 && keWh > 0 ? kwhAmt * keWh : null;
+        const revRight = anyPrice ? fmtCoinUsd(usdDay * mult) : "--";
+        const powerLeft = watts > 0 ? `${kwhAmt >= 100 ? kwhAmt.toFixed(0) : kwhAmt.toFixed(1)} kWh` : "-- kWh";
+        const powerRight = cost !== null ? fmtCoinUsd(cost) : "";
+        const profitRight = anyPrice && cost !== null ? fmtCoinUsd(usdDay * mult - cost) : "--";
+        out.push(`
+            <div class="stat-panel" title="${escapeHtml(tip)}">
+                ${coinRow("revenue", revRight)}
+                ${coinRow(powerLeft, powerRight)}
+                ${coinRow("profit", profitRight)}
+                <div class="stat-panel-label">${escapeHtml(`All coins ( ${short} )`)}</div>
+            </div>
+        `);
+    }
+    return out;
 }
 function updateActionStats() {
     const statsBar = document.getElementById("action-stats-bar");
@@ -8388,6 +8437,7 @@ function updateActionStats() {
             </div>
         `);
     });
+    if (viewTab !== "gpus" && viewTab !== "cpus") panels.push(...buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames));
     statsBar.innerHTML = panels.join("");
 }
 function getSelectAllEligibleRigNames() {

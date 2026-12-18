@@ -552,6 +552,20 @@ h1 {
     color: var(--stat-panel-value-text);
     white-space: nowrap;
 }
+.stat-panel-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    box-sizing: border-box;
+}
+.stat-panel-row .stat-row-left {
+    text-align: left;
+}
+.stat-panel-row .stat-row-right {
+    text-align: right;
+    margin-left: auto;
+}
 .stat-panel-label {
     font-size: var(--font-size-status-label);
     font-weight: 500;
