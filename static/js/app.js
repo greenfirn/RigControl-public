@@ -4864,6 +4864,7 @@ async function loadConfig() {
             console.warn(`Invalid broadcast interval from server: ${cfg.broadcast_interval}`);
         }
     }
+    if (typeof cfg.full_refresh === "boolean") localStorage.setItem("fullRefresh", cfg.full_refresh ? "1" : "0");
     if (cfg.offline_ping_interval) {
         const offlinePingInterval = parseFloat(cfg.offline_ping_interval);
         if (!isNaN(offlinePingInterval) && offlinePingInterval >= 10 && offlinePingInterval <= 86400) {
@@ -9502,6 +9503,10 @@ function setupRefreshTimerEventListeners() {
     });
     document.getElementById("refresh-interval")?.addEventListener("input", validateRefreshInterval);
     document.getElementById("offline-ping-interval")?.addEventListener("input", validateOfflineInterval);
+    document.getElementById("full-refresh-enabled")?.addEventListener("change", (e) => {
+        const ping = document.getElementById("offline-ping-interval");
+        if (ping) ping.disabled = e.target.checked;
+    });
     document.getElementById("offline-threshold")?.addEventListener("input", validateOfflineThreshold);
     document.getElementById("email-enabled")?.addEventListener("change", toggleEmailNotifications);
     document.getElementById("sms-primary-enabled")?.addEventListener("change", togglePrimarySMS);
@@ -10375,6 +10380,11 @@ function openRefreshModal() {
         input.focus();
         input.select();
     }
+    const fullRefreshBox = document.getElementById("full-refresh-enabled");
+    if (fullRefreshBox) {
+        fullRefreshBox.checked = localStorage.getItem("fullRefresh") !== "0";
+        if (offlinePingInput) offlinePingInput.disabled = fullRefreshBox.checked;
+    }
     if (offlinePingInput) {
         const savedOfflinePing = localStorage.getItem("offlinePingInterval") || "10";
         offlinePingInput.value = parseInt(savedOfflinePing, 10);
@@ -10913,6 +10923,19 @@ function saveRefreshSettings(validateOnly) {
     }
     const refreshLabels = [["Notifications", ""], ["Offline ping interval", `${offlineSeconds}s`], ["Offline threshold", `${thresholdSeconds}s`]];
     if (seconds !== currentInterval) refreshLabels.push(["Refresh interval", `${seconds}s`]);
+    const fullRefreshOn = document.getElementById("full-refresh-enabled")?.checked !== false;
+    localStorage.setItem("fullRefresh", fullRefreshOn ? "1" : "0");
+    promises.push(
+        fetch(`${API}/api/set-full-refresh`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: fullRefreshOn })
+        }).then(response => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.json();
+        })
+    );
+    refreshLabels.push(["Full refresh", fullRefreshOn ? "on" : "off"]);
     promises.forEach((p, i) => trackServerSetting(refreshLabels[i][0], refreshLabels[i][1], p));
     return Promise.all(promises)
         .then(results => {

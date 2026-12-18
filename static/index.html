@@ -3692,6 +3692,13 @@
                         <div class="input-help">Min time between pushes</div>
                     </div>
                         </div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <label class="checkbox-label" title="The server asks the workers for a full report every Normal Interval even when no dashboard is open, so the data is already there when one opens. The Offline Ping is not used while this is on.">
+                                <input type="checkbox" id="full-refresh-enabled" checked>
+                                <span class="checkbox-text">Full refresh</span>
+                            </label>
+                            <div class="input-help">no dashboard open: full refresh instead of the offline ping</div>
+                        </div>
                     </div>
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">Offline</div>

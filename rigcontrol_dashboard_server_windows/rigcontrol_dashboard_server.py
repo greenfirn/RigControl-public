@@ -264,6 +264,7 @@ miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templ
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0}
 coin_profit_state: dict = {}
+server_flags: dict = {"full_refresh": True}
 dashboard_since = 0.0
 last_refresh_ts = 0.0
 OFFLINE_GRACE_PERIOD = 60
@@ -2403,6 +2404,7 @@ def load_all_settings():
             OFFLINE_PING_INTERVAL = float(config.get("offline_ping_interval", OFFLINE_PING_INTERVAL))
             OFFLINE_THRESHOLD = float(config.get("offline_threshold", OFFLINE_THRESHOLD))
             WS_PUSH_MIN_INTERVAL = float(config.get("ws_push_min_interval", WS_PUSH_MIN_INTERVAL))
+            server_flags["full_refresh"] = bool(config.get("full_refresh", True))
             MISSED_REFRESH_THRESHOLD = int(config.get("missed_refresh_threshold", MISSED_REFRESH_THRESHOLD))
             CMD_ACK_TIMEOUT = float(config.get("cmd_ack_timeout", CMD_ACK_TIMEOUT))
             CMD_RETRY_MAX_AGE = float(config.get("cmd_retry_max_age", CMD_RETRY_MAX_AGE))
@@ -2506,6 +2508,7 @@ def save_all_settings():
             "offline_ping_interval": OFFLINE_PING_INTERVAL,
             "offline_threshold": OFFLINE_THRESHOLD,
             "ws_push_min_interval": WS_PUSH_MIN_INTERVAL,
+            "full_refresh": server_flags["full_refresh"],
             "missed_refresh_threshold": MISSED_REFRESH_THRESHOLD,
             "cmd_ack_timeout": CMD_ACK_TIMEOUT,
             "cmd_retry_max_age": CMD_RETRY_MAX_AGE,
@@ -3761,6 +3764,18 @@ async def scheduler_loop():
                         })
                     )
                     log(f"[MQTT] Refresh requested (interval: {BROADCAST_INTERVAL}s)")
+            elif server_flags["full_refresh"]:
+                if now - last_refresh_ts >= BROADCAST_INTERVAL:
+                    last_refresh_ts = now
+                    await mqtt_publish(
+                        CMD_ALL_TOPIC,
+                        sign_cmd_msg("all", {
+                            "id": new_cmd_id("refresh"),
+                            "command": "refresh",
+                            "source": "full_refresh",
+                            "visible_groups": get_effective_visible_groups()
+                        })
+                    )
             elif any_notification_channel_enabled() and now - last_offline_ping_ts >= OFFLINE_PING_INTERVAL:
                 last_offline_ping_ts = now
                 await mqtt_publish(CHECK_ALL_TOPIC, signed_check_msg("offline_ping"))
@@ -4514,6 +4529,15 @@ async def save_refresh_interval(payload: dict):
             status_code=500,
             detail=f"Failed to save interval to config file: {str(e)}"
         )
+@router.post("/api/set-full-refresh")
+async def set_full_refresh(payload: dict):
+    enabled = payload.get("enabled")
+    if not isinstance(enabled, bool):
+        raise HTTPException(status_code=400, detail="enabled must be true or false")
+    server_flags["full_refresh"] = enabled
+    log(f"[Refresh] Full refresh with no dashboard open: {'on' if enabled else 'off'}")
+    await save_all_settings_async()
+    return {"status": "success", "enabled": enabled}
 @router.post("/api/set-offline-ping-interval")
 async def set_offline_ping_interval(payload: dict):
     global OFFLINE_PING_INTERVAL
@@ -5418,6 +5442,7 @@ def get_config(request: Request):
     return {
         "basePath": BASE_PATH,
         "broadcast_interval": BROADCAST_INTERVAL,
+        "full_refresh": server_flags["full_refresh"],
         "offline_ping_interval": OFFLINE_PING_INTERVAL,
         "offline_threshold": OFFLINE_THRESHOLD,
         "ws_push_min_interval": WS_PUSH_MIN_INTERVAL,

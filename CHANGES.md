@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Full refresh option ( on by default ), the offline ping is off while it is on
+
+**What:** the Refresh group in Settings > Server has a **Full refresh** checkbox, checked by default. While it is on and no dashboard is open, the server asks every worker for a full report each Normal Interval ( the same refresh a dashboard gets ) instead of the lightweight offline ping, so the data is already there when a dashboard opens ( and the coin earnings can show at once ). The Offline Ping ( s ) box is greyed out while it is checked; unchecking it brings the old behaviour back ( offline ping only when a notification channel is on ). A dashboard that is open is refreshed as before. Saved with the Save button ( `POST /api/set-full-refresh`, kept as `full_refresh` in `rigcontrol_config.json` ) on both servers.
+**Note:** with it on the workers report every Normal Interval around the clock, so there is more MQTT and worker load than with the hourly offline ping; uncheck it to go back.
+**Verified:** both servers parse and `node --check` only; not run against real workers or a running server.
+
 ## Settings tabs: Agent before Server, Browser after it
 
 **What:** the Settings main tabs are now Docs, Templates, Coins, Miner Versions, Agent, Server, Browser.
