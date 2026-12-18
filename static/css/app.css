@@ -3463,7 +3463,8 @@ h1 {
 }
 #fs-modal .fs-toolbar-row,
 #scheduler-modal .fs-toolbar-row ,
-#fan-modal .fs-toolbar-row {
+#fan-modal .fs-toolbar-row,
+#profit-modal .fs-toolbar-row {
     display: flex;
     align-items: flex-end;
     gap: 10px;
@@ -3471,7 +3472,8 @@ h1 {
 }
 #fs-modal .fs-toolbar-row-bottom .fs-search-row,
 #scheduler-modal .fs-toolbar-row-bottom .fs-search-row ,
-#fan-modal .fs-toolbar-row-bottom .fs-search-row {
+#fan-modal .fs-toolbar-row-bottom .fs-search-row,
+#profit-modal .fs-toolbar-row-bottom .fs-search-row {
     width: 100%;
 }
 #fs-modal .fs-name-group {
@@ -3502,13 +3504,15 @@ h1 {
 }
 #fs-modal .fs-toolbar-row-top .fs-name-group,
 #scheduler-modal .fs-toolbar-row-top .fs-name-group ,
-#fan-modal .fs-toolbar-row-top .fs-name-group {
+#fan-modal .fs-toolbar-row-top .fs-name-group,
+#profit-modal .fs-toolbar-row-top .fs-name-group {
     flex: 6 6 0;
     min-width: 140px;
 }
 #fs-modal .fs-toolbar-row-top .fs-apply-to-group,
 #scheduler-modal .fs-toolbar-row-top .fs-apply-to-group ,
-#fan-modal .fs-toolbar-row-top .fs-apply-to-group {
+#fan-modal .fs-toolbar-row-top .fs-apply-to-group,
+#profit-modal .fs-toolbar-row-top .fs-apply-to-group {
     flex: 4 4 0;
     min-width: 120px;
     margin-left: 0;
@@ -3542,14 +3546,16 @@ h1 {
 #scheduler-modal .fs-list-header,
 #fan-modal .fs-list-header,
 #scheduler-modal .fs-item ,
-#fan-modal .fs-item {
+#fan-modal .fs-item,
+#profit-modal .fs-item {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 #fs-modal .fs-item-grid,
 #scheduler-modal .fs-item-grid ,
-#fan-modal .fs-item-grid {
+#fan-modal .fs-item-grid,
+#profit-modal .fs-item-grid {
     display: grid;
     grid-template-columns: 2fr 1.1fr 0.8fr 1fr 1fr 1.3fr;
     gap: 10px;
@@ -3559,7 +3565,8 @@ h1 {
 }
 #fs-modal .fs-item-col,
 #scheduler-modal .fs-item-col ,
-#fan-modal .fs-item-col {
+#fan-modal .fs-item-col,
+#profit-modal .fs-item-col {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3579,7 +3586,8 @@ h1 {
 }
 #fs-modal .fs-item,
 #scheduler-modal .fs-item ,
-#fan-modal .fs-item {
+#fan-modal .fs-item,
+#profit-modal .fs-item {
     font-size: var(--font-size-list-item);
     padding: 6px 8px;
     border-bottom: 1px solid var(--border-list-item);
@@ -3589,12 +3597,14 @@ h1 {
 }
 #fs-modal .fs-item:hover,
 #scheduler-modal .fs-item:hover ,
-#fan-modal .fs-item:hover {
+#fan-modal .fs-item:hover,
+#profit-modal .fs-item:hover {
     background: var(--list-item-hover);
 }
 #fs-modal .fs-item.selected,
 #scheduler-modal .fs-item.selected ,
-#fan-modal .fs-item.selected {
+#fan-modal .fs-item.selected,
+#profit-modal .fs-item.selected {
     background: var(--list-item-selected);
     color: var(--text-accent);
 }
@@ -3733,7 +3743,8 @@ h1 {
 #fs-modal .fs-field-input,
 #scheduler-modal .fs-field-input,
 #fan-modal .fs-field-input,
-#fs-miner-config-modal .fs-field-input {
+#fs-miner-config-modal .fs-field-input,
+#profit-modal .fs-field-input {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
@@ -3758,7 +3769,8 @@ h1 {
 #fs-modal .fs-field-input:focus,
 #scheduler-modal .fs-field-input:focus,
 #fan-modal .fs-field-input:focus,
-#fs-miner-config-modal .fs-field-input:focus {
+#fs-miner-config-modal .fs-field-input:focus,
+#profit-modal .fs-field-input:focus {
     outline: none;
     border-color: var(--text-accent);
 }
@@ -3990,7 +4002,8 @@ h1 {
 }
 #fs-modal .cmd-btn-row,
 #scheduler-modal .cmd-btn-row ,
-#fan-modal .cmd-btn-row {
+#fan-modal .cmd-btn-row,
+#profit-modal .cmd-btn-row {
     display: flex;
     justify-content: flex-end;
     align-items: center;
@@ -3999,7 +4012,8 @@ h1 {
 }
 #fs-modal .cmd-btn,
 #scheduler-modal .cmd-btn ,
-#fan-modal .cmd-btn {
+#fan-modal .cmd-btn,
+#profit-modal .cmd-btn {
     min-width: 3.7em;
     height: 2.3em;
     padding: 0 0.8em;
@@ -4015,14 +4029,16 @@ h1 {
 }
 #fs-modal .cmd-btn.cancel,
 #scheduler-modal .cmd-btn.cancel ,
-#fan-modal .cmd-btn.cancel {
+#fan-modal .cmd-btn.cancel,
+#profit-modal .cmd-btn.cancel {
     opacity: 0.85;
 }
 #fs-modal .cmd-btn.send-it,#scheduler-modal .cmd-btn.send-it,#fan-modal .cmd-btn.send-it,
 #oc-modal .cmd-btn.send-it,
 #wdconfig-modal .cmd-btn.send-it,
 #refresh-modal .cmd-btn.send-it,
-.wd-toolbar .cmd-btn.send-it {
+.wd-toolbar .cmd-btn.send-it,
+#profit-modal .cmd-btn.send-it {
     border-color: var(--button-send-it-border);
     color: var(--text-send-it);
     background: var(--button-send-it-bg);
@@ -4031,7 +4047,8 @@ h1 {
 #oc-modal .cmd-btn.send-it:hover,
 #wdconfig-modal .cmd-btn.send-it:hover,
 #refresh-modal .cmd-btn.send-it:hover,
-.wd-toolbar .cmd-btn.send-it:hover {
+.wd-toolbar .cmd-btn.send-it:hover,
+#profit-modal .cmd-btn.send-it:hover {
     background: var(--button-send-it-hover-bg);
 }
 #fs-modal #btn-delete-fs,
@@ -9368,7 +9385,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-dialog,
 #oc-modal .cmd-dialog,
 #statuslog-modal .cmd-dialog,
-#refresh-modal .cmd-dialog {
+#refresh-modal .cmd-dialog,
+#profit-modal .cmd-dialog {
     position: relative;
     isolation: isolate;
     background: transparent;
@@ -9385,7 +9403,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-dialog::before,
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
-#refresh-modal .cmd-dialog::before {
+#refresh-modal .cmd-dialog::before,
+#profit-modal .cmd-dialog::before {
     content: "";
     position: absolute;
     top: 40px;
@@ -9406,7 +9425,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header,
 #oc-modal .cmd-header,
 #statuslog-modal .cmd-header,
-#refresh-modal .cmd-header {
+#refresh-modal .cmd-header,
+#profit-modal .cmd-header {
     flex: 0 0 40px;
     height: 40px;
     min-height: 40px;
@@ -9437,7 +9457,9 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header .wdconfig-status,
 #oc-modal .cmd-header .wdconfig-status,
 #statuslog-modal .cmd-header .wdconfig-status,
-#refresh-modal .cmd-header .wdconfig-status {
+#refresh-modal .cmd-header .wdconfig-status,
+#profit-modal .cmd-header .cmd-target,
+#profit-modal .cmd-header .wdconfig-status {
     display: inline-block;
     padding: 0;
     border: none;
@@ -9456,7 +9478,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header .wdconfig-status:not(:empty)::before,
 #oc-modal .cmd-header .wdconfig-status:not(:empty)::before,
 #statuslog-modal .cmd-header .wdconfig-status:not(:empty)::before,
-#refresh-modal .cmd-header .wdconfig-status:not(:empty)::before {
+#refresh-modal .cmd-header .wdconfig-status:not(:empty)::before,
+#profit-modal .cmd-header .wdconfig-status:not(:empty)::before {
     content: none;
 }
 #wdconfig-modal .cmd-header .wdconfig-status:empty,
@@ -9470,7 +9493,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #refresh-modal .cmd-header .wdconfig-status:empty,
 #stats-modal .cmd-header .cmd-target,
 #wallet-modal .cmd-header .cmd-target,
-#statuslog-modal .cmd-header .cmd-target {
+#statuslog-modal .cmd-header .cmd-target,
+#profit-modal .cmd-header .wdconfig-status:empty {
     display: none;
 }
 #wdconfig-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
@@ -9478,7 +9502,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #scheduler-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
 #fan-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
 #oc-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
-#refresh-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before {
+#refresh-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before,
+#profit-modal .cmd-header .cmd-target + .wdconfig-status:not(:empty)::before {
     content: "\00a0-\00a0";
 }
 #wdconfig-modal .cmd-header,
@@ -9489,7 +9514,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header,
 #oc-modal .cmd-header,
 #statuslog-modal .cmd-header,
-#refresh-modal .cmd-header {
+#refresh-modal .cmd-header,
+#profit-modal .cmd-header {
     justify-content: flex-start;
     padding: 0 12px;
     gap: 10px;
@@ -9503,7 +9529,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header .cmd-target,
 #oc-modal .cmd-header .cmd-target,
 #statuslog-modal .cmd-header .cmd-target,
-#refresh-modal .cmd-header .cmd-target {
+#refresh-modal .cmd-header .cmd-target,
+#profit-modal .cmd-header .cmd-target {
     font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
@@ -9518,7 +9545,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header .wdconfig-status,
 #oc-modal .cmd-header .wdconfig-status,
 #statuslog-modal .cmd-header .wdconfig-status,
-#refresh-modal .cmd-header .wdconfig-status {
+#refresh-modal .cmd-header .wdconfig-status,
+#profit-modal .cmd-header .wdconfig-status {
     font-size: 14px;
     font-weight: 400;
     color: var(--text-primary);
@@ -9539,7 +9567,8 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header,
 #oc-modal .cmd-header,
 #statuslog-modal .cmd-header,
-#refresh-modal .cmd-header {
+#refresh-modal .cmd-header,
+#profit-modal .cmd-header {
     flex: 0 0 34px;
     height: 34px;
     min-height: 34px;
@@ -9564,7 +9593,9 @@ body:not(.subtabs-pill) #cmd-modal .cmd-main-tabs {
 #fan-modal .cmd-header .wdconfig-status,
 #oc-modal .cmd-header .wdconfig-status,
 #statuslog-modal .cmd-header .wdconfig-status,
-#refresh-modal .cmd-header .wdconfig-status {
+#refresh-modal .cmd-header .wdconfig-status,
+#profit-modal .cmd-header .cmd-target,
+#profit-modal .cmd-header .wdconfig-status {
     font-size: var(--font-size-info-label);
 }
 body[data-info-label-border="line"] #wdconfig-modal .cmd-header,
@@ -9575,7 +9606,8 @@ body[data-info-label-border="line"] #oc-modal .cmd-header,
 body[data-info-label-border="line"] #statuslog-modal .cmd-header,
 body[data-info-label-border="line"] #refresh-modal .cmd-header,
 body[data-info-label-border="line"] #scheduler-modal .cmd-header ,
-body[data-info-label-border="line"] #fan-modal .cmd-header {
+body[data-info-label-border="line"] #fan-modal .cmd-header,
+body[data-info-label-border="line"] #profit-modal .cmd-header {
     border-bottom: 1px solid var(--info-label-border);
 }
 body[data-info-label-border="box"] #wdconfig-modal .cmd-header,
@@ -9586,7 +9618,8 @@ body[data-info-label-border="box"] #oc-modal .cmd-header,
 body[data-info-label-border="box"] #statuslog-modal .cmd-header,
 body[data-info-label-border="box"] #refresh-modal .cmd-header,
 body[data-info-label-border="box"] #scheduler-modal .cmd-header ,
-body[data-info-label-border="box"] #fan-modal .cmd-header {
+body[data-info-label-border="box"] #fan-modal .cmd-header,
+body[data-info-label-border="box"] #profit-modal .cmd-header {
     border: 1px solid var(--info-label-border);
 }
 body[data-info-label-border="rounded"] #wdconfig-modal .cmd-header,
@@ -9597,7 +9630,8 @@ body[data-info-label-border="rounded"] #oc-modal .cmd-header,
 body[data-info-label-border="rounded"] #statuslog-modal .cmd-header,
 body[data-info-label-border="rounded"] #refresh-modal .cmd-header,
 body[data-info-label-border="rounded"] #scheduler-modal .cmd-header ,
-body[data-info-label-border="rounded"] #fan-modal .cmd-header {
+body[data-info-label-border="rounded"] #fan-modal .cmd-header,
+body[data-info-label-border="rounded"] #profit-modal .cmd-header {
     border: 1px solid var(--info-label-border);
     border-radius: 6px;
 }
@@ -9618,7 +9652,9 @@ body[data-info-label-style="normal"] #refresh-modal .cmd-header .wdconfig-status
 body[data-info-label-style="normal"] #scheduler-modal .cmd-header .cmd-target,
 body[data-info-label-style="normal"] #fan-modal .cmd-header .cmd-target,
 body[data-info-label-style="normal"] #scheduler-modal .cmd-header .wdconfig-status ,
-body[data-info-label-style="normal"] #fan-modal .cmd-header .wdconfig-status {
+body[data-info-label-style="normal"] #fan-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="normal"] #profit-modal .cmd-header .cmd-target,
+body[data-info-label-style="normal"] #profit-modal .cmd-header .wdconfig-status {
     font-weight: 400;
     font-style: normal;
     opacity: 1;
@@ -9640,7 +9676,9 @@ body[data-info-label-style="bold"] #refresh-modal .cmd-header .wdconfig-status,
 body[data-info-label-style="bold"] #scheduler-modal .cmd-header .cmd-target,
 body[data-info-label-style="bold"] #fan-modal .cmd-header .cmd-target,
 body[data-info-label-style="bold"] #scheduler-modal .cmd-header .wdconfig-status ,
-body[data-info-label-style="bold"] #fan-modal .cmd-header .wdconfig-status {
+body[data-info-label-style="bold"] #fan-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="bold"] #profit-modal .cmd-header .cmd-target,
+body[data-info-label-style="bold"] #profit-modal .cmd-header .wdconfig-status {
     font-weight: 600;
     font-style: normal;
     opacity: 1;
@@ -9662,7 +9700,9 @@ body[data-info-label-style="italic"] #refresh-modal .cmd-header .wdconfig-status
 body[data-info-label-style="italic"] #scheduler-modal .cmd-header .cmd-target,
 body[data-info-label-style="italic"] #fan-modal .cmd-header .cmd-target,
 body[data-info-label-style="italic"] #scheduler-modal .cmd-header .wdconfig-status ,
-body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
+body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status,
+body[data-info-label-style="italic"] #profit-modal .cmd-header .cmd-target,
+body[data-info-label-style="italic"] #profit-modal .cmd-header .wdconfig-status {
     font-weight: 400;
     font-style: italic;
     opacity: 1;
@@ -9675,7 +9715,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-dialog::before,
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
-#refresh-modal .cmd-dialog::before {
+#refresh-modal .cmd-dialog::before,
+#profit-modal .cmd-dialog::before {
     top: var(--label-row-h, 40px);
 }
 
@@ -9688,7 +9729,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-dialog::before,
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
-#refresh-modal .cmd-dialog::before {
+#refresh-modal .cmd-dialog::before,
+#profit-modal .cmd-dialog::before {
     background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
@@ -9702,7 +9744,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-body,
 #oc-modal .cmd-body,
 #statuslog-modal .cmd-body,
-#refresh-modal .cmd-body {
+#refresh-modal .cmd-body,
+#profit-modal .cmd-body {
     background: transparent;
 }
 
@@ -9715,7 +9758,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-dialog::before,
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
-#refresh-modal .cmd-dialog::before {
+#refresh-modal .cmd-dialog::before,
+#profit-modal .cmd-dialog::before {
     border-width: 0.5px;
 }
 #wdconfig-modal .fs-list,
@@ -9749,7 +9793,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-body,
 #oc-modal .cmd-body,
 #statuslog-modal .cmd-body,
-#refresh-modal .cmd-body {
+#refresh-modal .cmd-body,
+#profit-modal .cmd-body {
     padding: 4px;
     gap: 4px;
 }
@@ -9924,7 +9969,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-dialog::before,
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
-#refresh-modal .cmd-dialog::before {
+#refresh-modal .cmd-dialog::before,
+#profit-modal .cmd-dialog::before {
     background: color-mix(in srgb, var(--surface-modal) 100%, transparent);
     border: 1px solid var(--border-modal);
 }
@@ -9950,7 +9996,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #color-scheme-modal .cmd-body,
 #color-scheme-json-modal .cmd-body,
 #cmd-modal .cmd-body,
-#logs-modal .cmd-body {
+#logs-modal .cmd-body,
+#profit-modal .cmd-body {
     background: color-mix(in srgb, var(--surface-flat) 100%, transparent);
     margin: 0 3px 3px;
     border-radius: 3px;
@@ -9987,7 +10034,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-body,
 #oc-modal .cmd-body,
 #statuslog-modal .cmd-body,
-#refresh-modal .cmd-body {
+#refresh-modal .cmd-body,
+#profit-modal .cmd-body {
     margin: 3px;
 }
 #wallet-modal .notes-links-wrap {
@@ -10004,7 +10052,8 @@ body[data-info-label-style="italic"] #fan-modal .cmd-header .wdconfig-status {
 #fan-modal .cmd-body,
 #oc-modal .cmd-body,
 #statuslog-modal .cmd-body,
-#refresh-modal .cmd-body {
+#refresh-modal .cmd-body,
+#profit-modal .cmd-body {
     box-shadow: 0 0 0 2px var(--frame-fill), 0 0 0 3px var(--border-modal);
 }
 
@@ -10361,7 +10410,8 @@ body #worker-detail .cmd-dialog {
 #fan-modal .cmd-dialog::before,
 #oc-modal .cmd-dialog::before,
 #statuslog-modal .cmd-dialog::before,
-#refresh-modal .cmd-dialog::before {
+#refresh-modal .cmd-dialog::before,
+#profit-modal .cmd-dialog::before {
     border-color: var(--border-frame);
 }
 #wdconfig-modal .cmd-body,
@@ -10372,7 +10422,8 @@ body #worker-detail .cmd-dialog {
 #fan-modal .cmd-body,
 #oc-modal .cmd-body,
 #statuslog-modal .cmd-body,
-#refresh-modal .cmd-body {
+#refresh-modal .cmd-body,
+#profit-modal .cmd-body {
     box-shadow: 0 0 0 2px var(--frame-fill), 0 0 0 3px var(--border-frame);
 }
 
@@ -10692,7 +10743,8 @@ body #cmd-modal .fs-list-panel {
 #fan-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
 #oc-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
 #statuslog-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
-#refresh-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)) {
+#refresh-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)),
+#profit-modal .cmd-dialog:has(.fs-apply-to-list:not(.hidden)) {
     z-index: 100;
 }
 
@@ -10813,7 +10865,8 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
 .fs-install-services .fs-install-service { min-width: 52px; }
 .sched-warning.hidden { display: none; }
 #scheduler-modal .fs-toolbar-row-top .sched-mode-group ,
-#fan-modal .fs-toolbar-row-top .sched-mode-group {
+#fan-modal .fs-toolbar-row-top .sched-mode-group,
+#profit-modal .fs-toolbar-row-top .sched-mode-group {
     flex: 0 0 auto;
     min-width: 190px;
 }
@@ -10846,7 +10899,8 @@ body #cmd-modal.cmd-tab-output .cmd-dialog > .saved-cmd-toolbar {
     min-width: 110px;
 }
 #scheduler-modal .sched-item-grid ,
-#fan-modal .sched-item-grid {
+#fan-modal .sched-item-grid,
+#profit-modal .sched-item-grid {
     grid-template-columns: 1.4fr 1fr 0.5fr 1.6fr 0.6fr 0.9fr 0.9fr 1.3fr;
 }
 .fs-install-services .fs-remove-services-label { margin-left: 18px; }

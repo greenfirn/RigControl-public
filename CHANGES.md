@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: Fan tab theme colour rules
+
+- **What:** the Fan tab gets its colours ( dialog background, header strip, frame, buttons, field boxes ) from about 50 selector lists that name `#fan-modal` in the theme sections of `app.css`; the Profitability tab only had the layout rules, so it kept the default blue-grey. Added `#profit-modal` next to the generic ones ( dialog, header, body, buttons, fields ), not the Fan specific ones ( fan list, curve, plot ).
+- **Verified:** braces balanced and the rules read through; not rendered in a browser. Only `app.css`: push, `--update`, Ctrl+F5.
+
 ## Profitability tab: same frame and controls as the Fan tab
 
 - **What:** the tab was laid out with plain page elements ( big labels, big note text, full width, no frame ). It now uses what the Fan tab uses: the same centered dialog width, the `tab-upper-frame` frame with the 2 px border, section headers in the accent colour ( "Electricity price" ), the grey strip for the electricity row and the API key / Save / Refresh / GPU type row ( small muted labels, `fs-field-input` boxes ), small help text for the note, and the `wdconfig-table` table style of the Watchdog / Fan tables for the GPU table and the ranked list. The detail panel title is a section header.
