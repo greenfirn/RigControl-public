@@ -14,7 +14,10 @@ Run the agent as a Windows service ( optional )
 install-service.bat ( run as administrator, needs nssm.exe from https://nssm.cc/download next to it, in C:\nssm or on the PATH,
 and the .venv that run.bat creates ) installs the agent as the service "rigcontrol-agent" with NSSM: it starts at boot without a
 login, is started again 5 seconds after the agent exits or crashes, and its output goes to logs\agent.log ( rotated at 5 MB,
-follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-service.bat removes it. update.bat stops and starts the
+follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-service.bat removes it. kill-service.bat ( administrator ) stops the service and everything it runs: the miners ( every program
+from the agent's miners folder ), the fan curve and any agent in a window, then sets the fans back to automatic with py-nvtool --setfan 0. It also disables the service so it does not start at boot
+( to use it again run start-service.bat: it enables the service and starts it ).
+update.bat stops and starts the
 service for you ( run it as administrator ).
 Only the agent is the service, the miners and the fan curve are started by the agent as before. A service has no desktop, so the
 miner consoles are not visible: the agent still reads them for the dashboard's miner log view, or set MINER_CONSOLE=0 in
