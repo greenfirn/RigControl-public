@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: Coins sub tab ( hashrate.no /v2/coins ), shared key and call count
+
+- **What:** new sub tab **Coins** after hashrate.no in `profitability.json`, calling `https://hashrate.no/api/v2/coins`. New entry field `shares` ( id of another sub tab, both servers ): the sub tab uses that tab's API key and counts its calls in the same counter ( hashrate.no's 100 calls are one limit, so a Coins refresh shows up in the "Calls used" of both ), its own key box is hidden and it says so. Its answer is kept separately ( `last` per sub tab ), nothing is requested until Refresh like the first sub tab. `shares` must name a sub tab with its own key, otherwise the entry is left out and logged. The Coin dropdown uses `name`, `coin`, `ticker`, `symbol`, `id` as name fields, I have not seen a real `coins` answer, so the table / filter may need adjusting: paste a short sample ( no key ) and I will build a proper coin table.
+- **Verified:** both servers `py_compile`; `profit_sub_tabs` / call counter extracted and run: two entries read, shared counter shows 2 for both after one call each, a self share, a missing owner and a chained share are rejected and logged; jsdom: the Coins panel hides the key box and the electricity box, shows the "uses the API key" text. Not run against hashrate.no or a real server. Server change: push, `--update`. Your own `profitability.json` is kept by a plain `--update`: use `--update --all` or add the entry by hand.
+
 ## Profitability tab: API key box sized to its hint text
 
 - **What:** the API key box is as wide as the longer of its two hints ( the entry's `key_placeholder` and "a key is saved ( type a new one to replace it )" ) plus 4 characters, instead of stretching to a fixed range.

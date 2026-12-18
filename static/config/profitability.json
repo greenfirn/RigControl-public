@@ -29,6 +29,30 @@
             "min_interval_s": 10,
             "call_limit": 100,
             "call_limit_period": "month"
+        },
+        {
+            "id": "coins",
+            "label": "Coins",
+            "title": "Coins",
+            "note": "Coin data from hashrate.no ( /v2/coins ). It uses the API key and the call count of the hashrate.no sub tab, nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept.",
+            "docs_url": "https://www.hashrate.no/api",
+            "logo_url": "https://image.hashrate.no/gfx/logo.png",
+            "site_url": "https://hashrate.no/coins",
+            "api_url": "https://hashrate.no/api/v2/coins",
+            "key_param": "apiKey",
+            "shares": "hashrateno",
+            "params": {},
+            "filter_label": "Coin",
+            "name_fields": [
+                "name",
+                "coin",
+                "ticker",
+                "symbol",
+                "id"
+            ],
+            "min_interval_s": 10,
+            "call_limit": 100,
+            "call_limit_period": "month"
         }
     ]
 }

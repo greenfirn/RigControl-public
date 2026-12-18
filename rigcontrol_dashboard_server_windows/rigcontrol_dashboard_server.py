@@ -3679,26 +3679,37 @@ def profit_sub_tabs():
             site = str(t.get("site_url") or "")
             if site and not (site.startswith("https://") and len(site) <= 300):
                 site = ""
+            shares = str(t.get("shares") or "")
+            if shares and (not PROFIT_ID_RE.match(shares) or shares == sid):
+                raise ValueError("shares must be the id of another sub tab")
             logo = str(t.get("logo_url") or "")
             if logo and not (logo.startswith("https://") and len(logo) <= 300 and _coin_url_ok(logo)):
                 logo = ""
             out.append({"id": sid, "label": str(t.get("label") or sid)[:40], "title": str(t.get("title") or "")[:80], "note": str(t.get("note") or "")[:1500],
-                        "docs_url": docs if docs.startswith("https://") else "", "logo_url": logo, "site_url": site, "api_url": url, "key_param": kp,
+                        "docs_url": docs if docs.startswith("https://") else "", "logo_url": logo, "site_url": site, "shares": shares, "api_url": url, "key_param": kp,
                         "key_label": str(t.get("key_label") or "API key")[:40], "key_placeholder": str(t.get("key_placeholder") or "")[:100],
                         "params": {str(k): str(v) for k, v in params.items()}, "filter_label": str(t.get("filter_label") or "Filter")[:40],
                         "name_fields": names, "min_interval_s": interval, "call_limit": limit, "call_limit_period": period})
             seen.add(sid)
         except ValueError as e:
             log(f"[Profitability] sub tab '{t.get('id') if isinstance(t, dict) else t}' ignored: {e}")
+    owners = {t["id"] for t in out if not t["shares"]}
+    for t in list(out):
+        if t["shares"] and t["shares"] not in owners:
+            log(f"[Profitability] sub tab '{t['id']}' ignored: shares '{t['shares']}' is not a sub tab with its own key")
+            out.remove(t)
     return out
+def _profit_kid(sub):
+    """The sub tab whose API key and call count this one uses ( itself unless it has shares )"""
+    return sub.get("shares") or sub["id"]
 def profit_calls_info(sub, count_one=False):
     """{count, limit, period} of the calls made to the sub tab's api, the count starts again each day / month ( call_limit_period ), count_one adds a call"""
     now = datetime.now()
     pk = {"day": now.strftime("%Y-%m-%d"), "month": now.strftime("%Y-%m"), "none": "all"}[sub["call_limit_period"]]
-    c = profit_calls.get(sub["id"])
+    c = profit_calls.get(_profit_kid(sub))
     if not isinstance(c, dict) or c.get("period_key") != pk:
         c = {"count": 0, "period_key": pk}
-        profit_calls[sub["id"]] = c
+        profit_calls[_profit_kid(sub)] = c
     if count_one:
         c["count"] = int(c.get("count") or 0) + 1
     return {"count": int(c.get("count") or 0), "limit": sub["call_limit"], "period": sub["call_limit_period"]}
@@ -5723,11 +5734,13 @@ def _profit_find(sid):
 async def get_profitability():
     """The sub tabs from profitability.json with whether a key is saved and the last result of each ( the keys are never sent back )"""
     tabs = await asyncio.to_thread(profit_sub_tabs)
-    return {"sub_tabs": [dict(t, key_set=bool(str(profit_keys.get(t["id"]) or "").strip()), last=profit_last.get(t["id"]), calls=profit_calls_info(t)) for t in tabs]}
+    return {"sub_tabs": [dict(t, key_set=bool(str(profit_keys.get(_profit_kid(t)) or "").strip()), last=profit_last.get(t["id"]), calls=profit_calls_info(t)) for t in tabs]}
 @router.put("/api/profitability/{sid}/key")
 async def put_profitability_key(sid: str, payload: dict):
     """Saves the API key of a sub tab in rigcontrol_config.json, an empty value removes it"""
-    _profit_find(sid)
+    sub = _profit_find(sid)
+    if sub.get("shares"):
+        raise HTTPException(400, f"This sub tab uses the API key of '{sub['shares']}'")
     key = str((payload or {}).get("key") or "").strip()
     if key and not re.match(r"^[A-Za-z0-9_.-]{8,200}$", key):
         raise HTTPException(400, "that does not look like an API key ( letters, digits, . _ - only, 8 - 200 characters )")
@@ -5743,9 +5756,9 @@ async def put_profitability_key(sid: str, payload: dict):
 async def refresh_profitability(sid: str):
     """Fetches the sub tab's api with the saved key and keeps the result"""
     sub = _profit_find(sid)
-    key = str(profit_keys.get(sid) or "").strip()
+    key = str(profit_keys.get(_profit_kid(sub)) or "").strip()
     if not key:
-        raise HTTPException(400, "Save an API key first")
+        raise HTTPException(400, "Save an API key first" + (f" ( in the '{sub['shares']}' sub tab )" if sub.get("shares") else ""))
     if profit_busy.get(sid):
         raise HTTPException(429, "A refresh is already running")
     if time.time() - float(profit_last_try.get(sid) or 0) < sub["min_interval_s"]:

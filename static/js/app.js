@@ -21275,6 +21275,15 @@ function profitBuildPanel(sub) {
     kwhSave.title = "Save the electricity price on the server ( the same value as Settings > Coins )";
     kwhSave.addEventListener("click", () => saveProfitKwh(kwh));
     keyLabel.style.marginLeft = "18px";
+    if (sub.shares) {
+        [keyLabel, key, save].forEach((el) => el.classList.add("hidden"));
+        const owner = profitTabs.find((t) => t.id === sub.shares);
+        const ownerNote = document.createElement("span");
+        ownerNote.className = "fs-slot-writes-label";
+        ownerNote.textContent = `Uses the API key and the call count of ${owner ? owner.label : sub.shares}`;
+        row.append(ownerNote);
+    }
+    if (sub.shares && !Object.values(sub.params || {}).some((v) => String(v).includes("%KWH%"))) [kwhLabel, kwh, kwhSave].forEach((el) => el.classList.add("hidden"));
     row.append(kwhLabel, kwh, kwhSave, keyLabel, key, save);
     panel.appendChild(row);
     const info = document.createElement("div");
