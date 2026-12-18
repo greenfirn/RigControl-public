@@ -21038,6 +21038,35 @@ function profitRenderView(sub) {
         const m = mine.get(row.i);
         head.textContent = `${row.name}${row.brand ? " ( " + row.brand + " )" : ""}` + (m ? `  -  on your workers: ${m.count}x ( ${[...m.rigs].join(", ")} )` : "");
         det.appendChild(head);
+        const views = [["profit", "profit"], ["profit24h", "profit 24h"], ["revenue", "revenue"], ["revenue24h", "revenue 24h"]];
+        const byCoin = new Map();
+        views.forEach(([k, label]) => {
+            const v = row.it[k];
+            if (!v || !v.ticker) return;
+            const e = byCoin.get(v.ticker) || { v, wins: [] };
+            e.wins.push(label);
+            if (Number(v.profit) > Number(e.v.profit)) e.v = v;
+            byCoin.set(v.ticker, e);
+        });
+        const ranked = [...byCoin.entries()].sort((a, b) => Number(b[1].v.profit) - Number(a[1].v.profit));
+        if (ranked.length) {
+            const rt = document.createElement("table");
+            rt.className = "profit-table profit-rank";
+            const rh = document.createElement("tr");
+            ["#", "Coin", "Profit / day", "Revenue / day", "Yield / day", "Best in"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; rh.appendChild(th); });
+            rt.appendChild(rh);
+            ranked.forEach(([tick, e], idx) => {
+                const tr = document.createElement("tr");
+                profitCell(tr, String(idx + 1));
+                profitCell(tr, tick);
+                profitCell(tr, profitNum(e.v.profit, "usd"), Number(e.v.profit) < 0 ? "profit-neg" : "profit-pos");
+                profitCell(tr, profitNum(e.v.revenue, "usd"));
+                profitCell(tr, profitNum(e.v.yield));
+                profitCell(tr, e.wins.join(", "));
+                rt.appendChild(tr);
+            });
+            det.appendChild(rt);
+        }
         const grid = document.createElement("div");
         grid.className = "profit-detail-grid";
         [["profit", "Best profit"], ["profit24h", "Best profit 24h"], ["revenue", "Best revenue"], ["revenue24h", "Best revenue 24h"]].forEach(([k, label]) => {
@@ -21297,7 +21326,14 @@ async function loadProfitability() {
             logo.addEventListener("error", () => logo.remove());
             btn.appendChild(logo);
         }
-        btn.appendChild(document.createTextNode(sub.label));
+        const labelText = document.createTextNode(sub.label);
+        btn.appendChild(labelText);
+        if (sub.logo_url) {
+            const lg = btn.querySelector(".profit-tab-logo");
+            const showLogoOnly = () => { labelText.textContent = ""; lg.style.marginRight = "0"; btn.title = sub.label; btn.setAttribute("aria-label", sub.label); };
+            lg.addEventListener("load", showLogoOnly);
+            if (lg.complete && lg.naturalWidth > 0) showLogoOnly();
+        }
         btn.addEventListener("click", () => profitSelectSub(sub.id));
         bar.appendChild(btn);
         const panel = profitBuildPanel(sub);

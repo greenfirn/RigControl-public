@@ -11239,6 +11239,8 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 .profit-neg { color: #e57373; }
 .profit-detail { border: 1px solid var(--input-border); border-radius: 4px; padding: 8px; margin-bottom: 8px; }
 .profit-detail-head { font-weight: bold; margin-bottom: 6px; }
+.profit-rank { width: auto; min-width: 50%; margin-bottom: 8px; }
+.profit-rank th { cursor: default; position: static; }
 .profit-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
 .profit-detail-card { border: 1px solid var(--input-border); border-radius: 4px; padding: 6px 8px; }
 .profit-detail-title { color: var(--text-secondary); font-size: 0.9em; }

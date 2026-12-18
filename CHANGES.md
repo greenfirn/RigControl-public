@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: sub tab shows only the logo when it loads
+
+- **What:** when a sub tab has a `logo_url` and the image loads, the name text is dropped ( the name stays as the tooltip ), if the image does not load the name is shown as before.
+- **Verified:** `node --check` only, not run in a browser. Only `app.js`: push, `--update`, Ctrl+F5.
+
+## Profitability tab: ranked coins in the GPU detail panel
+
+- **What:** the detail panel of a GPU now starts with a ranked list of the coins in its four views ( profit, profit 24h, revenue, revenue 24h ), one row per coin, best profit first, with profit / revenue / yield per day and which views the coin won ( so 1 to 4 coins, no extra API call ). The service only returns the best coin per view, a real top 5 would need more calls ( `benchmarks` / `coins` ), not done.
+- **Verified:** `node --check`; jsdom: a GPU with a different coin in the revenue view gives 2 rows, ranked by profit. Only `app.js` / `app.css`: push, `--update`, Ctrl+F5.
+
 ## Profitability tab: hidden parts really hide
 
 - **What:** the page has no general `.hidden` rule and the answer box had `display: block` from its own rule, so the Raw content box stayed visible and the toggle did nothing ( also the hidden sub tab panels and the table area ). Added `#profit-modal .hidden { display: none !important; }`. This was missed because the jsdom test does not load the CSS.
