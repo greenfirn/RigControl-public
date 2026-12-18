@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GPU Watts panel: electricity cost on a second line
+
+**What:** the overview GPU Watts panel keeps the total watts on top and gets a second two-column line: kWh per day on the left, the cost per day on the right ( `--` until Electricity ( USD per kWh ) is set in Settings > Server > Coins ).
+**Verified:** `node --check` only; not opened in a browser.
+
+## Overview: Workers / GPU / Docker in one info panel, CPU / GPU / AUX services in another
+
+**What:** the overview info panels Workers, GPU and Docker are now one panel with three rows ( name on the left, number on the right, Workers on top, then GPU, then Docker ), and CPU Services, GPU Services and AUX Services are one panel with three rows ( CPU, GPU, AUX ) under a "Services" label. The tooltips ( running containers, active AUX service, mining / active ) are on the rows. The Info panels hide options still work per row; a panel disappears when all its rows are hidden. GPU Watts, algos, efficiency and the coin panels are unchanged.
+**Verified:** `node --check` only; not opened in a browser.
+
 ## CPU dropdown + watts box + Apply in Settings > Server > Coins
 
 **What:** above the CPU watts JSON there is a CPU dropdown ( CPU models your workers report plus the ones already in the list ), a Watts box and an **Apply** button: pick a CPU, type the watts ( the box shows the current value ), Apply writes it into the list and saves. The JSON box still works for editing by hand.
