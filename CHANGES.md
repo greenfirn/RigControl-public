@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fan tab: Send it works with only a default fan value
+
+- **What:** Send it refused with "Add at least one algo row" when only the default fan value was set. It now sends when there is at least one algo row or a default value ( the generated `gpu_apply_fans.sh` then has just the default `*)` block, every algo uses it ). Same for sending checked saved profiles: a worker whose profiles have no rows but a default value gets the command; the "no rows" message only shows when there is neither.
+- **Verified:** `node --check`; the script the tab builds with no rows `bash -n` ok and the Windows agent's parser reads it ( `{'*': ('curve', '30:30,65:100')}` ). Not run in a browser. Ctrl+F5 after the update.
+
 ## rigcontrol_agent README: get-update.bat in Windows worker - update
 
 - **What:** the Windows worker update steps now start with the `get-update.bat` curl block ( download it, run `.\get-update.bat`, then `.\update.bat` ) and say to run it before every update; the `update.bat.new` note points to it.

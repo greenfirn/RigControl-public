@@ -16377,8 +16377,8 @@ function fanSendChecked() {
         }
     }
     const cmds = new Map();
-    byWorker.forEach((e, w) => { if (e.rows.length) cmds.set(w, fanBuildCommand(e.rows, e.applyAlgo, e.def, e.svc)); });
-    if (cmds.size === 0) { alert("The checked fan profiles have no rows"); return; }
+    byWorker.forEach((e, w) => { if (e.rows.length || e.def) cmds.set(w, fanBuildCommand(e.rows, e.applyAlgo, e.def, e.svc)); });
+    if (cmds.size === 0) { alert("The checked fan profiles have no rows and no default fan value"); return; }
     const distinct = new Set(cmds.values());
     if (document.getElementById("confirm-fan")?.checked && distinct.size > 1) {
         alert("Confirm can't be used when the checked profiles send different commands to different workers, untick Confirm.");
@@ -16443,7 +16443,7 @@ function fanSendIt() {
     if (fanCheckedIds.size > 0) { fanSendChecked(); return; }
     const rows = fanCollectRows();
     if (rows === null) return;
-    if (!rows.length) { alert("Add at least one algo row"); return; }
+    if (!rows.length && fanDefaultValue() === "") { alert("Add at least one algo row, or set the default fan value"); return; }
     const svc = fanServiceValues();
     if (svc === null) return;
     fanSend(fanBuildCommand(rows, fanApplyAlgo, fanDefaultValue(), document.getElementById("fan-svc-apply")?.checked ? svc : {}), fanApplyAlgo ? `Sending fan settings and applying "${fanApplyAlgo}" on {n}` : "Sending fan settings to {n}");
