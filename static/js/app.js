@@ -13108,7 +13108,7 @@ function fsMinerTemplateText(minerName) {
         joinText + ", " + urlText,
         "empty PASS drops the pass flag"
     ];
-    if (def.api_args) lines.push("api: " + def.api_args + " ( host " + (def.api_host || "127.0.0.1") + ", port " + (def.api_port || "-") + " ), not added when ARGS already set it");
+    if (def.api_args) lines.push("api: " + def.api_args + " ( host " + (def.api_host || "127.0.0.1") + ", port " + (def.api_port || "-") + " ), a flag is not added when ARGS already set it");
     if (lower.startsWith("srbminer")) lines.push("ALGO: separate multiple algos with ;");
     return lines.join("\n");
 }
@@ -13191,14 +13191,23 @@ function knownMinerApiArgs(minerLower, argsText, service) {
     const tpl = def && typeof def.api_args === "string" ? def.api_args.trim() : "";
     if (!tpl) return "";
     const { host, port } = knownMinerApiEndpoint(def, service);
-    if (tpl.includes("%API_PORT%") && !port) return "";
     const args = String(argsText || "");
-    const flags = tpl.split(/\s+/).map((t) => t.split(/[=:]/)[0]).filter((t) => /^-/.test(t));
-    for (const f of flags) {
-        const esc = f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        if (new RegExp("(^|\\s)" + esc + "(=|\\s|$)").test(args)) return "";
+    const groups = [];
+    for (const tok of tpl.split(/\s+/).filter(Boolean)) {
+        if (/^-/.test(tok) || !groups.length) groups.push({ flag: /^-/.test(tok) ? tok.split(/[=:]/)[0] : "", toks: [tok] });
+        else groups[groups.length - 1].toks.push(tok);
     }
-    return tpl.replace(/%API_HOST%/g, host).replace(/%API_PORT%/g, port);
+    const keep = [];
+    for (const g of groups) {
+        const text = g.toks.join(" ");
+        if (g.flag) {
+            const esc = g.flag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            if (new RegExp("(^|\\s)" + esc + "(=|\\s|$)").test(args)) continue;
+        }
+        if (text.includes("%API_PORT%") && !port) continue;
+        keep.push(text);
+    }
+    return keep.join(" ").replace(/%API_HOST%/g, host).replace(/%API_PORT%/g, port);
 }
 function buildKnownMinerCommand(minerName, algoText, poolUrls, poolSsl, tlsOn, argsText, cpuConfigText, passText, argsOnly, service, noApi) {
     const miner = (minerName || "").trim().toLowerCase();

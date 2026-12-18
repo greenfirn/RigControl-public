@@ -146,7 +146,7 @@
             "pool_template": "--url %POOL% --user %WALLET% --pass %PASS%",
             "api_host": "127.0.0.1",
             "api_port": "4000",
-            "api_args": "--api-port %API_PORT%",
+            "api_args": "--ui-plain --api-port %API_PORT%",
             "install_url_windows": "https://github.com/andru-kun/wildrig-ng/releases/download/%VERSION%/wildrig-ng-windows-%VERSION%.zip",
             "bin_windows": "wildrig-ng.exe",
             "version": "1.0.13"

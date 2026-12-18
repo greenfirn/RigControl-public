@@ -21,7 +21,7 @@ The key is the miner name ( a flightsheet miner name that matches it uses the te
 | `pool_template` | the pool part of the command, with `%POOL%`, `%WALLET%`, `%PASS%` |
 | `suffix_template` | optional text added after the pool part |
 | `api_host`, `api_port` | where the agent reads the miner stats. `api_port_cpu`, `api_port_gpu`, `api_port_aux` set a port per service |
-| `api_args` | the api flag added to the command, with `%API_HOST%` and `%API_PORT%` ( not added when the args already have it ) |
+| `api_args` | the flags added to the miner command ( not to the args ), with `%API_HOST%` and `%API_PORT%`. each flag is checked on its own: a flag, with its value, is left out when the args already have that flag, the others are still added. a flag with `%API_PORT%` is left out when the template has no `api_port` |
 | `bin` | the miner executable name |
 | `install_url` | download link of a miner that is not built in, `%VERSION%` is replaced by the version. A miner with an install link is loaded in the flightsheet as a custom miner, so the link can be changed and saved as a new flightsheet |
 | `install_sha256_url` | link to the checksum file the miner publishes for its download ( text with the sha256, e.g. `sha256sum` output ), `%INSTALL_URL%` = the install link, `%VERSION%` is replaced. The worker checks the download against it ( not for an overridden link ) |
