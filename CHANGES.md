@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview earnings - profit panel is last
+
+**What:** the `earnings - profit / day` panel is now the last coin panel on the overview, after the per-coin panels.
+**Verified:** `node --check` only.
+
+## Overview all coins panel: one row, earnings - profit
+
+**What:** the first overview coin panel is a single row of USD, `earnings - profit` for the day ( for example `$5.05 - $3.90` ), labelled `Earnings - profit / day`; `--` for a part that is not available yet.
+**Verified:** `node --check` only.
+
 ## Overview info panels back to the original layout
 
 **What:** Workers, GPU, Docker, CPU Services, GPU Services, AUX Services and GPU Watts are separate panels again, as before the combining and the extra rows ( the GPU Watts electricity rows are removed ). The per-coin profit panels on the overview and the coin panels on the GPUs / CPUs tabs are kept.
@@ -35,9 +45,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **What:** in the coin panels ( GPUs / CPUs tabs ) and the All coins totals, each of the three lines is now two columns: the coin amount, kWh or the word `profit` / `revenue` on the left, the USD value on the right ( the USD is no longer in brackets ).
 **Verified:** `node --check` only; not opened in a browser.
 
-## Overview: the Day panel of each coin
+## Overview: slim per-coin day panels and an all coins panel
 
-**What:** the overview ( and the other tabs that keep the normal panels ) show one panel per coin being mined by the selected workers: the same three-row Day panel as on the GPUs / CPUs tabs ( coins per day with USD, kWh per day with cost, profit, coin name at the bottom ). Week and Month stay on the GPUs / CPUs tabs. This replaces the per-coin profit panels.
+**What:** the overview ( and the other tabs that keep the normal panels ) show, at the end of the row, an **All coins / day** panel first ( Earnings on the top row, Profit under it, both USD, profit = earnings minus power cost, `--` until prices and the electricity price are set ), then one slim panel per coin being mined by the selected workers: coins per day on the left, USD on the right, `<coin> / day` at the bottom. The GPUs / CPUs tabs keep the three-row Day / Week / Month panels.
 **Verified:** `node --check` only; not opened in a browser.
 
 ## Coin info panels are three levels: coins, power, profit
