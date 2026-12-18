@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: electricity price in the same row as the API key
+
+- **What:** the electricity box and its Save are now the first items of the API key row ( Electricity USD per kWh, Save, API key, Save, Refresh ), the separate strip and its "Electricity price" header at the top are gone. It is still the one global value ( Settings > Coins ), every sub tab shows the same number. It was removed from the view-only disabled id list because the box has no fixed id any more ( the whole tab is not available in view-only mode ).
+- **Verified:** `node --check`; jsdom run updated for the new box. CSS not rendered in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: GPU type filter in its own row
+
+- **What:** the GPU type dropdown moved out of the API key / Save / Refresh row into its own grey strip below the info line and above the table, same look as the other strips.
+- **Verified:** `node --check`; jsdom: filter still lists the GPUs, filters the table and the raw content. CSS not rendered in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: clicking a table row no longer changes the GPU filter
+
+- **What:** a click on a row only opens the detail panel of that GPU above the table ( the row is highlighted, click it again to close ), the GPU type dropdown and the rows listed stay as they are. Picking a GPU in the dropdown still filters the table and shows its detail panel.
+- **Verified:** `node --check`; jsdom: clicking a row shows its detail panel, the dropdown value and the row count do not change, clicking again hides it. CSS not rendered in a browser. Push, `--update`, Ctrl+F5.
+
 ## Profitability tab: same classes as the Fan / Watchdog tabs for every element
 
 - **What:** went through each element of the tab and gave it what the Fan / Watchdog tabs use: the sub tab bar uses the Watchdog sub tab classes ( `wdconfig-main-tabs` / `wdconfig-main-tab-btn` ) instead of the Settings ones, **Save** buttons are the plain `cmd-btn` like the Fan Save ( no orange `send-it` ), the "My GPUs first" box is a `checkbox-label` with `checkbox-text`, the sub tab content starts with a section header, the table area has a "GPU estimates" section header and the **Raw content** toggle is a section header too ( ▼ / ▲ ).

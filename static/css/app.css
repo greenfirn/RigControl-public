@@ -11294,6 +11294,7 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 .profit-table th { cursor: pointer; user-select: none; }
 .profit-table tbody tr { cursor: pointer; }
 .profit-table tbody tr:hover { background: var(--rig-row-not-selected-has-rig-name-hover-bg); }
+.profit-table tr.profit-picked { background: var(--rig-row-not-selected-has-rig-name-hover-bg); }
 .profit-table tr.profit-mine td:first-child { border-left: 3px solid var(--text-accent); }
 .profit-pos { color: var(--text-success); }
 .profit-neg { color: var(--text-danger); }
@@ -11315,6 +11316,7 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
     vertical-align: middle;
     margin-right: 6px;
 }
+.profit-filter-row { margin: 0; }
 .profit-gpu-label {
     margin-left: 12px;
 }

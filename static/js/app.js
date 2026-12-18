@@ -310,7 +310,6 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
-    "btn-profit-kwh-save",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
     "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux", "btn-wd-send-oc", "btn-wd-oc-send-cmd",
@@ -20942,6 +20941,7 @@ function profitFillFilter(sub) {
     sel.value = names.includes(prev) ? prev : "";
 }
 let profitSort = {};
+let profitPicked = {};
 function profitNorm(s) {
     return String(s || "").toLowerCase().replace(/nvidia|geforce|radeon|amd|intel|graphics|\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
 }
@@ -21037,8 +21037,10 @@ function profitRenderView(sub) {
         const c = typeof av === "string" ? String(av).localeCompare(String(bv)) : (Number.isFinite(av) ? av : -Infinity) - (Number.isFinite(bv) ? bv : -Infinity);
         return (c || a.name.localeCompare(b.name)) * sort.dir;
     });
-    if (want && shown.length) {
-        const row = shown[0];
+    const pick = want || profitPicked[sub.id] || "";
+    const pickRow = pick ? rows.find((x) => x.name === pick) : null;
+    if (pickRow) {
+        const row = pickRow;
         const det = document.createElement("div");
         det.className = "profit-detail";
         const head = document.createElement("div");
@@ -21127,7 +21129,8 @@ function profitRenderView(sub) {
     shown.forEach((x) => {
         const tr = document.createElement("tr");
         if (x.mine) tr.className = "profit-mine";
-        tr.title = "Click to show the details of this GPU";
+        tr.title = "Click to show the details of this GPU ( click again to hide them )";
+        if (pickRow && x.name === pickRow.name) tr.classList.add("profit-picked");
         profitCell(tr, x.name);
         profitCell(tr, x.brand);
         profitCell(tr, x.mine ? `${x.mine}x` : "");
@@ -21138,10 +21141,9 @@ function profitRenderView(sub) {
         profitCell(tr, x.rcoin);
         profitCell(tr, profitNum(x.rprofit, "usd"), x.rprofit < 0 ? "profit-neg" : "profit-pos");
         tr.addEventListener("click", () => {
-            const sel = panel.querySelector(".profit-filter");
-            if (sel.value === x.name) return;
-            sel.value = x.name;
-            sel.dispatchEvent(new Event("change"));
+            if (profitPicked[sub.id] === x.name) delete profitPicked[sub.id];
+            else profitPicked[sub.id] = x.name;
+            profitRenderView(sub);
         });
         tbody.appendChild(tr);
     });
@@ -21246,11 +21248,33 @@ function profitBuildPanel(sub) {
     all.value = "";
     all.textContent = "- All -";
     filter.appendChild(all);
-    row.append(keyLabel, key, save, refresh, fLabel, filter);
+    const kwhLabel = document.createElement("label");
+    kwhLabel.className = "fs-slot-writes-label";
+    kwhLabel.textContent = "Electricity USD per kWh:";
+    kwhLabel.title = "One electricity price for the whole dashboard: the same value as Settings > Coins. It is used for the power cost of the coin panels and sent as the power cost to the sub tabs.";
+    const kwh = document.createElement("input");
+    kwh.type = "number";
+    kwh.min = "0";
+    kwh.max = "100";
+    kwh.step = "0.001";
+    kwh.className = "fs-field-input profit-kwh";
+    kwh.style.width = "90px";
+    kwh.value = profitKwhValue;
+    const kwhSave = document.createElement("button");
+    kwhSave.className = "cmd-btn profit-kwh-save";
+    kwhSave.textContent = "Save";
+    kwhSave.title = "Save the electricity price on the server ( the same value as Settings > Coins )";
+    kwhSave.addEventListener("click", () => saveProfitKwh(kwh));
+    keyLabel.style.marginLeft = "18px";
+    row.append(kwhLabel, kwh, kwhSave, keyLabel, key, save, refresh);
     panel.appendChild(row);
     const info = document.createElement("div");
     info.className = "input-help profit-info";
     panel.appendChild(info);
+    const frow = document.createElement("div");
+    frow.className = "fs-slot-writes fs-install-services profit-filter-row";
+    frow.append(fLabel, filter);
+    panel.appendChild(frow);
     const view = document.createElement("div");
     view.className = "profit-view hidden";
     panel.appendChild(view);
@@ -21287,19 +21311,21 @@ function profitBuildPanel(sub) {
     });
     return panel;
 }
+let profitKwhValue = 0;
+function profitSetKwhBoxes(v) {
+    profitKwhValue = v;
+    document.querySelectorAll("#profit-modal .profit-kwh").forEach((el) => { el.value = v; });
+}
 async function loadProfitKwh() {
-    const el = document.getElementById("profit-kwh");
-    if (!el) return;
     try {
         const res = await fetch(`${API}/api/coin-profit/config`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        el.value = (await res.json()).kwh_price_usd || 0;
+        profitSetKwhBoxes((await res.json()).kwh_price_usd || 0);
     } catch (err) {
-        el.value = Number(coinProfit.kwh_price_usd || 0);
+        profitSetKwhBoxes(Number(coinProfit.kwh_price_usd || 0));
     }
 }
-async function saveProfitKwh() {
-    const el = document.getElementById("profit-kwh");
+async function saveProfitKwh(el) {
     const v = el.value === "" ? 0 : Number(el.value);
     if (!(v >= 0 && v <= 100)) { profitStatus("The electricity price must be 0 - 100 USD per kWh"); return; }
     try {
@@ -21307,6 +21333,7 @@ async function saveProfitKwh() {
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
         coinProfit = body;
+        profitSetKwhBoxes(body.kwh_price_usd || 0);
         updateActionStats();
         const other = document.getElementById("coins-kwh");
         if (other) other.value = body.kwh_price_usd || 0;
@@ -24311,7 +24338,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-miner-close-x")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
     document.getElementById("miners-config-raw")?.addEventListener("input", resizeMinersConfigRaw);
-    document.getElementById("btn-profit-kwh-save")?.addEventListener("click", saveProfitKwh);
     document.getElementById("mappings-config-raw")?.addEventListener("input", resizeMappingsConfigRaw);
     document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); loadTemplatesConfig(); });
     document.getElementById("btn-mappings-config-apply")?.addEventListener("click", applyMappingsConfig);
