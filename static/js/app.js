@@ -310,6 +310,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
+    "btn-profit-hrno-save", "btn-profit-hrno-refresh",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
     "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux", "btn-wd-send-oc", "btn-wd-oc-send-cmd",
@@ -914,6 +915,7 @@ const TAB_ICON_DEFAULTS = {
     "fan": "\uD83C\uDF00",
     "overclocking": "\u26A1",
     "watchdog": "\uD83D\uDC15",
+    "profitability": "\uD83D\uDCB9",
     "statuslog": "\uD83D\uDCDC",
     "settings": "\u2699\uFE0F",
 };
@@ -9700,6 +9702,7 @@ function switchViewTab(tabName) {
     }
     if (tabName === "gpus") renderGpusTab();
     if (tabName === "cpus") renderCpusTab();
+    if (tabName === "profitability") loadProfitHashrateNo();
     applyActiveTabDefaultWidth(true);
     updateActionStats();
 }
@@ -20843,6 +20846,156 @@ async function copyTemplatesAgentApiCmd() {
     const n = (cmd.match(/_API_PORT=/g) || []).length;
     if (statusEl) statusEl.textContent = `Copied: sets ${n} miner api host / port in /etc/rigcontrol/rigcontrol-agent.conf, run it on the worker`;
 }
+let profitHrnoData = null;
+const PROFIT_GPU_NAME_FIELDS = ["name", "gpu", "gpuName", "gpu_name", "model", "title", "id"];
+function profitGpuName(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return "";
+    for (const f of PROFIT_GPU_NAME_FIELDS) {
+        if (typeof item[f] === "string" && item[f].trim()) return item[f].trim();
+    }
+    return "";
+}
+function profitFindGpuList(data) {
+    const isList = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => x && typeof x === "object" && !Array.isArray(x)) && a.some((x) => profitGpuName(x));
+    if (isList(data)) return { path: [], list: data };
+    if (data && typeof data === "object") {
+        for (const k of Object.keys(data)) {
+            if (isList(data[k])) return { path: [k], list: data[k] };
+        }
+        for (const k of Object.keys(data)) {
+            const v = data[k];
+            if (v && typeof v === "object" && !Array.isArray(v)) {
+                for (const k2 of Object.keys(v)) {
+                    if (isList(v[k2])) return { path: [k, k2], list: v[k2] };
+                }
+            }
+        }
+    }
+    return null;
+}
+function profitFilteredText() {
+    const sel = document.getElementById("profit-hrno-gpu");
+    const want = sel ? sel.value : "";
+    if (!profitHrnoData) return null;
+    const found = profitFindGpuList(profitHrnoData);
+    if (!want || !found) return JSON.stringify(profitHrnoData, null, 2);
+    const kept = found.list.filter((x) => profitGpuName(x) === want);
+    if (!found.path.length) return JSON.stringify(kept, null, 2);
+    const copy = JSON.parse(JSON.stringify(profitHrnoData));
+    let cur = copy;
+    for (let i = 0; i < found.path.length - 1; i++) cur = cur[found.path[i]];
+    cur[found.path[found.path.length - 1]] = kept;
+    return JSON.stringify(copy, null, 2);
+}
+function profitFillGpuSelect() {
+    const sel = document.getElementById("profit-hrno-gpu");
+    if (!sel) return;
+    const prev = sel.value || localStorage.getItem("profitHrnoGpu") || "";
+    sel.innerHTML = "";
+    const all = document.createElement("option");
+    all.value = "";
+    all.textContent = "- All -";
+    sel.appendChild(all);
+    const found = profitHrnoData ? profitFindGpuList(profitHrnoData) : null;
+    if (!found) {
+        sel.disabled = true;
+        sel.title = profitHrnoData ? "No GPU names were found in this answer, so it can not be filtered" : "Refresh first, the names come from the answer";
+        return;
+    }
+    const names = [...new Set(found.list.map(profitGpuName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    names.forEach((n) => {
+        const o = document.createElement("option");
+        o.value = n;
+        o.textContent = n;
+        sel.appendChild(o);
+    });
+    sel.disabled = false;
+    sel.title = "Show only the estimates of one GPU type ( the names found in the answer )";
+    sel.value = names.includes(prev) ? prev : "";
+}
+function profitShowResult(info) {
+    const out = document.getElementById("profit-hrno-out");
+    const infoEl = document.getElementById("profit-hrno-info");
+    const keyEl = document.getElementById("profit-hrno-key");
+    const last = info && info.last;
+    if (keyEl) keyEl.placeholder = info && info.key_set ? "a key is saved ( type a new one to replace it )" : "paste your hashrate.no API key";
+    profitHrnoData = null;
+    if (!last) {
+        if (out) out.value = "";
+        if (infoEl) infoEl.textContent = info && info.key_set ? "Key saved. Press Refresh to get the estimates." : "";
+        profitFillGpuSelect();
+        return;
+    }
+    const when = new Date((last.fetched || 0) * 1000).toLocaleString();
+    if (infoEl) infoEl.textContent = `${last.ok ? "Fetched" : "Failed"} ${when}: ${last.message || ""}`;
+    if (last.ok) {
+        try { profitHrnoData = JSON.parse(last.content); } catch (e) { profitHrnoData = null; }
+    }
+    profitFillGpuSelect();
+    if (out) {
+        out.value = profitHrnoData !== null ? (profitFilteredText() || "") : (last.content || "");
+        autoGrowTextareaKeepScroll(out);
+    }
+}
+function profitStatus(text) {
+    const el = document.getElementById("profit-status");
+    if (el) el.textContent = text;
+}
+async function loadProfitHashrateNo() {
+    try {
+        const res = await fetch(`${API}/api/hashrate-no`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        profitShowResult(await res.json());
+    } catch (err) {
+        profitStatus(`Could not load: ${err.message}`);
+    }
+}
+async function saveProfitHashrateKey() {
+    const keyEl = document.getElementById("profit-hrno-key");
+    const key = (keyEl?.value || "").trim();
+    let info = null;
+    try { info = await (await fetch(`${API}/api/hashrate-no`)).json(); } catch (e) { /* the save below reports the problem */ }
+    if (!key) {
+        if (!info || !info.key_set) { profitStatus("Type the API key first"); return; }
+        if (!confirm("Remove the saved hashrate.no API key from the server?")) return;
+    }
+    profitStatus("Saving…");
+    try {
+        const res = await fetch(`${API}/api/hashrate-no/key`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        if (keyEl) keyEl.value = "";
+        profitStatus(data.key_set ? "Key saved" : "Key removed");
+        await loadProfitHashrateNo();
+    } catch (err) {
+        profitStatus(`Save failed: ${err.message}`);
+    }
+}
+async function refreshProfitHashrateNo() {
+    const btn = document.getElementById("btn-profit-hrno-refresh");
+    if (btn) btn.disabled = true;
+    profitStatus("Asking hashrate.no…");
+    try {
+        const res = await fetch(`${API}/api/hashrate-no/refresh`, { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        profitShowResult(data);
+        profitStatus(data.last && data.last.ok ? "Refreshed" : "hashrate.no answered with an error");
+    } catch (err) {
+        profitStatus(err.message);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+function onProfitGpuSelect() {
+    const sel = document.getElementById("profit-hrno-gpu");
+    localStorage.setItem("profitHrnoGpu", sel ? sel.value : "");
+    const out = document.getElementById("profit-hrno-out");
+    if (out && profitHrnoData !== null) {
+        out.value = profitFilteredText() || "";
+        autoGrowTextareaKeepScroll(out);
+    }
+}
 function resizeMinersConfigRaw() {
     autoGrowTextareaKeepScroll(document.getElementById("miners-config-raw"));
 }
@@ -23743,6 +23896,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-miner-close-x")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
     document.getElementById("miners-config-raw")?.addEventListener("input", resizeMinersConfigRaw);
+    document.getElementById("btn-profit-hrno-save")?.addEventListener("click", saveProfitHashrateKey);
+    document.getElementById("btn-profit-hrno-refresh")?.addEventListener("click", refreshProfitHashrateNo);
+    document.getElementById("profit-hrno-gpu")?.addEventListener("change", onProfitGpuSelect);
     document.getElementById("mappings-config-raw")?.addEventListener("input", resizeMappingsConfigRaw);
     document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); loadTemplatesConfig(); });
     document.getElementById("btn-mappings-config-apply")?.addEventListener("click", applyMappingsConfig);

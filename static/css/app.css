@@ -3330,7 +3330,8 @@ h1 {
 #refresh-modal #agentconf-raw,
 #refresh-modal #templates-config-raw,
 #refresh-modal #miners-config-raw,
-#refresh-modal #mappings-config-raw {
+#refresh-modal #mappings-config-raw,
+#profit-modal #profit-hrno-out {
     display: block;
     width: 100%;
     box-sizing: border-box;
@@ -11213,3 +11214,21 @@ body #cmd-modal .cmd-output { padding: 6px 8px; margin: 0; border-bottom-width: 
 #sticky-top-wrap, #action-bar, #filter-bar { transition: transform 0.25s ease; }
 body.bars-hidden #sticky-top-wrap, body.bars-hidden #action-bar, body.bars-hidden #filter-bar { transform: translateY(-130%); pointer-events: none; }
 body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-bar-height-main: 0px; }
+
+.profit-key-row {
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 8px 0;
+}
+.profit-key-input {
+    flex: 1 1 260px;
+    min-width: 200px;
+    max-width: 420px;
+}
+.profit-gpu-label {
+    margin-left: 12px;
+}
+#profit-modal #profit-hrno-gpu {
+    min-width: 200px;
+}

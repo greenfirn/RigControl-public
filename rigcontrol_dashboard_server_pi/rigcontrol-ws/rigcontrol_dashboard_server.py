@@ -258,6 +258,8 @@ coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
+hashrate_no: dict = {"api_key": "", "last": None, "busy": False, "last_try": 0.0}
+HASHRATE_NO_API = "https://hashrate.no/api"
 coins_in_config = False
 server_flags: dict = {"full_refresh": True}
 dashboard_since = 0.0
@@ -2508,6 +2510,9 @@ def load_all_settings():
             fan_profiles.update(config.get("fan_profiles") or {})
             fan_migrated = bool(config.get("fan_migrated", False))
             miner_version_check.update(config.get("miner_version_check") or {})
+            _hn = config.get("hashrate_no")
+            if isinstance(_hn, dict):
+                hashrate_no["api_key"] = str(_hn.get("api_key") or "")
             _cp = config.get("coin_profit")
             if isinstance(_cp, dict):
                 coin_profit["enabled"] = bool(_cp.get("enabled", True))
@@ -2603,6 +2608,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
+            "hashrate_no": {"api_key": hashrate_no["api_key"]},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
             "telemetry_visible_groups": telemetry_visible_groups,
@@ -3607,6 +3613,50 @@ def load_coin_profit_coins():
     else:
         coin_profit["coins"] = {}
         log(f"[CoinProfit] No coins loaded: {err}")
+def _hashrate_no_redact(text, key):
+    text = str(text or "")
+    return text.replace(key, "***") if key else text
+def hashrate_no_fetch():
+    """Blocking: asks hashrate.no for the gpuEstimates with the saved key ( the key never leaves the server ), keeps and returns the result"""
+    from urllib.parse import urlencode
+    import urllib.request
+    import urllib.error
+    key = str(hashrate_no.get("api_key") or "").strip()
+    res = {"fetched": time.time(), "ok": False, "status": None, "message": "", "content": ""}
+    if not key:
+        res["message"] = "No API key saved"
+        return res
+    params = {"apiKey": key}
+    kwh = coin_profit.get("kwh_price_usd") or 0
+    if isinstance(kwh, (int, float)) and 0 < kwh <= 1:
+        params["powerCost"] = f"{kwh:g}"
+    url = f"{HASHRATE_NO_API}/v2/gpuEstimates?{urlencode(params)}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "RigControl-dashboard", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            res["status"] = r.status
+            raw = r.read(5_000_000).decode("utf-8", errors="replace")
+        try:
+            text = json.dumps(json.loads(raw), indent=2, ensure_ascii=False)
+        except ValueError:
+            text = raw
+        if len(text) > 1_500_000:
+            text = text[:1_500_000] + "\n... cut ( the response is longer )"
+        res["ok"] = True
+        res["content"] = text
+        res["message"] = f"OK, {len(raw) // 1024 + 1} KB" + (f", power cost {params['powerCost']}" if "powerCost" in params else ", default power cost")
+    except urllib.error.HTTPError as e:
+        res["status"] = e.code
+        body = ""
+        try:
+            body = _hashrate_no_redact(e.read(400).decode("utf-8", errors="replace"), key).strip()
+        except Exception:
+            pass
+        hint = {401: "the API key was not accepted", 403: "the API key was not accepted or has no access", 429: "too many requests, try again later"}.get(e.code, "")
+        res["message"] = f"HTTP {e.code}" + (f", {hint}" if hint else "") + (f": {body}" if body else "")
+    except Exception as e:
+        res["message"] = _hashrate_no_redact(f"Request failed: {e}", key)
+    return res
 def _coin_profit_config():
     d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"]}
     if coins_in_config:
@@ -5562,6 +5612,40 @@ async def save_mappings_config(payload: dict):
         raise HTTPException(500, f"Failed to save mappings.json: {e}")
     log(f"[Mappings] Saved {path}")
     return {"ok": True}
+@router.get("/api/hashrate-no")
+async def get_hashrate_no():
+    """Whether a hashrate.no API key is saved ( the key is never sent back ) and the last result"""
+    return {"key_set": bool(str(hashrate_no.get("api_key") or "").strip()), "last": hashrate_no.get("last")}
+@router.put("/api/hashrate-no/key")
+async def put_hashrate_no_key(payload: dict):
+    """Saves the hashrate.no API key in rigcontrol_config.json, an empty value removes it"""
+    key = str((payload or {}).get("key") or "").strip()
+    if key and not re.match(r"^[A-Za-z0-9_.-]{8,200}$", key):
+        raise HTTPException(400, "that does not look like an API key ( letters, digits, . _ - only, 8 - 200 characters )")
+    hashrate_no["api_key"] = key
+    if not key:
+        hashrate_no["last"] = None
+    await save_all_settings_async()
+    log(f"[HashrateNo] API key {'saved' if key else 'removed'}")
+    return {"status": "success", "key_set": bool(key)}
+@router.post("/api/hashrate-no/refresh")
+async def refresh_hashrate_no():
+    """Fetches the hashrate.no gpuEstimates with the saved key and keeps the result"""
+    if not str(hashrate_no.get("api_key") or "").strip():
+        raise HTTPException(400, "Save an API key first")
+    if hashrate_no.get("busy"):
+        raise HTTPException(429, "A refresh is already running")
+    if time.time() - float(hashrate_no.get("last_try") or 0) < 10:
+        raise HTTPException(429, "Wait a few seconds between refreshes")
+    hashrate_no["busy"] = True
+    hashrate_no["last_try"] = time.time()
+    try:
+        res = await asyncio.to_thread(hashrate_no_fetch)
+    finally:
+        hashrate_no["busy"] = False
+    hashrate_no["last"] = res
+    log(f"[HashrateNo] Refresh: {res['message']}")
+    return {"key_set": True, "last": res}
 @router.get("/sw.js")
 async def dashboard_service_worker():
     js = (
