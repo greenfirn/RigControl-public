@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows telemetry: a GPU whose NVML core offset is unsupported is not asked again
+
+- **What:** NVML was asked for the core offset on every poll and answered NOT_SUPPORTED each time before NvAPI was used. A GPU that answers NOT_SUPPORTED is now remembered and goes straight to NvAPI ( the NvAPI struct version that worked was already remembered ). Per GPU, until the agent restarts.
+- **Verified:** `py_compile` only. NvAPI read confirmed on the user's Windows rig ( GPU 0 +200 ).
+
 ## Windows telemetry: core offset read through NvAPI when NVML does not support it
 
 - **What:** on most Windows drivers `nvmlDeviceGetGpcClkVfOffset` answers NOT_SUPPORTED, so the Core Offset column stayed `--`. For the GPUs NVML gave no offset for, the agent now reads it through `nvapi64.dll` ( `NvAPI_GPU_GetPstates20`, the graphics clock delta of the highest performance state, kHz to MHz ), matching GPUs to nvidia-smi indexes by PCI bus number. NVML is still tried first. The agent console logs once: `[Telemetry] core offset: NvAPI loaded ...`, or why it could not ( missing function, `NvAPI_GPU_GetPstates20 returned <rc>`, e.g. -9 = struct version not accepted ).

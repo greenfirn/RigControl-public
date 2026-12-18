@@ -647,7 +647,10 @@ def _nvml_core_offsets(indexes):
         _nvml_warn_once("this NVML/driver has no nvmlDeviceGetGpcClkVfOffset")
         return out
     import ctypes
+    unsupported = _nvml_state.setdefault("offset_unsupported", set())
     for idx in indexes:
+        if idx in unsupported:
+            continue
         try:
             handle = ctypes.c_void_p()
             rc = lib.nvmlDeviceGetHandleByIndex_v2(ctypes.c_uint(int(idx)), ctypes.byref(handle))
@@ -659,6 +662,8 @@ def _nvml_core_offsets(indexes):
             if rc == 0:
                 out[idx] = off.value
             else:
+                if rc == 3:
+                    unsupported.add(idx)
                 _nvml_warn_once(f"GPU {idx}: nvmlDeviceGetGpcClkVfOffset returned {rc} ({_NVML_ERR_NAMES.get(rc, '?')})")
         except Exception as e:
             _nvml_warn_once(f"GPU {idx}: read error {e}")
