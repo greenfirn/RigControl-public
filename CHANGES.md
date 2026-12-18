@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet: the args saved in the miner configuration now update `tpl_args` in the raw content
+
+**What:** for a template miner ( `tpl_miner` ) the Args box of the miner configuration was saved to `user_config` and into the `miner_command`, but `miner_config.tpl_args` in the raw content kept the old value from the saved flightsheet, and when the flightsheet is loaded again `tpl_args` is read before `user_config`, so the old args came back. `tpl_args` is now written with the same args text ( set to `""` when the args are emptied and the key was there ).
+**Verified:** `node --check` only; not tried in the browser. Flightsheets saved before this keep their old `tpl_args` until they are saved again.
+
 ## Windows miner control: %CPU_THREADS% and %CPU_AFFINITY% like the Ubuntu miner-control
 
 **What:** the Windows agent now fills the two tokens the way `lib/03-cpu_threads.sh` does on Ubuntu: `%CPU_THREADS%` is all threads minus one ( it was all threads ), `%CPU_AFFINITY%` is `--cpu-affinity=<mask>` with core 1 left out ( 31 / 23 threads ) only for xmrig and rabid-miner-cpu on a 32 or 24 thread CPU ( for example `0xFFFFFFFD` on 32 ), and empty on every other CPU.

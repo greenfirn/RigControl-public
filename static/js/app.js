@@ -13348,6 +13348,8 @@ function buildRigGpuItemObject(values, stash) {
         tplFullCmd = tplCmd || "";
         const tplExtra = joinArgLines(values.ARGS || "");
         if (tplExtra) minerConfig.user_config = tplExtra; else delete minerConfig.user_config;
+        if (tplExtra) minerConfig.tpl_args = tplExtra;
+        else if ("tpl_args" in minerConfig) minerConfig.tpl_args = "";
     }
     const plainArgsMiner = !isCustom && !tplMinerDef && userConfigForJson === values.ARGS && knownMinerDef(minerLowerForStash);
     if (plainArgsMiner) {
