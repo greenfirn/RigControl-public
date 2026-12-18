@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows miner control: %WALLET% and the other command tokens are replaced
+
+- **What:** the Windows agent only replaced `%WORKER_NAME%`, so a flightsheet command went to the miner with a literal `--user %WALLET%` (pool: "invalid wallet"). It now resolves the same tokens as miner-control on Ubuntu: `%WALLET%` (wallet template with `%WALLET%`/`%WAL%` replaced by the wallet address, `%WORKER_NAME%` inside it too), `%WAL%`, `%PASS%`, `%URL%`, `%URL%[n]`, `%ALGO%`, up to 5 passes.
+- **Verified:** sandbox test with a sample flightsheet (wallet, worker name, two pool urls, pass, algo all resolved), `py_compile`. Not run on Windows or against a real pool.
+
+## Flightsheet: the api flag is never added to Args (custom miners too)
+
+- **What:** Args are only what the user types. Removed the last place that appended the template api flag (e.g. `--api-port 4000`) to `user_config`: custom miners whose name matches a template.
+- **Verified:** `node --check static/js/app.js`. Not run in a browser. Custom miners that relied on this to get the api flag must now put it in Args themselves.
+
 ## Flightsheet: the template api flag stays out of the args of built-in miners
 
 **What:** for the built-in known miners ( wildrig-ng, wildrig-multi, gminer, rigel, ... ) the api flag of the template ( `--api-port 4000` ) is no longer written into `user_config` / the Args box, it is only in `miner_command`, which is what the workers run. This reverses the earlier "api flags in user_config for all known miners" change. Flightsheets saved before this still have the flag in their args ( it is kept as saved ): delete it from the Args box and save again. Custom miners that match a template are unchanged.

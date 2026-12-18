@@ -157,6 +157,12 @@ def resolve_miner(doc):
         "api_host": str(it.get("api_host") or "").strip(),
         "api_port": str(it.get("api_port") or "").strip(),
         "flightsheet_id": str(doc.get("flightsheetID") or ""),
+        "algo": str(mc.get("algo") or ""),
+        "pass": str(mc.get("pass") or ""),
+        "pool": str(mc.get("url") or ""),
+        "pool_urls": [str(u) for u in (it.get("pool_urls") or []) if str(u)],
+        "template": str(mc.get("template") or ""),
+        "wallet_address": str(mc.get("wallet_address") or ""),
     }
 
 
@@ -317,8 +323,27 @@ def cpu_threads_and_affinity(miner_name):
     return threads, affinity
 
 
+def resolve_tokens(cmd, info, worker_name):
+    """Same tokens as miner-control on Ubuntu ( lib/00-get_rig_conf.sh resolve_tokens ): %WORKER_NAME%, %WALLET% ( the wallet template with
+    %WALLET%/%WAL% replaced by the wallet address ), %WAL%, %PASS%, %URL%, %URL%[n], %ALGO%"""
+    addr = info.get("wallet_address", "")
+    tpl = (info.get("template", "") or "").replace("%WORKER_NAME%", worker_name)
+    wallet = tpl.replace("%WALLET%", addr).replace("%WAL%", addr)
+    pool = info.get("pool", "").replace("%WORKER_NAME%", worker_name).replace("%WALLET%", wallet)
+    pw = info.get("pass", "").replace("%WORKER_NAME%", worker_name).replace("%WALLET%", wallet)
+    urls = info.get("pool_urls") or []
+    for _ in range(5):
+        before = cmd
+        cmd = cmd.replace("%WORKER_NAME%", worker_name).replace("%WALLET%", wallet).replace("%WAL%", addr).replace("%PASS%", pw)
+        cmd = re.sub(r"%URL%\[(\d+)\]", lambda m: urls[int(m.group(1))] if int(m.group(1)) < len(urls) else "", cmd)
+        cmd = cmd.replace("%URL%", pool).replace("%ALGO%", info.get("algo", ""))
+        if cmd == before:
+            break
+    return cmd
+
+
 def build_args(exe_path, info, worker_name):
-    cmd = info["command"].replace("%WORKER_NAME%", worker_name)
+    cmd = resolve_tokens(info["command"], info, worker_name)
     if "%CPU_THREADS%" in cmd or "%CPU_AFFINITY%" in cmd:
         threads, affinity = cpu_threads_and_affinity(info["name"])
         cmd = cmd.replace("%CPU_THREADS%", str(threads)).replace("%CPU_AFFINITY%", affinity)
