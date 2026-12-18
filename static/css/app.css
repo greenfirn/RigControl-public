@@ -11269,6 +11269,10 @@ body #cmd-modal .cmd-output { padding: 6px 8px; margin: 0; border-bottom-width: 
 #action-stats-bar { background: transparent; }
 #sticky-top-wrap, #action-bar, #filter-bar { transition: transform 0.25s ease; }
 body.bars-hidden #sticky-top-wrap, body.bars-hidden #action-bar, body.bars-hidden #filter-bar { transform: translateY(-130%); pointer-events: none; }
+body.tab-no-header #sticky-top-wrap, body.tab-no-header #side-nav, body.tab-no-header #view-tabs, body.tab-no-header #view-tabs-sub { display: none; }
+.profit-back { background: none; border: none; box-shadow: none; padding: 0; cursor: pointer; color: inherit; font: inherit; font-size: 14px; }
+.profit-back:hover { text-decoration: underline; }
+body.tab-no-header { --header-bar-height: 0px; }
 body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-bar-height-main: 0px; }
 
 .profit-key-row {

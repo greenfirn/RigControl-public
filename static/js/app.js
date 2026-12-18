@@ -9694,6 +9694,13 @@ function switchViewTab(tabName) {
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
+    document.body.classList.toggle("tab-no-header", tabName === "profitability");
+    const pbBtn = document.getElementById("btn-profit-back");
+    if (pbBtn && !pbBtn.dataset.wired) {
+        pbBtn.dataset.wired = "1";
+        pbBtn.addEventListener("click", () => switchViewTab("workers"));
+    }
+    syncHeaderBarHeightVar();
     syncMinerViewVisibility();
     updateGpuResetButton();
     try { sizeWorkerToggles(); } catch (e) {}

@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: "← Overview" back button, tab rows hidden
+
+- **What:** the "Profitability" title in the tab header is now a "← Overview" button that returns to the Overview tab. While Profitability is open the tab rows (`#side-nav`, `#view-tabs`, `#view-tabs-sub`) are hidden too, so the back button is the way out.
+- **Verified:** `node --check`; jsdom: clicking the button switches to Overview and clears the hiding class. Not seen in a browser.
+
+## Profitability tab: toolbars and info panels hidden
+
+- **What:** while the Profitability tab is open the top header ( the toolbar buttons and the info panels / stats bar, the `#sticky-top-wrap` block ) is hidden, they come back when you open another tab. Only the tab rows stay on top. Done with a `tab-no-header` class on the body that `switchViewTab` sets for this tab.
+- **Verified:** `node --check`; jsdom: the class is set when the tab opens and removed when another tab opens; display / sticky offsets of the tab bar not seen in a browser. Only `app.js` / `app.css`: push, `--update`, Ctrl+F5.
+
 ## profitability.json: sources with tabs ( one service, shared settings )
 
 - **What:** `static/config/profitability.json` is now a list of **`sources`**, each with the settings the whole service shares ( `label` = top tab, `logo_url`, `site_url`, `docs_url`, `key_param`, `key_label`, `key_placeholder`, `min_interval_s`, `call_limit`, `call_limit_period` ) and a `tabs` list with only what differs per endpoint ( `id`, `label`, `title`, `note`, `api_url`, `params`, `filter_label`, `name_fields`, `site_url` ). The file now says once that GPU Estimates and Coins are from hashrate.no. Both servers flatten it when reading: every tab gets the source's fields ( its own win ), `group` = the source label, and all tabs after the first use the API key and call count of the first tab ( `shares` is set for them ), so the keys, call counts and last answers already stored under `hashrateno` / `coins` keep working. The old flat `sub_tabs` list ( with `group` / `shares` ) is still read, so an existing server file keeps working, if both exist the flat entries win on equal ids.
