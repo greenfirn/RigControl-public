@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows fan curve: applying a curve installs it when it was not installed yet
+
+- **What:** sending a fan curve ( or a flightsheet with APPLY_FANS ) to a Windows worker where Install was never used only logged "the fan curve is not installed - use Install ... apply again". On Windows "installed" only means the agent runs the curve ( the files come with the agent update ), so applying a curve now marks it installed, saves the curve and starts it. A fixed percent never needed it. Remove still turns it off.
+- **Verified:** sandbox test with a stub daemon: a fresh setup, apply of the default curve: installed, curve saved, running. `py_compile`. Not run on Windows.
+
 ## Fan tab: Send it works with only a default fan value
 
 - **What:** Send it refused with "Add at least one algo row" when only the default fan value was set. It now sends when there is at least one algo row or a default value ( the generated `gpu_apply_fans.sh` then has just the default `*)` block, every algo uses it ). Same for sending checked saved profiles: a worker whose profiles have no rows but a default value gets the command; the "no rows" message only shows when there is neither.

@@ -264,8 +264,12 @@ def apply_fans(algo=""):
     if mode == "curve":
         d = load_settings()
         if not d["installed"]:
-            _log("WARNING: the fan curve is not installed - use Install in the Fan tab, then apply again")
-            return False
+            _log("The fan curve was not installed yet ( on Windows that only means the agent runs it ), installing it now")
+            d["installed"] = True
+            d["curve"] = value
+            save_settings(d)
+            _log(f"{restart()}")
+            return True
         if d["curve"] != value:
             _log(f"Fan curve changed for algo '{algo or 'none'}' - restarting the fan curve...")
             d["curve"] = value
