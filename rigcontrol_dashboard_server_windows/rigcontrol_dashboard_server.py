@@ -3458,6 +3458,19 @@ COIN_PROFIT_DEFAULT_COINS = {
         "reward_divisor": 100000000,
         "pool_fee_pct": 1.0,
         "price_usd": None
+    },
+    "PRL": {
+        "name": "Pearl",
+        "algos": ["pearlhash", "pearl"],
+        "worker_types": ["gpu"],
+        "sources": {
+            "network_hashrate_hs": {"url": "https://api.prlscan.com/web/analytics/hashrate?range=24h", "path": "items[-1].estimated_hashrate_hps"},
+            "block_time_s": {"value": 200},
+            "reward": {"url": "https://api.prlscan.com/web/blocks?limit=1", "path": "items[0].reward_grains"}
+        },
+        "reward_divisor": 100000000,
+        "pool_fee_pct": 1.0,
+        "price_usd": {"url": "https://api.prlscan.com/web/market/prl", "path": "price_usd"}
     }
 }
 def _coin_profit_default():
@@ -3465,10 +3478,10 @@ def _coin_profit_default():
 def json_path_get(obj, path):
     """a.b[2].c -> value, None when the path is not there"""
     cur = obj
-    for part in re.findall(r"[^.\[\]]+|\[\d+\]", str(path or "")):
+    for part in re.findall(r"[^.\[\]]+|\[-?\d+\]", str(path or "")):
         if part.startswith("["):
             i = int(part[1:-1])
-            if not isinstance(cur, list) or i >= len(cur):
+            if not isinstance(cur, list) or not (-len(cur) <= i < len(cur)):
                 return None
             cur = cur[i]
         else:

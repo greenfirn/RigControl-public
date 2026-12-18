@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Pearl ( PRL ) added to the coin profit panels
+
+**What:** a second built-in coin, **PRL ( Pearl )** on GPU workers, algos `pearlhash` / `pearl`. Sources are the prlscan.com API: network hashrate = last point of `analytics/hashrate?range=24h`, block reward from the latest block ( `reward_grains` / 1e8, about 2087 PRL ), USD price from `market/prl` ( CoinMarketCap aggregate ), so the GPUs tab shows PRL/day, /week, /month with the USD value in brackets. Block time is a fixed 200 s ( about 433 blocks a day from the 24h issuance ), the 1% pool fee is a guess, edit both in Settings > Server > Coins. The JSON path syntax now accepts negative list indexes ( `items[-1]` ) on both servers.
+**Note:** coins already saved in `rigcontrol_config.json` override the defaults, so on an existing install paste the PRL block into Settings > Server > Coins ( or clear the coins list and save to get both defaults ).
+**Verified:** field names and values read from the live api.prlscan.com responses in a browser; `json_path_get` negative index not run on a server here. Not run against a real worker.
+
 ## Coin profit panels ( ZMR first ) on the GPUs and CPUs tabs
 
 **What:** on the GPUs and CPUs tabs the info panels show, per coin being mined by the **selected workers** ( all workers when none are selected, workers set to exclude-from-totals skipped, like the other totals ), a Day, a Week and a Month panel: `0.807 ZMR/day`, the algorithm name under it, and the USD value in brackets after the amount when the coin has a price. The Workers ( overview ) tab and every other tab keep the current panels; when no coin applies to the tab ( for example the GPUs tab with only ZMR set up ) the current panels show there too. Coins are matched by algorithm name ( ignoring case and punctuation ) and by worker type.
