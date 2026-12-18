@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Back arrow: larger, in a circle, info panel colours
+
+- **What:** the "←" back button (all tabs) is now a 36px round button with a 22px arrow, filled with the info panel background (`--surface-panel`, with the same wallpaper fade) and border (`--border-panel`), so it follows the Info Panels theme colours. CSS only.
+- **Verified:** not run, not seen in a browser.
+
 ## Profitability: back button is just the arrow
 
 - **What:** the Profitability header button now shows only "←" (no "Overview" word); title text is not shown there. Tooltip still "Back to the Overview".
