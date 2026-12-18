@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner downloads (Windows and Ubuntu): GitHub release digest first, checksum link as backup
+
+- **What:** every miner download from a GitHub release link is checked against the `digest` ( `sha256:<hex>` ) GitHub lists for the asset ( api.github.com `releases/tags/<tag>` ), before extracting ( `>> FAILED SHA <<` on mismatch ). No template field needed. `install_sha256_url` / `install_sha256_url_windows` is the backup when the digest is not available ( non-GitHub link like Gitlab, rate limit, no digest on the asset ). Windows agent: new in `rigcontrol_miner_control_win.py`. Ubuntu miner-control already read the digest, but only when the flightsheet had no checksum link, and never fell back to it; now the digest is tried first and the checksum link is the backup ( `lib/01-miner_install.sh` and its copy in `write-script-files.sh` ). `MINER_SHA256_REQUIRE` and the failure handling are unchanged. With nothing to check against the miner installs unverified with a warning.
+- **Verified:** Windows: sandbox test with a mocked api response ( match, mismatch, no digest with and without the checksum link ), `node --check`, `py_compile`, templates.json valid. Ubuntu: `bash -n` on both files only, the new order was not run against the real GitHub API or on a worker.
+
 ## Windows miner control: %WALLET% and the other command tokens are replaced
 
 - **What:** the Windows agent only replaced `%WORKER_NAME%`, so a flightsheet command went to the miner with a literal `--user %WALLET%` (pool: "invalid wallet"). It now resolves the same tokens as miner-control on Ubuntu: `%WALLET%` (wallet template with `%WALLET%`/`%WAL%` replaced by the wallet address, `%WORKER_NAME%` inside it too), `%WAL%`, `%PASS%`, `%URL%`, `%URL%[n]`, `%ALGO%`, up to 5 passes.

@@ -527,13 +527,14 @@ verify_sha256() {
     sha256_required "$name" && req=yes
     [ -n "$group" ] && sha256_required "$group" && req=yes
     echo "  Checking sha256 of $file ( $name, required: $req ) ..."
-    if [ -n "$sha_url" ] && [ "$sha_url" != "0" ]; then
+    expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
+    if [ -z "$expected" ] && [ -n "$sha_url" ] && [ "$sha_url" != "0" ]; then
         src="published checksum file"
+        case "$url" in https://github.com/*/releases/download/*) echo "  GitHub digest not available, using the checksum file" ;; esac
         expected="$(wget -q -O - "$sha_url" 2>/dev/null | tr 'A-Z' 'a-z' | grep -Eo '[0-9a-f]{64}' | head -n1 || true)"
         [ -z "$expected" ] && echo "  checksum file $sha_url could not be downloaded or has no sha256 in it"
-    else
-        expected="$(github_digest "$url" 2>/dev/null | tr 'A-Z' 'a-z' || true)"
-        [ "$name" = "custom" ] || [ -n "$group" ] && [ -z "$expected" ] && echo "  no checksum link in the flightsheet ( template install_sha256_url, save the flightsheet again ) and $url is not a GitHub release"
+    elif [ -z "$expected" ]; then
+        [ "$name" = "custom" ] || [ -n "$group" ] && echo "  no checksum link in the flightsheet ( template install_sha256_url, save the flightsheet again ) and $url is not a GitHub release"
     fi
     if [ -z "$expected" ]; then
         if [ "$req" = "yes" ]; then

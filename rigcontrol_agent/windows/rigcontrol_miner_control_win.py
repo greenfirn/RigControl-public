@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -176,6 +177,27 @@ def _http_get(url, dest=None, timeout=60):
     return None
 
 
+def _is_github_release(url):
+    return bool(re.match(r"^https://github\.com/[^/]+/[^/]+/releases/download/[^/]+/[^/?#]+", url))
+
+
+def _github_digest(url):
+    """sha256 of a GitHub release asset from the releases api ( asset "digest": "sha256:<hex>" )"""
+    m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/?#]+)", url)
+    if not m:
+        raise ValueError("not a GitHub release download link")
+    owner, repo, tag, fname = (urllib.parse.unquote(x) for x in m.groups())
+    api = f"https://api.github.com/repos/{owner}/{repo}/releases/tags/{urllib.parse.quote(tag)}"
+    doc = json.loads(_http_get(api).decode("utf-8", "replace"))
+    for a in doc.get("assets") or []:
+        if a.get("name") == fname:
+            d = str(a.get("digest") or "")
+            if d.lower().startswith("sha256:") and re.fullmatch(r"[0-9a-fA-F]{64}", d[7:]):
+                return d[7:].lower()
+            raise ValueError(f"{fname} has no sha256 digest")
+    raise ValueError(f"{fname} not found in release {tag}")
+
+
 def _download(url, dest):
     last = None
     for attempt in (1, 2, 3):
@@ -266,8 +288,15 @@ def install_miner(info):
     try:
         archive = os.path.join(tmpdir, fname)
         _download(info["url"], archive)
-        if info["sha_url"]:
+        expected = ""
+        if _is_github_release(info["url"]):
+            try:
+                expected = _github_digest(info["url"])
+            except Exception as e:
+                _log(f"[MinerControl] GitHub digest not available ( {e} )" + ( ", using the checksum link" if info["sha_url"] else "" ))
+        if not expected and info["sha_url"]:
             expected = _expected_sha256(info["sha_url"], fname)
+        if expected:
             got = _sha256_of(archive)
             if expected != got:
                 raise RuntimeError(f">> FAILED SHA << {fname}: expected {expected}, got {got}")
