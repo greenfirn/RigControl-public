@@ -310,6 +310,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
+    "btn-profit-kwh-save",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
     "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux", "btn-wd-send-oc", "btn-wd-oc-send-cmd",
@@ -21024,7 +21025,36 @@ function profitBuildPanel(sub) {
     });
     return panel;
 }
+async function loadProfitKwh() {
+    const el = document.getElementById("profit-kwh");
+    if (!el) return;
+    try {
+        const res = await fetch(`${API}/api/coin-profit/config`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        el.value = (await res.json()).kwh_price_usd || 0;
+    } catch (err) {
+        el.value = Number(coinProfit.kwh_price_usd || 0);
+    }
+}
+async function saveProfitKwh() {
+    const el = document.getElementById("profit-kwh");
+    const v = el.value === "" ? 0 : Number(el.value);
+    if (!(v >= 0 && v <= 100)) { profitStatus("The electricity price must be 0 - 100 USD per kWh"); return; }
+    try {
+        const res = await fetch(`${API}/api/coin-profit/kwh`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kwh_price_usd: v }) });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+        coinProfit = body;
+        updateActionStats();
+        const other = document.getElementById("coins-kwh");
+        if (other) other.value = body.kwh_price_usd || 0;
+        profitStatus(`Electricity price saved: ${body.kwh_price_usd || 0} USD per kWh`);
+    } catch (err) {
+        profitStatus(`Not saved ( ${err.message} )`);
+    }
+}
 async function loadProfitability() {
+    loadProfitKwh();
     try {
         const res = await fetch(`${API}/api/profitability`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -24003,6 +24033,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-miner-close-x")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
     document.getElementById("miners-config-raw")?.addEventListener("input", resizeMinersConfigRaw);
+    document.getElementById("btn-profit-kwh-save")?.addEventListener("click", saveProfitKwh);
     document.getElementById("mappings-config-raw")?.addEventListener("input", resizeMappingsConfigRaw);
     document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); loadTemplatesConfig(); });
     document.getElementById("btn-mappings-config-apply")?.addEventListener("click", applyMappingsConfig);

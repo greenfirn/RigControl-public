@@ -11232,3 +11232,9 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 #profit-modal .profit-filter {
     min-width: 200px;
 }
+
+.profit-kwh-row {
+    gap: 8px;
+    align-items: center;
+    margin: 4px 0 10px 0;
+}

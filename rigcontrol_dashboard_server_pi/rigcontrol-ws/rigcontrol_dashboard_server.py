@@ -5233,6 +5233,17 @@ async def put_coin_profit_config(payload: dict):
     if coin_profit["enabled"]:
         await asyncio.to_thread(coin_profit_refresh_sync)
     return {"status": "success", **coin_profit_payload()}
+@router.put("/api/coin-profit/kwh")
+async def put_coin_profit_kwh(payload: dict):
+    """The one electricity price ( USD per kWh ) used by the coin panels and sent as the power cost to the Profitability sub tabs"""
+    try:
+        power = _coin_power_clean({"kwh_price_usd": (payload or {}).get("kwh_price_usd")})
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e))
+    coin_profit["kwh_price_usd"] = power["kwh_price_usd"]
+    await save_all_settings_async()
+    log(f"[CoinProfit] Electricity price set to {power['kwh_price_usd']} USD per kWh")
+    return coin_profit_payload()
 @router.post("/api/coin-profit/run")
 async def run_coin_profit():
     await asyncio.to_thread(coin_profit_refresh_sync)
