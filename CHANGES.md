@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes > Colors and sizes: new "Popouts" group
+
+- **What:** the popout related rows moved out of "Popouts and modules" into a new "Popouts" box right under it: Docker/Miner Popout, Docker Detail Boxes, Miner Details Bg, Docker Header Text, Miner Details Text, Popout Border. Same input ids, so saving, themes and the colour/size mapping are unchanged; "Popouts and modules" keeps the list, background, frame, Input and Editor rows. Markup move only.
+- **Verified:** jsdom: all six ids exist once, now inside the new group, and the old group has none of them; HTML parses. Not seen in a browser (column height / layout).
+
+## Tab Layout labels shortened
+
+- **What:** the options read "Below info panels" / "Above info panels" (word "Tabs" removed). Label text only.
+- **Verified:** not run.
+
+## Tab Layout labels: "Tabs above info panels" / "Tabs below info panels"
+
+- **What:** the two top choices in Tab Layout are now labelled "Tabs below info panels" (value `top`, as before) and "Tabs above info panels" (value `under-output`, tabs under the action output line). Label text only.
+- **Verified:** not run; text change in `index.html`.
+
 ## Tab Layout: new "Top tabs (under action output)" option
 
 - **What:** Themes > Style > Page Layout > Tab Layout has a third choice, "Top tabs (under action output)": the tab rows sit directly under the action output line and above the info panels. The existing "Top tabs" is renamed "Top tabs (below info panels)" (same behaviour, same saved value `top`). The new value is `under-output`; it is saved in themes and the theme loader accepts it. Styling is the same as Top tabs (`tabs-top` body class); the worker detail bar follows the tab rows.

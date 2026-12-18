@@ -1040,8 +1040,8 @@
                         <span class="stat-panel-style-field">
                             <label for="tab-layout-select">Tab Layout</label>
                             <select id="tab-layout-select" class="cmd-select" title="Show the main tabs in a left side panel, or in the original row across the top of the page">
-                                <option value="top">Top tabs (below info panels)</option>
-                                <option value="under-output">Top tabs (under action output)</option>
+                                <option value="top">Below info panels</option>
+                                <option value="under-output">Above info panels</option>
                                 <option value="side">Side panel</option>
                             </select>
                         </span>
@@ -1571,6 +1571,20 @@
 <input type="color" id="color-frame-fill" class="color-picker-input" title="The grey band of the frame around the dark area in the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules. Follows Module Backgrounds until you change it">
 </span>
 </div>
+<div class="color-picker-row">
+<label for="color-input-bg">Input</label>
+<span class="size-cell"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-input-border" class="color-picker-input" title="Input border: those text boxes, dropdowns, search and number fields, the Send Cmd input and resize dividers"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-input-bg" class="color-picker-input" title="Input background: text boxes, dropdowns, search and number fields in popouts, Settings and the Send Cmd row ( checkboxes and text areas follow it )"></span></span>
+</div>
+<div class="color-picker-row">
+<label for="color-editor-bg">Editor</label>
+<span class="size-cell"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-editor-border" class="color-picker-input" title="Editor border: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-editor-bg" class="color-picker-input" title="Editor background: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span></span>
+</div>
+                    </div>
+                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
+                        <div class="color-scheme-group-title">Popouts</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
                         <div class="color-picker-row">
 <label for="color-docker-popover-bg">Docker/Miner Popout</label>
 <span class="size-cell"></span>
@@ -1612,16 +1626,6 @@
 <span class="color-cell">
 <input type="color" id="color-border-modal" class="color-picker-input" title="Border and divider lines of popouts and modules">
 </span>
-</div>
-<div class="color-picker-row">
-<label for="color-input-bg">Input</label>
-<span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-input-border" class="color-picker-input" title="Input border: those text boxes, dropdowns, search and number fields, the Send Cmd input and resize dividers"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-input-bg" class="color-picker-input" title="Input background: text boxes, dropdowns, search and number fields in popouts, Settings and the Send Cmd row ( checkboxes and text areas follow it )"></span></span>
-</div>
-<div class="color-picker-row">
-<label for="color-editor-bg">Editor</label>
-<span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-editor-border" class="color-picker-input" title="Editor border: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-editor-bg" class="color-picker-input" title="Editor background: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span></span>
 </div>
                     </div>
 </div>
