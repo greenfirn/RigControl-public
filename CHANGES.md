@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## IMPORTANT-UPDATES: "Windows agent finally gets miner control"
+
+- **What:** new Dec 18 entry at the top of IMPORTANT-UPDATES.md with that headline, the Windows miner control summary, the GitHub digest and Args notes, and what to update ( server, Windows workers, Ubuntu workers ).
+- **Verified:** text only.
+
 ## Windows update.bat: stops the agent for real, and says so when it can't
 
 - **What:** the stop step killed the matching python processes once, with no output and no check, so a process it could not stop ( for example an agent started as administrator while update.bat was not ) kept running the old code. It now also closes the `run.bat` window of this folder, tries up to 6 times, prints each process it stopped or could not stop ( with the reason ), and if the agent is still there it stops with an error before copying anything. Miner consoles are not touched ( no `/T` ).
