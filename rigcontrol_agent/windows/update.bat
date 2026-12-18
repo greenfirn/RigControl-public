@@ -121,6 +121,14 @@ if "%LOCAL%"=="1" (
             if errorlevel 1 set "DLFAIL=1"
         )
     )
+    curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py" -o "%UPD%\py-nvtool.py"
+    if errorlevel 1 (
+        echo FAILED to download py-nvtool.py
+        set "DLFAIL=1"
+    ) else (
+        call :verify "py-nvtool.py" "py-nvtool/py-nvtool.py"
+        if errorlevel 1 set "DLFAIL=1"
+    )
 )
 if "%DLFAIL%"=="1" (
     echo ERROR: download failed or a file does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment ^( SHA256SUMS is made by tools\make-sha256sums.bat ^).
@@ -263,13 +271,15 @@ goto :eof
 :verify
 rem compares the sha256 of the downloaded file %~1 with its line in SHA256SUMS, errorlevel 1 only when it differs
 set "VF=%~1"
+set "VP=%~2"
+if not defined VP set "VP=rigcontrol_agent/windows/%~1"
 set "WANT="
 set "GOT="
 if "%SUMS_OK%"=="0" (
     echo downloaded %VF%, not verified ^( SHA256SUMS not available ^)
     exit /b 0
 )
-for /f "tokens=1,2" %%A in ('type "%UPD%\SHA256SUMS"') do if "%%B"=="rigcontrol_agent/windows/%VF%" set "WANT=%%A"
+for /f "tokens=1,2" %%A in ('type "%UPD%\SHA256SUMS"') do if "%%B"=="%VP%" set "WANT=%%A"
 if not defined WANT (
     echo downloaded %VF%, not verified ^( not listed in SHA256SUMS ^)
     exit /b 0

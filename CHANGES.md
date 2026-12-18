@@ -1,14 +1,34 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows miner control: %CPU_THREADS% and %CPU_AFFINITY% like the Ubuntu miner-control
+
+**What:** the Windows agent now fills the two tokens the way `lib/03-cpu_threads.sh` does on Ubuntu: `%CPU_THREADS%` is all threads minus one ( it was all threads ), `%CPU_AFFINITY%` is `--cpu-affinity=<mask>` with core 1 left out ( 31 / 23 threads ) only for xmrig and rabid-miner-cpu on a 32 or 24 thread CPU ( for example `0xFFFFFFFD` on 32 ), and empty on every other CPU.
+**Verified:** the command line built for 32, 24, 16 and 1 threads in the sandbox ( the masks match the Ubuntu script ). NOT run on Windows. Note: a CPU with more than 64 logical processors uses Windows processor groups, not handled.
+
+## Windows GPU reset: py-nvtool driver errors are caught, its output is logged
+
+**What:** py-nvtool prints a driver error as `SET ... [error]` and still exits 0, so the reset only looked at the exit code and a refused step counted as success ( found when your first test run showed 0 warnings and no output ). The reset now logs what py-nvtool printed and treats a `SET ... [error]` line as a failed step: a refused offset reset aborts the whole reset as intended, a refused clock, fan or power limit step is a `[GPU-RESET] WARNING` and the reset goes on.
+**Verified:** in the Linux sandbox with a stub py-nvtool that prints `[Not Supported]` and exits 0: the offset step aborted the reset, and with the error removed the reset ran to the end with 0 warnings. NOT re-run on the real GPU yet ( your first run was before this change ).
+
+## Windows agent update.bat also downloads py-nvtool.py
+
+**What:** `update.bat` downloads the RigControl `py-nvtool/py-nvtool.py` from GitHub into the agent folder with the other files ( checked against its line in `SHA256SUMS`, the same rules as the other files: a mismatch stops the update before anything is copied ), so the GPU reset finds it without a manual download. An older `py-nvtool.py` in the folder is saved in the backup folder first. `:verify` takes an optional second argument, the path as listed in `SHA256SUMS`.
+**Verified:** batch syntax checked by reading only, NOT run ( no Windows here ). Rerun `tools\make-sha256sums.bat` before pushing ( `update.bat` changed ), and push first: the update downloads from GitHub.
+
+## Windows agent: how to get py-nvtool ( notes only )
+
+**What:** README-windows-services.txt now says how to put py-nvtool on a Windows worker: the RigControl `py-nvtool.py` ( standard library only, it loads `nvml.dll` itself ) goes into the agent folder with a PowerShell download that checks it against `SHA256SUMS`, plus a test call; the agent's GPU reset already looks there ( or at `PY_NVTOOL_PATH` ). No code changed.
+**Not verified:** the PowerShell lines were not run ( no PowerShell here ), `py-nvtool.py` was not run on Windows, and NVML fan control on a Windows driver is untested.
+
 ## rabid-miner-cpu: Windows download in the miner template
 
 **What:** the `rabid-miner-cpu` known miner template has `install_url_windows` = `https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v%VERSION%/rabid-miner-cpu-%VERSION%-windows-x64.zip` ( your 6.27.3-rabid link with `%VERSION%` ), `install_sha256_url_windows` = `%INSTALL_URL%.sha256` ( the `.sha256` link you gave, so the Windows agent verifies the download ) and `bin_windows` = `rabid-miner-cpu.exe` ( the name the agent telemetry already looks for; I did not open the zip to check ).
-**Verified:** `templates.json` parses; the zip and the checksum file were not downloaded here. Not run on Windows. Update the templates on the server ( `--update --templates` or Settings > Templates ).
+**Verified:** `templates.json` parses; the zip and the checksum file were not downloaded here. Not run on Windows. Update the templates on the server with `--update --all` ( adds the new fields to your existing miners, your values are kept ) or add the fields in Settings > Templates.
 
 ## wildrig-ng: Windows download in the miner template
 
 **What:** the `wildrig-ng` known miner template has `install_url_windows` = `https://github.com/andru-kun/wildrig-ng/releases/download/%VERSION%/wildrig-ng-windows-%VERSION%.zip` ( the 1.0.13 link you gave, with `%VERSION%` ), and its template version is now `1.0.13` ( was `1.0.12`, only the fallback / default version, the Linux install still uses the latest release or the version of the flightsheet ). The Windows exe is `wildrig-ng.exe` ( `bin_windows`, confirmed by you ). No checksum link ( GitHub does not publish one for it ), so the Windows agent logs that the download is not verified. Flightsheets for the built in miners ( not only the template-only ones ) now also get `install_url_windows` / `install_sha256_url_windows` / `bin_windows` from the template when it has them.
-**Verified:** `templates.json` parses and `node --check` only; the zip was not downloaded here ( the exe name is the one you confirmed ). Not run on Windows. Update the templates on the server with `--update --templates` ( or paste it in Settings > Templates ).
+**Verified:** `templates.json` parses and `node --check` only; the zip was not downloaded here ( the exe name is the one you confirmed ). Not run on Windows. Update the templates on the server with `--update --all` ( adds the new fields to your existing miners, your own values are kept, so the template version stays as you have it ) or add the fields in Settings > Templates.
 
 ## Windows GPU reset: a failed offset reset aborts the reset
 

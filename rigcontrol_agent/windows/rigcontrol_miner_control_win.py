@@ -305,11 +305,23 @@ def _split_command(cmd):
     return shlex.split(cmd)
 
 
+def cpu_threads_and_affinity(miner_name):
+    """Same as miner-control on Ubuntu ( lib/03-cpu_threads.sh ): %CPU_THREADS% is all threads minus one; %CPU_AFFINITY% is only set
+    for xmrig / rabid-miner-cpu on a 32 or 24 thread CPU: --cpu-affinity=<mask> with core 1 left out, empty otherwise"""
+    total = os.cpu_count() or 1
+    threads = max(1, total - 1)
+    affinity = ""
+    if str(miner_name).lower() in ("xmrig", "rabid-miner-cpu") and total in (32, 24):
+        cores = [0] + list(range(2, total))
+        affinity = "--cpu-affinity=0x%X" % sum(1 << c for c in cores)
+    return threads, affinity
+
+
 def build_args(exe_path, info, worker_name):
     cmd = info["command"].replace("%WORKER_NAME%", worker_name)
-    if "%CPU_THREADS%" in cmd:
-        cmd = cmd.replace("%CPU_THREADS%", str(os.cpu_count() or 1))
-    cmd = cmd.replace("%CPU_AFFINITY%", "")
+    if "%CPU_THREADS%" in cmd or "%CPU_AFFINITY%" in cmd:
+        threads, affinity = cpu_threads_and_affinity(info["name"])
+        cmd = cmd.replace("%CPU_THREADS%", str(threads)).replace("%CPU_AFFINITY%", affinity)
     return [exe_path] + _split_command(cmd)
 
 
@@ -326,14 +338,24 @@ def _find_tool(names, env_key=None, extra=()):
     return None
 
 
-def _run_tool(label, cmd, timeout=15):
-    """One reset call: a time limit, a failure is logged and ignored. True when it worked"""
+_NVT_ERROR_RE = re.compile(r"^\s*SET .*\[[^\]]+\]\s*$")
+
+
+def _run_tool(label, cmd, timeout=15, nvtool=False):
+    """One reset call: a time limit, a failure is logged and ignored. True when it worked. py-nvtool prints a driver error as
+    `SET ... [error]` and still exits 0, so for it the output is checked too, and what it printed is logged"""
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0)
-        out = (r.stdout or "").strip().replace("\n", " | ")
+        lines = [ln.rstrip() for ln in (r.stdout or "").splitlines() if ln.strip()]
+        if nvtool:
+            for ln in lines:
+                _log(f"[GPU-RESET]   {ln.strip()}")
         if r.returncode != 0:
-            _log(f"[GPU-RESET] WARNING: {label} failed ( exit {r.returncode} ) {out} {(r.stderr or '').strip()}, continuing")
+            _log(f"[GPU-RESET] WARNING: {label} failed ( exit {r.returncode} ) {' | '.join(lines)} {(r.stderr or '').strip()}, continuing")
+            return False
+        if nvtool and any(_NVT_ERROR_RE.match(ln) for ln in lines):
+            _log(f"[GPU-RESET] WARNING: {label} was refused by the driver ( see the line above ), continuing")
             return False
         return True
     except Exception as e:
@@ -377,7 +399,7 @@ def gpu_reset(power_limit=""):
                 _log(f"[GPU-RESET] GPU {gid} step 1/4: core and mem clock offsets -> 0")
                 offsets_ok = True
                 for opt in ("--setcoreoffset", "--setmemoffset"):
-                    if not _run_tool(f"py-nvtool {opt} 0", nvt_cmd + ["-i", gid, opt, "0"]):
+                    if not _run_tool(f"py-nvtool {opt} 0", nvt_cmd + ["-i", gid, opt, "0"], nvtool=True):
                         offsets_ok = False
                 if not offsets_ok:
                     _log(f"[GPU-RESET] WARNING: GPU {gid} clock offsets could not be reset - reset ABORTED, the locked clocks, fans and power limit were not touched")
@@ -387,9 +409,9 @@ def gpu_reset(power_limit=""):
                 _log(f"[GPU-RESET] GPU {gid} step 1/4: skipped ( no py-nvtool )")
             _log(f"[GPU-RESET] GPU {gid} step 2/4: locked clocks -> default")
             if nvt_cmd:
-                warnings += 0 if _run_tool("py-nvtool --setcore 0", nvt_cmd + ["-i", gid, "--setcore", "0"]) else 1
+                warnings += 0 if _run_tool("py-nvtool --setcore 0", nvt_cmd + ["-i", gid, "--setcore", "0"], nvtool=True) else 1
                 time.sleep(1)
-                warnings += 0 if _run_tool("py-nvtool --setmem 0", nvt_cmd + ["-i", gid, "--setmem", "0"]) else 1
+                warnings += 0 if _run_tool("py-nvtool --setmem 0", nvt_cmd + ["-i", gid, "--setmem", "0"], nvtool=True) else 1
             else:
                 warnings += 0 if _run_tool("nvidia-smi -rgc", [smi, "-i", gid, "-rgc"]) else 1
                 time.sleep(2)
@@ -397,7 +419,7 @@ def gpu_reset(power_limit=""):
             time.sleep(1)
             if nvt_cmd:
                 _log(f"[GPU-RESET] GPU {gid} step 3/4: static fan settings -> automatic fan control")
-                warnings += 0 if _run_tool("py-nvtool --setfan 0", nvt_cmd + ["-i", gid, "--setfan", "0"]) else 1
+                warnings += 0 if _run_tool("py-nvtool --setfan 0", nvt_cmd + ["-i", gid, "--setfan", "0"], nvtool=True) else 1
             else:
                 _log(f"[GPU-RESET] GPU {gid} step 3/4: skipped ( no py-nvtool )")
             _log(f"[GPU-RESET] GPU {gid} step 4/4: power limit")
@@ -407,7 +429,7 @@ def gpu_reset(power_limit=""):
                 warnings += 0 if _run_tool(f"nvidia-smi -pl {watts}", [smi, "-i", gid, "-pl", watts]) else 1
             elif nvt_cmd:
                 _log(f"[GPU-RESET] GPU {gid} power limit -> default")
-                warnings += 0 if _run_tool("py-nvtool --setpl 0", nvt_cmd + ["-i", gid, "--setpl", "0"]) else 1
+                warnings += 0 if _run_tool("py-nvtool --setpl 0", nvt_cmd + ["-i", gid, "--setpl", "0"], nvtool=True) else 1
             else:
                 r = subprocess.run([smi, "-i", gid, "--query-gpu=power.default_limit", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=15)
                 dflt = (r.stdout or "").strip().splitlines()[0].strip() if (r.stdout or "").strip() else ""

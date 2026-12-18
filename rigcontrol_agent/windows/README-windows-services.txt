@@ -25,6 +25,20 @@ the services described below. A slot that was running is started again when the 
   py-nvtool: copy py-nvtool.py ( the py-nvtool folder of the repo ) into the agent folder, or set PY_NVTOOL_PATH in
   rigcontrol_agent.conf. without it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). the agent must run as administrator
   for the driver to accept the reset.
+* update.bat downloads py-nvtool.py into the agent folder too ( checked against SHA256SUMS ), so the download below is only needed
+  before the first update.bat run.
+* py-nvtool on Windows: py-nvtool.py is plain Python ( standard library only ) and loads nvml.dll from the NVIDIA driver, so the
+  agent's Python runs it as it is. put the RigControl copy in the agent folder, in PowerShell ( run in the agent folder, it checks
+  the sha256 against SHA256SUMS and removes the file when it does not match ):
+
+    $u='https://raw.githubusercontent.com/greenfirn/RigControl-public/main'
+    Invoke-WebRequest "$u/py-nvtool/py-nvtool.py" -OutFile py-nvtool.py
+    $want=((Invoke-WebRequest "$u/SHA256SUMS").Content -split "`n" | Where-Object { $_ -match 'py-nvtool/py-nvtool\.py\s*$' }) -split '\s+' | Select-Object -First 1
+    if ((Get-FileHash py-nvtool.py -Algorithm SHA256).Hash -ieq $want) { 'sha256 ok' } else { Remove-Item py-nvtool.py; 'sha256 MISMATCH, file removed' }
+
+  test it ( as administrator ):  python py-nvtool.py -i 0     ( prints the GPU's clocks, offsets, power limit and fans )
+  the agent finds py-nvtool.py in its own folder, or set PY_NVTOOL_PATH in rigcontrol_agent.conf. fan control through NVML
+  needs a driver that allows it on Windows, this has not been tried.
 * not done yet: overclocks, fans, scheduler and the other miner-control features of the Ubuntu workers.
 
 
