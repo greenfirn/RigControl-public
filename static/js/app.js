@@ -285,7 +285,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-run", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -10095,6 +10095,45 @@ async function runMinerVersionCheck() {
         if (btn) btn.disabled = false;
     }
 }
+function coinsCpuWattsMap() {
+    try {
+        const m = JSON.parse(document.getElementById("coins-cpu-watts").value || "{}");
+        return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+    } catch (e) { return null; }
+}
+function coinsFillCpuPick() {
+    const sel = document.getElementById("coins-cpu-pick");
+    if (!sel) return;
+    const keep = sel.value;
+    const models = new Set(Object.keys(coinsCpuWattsMap() || {}));
+    Object.keys(rigsState).forEach((n) => {
+        const d = rigsState[n]?.data;
+        const ci = d && wdCpuInfo(d);
+        if (ci && ci.brand) models.add(ci.brand);
+    });
+    sel.innerHTML = [...models].sort().map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+    if (keep && models.has(keep)) sel.value = keep;
+    coinsShowPickWatts();
+}
+function coinsShowPickWatts() {
+    const sel = document.getElementById("coins-cpu-pick");
+    const inp = document.getElementById("coins-cpu-pick-watts");
+    if (!sel || !inp) return;
+    const w = cpuWattsFor(sel.value);
+    const m = coinsCpuWattsMap() || {};
+    inp.value = sel.value in m ? m[sel.value] : (w ? w.watts : "");
+}
+function coinsApplyCpuWatts() {
+    const model = document.getElementById("coins-cpu-pick").value;
+    const w = Number(document.getElementById("coins-cpu-pick-watts").value);
+    const m = coinsCpuWattsMap();
+    if (!m) { coinsStatus("The CPU watts JSON is not valid, fix it first"); return; }
+    if (!model || !(w >= 0 && w <= 5000)) { coinsStatus("Choose a CPU and enter watts ( 0 - 5000 )"); return; }
+    m[model] = w;
+    document.getElementById("coins-cpu-watts").value = JSON.stringify(m, null, 2);
+    coinsFillCpuPick();
+    saveCoinsConfig();
+}
 function coinsStatus(text) {
     const el = document.getElementById("coins-status");
     if (el) el.textContent = text;
@@ -10109,6 +10148,7 @@ async function loadCoinsConfig() {
         document.getElementById("coins-json").value = JSON.stringify(cfg.coins || {}, null, 2);
         document.getElementById("coins-cpu-watts").value = JSON.stringify(cfg.cpu_watts || {}, null, 2);
         document.getElementById("coins-cpu-default").value = cfg.cpu_default_watts || 0;
+        coinsFillCpuPick();
         document.getElementById("coins-kwh").value = cfg.kwh_price_usd || 0;
         coinsStatus("");
     } catch (err) {
@@ -23409,6 +23449,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-miner-check-token-save")?.addEventListener("click", saveMinerCheckToken);
     document.getElementById("btn-coins-save")?.addEventListener("click", saveCoinsConfig);
     document.getElementById("btn-coins-run")?.addEventListener("click", runCoinsNow);
+    document.getElementById("btn-coins-cpu-apply")?.addEventListener("click", coinsApplyCpuWatts);
+    document.getElementById("coins-cpu-pick")?.addEventListener("change", coinsShowPickWatts);
+    document.getElementById("coins-cpu-pick")?.addEventListener("mousedown", coinsFillCpuPick);
     document.getElementById("btn-miner-check-token-test")?.addEventListener("click", testMinerCheckToken);
     document.getElementById("btn-miner-check-token-apply")?.addEventListener("click", applyMinerTokenToWorkers);
     document.getElementById("btn-miner-check-run")?.addEventListener("click", runMinerVersionCheck);

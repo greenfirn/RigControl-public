@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU dropdown + watts box + Apply in Settings > Server > Coins
+
+**What:** above the CPU watts JSON there is a CPU dropdown ( CPU models your workers report plus the ones already in the list ), a Watts box and an **Apply** button: pick a CPU, type the watts ( the box shows the current value ), Apply writes it into the list and saves. The JSON box still works for editing by hand.
+**Verified:** `node --check` only; not opened in a browser.
+
 ## Coin panel rows are two columns
 
 **What:** in the coin panels ( GPUs / CPUs tabs ) and the All coins totals, each of the three lines is now two columns: the coin amount, kWh or the word `profit` / `revenue` on the left, the USD value on the right ( the USD is no longer in brackets ).
