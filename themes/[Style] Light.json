@@ -59,7 +59,7 @@
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
     "infoPanelLayout": "horizontal",
-    "infoPanelTitle": "bottom",
+    "infoPanelTitle": "top",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "tabLayout": "top",

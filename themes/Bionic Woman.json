@@ -160,6 +160,7 @@
     "infoPanelLayout": "stacked",
     "wallpaperUrl": "https://play-lh.googleusercontent.com/78Wjv3O4WwWY0Zy9xZNR867pVDUAD71txhMk4KJE1rSVf-e6u1FXoydRBD23CvRzr2I",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelImageOpacity": 0.3,
     "wallpaperOpacity": 0.45,
     "infoPanelImageUrl": "https://images.unsplash.com/photo-1527167151437-87cf28fb6b38?auto=format&fit=crop&w=2400&q=80",

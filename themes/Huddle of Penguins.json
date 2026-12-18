@@ -160,6 +160,7 @@
     "wallpaperUrl": "https://images.unsplash.com/photo-1638704957265-0817f29d9b6b?auto=format&fit=crop&w=2400&q=80",
     "infoPanelLayout": "stacked",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "workerListOpacity": 0.2
   }
 }

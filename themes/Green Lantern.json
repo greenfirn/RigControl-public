@@ -158,6 +158,7 @@
     "color-button-cmd-clear-hover-bg": "#16301f",
     "infoPanelLayout": "stacked",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelShape": "rounded",
     "wallpaperUrl": "https://i.pinimg.com/originals/bb/71/5f/bb715f4695e0469c9cb298b98677ae55.jpg",
     "wallpaperOpacity": 0.3,

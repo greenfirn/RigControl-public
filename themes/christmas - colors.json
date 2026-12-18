@@ -159,6 +159,7 @@
         "color-wallpaper-backdrop": "#0b1f14",
         "infoPanelShape": "rounded",
         "infoPanelSize": "compact",
+        "infoPanelTitle": "top",
         "infoPanelLayout": "stacked",
         "toolbarBtnShape": "rounded",
         "toolbarBtnSize": "compact",

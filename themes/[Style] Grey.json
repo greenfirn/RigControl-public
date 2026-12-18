@@ -34,6 +34,7 @@
     "color-list-item-selected": "#505050",
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelLayout": "horizontal",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",

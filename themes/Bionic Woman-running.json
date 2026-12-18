@@ -160,6 +160,7 @@
     "infoPanelLayout": "stacked",
     "wallpaperUrl": "https://13thdimension.com/wp-content/uploads/2017/01/DeadlyRinger.jpg",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelImageOpacity": 0.3,
     "wallpaperOpacity": 0.45,
     "infoPanelImageUrl": "https://images.unsplash.com/photo-1527167151437-87cf28fb6b38?auto=format&fit=crop&w=2400&q=80",

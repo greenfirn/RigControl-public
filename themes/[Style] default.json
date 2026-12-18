@@ -3,7 +3,7 @@
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
     "infoPanelLayout": "stacked",
-    "infoPanelTitle": "bottom",
+    "infoPanelTitle": "top",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "compact",
     "tabLayout": "top",

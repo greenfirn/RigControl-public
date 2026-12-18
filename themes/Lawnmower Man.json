@@ -159,6 +159,7 @@
     "infoPanelLayout": "stacked",
     "wallpaperUrl": "https://images.unsplash.com/photo-1769120062361-0a6469f5d7b3?auto=format&fit=crop&w=2400&q=80",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelImageOpacity": 0.3,
     "wallpaperOpacity": 0.3,
     "infoPanelImageUrl": "https://images.unsplash.com/photo-1768527858342-037cff722276?auto=format&fit=crop&w=2400&q=80",

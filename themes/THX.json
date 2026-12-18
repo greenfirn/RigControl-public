@@ -176,6 +176,7 @@
     },
     "infoPanelShape": "square",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelLayout": "stacked",
     "wallpaperFit": false,
     "wallpaperTile": false,

@@ -159,6 +159,7 @@
     },
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",

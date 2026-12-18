@@ -160,6 +160,7 @@
     "infoPanelLayout": "stacked",
     "wallpaperUrl": "https://media.craiyon.com/2025-12-04/8A3f8IJgSSGIOckeoG-EJA.webp",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "wallpaperOpacity": 0.6,
     "wallpaperTile": true,
     "infoPanelShape": "rounded",

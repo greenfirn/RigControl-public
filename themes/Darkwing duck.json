@@ -160,6 +160,7 @@
     "wallpaperOpacity": 0.55,
     "infoPanelLayout": "stacked",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "wallpaperFit": false,
     "wallpaperTile": false,
     "infoPanelShape": "rounded",

@@ -161,6 +161,7 @@
     "wallpaperOpacity": 0.3,
     "infoPanelShape": "square",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelLayout": "stacked",
     "workerListOpacity": 0.2
   }

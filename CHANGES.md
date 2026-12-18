@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panel titles default to top
+
+**What:** the built-in default for the info panel Title setting is now Top ( was Bottom ), so a browser with no saved setting and a theme without `infoPanelTitle` shows the title above the value. A saved choice is kept.
+**Verified:** `node --check` only; not opened in a browser.
+
+## Themes: info panel titles on top
+
+**What:** every file in `themes/` now sets `"infoPanelTitle": "top"` ( the title above the value in each info panel ); the two themes that had `bottom` were changed to `top` as well. Loading a theme applies it; the Title option in the Info panels settings still changes it per user.
+**Verified:** all theme files still parse as JSON; not loaded in a browser. Update the themes on the server with `--update --themes` ( or re-import ).
+
 ## Coin earnings show up sooner after the server starts
 
 **What:** the server waited 25 s after starting before its first fetch of the coin numbers ( now 3 s ), and the page only asked again every 60 s, so a dashboard opened right after a server start could wait up to a minute for the earnings. While any coin has no numbers yet the page now asks again every 5 s ( up to a minute ). Once the server has fetched them ( every 10 min after that ) they are there at once; the earnings still need the workers' hashrates, which arrive with the first worker data.

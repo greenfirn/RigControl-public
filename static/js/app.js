@@ -732,7 +732,7 @@ function nudgeWorkerListOpacity(delta) {
     try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
 }
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
-const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "bottom" };
+const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
 const STAT_PANEL_SIZE_METRICS = {
     compact: { paddingY: "6px", paddingX: "10px", minWidth: "70px", gap: "2px" },
@@ -757,7 +757,7 @@ function applyStatPanelStyle(settings) {
     const shape = STAT_PANEL_SHAPE_RADIUS[settings?.shape] ? settings.shape : STAT_PANEL_STYLE_DEFAULT.shape;
     const size = STAT_PANEL_SIZE_METRICS[settings?.size] ? settings.size : STAT_PANEL_STYLE_DEFAULT.size;
     const layout = settings?.layout === "horizontal" ? "horizontal" : "stacked";
-    const title = settings?.title === "top" ? "top" : "bottom";
+    const title = settings?.title === "bottom" ? "bottom" : settings?.title === "top" ? "top" : STAT_PANEL_STYLE_DEFAULT.title;
     root.style.setProperty("--stat-panel-radius", STAT_PANEL_SHAPE_RADIUS[shape]);
     const metrics = STAT_PANEL_SIZE_METRICS[size];
     root.style.setProperty("--stat-panel-padding-y", metrics.paddingY);

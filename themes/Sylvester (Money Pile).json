@@ -178,6 +178,7 @@
     },
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
+    "infoPanelTitle": "top",
     "infoPanelLayout": "stacked",
     "workerListOpacity": 0.2
   }
