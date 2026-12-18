@@ -3879,6 +3879,10 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.send_json({"miner_updates": miner_updates_payload()})
     except Exception:
         pass
+    try:
+        await websocket.send_json({"coin_profit": coin_profit_payload()})
+    except Exception:
+        pass
     if first_client:
         last_refresh_ts = time.time()
         schedule_push(WS_PUSH_MIN_INTERVAL)

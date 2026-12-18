@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin numbers arrive with the websocket connection
+
+**What:** the server sends the coin numbers to a dashboard right when its websocket connects ( before the worker snapshot ), so the earnings panels no longer wait for the separate page request; the earnings then show as soon as the workers' hashrates are in the first snapshot. With Full refresh on those are already fresh; with it off the workers answer the first refresh in about the WS Push Min Interval ( 1.2 s ). The page still reloads the numbers every minute.
+**Verified:** both servers parse, `node --check` only; the timing was not measured on a real server.
+
 ## Feature notes updated
 
 **What:** FEATURES.md no longer has the "offline ping is intentionally just a ping" note, and has two new Server entries: the coin earnings panels ( Settings > Coins ) and the full refresh option.

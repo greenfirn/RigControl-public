@@ -5213,6 +5213,11 @@ function initWebSocket() {
                     }
                     return;
                 }
+                if (msg.coin_profit) {
+                    coinProfit = msg.coin_profit;
+                    updateActionStats();
+                    return;
+                }
                 if (msg.rigs) {
                     processRigsSnapshot(msg.rigs);
                     return;
