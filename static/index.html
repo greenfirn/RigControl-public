@@ -4032,6 +4032,14 @@
                                 <button type="button" class="cmd-btn secondary" id="btn-coins-run" title="Fetch the numbers now with the saved settings">Refresh now</button>
                             </div>
                             <textarea id="coins-json" class="fs-pools-textarea" rows="22" spellcheck="false" title="coins: symbol -> name, algos ( names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: {value} or {url, path} ), reward_divisor, pool_fee_pct, price_usd ( number, {url, path} or null ). The URLs must be public http / https addresses, path looks like hashrate[2].hashes_per_second"></textarea>
+                            <div class="input-help">CPU power for the CPUs tab power panel: watts per CPU model ( text matched inside the worker's CPU name, longest match wins, case ignored ), a default for CPUs not listed, and the electricity price. Only workers actively mining on the CPU are counted.</div>
+                            <div class="miner-check-row">
+                                <label for="coins-cpu-default">Default CPU watts</label>
+                                <input type="number" id="coins-cpu-default" class="fs-field-input" min="0" max="5000" step="1" value="0" style="width: 80px;">
+                                <label for="coins-kwh">Electricity ( USD per kWh )</label>
+                                <input type="number" id="coins-kwh" class="fs-field-input" min="0" max="100" step="0.001" value="0" style="width: 90px;">
+                            </div>
+                            <textarea id="coins-cpu-watts" class="fs-pools-textarea" rows="6" spellcheck="false" placeholder='{ "Ryzen 9 5950X": 105, "i5-12400": 65 }' title="CPU model text: watts. Saved with the Save button above"></textarea>
                             <div class="input-help" id="coins-status"></div>
                         </div>
                     </div>

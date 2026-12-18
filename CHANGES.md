@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU watts and a power panel on the CPUs tab
+
+**What:** Settings > Server > Coins has a **CPU watts** box ( `{ "Ryzen 9 5950X": 105 }`: text matched inside the worker's reported CPU name, case ignored, longest match wins ), a **Default CPU watts** for CPUs not listed, and **Electricity ( USD per kWh )**. On the CPUs tab three extra panels ( day / week / month ) show kWh used by the selected workers that are actively mining on the CPU, with the power cost in brackets when a price is set; the label shows the total watts and how many CPUs have no watts set, the tooltip lists each worker, CPU and watts. Saved with the existing Save button in `coin_profit` ( `cpu_watts`, `cpu_default_watts`, `kwh_price_usd` ) on both servers.
+**Verified:** both servers parse; the page was not opened in a browser and not run against real workers.
+
 ## Pearl ( PRL ) added to the coin profit panels
 
 **What:** a second built-in coin, **PRL ( Pearl )** on GPU workers, algos `pearlhash` / `pearl`. Sources are the prlscan.com API: network hashrate = last point of `analytics/hashrate?range=24h`, block reward from the latest block ( `reward_grains` / 1e8, about 2087 PRL ), USD price from `market/prl` ( CoinMarketCap aggregate ), so the GPUs tab shows PRL/day, /week, /month with the USD value in brackets. Block time is a fixed 200 s ( about 433 blocks a day from the 24h issuance ), the 1% pool fee is a guess, edit both in Settings > Server > Coins. The JSON path syntax now accepts negative list indexes ( `items[-1]` ) on both servers.

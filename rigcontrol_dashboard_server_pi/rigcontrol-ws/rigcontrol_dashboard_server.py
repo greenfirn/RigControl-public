@@ -255,7 +255,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0}
 coin_profit_state: dict = {}
 dashboard_since = 0.0
 last_refresh_ts = 0.0
@@ -2404,6 +2404,7 @@ def load_all_settings():
             if isinstance(_cp, dict):
                 coin_profit["enabled"] = bool(_cp.get("enabled", True))
                 coin_profit["refresh_minutes"] = max(1, min(1440, int(_cp.get("refresh_minutes") or 10)))
+                coin_profit.update(_coin_power_clean(_cp))
                 _cc = _cp.get("coins")
                 try:
                     validate_coin_profit_coins(_cc)
@@ -2500,7 +2501,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "coin_profit": {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "coins": coin_profit["coins"]},
+            "coin_profit": {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "coins": coin_profit["coins"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"]},
             "action_notices": action_notices,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
@@ -3459,6 +3460,28 @@ COIN_PROFIT_DEFAULT_COINS = {
         "price_usd": {"url": "https://api.prlscan.com/web/market/prl", "path": "price_usd"}
     }
 }
+def _coin_power_clean(src):
+    """cpu_watts ( CPU model text -> watts ), cpu_default_watts, kwh_price_usd from a dict, bad values raise ValueError"""
+    out = {}
+    if "cpu_watts" in src:
+        w = src.get("cpu_watts")
+        if not isinstance(w, dict):
+            raise ValueError("cpu_watts must be an object ( CPU model text: watts )")
+        clean = {}
+        for k, v in w.items():
+            if not str(k).strip() or isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 5000:
+                raise ValueError(f"cpu_watts: '{k}' needs a number of watts ( 0 - 5000 )")
+            clean[str(k).strip()] = v
+        out["cpu_watts"] = clean
+    for key, hi in (("cpu_default_watts", 5000), ("kwh_price_usd", 100)):
+        if key in src:
+            v = src.get(key)
+            if v in (None, ""):
+                v = 0
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= hi:
+                raise ValueError(f"{key} must be a number 0 - {hi}")
+            out[key] = v
+    return out
 def _coin_profit_default():
     return {"enabled": True, "refresh_minutes": 10, "coins": json.loads(json.dumps(COIN_PROFIT_DEFAULT_COINS))}
 def json_path_get(obj, path):
@@ -3580,7 +3603,8 @@ def coin_profit_payload():
                       "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
                       "fetched": st.get("fetched") or 0, "error": st.get("error") or ("not fetched yet" if not st else "")}
-    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins}
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins,
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
 async def coin_profit_loop():
     """Refreshes the coin numbers every refresh_minutes while the feature is on"""
     log("[CoinProfit] Loop started")
@@ -4896,13 +4920,15 @@ async def get_coin_profit():
     return coin_profit_payload()
 @router.get("/api/coin-profit/config")
 async def get_coin_profit_config():
-    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}}
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {},
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
 @router.put("/api/coin-profit/config")
 async def put_coin_profit_config(payload: dict):
     coins = payload.get("coins")
     try:
         validate_coin_profit_coins(coins)
         minutes = int(payload.get("refresh_minutes") or 10)
+        power = _coin_power_clean(payload)
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e))
     if not 1 <= minutes <= 1440:
@@ -4910,6 +4936,7 @@ async def put_coin_profit_config(payload: dict):
     coin_profit["enabled"] = bool(payload.get("enabled"))
     coin_profit["refresh_minutes"] = minutes
     coin_profit["coins"] = coins
+    coin_profit.update(power)
     coin_profit["last_run"] = 0
     await save_all_settings_async()
     log(f"[CoinProfit] Settings: {'on' if coin_profit['enabled'] else 'off'}, every {minutes} min, {len(coins)} coin(s)")

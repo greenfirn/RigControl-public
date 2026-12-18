@@ -8176,6 +8176,50 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, workerCount) {
     }
     return out;
 }
+function cpuWattsFor(brand) {
+    const map = (coinProfit && coinProfit.cpu_watts) || {};
+    const b = String(brand || "").toLowerCase();
+    let best = null;
+    for (const k of Object.keys(map)) {
+        const kl = k.toLowerCase();
+        if (b.includes(kl) && (best === null || kl.length > best.length)) best = k;
+    }
+    if (best !== null) return { watts: Number(map[best]), key: best };
+    const def = Number((coinProfit && coinProfit.cpu_default_watts) || 0);
+    return def > 0 ? { watts: def, key: "default" } : null;
+}
+function buildCpuPowerPanels(rigNames) {
+    const out = [];
+    if (!coinProfit || !coinProfit.enabled) return out;
+    let total = 0, counted = 0;
+    const lines = [], missing = [];
+    rigNames.forEach((name) => {
+        const d = rigsState[name]?.data;
+        if (!d) return;
+        const mining = (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getMiningType(a) === "CPU" && DataHelper.getTotalHashrateHS(a) > 0);
+        if (!mining) return;
+        const ci = wdCpuInfo(d);
+        const brand = ci && ci.brand ? ci.brand : "Unknown CPU";
+        const w = cpuWattsFor(brand);
+        if (w) { total += w.watts; counted++; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
+        else missing.push(`${name}: ${brand}`);
+    });
+    if (!counted && !missing.length) return out;
+    const kwh = Number(coinProfit.kwh_price_usd || 0);
+    const tip = `${counted} CPU worker(s) mining, ${total} W total${kwh > 0 ? `, ${kwh} USD per kWh` : ", no electricity price set"}\n${lines.join("\n")}${missing.length ? `\nNo watts set for:\n${missing.join("\n")}` : ""}`;
+    for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
+        const kwhAmt = (total / 1000) * 24 * mult;
+        let value = `${kwhAmt >= 100 ? kwhAmt.toFixed(0) : kwhAmt.toFixed(1)} kWh/${label === "month" ? "mo" : label === "week" ? "wk" : "day"}`;
+        if (kwh > 0) value += ` (${fmtCoinUsd(kwhAmt * kwh)})`;
+        out.push(`
+            <div class="stat-panel" title="${escapeHtml(tip)}">
+                <div class="stat-panel-value">${escapeHtml(value)}</div>
+                <div class="stat-panel-label">${escapeHtml(`Power ${total} W${missing.length ? ` + ${missing.length} unset` : ""}`)}</div>
+            </div>
+        `);
+    }
+    return out;
+}
 function updateActionStats() {
     const statsBar = document.getElementById("action-stats-bar");
     if (!statsBar) return;
@@ -8262,6 +8306,7 @@ function updateActionStats() {
     const viewTab = currentViewTabName();
     if (viewTab === "gpus" || viewTab === "cpus") {
         const coinPanels = buildCoinPanels(viewTab === "cpus" ? "cpu" : "gpu", algoTotals, algoIsCpu, rigNames.length);
+        if (coinPanels.length && viewTab === "cpus") coinPanels.push(...buildCpuPowerPanels(rigNames));
         if (coinPanels.length) {
             statsBar.innerHTML = coinPanels.join("");
             return;
@@ -10010,15 +10055,19 @@ async function loadCoinsConfig() {
         document.getElementById("coins-enabled").checked = !!cfg.enabled;
         document.getElementById("coins-refresh").value = cfg.refresh_minutes || 10;
         document.getElementById("coins-json").value = JSON.stringify(cfg.coins || {}, null, 2);
+        document.getElementById("coins-cpu-watts").value = JSON.stringify(cfg.cpu_watts || {}, null, 2);
+        document.getElementById("coins-cpu-default").value = cfg.cpu_default_watts || 0;
+        document.getElementById("coins-kwh").value = cfg.kwh_price_usd || 0;
         coinsStatus("");
     } catch (err) {
         coinsStatus(`Could not load the coin settings ( ${err.message} )`);
     }
 }
 async function saveCoinsConfig() {
-    let coins;
+    let coins, cpuWatts;
     try {
         coins = JSON.parse(document.getElementById("coins-json").value);
+        cpuWatts = JSON.parse(document.getElementById("coins-cpu-watts").value || "{}");
     } catch (err) {
         coinsStatus(`The JSON is not valid ( ${err.message} )`);
         return;
@@ -10027,7 +10076,7 @@ async function saveCoinsConfig() {
         const res = await fetch(`${API}/api/coin-profit/config`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins })
+            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
