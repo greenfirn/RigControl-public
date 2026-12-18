@@ -20850,7 +20850,7 @@ let profitTabs = [];
 let profitData = {};
 function profitItemName(item, fields) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return "";
-    for (const f of fields) {
+    for (const f of fields.concat(["device.name"])) {
         let v = item;
         for (const part of String(f).split(".")) v = v && typeof v === "object" ? v[part] : undefined;
         if (typeof v === "string" && v.trim()) return v.trim();
@@ -20858,20 +20858,30 @@ function profitItemName(item, fields) {
     return "";
 }
 function profitFindList(data, fields) {
-    const isList = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => x && typeof x === "object" && !Array.isArray(x)) && a.some((x) => profitItemName(x, fields));
-    // a map like { "4080": { device: { name } } }: the values are the items
-    const isMap = (o) => o && typeof o === "object" && !Array.isArray(o) && isList(Object.values(o));
-    if (isList(data)) return { path: [], list: data };
-    if (isMap(data)) return { path: [], list: Object.values(data), map: Object.keys(data) };
+    const named = (x) => x && typeof x === "object" && !Array.isArray(x) && profitItemName(x, fields);
+    const asList = (a) => (Array.isArray(a) && a.some(named) ? { list: a.filter((x) => x && typeof x === "object" && !Array.isArray(x)) } : null);
+    const asMap = (o) => {
+        if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+        const keys = Object.keys(o).filter((k) => named(o[k]));
+        return keys.length ? { list: keys.map((k) => o[k]), map: keys } : null;
+    };
+    const tryNode = (node, path) => {
+        const r = asList(node) || asMap(node);
+        return r ? Object.assign(r, { path }) : null;
+    };
+    let r = tryNode(data, []);
+    if (r) return r;
     if (data && typeof data === "object") {
         for (const k of Object.keys(data)) {
-            if (isList(data[k])) return { path: [k], list: data[k] };
+            r = tryNode(data[k], [k]);
+            if (r) return r;
         }
         for (const k of Object.keys(data)) {
             const v = data[k];
             if (v && typeof v === "object" && !Array.isArray(v)) {
                 for (const k2 of Object.keys(v)) {
-                    if (isList(v[k2])) return { path: [k, k2], list: v[k2] };
+                    r = tryNode(v[k2], [k, k2]);
+                    if (r) return r;
                 }
             }
         }
@@ -20888,11 +20898,13 @@ function profitFilteredText(sub) {
     if (data === undefined || data === null) return null;
     const found = profitFindList(data, sub.name_fields);
     if (!want || !found) return JSON.stringify(data, null, 2);
-    const kept = found.list.filter((x) => profitItemName(x, sub.name_fields) === want);
+    const hit = (x) => profitItemName(x, sub.name_fields) === want;
+    let kept;
     if (found.map) {
-        const o = {};
-        found.list.forEach((x, i) => { if (profitItemName(x, sub.name_fields) === want) o[found.map[i]] = x; });
-        return JSON.stringify(o, null, 2);
+        kept = {};
+        found.list.forEach((x, i) => { if (hit(x)) kept[found.map[i]] = x; });
+    } else {
+        kept = found.list.filter(hit);
     }
     if (!found.path.length) return JSON.stringify(kept, null, 2);
     const copy = JSON.parse(JSON.stringify(data));

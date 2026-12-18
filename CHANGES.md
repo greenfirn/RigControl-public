@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: GPU filter finds names in a map with extra entries
+
+- **What:** the filter only accepted a list or a map where every value was an item, so one extra plain entry ( a timestamp, a status ) or a wrapper made the dropdown stay disabled. It now takes the entries that have a name from any list or map ( top level, or one or two levels down ) and ignores the rest; filtering keeps the matching ones and the wrapper.
+- **Verified:** the search and filter functions run in Node on a map, a map with an extra text entry, a wrapped map, a doubly wrapped map and a list; not run in a browser or against your real answer. If the dropdown is still disabled after Ctrl+F5, hover it: the tooltip says whether the answer was not read as JSON or no names were found.
+
+## Profitability tab: GPU filter no longer needs the new profitability.json
+
+- **What:** a plain `--update` keeps your existing `profitability.json`, which has no `device.name` in `name_fields`, so the dropdown stayed disabled. The client now always also tries `device.name`, so the old file works.
+- **Verified:** `node --check` only; not run in a browser. Ctrl+F5.
+
 ## Profitability tab: GPU filter works on hashrate.no's answer shape
 
 - **What:** the real gpuEstimates answer is a map keyed by id ( `"4080": { "device": { "name": "RTX 4080", ... }, ... }` ), not a list, so the GPU type dropdown stayed disabled. The filter now also accepts such a map ( the values are the items, filtering keeps the matching keys ) and `name_fields` accept dotted paths; `profitability.json` lists `device.name` first. The whole answer is still kept and shown, the dropdown only filters what is displayed, nothing is added to the API call.
