@@ -16,8 +16,9 @@ set "NSSM="
 if exist "%DIR%\nssm.exe" set "NSSM=%DIR%\nssm.exe"
 if not defined NSSM for %%P in (nssm.exe) do set "NSSM=%%~$PATH:P"
 if not defined NSSM if exist "C:\nssm\nssm.exe" set "NSSM=C:\nssm\nssm.exe"
+if not defined NSSM call :getnssm
 if not defined NSSM (
-    echo ERROR: nssm.exe not found. Download NSSM from https://nssm.cc/download, copy win64\nssm.exe into %DIR% ^( or C:\nssm ^) and run this again.
+    echo ERROR: nssm.exe is not available. Get the NSSM 2.24-101 pre-release by hand from https://nssm.cc/download ^( the 2.24 release fails to start services on Windows 10 and later ^), copy win64\nssm.exe into %DIR% and run this again.
     pause
     exit /b 1
 )
@@ -76,3 +77,32 @@ echo update.bat stops and starts the service for you ^( run it as administrator 
 echo The miners are started by the service too ^( no window you can see, set MINER_CONSOLE=0 in rigcontrol_agent.conf to write their output to miner-control\logs\miner-^<slot^>.log ^).
 pause
 exit /b 0
+
+:getnssm
+rem downloads the NSSM 2.24-101 pre-release from nssm.cc, checks its SHA1 ( the one listed on nssm.cc/builds ) and copies win64\nssm.exe next to this file
+set "NZIP=nssm-2.24-101-g897c7ad.zip"
+set "NDIR=nssm-2.24-101-g897c7ad"
+set "NSHA1=ca2f6782a05af85facf9b620e047b01271edd11d"
+echo nssm.exe not found, downloading the NSSM 2.24-101 pre-release from nssm.cc ...
+curl.exe -fsSL "https://nssm.cc/ci/%NZIP%" -o "%DIR%\%NZIP%"
+if errorlevel 1 goto :getnssm_fail
+set "GOT="
+for /f "skip=1 tokens=*" %%H in ('certutil -hashfile "%DIR%\%NZIP%" SHA1') do if not defined GOT set "GOT=%%H"
+set "GOT=%GOT: =%"
+if /i not "%GOT%"=="%NSHA1%" goto :getnssm_badsha
+tar -xf "%DIR%\%NZIP%" -C "%DIR%" "%NDIR%/win64/nssm.exe"
+if errorlevel 1 goto :getnssm_fail
+copy /y "%DIR%\%NDIR%\win64\nssm.exe" "%DIR%\nssm.exe" >nul
+rmdir /s /q "%DIR%\%NDIR%" >nul 2>&1
+del /q "%DIR%\%NZIP%" >nul 2>&1
+if exist "%DIR%\nssm.exe" set "NSSM=%DIR%\nssm.exe"
+if defined NSSM echo nssm.exe downloaded, sha1 ok
+goto :eof
+:getnssm_badsha
+echo ERROR: the download does not match the SHA1 listed on nssm.cc ^( got %GOT% ^), it was deleted.
+del /q "%DIR%\%NZIP%" >nul 2>&1
+goto :eof
+:getnssm_fail
+echo ERROR: could not download or unpack %NZIP% from nssm.cc.
+del /q "%DIR%\%NZIP%" >nul 2>&1
+goto :eof

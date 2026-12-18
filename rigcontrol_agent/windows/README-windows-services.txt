@@ -11,7 +11,8 @@ the services described below. A slot that was running is started again when the 
 
 Run the agent as a Windows service ( optional )
 -----------------------------------------------
-install-service.bat ( run as administrator, needs nssm.exe from https://nssm.cc/download next to it, in C:\nssm or on the PATH,
+install-service.bat ( run as administrator, it downloads nssm.exe itself when it is not next to it, in C:\nssm or on the PATH: the 2.24-101
+pre-release from nssm.cc, SHA1 checked against nssm.cc/builds, the 2.24 release fails to start services on Windows 10 and later; needs
 and the .venv that run.bat creates ) installs the agent as the service "rigcontrol-agent" with NSSM: it starts at boot without a
 login, is started again 5 seconds after the agent exits or crashes, and its output goes to logs\agent.log ( rotated at 5 MB,
 follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-service.bat removes it. kill-service.bat ( administrator ) stops the service and everything it runs: the miners ( every program

@@ -22,24 +22,26 @@ if errorlevel 1 (
 set "WANT="
 set "GOT="
 curl.exe -fsSL "%BASE%/SHA256SUMS" -o "update.sha256sums"
-if errorlevel 1 (
-    echo WARNING: SHA256SUMS could not be downloaded, update.bat is not verified.
-) else (
-    for /f "tokens=1,2" %%A in ('type "update.sha256sums"') do if "%%B"=="rigcontrol_agent/windows/update.bat" set "WANT=%%A"
-    if not defined WANT (
-        echo WARNING: update.bat is not listed in SHA256SUMS, it is not verified.
-    ) else (
-        for /f "skip=1 tokens=*" %%H in ('certutil -hashfile "update.bat.download" SHA256') do if not defined GOT set "GOT=%%H"
-        set "GOT=%GOT: =%"
-        if /i not "%GOT%"=="%WANT%" (
-            echo ERROR: update.bat does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment.
-            del /q "update.bat.download" "update.sha256sums" >nul 2>&1
-            pause
-            exit /b 1
-        )
-        echo update.bat sha256 ok
-    )
-)
+if errorlevel 1 goto :nosums
+for /f "tokens=1,2" %%A in ('type "update.sha256sums"') do if "%%B"=="rigcontrol_agent/windows/update.bat" set "WANT=%%A"
+if not defined WANT goto :notlisted
+for /f "skip=1 tokens=*" %%H in ('certutil -hashfile "update.bat.download" SHA256') do if not defined GOT set "GOT=%%H"
+set "GOT=%GOT: =%"
+if /i not "%GOT%"=="%WANT%" goto :badsum
+echo update.bat sha256 ok
+goto :replace
+:nosums
+echo WARNING: SHA256SUMS could not be downloaded, update.bat is not verified.
+goto :replace
+:notlisted
+echo WARNING: update.bat is not listed in SHA256SUMS, it is not verified.
+goto :replace
+:badsum
+echo ERROR: update.bat does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment.
+del /q "update.bat.download" "update.sha256sums" >nul 2>&1
+pause
+exit /b 1
+:replace
 del /q "update.sha256sums" >nul 2>&1
 
 move /y "update.bat.download" "update.bat" >nul

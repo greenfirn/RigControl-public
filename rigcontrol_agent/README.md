@@ -232,7 +232,7 @@ notes:
 
 ## Windows worker - run as a service
 
-optional: run only the agent as a Windows service with [NSSM](https://nssm.cc/download), it starts at boot without a login, is restarted 5 seconds after it exits or crashes, and writes its output to `logs\agent.log` ( rotated ). the miners and the fan curve are still started by the agent. run these as administrator in PowerShell, in the agent folder. `nssm.exe` ( `win64\nssm.exe` from the NSSM download ) must be in that folder, in `C:\nssm` or on the PATH, and `run.bat` must have created the `.venv` once:
+optional: run only the agent as a Windows service with [NSSM](https://nssm.cc/download), it starts at boot without a login, is restarted 5 seconds after it exits or crashes, and writes its output to `logs\agent.log` ( rotated ). the miners and the fan curve are still started by the agent. run these as administrator in PowerShell, in the agent folder. `install-service.bat` downloads `nssm.exe` itself when it is not found ( the NSSM **2.24-101 pre-release** from nssm.cc, the 2.24 release fails to start services on Windows 10 Creators Update and later; the zip is checked against the SHA1 listed on [nssm.cc/builds](https://nssm.cc/builds) and only `win64\nssm.exe` is kept ), or put your own `nssm.exe` in that folder, in `C:\nssm` or on the PATH. `run.bat` must have created the `.venv` once:
 
 ```
 .\install-service.bat
