@@ -310,7 +310,6 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
-    "btn-profit-hrno-save", "btn-profit-hrno-refresh",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
     "btn-wd-save-gpu", "btn-wd-save-cpu", "btn-wd-save-aux", "btn-wd-send-oc", "btn-wd-oc-send-cmd",
@@ -9702,7 +9701,7 @@ function switchViewTab(tabName) {
     }
     if (tabName === "gpus") renderGpusTab();
     if (tabName === "cpus") renderCpusTab();
-    if (tabName === "profitability") loadProfitHashrateNo();
+    if (tabName === "profitability") loadProfitability();
     applyActiveTabDefaultWidth(true);
     updateActionStats();
 }
@@ -20846,17 +20845,17 @@ async function copyTemplatesAgentApiCmd() {
     const n = (cmd.match(/_API_PORT=/g) || []).length;
     if (statusEl) statusEl.textContent = `Copied: sets ${n} miner api host / port in /etc/rigcontrol/rigcontrol-agent.conf, run it on the worker`;
 }
-let profitHrnoData = null;
-const PROFIT_GPU_NAME_FIELDS = ["name", "gpu", "gpuName", "gpu_name", "model", "title", "id"];
-function profitGpuName(item) {
+let profitTabs = [];
+let profitData = {};
+function profitItemName(item, fields) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return "";
-    for (const f of PROFIT_GPU_NAME_FIELDS) {
+    for (const f of fields) {
         if (typeof item[f] === "string" && item[f].trim()) return item[f].trim();
     }
     return "";
 }
-function profitFindGpuList(data) {
-    const isList = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => x && typeof x === "object" && !Array.isArray(x)) && a.some((x) => profitGpuName(x));
+function profitFindList(data, fields) {
+    const isList = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => x && typeof x === "object" && !Array.isArray(x)) && a.some((x) => profitItemName(x, fields));
     if (isList(data)) return { path: [], list: data };
     if (data && typeof data === "object") {
         for (const k of Object.keys(data)) {
@@ -20873,36 +20872,42 @@ function profitFindGpuList(data) {
     }
     return null;
 }
-function profitFilteredText() {
-    const sel = document.getElementById("profit-hrno-gpu");
-    const want = sel ? sel.value : "";
-    if (!profitHrnoData) return null;
-    const found = profitFindGpuList(profitHrnoData);
-    if (!want || !found) return JSON.stringify(profitHrnoData, null, 2);
-    const kept = found.list.filter((x) => profitGpuName(x) === want);
+function profitPanel(sid) {
+    return document.querySelector(`#profit-sub-panels .profit-sub-panel[data-sid="${sid}"]`);
+}
+function profitFilteredText(sub) {
+    const data = profitData[sub.id];
+    const panel = profitPanel(sub.id);
+    const want = panel ? panel.querySelector(".profit-filter").value : "";
+    if (data === undefined || data === null) return null;
+    const found = profitFindList(data, sub.name_fields);
+    if (!want || !found) return JSON.stringify(data, null, 2);
+    const kept = found.list.filter((x) => profitItemName(x, sub.name_fields) === want);
     if (!found.path.length) return JSON.stringify(kept, null, 2);
-    const copy = JSON.parse(JSON.stringify(profitHrnoData));
+    const copy = JSON.parse(JSON.stringify(data));
     let cur = copy;
     for (let i = 0; i < found.path.length - 1; i++) cur = cur[found.path[i]];
     cur[found.path[found.path.length - 1]] = kept;
     return JSON.stringify(copy, null, 2);
 }
-function profitFillGpuSelect() {
-    const sel = document.getElementById("profit-hrno-gpu");
-    if (!sel) return;
-    const prev = sel.value || localStorage.getItem("profitHrnoGpu") || "";
+function profitFillFilter(sub) {
+    const panel = profitPanel(sub.id);
+    if (!panel) return;
+    const sel = panel.querySelector(".profit-filter");
+    const prev = sel.value || localStorage.getItem(`profitFilter_${sub.id}`) || "";
     sel.innerHTML = "";
     const all = document.createElement("option");
     all.value = "";
     all.textContent = "- All -";
     sel.appendChild(all);
-    const found = profitHrnoData ? profitFindGpuList(profitHrnoData) : null;
+    const data = profitData[sub.id];
+    const found = data !== undefined && data !== null ? profitFindList(data, sub.name_fields) : null;
     if (!found) {
         sel.disabled = true;
-        sel.title = profitHrnoData ? "No GPU names were found in this answer, so it can not be filtered" : "Refresh first, the names come from the answer";
+        sel.title = data !== undefined && data !== null ? "No names were found in this answer, so it can not be filtered" : "Refresh first, the names come from the answer";
         return;
     }
-    const names = [...new Set(found.list.map(profitGpuName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const names = [...new Set(found.list.map((x) => profitItemName(x, sub.name_fields)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     names.forEach((n) => {
         const o = document.createElement("option");
         o.value = n;
@@ -20910,90 +20915,192 @@ function profitFillGpuSelect() {
         sel.appendChild(o);
     });
     sel.disabled = false;
-    sel.title = "Show only the estimates of one GPU type ( the names found in the answer )";
+    sel.title = `Show only one ${sub.filter_label} ( the names found in the answer )`;
     sel.value = names.includes(prev) ? prev : "";
 }
-function profitShowResult(info) {
-    const out = document.getElementById("profit-hrno-out");
-    const infoEl = document.getElementById("profit-hrno-info");
-    const keyEl = document.getElementById("profit-hrno-key");
+function profitShowResult(sub, info) {
+    const panel = profitPanel(sub.id);
+    if (!panel) return;
+    const out = panel.querySelector(".profit-out");
+    const infoEl = panel.querySelector(".profit-info");
+    const keyEl = panel.querySelector(".profit-key-input");
     const last = info && info.last;
-    if (keyEl) keyEl.placeholder = info && info.key_set ? "a key is saved ( type a new one to replace it )" : "paste your hashrate.no API key";
-    profitHrnoData = null;
+    keyEl.placeholder = info && info.key_set ? "a key is saved ( type a new one to replace it )" : (sub.key_placeholder || "paste the API key");
+    delete profitData[sub.id];
+    const calls = info && info.calls;
+    const callsText = calls && calls.limit ? ` Calls used: ${calls.count} of ${calls.limit}${calls.period === "none" ? "" : ` this ${calls.period}`}.` : (calls ? ` Calls used: ${calls.count}.` : "");
     if (!last) {
-        if (out) out.value = "";
-        if (infoEl) infoEl.textContent = info && info.key_set ? "Key saved. Press Refresh to get the estimates." : "";
-        profitFillGpuSelect();
+        out.value = "";
+        infoEl.textContent = (info && info.key_set ? "Key saved. Press Refresh to get the data ( nothing is requested before that )." : "") + callsText;
+        profitFillFilter(sub);
         return;
     }
-    const when = new Date((last.fetched || 0) * 1000).toLocaleString();
-    if (infoEl) infoEl.textContent = `${last.ok ? "Fetched" : "Failed"} ${when}: ${last.message || ""}`;
+    infoEl.textContent = `${last.ok ? "Fetched" : "Failed"} ${new Date((last.fetched || 0) * 1000).toLocaleString()}: ${last.message || ""}.${callsText}`;
     if (last.ok) {
-        try { profitHrnoData = JSON.parse(last.content); } catch (e) { profitHrnoData = null; }
+        try { profitData[sub.id] = JSON.parse(last.content); } catch (e) { /* shown as text below */ }
     }
-    profitFillGpuSelect();
-    if (out) {
-        out.value = profitHrnoData !== null ? (profitFilteredText() || "") : (last.content || "");
-        autoGrowTextareaKeepScroll(out);
-    }
+    profitFillFilter(sub);
+    out.value = profitData[sub.id] !== undefined ? (profitFilteredText(sub) || "") : (last.content || "");
+    autoGrowTextareaKeepScroll(out);
 }
 function profitStatus(text) {
     const el = document.getElementById("profit-status");
     if (el) el.textContent = text;
 }
-async function loadProfitHashrateNo() {
+function profitSelectSub(sid) {
+    document.querySelectorAll("#profit-sub-tabs .settings-main-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tabPanel === sid));
+    document.querySelectorAll("#profit-sub-panels .profit-sub-panel").forEach((pn) => pn.classList.toggle("hidden", pn.dataset.sid !== sid));
+    localStorage.setItem("profitSubTab", sid);
+}
+function profitBuildPanel(sub) {
+    const panel = document.createElement("div");
+    panel.className = "profit-sub-panel hidden";
+    panel.dataset.sid = sub.id;
+    const note = document.createElement("div");
+    note.className = "wdconfig-mining-pause-note";
+    note.textContent = sub.note || "";
+    if (sub.docs_url) {
+        const a = document.createElement("a");
+        a.href = sub.docs_url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = " ( docs )";
+        note.appendChild(a);
+    }
+    panel.appendChild(note);
+    const row = document.createElement("div");
+    row.className = "settings-row-horizontal profit-key-row";
+    const keyLabel = document.createElement("label");
+    keyLabel.textContent = sub.key_label;
+    const key = document.createElement("input");
+    key.type = "password";
+    key.className = "cmd-input profit-key-input";
+    key.autocomplete = "off";
+    key.spellcheck = false;
+    key.placeholder = sub.key_placeholder || "paste the API key";
+    const save = document.createElement("button");
+    save.className = "cmd-btn send-it profit-save";
+    save.textContent = "Save";
+    save.title = "Save the API key on the server ( an empty box removes the saved key )";
+    const refresh = document.createElement("button");
+    refresh.className = "cmd-btn secondary profit-refresh";
+    refresh.textContent = "Refresh";
+    refresh.title = "Ask the service for the data now and show the answer below";
+    const fLabel = document.createElement("label");
+    fLabel.className = "profit-gpu-label";
+    fLabel.textContent = sub.filter_label;
+    const filter = document.createElement("select");
+    filter.className = "cmd-select profit-filter";
+    filter.disabled = true;
+    const all = document.createElement("option");
+    all.value = "";
+    all.textContent = "- All -";
+    filter.appendChild(all);
+    row.append(keyLabel, key, save, refresh, fLabel, filter);
+    panel.appendChild(row);
+    const info = document.createElement("div");
+    info.className = "input-help profit-info";
+    panel.appendChild(info);
+    const sect = document.createElement("div");
+    sect.className = "wdconfig-raw-section";
+    const outLabel = document.createElement("label");
+    outLabel.className = "fs-raw-label";
+    outLabel.textContent = sub.title || sub.label;
+    const out = document.createElement("textarea");
+    out.className = "wdconfig-script-textarea wdconfig-logwatcher-script-textarea profit-out";
+    out.readOnly = true;
+    out.spellcheck = false;
+    out.placeholder = "Save a key, then press Refresh";
+    sect.append(outLabel, out);
+    panel.appendChild(sect);
+    save.addEventListener("click", () => saveProfitKey(sub));
+    refresh.addEventListener("click", () => refreshProfit(sub));
+    filter.addEventListener("change", () => {
+        localStorage.setItem(`profitFilter_${sub.id}`, filter.value);
+        if (profitData[sub.id] !== undefined) {
+            out.value = profitFilteredText(sub) || "";
+            autoGrowTextareaKeepScroll(out);
+        }
+    });
+    return panel;
+}
+async function loadProfitability() {
     try {
-        const res = await fetch(`${API}/api/hashrate-no`);
+        const res = await fetch(`${API}/api/profitability`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        profitShowResult(await res.json());
+        const data = await res.json();
+        profitTabs = Array.isArray(data.sub_tabs) ? data.sub_tabs : [];
     } catch (err) {
         profitStatus(`Could not load: ${err.message}`);
+        return;
     }
+    const bar = document.getElementById("profit-sub-tabs");
+    const panels = document.getElementById("profit-sub-panels");
+    if (!bar || !panels) return;
+    const typed = {};
+    panels.querySelectorAll(".profit-sub-panel").forEach((pn) => { typed[pn.dataset.sid] = pn.querySelector(".profit-key-input").value; });
+    bar.innerHTML = "";
+    panels.innerHTML = "";
+    if (!profitTabs.length) {
+        profitStatus("No sub tabs in profitability.json");
+        return;
+    }
+    profitStatus("");
+    profitTabs.forEach((sub) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "settings-main-tab-btn";
+        btn.dataset.tabPanel = sub.id;
+        btn.textContent = sub.label;
+        btn.addEventListener("click", () => profitSelectSub(sub.id));
+        bar.appendChild(btn);
+        const panel = profitBuildPanel(sub);
+        panels.appendChild(panel);
+        if (typed[sub.id]) panel.querySelector(".profit-key-input").value = typed[sub.id];
+        profitShowResult(sub, sub);
+    });
+    const want = localStorage.getItem("profitSubTab");
+    profitSelectSub(profitTabs.some((t) => t.id === want) ? want : profitTabs[0].id);
 }
-async function saveProfitHashrateKey() {
-    const keyEl = document.getElementById("profit-hrno-key");
-    const key = (keyEl?.value || "").trim();
-    let info = null;
-    try { info = await (await fetch(`${API}/api/hashrate-no`)).json(); } catch (e) { /* the save below reports the problem */ }
+async function saveProfitKey(sub) {
+    const keyEl = profitPanel(sub.id).querySelector(".profit-key-input");
+    const key = (keyEl.value || "").trim();
+    const info = profitTabs.find((t) => t.id === sub.id);
     if (!key) {
         if (!info || !info.key_set) { profitStatus("Type the API key first"); return; }
-        if (!confirm("Remove the saved hashrate.no API key from the server?")) return;
+        if (!confirm(`Remove the saved ${sub.label} API key from the server?`)) return;
     }
     profitStatus("Saving…");
     try {
-        const res = await fetch(`${API}/api/hashrate-no/key`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+        const res = await fetch(`${API}/api/profitability/${encodeURIComponent(sub.id)}/key`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-        if (keyEl) keyEl.value = "";
+        keyEl.value = "";
+        await loadProfitability();
         profitStatus(data.key_set ? "Key saved" : "Key removed");
-        await loadProfitHashrateNo();
     } catch (err) {
         profitStatus(`Save failed: ${err.message}`);
     }
 }
-async function refreshProfitHashrateNo() {
-    const btn = document.getElementById("btn-profit-hrno-refresh");
-    if (btn) btn.disabled = true;
-    profitStatus("Asking hashrate.no…");
+async function refreshProfit(sub) {
+    const btn = profitPanel(sub.id).querySelector(".profit-refresh");
+    const known = profitTabs.find((x) => x.id === sub.id);
+    const used = known && known.calls;
+    if (used && used.limit && used.count >= used.limit && !confirm(`${sub.label}: ${used.count} of ${used.limit} calls already used${used.period === "none" ? "" : ` this ${used.period}`}. Ask again anyway?`)) return;
+    btn.disabled = true;
+    profitStatus(`Asking ${sub.label}…`);
     try {
-        const res = await fetch(`${API}/api/hashrate-no/refresh`, { method: "POST" });
+        const res = await fetch(`${API}/api/profitability/${encodeURIComponent(sub.id)}/refresh`, { method: "POST" });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-        profitShowResult(data);
-        profitStatus(data.last && data.last.ok ? "Refreshed" : "hashrate.no answered with an error");
+        const t = profitTabs.find((x) => x.id === sub.id);
+        if (t) { t.key_set = true; t.last = data.last; t.calls = data.calls || t.calls; }
+        profitShowResult(sub, data);
+        profitStatus(data.last && data.last.ok ? "Refreshed" : `${sub.label} answered with an error`);
     } catch (err) {
         profitStatus(err.message);
     } finally {
-        if (btn) btn.disabled = false;
-    }
-}
-function onProfitGpuSelect() {
-    const sel = document.getElementById("profit-hrno-gpu");
-    localStorage.setItem("profitHrnoGpu", sel ? sel.value : "");
-    const out = document.getElementById("profit-hrno-out");
-    if (out && profitHrnoData !== null) {
-        out.value = profitFilteredText() || "";
-        autoGrowTextareaKeepScroll(out);
+        btn.disabled = false;
     }
 }
 function resizeMinersConfigRaw() {
@@ -23896,9 +24003,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-miner-close-x")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
     document.getElementById("miners-config-raw")?.addEventListener("input", resizeMinersConfigRaw);
-    document.getElementById("btn-profit-hrno-save")?.addEventListener("click", saveProfitHashrateKey);
-    document.getElementById("btn-profit-hrno-refresh")?.addEventListener("click", refreshProfitHashrateNo);
-    document.getElementById("profit-hrno-gpu")?.addEventListener("change", onProfitGpuSelect);
     document.getElementById("mappings-config-raw")?.addEventListener("input", resizeMappingsConfigRaw);
     document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); loadTemplatesConfig(); });
     document.getElementById("btn-mappings-config-apply")?.addEventListener("click", applyMappingsConfig);

@@ -351,7 +351,7 @@ if [ "$FAST" -eq 0 ]; then
 fi
 [ -d "$SRV" ] && [ -d "$TOP/static" ] || die "the download does not contain the server files"
 
-CFG_JSONS="coins.json miners.json mappings.json"
+CFG_JSONS="coins.json miners.json mappings.json profitability.json"
 copy_code() {   # program, web page files, themes, compose file, scripts and guides. never your settings, certificates or databases
     mkdir -p "$DIR/rigcontrol-ws"
     if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ] && [ -f "$DIR/docker-compose.yml" ]; then
@@ -362,7 +362,7 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
     TPL="$DIR/rigcontrol-ws/static/config/templates.json"; TPL_KEEP=""
     if [ "$MODE" = "update" ] && [ -f "$TPL" ]; then TPL_KEEP="$TMP/templates.keep.json"; cp -p "$TPL" "$TPL_KEEP"; fi   # templates.json is yours, only --all merges new options into it
     local cj
-    for cj in $CFG_JSONS; do   # coins.json, miners.json and mappings.json are yours too, only --all adds new entries / keys
+    for cj in $CFG_JSONS; do   # coins.json, miners.json, mappings.json and profitability.json are yours too, only --all adds new entries / keys
         if [ "$MODE" = "update" ] && [ -f "$DIR/rigcontrol-ws/static/config/$cj" ]; then cp -p "$DIR/rigcontrol-ws/static/config/$cj" "$TMP/$cj.keep"; fi
     done
     if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ]; then    # plain --update: only the web files and the server program
@@ -552,14 +552,14 @@ PY
     docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled" | tail -n 2
     echo; echo "== updated =="
     if [ "$MERGE_ALL" -eq 1 ]; then
-        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
+        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, profitability.json and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
         echo "certificates, passwords and databases were not touched${RECREATE[*]:+ (recreated: ${RECREATE[*]})}"
         [ "$DO_CADDY" -eq 0 ] && echo "Caddyfile was not touched (--caddy replaces it)"
         [ "$DO_MOS" -eq 0 ] && echo "mosquitto.conf was not touched (--mos replaces it)"
     else
         THEMES_MSG=""; [ "$DO_THEMES" -eq 1 ] && THEMES_MSG=" and the themes"
         echo "web files${THEMES_MSG} and the server program were updated, rigcontrol-ws was restarted${RECREATE[*]:+, and recreated: ${RECREATE[*]}}"
-        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, rigcontrol_config.json, Dockerfile and scripts were not touched (use --update --all to merge them)"
+        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, profitability.json, rigcontrol_config.json, Dockerfile and scripts were not touched (use --update --all to merge them)"
     fi
     exit 0
 fi

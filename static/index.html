@@ -3510,27 +3510,8 @@
                 <span id="profit-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
-                <div class="settings-main-tabs" id="profit-sub-tabs">
-                    <button type="button" class="settings-main-tab-btn active" id="profit-sub-tab-btn-hashrateno" data-tab-panel="hashrateno">hashrate.no</button>
-                </div>
-                <div class="profit-sub-panel" data-tab-panel="hashrateno">
-                    <div class="wdconfig-mining-pause-note">
-                        Mining estimates for GPUs from <a href="https://www.hashrate.no/api" target="_blank" rel="noopener">hashrate.no</a> ( <code>/v2/gpuEstimates</code> ). It needs an API key: log in at hashrate.no to get one. The key is saved on this dashboard server ( in <code>rigcontrol_config.json</code> ), it is never sent back to the browser, and the server makes the request. The electricity price of Settings > Coins is sent as the power cost when it is set. hashrate.no limits how often you can ask, so Refresh only when you need the numbers.
-                    </div>
-                    <div class="settings-row-horizontal profit-key-row">
-                        <label for="profit-hrno-key">API key</label>
-                        <input type="password" id="profit-hrno-key" class="cmd-input profit-key-input" autocomplete="off" spellcheck="false" placeholder="paste your hashrate.no API key">
-                        <button class="cmd-btn send-it" id="btn-profit-hrno-save" title="Save the API key on the server ( an empty box removes the saved key )">Save</button>
-                        <button class="cmd-btn secondary" id="btn-profit-hrno-refresh" title="Ask hashrate.no for the GPU estimates now and show the answer below">Refresh</button>
-                        <label for="profit-hrno-gpu" class="profit-gpu-label">GPU type</label>
-                        <select id="profit-hrno-gpu" class="cmd-select" disabled title="Show only the estimates of one GPU type ( the names found in the answer below ), after a Refresh"><option value="">- All -</option></select>
-                    </div>
-                    <div class="input-help" id="profit-hrno-info"></div>
-                    <div class="wdconfig-raw-section">
-                        <label for="profit-hrno-out" class="fs-raw-label">gpuEstimates</label>
-                        <textarea id="profit-hrno-out" class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea" readonly spellcheck="false" placeholder="Save a key, then press Refresh"></textarea>
-                    </div>
-                </div>
+                <div class="settings-main-tabs" id="profit-sub-tabs"></div>
+                <div id="profit-sub-panels"></div>
             </div>
         </div>
     </div>

@@ -140,6 +140,7 @@ compare_settings "static/config/templates.json" json "$DIR/rigcontrol-ws/static/
 compare_settings "static/config/coins.json" json "$DIR/rigcontrol-ws/static/config/coins.json" "$TOP/static/config/coins.json"
 compare_settings "static/config/miners.json" json "$DIR/rigcontrol-ws/static/config/miners.json" "$TOP/static/config/miners.json"
 compare_settings "static/config/mappings.json" json "$DIR/rigcontrol-ws/static/config/mappings.json" "$TOP/static/config/mappings.json"
+compare_settings "static/config/profitability.json" json "$DIR/rigcontrol-ws/static/config/profitability.json" "$TOP/static/config/profitability.json"
 echo
 echo "optional (only when asked for):"
 compare_tree "themes/ (--themes)" "--update --themes" "$TOP/themes" "$DIR/rigcontrol-ws/themes"

@@ -3331,7 +3331,7 @@ h1 {
 #refresh-modal #templates-config-raw,
 #refresh-modal #miners-config-raw,
 #refresh-modal #mappings-config-raw,
-#profit-modal #profit-hrno-out {
+#profit-modal .profit-out {
     display: block;
     width: 100%;
     box-sizing: border-box;
@@ -11229,6 +11229,6 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 .profit-gpu-label {
     margin-left: 12px;
 }
-#profit-modal #profit-hrno-gpu {
+#profit-modal .profit-filter {
     min-width: 200px;
 }

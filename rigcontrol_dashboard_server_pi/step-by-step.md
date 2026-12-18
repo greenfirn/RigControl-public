@@ -69,7 +69,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 
 a plain update changes only the web files (`static`) and the server program. `.env`, `docker-compose.yml`, `templates.json`, `coins.json`, `miners.json`, `mappings.json`, `rigcontrol_config.json`, the Dockerfile and the scripts are not touched.
 
-to also pick up everything else server related, add `--all`. the new options are added to your `.env`, `docker-compose.yml`, `templates.json`, `coins.json`, `miners.json`, `mappings.json` and `rigcontrol_config.json`, everything you already set is kept (your values, your own added lines, your comments), a backup of each file is kept as `<file>.bak-<date>`, the scripts are updated and the guides are saved to the server. add `-y` to skip the questions:
+to also pick up everything else server related, add `--all`. the new options are added to your `.env`, `docker-compose.yml`, `templates.json`, `coins.json`, `miners.json`, `mappings.json`, `profitability.json` and `rigcontrol_config.json`, everything you already set is kept (your values, your own added lines, your comments), a backup of each file is kept as `<file>.bak-<date>`, the scripts are updated and the guides are saved to the server. add `-y` to skip the questions:
 
 ```
 f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
@@ -88,7 +88,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 what each option updates:
 
 * `--update` (quick update, only `rigcontrol-ws` is restarted)
-  * `rigcontrol-ws/static/` the dashboard web files (html, js, css), your `config/templates.json`, `coins.json`, `miners.json` and `mappings.json` are not replaced
+  * `rigcontrol-ws/static/` the dashboard web files (html, js, css), your `config/templates.json`, `coins.json`, `miners.json`, `mappings.json` and `profitability.json` are not replaced
   * `rigcontrol-ws/rigcontrol_dashboard_server.py` the server program
 * `--update --all` (everything above, and also: `rigcontrol-ws`, mosquitto and caddy are brought up, only recreated if their definition changed)
   * `.env` new options are added, your values are kept
@@ -97,6 +97,7 @@ what each option updates:
   * `rigcontrol-ws/static/config/coins.json` the coin definitions of Settings > Coins ( sources, algos, fee ), new coins and keys are added, your own edits are kept
   * `rigcontrol-ws/static/config/miners.json` the known miner templates of Settings > Miners ( moved out of `templates.json` ), new miners and keys are added, your own edits are kept
   * `rigcontrol-ws/static/config/mappings.json` the flightsheet coin mappings of Settings > Mappings ( moved out of `templates.json` ), new entries are added, your own edits are kept
+  * `rigcontrol-ws/static/config/profitability.json` the sub tabs of the Profitability tab ( api address, key parameter, call limit ), new sub tabs and keys are added, your own edits are kept
   * `rigcontrol-ws/rigcontrol_config.json` new options are added, your thresholds, notification settings and quick actions are kept
   * the other `rigcontrol-ws/` files (Dockerfile, requirements.txt and so on), `scripts/`, `guides/`, `install.sh`, `manual-setup.md`, `README.md` and `.env.example`
   * files that are new in this version and missing on your server are added

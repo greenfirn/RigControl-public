@@ -10,6 +10,7 @@ Four Settings tabs edit JSON files in `static/config/` on the dashboard server, 
 * **Miners tab ( `miners.json` ):** the master list of miners. For each miner: the pool command line, the miner api, the install link, log scraping and a fallback version. The flightsheet builder reads it and writes the values into the flightsheet, so the workers need no api conf or miner conf of their own.
 * **Mappings tab ( `mappings.json` ):** the lookup tables the flightsheet builder uses to fill in the coin: `algo_to_coin`, `pool_coin_hints`, `ambiguous_algo_defaults`, `pool_slug_overrides`.
 * **Coins tab ( `coins.json` ):** the coin definitions of the earnings panels.
+* **Profitability tab ( `profitability.json` ):** its sub tabs, see below.
 
 ## Miner fields ( Settings > Miners )
 
@@ -61,6 +62,24 @@ The version is written into the flightsheet when it is saved ( `version_fallback
 
 The same update can be run on the server with [`Miner-scripts/update_template_versions.py`](Miner-scripts/README.md#template-versions) ( dry run unless `--write` ).
 
+## Profitability sub tabs ( profitability.json )
+
+`static/config/profitability.json` lists the sub tabs of the **Profitability** tab ( after Watchdog ). It is a file only, there is no Settings tab for it: edit it on the server, the dashboard reads it each time the Profitability tab is opened ( Ctrl+F5 not needed ). Each entry of `sub_tabs`:
+
+| field | what it does |
+| --- | --- |
+| `id`, `label`, `title` | the key ( 1 - 24 lower case letters, digits, `-`, `_`, unique ), the sub tab name, the heading above the answer |
+| `note`, `docs_url` | the text shown on top of the sub tab and an optional https link ( docs ) |
+| `api_url` | the address the server asks ( public https only ), the answer must be JSON |
+| `key_param` | the query parameter the API key goes in, default `apiKey`. The key is saved on the server and never sent to the browser |
+| `key_label`, `key_placeholder` | the key box label and hint |
+| `params` | extra query parameters, `%KWH%` = the electricity price of Settings > Coins ( left out when it is not set ) |
+| `filter_label`, `name_fields` | the dropdown label and which fields of an item hold its name, the dropdown lists the names found in the answer |
+| `min_interval_s` | least seconds between two refreshes ( 5 - 3600, default 10 ) |
+| `call_limit`, `call_limit_period` | the calls the service allows ( 0 = no limit ) and how often the count starts again: `day`, `month` or `none`. The server counts every Refresh, the info line shows it and Refresh asks at the limit |
+
+The api is only called when Refresh is pressed. The last answer is kept on the server.
+
 ## Updating the server
 
-A plain server `--update` keeps your `templates.json`, `miners.json`, `mappings.json` and `coins.json`. `--update --all` adds the new fields, miners and entries from the repo and keeps the values you already have. The first update that has these files needs `--update --all` once ( it adds their lines to `docker-compose.yml` ), a plain `--update` stops with a message until then. To get the repo default of one miner use Add/Edit miner template > Reset.
+A plain server `--update` keeps your `templates.json`, `miners.json`, `mappings.json`, `coins.json` and `profitability.json`. `--update --all` adds the new fields, miners, sub tabs and entries from the repo and keeps the values you already have. The first update that has these files needs `--update --all` once ( it adds their lines to `docker-compose.yml` ), a plain `--update` stops with a message until then. To get the repo default of one miner use Add/Edit miner template > Reset.

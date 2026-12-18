@@ -258,8 +258,11 @@ coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
-hashrate_no: dict = {"api_key": "", "last": None, "busy": False, "last_try": 0.0}
-HASHRATE_NO_API = "https://hashrate.no/api"
+profit_keys: dict = {}
+profit_calls: dict = {}
+profit_last: dict = {}
+profit_busy: dict = {}
+profit_last_try: dict = {}
 coins_in_config = False
 server_flags: dict = {"full_refresh": True}
 dashboard_since = 0.0
@@ -2510,9 +2513,13 @@ def load_all_settings():
             fan_profiles.update(config.get("fan_profiles") or {})
             fan_migrated = bool(config.get("fan_migrated", False))
             miner_version_check.update(config.get("miner_version_check") or {})
-            _hn = config.get("hashrate_no")
-            if isinstance(_hn, dict):
-                hashrate_no["api_key"] = str(_hn.get("api_key") or "")
+            _pc = config.get("profitability") or {}
+            if isinstance(_pc.get("keys"), dict):
+                profit_keys.update({str(k): str(v) for k, v in _pc["keys"].items() if v})
+            if isinstance(_pc.get("calls"), dict):
+                profit_calls.update({str(k): v for k, v in _pc["calls"].items() if isinstance(v, dict)})
+            if isinstance(_pc.get("last"), dict):
+                profit_last.update({str(k): v for k, v in _pc["last"].items() if isinstance(v, dict)})
             _cp = config.get("coin_profit")
             if isinstance(_cp, dict):
                 coin_profit["enabled"] = bool(_cp.get("enabled", True))
@@ -2608,7 +2615,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "hashrate_no": {"api_key": hashrate_no["api_key"]},
+            "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
             "telemetry_visible_groups": telemetry_visible_groups,
@@ -3613,24 +3620,88 @@ def load_coin_profit_coins():
     else:
         coin_profit["coins"] = {}
         log(f"[CoinProfit] No coins loaded: {err}")
-def _hashrate_no_redact(text, key):
+def _profit_file_path():
+    return STATIC_DIR / "config" / "profitability.json"
+PROFIT_ID_RE = re.compile(r"^[a-z0-9_-]{1,24}$")
+def profit_sub_tabs():
+    """The sub tabs of the Profitability tab from static/config/profitability.json ( a bad entry is left out and logged ), read on every request"""
+    try:
+        data = json.loads(_profit_file_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        log(f"[Profitability] profitability.json not usable: {e}")
+        return []
+    out, seen = [], set()
+    for t in (data.get("sub_tabs") if isinstance(data, dict) else None) or []:
+        try:
+            if not isinstance(t, dict):
+                raise ValueError("not an object")
+            sid = str(t.get("id") or "")
+            if not PROFIT_ID_RE.match(sid) or sid in seen:
+                raise ValueError("id must be 1-24 lower case letters, digits, - or _ and unique")
+            url = str(t.get("api_url") or "")
+            if not url.startswith("https://") or not _coin_url_ok(url):
+                raise ValueError("api_url must be a public https address")
+            kp = str(t.get("key_param") or "apiKey")
+            if not re.match(r"^[A-Za-z0-9_.-]{1,40}$", kp):
+                raise ValueError("key_param is not a plain parameter name")
+            params = t.get("params") or {}
+            if not isinstance(params, dict) or not all(re.match(r"^[A-Za-z0-9_.-]{1,40}$", str(k)) and isinstance(v, (str, int, float)) for k, v in params.items()):
+                raise ValueError("params must be an object of name: text")
+            names = t.get("name_fields") or ["name", "gpu", "model", "title", "id"]
+            if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+                raise ValueError("name_fields must be a list of text")
+            try:
+                interval = max(5, min(3600, int(t.get("min_interval_s") or 10)))
+            except (TypeError, ValueError):
+                interval = 10
+            try:
+                limit = max(0, min(1000000, int(t.get("call_limit") or 0)))
+            except (TypeError, ValueError):
+                limit = 0
+            period = str(t.get("call_limit_period") or "month")
+            if period not in ("day", "month", "none"):
+                raise ValueError("call_limit_period must be day, month or none")
+            docs = str(t.get("docs_url") or "")
+            out.append({"id": sid, "label": str(t.get("label") or sid)[:40], "title": str(t.get("title") or "")[:80], "note": str(t.get("note") or "")[:1500],
+                        "docs_url": docs if docs.startswith("https://") else "", "api_url": url, "key_param": kp,
+                        "key_label": str(t.get("key_label") or "API key")[:40], "key_placeholder": str(t.get("key_placeholder") or "")[:100],
+                        "params": {str(k): str(v) for k, v in params.items()}, "filter_label": str(t.get("filter_label") or "Filter")[:40],
+                        "name_fields": names, "min_interval_s": interval, "call_limit": limit, "call_limit_period": period})
+            seen.add(sid)
+        except ValueError as e:
+            log(f"[Profitability] sub tab '{t.get('id') if isinstance(t, dict) else t}' ignored: {e}")
+    return out
+def profit_calls_info(sub, count_one=False):
+    """{count, limit, period} of the calls made to the sub tab's api, the count starts again each day / month ( call_limit_period ), count_one adds a call"""
+    now = datetime.now()
+    pk = {"day": now.strftime("%Y-%m-%d"), "month": now.strftime("%Y-%m"), "none": "all"}[sub["call_limit_period"]]
+    c = profit_calls.get(sub["id"])
+    if not isinstance(c, dict) or c.get("period_key") != pk:
+        c = {"count": 0, "period_key": pk}
+        profit_calls[sub["id"]] = c
+    if count_one:
+        c["count"] = int(c.get("count") or 0) + 1
+    return {"count": int(c.get("count") or 0), "limit": sub["call_limit"], "period": sub["call_limit_period"]}
+def _profit_redact(text, key):
     text = str(text or "")
     return text.replace(key, "***") if key else text
-def hashrate_no_fetch():
-    """Blocking: asks hashrate.no for the gpuEstimates with the saved key ( the key never leaves the server ), keeps and returns the result"""
+def profit_fetch(sub, key):
+    """Blocking: asks the sub tab's api with the saved key ( the key never leaves the server ), returns the result"""
     from urllib.parse import urlencode
     import urllib.request
     import urllib.error
-    key = str(hashrate_no.get("api_key") or "").strip()
     res = {"fetched": time.time(), "ok": False, "status": None, "message": "", "content": ""}
-    if not key:
-        res["message"] = "No API key saved"
-        return res
-    params = {"apiKey": key}
+    params = {sub["key_param"]: key}
     kwh = coin_profit.get("kwh_price_usd") or 0
-    if isinstance(kwh, (int, float)) and 0 < kwh <= 1:
-        params["powerCost"] = f"{kwh:g}"
-    url = f"{HASHRATE_NO_API}/v2/gpuEstimates?{urlencode(params)}"
+    used_kwh = False
+    for k, v in sub["params"].items():
+        if "%KWH%" in v:
+            if isinstance(kwh, (int, float)) and 0 < kwh <= 1:
+                params[k] = v.replace("%KWH%", f"{kwh:g}")
+                used_kwh = True
+        else:
+            params[k] = v
+    url = sub["api_url"] + ("&" if "?" in sub["api_url"] else "?") + urlencode(params)
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "RigControl-dashboard", "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -3644,18 +3715,18 @@ def hashrate_no_fetch():
             text = text[:1_500_000] + "\n... cut ( the response is longer )"
         res["ok"] = True
         res["content"] = text
-        res["message"] = f"OK, {len(raw) // 1024 + 1} KB" + (f", power cost {params['powerCost']}" if "powerCost" in params else ", default power cost")
+        res["message"] = f"OK, {len(raw) // 1024 + 1} KB" + (", with the electricity price of Settings > Coins" if used_kwh else "")
     except urllib.error.HTTPError as e:
         res["status"] = e.code
         body = ""
         try:
-            body = _hashrate_no_redact(e.read(400).decode("utf-8", errors="replace"), key).strip()
+            body = _profit_redact(e.read(400).decode("utf-8", errors="replace"), key).strip()
         except Exception:
             pass
         hint = {401: "the API key was not accepted", 403: "the API key was not accepted or has no access", 429: "too many requests, try again later"}.get(e.code, "")
         res["message"] = f"HTTP {e.code}" + (f", {hint}" if hint else "") + (f": {body}" if body else "")
     except Exception as e:
-        res["message"] = _hashrate_no_redact(f"Request failed: {e}", key)
+        res["message"] = _profit_redact(f"Request failed: {e}", key)
     return res
 def _coin_profit_config():
     d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"]}
@@ -5612,40 +5683,53 @@ async def save_mappings_config(payload: dict):
         raise HTTPException(500, f"Failed to save mappings.json: {e}")
     log(f"[Mappings] Saved {path}")
     return {"ok": True}
-@router.get("/api/hashrate-no")
-async def get_hashrate_no():
-    """Whether a hashrate.no API key is saved ( the key is never sent back ) and the last result"""
-    return {"key_set": bool(str(hashrate_no.get("api_key") or "").strip()), "last": hashrate_no.get("last")}
-@router.put("/api/hashrate-no/key")
-async def put_hashrate_no_key(payload: dict):
-    """Saves the hashrate.no API key in rigcontrol_config.json, an empty value removes it"""
+def _profit_find(sid):
+    for t in profit_sub_tabs():
+        if t["id"] == sid:
+            return t
+    raise HTTPException(404, f"No Profitability sub tab '{sid}' in profitability.json")
+@router.get("/api/profitability")
+async def get_profitability():
+    """The sub tabs from profitability.json with whether a key is saved and the last result of each ( the keys are never sent back )"""
+    tabs = await asyncio.to_thread(profit_sub_tabs)
+    return {"sub_tabs": [dict(t, key_set=bool(str(profit_keys.get(t["id"]) or "").strip()), last=profit_last.get(t["id"]), calls=profit_calls_info(t)) for t in tabs]}
+@router.put("/api/profitability/{sid}/key")
+async def put_profitability_key(sid: str, payload: dict):
+    """Saves the API key of a sub tab in rigcontrol_config.json, an empty value removes it"""
+    _profit_find(sid)
     key = str((payload or {}).get("key") or "").strip()
     if key and not re.match(r"^[A-Za-z0-9_.-]{8,200}$", key):
         raise HTTPException(400, "that does not look like an API key ( letters, digits, . _ - only, 8 - 200 characters )")
-    hashrate_no["api_key"] = key
-    if not key:
-        hashrate_no["last"] = None
+    if key:
+        profit_keys[sid] = key
+    else:
+        profit_keys.pop(sid, None)
+        profit_last.pop(sid, None)
     await save_all_settings_async()
-    log(f"[HashrateNo] API key {'saved' if key else 'removed'}")
+    log(f"[Profitability] {sid}: API key {'saved' if key else 'removed'}")
     return {"status": "success", "key_set": bool(key)}
-@router.post("/api/hashrate-no/refresh")
-async def refresh_hashrate_no():
-    """Fetches the hashrate.no gpuEstimates with the saved key and keeps the result"""
-    if not str(hashrate_no.get("api_key") or "").strip():
+@router.post("/api/profitability/{sid}/refresh")
+async def refresh_profitability(sid: str):
+    """Fetches the sub tab's api with the saved key and keeps the result"""
+    sub = _profit_find(sid)
+    key = str(profit_keys.get(sid) or "").strip()
+    if not key:
         raise HTTPException(400, "Save an API key first")
-    if hashrate_no.get("busy"):
+    if profit_busy.get(sid):
         raise HTTPException(429, "A refresh is already running")
-    if time.time() - float(hashrate_no.get("last_try") or 0) < 10:
-        raise HTTPException(429, "Wait a few seconds between refreshes")
-    hashrate_no["busy"] = True
-    hashrate_no["last_try"] = time.time()
+    if time.time() - float(profit_last_try.get(sid) or 0) < sub["min_interval_s"]:
+        raise HTTPException(429, f"Wait {sub['min_interval_s']} seconds between refreshes")
+    profit_busy[sid] = True
+    profit_last_try[sid] = time.time()
+    calls = profit_calls_info(sub, count_one=True)
     try:
-        res = await asyncio.to_thread(hashrate_no_fetch)
+        res = await asyncio.to_thread(profit_fetch, sub, key)
     finally:
-        hashrate_no["busy"] = False
-    hashrate_no["last"] = res
-    log(f"[HashrateNo] Refresh: {res['message']}")
-    return {"key_set": True, "last": res}
+        profit_busy[sid] = False
+    profit_last[sid] = res
+    await save_all_settings_async()
+    log(f"[Profitability] {sid}: refresh {calls['count']}{'/' + str(calls['limit']) if calls['limit'] else ''}: {res['message']}")
+    return {"key_set": True, "last": res, "calls": calls}
 @router.get("/sw.js")
 async def dashboard_service_worker():
     js = (
