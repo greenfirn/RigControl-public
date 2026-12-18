@@ -239,7 +239,7 @@ optional: run only the agent as a Windows service with [NSSM](https://nssm.cc/do
 powershell Get-Content logs\agent.log -Wait -Tail 50
 ```
 
-* `remove-service.bat` removes the service, `net stop rigcontrol-agent` / `net start rigcontrol-agent` stop and start it, `kill-service.bat` stops the service and everything it runs ( the miners, the fan curve ) sets the fans back to automatic and disables the service so it does not start at boot, to use it again run `start-service.bat` ( enables the service and starts it, the slots that were running are started again )
+* `remove-service.bat` removes the service, `net stop rigcontrol-agent` / `net start rigcontrol-agent` stop and start it, `kill-service.bat` stops the service and everything it runs ( the miners, the fan curve ) sets the fans back to automatic and disables the service so it does not start at boot, to use it again run `start-service.bat` ( enables the service and starts it, the slots that were running are started again ). `kill-miners-fans.bat` is for when the agent is not running: it stops leftover miners and the fan curve and sets the fans to automatic ( it refuses to run while the agent is running )
 * `update.bat` stops the service, updates and starts it again, run it as administrator
 * a service has no desktop: the miner consoles are not visible, the dashboard's miner log view still reads them, or set `MINER_CONSOLE=0` in `rigcontrol_agent.conf` to write the miner output to `miner-control\logs\miner-<slot>.log`
 * stopping the service may stop the miners with it, a crash restart keeps them and the agent takes them over again

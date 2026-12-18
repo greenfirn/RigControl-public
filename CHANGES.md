@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: kill-miners-fans.bat for when the agent is not running
+
+- **What:** new `rigcontrol_agent\windows\kill-miners-fans.bat`. It stops what an agent that is no longer running left behind: every program started from `miners\` and the fan curve daemon, deletes the PID files in `miner-control\pids` ( so a later agent start does not try to adopt them ) and sets the fans back to automatic with `py-nvtool.py --setfan 0`. It does not touch the agent or the service, needs no administrator, and refuses to run while the agent is running ( the agent would start the miners again 10 s later; use `kill-service.bat` or close the agent window ). `update.bat` downloads it, README line added.
+- **Verified:** the batch file was written with labels/goto instead of `( )` blocks; NOT run anywhere ( no Windows in the sandbox ), the PowerShell process matching is the same as `kill-service.bat`. Run `tools\make-sha256sums.bat`, push, then `get-update.bat` / `update.bat` to get the file.
+
 ## Flightsheet builder: api flags of a template are checked one by one
 
 - **What:** `knownMinerApiArgs` ( the template `api_args`, used for every known and template miner ) was all-or-nothing: if the args had any one of the flags, none of the template's flags were added, so `--ui-plain` in Args dropped `--api-port` too. It now splits `api_args` into flags with their values ( `--api-host %API_HOST%`, `--api-port %API_PORT%`, `--ui-plain`, `--api=%API_HOST%:%API_PORT%` ), leaves out only the flags the args already have ( whole word, `--flag value` or `--flag=value` ) and adds the rest; a flag that needs `%API_PORT%` is left out when the miner has no api port, the others are still added ( before: nothing ). Fixes the caveat of the wildrig-ng `--ui-plain` entry above. TEMPLATES.md and the template info text say so.
