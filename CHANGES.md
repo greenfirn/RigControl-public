@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Flightsheet: the template api flag stays out of the args of built-in miners
+
+**What:** for the built-in known miners ( wildrig-ng, wildrig-multi, gminer, rigel, ... ) the api flag of the template ( `--api-port 4000` ) is no longer written into `user_config` / the Args box, it is only in `miner_command`, which is what the workers run. This reverses the earlier "api flags in user_config for all known miners" change. Flightsheets saved before this still have the flag in their args ( it is kept as saved ): delete it from the Args box and save again. Custom miners that match a template are unchanged.
+**Verified:** `node --check` only; not tried in the browser.
+
 ## Flightsheet: the args saved in the miner configuration now update `tpl_args` in the raw content
 
 **What:** for a template miner ( `tpl_miner` ) the Args box of the miner configuration was saved to `user_config` and into the `miner_command`, but `miner_config.tpl_args` in the raw content kept the old value from the saved flightsheet, and when the flightsheet is loaded again `tpl_args` is read before `user_config`, so the old args came back. `tpl_args` is now written with the same args text ( set to `""` when the args are emptied and the key was there ).

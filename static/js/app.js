@@ -13351,14 +13351,8 @@ function buildRigGpuItemObject(values, stash) {
         if (tplExtra) minerConfig.tpl_args = tplExtra;
         else if ("tpl_args" in minerConfig) minerConfig.tpl_args = "";
     }
-    const plainArgsMiner = !isCustom && !tplMinerDef && userConfigForJson === values.ARGS && knownMinerDef(minerLowerForStash);
-    if (plainArgsMiner) {
-        const ucNow = minerConfig.user_config || "";
-        const apiExtra = knownMinerApiArgs(minerLowerForStash, `${ucNow} ${resolveKnownMinerArgs(minerLowerForStash, ucNow, stash.fsXmrigCpuConfigJson || "")}`, values.SERVICE_TYPE);
-        if (apiExtra) minerConfig.user_config = `${ucNow} ${apiExtra}`.trim();
-    }
     const minerCommand = (!isCustom && !tplMinerDef)
-        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", (plainArgsMiner ? minerConfig.user_config : userConfigForJson) || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE, !!plainArgsMiner)
+        ? buildKnownMinerCommand(values.MINER, values.ALGO || "", poolUrls, poolSsl, values.TLS === "true", userConfigForJson || "", stash.fsXmrigCpuConfigJson || "", values.PASS || "", values.ARGS_ONLY === "true", values.SERVICE_TYPE)
         : "";
     if (!isCustom && minerLowerForStash === "xmrig") {
         if (stash.fsXmrigCpuConfigJson) {
