@@ -58,5 +58,34 @@
             "url": "https://api.prlscan.com/web/market/prl",
             "path": "price_usd"
         }
+    },
+    "KRX": {
+        "name": "Keryx",
+        "algos": [
+            "keryxhash"
+        ],
+        "worker_types": [
+            "gpu"
+        ],
+        "sources": {
+            "network_hashrate_hs": {
+                "url": "https://keryx-labs.com/api/v1/network",
+                "path": "hashrate"
+            },
+            "block_time_s": {
+                "url": "https://keryx-labs.com/api/v1/network",
+                "path": "block_time"
+            },
+            "reward": {
+                "url": "https://keryx-labs.com/api/v1/network",
+                "path": "block_reward"
+            }
+        },
+        "reward_divisor": 1,
+        "pool_fee_pct": 0.0,
+        "price_usd": {
+            "url": "https://keryx-labs.com/api/v1/market",
+            "path": "price_usd"
+        }
     }
 }

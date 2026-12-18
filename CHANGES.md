@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coins: Keryx ( KRX ) added
+
+- **What:** `KRX` in `static/config/coins.json`: algo `keryxhash` ( already mapped to KRX in mappings.json ), GPU workers. All values come from the Keryx explorer api: `https://keryx-labs.com/api/v1/network` gives `hashrate` ( H/s, about 696 MH/s ), `block_time` ( 0.1 s ) and `block_reward` ( 4.95 KRX, already in coins so `reward_divisor` is 1 ), and the price is `price_usd` of `https://keryx-labs.com/api/v1/market` ( it matches NonKYC's KRX/USDT, the explorer page shows it ). Pool fee is 0 because I do not know the pool's fee, change `pool_fee_pct` in Settings > Coins.
+- **Verified:** coins.json validates with the server's `validate_coin_profit_coins`; the paths run against the live responses I read from the explorer in the browser ( hashrate 695841761.95, block_time 0.1, block_reward 4.95182184, price 0.00040393 ); the per day maths with block_time 0.1 gives 4,278,374 KRX per day, the same as the explorer's `emission_24h`. NOT run: the dashboard panel on a worker mining keryxhash, and the server fetching these urls itself. The server keeps its own coins.json: `--update --all` adds the missing KRX coin ( your values are kept ), or add the entry in Settings > Coins. Run `tools\make-sha256sums.bat`.
+
 ## Docs: tab names after the Miners / Mappings / Templates moves
 
 - **What:** README and guide lines that sent you to Settings > Templates / Settings > Server > Templates for miner templates now say Settings > Miners ( agent README + step-by-step incl. Copy api cmd, Windows services readme, both server READMEs, Miner-scripts README, keryx notes ), the `rabid-miner-cpu` entry is from `miners.json`, a server code comment names the Miners tab. Older IMPORTANT-UPDATES entries are history and were left as they were. The dashboard Docs dropdown lists the same files, nothing to change there.
