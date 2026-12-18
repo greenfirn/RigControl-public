@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: same frame and controls as the Fan tab
+
+- **What:** the tab was laid out with plain page elements ( big labels, big note text, full width, no frame ). It now uses what the Fan tab uses: the same centered dialog width, the `tab-upper-frame` frame with the 2 px border, section headers in the accent colour ( "Electricity price" ), the grey strip for the electricity row and the API key / Save / Refresh / GPU type row ( small muted labels, `fs-field-input` boxes ), small help text for the note, and the `wdconfig-table` table style of the Watchdog / Fan tables for the GPU table and the ranked list. The detail panel title is a section header.
+- **Verified:** from your two screenshots ( Profitability and Fan ) compared to the CSS; jsdom run still passes ( table, detail, raw toggle ), but the CSS itself was not rendered, so check it in the browser. Only `index.html`, `app.js`, `app.css`: push, `--update`, Ctrl+F5.
+
 ## Profitability tab: grey borders like the other tabs
 
 - **What:** the table, the ranked list, the detail panel and its cards get the same grey border and line colour as the Watchdog tables ( `--border-modal`, header on `--surface-modal-panel`, header text `--text-secondary` ), replacing the stripes and borderless blocks of the last two changes.

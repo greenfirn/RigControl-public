@@ -368,7 +368,7 @@
     --font-size-action-output: 12px;
     --font-size-chart-title: 12px;
 }
-#fs-modal,#scheduler-modal,#fan-modal, #oc-modal, #wallet-modal, #wdconfig-modal, #worker-detail, #worker-detail-bar {
+#fs-modal,#scheduler-modal,#fan-modal, #oc-modal, #wallet-modal, #wdconfig-modal, #profit-modal, #worker-detail, #worker-detail-bar {
     --button-bg: var(--panel-btn-bg);
     --button-border: var(--panel-btn-border);
 }
@@ -3413,6 +3413,7 @@ h1 {
 }
 #fs-modal .cmd-dialog,
 #scheduler-modal .cmd-dialog ,
+#profit-modal .cmd-dialog,
 #fan-modal .cmd-dialog {
     width: 85%;
     max-width: 95vw;
@@ -3429,6 +3430,7 @@ h1 {
 }
 #fs-modal .cmd-body,
 #scheduler-modal .cmd-body ,
+#profit-modal .cmd-body,
 #fan-modal .cmd-body {
     display: flex;
     flex-direction: column;
@@ -11227,12 +11229,12 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
     max-width: 420px;
 }
 #profit-modal .hidden { display: none !important; }
-.profit-site-link { display: inline-block; margin: 4px 0 6px; color: var(--text-accent); }
-.profit-view { margin: 8px 0; font-size: var(--font-size-main-list-table); }
+.profit-site-link { display: inline-block; font-size: var(--font-size-input); color: var(--text-accent); }
+.profit-sub-panel { display: flex; flex-direction: column; gap: 8px; }
+.profit-view { margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
 .profit-view-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 6px; }
-.profit-table { width: 100%; border-collapse: collapse; font-size: inherit; border: 1px solid var(--border-modal); }
-.profit-table th { font-size: var(--font-size-main-list-table-header); text-align: left; padding: 6px 10px; color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border-modal); cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--surface-modal-panel); }
-.profit-table td { padding: 6px 10px; color: var(--text-primary); border-bottom: 1px solid var(--border-modal); white-space: nowrap; }
+.profit-table td { white-space: nowrap; }
+.profit-table th { cursor: pointer; user-select: none; }
 .profit-table tbody tr { cursor: pointer; }
 .profit-table tbody tr:hover { background: var(--rig-row-not-selected-has-rig-name-hover-bg); }
 .profit-table tr.profit-mine td:first-child { border-left: 3px solid var(--text-accent); }
@@ -11241,7 +11243,7 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 .profit-detail { border: 1px solid var(--border-modal); padding: 8px 10px; margin-bottom: 8px; }
 .profit-detail-head { margin-bottom: 6px; }
 .profit-rank { width: auto; min-width: 50%; margin-bottom: 8px; }
-.profit-rank th { cursor: default; position: static; }
+.profit-rank th { cursor: default; }
 .profit-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
 .profit-detail-card { border: 1px solid var(--border-modal); padding: 6px 10px; }
 .profit-detail-title { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-size: var(--font-size-main-list-table-header); }

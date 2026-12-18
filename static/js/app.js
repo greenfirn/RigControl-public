@@ -21034,7 +21034,7 @@ function profitRenderView(sub) {
         const det = document.createElement("div");
         det.className = "profit-detail";
         const head = document.createElement("div");
-        head.className = "profit-detail-head";
+        head.className = "section-header profit-detail-head";
         const m = mine.get(row.i);
         head.textContent = `${row.name}${row.brand ? " ( " + row.brand + " )" : ""}` + (m ? `  -  on your workers: ${m.count}x ( ${[...m.rigs].join(", ")} )` : "");
         det.appendChild(head);
@@ -21051,7 +21051,7 @@ function profitRenderView(sub) {
         const ranked = [...byCoin.entries()].sort((a, b) => Number(b[1].v.profit) - Number(a[1].v.profit));
         if (ranked.length) {
             const rt = document.createElement("table");
-            rt.className = "profit-table profit-rank";
+            rt.className = "wdconfig-table profit-table profit-rank";
             const rh = document.createElement("tr");
             ["#", "Coin", "Profit / day", "Revenue / day", "Yield / day", "Best in"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; rh.appendChild(th); });
             rt.appendChild(rh);
@@ -21098,7 +21098,7 @@ function profitRenderView(sub) {
         view.appendChild(det);
     }
     const table = document.createElement("table");
-    table.className = "profit-table";
+    table.className = "wdconfig-table profit-table";
     const cols = [["name", "GPU"], ["brand", "Brand"], ["mine", "Mine"], ["coin", "Best coin"], ["profit", "Profit"], ["revenue", "Revenue"], ["yield", "Yield"], ["rcoin", "Revenue coin"], ["rprofit", "Its profit"]];
     const thead = document.createElement("thead");
     const htr = document.createElement("tr");
@@ -21191,7 +21191,7 @@ function profitBuildPanel(sub) {
         panel.appendChild(site);
     }
     const note = document.createElement("div");
-    note.className = "wdconfig-mining-pause-note";
+    note.className = "input-help";
     note.textContent = sub.note || "";
     if (sub.docs_url) {
         const a = document.createElement("a");
@@ -21203,12 +21203,13 @@ function profitBuildPanel(sub) {
     }
     panel.appendChild(note);
     const row = document.createElement("div");
-    row.className = "settings-row-horizontal profit-key-row";
+    row.className = "fs-slot-writes fs-install-services profit-key-row";
     const keyLabel = document.createElement("label");
-    keyLabel.textContent = sub.key_label;
+    keyLabel.className = "fs-slot-writes-label";
+    keyLabel.textContent = `${sub.key_label}:`;
     const key = document.createElement("input");
     key.type = "password";
-    key.className = "cmd-input profit-key-input";
+    key.className = "fs-field-input profit-key-input";
     key.autocomplete = "off";
     key.spellcheck = false;
     key.placeholder = sub.key_placeholder || "paste the API key";
@@ -21221,8 +21222,8 @@ function profitBuildPanel(sub) {
     refresh.textContent = "Refresh";
     refresh.title = "Ask the service for the data now and show the answer below";
     const fLabel = document.createElement("label");
-    fLabel.className = "profit-gpu-label";
-    fLabel.textContent = sub.filter_label;
+    fLabel.className = "fs-slot-writes-label profit-gpu-label";
+    fLabel.textContent = `${sub.filter_label}:`;
     const filter = document.createElement("select");
     filter.className = "cmd-select profit-filter";
     filter.disabled = true;
