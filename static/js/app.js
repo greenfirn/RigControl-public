@@ -9675,6 +9675,25 @@ function initViewTabs() {
         });
     });
 }
+function addTabBackButtons() {
+    document.querySelectorAll(".view-tab-panel").forEach((panel) => {
+        const t = panel.dataset.tabPanel;
+        if (["workers", "gpus", "cpus"].includes(t)) return;
+        const hdr = panel.querySelector(":scope > .cmd-dialog > .cmd-header");
+        if (!hdr || hdr.querySelector(".tab-back-btn, .profit-back")) return;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tab-back-btn";
+        b.title = "Back to the Overview";
+        b.innerHTML = "&#8592;";
+        hdr.insertBefore(b, hdr.firstChild);
+    });
+    document.querySelectorAll(".tab-back-btn, .profit-back").forEach((b) => {
+        if (b.dataset.wired) return;
+        b.dataset.wired = "1";
+        b.addEventListener("click", () => switchViewTab("workers"));
+    });
+}
 function switchViewTab(tabName) {
     if (viewOnlyMode && viewOnlyTabDisabled(tabName)) tabName = "workers";
     if (workerDetailRig && tabName !== "workers") closeWorkerDetail("workers");
@@ -9694,12 +9713,8 @@ function switchViewTab(tabName) {
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
-    document.body.classList.toggle("tab-no-header", tabName === "profitability");
-    const pbBtn = document.getElementById("btn-profit-back");
-    if (pbBtn && !pbBtn.dataset.wired) {
-        pbBtn.dataset.wired = "1";
-        pbBtn.addEventListener("click", () => switchViewTab("workers"));
-    }
+    document.body.classList.toggle("tab-no-header", !["workers", "gpus", "cpus"].includes(tabName));
+    addTabBackButtons();
     syncHeaderBarHeightVar();
     syncMinerViewVisibility();
     updateGpuResetButton();

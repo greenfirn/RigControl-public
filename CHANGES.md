@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability: back button is just the arrow
+
+- **What:** the Profitability header button now shows only "←" (no "Overview" word); title text is not shown there. Tooltip still "Back to the Overview".
+- **Verified:** markup change only; not run.
+
+## Back arrow + hidden tab rows on all tabs except Overview / GPU's / CPU's
+
+- **What:** every other tab (Stats, Status Log, Settings, Wallets, Flight Sheets, Scheduler, Overclocking, Fan, Watchdog) gets a "←" button left of its title that returns to Overview, and the header, tab rows and info panels are hidden on those tabs (same as Profitability, which keeps "← Overview"). Buttons are added by `addTabBackButtons()` in `switchViewTab`.
+- **Verified:** `node --check`; jsdom: arrow added once per tab, click returns to Overview, hide class set on those tabs and cleared on Overview/GPU's/CPU's. Not seen in a browser; header title markup on each tab was not individually inspected.
+
 ## Profitability tab: "← Overview" back button, tab rows hidden
 
 - **What:** the "Profitability" title in the tab header is now a "← Overview" button that returns to the Overview tab. While Profitability is open the tab rows (`#side-nav`, `#view-tabs`, `#view-tabs-sub`) are hidden too, so the back button is the way out.
