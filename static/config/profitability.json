@@ -15,6 +15,7 @@
             },
             "filter_label": "GPU type",
             "name_fields": [
+                "device.name",
                 "name",
                 "gpu",
                 "gpuName",

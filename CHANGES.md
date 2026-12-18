@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: GPU filter works on hashrate.no's answer shape
+
+- **What:** the real gpuEstimates answer is a map keyed by id ( `"4080": { "device": { "name": "RTX 4080", ... }, ... }` ), not a list, so the GPU type dropdown stayed disabled. The filter now also accepts such a map ( the values are the items, filtering keeps the matching keys ) and `name_fields` accept dotted paths; `profitability.json` lists `device.name` first. The whole answer is still kept and shown, the dropdown only filters what is displayed, nothing is added to the API call.
+- **Verified:** `node --check` only; the code change was not run against your sample in jsdom or a browser. Ctrl+F5 ( no server update needed ), and `--update --all` or edit `profitability.json` is not needed if you re-copy it; the file in the repo has the new field.
+
 ## Profitability tab: electricity price at the top
 
 - **What:** an **Electricity ( USD per kWh )** box with a Save button above the sub tabs of the Profitability tab. It is the same single value as Settings > Coins ( `coin_profit.kwh_price_usd` ), not a second one: saving it sends it with the new `PUT /api/coin-profit/kwh` ( 0 - 100, both servers, only the price is changed, the coins and CPU watts are not touched ), updates the coin panels at once and fills the Settings > Coins box too. It is read from the server when the tab opens. The value is also what the sub tabs send as the power cost ( `%KWH%` in `profitability.json` ). Not available in view-only mode.

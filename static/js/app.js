@@ -20851,13 +20851,18 @@ let profitData = {};
 function profitItemName(item, fields) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return "";
     for (const f of fields) {
-        if (typeof item[f] === "string" && item[f].trim()) return item[f].trim();
+        let v = item;
+        for (const part of String(f).split(".")) v = v && typeof v === "object" ? v[part] : undefined;
+        if (typeof v === "string" && v.trim()) return v.trim();
     }
     return "";
 }
 function profitFindList(data, fields) {
     const isList = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => x && typeof x === "object" && !Array.isArray(x)) && a.some((x) => profitItemName(x, fields));
+    // a map like { "4080": { device: { name } } }: the values are the items
+    const isMap = (o) => o && typeof o === "object" && !Array.isArray(o) && isList(Object.values(o));
     if (isList(data)) return { path: [], list: data };
+    if (isMap(data)) return { path: [], list: Object.values(data), map: Object.keys(data) };
     if (data && typeof data === "object") {
         for (const k of Object.keys(data)) {
             if (isList(data[k])) return { path: [k], list: data[k] };
@@ -20884,6 +20889,11 @@ function profitFilteredText(sub) {
     const found = profitFindList(data, sub.name_fields);
     if (!want || !found) return JSON.stringify(data, null, 2);
     const kept = found.list.filter((x) => profitItemName(x, sub.name_fields) === want);
+    if (found.map) {
+        const o = {};
+        found.list.forEach((x, i) => { if (profitItemName(x, sub.name_fields) === want) o[found.map[i]] = x; });
+        return JSON.stringify(o, null, 2);
+    }
     if (!found.path.length) return JSON.stringify(kept, null, 2);
     const copy = JSON.parse(JSON.stringify(data));
     let cur = copy;
