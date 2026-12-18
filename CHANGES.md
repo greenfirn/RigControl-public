@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update notes: the Windows agent runs as a service, run.bat is optional
+
+- **What:** IMPORTANT-UPDATES.md ( Dec 18 entry ) and FEATURES.md now say the agent can run as a service ( `install-service.bat` ), that only the agent is the service, `run.bat` in a console is optional ( not both ), what the service scripts do ( incl. `kill-miners-fans.bat` ) and the no-visible-miner-console caveat. Docs only.
+- **Verified:** text only; the service itself is still NOT tested on a real Windows rig. Run `tools\make-sha256sums.bat`.
+
 ## Windows agent: kill-miners-fans.bat for when the agent is not running
 
 - **What:** new `rigcontrol_agent\windows\kill-miners-fans.bat`. It stops what an agent that is no longer running left behind: every program started from `miners\` and the fan curve daemon, deletes the PID files in `miner-control\pids` ( so a later agent start does not try to adopt them ) and sets the fans back to automatic with `py-nvtool.py --setfan 0`. It does not touch the agent or the service, needs no administrator, and refuses to run while the agent is running ( the agent would start the miners again 10 s later; use `kill-service.bat` or close the agent window ). `update.bat` downloads it, README line added.
