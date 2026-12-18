@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows miner control: restarting the agent keeps the running miners
+
+- **What:** at agent start a miner of the earlier agent run that is still running ( PID file, and the program is inside the `miners` folder ) used to be stopped and started again. It is now kept: the agent takes it over, watches it by PID, and stop / restart / flightsheet apply / the 10 second restart after an exit work on it as before. Only at agent start; a stopped miner stays stopped, a missing or foreign PID falls back to the old behavior ( stop leftovers, start a new one ). `update.bat` stops only the agent processes ( not the miner consoles ), so an update no longer interrupts mining.
+- **Verified:** sandbox test with a fake miner started by an "earlier run": kept ( same PID, supervised ), then stopped gracefully through the agent. `py_compile`. Not run on Windows: a real miner console surviving the agent stop, and the Windows PID checks.
+
 ## Windows telemetry: a GPU whose NVML core offset is unsupported is not asked again
 
 - **What:** NVML was asked for the core offset on every poll and answered NOT_SUPPORTED each time before NvAPI was used. A GPU that answers NOT_SUPPORTED is now remembered and goes straight to NvAPI ( the NvAPI struct version that worked was already remembered ). Per GPU, until the agent restarts.

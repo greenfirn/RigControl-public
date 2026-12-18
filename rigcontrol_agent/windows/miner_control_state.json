@@ -1,0 +1,9 @@
+{
+  "slots": {
+    "cpu": {
+      "desired": "stopped",
+      "reset_oc": false,
+      "reset_power_limit": ""
+    }
+  }
+}

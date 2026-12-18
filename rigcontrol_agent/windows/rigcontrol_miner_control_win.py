@@ -697,6 +697,33 @@ def _cleanup_stale(slot):
     _remove_pid(slot)
 
 
+class _AdoptedProc:
+    """A miner of an earlier agent run that is still running: the same poll / pid / returncode as a subprocess.Popen"""
+    def __init__(self, pid):
+        self.pid = pid
+        self.returncode = None
+
+    def poll(self):
+        if self.returncode is None and not _pid_alive(self.pid):
+            self.returncode = 0
+        return self.returncode
+
+
+def _adoptable_pid(slot):
+    """PID of a still running miner of an earlier agent run ( PID file ), only when it really is a program from the miners folder"""
+    pid = _read_pid(slot)
+    if not pid or not _pid_alive(pid):
+        return 0
+    try:
+        import psutil
+        exe = psutil.Process(pid).exe()
+        if os.path.realpath(exe).lower().startswith(os.path.realpath(MINERS_DIR).lower()):
+            return pid
+    except Exception:
+        pass
+    return 0
+
+
 def _launch(slot, args, title):
     """The miner runs in its own console window ( MINER_CONSOLE, default on ), started minimized without taking the focus
     ( MINER_MINIMIZED, default on ) so its output can be watched, its output is then not written to a log file. With MINER_CONSOLE off it runs hidden and writes logs\\miner-<slot>.log"""
@@ -734,7 +761,7 @@ def export_api_env(slot, info):
             os.environ[f"{p}_API_PORT"] = info["api_port"]
 
 
-def _supervise(slot, worker_name):
+def _supervise(slot, worker_name, adopt=False):
     """Keeps the slot's miner running like a service with Restart=always, until stop_slot sets the stop flag"""
     flag = _stop_flags[slot]
     while not flag.is_set():
@@ -744,10 +771,18 @@ def _supervise(slot, worker_name):
             info = resolve_miner(doc)
             export_api_env(slot, info)
             _set_reset_oc(slot, info["reset_oc"], info["reset_power_limit"])
-            exe_path = install_miner(info)
-            args = build_args(exe_path, info, worker_name)
-            _cleanup_stale(slot)
-            proc = _launch(slot, args, f"RigControl {slot}: {info['name']}")
+            proc = None
+            if adopt:
+                adopt = False
+                apid = _adoptable_pid(slot)
+                if apid:
+                    _log(f"[MinerControl] {slot}: the miner of the earlier agent run is still running (PID: {apid}), keeping it")
+                    proc = _AdoptedProc(apid)
+            if proc is None:
+                exe_path = install_miner(info)
+                args = build_args(exe_path, info, worker_name)
+                _cleanup_stale(slot)
+                proc = _launch(slot, args, f"RigControl {slot}: {info['name']}")
             with _lock:
                 _procs[slot] = proc
             while proc.poll() is None and not flag.is_set():
@@ -770,7 +805,7 @@ def slot_running(slot):
         return bool(t and t.is_alive() and flag and not flag.is_set())
 
 
-def start_slot(slot, worker_name):
+def start_slot(slot, worker_name, adopt=False):
     if slot not in SLOTS:
         raise ValueError(f"unknown slot {slot}")
     if not slot_configured(slot):
@@ -779,7 +814,7 @@ def start_slot(slot, worker_name):
         if slot_running(slot):
             return "already running"
         _stop_flags[slot] = threading.Event()
-        t = threading.Thread(target=_supervise, args=(slot, worker_name), daemon=True, name=f"miner-control-{slot}")
+        t = threading.Thread(target=_supervise, args=(slot, worker_name, adopt), daemon=True, name=f"miner-control-{slot}")
         _threads[slot] = t
         _set_desired(slot, True)
         t.start()
@@ -872,6 +907,6 @@ def autostart(worker_name):
     for slot in SLOTS:
         if slot_configured(slot) and _desired_running(slot):
             try:
-                _log(f"[MinerControl] {slot}: {start_slot(slot, worker_name)} ( at agent start )")
+                _log(f"[MinerControl] {slot}: {start_slot(slot, worker_name, adopt=True)} ( at agent start )")
             except Exception as e:
                 _log(f"[MinerControl] {slot}: {e}")
