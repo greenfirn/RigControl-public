@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Back arrow button: rectangle in the info panel style
+
+- **What:** the "←" button is no longer a circle. It is a rectangle using the info panel's corner radius (`--stat-panel-radius`) and padding vars, plus the same background / border as the info panels. Info panel shape/size theme settings change it. The info panel background *image* is not applied.
+- **Verified:** CSS only; not seen in a browser.
+
 ## Back arrow: larger, in a circle, info panel colours
 
 - **What:** the "←" back button (all tabs) is now a 36px round button with a 22px arrow, filled with the info panel background (`--surface-panel`, with the same wallpaper fade) and border (`--border-panel`), so it follows the Info Panels theme colours. CSS only.
