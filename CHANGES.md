@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: Templates tab moved before Server
+
+- **What:** the Templates button now sits right before Server ( order: Docs, Miners, Coins, Mappings, Miner Versions, Agent, Templates, Server, Browser ), after Agent instead of before it. Only the button position in index.html changed.
+- **Verified:** jsdom reads the new tab order. Not run in a browser. Ctrl+F5.
+
+## Miners / Mappings tabs: textarea styling and a fallback when the server has no endpoint
+
+- **What:** the `#miners-config-raw` and `#mappings-config-raw` boxes were missing from the app.css rule that styles `#templates-config-raw` ( full width, monospace, editor colours, border, resize ), so they showed unstyled. Added them to that rule. The tabs also load the file from `static/config/` when `/api/miners-config` or `/api/mappings-config` answers with an error ( a server that was not updated / restarted yet ), so the box is filled either way; saving still needs the updated server.
+- **Verified:** `node --check`; jsdom still loads both boxes. The styling was NOT looked at in a browser ( the sandbox has none ), it is the same rule the Templates box uses. If a box is still empty after Ctrl+F5, the server is not running the new code yet ( update / restart it ). Run `tools\make-sha256sums.bat`.
+
 ## Settings: Templates tab moved before Agent
 
 - **What:** the Templates button of the Settings tabs now sits right before Agent ( order: Docs, Miners, Coins, Mappings, Miner Versions, Templates, Agent, Server, Browser ). Only the button position in index.html changed.

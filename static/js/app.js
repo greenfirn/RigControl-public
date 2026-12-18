@@ -20861,8 +20861,11 @@ function loadMinersConfigTab() {
     if (statusEl) statusEl.textContent = "Loading miners.json from server…";
     return fetch(`${API}/api/miners-config`)
         .then(res => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return res.json();
+            if (res.ok) return res.json();
+            return fetch(`./static/config/miners.json?_=${Date.now()}`).then(r2 => {
+                if (!r2.ok) throw new Error(`HTTP ${res.status}`);
+                return r2.text().then(content => ({ content }));
+            });
         })
         .then(data => {
             if (rawEl) rawEl.value = data.content ?? "";
@@ -20943,8 +20946,11 @@ function loadMappingsConfigTab() {
     if (statusEl) statusEl.textContent = "Loading mappings.json from server…";
     return fetch(`${API}/api/mappings-config`)
         .then(res => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return res.json();
+            if (res.ok) return res.json();
+            return fetch(`./static/config/mappings.json?_=${Date.now()}`).then(r2 => {
+                if (!r2.ok) throw new Error(`HTTP ${res.status}`);
+                return r2.text().then(content => ({ content }));
+            });
         })
         .then(data => {
             if (rawEl) rawEl.value = data.content ?? "";

@@ -3328,7 +3328,9 @@ h1 {
     width: auto;
 }
 #refresh-modal #agentconf-raw,
-#refresh-modal #templates-config-raw {
+#refresh-modal #templates-config-raw,
+#refresh-modal #miners-config-raw,
+#refresh-modal #mappings-config-raw {
     display: block;
     width: 100%;
     box-sizing: border-box;
