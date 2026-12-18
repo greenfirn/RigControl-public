@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Browser settings tab moved before Server
+
+**What:** the Settings main tabs are now Docs, Templates, Coins, Agent, Miner Versions, Browser, Server.
+**Verified:** order checked in the HTML; not opened in a browser.
+
+## Coins is a main Settings tab after Templates
+
+**What:** the Coins tab moved from the Server sub-tabs to the main Settings tabs, right after Templates. Nothing in it changed.
+**Verified:** `node --check` only; not opened in a browser.
+
 ## Info panel titles default to top
 
 **What:** the built-in default for the info panel Title setting is now Top ( was Bottom ), so a browser with no saved setting and a theme without `infoPanelTitle` shows the title above the value. A saved choice is kept.

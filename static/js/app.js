@@ -10207,7 +10207,7 @@ async function runCoinsNow() {
     }
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "githubtoken" || tabName === "coins";
+    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "githubtoken";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
     });
