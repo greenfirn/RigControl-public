@@ -13312,6 +13312,16 @@ function buildRigGpuItemObject(values, stash) {
     } else {
         delete minerConfig.tpl_args;
         delete minerConfig.tpl_miner;
+        const knownDef = !isCustom ? knownMinerDef(values.MINER) : null;
+        const winDef = knownDef && knownDef.install_url_windows ? { install_url: knownDef.install_url_windows, install_sha256_url: knownDef.install_sha256_url_windows, version: knownDef.version } : null;
+        const winUrl = winDef ? templateInstallUrl(winDef, values.VERSION) : "";
+        if (winUrl) minerConfig.install_url_windows = winUrl;
+        else delete minerConfig.install_url_windows;
+        const winSha = winUrl ? templateShaUrl(winDef, values.VERSION, winUrl) : "";
+        if (winSha) minerConfig.install_sha256_url_windows = winSha;
+        else delete minerConfig.install_sha256_url_windows;
+        if (winUrl && knownDef.bin_windows) minerConfig.bin_windows = String(knownDef.bin_windows);
+        else delete minerConfig.bin_windows;
     }
     const minerLowerForStash = (values.MINER || "").toLowerCase();
     const userConfigForJson =

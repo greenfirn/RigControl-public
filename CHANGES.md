@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## rabid-miner-cpu: Windows download in the miner template
+
+**What:** the `rabid-miner-cpu` known miner template has `install_url_windows` = `https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v%VERSION%/rabid-miner-cpu-%VERSION%-windows-x64.zip` ( your 6.27.3-rabid link with `%VERSION%` ), `install_sha256_url_windows` = `%INSTALL_URL%.sha256` ( the `.sha256` link you gave, so the Windows agent verifies the download ) and `bin_windows` = `rabid-miner-cpu.exe` ( the name the agent telemetry already looks for; I did not open the zip to check ).
+**Verified:** `templates.json` parses; the zip and the checksum file were not downloaded here. Not run on Windows. Update the templates on the server ( `--update --templates` or Settings > Templates ).
+
+## wildrig-ng: Windows download in the miner template
+
+**What:** the `wildrig-ng` known miner template has `install_url_windows` = `https://github.com/andru-kun/wildrig-ng/releases/download/%VERSION%/wildrig-ng-windows-%VERSION%.zip` ( the 1.0.13 link you gave, with `%VERSION%` ), and its template version is now `1.0.13` ( was `1.0.12`, only the fallback / default version, the Linux install still uses the latest release or the version of the flightsheet ). The Windows exe is `wildrig-ng.exe` ( `bin_windows`, confirmed by you ). No checksum link ( GitHub does not publish one for it ), so the Windows agent logs that the download is not verified. Flightsheets for the built in miners ( not only the template-only ones ) now also get `install_url_windows` / `install_sha256_url_windows` / `bin_windows` from the template when it has them.
+**Verified:** `templates.json` parses and `node --check` only; the zip was not downloaded here ( the exe name is the one you confirmed ). Not run on Windows. Update the templates on the server with `--update --templates` ( or paste it in Settings > Templates ).
+
 ## Windows GPU reset: a failed offset reset aborts the reset
 
 **What:** if resetting the core or mem clock offset of a GPU fails, the Windows agent's GPU reset stops there with `[GPU-RESET] WARNING ... reset ABORTED`: the locked clocks, fans and power limit are not touched ( on that GPU or the ones after it ), so the clocks are never unlocked with an offset still applied. A missing py-nvtool is not a failure, the offset step is just skipped as before. The later steps still never abort the reset.

@@ -124,6 +124,9 @@
             "bin": "rabid-miner-cpu",
             "install_url": "https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v%VERSION%/rabid-miner-cpu-%VERSION%-linux-static-x64.tar.gz",
             "install_sha256_url": "%INSTALL_URL%.sha256",
+            "install_url_windows": "https://gitlab.com/api/v4/projects/81073769/packages/generic/rabid-miner-cpu/v%VERSION%/rabid-miner-cpu-%VERSION%-windows-x64.zip",
+            "install_sha256_url_windows": "%INSTALL_URL%.sha256",
+            "bin_windows": "rabid-miner-cpu.exe",
             "version": "6.27.3-rabid"
         },
         "wildrig-multi": {
@@ -144,7 +147,9 @@
             "api_host": "127.0.0.1",
             "api_port": "4000",
             "api_args": "--api-port %API_PORT%",
-            "version": "1.0.12"
+            "install_url_windows": "https://github.com/andru-kun/wildrig-ng/releases/download/%VERSION%/wildrig-ng-windows-%VERSION%.zip",
+            "bin_windows": "wildrig-ng.exe",
+            "version": "1.0.13"
         },
         "gminer": {
             "algo_flag": "--algo",
