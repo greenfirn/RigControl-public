@@ -111,7 +111,7 @@ if "%LOCAL%"=="1" (
     set "SUMS_OK=0"
     curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS" -o "%UPD%\SHA256SUMS"
     if not errorlevel 1 set "SUMS_OK=1"
-    for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py update.bat) do (
+    for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py install-service.bat remove-service.bat update.bat) do (
         curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
         if errorlevel 1 (
             echo FAILED to download %%N
@@ -208,6 +208,20 @@ if "%HAVEFLAGS%"=="1" (
 )
 
 echo.
+set "SVCNAME=rigcontrol-agent"
+set "ISSVC=0"
+sc query %SVCNAME% >nul 2>&1
+if not errorlevel 1 set "ISSVC=1"
+if "%ISSVC%"=="1" (
+    echo Stopping the %SVCNAME% service...
+    net stop %SVCNAME% >nul 2>&1
+    sc query %SVCNAME% | find "STOPPED" >nul
+    if errorlevel 1 (
+        echo ERROR: the %SVCNAME% service did not stop, run update.bat as administrator. Nothing was changed.
+        pause
+        exit /b 1
+    )
+)
 echo Stopping the agent...
 powershell -NoProfile -Command "$me=$PID; $run='*'+'%HERE%'+'run.bat*'; $f={ @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -and ( $_.CommandLine -like '*rigcontrol_agent_win.py*' -or ( $_.Name -eq 'cmd.exe' -and $_.CommandLine -like $run ) ) }) }; for($i=0;$i -lt 6;$i++){ $p=& $f; if(-not $p){break}; foreach($x in $p){ try{ Stop-Process -Id $x.ProcessId -Force -ErrorAction Stop; Write-Host ('stopped '+$x.Name+' pid '+$x.ProcessId) }catch{ Write-Host ('could not stop '+$x.Name+' pid '+$x.ProcessId+': '+$_.Exception.Message) } }; Start-Sleep -Seconds 1 }; if(& $f){ exit 1 }"
 if errorlevel 1 (
@@ -269,7 +283,13 @@ if "%FRESH%"=="1" if not "%ALLFLAGS%"=="1" (
 if "%FRESH%"=="1" echo Install done, server %RC_SERVER% and user %RC_USER% set, the password is set.
 if "%FRESH%"=="0" echo Update done.
 if "%NOSTART%"=="1" (
-    echo Not started, run run.bat to start the agent.
+    if "%ISSVC%"=="1" (echo Not started, run net start %SVCNAME% to start the agent service.) else (echo Not started, run run.bat to start the agent.)
+    pause
+    exit /b 0
+)
+if "%ISSVC%"=="1" (
+    echo Starting the %SVCNAME% service...
+    net start %SVCNAME%
     pause
     exit /b 0
 )

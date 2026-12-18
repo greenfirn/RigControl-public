@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: optional Windows service ( install-service.bat / remove-service.bat )
+
+- **What:** `rigcontrol_agent/windows/install-service.bat` installs only the agent as the service `rigcontrol-agent` with NSSM ( administrator, `nssm.exe` in the agent folder / `C:\nssm` / PATH, the `.venv` from `run.bat` ): starts at boot, restarts 5 s after the agent exits or crashes ( throttle 10 s ), stop method Ctrl+C with 15 s, stdout and stderr to `logs\agent.log` rotated at 5 MB, `PYTHONUNBUFFERED`. `remove-service.bat` removes it. `update.bat` now stops the service before updating ( aborts when it can not, run as administrator ) and starts it again instead of opening `run.bat` ( `--no-start` prints `net start rigcontrol-agent` ); both bat files are in its download list. Docs: agent README section "Windows worker - run as a service" and README-windows-services.txt. Miners and the fan curve stay started by the agent.
+- **Verified:** the .bat files and the update.bat change were only read through ( no Windows, no NSSM here ), the label structure of update.bat was rechecked. NOT run: install / remove, restart on a crash, log rotation, the graceful miner stop and console read from inside a service ( a service has no desktop, miner consoles are invisible ), NvAPI core offset from a service, and whether stopping the service also stops the miners ( NSSM kills the child process tree ). Run `tools\make-sha256sums.bat`.
+
+## IMPORTANT-UPDATES / FEATURES: the Windows agent accepts the Fan tab and Apply OC like the Ubuntu agents
+
+- **What:** the Dec 18 note in IMPORTANT-UPDATES.md is reworded to say the Windows agent now accepts the Fan tab ( Install, Remove, Send it with a default only, Load from worker, service log, APPLY_FANS ) and Apply OC the same as the Ubuntu agents, with the fan curve as its own agent-managed process and the `miner-control` / `fan` folders; new line in FEATURES.md.
+- **Verified:** text only.
+
 ## Windows fan curve: applying a curve installs it when it was not installed yet
 
 - **What:** sending a fan curve ( or a flightsheet with APPLY_FANS ) to a Windows worker where Install was never used only logged "the fan curve is not installed - use Install ... apply again". On Windows "installed" only means the agent runs the curve ( the files come with the agent update ), so applying a curve now marks it installed, saves the curve and starts it. A fixed percent never needed it. Remove still turns it off.

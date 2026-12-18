@@ -27,6 +27,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 
 * [Windows worker - install](#windows-worker---install)
 * [Windows worker - update](#windows-worker---update)
+* [Windows worker - run as a service](#windows-worker---run-as-a-service)
 * [Windows worker - certificates](#windows-worker---certificates)
 * [Windows worker - signed commands](#windows-worker---signed-commands)
 * [back to test mode ( start over with new certificates )](#back-to-test-mode--start-over-with-new-certificates-)
@@ -228,6 +229,20 @@ notes:
 * `update.bat` is not replaced while it runs, a newer one is saved as `update.bat.new`, rename it after the run, or run `get-update.bat` before `update.bat` so it is already the newest
 * a failed merge stops before anything is changed, a failed copy or pip install stops the start and shows the error, fix it and run `update.bat` again
 * it needs Python, it uses the one in `.venv`, otherwise `py -3.11`
+
+## Windows worker - run as a service
+
+optional: run only the agent as a Windows service with [NSSM](https://nssm.cc/download), it starts at boot without a login, is restarted 5 seconds after it exits or crashes, and writes its output to `logs\agent.log` ( rotated ). the miners and the fan curve are still started by the agent. run these as administrator in PowerShell, in the agent folder. `nssm.exe` ( `win64\nssm.exe` from the NSSM download ) must be in that folder, in `C:\nssm` or on the PATH, and `run.bat` must have created the `.venv` once:
+
+```
+.\install-service.bat
+powershell Get-Content logs\agent.log -Wait -Tail 50
+```
+
+* `remove-service.bat` removes the service, `net stop rigcontrol-agent` / `net start rigcontrol-agent` stop and start it
+* `update.bat` stops the service, updates and starts it again, run it as administrator
+* a service has no desktop: the miner consoles are not visible, the dashboard's miner log view still reads them, or set `MINER_CONSOLE=0` in `rigcontrol_agent.conf` to write the miner output to `miner-control\logs\miner-<slot>.log`
+* stopping the service may stop the miners with it, a crash restart keeps them and the agent takes them over again
 
 ## Windows worker - certificates
 

@@ -9,6 +9,20 @@ and logs\ ; the module itself is miner-control\rigcontrol_miner_control_win.py )
 restart that miner instead of the miner-control_* services; a slot that has had no flightsheet from this agent keeps using
 the services described below. A slot that was running is started again when the agent starts.
 
+Run the agent as a Windows service ( optional )
+-----------------------------------------------
+install-service.bat ( run as administrator, needs nssm.exe from https://nssm.cc/download next to it, in C:\nssm or on the PATH,
+and the .venv that run.bat creates ) installs the agent as the service "rigcontrol-agent" with NSSM: it starts at boot without a
+login, is started again 5 seconds after the agent exits or crashes, and its output goes to logs\agent.log ( rotated at 5 MB,
+follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-service.bat removes it. update.bat stops and starts the
+service for you ( run it as administrator ).
+Only the agent is the service, the miners and the fan curve are started by the agent as before. A service has no desktop, so the
+miner consoles are not visible: the agent still reads them for the dashboard's miner log view, or set MINER_CONSOLE=0 in
+rigcontrol_agent.conf and the miner output goes to miner-control\logs\miner-<slot>.log. Stopping the service may stop the miners with
+it ( NSSM stops the agent's child processes ), a crash restart keeps them running and the agent takes them over again.
+Not tested on a real rig: the graceful miner stop and the console read from inside a service, and the NvAPI core offset read.
+
+
 * the miner is started as its own process ( its own .exe, not through a script ), so the agent's telemetry sees it by its
   process name and reads its stats from the api_host / api_port of the flightsheet.
 * each miner runs in its own console window, minimized by default ( MINER_CONSOLE and MINER_MINIMIZED in
