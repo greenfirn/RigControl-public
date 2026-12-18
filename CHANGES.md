@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Back arrow: no left padding
+
+- **What:** tab headers that contain the "←" button have their left padding removed (`.cmd-header:has(> .tab-back-btn, > .profit-back)`), so the button sits on the left edge of the header. Other headers unchanged.
+- **Verified:** CSS only; not seen in a browser. I read "left edge padding" as the header's 12px left padding; if you meant something else (page margin, button inner padding) tell me.
+
 ## Back arrow button: rectangle in the info panel style
 
 - **What:** the "←" button is no longer a circle. It is a rectangle using the info panel's corner radius (`--stat-panel-radius`) and padding vars, plus the same background / border as the info panels. Info panel shape/size theme settings change it. The info panel background *image* is not applied.
