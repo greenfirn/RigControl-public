@@ -20951,6 +20951,7 @@ function profitFillFilter(sub) {
     sel.title = `Show only one ${sub.filter_label} ( the names found in the answer )`;
     sel.value = names.includes(prev) ? prev : "";
 }
+const PROFIT_KEY_SAVED_HINT = "a key is saved ( type a new one to replace it )";
 let profitSort = {};
 let profitPicked = {};
 function profitNorm(s) {
@@ -21018,10 +21019,6 @@ function profitRenderView(sub) {
         return { i, it, name: profitItemName(it, sub.name_fields), brand: (it.device && it.device.brand) || "", mine: mine.get(i) ? mine.get(i).count : 0,
             coin: p.ticker || "", profit: Number(p.profit), revenue: Number(p.revenue), yield: Number(p.yield), rcoin: r.ticker || "", rprofit: Number(r.profit) };
     });
-    const vh = document.createElement("div");
-    vh.className = "section-header";
-    vh.textContent = "GPU estimates";
-    view.appendChild(vh);
     const bar = document.createElement("div");
     bar.className = "profit-view-bar";
     const cb = document.createElement("input");
@@ -21171,7 +21168,7 @@ function profitShowResult(sub, info) {
     const infoEl = panel.querySelector(".profit-info");
     const keyEl = panel.querySelector(".profit-key-input");
     const last = info && info.last;
-    keyEl.placeholder = info && info.key_set ? "a key is saved ( type a new one to replace it )" : (sub.key_placeholder || "paste the API key");
+    keyEl.placeholder = info && info.key_set ? PROFIT_KEY_SAVED_HINT : (sub.key_placeholder || "paste the API key");
     delete profitData[sub.id];
     const calls = info && info.calls;
     const callsText = calls && calls.limit ? ` Calls used: ${calls.count} of ${calls.limit}${calls.period === "none" ? "" : ` this ${calls.period}`}.` : (calls ? ` Calls used: ${calls.count}.` : "");
@@ -21241,6 +21238,7 @@ function profitBuildPanel(sub) {
     key.autocomplete = "off";
     key.spellcheck = false;
     key.placeholder = sub.key_placeholder || "paste the API key";
+    key.style.width = `${Math.max(key.placeholder.length, PROFIT_KEY_SAVED_HINT.length) + 4}ch`;
     const save = document.createElement("button");
     save.className = "cmd-btn profit-save";
     save.textContent = "Save";
@@ -21277,14 +21275,14 @@ function profitBuildPanel(sub) {
     kwhSave.title = "Save the electricity price on the server ( the same value as Settings > Coins )";
     kwhSave.addEventListener("click", () => saveProfitKwh(kwh));
     keyLabel.style.marginLeft = "18px";
-    row.append(kwhLabel, kwh, kwhSave, keyLabel, key, save, refresh);
+    row.append(kwhLabel, kwh, kwhSave, keyLabel, key, save);
     panel.appendChild(row);
     const info = document.createElement("div");
     info.className = "input-help profit-info";
     panel.appendChild(info);
     const frow = document.createElement("div");
     frow.className = "fs-slot-writes fs-install-services profit-filter-row";
-    frow.append(fLabel, filter);
+    frow.append(fLabel, filter, refresh);
     panel.appendChild(frow);
     const view = document.createElement("div");
     view.className = "profit-view hidden";

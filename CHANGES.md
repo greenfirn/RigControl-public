@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: API key box sized to its hint text
+
+- **What:** the API key box is as wide as the longer of its two hints ( the entry's `key_placeholder` and "a key is saved ( type a new one to replace it )" ) plus 4 characters, instead of stretching to a fixed range.
+- **Verified:** `node --check`, jsdom run still passes; the width is set in `ch` units, not measured in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: one "GPU Estimates" header
+
+- **What:** the sub tab title in `profitability.json` is now `GPU Estimates` ( was `gpuEstimates` ) and the second header above the table is gone, so there is one header. A plain `--update` keeps your own `profitability.json`: change `"title"` there by hand ( or with the python one-liner given in chat ).
+- **Verified:** `node --check`; not run in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: Refresh button after the GPU type filter
+
+- **What:** the **Refresh** button moved from the API key row to the filter row, right after the GPU type dropdown ( Electricity, Save, API key, Save on the first row; GPU type, Refresh on the second ).
+- **Verified:** `node --check`; jsdom run: Refresh still asks the server once and fills the table. CSS not rendered in a browser. Push, `--update`, Ctrl+F5.
+
 ## Theme item: All Backgrounds ( color-bg-all )
 
 - **What:** new picker **All Backgrounds** in Themes > Colors, above Module Backgrounds. Choosing a colour sets Info Panels ( `--surface-panel` ), Module Backgrounds ( `--surface-modal`, `--surface-modal-panel`, `--surface-refresh-modal-panel` ) and Flat Panel Background ( `--surface-flat` ) in one go, shows the same colour in those three pickers and drops their own saved values, so the one colour wins. Changing one of the three afterwards still works for that one ( the all-colour is applied first, the single ones after it ). It is a normal theme item ( `color-bg-all` in `COLOR_SCHEME_MAP` ), so it is saved, exported / imported in theme JSON and reset like the others. Existing themes need no change.

@@ -11278,9 +11278,8 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
     margin: 8px 0;
 }
 .profit-key-input {
-    flex: 1 1 260px;
-    min-width: 200px;
-    max-width: 420px;
+    flex: 0 0 auto;
+    max-width: 100%;
 }
 #profit-modal .hidden { display: none !important; }
 #profit-modal .section-header,
