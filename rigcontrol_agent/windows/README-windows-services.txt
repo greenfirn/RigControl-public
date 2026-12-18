@@ -1,3 +1,33 @@
+RigControl Windows Agent - built in miner control ( no NSSM services needed )
+==============================================================================
+
+The agent can run the miners itself. Send a flightsheet to the worker from the dashboard as usual: the agent saves it as
+rig-cpu.json / rig-gpu.json / rig-aux.json in the agent folder, downloads the miner for Windows into the agent folder's
+\miners folder ( checked against its sha256 when the flightsheet has a checksum link ), starts it and keeps it running
+( it is started again 10 seconds after it exits ). cpu.start / cpu.stop / cpu.restart ( and gpu, aux ) then start, stop and
+restart that miner instead of the miner-control_* services; a slot that has had no flightsheet from this agent keeps using
+the services described below. A slot that was running is started again when the agent starts.
+
+* the miner is started as its own process ( its own .exe, not through a script ), so the agent's telemetry sees it by its
+  process name and reads its stats from the api_host / api_port of the flightsheet.
+* each miner runs in its own console window, minimized by default ( MINER_CONSOLE and MINER_MINIMIZED in
+  rigcontrol_agent.conf ). The window needs the agent to run in a logged-in desktop session ( run.bat ), a Windows service
+  can not show windows, set MINER_CONSOLE=0 there ( the output goes to logs\miner-<slot>.log ).
+* the download comes from the miner template ( Settings > Templates ): install_url_windows ( .zip, .tar.gz or .exe ),
+  install_sha256_url_windows ( optional, may start with %INSTALL_URL% ) and bin_windows ( the exe name if it differs from the
+  miner name ), copied into the flightsheet when it is saved. %VERSION% in the links is the template / flightsheet version.
+* stopping a miner is graceful like on Ubuntu: its PID is kept in pids\<slot>_miner.pid, Ctrl+C is sent to it, it gets 10 seconds
+  to close on its own, then it is killed with its child processes.
+* a flightsheet with reset_oc true resets the NVIDIA GPUs after its miner has stopped ( gpu and aux slots ), in this order: the
+  core and mem clock offsets, then the locked core and mem clocks, then the static fan settings back to automatic, then the
+  power limit ( the card's default, or mc_reset_power_limit of the flightsheet ). each step is its own
+  call with a 15 second limit, a failing step is logged ( [GPU-RESET] WARNING ) and the next one still runs, except the offsets: if they can not be reset the whole reset is aborted with a warning. the offsets and fans need
+  py-nvtool: copy py-nvtool.py ( the py-nvtool folder of the repo ) into the agent folder, or set PY_NVTOOL_PATH in
+  rigcontrol_agent.conf. without it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). the agent must run as administrator
+  for the driver to accept the reset.
+* not done yet: overclocks, fans, scheduler and the other miner-control features of the Ubuntu workers.
+
+
 RigControl Windows Agent - Creating the CPU / GPU / AUX Services
 ==================================================================
 

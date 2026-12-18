@@ -111,7 +111,7 @@ if "%LOCAL%"=="1" (
     set "SUMS_OK=0"
     curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS" -o "%UPD%\SHA256SUMS"
     if not errorlevel 1 set "SUMS_OK=1"
-    for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py update.bat) do (
+    for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py rigcontrol_miner_control_win.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py update.bat) do (
         curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
         if errorlevel 1 (
             echo FAILED to download %%N

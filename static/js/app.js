@@ -13300,6 +13300,15 @@ function buildRigGpuItemObject(values, stash) {
         const tplShaUrl = (!String(values.CUSTOM_MINER_URL || "").trim() || String(values.CUSTOM_MINER_URL).trim() === tplOwnUrl) ? templateShaUrl(tplMinerDef, values.VERSION, tplOwnUrl) : "";
         if (tplShaUrl) minerConfig.install_sha256_url = tplShaUrl;
         else delete minerConfig.install_sha256_url;
+        const winDef = { install_url: tplMinerDef.install_url_windows, install_sha256_url: tplMinerDef.install_sha256_url_windows, version: tplMinerDef.version };
+        const winUrl = templateInstallUrl(winDef, values.VERSION);
+        if (winUrl) minerConfig.install_url_windows = winUrl;
+        else delete minerConfig.install_url_windows;
+        const winSha = winUrl ? templateShaUrl(winDef, values.VERSION, winUrl) : "";
+        if (winSha) minerConfig.install_sha256_url_windows = winSha;
+        else delete minerConfig.install_sha256_url_windows;
+        if (tplMinerDef.bin_windows) minerConfig.bin_windows = String(tplMinerDef.bin_windows);
+        else delete minerConfig.bin_windows;
     } else {
         delete minerConfig.tpl_args;
         delete minerConfig.tpl_miner;
@@ -20323,18 +20332,22 @@ function validateKnownMinerTemplateText(text) {
             const v = def["api_port_" + svc];
             if (v !== undefined && (!/^\d{1,5}$/.test(String(v)) || Number(v) < 1 || Number(v) > 65535)) return { ok: false, message: `"${name}": api_port_${svc} must be a port number` };
         }
-        for (const f of ["bin", "install_url", "install_sha256_url", "log_path", "log_style", "version"]) {
+        for (const f of ["bin", "install_url", "install_sha256_url", "bin_windows", "install_url_windows", "install_sha256_url_windows", "log_path", "log_style", "version"]) {
             if (def[f] !== undefined && typeof def[f] !== "string") return { ok: false, message: `"${name}": ${f} must be text` };
         }
         if (def.install_url && def.install_url.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_url uses %VERSION% but version is not set` };
         if (def.version && !/^[A-Za-z0-9._-]+$/.test(def.version)) return { ok: false, message: `"${name}": version may only have letters, digits . _ -` };
         if (def.install_url && !/^https?:\/\/\S+$/.test(def.install_url)) return { ok: false, message: `"${name}": install_url must be an http(s) link` };
+        if (def.install_url_windows && !/^https?:\/\/\S+$/.test(def.install_url_windows)) return { ok: false, message: `"${name}": install_url_windows must be an http(s) link` };
+        if (def.install_url_windows && def.install_url_windows.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_url_windows uses %VERSION% but version is not set` };
+        if (def.install_sha256_url_windows && !/^(https?:\/\/\S+|%INSTALL_URL%\S*)$/.test(def.install_sha256_url_windows)) return { ok: false, message: `"${name}": install_sha256_url_windows must be an http(s) link or start with %INSTALL_URL%` };
+        if (def.bin_windows && !/^[A-Za-z0-9._-]+$/.test(def.bin_windows)) return { ok: false, message: `"${name}": bin_windows may only have letters, digits . _ -` };
         if (def.install_sha256_url && !/^(https?:\/\/\S+|%INSTALL_URL%\S*)$/.test(def.install_sha256_url)) return { ok: false, message: `"${name}": install_sha256_url must be an http(s) link or start with %INSTALL_URL%` };
         if (def.install_sha256_url && def.install_sha256_url.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_sha256_url uses %VERSION% but version is not set` };
         if (def.bin && !/^[A-Za-z0-9._-]+$/.test(def.bin)) return { ok: false, message: `"${name}": bin may only have letters, digits . _ -` };
         if (def.log_style && !["blocks", "generic"].includes(def.log_style)) return { ok: false, message: `"${name}": log_style must be blocks or generic` };
         if (!def.api_port && !def.log_path && !def.log_style) { /* no stats source, allowed */ }
-        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux", "bin", "install_url", "install_sha256_url", "log_path", "log_style", "version"]);
+        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux", "bin", "install_url", "install_sha256_url", "bin_windows", "install_url_windows", "install_sha256_url_windows", "log_path", "log_style", "version"]);
         const extra = Object.keys(def).filter((k) => !known.has(k));
         if (extra.length) return { ok: false, message: `"${name}": unknown field ${extra.join(", ")}` };
     }

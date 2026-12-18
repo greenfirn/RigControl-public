@@ -25,6 +25,9 @@ The key is the miner name ( a flightsheet miner name that matches it uses the te
 | `bin` | the miner executable name |
 | `install_url` | download link of a miner that is not built in, `%VERSION%` is replaced by the version. A miner with an install link is loaded in the flightsheet as a custom miner, so the link can be changed and saved as a new flightsheet |
 | `install_sha256_url` | link to the checksum file the miner publishes for its download ( text with the sha256, e.g. `sha256sum` output ), `%INSTALL_URL%` = the install link, `%VERSION%` is replaced. The worker checks the download against it ( not for an overridden link ) |
+| `install_url_windows` | Windows download of the miner ( `.zip`, `.tar.gz` or `.exe`, `%VERSION%` is replaced ) for the Windows agent's built in miner control, it downloads into its `\miners` folder |
+| `install_sha256_url_windows` | checksum link for the Windows download, `%INSTALL_URL%` = the Windows install link |
+| `bin_windows` | the exe name of the Windows download when it differs from the miner name |
 | `version` | the fallback version, see below |
 | `log_path`, `log_style` | for miners with no api: the log the agent scrapes ( `%SLOT%` = gpu / cpu / aux ) and its style, `generic` or `blocks` |
 

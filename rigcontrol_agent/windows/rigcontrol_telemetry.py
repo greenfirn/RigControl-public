@@ -2280,6 +2280,14 @@ def collect_full_stats():
             "state": "unknown",
             "uptime_seconds": 0
         }    
+    try:
+        import rigcontrol_miner_control_win as _mc
+        for _slot in ("cpu", "gpu", "aux"):
+            _state = _mc.slot_state(_slot)
+            if _state is not None:
+                stats[f"{_slot}_service"] = {"state": _state, "uptime_seconds": 0}
+    except Exception:
+        pass
     stats["docker"] = collect_docker_containers()
     return stats
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import json
+import re
 import socket
 import sqlite3
 import subprocess
@@ -107,6 +108,14 @@ cfg = load_broker_config()
 # `import rigcontrol_telemetry as telemetry` above happens before this line runs.
 for _k, _v in cfg.items():
     os.environ[_k] = _v
+try:
+    import rigcontrol_miner_control_win as miner_control
+    MINER_CONTROL_AVAILABLE = True
+    miner_control.set_logger(log)
+    miner_control.set_console(cfg.get("MINER_CONSOLE", "1") != "0", cfg.get("MINER_MINIMIZED", "1") != "0")
+except ImportError as _e:
+    print(f"Warning: miner control module not available: {_e}")
+    MINER_CONTROL_AVAILABLE = False
 USE_AWS = "AWS_MQTT_HOST" in cfg
 MQTT_TLS = True
 MQTT_CA_FILE = ""
@@ -573,6 +582,29 @@ def handle_command(raw, via_all=False):
     _save_last_cmd_id(cmd_id)
     mqtt_client.publish(ACK_TOPIC, json.dumps({"id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time()), "stage": "received"}))
     log(f"Command ack sent ({cmd_id})")
+    if MINER_CONTROL_AVAILABLE:
+        mc_result = None
+        try:
+            first_line = (command.strip().splitlines() or [""])[0].strip().lower()
+            if miner_control.handles_flightsheet(command):
+                mc_result = miner_control.apply_flightsheet_command(command, socket.gethostname())
+            else:
+                mm = re.match(r"^(cpu|gpu|aux)\.(start|stop|restart)$", first_line)
+                if mm:
+                    r = miner_control.control(mm.group(1), mm.group(2), socket.gethostname())
+                    if r is not None:
+                        mc_result = (0, f"{mm.group(1)}: {r}")
+        except Exception as e:
+            log(f"Miner control error: {e}")
+            mc_result = (1, str(e))
+        if mc_result is not None:
+            mqtt_client.publish(RESP_TOPIC, json.dumps({
+                "id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time()),
+                "returncode": mc_result[0], "stdout": mc_result[1], "stderr": "" if mc_result[0] == 0 else mc_result[1],
+            }))
+            log(f"Command handled by miner control ({cmd_id})")
+            threading.Thread(target=publish_status, args=("cmd-run",)).start()
+            return
     if os.path.exists(CMD_SCRIPT):
         try:
             proc = subprocess.run(
@@ -856,6 +888,8 @@ def main():
         except Exception as e:
             log(f"TLS configuration failed: {e}")
     threading.Thread(target=stats_db_periodic_loop, daemon=True).start()
+    if MINER_CONTROL_AVAILABLE:
+        threading.Thread(target=miner_control.autostart, args=(socket.gethostname(),), daemon=True).start()
     while True:
         try:
             log(f"Connecting to MQTT broker at {BROKER_HOST}:{BROKER_PORT}")

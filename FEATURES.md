@@ -15,6 +15,7 @@
 
 ## Agent ( worker )
 
+* **Windows miner control ( built into the agent ):** flightsheets sent to a Windows worker are saved by the agent, which downloads the miner for Windows into its `\miners` folder ( sha256 checked ), runs it as its own process in a minimized console window and keeps it running, no NSSM services needed. The download links are `install_url_windows` / `install_sha256_url_windows` / `bin_windows` in the miner template, see [Windows agent](rigcontrol_agent/windows/README-windows-services.txt)
 * **rental platform details:** shows the docker containers running on each worker and their image names
 * **OctaSpace node stats:** uses OctaSpace's own worker service stats, so the stats are not collected twice, see [OctaSpace node stats](rigcontrol_agent/step-by-step.md#6-octaspace-node-stats--optional-)
 * **sha256 miner verification ( verified on one miner: onezerominer on Ubuntu ):** miner downloads from GitHub releases are checked against the sha256 GitHub lists for the file and every result is logged, a mismatch shows as `>> FAILED SHA <<`. enable refusing by uncommenting `#MINER_SHA256_REQUIRE` in the agent conf, the miners in its list are then refused when the check fails, see [miner downloads](Miner-scripts/README.md)
