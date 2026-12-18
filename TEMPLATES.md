@@ -64,12 +64,15 @@ The same update can be run on the server with [`Miner-scripts/update_template_ve
 
 ## Profitability sub tabs ( profitability.json )
 
-`static/config/profitability.json` lists the sub tabs of the **Profitability** tab ( after Watchdog ). It is a file only, there is no Settings tab for it: edit it on the server, the dashboard reads it each time the Profitability tab is opened ( Ctrl+F5 not needed ). Each entry of `sub_tabs`:
+`static/config/profitability.json` lists the sub tabs of the **Profitability** tab ( after Watchdog ). It is a file only, there is no Settings tab for it: edit it on the server, the dashboard reads it each time the Profitability tab is opened ( Ctrl+F5 not needed ). The file lists **`sources`**: one entry per service ( hashrate.no ), with the settings all its tabs share and a `tabs` list with one entry per api endpoint ( GPU Estimates, Coins ). A source has `id`, `label` ( the top tab, with the logo ) and any of the fields below that are the same for all its tabs ( `logo_url`, `site_url`, `docs_url`, `key_param`, `key_label`, `key_placeholder`, `min_interval_s`, `call_limit`, `call_limit_period`, `note` ), each tab then only needs what differs ( `id`, `label`, `title`, `note`, `api_url`, `params`, `filter_label`, `name_fields` ). A field set in a tab wins over the source. All tabs of a source use the API key and the call count of its **first** tab ( no `shares` needed ), and the source's tabs become the second row of sub tabs under its top tab. The older flat list `sub_tabs` ( one entry per tab, `group` and `shares` fields ) still works, it is read as well.
+
+Fields of an entry ( a tab, or a flat `sub_tabs` entry ):
 
 | field | what it does |
 | --- | --- |
 | `id`, `label`, `title` | the key ( 1 - 24 lower case letters, digits, `-`, `_`, unique ), the sub tab name, the heading above the answer |
 | `note`, `docs_url` | the text shown on top of the sub tab and an optional https link ( docs ) |
+| `group` | optional text: entries with the same `group` share one top tab ( named by the group, with the logo of the first entry that has a `logo_url` ), and each entry becomes a sub tab under it, shown whenever a group has more than one entry; an entry without `group` is its own top tab |
 | `shares` | optional id of another sub tab: this one uses its API key and its call count ( no key box of its own ), it must be a sub tab that has its own key |
 | `site_url` | optional https link shown at the top of the sub tab, opens in a new browser tab |
 | `logo_url` | optional public https image shown in the sub tab button ( loaded by the browser from that address, nothing is stored here; hidden if it does not load ) |

@@ -3631,7 +3631,28 @@ def profit_sub_tabs():
         log(f"[Profitability] profitability.json not usable: {e}")
         return []
     out, seen = [], set()
-    for t in (data.get("sub_tabs") if isinstance(data, dict) else None) or []:
+    raw = list(data.get("sub_tabs") or []) if isinstance(data, dict) and isinstance(data.get("sub_tabs"), list) else []
+    for src in (data.get("sources") if isinstance(data, dict) and isinstance(data.get("sources"), list) else []):
+        tabs = src.get("tabs") if isinstance(src, dict) else None
+        if not isinstance(tabs, list) or not tabs:
+            log(f"[Profitability] source '{src.get('id') if isinstance(src, dict) else src}' ignored: no tabs list")
+            continue
+        inherit = {k: v for k, v in src.items() if k not in ("tabs", "id", "label")}
+        gname = str(src.get("label") or src.get("id") or "")
+        owner = None
+        for tb in tabs:
+            if not isinstance(tb, dict):
+                raw.append(tb)
+                continue
+            m = dict(inherit)
+            m.update(tb)
+            m["group"] = gname
+            if owner is None:
+                owner = str(tb.get("id") or "")
+            elif "shares" not in tb and owner:
+                m["shares"] = owner
+            raw.append(m)
+    for t in raw:
         try:
             if not isinstance(t, dict):
                 raise ValueError("not an object")
@@ -3665,6 +3686,7 @@ def profit_sub_tabs():
             site = str(t.get("site_url") or "")
             if site and not (site.startswith("https://") and len(site) <= 300):
                 site = ""
+            group = str(t.get("group") or "")[:40]
             shares = str(t.get("shares") or "")
             if shares and (not PROFIT_ID_RE.match(shares) or shares == sid):
                 raise ValueError("shares must be the id of another sub tab")
@@ -3672,7 +3694,7 @@ def profit_sub_tabs():
             if logo and not (logo.startswith("https://") and len(logo) <= 300 and _coin_url_ok(logo)):
                 logo = ""
             out.append({"id": sid, "label": str(t.get("label") or sid)[:40], "title": str(t.get("title") or "")[:80], "note": str(t.get("note") or "")[:1500],
-                        "docs_url": docs if docs.startswith("https://") else "", "logo_url": logo, "site_url": site, "shares": shares, "api_url": url, "key_param": kp,
+                        "docs_url": docs if docs.startswith("https://") else "", "logo_url": logo, "site_url": site, "shares": shares, "group": group, "api_url": url, "key_param": kp,
                         "key_label": str(t.get("key_label") or "API key")[:40], "key_placeholder": str(t.get("key_placeholder") or "")[:100],
                         "params": {str(k): str(v) for k, v in params.items()}, "filter_label": str(t.get("filter_label") or "Filter")[:40],
                         "name_fields": names, "min_interval_s": interval, "call_limit": limit, "call_limit_period": period})

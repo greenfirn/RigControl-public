@@ -1,58 +1,57 @@
 {
-    "sub_tabs": [
+    "sources": [
         {
             "id": "hashrateno",
             "label": "hashrate.no",
-            "title": "GPU Estimates",
-            "note": "Mining estimates for GPUs from hashrate.no ( /v2/gpuEstimates ). It needs an API key: log in at hashrate.no to get one. The key is saved on this dashboard server ( in rigcontrol_config.json ), it is never sent back to the browser, and the server makes the request. hashrate.no only allows a limited number of calls ( call_limit below ), so nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept. The electricity price of Settings > Coins is sent as the power cost when it is set.",
-            "docs_url": "https://www.hashrate.no/api",
             "logo_url": "https://image.hashrate.no/gfx/logo.png",
             "site_url": "https://hashrate.no/",
-            "api_url": "https://hashrate.no/api/v2/gpuEstimates",
+            "docs_url": "https://www.hashrate.no/api",
             "key_param": "apiKey",
             "key_label": "API key",
             "key_placeholder": "paste your hashrate.no API key",
-            "params": {
-                "powerCost": "%KWH%"
-            },
-            "filter_label": "GPU type",
-            "name_fields": [
-                "device.name",
-                "name",
-                "gpu",
-                "gpuName",
-                "gpu_name",
-                "model",
-                "title",
-                "id"
-            ],
             "min_interval_s": 10,
             "call_limit": 100,
-            "call_limit_period": "month"
-        },
-        {
-            "id": "coins",
-            "label": "Coins",
-            "title": "Coins",
-            "note": "Coin data from hashrate.no ( /v2/coins ). It uses the API key and the call count of the hashrate.no sub tab, nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept.",
-            "docs_url": "https://www.hashrate.no/api",
-            "logo_url": "https://image.hashrate.no/gfx/logo.png",
-            "site_url": "https://hashrate.no/coins",
-            "api_url": "https://hashrate.no/api/v2/coins",
-            "key_param": "apiKey",
-            "shares": "hashrateno",
-            "params": {},
-            "filter_label": "Coin",
-            "name_fields": [
-                "name",
-                "coin",
-                "ticker",
-                "symbol",
-                "id"
-            ],
-            "min_interval_s": 10,
-            "call_limit": 100,
-            "call_limit_period": "month"
+            "call_limit_period": "month",
+            "tabs": [
+                {
+                    "id": "hashrateno",
+                    "label": "GPU Estimates",
+                    "title": "GPU Estimates",
+                    "note": "Mining estimates for GPUs from hashrate.no ( /v2/gpuEstimates ). It needs an API key: log in at hashrate.no to get one. The key is saved on this dashboard server ( in rigcontrol_config.json ), it is never sent back to the browser, and the server makes the request. hashrate.no only allows a limited number of calls ( call_limit below ), so nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept. The electricity price of Settings > Coins is sent as the power cost when it is set.",
+                    "api_url": "https://hashrate.no/api/v2/gpuEstimates",
+                    "params": {
+                        "powerCost": "%KWH%"
+                    },
+                    "filter_label": "GPU type",
+                    "name_fields": [
+                        "device.name",
+                        "name",
+                        "gpu",
+                        "gpuName",
+                        "gpu_name",
+                        "model",
+                        "title",
+                        "id"
+                    ]
+                },
+                {
+                    "id": "coins",
+                    "label": "Coins",
+                    "title": "Coins",
+                    "note": "Coin data from hashrate.no ( /v2/coins ). It uses the API key and the call count of the hashrate.no sub tab, nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept.",
+                    "api_url": "https://hashrate.no/api/v2/coins",
+                    "params": {},
+                    "filter_label": "Coin",
+                    "name_fields": [
+                        "name",
+                        "coin",
+                        "ticker",
+                        "symbol",
+                        "id"
+                    ],
+                    "site_url": "https://hashrate.no/coins"
+                }
+            ]
         }
     ]
 }

@@ -20857,6 +20857,7 @@ async function copyTemplatesAgentApiCmd() {
     if (statusEl) statusEl.textContent = `Copied: sets ${n} miner api host / port in /etc/rigcontrol/rigcontrol-agent.conf, run it on the worker`;
 }
 let profitTabs = [];
+let profitGroups = [];
 let profitData = {};
 function profitItemName(item, fields) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return "";
@@ -20998,6 +20999,329 @@ function profitCell(tr, text, cls) {
     tr.appendChild(td);
     return td;
 }
+const PROFIT_ALGO_ALIAS = { sha256d: "sha256", rx0: "randomx", ethash: "ethash", etchash: "etchash" };
+function profitAlgoKey(s) {
+    const k = coinAlgoKey(s);
+    return PROFIT_ALGO_ALIAS[k] || k;
+}
+function profitUsd(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "-";
+    const a = Math.abs(n);
+    const t = a >= 1 ? a.toFixed(2) : a >= 0.01 ? a.toFixed(4) : a === 0 ? "0" : a.toPrecision(3);
+    return `${n < 0 ? "-" : ""}$${t}`;
+}
+function profitPct(v) {
+    const n = Number(v);
+    if (v === "" || v === null || v === undefined || !Number.isFinite(n)) return "-";
+    return `${n > 0 ? "+" : ""}${n}%`;
+}
+function profitPerUnit(revHs) {
+    const U = ["H/s", "KH/s", "MH/s", "GH/s", "TH/s", "PH/s", "EH/s"];
+    let v = Number(revHs);
+    if (!Number.isFinite(v) || v <= 0) return "-";
+    let i = 0;
+    while (v < 0.1 && i < U.length - 1) { v *= 1000; i++; }
+    return `${profitUsd(v)} / ${U[i]}`;
+}
+function profitNumText(v) {
+    const n = Number(v);
+    if (v === "" || v === null || v === undefined || !Number.isFinite(n)) return "-";
+    const a = Math.abs(n);
+    return a >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : a >= 1 ? n.toFixed(2) : a === 0 ? "0" : n.toPrecision(3);
+}
+function profitWorkerAlgos() {
+    const map = new Map();
+    Object.keys(rigsState).filter((n) => n !== "rigs").forEach((name) => {
+        const d = rigsState[name]?.data;
+        if (!d || d.exclude_from_totals) return;
+        (DataHelper.getAllAlgorithms(d) || []).forEach((a) => {
+            const hs = DataHelper.getTotalHashrateHS(a);
+            if (!(hs > 0)) return;
+            const algoName = DataHelper.getAlgorithmName(a);
+            const key = profitAlgoKey(algoName);
+            const isCpu = DataHelper.getMiningType(a) === "CPU";
+            let watts = 0;
+            if (isCpu) { const w = cpuWattsFor((wdCpuInfo(d) || {}).brand || "Unknown CPU"); watts = w ? w.watts : 0; }
+            else watts = DataHelper.getTotalGpuPower(d) || 0;
+            const e = map.get(key) || { key, name: algoName, hs: 0, watts: 0, rigs: new Set() };
+            e.hs += hs;
+            e.watts += watts;
+            e.rigs.add(name);
+            map.set(key, e);
+        });
+    });
+    return [...map.values()];
+}
+function profitCoinKeys(row) {
+    const keys = new Set([profitAlgoKey(row.algo)]);
+    const own = coinProfit && coinProfit.coins ? coinProfit.coins[row.ticker] : null;
+    if (own) (own.algos || []).forEach((a) => keys.add(profitAlgoKey(a)));
+    const a2c = (TEMPLATES_CONFIG && TEMPLATES_CONFIG.flightsheet_derivation && TEMPLATES_CONFIG.flightsheet_derivation.algo_to_coin) || {};
+    Object.entries(a2c).forEach(([algo, tick]) => { if (String(tick).toUpperCase() === row.ticker) keys.add(profitAlgoKey(algo)); });
+    return keys;
+}
+function profitCard(title, lines) {
+    const card = document.createElement("div");
+    card.className = "profit-detail-card";
+    const t = document.createElement("div");
+    t.className = "profit-detail-title";
+    t.textContent = title;
+    card.appendChild(t);
+    lines.forEach(([l, val, cls]) => {
+        const line = document.createElement("div");
+        line.className = "profit-detail-line";
+        const a = document.createElement("span");
+        a.textContent = l;
+        const b = document.createElement("span");
+        b.textContent = val;
+        if (cls) b.className = cls;
+        line.append(a, b);
+        card.appendChild(line);
+    });
+    return card;
+}
+function profitSignClass(v) {
+    const n = Number(v);
+    return v === "" || !Number.isFinite(n) || n === 0 ? "" : n > 0 ? "profit-pos" : "profit-neg";
+}
+const PROFIT_UNITS = [["H/s", 1], ["KH/s", 1e3], ["MH/s", 1e6], ["GH/s", 1e9], ["TH/s", 1e12], ["PH/s", 1e15]];
+function profitCustomLoad(sid) {
+    try {
+        const a = JSON.parse(localStorage.getItem(`profitCustom_${sid}`) || "[]");
+        return Array.isArray(a) ? a.filter((e) => e && typeof e.ticker === "string") : [];
+    } catch (err) {
+        return [];
+    }
+}
+function profitCustomSave(sid, list) {
+    localStorage.setItem(`profitCustom_${sid}`, JSON.stringify(list));
+}
+function profitRenderCoins(sub, panel, view, found) {
+    const want = panel.querySelector(".profit-filter").value;
+    const mineFirst = localStorage.getItem("profitMineFirst") !== "0";
+    const workers = profitWorkerAlgos();
+    const kwh = Number(coinProfit && coinProfit.kwh_price_usd) || 0;
+    const rows = found.list.map((it) => ({ it, name: profitItemName(it, sub.name_fields) || it.ticker, ticker: String(it.ticker || ""), algo: String(it.algorithm || ""),
+        price: Number((it.price || {}).USD), d1: Number((it.price || {}).day), d7: Number((it.price || {}).week), d30: Number((it.price || {}).month),
+        netHs: Number((it.network || {}).hashrate), revHs: Number((it.estimate || {}).revenue), own: false }));
+    const have = new Set(rows.map((r) => r.ticker));
+    if (coinProfit && coinProfit.enabled) {
+        Object.keys(coinProfit.coins || {}).forEach((sym) => {
+            const c = coinProfit.coins[sym];
+            if (have.has(sym) || !c || !(c.network_hashrate_hs > 0) || !(c.block_time_s > 0) || !(c.reward_coins >= 0) || !(c.price_usd > 0)) return;
+            const revHs = (86400 / c.block_time_s) * c.reward_coins * (1 - (c.pool_fee_pct || 0) / 100) * c.price_usd / c.network_hashrate_hs;
+            rows.push({ it: { ticker: sym, name: c.name || sym, algorithm: (c.algos || [])[0] || "", price: { USD: c.price_usd }, estimate: { revenue: revHs, yield: revHs / c.price_usd }, network: { hashrate: c.network_hashrate_hs, blockTime: c.block_time_s, blockReward: c.reward_coins } },
+                name: c.name || sym, ticker: sym, algo: (c.algos || [])[0] || "", price: Number(c.price_usd), d1: NaN, d7: NaN, d30: NaN, netHs: Number(c.network_hashrate_hs), revHs, own: true });
+        });
+    }
+    rows.forEach((r) => {
+        const keys = profitCoinKeys(r);
+        const m = workers.filter((w) => keys.has(w.key));
+        r.myHs = m.reduce((a, w) => a + w.hs, 0);
+        r.watts = m.reduce((a, w) => a + w.watts, 0);
+        r.rigs = [...new Set(m.flatMap((w) => [...w.rigs]))];
+        r.myRev = r.myHs > 0 && Number.isFinite(r.revHs) ? r.myHs * r.revHs : NaN;
+        const cost = r.watts > 0 ? (r.watts / 1000) * 24 * kwh : NaN;
+        r.cost = cost;
+        r.myProfit = Number.isFinite(r.myRev) ? (kwh > 0 ? (Number.isFinite(cost) ? r.myRev - cost : NaN) : r.myRev) : NaN;
+    });
+    const custom = profitCustomLoad(sub.id);
+    const custCalc = (e, r) => {
+        const hs = Number(e.hs) * ((PROFIT_UNITS.find((u) => u[0] === e.unit) || PROFIT_UNITS[0])[1]);
+        const rev = Number.isFinite(hs) && hs > 0 && Number.isFinite(r.revHs) ? hs * r.revHs : NaN;
+        const watts = Number(e.watts);
+        const cost = Number.isFinite(watts) && watts > 0 ? (watts / 1000) * 24 * kwh : NaN;
+        const profit = Number.isFinite(rev) ? (kwh > 0 ? (Number.isFinite(cost) ? rev - cost : NaN) : rev) : NaN;
+        return { rev, cost, profit };
+    };
+    rows.forEach((r) => {
+        const e = custom.find((x) => x.ticker === r.ticker);
+        const c = e ? custCalc(e, r) : null;
+        r.cust = c ? c.profit : NaN;
+    });
+    const vh = document.createElement("div");
+    vh.className = "profit-view-bar";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = mineFirst;
+    cb.addEventListener("change", () => { localStorage.setItem("profitMineFirst", cb.checked ? "1" : "0"); profitRenderView(sub); });
+    const cbl = document.createElement("label");
+    cbl.className = "checkbox-label";
+    const cbt = document.createElement("span");
+    cbt.className = "checkbox-text";
+    cbt.textContent = "Coins I can mine first";
+    cbl.append(cb, cbt);
+    const mining = rows.filter((r) => r.myHs > 0).length;
+    const info = document.createElement("span");
+    info.className = "input-help";
+    info.textContent = `${workers.length} algorithm(s) are mined on your workers now, ${mining} coin(s) in the table match one. Your revenue = your hashrate x the coin's revenue per H/s per day ( hashrate.no estimate, no pool fee ). Profit takes your workers' power and the electricity price${kwh > 0 ? ` ( ${kwh} USD per kWh )` : " ( not set, profit = revenue )"}. Rows marked * are from coins.json.`;
+    vh.append(cbl, info);
+    view.appendChild(vh);
+    const sort = profitSort[sub.id] && profitSort[sub.id].coins ? profitSort[sub.id] : { key: "myProfit", dir: -1, coins: true };
+    const shown = rows.filter((x) => !want || x.name === want);
+    const val = (r, k) => (typeof r[k] === "string" ? r[k] : (Number.isFinite(r[k]) ? r[k] : -Infinity));
+    shown.sort((a, b) => {
+        if (mineFirst && (a.myHs > 0) !== (b.myHs > 0)) return a.myHs > 0 ? -1 : 1;
+        const av = val(a, sort.key), bv = val(b, sort.key);
+        const c = typeof av === "string" ? av.localeCompare(bv) : (av === bv ? 0 : av - bv);
+        return (c || a.name.localeCompare(b.name)) * sort.dir;
+    });
+    const pick = want || profitPicked[sub.id] || "";
+    const pr = pick ? rows.find((x) => x.name === pick) : null;
+    if (pr) {
+        const det = document.createElement("div");
+        det.className = "profit-detail";
+        const head = document.createElement("div");
+        head.className = "section-header profit-detail-head";
+        head.textContent = `${pr.name} ( ${pr.ticker} )${pr.algo ? " - " + pr.algo : ""}${pr.own ? " - from coins.json" : ""}`;
+        det.appendChild(head);
+        const it = pr.it, pz = it.price || {}, es = it.estimate || {}, nw = it.network || {};
+        const grid = document.createElement("div");
+        grid.className = "profit-detail-grid";
+        grid.appendChild(profitCard("Price", [["USD", profitUsd(pz.USD)], ["1 hour", profitPct(pz.hour), profitSignClass(pz.hour)], ["24 hours", profitPct(pz.day), profitSignClass(pz.day)], ["7 days", profitPct(pz.week), profitSignClass(pz.week)], ["30 days", profitPct(pz.month), profitSignClass(pz.month)], ["90 days", profitPct(pz.quarter), profitSignClass(pz.quarter)], ["180 days", profitPct(pz.halfyear), profitSignClass(pz.halfyear)], ["1 year", profitPct(pz.year), profitSignClass(pz.year)], ["Volume", profitUsd(pz.volume)]]));
+        grid.appendChild(profitCard("Estimate per hashrate", [["Revenue / day", profitPerUnit(es.revenue)], ["24h change", profitPct(es.revenueDay), profitSignClass(es.revenueDay)], ["Revenue per 1 H/s / day", profitUsd(es.revenue)], ["Yield / day", `${profitNumText(es.yield)} ${pr.ticker} per H/s`], ["Yield change", profitPct(es.yieldDay), profitSignClass(es.yieldDay)]]));
+        grid.appendChild(profitCard("Network", [["Hashrate", Number.isFinite(pr.netHs) ? fmtRateHs(pr.netHs, "") : "-"], ["Difficulty", profitNumText(nw.difficulty)], ["Block time", nw.blockTime ? `${profitNumText(nw.blockTime)} s` : "-"], ["Block reward", `${profitNumText(nw.blockReward)} ${pr.ticker}`], ["Emission / day", `${profitNumText(nw.emission)} ${pr.ticker}`], ["Emission / day", profitUsd(nw.emissionUSD)], ["Height", profitNumText(nw.height)]]));
+        const yours = pr.myHs > 0
+            ? [["Hashrate", fmtRateHs(pr.myHs, "")], ["Workers", pr.rigs.join(", ")], ["Power", pr.watts > 0 ? `${Math.round(pr.watts)} W` : "no reading"], ["Revenue / day", profitUsd(pr.myRev)], ["Power cost / day", Number.isFinite(pr.cost) && kwh > 0 ? profitUsd(pr.cost) : "-"], ["Profit / day", profitUsd(pr.myProfit), Number.isFinite(pr.myProfit) ? (pr.myProfit < 0 ? "profit-neg" : "profit-pos") : ""]]
+            : [["Your workers", "none mines this algorithm now"]];
+        grid.appendChild(profitCard("Your workers", yours));
+        det.appendChild(grid);
+        view.appendChild(det);
+    }
+    const csec = document.createElement("div");
+    csec.className = "profit-custom";
+    const ch = document.createElement("div");
+    ch.className = "section-header";
+    ch.textContent = "Custom hashrate and power";
+    ch.title = "Try a coin with a hashrate and power of your own ( a rig you do not have yet, a tuned card ). Saved in this browser. The result also shows in the Custom profit column of the table.";
+    csec.appendChild(ch);
+    const addRow = document.createElement("div");
+    addRow.className = "fs-slot-writes fs-install-services profit-filter-row";
+    const addLabel = document.createElement("label");
+    addLabel.className = "fs-slot-writes-label";
+    addLabel.textContent = "Coin:";
+    const addSel = document.createElement("select");
+    addSel.className = "cmd-select";
+    rows.slice().sort((a, b) => a.ticker.localeCompare(b.ticker)).forEach((r) => {
+        if (custom.some((e) => e.ticker === r.ticker)) return;
+        const o = document.createElement("option");
+        o.value = r.ticker;
+        o.textContent = `${r.ticker} - ${r.name}`;
+        addSel.appendChild(o);
+    });
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "cmd-btn";
+    addBtn.textContent = "+ Add";
+    addBtn.title = "Add a row for the chosen coin";
+    addBtn.addEventListener("click", () => {
+        if (!addSel.value) return;
+        const list = profitCustomLoad(sub.id);
+        list.push({ ticker: addSel.value, hs: "", unit: "MH/s", watts: "" });
+        profitCustomSave(sub.id, list);
+        profitRenderView(sub);
+    });
+    addRow.append(addLabel, addSel, addBtn);
+    csec.appendChild(addRow);
+    if (custom.length) {
+        const ct = document.createElement("table");
+        ct.className = "wdconfig-table profit-table profit-custom-table";
+        const cth = document.createElement("tr");
+        ["Coin", "Hashrate", "Power W", "Revenue / day", "Power cost / day", "Profit / day", ""].forEach((h) => { const th = document.createElement("th"); th.textContent = h; cth.appendChild(th); });
+        const cthead = document.createElement("thead");
+        cthead.appendChild(cth);
+        ct.appendChild(cthead);
+        const ctb = document.createElement("tbody");
+        custom.forEach((e, idx) => {
+            const r = rows.find((x) => x.ticker === e.ticker);
+            const tr = document.createElement("tr");
+            profitCell(tr, e.ticker + (r ? "" : " ( not in the answer )"));
+            const tdH = document.createElement("td");
+            const hin = document.createElement("input");
+            hin.type = "number"; hin.min = "0"; hin.step = "any"; hin.className = "fs-field-input"; hin.style.width = "110px"; hin.value = e.hs;
+            const usel = document.createElement("select");
+            usel.className = "cmd-select";
+            PROFIT_UNITS.forEach(([u]) => { const o = document.createElement("option"); o.value = u; o.textContent = u; usel.appendChild(o); });
+            usel.value = e.unit;
+            tdH.append(hin, usel);
+            tr.appendChild(tdH);
+            const tdW = document.createElement("td");
+            const win = document.createElement("input");
+            win.type = "number"; win.min = "0"; win.step = "any"; win.className = "fs-field-input"; win.style.width = "90px"; win.value = e.watts;
+            tdW.appendChild(win);
+            tr.appendChild(tdW);
+            const c = r ? custCalc(e, r) : { rev: NaN, cost: NaN, profit: NaN };
+            profitCell(tr, Number.isFinite(c.rev) ? profitUsd(c.rev) : "-");
+            profitCell(tr, Number.isFinite(c.cost) && kwh > 0 ? profitUsd(c.cost) : "-");
+            profitCell(tr, Number.isFinite(c.profit) ? profitUsd(c.profit) : "-", Number.isFinite(c.profit) ? (c.profit < 0 ? "profit-neg" : "profit-pos") : "");
+            const tdX = document.createElement("td");
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "cmd-btn danger";
+            del.textContent = "\u2715";
+            del.title = "Remove this row";
+            del.addEventListener("click", () => { const list = profitCustomLoad(sub.id); list.splice(idx, 1); profitCustomSave(sub.id, list); profitRenderView(sub); });
+            tdX.appendChild(del);
+            tr.appendChild(tdX);
+            const save = () => { const list = profitCustomLoad(sub.id); if (list[idx]) { list[idx].hs = hin.value; list[idx].unit = usel.value; list[idx].watts = win.value; profitCustomSave(sub.id, list); profitRenderView(sub); } };
+            [hin, usel, win].forEach((el) => el.addEventListener("change", save));
+            ctb.appendChild(tr);
+        });
+        ct.appendChild(ctb);
+        const cframe = document.createElement("div");
+        cframe.className = "wdconfig-table-wrap profit-table-frame";
+        cframe.appendChild(ct);
+        csec.appendChild(cframe);
+    }
+    view.appendChild(csec);
+    const table = document.createElement("table");
+    table.className = "wdconfig-table profit-table";
+    const cols = [["name", "Coin"], ["algo", "Algo"], ["price", "Price"], ["d1", "24h"], ["d7", "7d"], ["d30", "30d"], ["netHs", "Network"], ["revHs", "Revenue / unit / day"], ["myHs", "Your hashrate"], ["myRev", "Your revenue / day"], ["myProfit", "Your profit / day"], ["cust", "Custom profit / day"]];
+    const htr = document.createElement("tr");
+    cols.forEach(([k, label]) => {
+        const th = document.createElement("th");
+        th.textContent = label + (sort.key === k ? (sort.dir < 0 ? " \u25BC" : " \u25B2") : "");
+        th.title = "Sort by " + label;
+        th.addEventListener("click", () => {
+            const cur = profitSort[sub.id] && profitSort[sub.id].coins ? profitSort[sub.id] : { key: "myProfit", dir: -1 };
+            profitSort[sub.id] = cur.key === k ? { key: k, dir: -cur.dir, coins: true } : { key: k, dir: typeof rows[0][k] === "string" ? 1 : -1, coins: true };
+            profitRenderView(sub);
+        });
+        htr.appendChild(th);
+    });
+    const thead = document.createElement("thead");
+    thead.appendChild(htr);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    shown.forEach((x) => {
+        const tr = document.createElement("tr");
+        if (x.myHs > 0) tr.className = "profit-mine";
+        if (pr && x.name === pr.name) tr.classList.add("profit-picked");
+        tr.title = `${x.name}\\nClick to show the details of this coin ( click again to hide them )`;
+        profitCell(tr, `${x.ticker}${x.own ? " *" : ""}`);
+        profitCell(tr, x.algo);
+        profitCell(tr, profitUsd(x.price));
+        [x.d1, x.d7, x.d30].forEach((v) => profitCell(tr, profitPct(v), profitSignClass(v)));
+        profitCell(tr, Number.isFinite(x.netHs) ? fmtRateHs(x.netHs, "") : "-");
+        profitCell(tr, profitPerUnit(x.revHs));
+        profitCell(tr, x.myHs > 0 ? fmtRateHs(x.myHs, "") : "-");
+        profitCell(tr, Number.isFinite(x.myRev) ? profitUsd(x.myRev) : "-");
+        profitCell(tr, Number.isFinite(x.myProfit) ? profitUsd(x.myProfit) : "-", Number.isFinite(x.myProfit) ? (x.myProfit < 0 ? "profit-neg" : "profit-pos") : "");
+        profitCell(tr, Number.isFinite(x.cust) ? profitUsd(x.cust) : "-", Number.isFinite(x.cust) ? (x.cust < 0 ? "profit-neg" : "profit-pos") : "");
+        tr.addEventListener("click", () => {
+            if (profitPicked[sub.id] === x.name) delete profitPicked[sub.id];
+            else profitPicked[sub.id] = x.name;
+            profitRenderView(sub);
+        });
+        tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    const frame = document.createElement("div");
+    frame.className = "wdconfig-table-wrap profit-table-frame";
+    frame.appendChild(table);
+    view.appendChild(frame);
+}
 function profitRenderView(sub) {
     const panel = profitPanel(sub.id);
     if (!panel) return;
@@ -21005,6 +21329,11 @@ function profitRenderView(sub) {
     view.innerHTML = "";
     const data = profitData[sub.id];
     const found = data !== undefined && data !== null ? profitFindList(data, sub.name_fields) : null;
+    if (found && found.map && found.list.some((x) => x.price && x.estimate && x.network)) {
+        view.classList.remove("hidden");
+        profitRenderCoins(sub, panel, view, found);
+        return;
+    }
     if (!found || !found.map || !found.list.some((x) => x.profit && typeof x.profit === "object")) {
         view.classList.add("hidden");
         return;
@@ -21193,7 +21522,27 @@ function profitStatus(text) {
     if (el) el.textContent = text;
 }
 function profitSelectSub(sid) {
-    document.querySelectorAll("#profit-sub-tabs .wdconfig-main-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tabPanel === sid));
+    const sel = profitTabs.find((t) => t.id === sid);
+    const gk = sel ? (sel.group || sel.id) : sid;
+    const grp = profitGroups.find((g) => g.key === gk);
+    document.querySelectorAll("#profit-sub-tabs .wdconfig-main-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tabPanel === gk));
+    const bar2 = document.getElementById("profit-sub-tabs-2");
+    if (bar2) {
+        bar2.innerHTML = "";
+        bar2.classList.toggle("hidden", !grp || grp.subs.length < 2);
+        if (grp && grp.subs.length > 1) {
+            grp.subs.forEach((sub) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "settings-main-tab-btn" + (sub.id === sid ? " active" : "");
+                b.dataset.tabPanel = sub.id;
+                b.textContent = sub.label;
+                b.addEventListener("click", () => profitSelectSub(sub.id));
+                bar2.appendChild(b);
+            });
+        }
+        if (grp) localStorage.setItem(`profitGroupTab_${grp.key}`, sid);
+    }
     document.querySelectorAll("#profit-sub-panels .profit-sub-panel").forEach((pn) => pn.classList.toggle("hidden", pn.dataset.sid !== sid));
     localStorage.setItem("profitSubTab", sid);
 }
@@ -21383,30 +21732,48 @@ async function loadProfitability() {
         return;
     }
     profitStatus("");
+    const bar2 = document.getElementById("profit-sub-tabs-2");
+    bar2.innerHTML = "";
+    profitGroups = [];
     profitTabs.forEach((sub) => {
+        const gk = sub.group || sub.id;
+        let g = profitGroups.find((x) => x.key === gk);
+        if (!g) {
+            g = { key: gk, label: sub.group || sub.label, logo: "", subs: [] };
+            profitGroups.push(g);
+        }
+        if (!g.logo && sub.logo_url) g.logo = sub.logo_url;
+        g.subs.push(sub);
+    });
+    profitGroups.forEach((g) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "wdconfig-main-tab-btn";
-        btn.dataset.tabPanel = sub.id;
-        if (sub.logo_url) {
+        btn.dataset.tabPanel = g.key;
+        if (g.logo) {
             const logo = document.createElement("img");
-            logo.src = sub.logo_url;
+            logo.src = g.logo;
             logo.alt = "";
             logo.className = "profit-tab-logo";
             logo.referrerPolicy = "no-referrer";
             logo.addEventListener("error", () => logo.remove());
             btn.appendChild(logo);
         }
-        const labelText = document.createTextNode(sub.label);
+        const labelText = document.createTextNode(g.label);
         btn.appendChild(labelText);
-        if (sub.logo_url) {
+        if (g.logo) {
             const lg = btn.querySelector(".profit-tab-logo");
-            const showLogoOnly = () => { labelText.textContent = ""; lg.style.marginRight = "0"; btn.title = sub.label; btn.setAttribute("aria-label", sub.label); };
+            const showLogoOnly = () => { labelText.textContent = ""; lg.style.marginRight = "0"; btn.title = g.label; btn.setAttribute("aria-label", g.label); };
             lg.addEventListener("load", showLogoOnly);
             if (lg.complete && lg.naturalWidth > 0) showLogoOnly();
         }
-        btn.addEventListener("click", () => profitSelectSub(sub.id));
+        btn.addEventListener("click", () => {
+            const remembered = localStorage.getItem(`profitGroupTab_${g.key}`);
+            profitSelectSub(g.subs.some((x) => x.id === remembered) ? remembered : g.subs[0].id);
+        });
         bar.appendChild(btn);
+    });
+    profitTabs.forEach((sub) => {
         const panel = profitBuildPanel(sub);
         panels.appendChild(panel);
         if (typed[sub.id]) panel.querySelector(".profit-key-input").value = typed[sub.id];
