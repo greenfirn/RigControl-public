@@ -8429,7 +8429,7 @@ function updateActionStats() {
             </div>
         `);
     });
-    if (viewTab !== "gpus" && viewTab !== "cpus") panels.push(...buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames));
+    if (viewTab !== "gpus" && viewTab !== "cpus") ["cpu", "gpu"].forEach((t) => panels.push(...buildCoinPanels(t, algoTotals, algoIsCpu, rigNames).filter((_, i) => i % 3 === 0)));
     statsBar.innerHTML = panels.join("");
 }
 function getSelectAllEligibleRigNames() {

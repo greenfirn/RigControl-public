@@ -35,9 +35,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **What:** in the coin panels ( GPUs / CPUs tabs ) and the All coins totals, each of the three lines is now two columns: the coin amount, kWh or the word `profit` / `revenue` on the left, the USD value on the right ( the USD is no longer in brackets ).
 **Verified:** `node --check` only; not opened in a browser.
 
-## Overview: one profit panel per coin ( Day / Week / Month )
+## Overview: the Day panel of each coin
 
-**What:** the overview ( and the other tabs that keep the normal panels ) get one panel per coin being mined by the selected workers, with three two-column rows: Day, Week, Month on the left and the profit in USD on the right ( coin value minus power cost, `--` until the coin has a price and Electricity ( USD per kWh ) is set ). The coin name is the label at the bottom; the tooltip has the coins per day, watts and hashrate. A coin mined on both CPU and GPU is added together. This replaces the earlier All coins totals panels.
+**What:** the overview ( and the other tabs that keep the normal panels ) show one panel per coin being mined by the selected workers: the same three-row Day panel as on the GPUs / CPUs tabs ( coins per day with USD, kWh per day with cost, profit, coin name at the bottom ). Week and Month stay on the GPUs / CPUs tabs. This replaces the per-coin profit panels.
 **Verified:** `node --check` only; not opened in a browser.
 
 ## Coin info panels are three levels: coins, power, profit
