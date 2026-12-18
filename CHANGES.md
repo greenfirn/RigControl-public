@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview info panels back to the original layout
+
+**What:** Workers, GPU, Docker, CPU Services, GPU Services, AUX Services and GPU Watts are separate panels again, as before the combining and the extra rows ( the GPU Watts electricity rows are removed ). The per-coin profit panels on the overview and the coin panels on the GPUs / CPUs tabs are kept.
+**Verified:** `node --check` only; not opened in a browser.
+
+## Services and GPU Watts panels without a bottom title
+
+**What:** the overview Services panel and the GPU Watts panel no longer have a title line at the bottom; the GPU Watts panel's first row is now named `GPU Watts` ( then kWh/day, Cost/day ).
+**Verified:** `node --check` only.
+
 ## Services panel title moved to the last row
 
 **What:** the overview Services panel ( CPU / GPU / AUX rows ) now has its "Services" label at the bottom, like the other panels.

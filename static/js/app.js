@@ -8358,42 +8358,57 @@ function updateActionStats() {
     const panels = [];
     const hiddenInfoPanels = loadHiddenInfoPanels();
     const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
+    pushPanel("workers", `
+        <div class="stat-panel" id="stat-workers-panel">
+            <div class="stat-panel-value" id="stat-workers">${rigNames.length}</div>
+            <div class="stat-panel-label">Workers</div>
+        </div>
+    `);
+    pushPanel("gpu", `
+        <div class="stat-panel" id="stat-gpu-count-panel">
+            <div class="stat-panel-value" id="stat-gpu-count">${totalGpuCount}</div>
+            <div class="stat-panel-label">GPU</div>
+        </div>
+    `);
     const dockerTooltip = runningDockerEntries.size > 0
         ? `Running containers:\n${Array.from(runningDockerEntries.entries())
             .sort((a, b) => a[0].localeCompare(b[0]))
             .map(([entry, count]) => `${entry} (${count})`)
             .join("\n")}`
         : "No containers running";
+    pushPanel("docker", `
+        <div class="stat-panel" id="stat-docker-count-panel" title="${escapeHtml(dockerTooltip)}">
+            <div class="stat-panel-value" id="stat-docker-count">${activeDockerCount}</div>
+            <div class="stat-panel-label">Docker</div>
+        </div>
+    `);
+    pushPanel("cpu-services", `
+        <div class="stat-panel" id="stat-cpu-services-panel" title="Mining / Active Service">
+            <div class="stat-panel-value" id="stat-cpu-services">${miningCpuRigs} / ${activeCpuServiceRigs}</div>
+            <div class="stat-panel-label">CPU Services</div>
+        </div>
+    `);
+    pushPanel("gpu-services", `
+        <div class="stat-panel" id="stat-gpu-services-panel" title="Mining / Active Service">
+            <div class="stat-panel-value" id="stat-gpu-services">${miningGpuRigs} / ${activeGpuServiceRigs}</div>
+            <div class="stat-panel-label">GPU Services</div>
+        </div>
+    `);
     const auxTooltip = auxActiveEntries.length > 0
         ? `Active AUX Service:\n${auxActiveEntries.sort().join("\n")}`
         : "No AUX service active";
-    const infoRow = (key, label, value, tip, id) => hiddenInfoPanels.has(key) ? "" :
-        `<div class="stat-panel-value stat-panel-row"${tip ? ` title="${escapeHtml(tip)}"` : ""}><span class="stat-row-left stat-row-name">${escapeHtml(label)}</span><span class="stat-row-right"${id ? ` id="${id}"` : ""}>${escapeHtml(String(value))}</span></div>`;
-    const countRows = [
-        infoRow("workers", "Workers", rigNames.length, "", "stat-workers"),
-        infoRow("gpu", "GPU", totalGpuCount, "", "stat-gpu-count"),
-        infoRow("docker", "Docker", activeDockerCount, dockerTooltip, "stat-docker-count")
-    ].join("");
-    if (countRows) panels.push(`<div class="stat-panel" id="stat-workers-panel">${countRows}</div>`);
-    const serviceRows = [
-        infoRow("cpu-services", "CPU", `${miningCpuRigs} / ${activeCpuServiceRigs}`, "CPU Services: mining / active service", "stat-cpu-services"),
-        infoRow("gpu-services", "GPU", `${miningGpuRigs} / ${activeGpuServiceRigs}`, "GPU Services: mining / active service", "stat-gpu-services"),
-        infoRow("aux-services", "AUX", activeAuxServiceRigs, auxTooltip, "stat-aux-services")
-    ].join("");
-    if (serviceRows) panels.push(`<div class="stat-panel" id="stat-cpu-services-panel">${serviceRows}<div class="stat-panel-label">Services</div></div>`);
-    {
-        const kp = Number((coinProfit && coinProfit.kwh_price_usd) || 0);
-        const kwhDay = (totalWatts / 1000) * 24;
-        const wRow = (name, val, id) => `<div class="stat-panel-value stat-panel-row"><span class="stat-row-left stat-row-name">${name}</span><span class="stat-row-right"${id ? ` id="${id}"` : ""}>${escapeHtml(String(val))}</span></div>`;
-        pushPanel("gpu-watts", `
-        <div class="stat-panel" id="stat-gpu-watts-panel" title="kWh and cost are per day at the current GPU power, the electricity price is set in Settings > Server > Coins">
-            ${wRow("Watts", totalWatts > 0 ? totalWatts.toFixed(1) : "--", "stat-gpu-watts")}
-            ${wRow("kWh/day", totalWatts > 0 ? (kwhDay >= 100 ? kwhDay.toFixed(0) : kwhDay.toFixed(1)) : "--")}
-            ${wRow("Cost/day", totalWatts > 0 && kp > 0 ? fmtCoinUsd(kwhDay * kp) : "--")}
-            <div class="stat-panel-label">GPU</div>
+    pushPanel("aux-services", `
+        <div class="stat-panel" id="stat-aux-services-panel" title="${escapeHtml(auxTooltip)}">
+            <div class="stat-panel-value" id="stat-aux-services">${activeAuxServiceRigs}</div>
+            <div class="stat-panel-label">AUX Services</div>
         </div>
     `);
-    }
+    pushPanel("gpu-watts", `
+        <div class="stat-panel" id="stat-gpu-watts-panel">
+            <div class="stat-panel-value" id="stat-gpu-watts">${totalWatts > 0 ? totalWatts.toFixed(1) : "--"}</div>
+            <div class="stat-panel-label">GPU Watts</div>
+        </div>
+    `);
     if (!hiddenInfoPanels.has("algos")) sortedAlgos.forEach(algoName => {
         const totalHashrate = algoTotals[algoName];
         if (totalHashrate <= 0) return;
