@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: hidden parts really hide
+
+- **What:** the page has no general `.hidden` rule and the answer box had `display: block` from its own rule, so the Raw content box stayed visible and the toggle did nothing ( also the hidden sub tab panels and the table area ). Added `#profit-modal .hidden { display: none !important; }`. This was missed because the jsdom test does not load the CSS.
+- **Verified:** reading the CSS only, not run in a browser. Push, `--update`, Ctrl+F5.
+
 ## Profitability tab: sortable GPU table, my GPUs first, GPU detail panel
 
 - **What:** when the answer is a map of GPUs with `profit` / `revenue` blocks ( hashrate.no gpuEstimates ), the sub tab shows a table above the raw content: GPU, brand, **Mine** ( how many of that GPU are on your workers ), best coin, profit, revenue, yield, best-revenue coin and its profit. Click a header to sort ( click again to reverse, default profit high to low ), click a row ( or pick the GPU in the filter ) to show a **detail panel** with the four views side by side ( best profit, profit 24h, best revenue, revenue 24h: coin, profit / day, revenue / day, yield / day ) and the rigs that have it. The **My GPUs first** checkbox ( on by default, remembered in the browser ) pins your GPUs on top. Your GPUs are matched by name: the worker's GPU name ( "NVIDIA GeForce RTX 4070 Ti SUPER" ) is compared to the service's name ( "RTX 4070 Ti Super" ) ignoring brand words, spaces and a trailing memory size, the longest name contained wins so a Ti is not counted as the plain card. The bar above the table says how many of your GPUs matched. Values are shown as the service reports them ( per day, with the electricity price sent ). Nothing new on the servers.
