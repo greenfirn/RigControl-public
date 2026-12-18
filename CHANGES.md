@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows telemetry: core offset read through NvAPI when NVML does not support it
+
+- **What:** on most Windows drivers `nvmlDeviceGetGpcClkVfOffset` answers NOT_SUPPORTED, so the Core Offset column stayed `--`. For the GPUs NVML gave no offset for, the agent now reads it through `nvapi64.dll` ( `NvAPI_GPU_GetPstates20`, the graphics clock delta of the highest performance state, kHz to MHz ), matching GPUs to nvidia-smi indexes by PCI bus number. NVML is still tried first. The agent console logs once: `[Telemetry] core offset: NvAPI loaded ...`, or why it could not ( missing function, `NvAPI_GPU_GetPstates20 returned <rc>`, e.g. -9 = struct version not accepted ).
+- **Verified:** only the parsing and the bus matching, with a fake NvAPI in the sandbox ( `py_compile` too ). The NvAPI struct layout ( version 2, size 7416, 44 byte clock entries ) is from memory of the public headers and NOT run against a real driver, so it may need adjusting from the log line. Memory offset is not read ( the dashboard has no field for it ). Note: py-nvtool uses the same NVML offset calls, so `--setcoreoffset` / `--setmemoffset` ( and the reset_oc offset step ) are likely unsupported on Windows too.
+
 ## IMPORTANT-UPDATES: "Windows agent finally gets miner control"
 
 - **What:** new Dec 18 entry at the top of IMPORTANT-UPDATES.md with that headline, the Windows miner control summary, the GitHub digest and Args notes, and what to update ( server, Windows workers, Ubuntu workers ).

@@ -664,6 +664,108 @@ def _nvml_core_offsets(indexes):
             _nvml_warn_once(f"GPU {idx}: read error {e}")
             continue
     return out
+_nvapi_state = {"funcs": None, "tried": False, "size": None, "handles": None}
+def _nvapi_funcs():
+    """Lazily loads nvapi64.dll and the few NvAPI functions needed to read the core clock offset ( NVML says NOT_SUPPORTED for it on
+    most Windows drivers ). NvAPI functions are looked up by id through nvapi_QueryInterface"""
+    if _nvapi_state["tried"]:
+        return _nvapi_state["funcs"]
+    _nvapi_state["tried"] = True
+    try:
+        import ctypes
+        dll = ctypes.CDLL("nvapi64.dll")
+        qi = dll.nvapi_QueryInterface
+        qi.restype = ctypes.c_void_p
+        qi.argtypes = [ctypes.c_uint32]
+        def get(fid, restype, *argtypes):
+            ptr = qi(fid)
+            if not ptr:
+                return None
+            return ctypes.CFUNCTYPE(restype, *argtypes)(ptr)
+        f = {
+            "init": get(0x0150E828, ctypes.c_int),
+            "enum": get(0xE5AC921F, ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)),
+            "bus": get(0x1BE0B8E5, ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)),
+            "pstates": get(0x6FF81213, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p),
+        }
+        if not all(f.values()):
+            _nvml_warn_once("NvAPI: a needed function is missing: " + ", ".join(k for k, v in f.items() if not v))
+            return None
+        rc = f["init"]()
+        if rc != 0:
+            _nvml_warn_once(f"NvAPI_Initialize failed ( {rc} )")
+            return None
+        _nvapi_state["funcs"] = f
+        _nvml_warn_once("NvAPI loaded ( used for the core offset, NVML does not support it here )")
+    except Exception as e:
+        _nvml_warn_once(f"NvAPI not available: {e}")
+    return _nvapi_state["funcs"]
+def _nvapi_core_offsets(gpus):
+    """{gpu_index: core clock offset in MHz} from NvAPI_GPU_GetPstates20: the graphics clock delta ( kHz ) of the highest performance
+    state, the value overclocking tools show as Core Clock offset. GPUs are matched to nvidia-smi indexes by PCI bus number"""
+    out = {}
+    f = _nvapi_funcs()
+    if f is None:
+        return out
+    import ctypes
+    import struct
+    if _nvapi_state["handles"] is None:
+        arr = (ctypes.c_void_p * 64)()
+        cnt = ctypes.c_uint32(0)
+        rc = f["enum"](arr, ctypes.byref(cnt))
+        if rc != 0:
+            _nvml_warn_once(f"NvAPI_EnumPhysicalGPUs failed ( {rc} )")
+            _nvapi_state["handles"] = []
+        else:
+            by_bus = {}
+            for i in range(cnt.value):
+                bus = ctypes.c_uint32(0)
+                if f["bus"](arr[i], ctypes.byref(bus)) == 0:
+                    by_bus[int(bus.value)] = arr[i]
+            _nvapi_state["handles"] = [by_bus, [arr[i] for i in range(cnt.value)]]
+    if not _nvapi_state["handles"]:
+        return out
+    by_bus, ordered = _nvapi_state["handles"]
+    for g in gpus:
+        idx = g.get("index")
+        if not isinstance(idx, int):
+            continue
+        handle = None
+        try:
+            bus = int(str(g.get("pci_bus_id", "")).split(":")[1], 16)
+            handle = by_bus.get(bus)
+        except Exception:
+            pass
+        if handle is None and idx < len(ordered):
+            handle = ordered[idx]
+        if handle is None:
+            continue
+        cands = [_nvapi_state["size"]] if _nvapi_state["size"] else [(2, 7416), (1, 7316), (3, 7416)]
+        last_rc = None
+        for ver, size in cands:
+            buf = ctypes.create_string_buffer(size)
+            struct.pack_into("<I", buf, 0, size | (ver << 16))
+            rc = f["pstates"](handle, buf)
+            last_rc = rc
+            if rc == 0:
+                _nvapi_state["size"] = (ver, size)
+                raw = buf.raw
+                num_pstates, num_clocks = struct.unpack_from("<II", raw, 8)
+                found = None
+                for p in range(min(num_pstates, 16)):
+                    base = 20 + p * 456
+                    pstate_id = struct.unpack_from("<I", raw, base)[0]
+                    for c in range(min(num_clocks, 8)):
+                        cb = base + 8 + c * 44
+                        domain, _typ, _bits, delta = struct.unpack_from("<IIIi", raw, cb)
+                        if domain == 0 and (found is None or pstate_id < found[0]):
+                            found = (pstate_id, delta)
+                if found is not None:
+                    out[idx] = int(round(found[1] / 1000.0))
+                break
+        else:
+            _nvml_warn_once(f"GPU {idx}: NvAPI_GPU_GetPstates20 returned {last_rc}")
+    return out
 _gpu_tool_state = {}
 def _gpu_tool_allowed(tool):
     """Safety guard for local GPU tool calls (nvidia-smi)"""
@@ -822,6 +924,11 @@ def collect_gpu_stats():
             for g in gpus:
                 if g.get("index") in offsets:
                     g["coreoffset"] = offsets[g["index"]]
+            if any("coreoffset" not in g for g in gpus):
+                api_offsets = _nvapi_core_offsets([g for g in gpus if "coreoffset" not in g])
+                for g in gpus:
+                    if "coreoffset" not in g and g.get("index") in api_offsets:
+                        g["coreoffset"] = api_offsets[g["index"]]
         except Exception as e:
             print(f"Error reading GPU core offsets: {e}")
     global _last_gpu_count
