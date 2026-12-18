@@ -23491,8 +23491,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     initFan();
     initSvcApplyTo();
     initWdTimingDialog();
-    document.querySelectorAll(".fs-remove-service").forEach((b) => b.addEventListener("click", () => fsRemoveService(b.dataset.service)));
-    document.querySelectorAll(".fs-install-service").forEach((b) => b.addEventListener("click", () => fsInstallService(b.dataset.service)));
+    document.querySelectorAll(".fs-remove-service[data-service]").forEach((b) => b.addEventListener("click", () => fsRemoveService(b.dataset.service)));
+    document.querySelectorAll(".fs-install-service[data-service]").forEach((b) => b.addEventListener("click", () => fsInstallService(b.dataset.service)));
     document.getElementById("btn-templates-scroll-top")?.addEventListener("click", scrollTemplatesConfigTop);
     document.getElementById("btn-templates-scroll-bottom")?.addEventListener("click", scrollTemplatesConfigBottom);
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
