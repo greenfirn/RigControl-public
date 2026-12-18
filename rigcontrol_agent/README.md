@@ -202,15 +202,16 @@ it downloads the files, writes the server, user and password into `rigcontrol_ag
 
 updates the agent files on an installed Windows worker the same way `install.sh --update` does on Ubuntu: your settings in `rigcontrol_agent.conf` and your flags in `rigcontrol_telemetry.py` are carried over, certificates stay. uses `update.bat` and `update_merge.py` from `rigcontrol_agent/windows`.
 
-1. the first time, download `update.bat` into the agent folder ( the folder with `rigcontrol_agent.conf` ) and run it, in PowerShell:
+1. the first time, download `get-update.bat` into the agent folder ( the folder with `rigcontrol_agent.conf` ), run it, then run `update.bat`, in PowerShell. `get-update.bat` only downloads the newest `update.bat` ( checked against `SHA256SUMS` ) and replaces your copy, so changes to `update.bat` itself are used on the same run:
 
 ```
 cd C:\rigcontrol
-curl.exe -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/update.bat
+curl.exe -fsSLO https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/get-update.bat
+.\get-update.bat
 .\update.bat
 ```
 
-2. every update after that, just run `.\update.bat`. it creates the `update` folder and downloads all the agent files from GitHub into it ( `curl.exe` comes with Windows 10 and later ). `.\update.bat --local` skips the download and uses the files already in `update`, for example copied by hand
+2. every update after that, run `.\get-update.bat` and then `.\update.bat`. it creates the `update` folder and downloads all the agent files from GitHub into it ( `curl.exe` comes with Windows 10 and later ). `.\update.bat --local` skips the download and uses the files already in `update`, for example copied by hand
 
 it does this, in order:
 
@@ -224,7 +225,7 @@ notes:
 
 * with `--local`, leave `rigcontrol_agent.conf` out of `update` to keep your config file exactly as it is
 * never overwritten or downloaded: `start-*.bat` ( your miner launchers ). subfolders of `update`, for example `certs`, are ignored
-* `update.bat` is not replaced while it runs, a newer one is saved as `update.bat.new`, rename it after the run
+* `update.bat` is not replaced while it runs, a newer one is saved as `update.bat.new`, rename it after the run, or run `get-update.bat` before `update.bat` so it is already the newest
 * a failed merge stops before anything is changed, a failed copy or pip install stops the start and shows the error, fix it and run `update.bat` again
 * it needs Python, it uses the one in `.venv`, otherwise `py -3.11`
 

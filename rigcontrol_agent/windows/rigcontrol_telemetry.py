@@ -2393,6 +2393,9 @@ def collect_full_stats():
             "uptime_seconds": 0
         }    
     try:
+        _mcdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "miner-control")
+        if _mcdir not in sys.path:
+            sys.path.insert(0, _mcdir)
         import rigcontrol_miner_control_win as _mc
         for _slot in ("cpu", "gpu", "aux"):
             _state = _mc.slot_state(_slot)

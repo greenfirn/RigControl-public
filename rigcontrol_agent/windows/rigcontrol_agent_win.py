@@ -113,6 +113,7 @@ cfg = load_broker_config()
 for _k, _v in cfg.items():
     os.environ[_k] = _v
 try:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "miner-control"))
     import rigcontrol_miner_control_win as miner_control
     MINER_CONTROL_AVAILABLE = True
     miner_control.set_logger(log)
@@ -120,6 +121,14 @@ try:
 except ImportError as _e:
     print(f"Warning: miner control module not available: {_e}")
     MINER_CONTROL_AVAILABLE = False
+FAN_CONTROL_AVAILABLE = False
+if MINER_CONTROL_AVAILABLE:
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fan"))
+        import rigcontrol_fan_control_win as fan_control
+        FAN_CONTROL_AVAILABLE = True
+    except ImportError as _e:
+        print(f"Warning: fan control module not available: {_e}")
 USE_AWS = "AWS_MQTT_HOST" in cfg
 MQTT_TLS = True
 MQTT_CA_FILE = ""
@@ -594,6 +603,8 @@ def translate_linux_command(command):
         return _cat_file(os.path.join(AGENT_DIR, f"rig-{m.group(1)}.json"))
     if c == "cat /etc/rigcontrol/rigcontrol-agent.conf":
         return _cat_file(os.path.join(AGENT_DIR, "rigcontrol_agent.conf"))
+    if c == "cat /usr/local/bin/gpu_apply_ocs.sh":
+        return _cat_file(os.path.join(AGENT_DIR, "gpu_apply_ocs.sh"))
     m = re.match(r"^cat /etc/(rigcontrol/[\w.-]+|systemd/system/[\w@.-]+|usr/local/bin/[\w.-]+)$", c) or re.match(r"^cat (/usr/local/bin/[\w.-]+)$", c)
     if m:
         return 0, _NA.format(m.group(0)[4:])
@@ -652,6 +663,10 @@ def handle_command(raw, via_all=False):
             first_line = (command.strip().splitlines() or [""])[0].strip().lower()
             if miner_control.handles_flightsheet(command):
                 mc_result = miner_control.apply_flightsheet_command(command, socket.gethostname())
+            elif miner_control.handles_oc_script(command):
+                mc_result = miner_control.save_oc_script(command)
+            elif FAN_CONTROL_AVAILABLE:
+                mc_result = fan_control.handle(command)
             else:
                 mm = re.match(r"^(cpu|gpu|aux)\.(start|stop|restart)$", first_line)
                 if mm:
@@ -965,6 +980,8 @@ def main():
     threading.Thread(target=stats_db_periodic_loop, daemon=True).start()
     if MINER_CONTROL_AVAILABLE:
         threading.Thread(target=miner_control.autostart, args=(socket.gethostname(),), daemon=True).start()
+    if FAN_CONTROL_AVAILABLE:
+        threading.Thread(target=fan_control.autostart, daemon=True).start()
     while True:
         try:
             log(f"Connecting to MQTT broker at {BROKER_HOST}:{BROKER_PORT}")

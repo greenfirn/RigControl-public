@@ -1,0 +1,1054 @@
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+
+MC_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(MC_DIR)
+MINERS_DIR = os.environ.get("RIGCONTROL_MINERS_DIR") or os.path.join(ROOT, "miners")
+LOGS_DIR = os.path.join(MC_DIR, "logs")
+STATE_FILE = os.path.join(MC_DIR, "miner_control_state.json")
+SLOTS = ("cpu", "gpu", "aux")
+RESTART_DELAY_SECONDS = 10
+GRACEFUL_WAIT_SECONDS = 10
+PIDS_DIR = os.path.join(MC_DIR, "pids")
+MINER_CONSOLE = os.environ.get("RIGCONTROL_MINER_CONSOLE", "1") != "0"
+MINER_MINIMIZED = os.environ.get("RIGCONTROL_MINER_MINIMIZED", "1") != "0"
+_lock = threading.RLock()
+_procs = {}
+_stop_flags = {}
+_threads = {}
+_log = print
+
+
+def set_logger(fn):
+    global _log
+    _log = fn
+
+
+def set_console(visible, minimized=True):
+    global MINER_CONSOLE, MINER_MINIMIZED
+    MINER_CONSOLE = bool(visible)
+    MINER_MINIMIZED = bool(minimized)
+
+
+def _migrate_old_layout():
+    """Files of earlier versions lived in the agent folder: the flightsheets, the state, the OC script, the PID files and the
+    miner logs are moved into the miner-control folder ( once, nothing is overwritten )"""
+    import shutil
+    pairs = [(os.path.join(ROOT, f"rig-{s}.json"), os.path.join(MC_DIR, f"rig-{s}.json")) for s in ("cpu", "gpu", "aux")]
+    pairs += [(os.path.join(ROOT, "miner_control_state.json"), STATE_FILE), (os.path.join(ROOT, "gpu_apply_ocs.sh"), OC_SCRIPT)]
+    for sub_dir, pat in (("pids", re.compile(r"^(cpu|gpu|aux)_miner\.pid$")), ("logs", re.compile(r"^miner-(cpu|gpu|aux)\.log$"))):
+        old = os.path.join(ROOT, sub_dir)
+        if os.path.isdir(old):
+            for n in os.listdir(old):
+                if pat.match(n):
+                    pairs.append((os.path.join(old, n), os.path.join(MC_DIR, sub_dir, n)))
+    for src, dst in pairs:
+        try:
+            if os.path.isfile(src) and not os.path.exists(dst):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.move(src, dst)
+        except OSError:
+            pass
+
+
+def rig_file(slot):
+    return os.path.join(MC_DIR, f"rig-{slot}.json")
+
+
+def slot_configured(slot):
+    return os.path.exists(rig_file(slot))
+
+
+def _load_state():
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_state(state):
+    tmp = STATE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+    os.replace(tmp, STATE_FILE)
+
+
+def _set_desired(slot, running):
+    with _lock:
+        st = _load_state()
+        st.setdefault("slots", {}).setdefault(slot, {})["desired"] = "running" if running else "stopped"
+        _save_state(st)
+
+
+def _set_reset_oc(slot, value, power_limit=""):
+    with _lock:
+        st = _load_state()
+        sl = st.setdefault("slots", {}).setdefault(slot, {})
+        sl["reset_oc"] = bool(value)
+        sl["reset_power_limit"] = str(power_limit or "")
+        _save_state(st)
+
+
+def _slot_reset_power_limit(slot):
+    return str(_load_state().get("slots", {}).get(slot, {}).get("reset_power_limit") or "")
+
+
+def _slot_reset_oc(slot):
+    return bool(_load_state().get("slots", {}).get(slot, {}).get("reset_oc"))
+
+
+def _desired_running(slot):
+    return _load_state().get("slots", {}).get(slot, {}).get("desired") == "running"
+
+
+_TEE_RE = re.compile(
+    r"tee\s+(?:-a\s+)?(?:\"|')?[^\s\"'<>]*rig-(cpu|gpu|aux)\.json(?:\"|')?\s*(?:>\s*/dev/null\s*)?<<\s*(?:'EOF'|\"EOF\"|EOF)[ \t]*\r?\n(.*?)\r?\n[ \t]*EOF[ \t]*(?:\r?\n|$)",
+    re.S,
+)
+_RESTART_RE = re.compile(r"systemctl\s+restart\b[^\n]*?miner-control_(cpu|gpu|aux)", re.I)
+
+
+def parse_flightsheet_command(raw):
+    """( blocks, restarts ): blocks = [ ( slot, json_text ) ] from the tee ... rig-<slot>.json heredocs, restarts = the slots a
+    systemctl restart line names. blocks is empty when the text is not a flightsheet command"""
+    text = str(raw or "")
+    blocks = [(m.group(1).lower(), m.group(2)) for m in _TEE_RE.finditer(text)]
+    restarts = []
+    for m in _RESTART_RE.finditer(text):
+        s = m.group(1).lower()
+        if s not in restarts:
+            restarts.append(s)
+    return blocks, restarts
+
+
+def handles_flightsheet(raw):
+    return bool(parse_flightsheet_command(raw)[0])
+
+
+def _safe_name(name):
+    s = re.sub(r"[^A-Za-z0-9._-]", "_", str(name or "").strip())
+    return s.strip(".") or "miner"
+
+
+def _item_of(doc):
+    items = doc.get("items") if isinstance(doc, dict) else None
+    if not isinstance(items, list) or not items or not isinstance(items[0], dict):
+        raise ValueError("the flightsheet has no items[0]")
+    return items[0]
+
+
+def resolve_miner(doc):
+    """Name, download url, checksum url, exe name, version and command line of a flightsheet"""
+    it = _item_of(doc)
+    mc = it.get("miner_config") if isinstance(it.get("miner_config"), dict) else {}
+    name = str(mc.get("tpl_miner") or it.get("miner_alt") or mc.get("miner") or it.get("miner") or "").strip()
+    if not name or name.lower() == "custom":
+        raise ValueError("the flightsheet names no miner")
+    version = str(it.get("version") or "").strip()
+    url = str(mc.get("install_url_windows") or "").strip()
+    sha_url = str(mc.get("install_sha256_url_windows") or "").strip()
+    if version:
+        url = url.replace("%VERSION%", version)
+        sha_url = sha_url.replace("%VERSION%", version)
+    sha_url = sha_url.replace("%INSTALL_URL%", url)
+    exe = str(mc.get("bin_windows") or name).strip()
+    if not os.path.splitext(exe)[1]:
+        exe += ".exe"
+    return {
+        "name": name,
+        "url": url,
+        "sha_url": sha_url,
+        "exe": exe,
+        "version": version,
+        "command": str(it.get("miner_command") or "").strip(),
+        "reset_oc": str(it.get("reset_oc") or "").strip().lower() in ("true", "1", "yes"),
+        "reset_power_limit": str(it.get("mc_reset_power_limit") or "").strip(),
+        "api_host": str(it.get("api_host") or "").strip(),
+        "api_port": str(it.get("api_port") or "").strip(),
+        "flightsheet_id": str(doc.get("flightsheetID") or ""),
+        "apply_oc": str(it.get("apply_oc") or "").strip().lower() in ("true", "1", "yes"),
+        "oc_algo": str(it.get("mc_oc_algo") or "").strip(),
+        "apply_fans": str(it.get("apply_fans") or "").strip().lower() in ("true", "1", "yes"),
+        "fan_algo": str(it.get("mc_fan_algo") or "").strip(),
+        "algo": str(mc.get("algo") or ""),
+        "pass": str(mc.get("pass") or ""),
+        "pool": str(mc.get("url") or ""),
+        "pool_urls": [str(u) for u in (it.get("pool_urls") or []) if str(u)],
+        "template": str(mc.get("template") or ""),
+        "wallet_address": str(mc.get("wallet_address") or ""),
+    }
+
+
+def _http_get(url, dest=None, timeout=60):
+    req = urllib.request.Request(url, headers={"User-Agent": "RigControl-miner-control"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        if dest is None:
+            return r.read(1_000_000)
+        with open(dest, "wb") as f:
+            shutil.copyfileobj(r, f)
+    return None
+
+
+def _is_github_release(url):
+    return bool(re.match(r"^https://github\.com/[^/]+/[^/]+/releases/download/[^/]+/[^/?#]+", url))
+
+
+def _github_digest(url):
+    """sha256 of a GitHub release asset from the releases api ( asset "digest": "sha256:<hex>" )"""
+    m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/?#]+)", url)
+    if not m:
+        raise ValueError("not a GitHub release download link")
+    owner, repo, tag, fname = (urllib.parse.unquote(x) for x in m.groups())
+    api = f"https://api.github.com/repos/{owner}/{repo}/releases/tags/{urllib.parse.quote(tag)}"
+    doc = json.loads(_http_get(api).decode("utf-8", "replace"))
+    for a in doc.get("assets") or []:
+        if a.get("name") == fname:
+            d = str(a.get("digest") or "")
+            if d.lower().startswith("sha256:") and re.fullmatch(r"[0-9a-fA-F]{64}", d[7:]):
+                return d[7:].lower()
+            raise ValueError(f"{fname} has no sha256 digest")
+    raise ValueError(f"{fname} not found in release {tag}")
+
+
+def _download(url, dest):
+    last = None
+    for attempt in (1, 2, 3):
+        try:
+            _log(f"[MinerControl] Downloading {url} (attempt {attempt})")
+            _http_get(url, dest)
+            if os.path.getsize(dest) > 0:
+                return
+        except Exception as e:
+            last = e
+            _log(f"[MinerControl] Download failed: {e}")
+        time.sleep(2)
+    raise RuntimeError(f"could not download {url}: {last}")
+
+
+def _sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _expected_sha256(sha_url, filename):
+    text = _http_get(sha_url).decode("utf-8", "replace")
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    for ln in lines:
+        m = re.match(r"^([A-Fa-f0-9]{64})\s+\*?(\S+)\s*$", ln)
+        if m and os.path.basename(m.group(2)) == filename:
+            return m.group(1).lower()
+    for ln in lines:
+        m = re.search(r"\b([A-Fa-f0-9]{64})\b", ln)
+        if m:
+            return m.group(1).lower()
+    raise RuntimeError(f"no sha256 found in {sha_url}")
+
+
+def _safe_extract_zip(zf, dest):
+    base = os.path.realpath(dest)
+    for info in zf.infolist():
+        target = os.path.realpath(os.path.join(dest, info.filename))
+        if target != base and not target.startswith(base + os.sep):
+            raise RuntimeError(f"unsafe path in the archive: {info.filename}")
+    zf.extractall(dest)
+
+
+def _safe_extract_tar(tf, dest):
+    base = os.path.realpath(dest)
+    for m in tf.getmembers():
+        target = os.path.realpath(os.path.join(dest, m.name))
+        if target != base and not target.startswith(base + os.sep):
+            raise RuntimeError(f"unsafe path in the archive: {m.name}")
+        if m.issym() or m.islnk():
+            raise RuntimeError(f"link in the archive: {m.name}")
+    tf.extractall(dest)
+
+
+def _find_exe(folder, exe):
+    want = exe.lower()
+    for dirpath, _dirs, files in os.walk(folder):
+        for fn in files:
+            if fn.lower() == want:
+                return os.path.join(dirpath, fn)
+    return None
+
+
+def install_miner(info):
+    """Downloads and verifies the miner into <agent root>\\miners\\<name>\\<version>, returns the path of its exe. Nothing is
+    downloaded when that version is already there"""
+    if not info["url"]:
+        raise ValueError(f"{info['name']}: the flightsheet has no install_url_windows ( set it in the miner template )")
+    ver = info["version"] or hashlib.sha1(info["url"].encode()).hexdigest()[:10]
+    folder = os.path.join(MINERS_DIR, _safe_name(info["name"]), _safe_name(ver))
+    marker = os.path.join(folder, ".installed")
+    if os.path.exists(marker):
+        try:
+            with open(marker, "r", encoding="utf-8") as f:
+                if f.read().strip() == info["url"]:
+                    found = _find_exe(folder, info["exe"])
+                    if found:
+                        _log(f"[MinerControl] {info['name']} {ver} already installed")
+                        return found
+        except Exception:
+            pass
+    os.makedirs(MINERS_DIR, exist_ok=True)
+    fname = os.path.basename(info["url"].split("?")[0]) or "miner.download"
+    tmpdir = tempfile.mkdtemp(prefix="rcdl_", dir=MINERS_DIR)
+    try:
+        archive = os.path.join(tmpdir, fname)
+        _download(info["url"], archive)
+        expected = ""
+        if _is_github_release(info["url"]):
+            try:
+                expected = _github_digest(info["url"])
+            except Exception as e:
+                _log(f"[MinerControl] GitHub digest not available ( {e} )" + ( ", using the checksum link" if info["sha_url"] else "" ))
+        if not expected and info["sha_url"]:
+            expected = _expected_sha256(info["sha_url"], fname)
+        if expected:
+            got = _sha256_of(archive)
+            if expected != got:
+                raise RuntimeError(f">> FAILED SHA << {fname}: expected {expected}, got {got}")
+            _log(f"[MinerControl] sha256 OK for {fname}")
+        else:
+            _log(f"[MinerControl] No checksum link in the flightsheet, {fname} is not verified")
+        staging = os.path.join(tmpdir, "x")
+        os.makedirs(staging)
+        low = fname.lower()
+        if low.endswith(".zip"):
+            with zipfile.ZipFile(archive) as zf:
+                _safe_extract_zip(zf, staging)
+        elif low.endswith((".tar.gz", ".tgz", ".tar.xz", ".tar.bz2", ".tar")):
+            with tarfile.open(archive) as tf:
+                _safe_extract_tar(tf, staging)
+        elif low.endswith(".exe"):
+            shutil.copy2(archive, os.path.join(staging, info["exe"]))
+        else:
+            raise RuntimeError(f"{fname}: only .zip, .tar.gz and .exe downloads are supported")
+        if not _find_exe(staging, info["exe"]):
+            raise RuntimeError(f"{info['exe']} not found in {fname} ( set bin_windows in the miner template )")
+        if os.path.isdir(folder):
+            shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(os.path.dirname(folder), exist_ok=True)
+        shutil.move(staging, folder)
+        with open(os.path.join(folder, ".installed"), "w", encoding="utf-8") as f:
+            f.write(info["url"])
+        _log(f"[MinerControl] Installed {info['name']} {ver} in {folder}")
+        return _find_exe(folder, info["exe"])
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def _split_command(cmd):
+    if not cmd:
+        return []
+    import shlex
+    if sys.platform == "win32":
+        parts = shlex.split(cmd, posix=False)
+        return [p[1:-1] if len(p) > 1 and p[0] == p[-1] and p[0] in "\"'" else p for p in parts]
+    return shlex.split(cmd)
+
+
+def cpu_threads_and_affinity(miner_name):
+    """Same as miner-control on Ubuntu ( lib/03-cpu_threads.sh ): %CPU_THREADS% is all threads minus one; %CPU_AFFINITY% is only set
+    for xmrig / rabid-miner-cpu on a 32 or 24 thread CPU: --cpu-affinity=<mask> with core 1 left out, empty otherwise"""
+    total = os.cpu_count() or 1
+    threads = max(1, total - 1)
+    affinity = ""
+    if str(miner_name).lower() in ("xmrig", "rabid-miner-cpu") and total in (32, 24):
+        cores = [0] + list(range(2, total))
+        affinity = "--cpu-affinity=0x%X" % sum(1 << c for c in cores)
+    return threads, affinity
+
+
+def resolve_tokens(cmd, info, worker_name):
+    """Same tokens as miner-control on Ubuntu ( lib/00-get_rig_conf.sh resolve_tokens ): %WORKER_NAME%, %WALLET% ( the wallet template with
+    %WALLET%/%WAL% replaced by the wallet address ), %WAL%, %PASS%, %URL%, %URL%[n], %ALGO%"""
+    addr = info.get("wallet_address", "")
+    tpl = (info.get("template", "") or "").replace("%WORKER_NAME%", worker_name)
+    wallet = tpl.replace("%WALLET%", addr).replace("%WAL%", addr)
+    pool = info.get("pool", "").replace("%WORKER_NAME%", worker_name).replace("%WALLET%", wallet)
+    pw = info.get("pass", "").replace("%WORKER_NAME%", worker_name).replace("%WALLET%", wallet)
+    urls = info.get("pool_urls") or []
+    for _ in range(5):
+        before = cmd
+        cmd = cmd.replace("%WORKER_NAME%", worker_name).replace("%WALLET%", wallet).replace("%WAL%", addr).replace("%PASS%", pw)
+        cmd = re.sub(r"%URL%\[(\d+)\]", lambda m: urls[int(m.group(1))] if int(m.group(1)) < len(urls) else "", cmd)
+        cmd = cmd.replace("%URL%", pool).replace("%ALGO%", info.get("algo", ""))
+        if cmd == before:
+            break
+    return cmd
+
+
+def build_args(exe_path, info, worker_name):
+    cmd = resolve_tokens(info["command"], info, worker_name)
+    if "%CPU_THREADS%" in cmd or "%CPU_AFFINITY%" in cmd:
+        threads, affinity = cpu_threads_and_affinity(info["name"])
+        cmd = cmd.replace("%CPU_THREADS%", str(threads)).replace("%CPU_AFFINITY%", affinity)
+    return [exe_path] + _split_command(cmd)
+
+
+def _find_tool(names, env_key=None, extra=()):
+    if env_key and os.environ.get(env_key) and os.path.isfile(os.environ[env_key]):
+        return os.environ[env_key]
+    for n in names:
+        p = shutil.which(n)
+        if p:
+            return p
+    for p in extra:
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+_NVT_ERROR_RE = re.compile(r"^\s*SET .*\[[^\]]+\]\s*$")
+
+
+def _run_tool(label, cmd, timeout=15, nvtool=False, tag="GPU-RESET"):
+    """One reset call: a time limit, a failure is logged and ignored. True when it worked. py-nvtool prints a driver error as
+    `SET ... [error]` and still exits 0, so for it the output is checked too, and what it printed is logged"""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0)
+        lines = [ln.rstrip() for ln in (r.stdout or "").splitlines() if ln.strip()]
+        if nvtool:
+            for ln in lines:
+                _log(f"[{tag}]   {ln.strip()}")
+        if r.returncode != 0:
+            _log(f"[{tag}] WARNING: {label} failed ( exit {r.returncode} ) {' | '.join(lines)} {(r.stderr or '').strip()}, continuing")
+            return False
+        if nvtool and any(_NVT_ERROR_RE.match(ln) for ln in lines):
+            _log(f"[{tag}] WARNING: {label} was refused by the driver ( see the line above ), continuing")
+            return False
+        return True
+    except Exception as e:
+        _log(f"[{tag}] WARNING: {label} failed or timed out ( {e} ), continuing")
+        return False
+
+
+OC_SCRIPT = os.path.join(MC_DIR, "gpu_apply_ocs.sh")
+_migrate_old_layout()
+_OC_TEE_RE = re.compile(r"tee\s+/usr/local/bin/gpu_apply_ocs\.sh\s*>\s*/dev/null\s*<<\s*'?EOF'?[ \t]*\r?\n(.*?)\r?\n[ \t]*EOF[ \t]*(?:\r?\n|$)", re.S)
+
+
+def handles_oc_script(raw):
+    return bool(_OC_TEE_RE.search(raw or ""))
+
+
+def save_oc_script(raw):
+    """The overclock profiles the dashboard sends as gpu_apply_ocs.sh ( the same command Ubuntu workers get ) are kept as
+    gpu_apply_ocs.sh in the agent folder. ( returncode, text )"""
+    m = _OC_TEE_RE.search(raw or "")
+    if not m:
+        return 1, "no overclock script found in the command"
+    body = m.group(1).replace("\r\n", "\n").strip("\n") + "\n"
+    if len(body) > 500_000:
+        return 1, "the overclock script is too large"
+    tmp = OC_SCRIPT + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    os.replace(tmp, OC_SCRIPT)
+    algos = sorted(oc_profiles(body))
+    return 0, f"overclock profiles saved ( {len(algos)} algo patterns: {', '.join(algos) if algos else 'none found'} )"
+
+
+_OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT")
+
+
+def oc_profiles(text):
+    """{algo ( lower case ): {CORE, CORE_OFFSET, MEM, MEM_OFFSET, POWER_LIMIT}} from the case block of the dashboard generated
+    gpu_apply_ocs.sh: `algo1|algo2)` then KEY=value lines up to `;;`"""
+    out = {}
+    names = None
+    vals = {}
+    for ln in (text or "").splitlines():
+        t = ln.strip()
+        if names is None:
+            m = re.match(r"^([A-Za-z0-9_.|-]+)\)\s*$", t)
+            if m:
+                names, vals = [n.lower() for n in m.group(1).split("|") if n], {}
+            continue
+        if t.startswith(";;"):
+            for n in names:
+                out[n] = vals
+            names = None
+            continue
+        m = re.match(r"^(CORE|CORE_OFFSET|MEM|MEM_OFFSET|POWER_LIMIT)=(.*)$", t)
+        if m:
+            v = m.group(2).split("#")[0].strip().strip("\"'").strip()
+            vals[m.group(1)] = v
+    return out
+
+
+def apply_oc(algo):
+    """Flightsheet apply_oc: before the miner starts, the overclock profile of the algo ( gpu_apply_ocs.sh <algo> on Ubuntu ) is applied to
+    every NVIDIA GPU with py-nvtool in the same order as that script: mem lock, mem offset, core lock, core offset, power limit. A step
+    that fails is logged and the rest still runs ( like the script ). True when everything worked"""
+    algo = str(algo or "").strip()
+    if not algo or algo == "0":
+        _log("[OC] Applying GPU clocks skipped - no algo name available")
+        return False
+    if not os.path.isfile(OC_SCRIPT):
+        _log(f"[OC] No overclock script ( gpu_apply_ocs.sh ) in the agent folder yet - send it from the Overclocking tab, '{algo}' not applied")
+        return False
+    try:
+        with open(OC_SCRIPT, "r", encoding="utf-8", errors="replace") as f:
+            profiles = oc_profiles(f.read())
+    except Exception as e:
+        _log(f"[OC] Could not read gpu_apply_ocs.sh: {e}")
+        return False
+    prof = profiles.get(algo.lower())
+    if prof is None:
+        _log(f"[OC] No OC profile defined for algo '{algo}' - add a row for it in the dashboard's Overclock module")
+        return False
+    nvt = _find_tool(["py-nvtool", "py-nvtool.py"], "PY_NVTOOL_PATH", [os.path.join(ROOT, "py-nvtool.py")])
+    smi = _find_tool(["nvidia-smi", "nvidia-smi.exe"], None, [
+        os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "System32", "nvidia-smi.exe"),
+        os.path.join(os.environ.get("ProgramFiles", "C:\\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")])
+    if not nvt or not smi:
+        _log(f"[OC] {'py-nvtool' if not nvt else 'nvidia-smi'} not found - '{algo}' not applied")
+        return False
+    nvt_cmd = [nvt] if nvt.lower().endswith(".exe") else [sys.executable, nvt]
+    try:
+        r = subprocess.run([smi, "--query-gpu=index", "--format=csv,noheader"], capture_output=True, text=True, timeout=15)
+        ids = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip().isdigit()]
+    except Exception as e:
+        _log(f"[OC] Could not list the GPUs: {e}")
+        return False
+    if not ids:
+        _log("[OC] No GPU detected")
+        return False
+    g = lambda k: str(prof.get(k, "")).strip()
+    _log(f"[OC] Setting GPU OC for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
+    steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE")), ("--setcoreoffset", g("CORE_OFFSET")), ("--setpl", g("POWER_LIMIT"))]
+    warnings = 0
+    for gid in ids:
+        for opt, val in steps:
+            if val == "":
+                continue
+            if not _run_tool(f"py-nvtool {opt} {val}", nvt_cmd + ["-i", gid, opt, val], nvtool=True, tag="OC"):
+                warnings += 1
+            time.sleep(0.5)
+    _log(f"[OC] Done, {warnings} warning(s)")
+    return warnings == 0
+
+
+def gpu_reset(power_limit=""):
+    """Flightsheet reset_oc true: after the miner has stopped every NVIDIA GPU is reset in a fixed order, each step on its own
+    and never fatal: 1. core and mem clock offsets to 0, 2. locked core and mem clocks to default, 3. static fan settings back to
+    automatic, 4. the power limit ( the card's default, or power_limit watts when the flightsheet has mc_reset_power_limit ). Offsets and fans need py-nvtool ( py-nvtool.py in the agent folder, or PY_NVTOOL_PATH, or on the PATH ), without
+    it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). Runs as administrator or not at all, a refusal is logged"""
+    try:
+        smi = _find_tool(["nvidia-smi", "nvidia-smi.exe"], None, [
+            os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "System32", "nvidia-smi.exe"),
+            os.path.join(os.environ.get("ProgramFiles", "C:\\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")])
+        if not smi:
+            _log("[GPU-RESET] nvidia-smi not found - nothing reset")
+            return
+        nvt = _find_tool(["py-nvtool", "py-nvtool.py"], "PY_NVTOOL_PATH", [os.path.join(ROOT, "py-nvtool.py")])
+        if nvt:
+            nvt_cmd = [nvt] if nvt.lower().endswith(".exe") else [sys.executable, nvt]
+        else:
+            nvt_cmd = None
+            _log("[GPU-RESET] py-nvtool not found: clock offsets and fans can not be reset, only the locked clocks")
+        _log("[GPU-RESET] Starting GPU reset sequence...")
+        ids = []
+        for _ in range(10):
+            r = subprocess.run([smi, "--query-gpu=index", "--format=csv,noheader"], capture_output=True, text=True, timeout=15)
+            ids = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip().isdigit()]
+            if r.returncode == 0:
+                break
+            time.sleep(1)
+        if not ids:
+            _log("[GPU-RESET] No GPU detected")
+            return
+        warnings = 0
+        for gid in ids:
+            _log(f"[GPU-RESET] Resetting NVIDIA GPU {gid}")
+            if nvt_cmd:
+                _log(f"[GPU-RESET] GPU {gid} step 1/4: core and mem clock offsets -> 0")
+                offsets_ok = True
+                for opt in ("--setcoreoffset", "--setmemoffset"):
+                    if not _run_tool(f"py-nvtool {opt} 0", nvt_cmd + ["-i", gid, opt, "0"], nvtool=True):
+                        offsets_ok = False
+                if not offsets_ok:
+                    _log(f"[GPU-RESET] WARNING: GPU {gid} clock offsets could not be reset - reset ABORTED, the locked clocks, fans and power limit were not touched")
+                    return
+                time.sleep(1)
+            else:
+                _log(f"[GPU-RESET] GPU {gid} step 1/4: skipped ( no py-nvtool )")
+            _log(f"[GPU-RESET] GPU {gid} step 2/4: locked clocks -> default")
+            if nvt_cmd:
+                warnings += 0 if _run_tool("py-nvtool --setcore 0", nvt_cmd + ["-i", gid, "--setcore", "0"], nvtool=True) else 1
+                time.sleep(1)
+                warnings += 0 if _run_tool("py-nvtool --setmem 0", nvt_cmd + ["-i", gid, "--setmem", "0"], nvtool=True) else 1
+            else:
+                warnings += 0 if _run_tool("nvidia-smi -rgc", [smi, "-i", gid, "-rgc"]) else 1
+                time.sleep(2)
+                warnings += 0 if _run_tool("nvidia-smi -rmc", [smi, "-i", gid, "-rmc"]) else 1
+            time.sleep(1)
+            if nvt_cmd:
+                _log(f"[GPU-RESET] GPU {gid} step 3/4: static fan settings -> automatic fan control")
+                warnings += 0 if _run_tool("py-nvtool --setfan 0", nvt_cmd + ["-i", gid, "--setfan", "0"], nvtool=True) else 1
+            else:
+                _log(f"[GPU-RESET] GPU {gid} step 3/4: skipped ( no py-nvtool )")
+            _log(f"[GPU-RESET] GPU {gid} step 4/4: power limit")
+            watts = str(power_limit).strip()
+            if watts.isdigit() and int(watts) > 1:
+                _log(f"[GPU-RESET] GPU {gid} power limit -> {watts}W ( from the flightsheet )")
+                warnings += 0 if _run_tool(f"nvidia-smi -pl {watts}", [smi, "-i", gid, "-pl", watts]) else 1
+            elif nvt_cmd:
+                _log(f"[GPU-RESET] GPU {gid} power limit -> default")
+                warnings += 0 if _run_tool("py-nvtool --setpl 0", nvt_cmd + ["-i", gid, "--setpl", "0"], nvtool=True) else 1
+            else:
+                r = subprocess.run([smi, "-i", gid, "--query-gpu=power.default_limit", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=15)
+                dflt = (r.stdout or "").strip().splitlines()[0].strip() if (r.stdout or "").strip() else ""
+                try:
+                    dflt = str(int(round(float(dflt))))
+                except ValueError:
+                    dflt = ""
+                if dflt:
+                    _log(f"[GPU-RESET] GPU {gid} power limit -> {dflt}W ( default )")
+                    warnings += 0 if _run_tool(f"nvidia-smi -pl {dflt}", [smi, "-i", gid, "-pl", dflt]) else 1
+                else:
+                    _log(f"[GPU-RESET] GPU {gid} power limit skipped ( no usable default )")
+        _log(f"[GPU-RESET] Complete ({warnings} warning(s)).")
+    except Exception as e:
+        _log(f"[GPU-RESET] WARNING: reset stopped by an error: {e}")
+
+
+def pid_file(slot):
+    return os.path.join(PIDS_DIR, f"{slot}_miner.pid")
+
+
+def _write_pid(slot, pid):
+    os.makedirs(PIDS_DIR, exist_ok=True)
+    with open(pid_file(slot), "w", encoding="ascii") as f:
+        f.write(str(pid))
+
+
+def _read_pid(slot):
+    try:
+        with open(pid_file(slot), "r", encoding="ascii") as f:
+            return int(f.read().strip())
+    except Exception:
+        return 0
+
+
+def _remove_pid(slot):
+    try:
+        os.remove(pid_file(slot))
+    except OSError:
+        pass
+
+
+def _pid_alive(pid, proc=None):
+    if proc is not None and proc.pid == pid:
+        return proc.poll() is None
+    try:
+        import psutil
+        if not psutil.pid_exists(pid):
+            return False
+        return psutil.Process(pid).status() != psutil.STATUS_ZOMBIE
+    except ImportError:
+        pass
+    except Exception:
+        return False
+    if sys.platform == "win32":
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
+        return str(pid) in out
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+_CTRL_C_HELPER = (
+    "import ctypes,sys,time\n"
+    "k=ctypes.windll.kernel32\n"
+    "k.FreeConsole()\n"
+    "if not k.AttachConsole(int(sys.argv[1])): sys.exit(2)\n"
+    "k.SetConsoleCtrlHandler(None, True)\n"
+    "k.GenerateConsoleCtrlEvent(0, 0)\n"
+    "time.sleep(1)\n"
+    "k.FreeConsole()\n"
+)
+
+
+def _send_ctrl_c(pid):
+    """Ctrl+C to the miner: on Windows a short helper process attaches to the console of the miner and sends CTRL_C_EVENT ( the
+    agent's own console is not touched ), elsewhere SIGINT"""
+    try:
+        if sys.platform == "win32":
+            subprocess.run([sys.executable, "-c", _CTRL_C_HELPER, str(pid)], capture_output=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        else:
+            import signal
+            os.kill(pid, signal.SIGINT)
+    except Exception as e:
+        _log(f"[MinerControl] Could not send Ctrl+C to pid {pid}: {e}")
+
+
+_CONSOLE_READ_HELPER = (
+    "import ctypes,sys\n"
+    "from ctypes import wintypes\n"
+    "k=ctypes.windll.kernel32\n"
+    "k.FreeConsole()\n"
+    "if not k.AttachConsole(int(sys.argv[1])): sys.exit(2)\n"
+    "class C(ctypes.Structure): _fields_=[('X',ctypes.c_short),('Y',ctypes.c_short)]\n"
+    "class R(ctypes.Structure): _fields_=[('L',ctypes.c_short),('T',ctypes.c_short),('R',ctypes.c_short),('B',ctypes.c_short)]\n"
+    "class I(ctypes.Structure): _fields_=[('size',C),('cur',C),('attr',wintypes.WORD),('win',R),('maxsize',C)]\n"
+    "h=k.CreateFileW('CONOUT$',0xC0000000,3,None,3,0,None)\n"
+    "i=I()\n"
+    "if not k.GetConsoleScreenBufferInfo(h,ctypes.byref(i)): sys.exit(3)\n"
+    "w=i.size.X; last=i.cur.Y; first=max(0,last-int(sys.argv[2])-200)\n"
+    "out=[]\n"
+    "for y in range(first,last+1):\n"
+    "    b=ctypes.create_unicode_buffer(w); n=wintypes.DWORD(0)\n"
+    "    if k.ReadConsoleOutputCharacterW(h,b,w,C(0,y),ctypes.byref(n)): out.append(b.value[:n.value].rstrip())\n"
+    "k.FreeConsole()\n"
+    "sys.stdout.buffer.write(chr(10).join(out).encode('utf-8','replace'))\n"
+)
+
+
+def console_tail(slot, n):
+    """The last n lines on the console screen buffer of the slot's miner ( the window can stay minimized ). None = not running or
+    not readable. Windows only"""
+    pid = _read_pid(slot)
+    if not pid or sys.platform != "win32":
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-c", _CONSOLE_READ_HELPER, str(pid), str(int(n))], capture_output=True, timeout=15,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+    except Exception as e:
+        _log(f"[MinerControl] Could not read the console of pid {pid}: {e}")
+        return None
+    if r.returncode != 0:
+        return None
+    lines = r.stdout.decode("utf-8", "replace").split("\n")
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines[-int(n):])
+
+
+def _force_kill(pid):
+    """The miner and its child processes"""
+    try:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+            return
+        import signal
+        try:
+            import psutil
+            for c in psutil.Process(pid).children(recursive=True):
+                try:
+                    c.kill()
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        os.kill(pid, signal.SIGKILL)
+    except Exception as e:
+        _log(f"[MinerControl] Could not kill pid {pid}: {e}")
+
+
+def _graceful_stop_pid(slot, pid, proc=None):
+    """Same order as miner-control on Ubuntu: Ctrl+C, wait up to GRACEFUL_WAIT_SECONDS for the miner to close on its own, then
+    kill it ( and its children ) if it is still there"""
+    if not _pid_alive(pid, proc):
+        return True
+    _log(f"[MinerControl] {slot}: sending Ctrl+C to the miner (PID: {pid})...")
+    _send_ctrl_c(pid)
+    waited = 0
+    while waited < GRACEFUL_WAIT_SECONDS:
+        if not _pid_alive(pid, proc):
+            _log(f"[MinerControl] {slot}: miner exited gracefully after {waited}s")
+            return True
+        time.sleep(1)
+        waited += 1
+    if _pid_alive(pid, proc):
+        _log(f"[MinerControl] {slot}: miner not responding to Ctrl+C after {GRACEFUL_WAIT_SECONDS}s - killing it...")
+        _force_kill(pid)
+        time.sleep(1)
+        _log(f"[MinerControl] {slot}: miner process {pid} terminated (forcefully)")
+    return not _pid_alive(pid, proc)
+
+
+def _stop_miner_process(slot, proc=None):
+    pid = proc.pid if proc is not None else _read_pid(slot)
+    if not pid or not _pid_alive(pid, proc):
+        _log(f"[MinerControl] {slot}: no running miner process found - nothing to stop")
+        _remove_pid(slot)
+        return False
+    if not _graceful_stop_pid(slot, pid, proc):
+        _log(f"[MinerControl] {slot}: miner process still exists, waiting 5s before retrying")
+        time.sleep(5)
+        if not _graceful_stop_pid(slot, pid, proc):
+            _log(f"[MinerControl] {slot}: WARNING: miner process still exists after retry")
+            return True
+    _log(f"[MinerControl] {slot}: miner process cleaned up successfully")
+    _remove_pid(slot)
+    time.sleep(2)
+    return True
+
+
+def _cleanup_stale(slot):
+    """A miner of an earlier agent run that is still alive ( the PID file ) is stopped the same way before a new one starts, only
+    when it really is a program from the miners folder"""
+    pid = _read_pid(slot)
+    if not pid:
+        return
+    if _pid_alive(pid):
+        try:
+            import psutil
+            exe = psutil.Process(pid).exe()
+            ours = os.path.realpath(exe).lower().startswith(os.path.realpath(MINERS_DIR).lower())
+        except Exception:
+            ours = False
+        if ours:
+            _log(f"[MinerControl] {slot}: miner from an earlier run found (PID: {pid})")
+            _stop_miner_process(slot)
+            return
+    _remove_pid(slot)
+
+
+class _AdoptedProc:
+    """A miner of an earlier agent run that is still running: the same poll / pid / returncode as a subprocess.Popen"""
+    def __init__(self, pid):
+        self.pid = pid
+        self.returncode = None
+
+    def poll(self):
+        if self.returncode is None and not _pid_alive(self.pid):
+            self.returncode = 0
+        return self.returncode
+
+
+def _adoptable_pid(slot):
+    """PID of a still running miner of an earlier agent run ( PID file ), only when it really is a program from the miners folder"""
+    pid = _read_pid(slot)
+    if not pid or not _pid_alive(pid):
+        return 0
+    try:
+        import psutil
+        exe = psutil.Process(pid).exe()
+        if os.path.realpath(exe).lower().startswith(os.path.realpath(MINERS_DIR).lower()):
+            return pid
+    except Exception:
+        pass
+    return 0
+
+
+def _launch(slot, args, title):
+    """The miner runs in its own console window ( MINER_CONSOLE, default on ), started minimized without taking the focus
+    ( MINER_MINIMIZED, default on ) so its output can be watched, its output is then not written to a log file. With MINER_CONSOLE off it runs hidden and writes logs\\miner-<slot>.log"""
+    kwargs = {"cwd": os.path.dirname(args[0])}
+    if sys.platform == "win32":
+        if MINER_CONSOLE:
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x10)
+            si = subprocess.STARTUPINFO()
+            si.lpTitle = title
+            if MINER_MINIMIZED:
+                si.dwFlags |= getattr(subprocess, "STARTF_USESHOWWINDOW", 1)
+                si.wShowWindow = 7
+            kwargs["startupinfo"] = si
+        else:
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+    if sys.platform != "win32" or not MINER_CONSOLE:
+        os.makedirs(LOGS_DIR, exist_ok=True)
+        kwargs["stdout"] = open(os.path.join(LOGS_DIR, f"miner-{slot}.log"), "ab")
+        kwargs["stderr"] = subprocess.STDOUT
+    proc = subprocess.Popen(args, **kwargs)
+    _write_pid(slot, proc.pid)
+    _log(f"[MinerControl] {slot}: started pid {proc.pid}: {' '.join(args)}")
+    return proc
+
+
+def export_api_env(slot, info):
+    """The agent's telemetry reads <MINER>_API_HOST / _API_PORT from its environment: the miner's api host / port of the
+    flightsheet are exported there ( XMRIG also per slot ), so the stats of a miner this agent started are picked up"""
+    prefix = re.sub(r"[^A-Za-z0-9]", "_", info["name"]).upper()
+    names = [prefix] + ([f"XMRIG_{slot.upper()}"] if prefix == "XMRIG" else [])
+    for p in names:
+        if info["api_host"]:
+            os.environ[f"{p}_API_HOST"] = info["api_host"]
+        if info["api_port"]:
+            os.environ[f"{p}_API_PORT"] = info["api_port"]
+
+
+def _supervise(slot, worker_name, adopt=False):
+    """Keeps the slot's miner running like a service with Restart=always, until stop_slot sets the stop flag"""
+    flag = _stop_flags[slot]
+    while not flag.is_set():
+        try:
+            with open(rig_file(slot), "r", encoding="utf-8") as f:
+                doc = json.load(f)
+            info = resolve_miner(doc)
+            export_api_env(slot, info)
+            _set_reset_oc(slot, info["reset_oc"], info["reset_power_limit"])
+            proc = None
+            if adopt:
+                adopt = False
+                apid = _adoptable_pid(slot)
+                if apid:
+                    _log(f"[MinerControl] {slot}: the miner of the earlier agent run is still running (PID: {apid}), keeping it")
+                    proc = _AdoptedProc(apid)
+            if proc is None:
+                exe_path = install_miner(info)
+                args = build_args(exe_path, info, worker_name)
+                _cleanup_stale(slot)
+                if info["apply_oc"] and slot in ("gpu", "aux"):
+                    apply_oc(info["oc_algo"] or info["algo"] or (info["name"] if str(info["name"]).lower() != "custom" else ""))
+                if info["apply_fans"] and slot in ("gpu", "aux"):
+                    try:
+                        sys.path.insert(0, os.path.join(ROOT, "fan"))
+                        import rigcontrol_fan_control_win as fan_control
+                        fan_control.apply_fans(info["fan_algo"] or info["algo"] or (info["name"] if str(info["name"]).lower() != "custom" else ""))
+                    except ImportError:
+                        _log("[Fan] APPLY_FANS is on but fan\\rigcontrol_fan_control_win.py is missing, run update.bat")
+                proc = _launch(slot, args, f"RigControl {slot}: {info['name']}")
+            with _lock:
+                _procs[slot] = proc
+            while proc.poll() is None and not flag.is_set():
+                time.sleep(1)
+            if flag.is_set():
+                break
+            _remove_pid(slot)
+            _log(f"[MinerControl] {slot}: the miner exited with {proc.returncode}, restarting in {RESTART_DELAY_SECONDS}s")
+        except Exception as e:
+            _log(f"[MinerControl] {slot}: {e}")
+        flag.wait(RESTART_DELAY_SECONDS)
+    with _lock:
+        _procs.pop(slot, None)
+
+
+def slot_running(slot):
+    with _lock:
+        t = _threads.get(slot)
+        flag = _stop_flags.get(slot)
+        return bool(t and t.is_alive() and flag and not flag.is_set())
+
+
+def start_slot(slot, worker_name, adopt=False):
+    if slot not in SLOTS:
+        raise ValueError(f"unknown slot {slot}")
+    if not slot_configured(slot):
+        raise ValueError(f"no flightsheet has been applied to {slot} yet")
+    with _lock:
+        if slot_running(slot):
+            return "already running"
+        _stop_flags[slot] = threading.Event()
+        t = threading.Thread(target=_supervise, args=(slot, worker_name, adopt), daemon=True, name=f"miner-control-{slot}")
+        _threads[slot] = t
+        _set_desired(slot, True)
+        t.start()
+    return "started"
+
+
+def stop_slot(slot):
+    with _lock:
+        flag = _stop_flags.get(slot)
+        proc = _procs.get(slot)
+        _set_desired(slot, False)
+        if flag:
+            flag.set()
+        t = _threads.get(slot)
+    stopped = _stop_miner_process(slot, proc)
+    if t and t.is_alive():
+        t.join(10)
+    if stopped and slot in ("gpu", "aux") and _slot_reset_oc(slot):
+        gpu_reset(_slot_reset_power_limit(slot))
+    return "stopped"
+
+
+def restart_slot(slot, worker_name):
+    stop_slot(slot)
+    time.sleep(1)
+    return start_slot(slot, worker_name)
+
+
+def control(slot, action, worker_name):
+    """cpu / gpu / aux .start .stop .restart. None when the slot has no flightsheet from this agent ( the service commands
+    of rigcontrol_cmd.bat then handle it )"""
+    if slot not in SLOTS or not slot_configured(slot):
+        return None
+    if action == "start":
+        return start_slot(slot, worker_name)
+    if action == "stop":
+        return stop_slot(slot)
+    if action == "restart":
+        return restart_slot(slot, worker_name)
+    return None
+
+
+def apply_flightsheet_command(raw, worker_name):
+    """Saves the flightsheets of a flightsheet command as rig-<slot>.json and restarts the slots it names. ( returncode, text )"""
+    blocks, restarts = parse_flightsheet_command(raw)
+    if not blocks:
+        return 1, "no flightsheet found in the command"
+    out = []
+    code = 0
+    for slot, body in blocks:
+        try:
+            doc = json.loads(body)
+            info = resolve_miner(doc)
+        except Exception as e:
+            out.append(f"{slot}: flightsheet not saved ( {e} )")
+            code = 1
+            continue
+        tmp = rig_file(slot) + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(body.strip() + "\n")
+        os.replace(tmp, rig_file(slot))
+        out.append(f"{slot}: flightsheet {info['flightsheet_id'] or '(no id)'} saved, miner {info['name']}")
+    for slot in restarts:
+        if slot_configured(slot):
+            try:
+                out.append(f"{slot}: {restart_slot(slot, worker_name)}")
+            except Exception as e:
+                out.append(f"{slot}: {e}")
+                code = 1
+    return code, "\n".join(out)
+
+
+def slot_state(slot):
+    """'active' / 'inactive', or None when the slot has no flightsheet from this agent"""
+    if not slot_configured(slot):
+        return None
+    return "active" if slot_running(slot) else "inactive"
+
+
+def applied_flightsheet_id(slot):
+    try:
+        with open(rig_file(slot), "r", encoding="utf-8") as f:
+            return str(json.load(f).get("flightsheetID") or "")
+    except Exception:
+        return ""
+
+
+def autostart(worker_name):
+    """At agent start: slots that were running before ( and were not stopped ) are started again"""
+    for slot in SLOTS:
+        if slot_configured(slot) and _desired_running(slot):
+            try:
+                _log(f"[MinerControl] {slot}: {start_slot(slot, worker_name, adopt=True)} ( at agent start )")
+            except Exception as e:
+                _log(f"[MinerControl] {slot}: {e}")

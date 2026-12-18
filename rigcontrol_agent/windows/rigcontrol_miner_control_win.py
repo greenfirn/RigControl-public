@@ -158,6 +158,8 @@ def resolve_miner(doc):
         "api_host": str(it.get("api_host") or "").strip(),
         "api_port": str(it.get("api_port") or "").strip(),
         "flightsheet_id": str(doc.get("flightsheetID") or ""),
+        "apply_oc": str(it.get("apply_oc") or "").strip().lower() in ("true", "1", "yes"),
+        "oc_algo": str(it.get("mc_oc_algo") or "").strip(),
         "algo": str(mc.get("algo") or ""),
         "pass": str(mc.get("pass") or ""),
         "pool": str(mc.get("url") or ""),
@@ -395,7 +397,7 @@ def _find_tool(names, env_key=None, extra=()):
 _NVT_ERROR_RE = re.compile(r"^\s*SET .*\[[^\]]+\]\s*$")
 
 
-def _run_tool(label, cmd, timeout=15, nvtool=False):
+def _run_tool(label, cmd, timeout=15, nvtool=False, tag="GPU-RESET"):
     """One reset call: a time limit, a failure is logged and ignored. True when it worked. py-nvtool prints a driver error as
     `SET ... [error]` and still exits 0, so for it the output is checked too, and what it printed is logged"""
     try:
@@ -404,17 +406,123 @@ def _run_tool(label, cmd, timeout=15, nvtool=False):
         lines = [ln.rstrip() for ln in (r.stdout or "").splitlines() if ln.strip()]
         if nvtool:
             for ln in lines:
-                _log(f"[GPU-RESET]   {ln.strip()}")
+                _log(f"[{tag}]   {ln.strip()}")
         if r.returncode != 0:
-            _log(f"[GPU-RESET] WARNING: {label} failed ( exit {r.returncode} ) {' | '.join(lines)} {(r.stderr or '').strip()}, continuing")
+            _log(f"[{tag}] WARNING: {label} failed ( exit {r.returncode} ) {' | '.join(lines)} {(r.stderr or '').strip()}, continuing")
             return False
         if nvtool and any(_NVT_ERROR_RE.match(ln) for ln in lines):
-            _log(f"[GPU-RESET] WARNING: {label} was refused by the driver ( see the line above ), continuing")
+            _log(f"[{tag}] WARNING: {label} was refused by the driver ( see the line above ), continuing")
             return False
         return True
     except Exception as e:
-        _log(f"[GPU-RESET] WARNING: {label} failed or timed out ( {e} ), continuing")
+        _log(f"[{tag}] WARNING: {label} failed or timed out ( {e} ), continuing")
         return False
+
+
+OC_SCRIPT = os.path.join(ROOT, "gpu_apply_ocs.sh")
+_OC_TEE_RE = re.compile(r"tee\s+/usr/local/bin/gpu_apply_ocs\.sh\s*>\s*/dev/null\s*<<\s*'?EOF'?[ \t]*\r?\n(.*?)\r?\n[ \t]*EOF[ \t]*(?:\r?\n|$)", re.S)
+
+
+def handles_oc_script(raw):
+    return bool(_OC_TEE_RE.search(raw or ""))
+
+
+def save_oc_script(raw):
+    """The overclock profiles the dashboard sends as gpu_apply_ocs.sh ( the same command Ubuntu workers get ) are kept as
+    gpu_apply_ocs.sh in the agent folder. ( returncode, text )"""
+    m = _OC_TEE_RE.search(raw or "")
+    if not m:
+        return 1, "no overclock script found in the command"
+    body = m.group(1).replace("\r\n", "\n").strip("\n") + "\n"
+    if len(body) > 500_000:
+        return 1, "the overclock script is too large"
+    tmp = OC_SCRIPT + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    os.replace(tmp, OC_SCRIPT)
+    algos = sorted(oc_profiles(body))
+    return 0, f"overclock profiles saved ( {len(algos)} algo patterns: {', '.join(algos) if algos else 'none found'} )"
+
+
+_OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT")
+
+
+def oc_profiles(text):
+    """{algo ( lower case ): {CORE, CORE_OFFSET, MEM, MEM_OFFSET, POWER_LIMIT}} from the case block of the dashboard generated
+    gpu_apply_ocs.sh: `algo1|algo2)` then KEY=value lines up to `;;`"""
+    out = {}
+    names = None
+    vals = {}
+    for ln in (text or "").splitlines():
+        t = ln.strip()
+        if names is None:
+            m = re.match(r"^([A-Za-z0-9_.|-]+)\)\s*$", t)
+            if m:
+                names, vals = [n.lower() for n in m.group(1).split("|") if n], {}
+            continue
+        if t.startswith(";;"):
+            for n in names:
+                out[n] = vals
+            names = None
+            continue
+        m = re.match(r"^(CORE|CORE_OFFSET|MEM|MEM_OFFSET|POWER_LIMIT)=(.*)$", t)
+        if m:
+            v = m.group(2).split("#")[0].strip().strip("\"'").strip()
+            vals[m.group(1)] = v
+    return out
+
+
+def apply_oc(algo):
+    """Flightsheet apply_oc: before the miner starts, the overclock profile of the algo ( gpu_apply_ocs.sh <algo> on Ubuntu ) is applied to
+    every NVIDIA GPU with py-nvtool in the same order as that script: mem lock, mem offset, core lock, core offset, power limit. A step
+    that fails is logged and the rest still runs ( like the script ). True when everything worked"""
+    algo = str(algo or "").strip()
+    if not algo or algo == "0":
+        _log("[OC] Applying GPU clocks skipped - no algo name available")
+        return False
+    if not os.path.isfile(OC_SCRIPT):
+        _log(f"[OC] No overclock script ( gpu_apply_ocs.sh ) in the agent folder yet - send it from the Overclocking tab, '{algo}' not applied")
+        return False
+    try:
+        with open(OC_SCRIPT, "r", encoding="utf-8", errors="replace") as f:
+            profiles = oc_profiles(f.read())
+    except Exception as e:
+        _log(f"[OC] Could not read gpu_apply_ocs.sh: {e}")
+        return False
+    prof = profiles.get(algo.lower())
+    if prof is None:
+        _log(f"[OC] No OC profile defined for algo '{algo}' - add a row for it in the dashboard's Overclock module")
+        return False
+    nvt = _find_tool(["py-nvtool", "py-nvtool.py"], "PY_NVTOOL_PATH", [os.path.join(ROOT, "py-nvtool.py")])
+    smi = _find_tool(["nvidia-smi", "nvidia-smi.exe"], None, [
+        os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "System32", "nvidia-smi.exe"),
+        os.path.join(os.environ.get("ProgramFiles", "C:\\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")])
+    if not nvt or not smi:
+        _log(f"[OC] {'py-nvtool' if not nvt else 'nvidia-smi'} not found - '{algo}' not applied")
+        return False
+    nvt_cmd = [nvt] if nvt.lower().endswith(".exe") else [sys.executable, nvt]
+    try:
+        r = subprocess.run([smi, "--query-gpu=index", "--format=csv,noheader"], capture_output=True, text=True, timeout=15)
+        ids = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip().isdigit()]
+    except Exception as e:
+        _log(f"[OC] Could not list the GPUs: {e}")
+        return False
+    if not ids:
+        _log("[OC] No GPU detected")
+        return False
+    g = lambda k: str(prof.get(k, "")).strip()
+    _log(f"[OC] Setting GPU OC for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
+    steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE")), ("--setcoreoffset", g("CORE_OFFSET")), ("--setpl", g("POWER_LIMIT"))]
+    warnings = 0
+    for gid in ids:
+        for opt, val in steps:
+            if val == "":
+                continue
+            if not _run_tool(f"py-nvtool {opt} {val}", nvt_cmd + ["-i", gid, opt, val], nvtool=True, tag="OC"):
+                warnings += 1
+            time.sleep(0.5)
+    _log(f"[OC] Done, {warnings} warning(s)")
+    return warnings == 0
 
 
 def gpu_reset(power_limit=""):
@@ -782,6 +890,8 @@ def _supervise(slot, worker_name, adopt=False):
                 exe_path = install_miner(info)
                 args = build_args(exe_path, info, worker_name)
                 _cleanup_stale(slot)
+                if info["apply_oc"] and slot in ("gpu", "aux"):
+                    apply_oc(info["oc_algo"] or info["algo"] or (info["name"] if str(info["name"]).lower() != "custom" else ""))
                 proc = _launch(slot, args, f"RigControl {slot}: {info['name']}")
             with _lock:
                 _procs[slot] = proc

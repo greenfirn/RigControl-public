@@ -1,0 +1,52 @@
+@echo off
+title RigControl Agent - get the newest update.bat
+cd /d "%~dp0"
+set "BASE=https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
+
+curl.exe --version >nul 2>&1
+if errorlevel 1 (
+    echo ERROR: curl.exe not found, it comes with Windows 10 and later. Nothing was changed.
+    pause
+    exit /b 1
+)
+
+echo == downloading update.bat ==
+curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/update.bat" -o "update.bat.download"
+if errorlevel 1 (
+    echo ERROR: could not download update.bat, nothing was changed.
+    del /q "update.bat.download" >nul 2>&1
+    pause
+    exit /b 1
+)
+
+set "WANT="
+set "GOT="
+curl.exe -fsSL "%BASE%/SHA256SUMS" -o "update.sha256sums"
+if errorlevel 1 (
+    echo WARNING: SHA256SUMS could not be downloaded, update.bat is not verified.
+) else (
+    for /f "tokens=1,2" %%A in ('type "update.sha256sums"') do if "%%B"=="rigcontrol_agent/windows/update.bat" set "WANT=%%A"
+    if not defined WANT (
+        echo WARNING: update.bat is not listed in SHA256SUMS, it is not verified.
+    ) else (
+        for /f "skip=1 tokens=*" %%H in ('certutil -hashfile "update.bat.download" SHA256') do if not defined GOT set "GOT=%%H"
+        set "GOT=%GOT: =%"
+        if /i not "%GOT%"=="%WANT%" (
+            echo ERROR: update.bat does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment.
+            del /q "update.bat.download" "update.sha256sums" >nul 2>&1
+            pause
+            exit /b 1
+        )
+        echo update.bat sha256 ok
+    )
+)
+del /q "update.sha256sums" >nul 2>&1
+
+move /y "update.bat.download" "update.bat" >nul
+if errorlevel 1 (
+    echo ERROR: could not replace update.bat.
+    pause
+    exit /b 1
+)
+echo update.bat is now the newest version, run update.bat next.
+pause

@@ -111,13 +111,33 @@ if "%LOCAL%"=="1" (
     set "SUMS_OK=0"
     curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS" -o "%UPD%\SHA256SUMS"
     if not errorlevel 1 set "SUMS_OK=1"
-    for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py rigcontrol_miner_control_win.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py update.bat) do (
+    for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py update.bat) do (
         curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
         if errorlevel 1 (
             echo FAILED to download %%N
             set "DLFAIL=1"
         ) else (
             call :verify "%%N"
+            if errorlevel 1 set "DLFAIL=1"
+        )
+    )
+    mkdir "%UPD%\miner-control" >nul 2>&1
+    curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py" -o "%UPD%\miner-control\rigcontrol_miner_control_win.py"
+    if errorlevel 1 (
+        echo FAILED to download miner-control\rigcontrol_miner_control_win.py
+        set "DLFAIL=1"
+    ) else (
+        call :verify "miner-control\rigcontrol_miner_control_win.py" "rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py"
+        if errorlevel 1 set "DLFAIL=1"
+    )
+    mkdir "%UPD%\fan" >nul 2>&1
+    for %%N in (rigcontrol_fan_control_win.py rigcontrol_fan_curve_win.py) do (
+        curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/fan/%%N" -o "%UPD%\fan\%%N"
+        if errorlevel 1 (
+            echo FAILED to download fan\%%N
+            set "DLFAIL=1"
+        ) else (
+            call :verify "fan\%%N" "rigcontrol_agent/windows/fan/%%N"
             if errorlevel 1 set "DLFAIL=1"
         )
     )
@@ -198,6 +218,17 @@ if errorlevel 1 (
 
 echo Copying files, old versions go to %BAK%
 for %%F in ("%UPD%\*") do call :one "%%F"
+if exist "%UPD%\miner-control\*" (
+    mkdir "%HERE%miner-control" >nul 2>&1
+    mkdir "%BAK%\miner-control" >nul 2>&1
+    for %%F in ("%UPD%\miner-control\*") do call :onesub "miner-control" "%%F"
+)
+if exist "%UPD%\fan\*" (
+    mkdir "%HERE%fan" >nul 2>&1
+    mkdir "%BAK%\fan" >nul 2>&1
+    for %%F in ("%UPD%\fan\*") do call :onesub "fan" "%%F"
+)
+del /q "%HERE%rigcontrol_fan_control_win.py" "%HERE%rigcontrol_fan_curve_win.py" "%HERE%rigcontrol_miner_control_win.py" >nul 2>&1
 
 if "%FRESH%"=="0" if exist "%BAK%\rigcontrol_agent.conf" if exist "%UPD%\rigcontrol_agent.conf" (
     %PY% "%MERGE%" settings-verify "%BAK%\rigcontrol_agent.conf" "%HERE%rigcontrol_agent.conf"
@@ -250,6 +281,9 @@ exit /b 0
 :one
 set "NAME=%~nx1"
 if /i "%NAME%"=="SHA256SUMS" goto :eof
+if /i "%NAME%"=="rigcontrol_miner_control_win.py" goto :eof
+if /i "%NAME:~0,18%"=="rigcontrol_fan_con" goto :eof
+if /i "%NAME:~0,18%"=="rigcontrol_fan_cur" goto :eof
 if /i "%NAME%"=="update.bat" (
     fc /b "%~1" "%HERE%update.bat" >nul 2>&1
     if errorlevel 1 (
@@ -269,6 +303,19 @@ if errorlevel 1 (
     set "FAIL=1"
 ) else (
     echo Updated %NAME%
+)
+goto :eof
+
+:onesub
+set "SUB=%~1"
+set "NAME=%~nx2"
+if exist "%HERE%%SUB%\%NAME%" copy /y "%HERE%%SUB%\%NAME%" "%BAK%\%SUB%\" >nul
+copy /y "%~2" "%HERE%%SUB%\%NAME%" >nul
+if errorlevel 1 (
+    echo FAILED to copy %SUB%\%NAME%
+    set "FAIL=1"
+) else (
+    echo Updated %SUB%\%NAME%
 )
 goto :eof
 
