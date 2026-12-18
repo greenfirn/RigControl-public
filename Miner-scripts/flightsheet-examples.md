@@ -7,7 +7,7 @@ Copy the code block into the raw content of an empty flightsheet and add your po
 
 ## CPU, template miner ( `rabid-miner-cpu` )
 
-The template ( `known_miners` in `templates.json` ) this flightsheet refers to:
+The template ( in `miners.json` ) this flightsheet refers to:
 
 ```json
 {

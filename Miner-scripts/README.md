@@ -47,7 +47,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 * `0` ( off ): installs the flightsheet's version, or its fallback version, when it differs from the installed version
 
 * the flightsheet's Version field always wins, with the lookup on or off ( only for the flightsheet's miner )
-* the fallback version is the `version` of the miner's template in `templates.json` ( Settings > Server > Templates ), the dashboard writes it into the flightsheet as `version_fallback`. it is used when the lookup is off, or fails ( rate limit, no network ) for a miner that is not installed yet
+* the fallback version is the `version` of the miner's template in `miners.json` ( Settings > Miners ), the dashboard writes it into the flightsheet as `version_fallback`. it is used when the lookup is off, or fails ( rate limit, no network ) for a miner that is not installed yet
 * lookup fails and the miner is installed: the installed version is kept
 * no version anywhere ( no flightsheet version, lookup off or failed, no fallback in the flightsheet ): the miner stops with `ERROR: no version for <miner>`, save the flightsheet again
 * the latest release is GitHub's "latest" ( no pre-release or draft ), if a new release renames its Linux file the download fails: set `MINER_LATEST_VERSIONS=0` or put a version in the flightsheet

@@ -8,6 +8,8 @@ function svcRefPattern(svc) {
     return `(?:"\\$\\{${svc.toUpperCase()}_SERVICE_NAME:-[^}]*\\}"|(?:miner-control|docker_events)_${svc}(?:\\.service)?)`;
 }
 const TEMPLATES_CONFIG_URL = "./static/config/templates.json";
+const MINERS_CONFIG_URL = "./static/config/miners.json";
+const MAPPINGS_CONFIG_URL = "./static/config/mappings.json";
 const TEMPLATES_CONFIG = {
     flightsheet: {
         cpu_template:
@@ -241,6 +243,24 @@ async function loadTemplatesConfig() {
     } catch (err) {
         console.error("Failed to load templates.json, using built-in defaults", err);
     }
+    try {
+        const res = await fetch(`${MINERS_CONFIG_URL}?_=${Date.now()}`);
+        if (res.ok) {
+            const km = await res.json();
+            if (km && typeof km === "object" && !Array.isArray(km)) Object.assign(TEMPLATES_CONFIG.known_miners, km);
+        }
+    } catch (err) {
+        console.error("Failed to load miners.json, using built-in defaults", err);
+    }
+    try {
+        const res = await fetch(`${MAPPINGS_CONFIG_URL}?_=${Date.now()}`);
+        if (res.ok) {
+            const fd = await res.json();
+            if (fd && typeof fd === "object" && !Array.isArray(fd)) Object.assign(TEMPLATES_CONFIG.flightsheet_derivation, fd);
+        }
+    } catch (err) {
+        console.error("Failed to load mappings.json, using built-in defaults", err);
+    }
 }
 loadTemplatesConfig();
 let rigsState = {};
@@ -306,7 +326,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-clear-pending-cmds",
     "btn-apply-stats-settings",
     "btn-agentconf-apply", "btn-agentconf-clear", "btn-agentconf-agent-restart", "btn-agentconf-reload",
-    "btn-templates-config-apply",
+    "btn-templates-config-apply", "btn-miners-config-apply", "btn-mappings-config-apply",
     "btn-save-color-scheme", "btn-open-color-scheme-json", "btn-import-color-scheme-json",
     "btn-export-color-scheme-json",
 ];
@@ -5025,7 +5045,7 @@ function fmtUptime(sec) {
 const STATUS_TIMESTAMP_IDS = [
     "fs-status", "oc-status", "wdconfig-status",
     "saved-cmd-status", "backups-status", "statuslog-status",
-    "agentconf-status", "templates-config-status", "general-settings-status",
+    "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "general-settings-status",
     "stats-status",
 ];
 const NATIVE_TEXT_CONTENT_DESC = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
@@ -10231,7 +10251,7 @@ function switchSettingsMainTab(tabName) {
     document.querySelectorAll("#refresh-modal .settings-main-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
-    ["general-settings-status", "agentconf-status", "templates-config-status", "backups-status"].forEach((id) => {
+    ["general-settings-status", "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "backups-status"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.textContent = "";
     });
@@ -10256,6 +10276,20 @@ function switchSettingsMainTab(tabName) {
         if (rawEl && !rawEl.dataset.loaded) {
             rawEl.dataset.loaded = "1";
             loadTemplatesConfigTab();
+        }
+    }
+    if (tabName === "miners") {
+        const rawEl = document.getElementById("miners-config-raw");
+        if (rawEl && !rawEl.dataset.loaded) {
+            rawEl.dataset.loaded = "1";
+            loadMinersConfigTab();
+        }
+    }
+    if (tabName === "mappings") {
+        const rawEl = document.getElementById("mappings-config-raw");
+        if (rawEl && !rawEl.dataset.loaded) {
+            rawEl.dataset.loaded = "1";
+            loadMappingsConfigTab();
         }
     }
     if (tabName === "backups") {
@@ -20367,8 +20401,8 @@ function setTemplatesMinerStatus(text) {
 }
 function templatesCurrentKnownMiners() {
     try {
-        const cfg = JSON.parse(document.getElementById("templates-config-raw")?.value || "");
-        if (cfg && cfg.known_miners && typeof cfg.known_miners === "object") return cfg.known_miners;
+        const cfg = JSON.parse(document.getElementById("miners-config-raw")?.value || "");
+        if (cfg && typeof cfg === "object" && !Array.isArray(cfg) && Object.keys(cfg).length) return cfg;
     } catch (e) { /* the text below is not valid JSON, use what the dashboard loaded */ }
     return TEMPLATES_CONFIG.known_miners || {};
 }
@@ -20396,7 +20430,8 @@ function onTemplatesMinerSelect() {
     ta.value = JSON.stringify(name && def ? { [name]: def } : TEMPLATE_MINER_EXAMPLE, null, 4);
     setTemplatesMinerStatus(name ? `Loaded "${name}"` : "");
 }
-const TEMPLATES_REPO_DEFAULT_URL = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/config/templates.json";
+const MAPPINGS_REPO_DEFAULT_URL = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/config/mappings.json";
+const MINERS_REPO_DEFAULT_URL = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/config/miners.json";
 async function resetTemplatesMiner() {
     const sel = document.getElementById("templates-miner-select");
     const ta = document.getElementById("templates-miner-text");
@@ -20407,10 +20442,10 @@ async function resetTemplatesMiner() {
     }
     setTemplatesMinerStatus("Loading the repo default from GitHub...");
     try {
-        const res = await fetch(TEMPLATES_REPO_DEFAULT_URL, { cache: "no-cache" });
+        const res = await fetch(MINERS_REPO_DEFAULT_URL, { cache: "no-cache" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const repo = await res.json();
-        const def = repo && repo.known_miners ? repo.known_miners[name] : null;
+        const def = repo && typeof repo === "object" ? repo[name] : null;
         if (!def) {
             onTemplatesMinerSelect();
             setTemplatesMinerStatus(`"${name}" is not in the repo defaults, reloaded as it is now`);
@@ -20429,23 +20464,23 @@ function deleteTemplatesMiner() {
         setTemplatesMinerStatus("Pick a template to delete");
         return;
     }
-    const rawEl = document.getElementById("templates-config-raw");
+    const rawEl = document.getElementById("miners-config-raw");
     let cfg;
     try {
         cfg = JSON.parse(rawEl?.value || "");
     } catch (err) {
-        alert("The templates.json text below is not valid JSON, fix it first: " + err.message);
+        alert("The miners.json text below is not valid JSON, fix it first: " + err.message);
         return;
     }
-    if (!cfg.known_miners || cfg.known_miners[name] === undefined) {
-        setTemplatesMinerStatus(`"${name}" is not in known_miners`);
+    if (!cfg || typeof cfg !== "object" || cfg[name] === undefined) {
+        setTemplatesMinerStatus(`"${name}" is not in miners.json`);
         return;
     }
-    if (!confirm(`Remove the "${name}" template from the templates.json text? ( press Apply in the tab to save it on the server )`)) return;
-    delete cfg.known_miners[name];
+    if (!confirm(`Remove the "${name}" template from the miners.json text? ( press Apply in the tab to save it on the server )`)) return;
+    delete cfg[name];
     rawEl.value = JSON.stringify(cfg, null, 4);
-    resizeTemplatesConfigRaw();
-    const statusEl = document.getElementById("templates-config-status");
+    resizeMinersConfigRaw();
+    const statusEl = document.getElementById("miners-config-status");
     if (statusEl) statusEl.textContent = `"${name}" removed below, not saved yet - press Apply to save it on the server`;
     populateTemplatesMinerSelect();
     onTemplatesMinerSelect();
@@ -20469,21 +20504,21 @@ function testTemplatesMiner() {
 function applyTemplatesMiner() {
     const res = testTemplatesMiner();
     if (!res.ok) return;
-    const rawEl = document.getElementById("templates-config-raw");
+    const rawEl = document.getElementById("miners-config-raw");
     let cfg;
     try {
         cfg = JSON.parse(rawEl?.value || "");
     } catch (err) {
-        alert("The templates.json text below is not valid JSON, fix it first: " + err.message);
+        alert("The miners.json text below is not valid JSON, fix it first: " + err.message);
         return;
     }
-    if (!cfg.known_miners || typeof cfg.known_miners !== "object") cfg.known_miners = {};
-    const existing = Object.keys(res.obj).filter((n) => cfg.known_miners[n] !== undefined);
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
+    const existing = Object.keys(res.obj).filter((n) => cfg[n] !== undefined);
     if (existing.length && !confirm("Replace the existing template(s): " + existing.join(", ") + "?")) return;
-    Object.assign(cfg.known_miners, res.obj);
+    Object.assign(cfg, res.obj);
     rawEl.value = JSON.stringify(cfg, null, 4);
-    resizeTemplatesConfigRaw();
-    const statusEl = document.getElementById("templates-config-status");
+    resizeMinersConfigRaw();
+    const statusEl = document.getElementById("miners-config-status");
     if (statusEl) statusEl.textContent = "Template added below, not saved yet - press Apply to save it on the server";
     const names = Object.keys(res.obj);
     populateTemplatesMinerSelect();
@@ -20495,12 +20530,12 @@ const TEMPLATES_COIN_LISTS = {
     algocoin: {
         title: "Add/Edit algo to coin",
         example: { "my-algo": "COIN" },
-        help: 'One entry per algo: the key is the algo name ( lower case, e.g. <code>rx/zecnero2</code> ), the value is the coin ticker ( upper case ). Several can be added at once. This is <code>flightsheet_derivation.algo_to_coin</code>, the flightsheet builder uses it to name the coin from the algo. Test checks the format, Apply adds it to the templates.json text ( then press Apply there to save it on the server ).',
+        help: 'One entry per algo: the key is the algo name ( lower case, e.g. <code>rx/zecnero2</code> ), the value is the coin ticker ( upper case ). Several can be added at once. This is <code>flightsheet_derivation.algo_to_coin</code>, the flightsheet builder uses it to name the coin from the algo. Test checks the format, Apply adds it to the mappings.json text ( then press Apply there to save it on the server ).',
     },
     poolhint: {
         title: "Add/Edit pool coin hints",
         example: [["my-pool-word", "COIN"]],
-        help: 'A list of <code>["word", "COIN"]</code> pairs: when the pool url / name contains the lower case word, the coin is used. This is <code>flightsheet_derivation.pool_coin_hints</code>. The first matching hint wins. Test checks the format, Apply adds it to the templates.json text ( an existing word is replaced in place, a new one is added at the end ), then press Apply there to save it on the server.',
+        help: 'A list of <code>["word", "COIN"]</code> pairs: when the pool url / name contains the lower case word, the coin is used. This is <code>flightsheet_derivation.pool_coin_hints</code>. The first matching hint wins. Test checks the format, Apply adds it to the mappings.json text ( an existing word is replaced in place, a new one is added at the end ), then press Apply there to save it on the server.',
     },
 };
 let tcKindNow = "algocoin";
@@ -20510,11 +20545,11 @@ function tcStatus(kind, text) {
 }
 function tcCfg(showAlert) {
     try {
-        const cfg = JSON.parse(document.getElementById("templates-config-raw")?.value || "");
-        if (!cfg.flightsheet_derivation || typeof cfg.flightsheet_derivation !== "object") cfg.flightsheet_derivation = {};
-        return cfg;
+        const fd = JSON.parse(document.getElementById("mappings-config-raw")?.value || "");
+        if (!fd || typeof fd !== "object" || Array.isArray(fd)) throw new Error("the top level must be an object");
+        return { flightsheet_derivation: fd };
     } catch (err) {
-        if (showAlert) alert("The templates.json text below is not valid JSON, fix it first: " + err.message);
+        if (showAlert) alert("The mappings.json text below is not valid JSON, fix it first: " + err.message);
         return null;
     }
 }
@@ -20587,10 +20622,10 @@ function tcTest(kind) {
     return res;
 }
 function tcWrite(cfg, msg) {
-    const rawEl = document.getElementById("templates-config-raw");
-    rawEl.value = JSON.stringify(cfg, null, 4);
-    resizeTemplatesConfigRaw();
-    const statusEl = document.getElementById("templates-config-status");
+    const rawEl = document.getElementById("mappings-config-raw");
+    rawEl.value = JSON.stringify(cfg.flightsheet_derivation, null, 4);
+    resizeMappingsConfigRaw();
+    const statusEl = document.getElementById("mappings-config-status");
     if (statusEl) statusEl.textContent = msg + " below, not saved yet - press Apply to save it on the server";
 }
 function tcApply(kind) {
@@ -20629,7 +20664,7 @@ function tcDelete(kind) {
     }
     const cfg = tcCfg(true);
     if (!cfg) return;
-    if (!confirm(`Remove "${name}" from the templates.json text? ( press Apply in the tab to save it on the server )`)) return;
+    if (!confirm(`Remove "${name}" from the mappings.json text? ( press Apply in the tab to save it on the server )`)) return;
     const fd = cfg.flightsheet_derivation;
     if (kind === "poolhint") {
         fd.pool_coin_hints = (Array.isArray(fd.pool_coin_hints) ? fd.pool_coin_hints : []).filter((p) => String(p[0]) !== name);
@@ -20650,10 +20685,10 @@ async function tcReset(kind) {
     }
     tcStatus(kind, "Loading the repo default from GitHub...");
     try {
-        const res = await fetch(TEMPLATES_REPO_DEFAULT_URL, { cache: "no-cache" });
+        const res = await fetch(MAPPINGS_REPO_DEFAULT_URL, { cache: "no-cache" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const repo = await res.json();
-        const pair = tcPairs(kind, (repo && repo.flightsheet_derivation) || {}).find((p) => p[0] === name);
+        const pair = tcPairs(kind, (repo && typeof repo === "object" ? repo : {})).find((p) => p[0] === name);
         if (!pair) {
             tcOnSelect(kind);
             tcStatus(kind, `"${name}" is not in the repo defaults, reloaded as it is now`);
@@ -20703,8 +20738,8 @@ async function templatesLatestTag(repo) {
     return (await res.json()).tag || null;
 }
 async function updateTemplatesMinerVersions() {
-    const rawEl = document.getElementById("templates-config-raw");
-    const statusEl = document.getElementById("templates-config-status");
+    const rawEl = document.getElementById("miners-config-raw");
+    const statusEl = document.getElementById("miners-config-status");
     const btn = document.getElementById("btn-templates-update-versions");
     let cfg;
     try {
@@ -20713,9 +20748,9 @@ async function updateTemplatesMinerVersions() {
         alert(`Not valid JSON: ${err.message}`);
         return;
     }
-    const known = cfg && cfg.known_miners;
+    const known = cfg;
     if (!known || typeof known !== "object" || Array.isArray(known)) {
-        alert("known_miners not found in the templates.json text");
+        alert("The miners.json text is not an object of miners");
         return;
     }
     if (btn) btn.disabled = true;
@@ -20797,16 +20832,182 @@ function buildAgentApiConfCommand(known) {
     ].join("\n");
 }
 async function copyTemplatesAgentApiCmd() {
-    const statusEl = document.getElementById("templates-config-status");
+    const statusEl = document.getElementById("miners-config-status");
     const btn = document.getElementById("btn-templates-copy-api-cmd");
     const cmd = buildAgentApiConfCommand(templatesCurrentKnownMiners());
     if (!cmd) {
-        if (statusEl) statusEl.textContent = "No known miner template has an api_port";
+        if (statusEl) statusEl.textContent = "No miner in miners.json has an api_port";
         return;
     }
     await wdCopyText(cmd, btn);
     const n = (cmd.match(/_API_PORT=/g) || []).length;
     if (statusEl) statusEl.textContent = `Copied: sets ${n} miner api host / port in /etc/rigcontrol/rigcontrol-agent.conf, run it on the worker`;
+}
+function resizeMinersConfigRaw() {
+    autoGrowTextareaKeepScroll(document.getElementById("miners-config-raw"));
+}
+function scrollMinersPage(toBottom) {
+    const rawEl = document.getElementById("miners-config-raw");
+    if (!rawEl) return;
+    for (let n = rawEl.parentElement; n; n = n.parentElement) {
+        if (toBottom) { if (n.scrollHeight > n.clientHeight) n.scrollTop = n.scrollHeight; }
+        else if (n.scrollTop) n.scrollTop = 0;
+    }
+    window.scrollTo(0, toBottom ? document.documentElement.scrollHeight : 0);
+}
+function loadMinersConfigTab() {
+    const rawEl = document.getElementById("miners-config-raw");
+    const statusEl = document.getElementById("miners-config-status");
+    if (statusEl) statusEl.textContent = "Loading miners.json from server…";
+    return fetch(`${API}/api/miners-config`)
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(data => {
+            if (rawEl) rawEl.value = data.content ?? "";
+            resizeMinersConfigRaw();
+            if (statusEl) statusEl.textContent = "Loaded from server";
+            scrollMinersPage(false);
+        })
+        .catch(err => {
+            console.error("Failed to load miners.json", err);
+            if (statusEl) statusEl.textContent = "";
+            alert("Failed to load miners.json from server");
+        });
+}
+function applyMinersConfig() {
+    const rawEl = document.getElementById("miners-config-raw");
+    const statusEl = document.getElementById("miners-config-status");
+    const content = rawEl?.value ?? "";
+    let parsed;
+    try {
+        parsed = JSON.parse(content);
+    } catch (err) {
+        if (statusEl) statusEl.textContent = `Not valid JSON: ${err.message}`;
+        alert(`Not valid JSON: ${err.message}`);
+        return;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        if (statusEl) statusEl.textContent = "Top level must be a JSON object";
+        alert("Top level must be a JSON object ( one entry per miner )");
+        return;
+    }
+    if (statusEl) statusEl.textContent = "JSON OK";
+    const check = Object.keys(parsed).length ? validateKnownMinerTemplateText(JSON.stringify(parsed)) : { ok: true };
+    if (!check.ok) {
+        if (statusEl) statusEl.textContent = `miners: ${check.message}`;
+        if (!confirm(`Miner check failed:\n${check.message}\n\nSave anyway?`)) return;
+    }
+    if (!confirm("Save this content to miners.json on the server? This affects every dashboard and rig, not just this one.")) return;
+    if (statusEl) statusEl.textContent = "Saving…";
+    fetch(`${API}/api/miners-config/save`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+    })
+        .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+            return data;
+        })
+        .then(() => {
+            if (statusEl) statusEl.textContent = "Saved - reloading into this dashboard...";
+            return loadTemplatesConfig();
+        })
+        .then(() => {
+            if (statusEl) statusEl.textContent = "Saved and applied";
+            scrollMinersPage(false);
+        })
+        .catch(err => {
+            console.error("Failed to save miners.json", err);
+            if (statusEl) statusEl.textContent = "";
+            alert(`Failed to save miners.json: ${err.message}`);
+        });
+}
+function resizeMappingsConfigRaw() {
+    autoGrowTextareaKeepScroll(document.getElementById("mappings-config-raw"));
+}
+function scrollMappingsPage(toBottom) {
+    const rawEl = document.getElementById("mappings-config-raw");
+    if (!rawEl) return;
+    for (let n = rawEl.parentElement; n; n = n.parentElement) {
+        if (toBottom) { if (n.scrollHeight > n.clientHeight) n.scrollTop = n.scrollHeight; }
+        else if (n.scrollTop) n.scrollTop = 0;
+    }
+    window.scrollTo(0, toBottom ? document.documentElement.scrollHeight : 0);
+}
+function loadMappingsConfigTab() {
+    const rawEl = document.getElementById("mappings-config-raw");
+    const statusEl = document.getElementById("mappings-config-status");
+    if (statusEl) statusEl.textContent = "Loading mappings.json from server…";
+    return fetch(`${API}/api/mappings-config`)
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(data => {
+            if (rawEl) rawEl.value = data.content ?? "";
+            resizeMappingsConfigRaw();
+            if (statusEl) statusEl.textContent = "Loaded from server";
+            scrollMappingsPage(false);
+        })
+        .catch(err => {
+            console.error("Failed to load mappings.json", err);
+            if (statusEl) statusEl.textContent = "";
+            alert("Failed to load mappings.json from server");
+        });
+}
+function applyMappingsConfig() {
+    const rawEl = document.getElementById("mappings-config-raw");
+    const statusEl = document.getElementById("mappings-config-status");
+    const content = rawEl?.value ?? "";
+    let parsed;
+    try {
+        parsed = JSON.parse(content);
+    } catch (err) {
+        if (statusEl) statusEl.textContent = `Not valid JSON: ${err.message}`;
+        alert(`Not valid JSON: ${err.message}`);
+        return;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        if (statusEl) statusEl.textContent = "Top level must be a JSON object";
+        alert("Top level must be a JSON object");
+        return;
+    }
+    const bad = Object.keys(parsed).filter((k) => !parsed[k] || typeof parsed[k] !== "object");
+    if (bad.length) {
+        const msg = `${bad.join(", ")} must be an object or a list`;
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+        return;
+    }
+    if (statusEl) statusEl.textContent = "JSON OK";
+    if (!confirm("Save this content to mappings.json on the server? This affects every dashboard, not just this one.")) return;
+    if (statusEl) statusEl.textContent = "Saving…";
+    fetch(`${API}/api/mappings-config/save`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+    })
+        .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+            return data;
+        })
+        .then(() => {
+            if (statusEl) statusEl.textContent = "Saved - reloading into this dashboard...";
+            return loadTemplatesConfig();
+        })
+        .then(() => {
+            if (statusEl) statusEl.textContent = "Saved and applied";
+            scrollMappingsPage(false);
+        })
+        .catch(err => {
+            console.error("Failed to save mappings.json", err);
+            if (statusEl) statusEl.textContent = "";
+            alert(`Failed to save mappings.json: ${err.message}`);
+        });
 }
 function applyTemplatesConfig() {
     const rawEl = document.getElementById("templates-config-raw");
@@ -21271,7 +21472,7 @@ async function runBackupsBackup() {
         setBackupsActionOutput("Backup failed - see console");
     }
 }
-const BACKUP_SERVER_FILE_TARGET_IDS = new Set(["server_config", "templates"]);
+const BACKUP_SERVER_FILE_TARGET_IDS = new Set(["server_config", "templates", "miners", "mappings"]);
 async function runBackupsRestore() {
     const ids = getSelectedBackupFileIds();
     if (ids.length === 0) {
@@ -23535,6 +23736,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-miner-close")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("btn-templates-miner-close-x")?.addEventListener("click", closeTemplatesMinerModal);
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
+    document.getElementById("miners-config-raw")?.addEventListener("input", resizeMinersConfigRaw);
+    document.getElementById("mappings-config-raw")?.addEventListener("input", resizeMappingsConfigRaw);
+    document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); loadTemplatesConfig(); });
+    document.getElementById("btn-mappings-config-apply")?.addEventListener("click", applyMappingsConfig);
+    document.getElementById("btn-mappings-scroll-top")?.addEventListener("click", () => scrollMappingsPage(false));
+    document.getElementById("btn-mappings-scroll-bottom")?.addEventListener("click", () => scrollMappingsPage(true));
+    document.getElementById("btn-miners-config-reload")?.addEventListener("click", () => { loadMinersConfigTab(); loadTemplatesConfig(); });
+    document.getElementById("btn-miners-config-apply")?.addEventListener("click", applyMinersConfig);
+    document.getElementById("btn-miners-scroll-top")?.addEventListener("click", () => scrollMinersPage(false));
+    document.getElementById("btn-miners-scroll-bottom")?.addEventListener("click", () => scrollMinersPage(true));
     document.getElementById("agentconf-restart-after-apply")?.addEventListener("change", (e) => {
         const rawEl = document.getElementById("agentconf-raw");
         if (!rawEl) return;

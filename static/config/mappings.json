@@ -1,0 +1,70 @@
+{
+    "algo_to_coin": {
+        "autolykos2": "ERG",
+        "btx": "BTX",
+        "dynex": "DNX",
+        "keryxhash": "KRX",
+        "pearlhash": "PRL",
+        "qhash": "QTC",
+        "qubic": "QUBIC",
+        "rx/zecnero2": "ZMR",
+        "verushash": "VRSC",
+        "warthog": "WART",
+        "xelishashv3": "XEL"
+    },
+    "pool_coin_hints": [
+        [
+            "xmr",
+            "XMR"
+        ],
+        [
+            "zephyr",
+            "ZEPH"
+        ],
+        [
+            "tari",
+            "XTM"
+        ],
+        [
+            "xtm",
+            "XTM"
+        ],
+        [
+            "quai",
+            "QUAI"
+        ],
+        [
+            "ergo",
+            "ERG"
+        ],
+        [
+            "warthog",
+            "WART"
+        ],
+        [
+            "xelis",
+            "XEL"
+        ],
+        [
+            "qtc",
+            "QTC"
+        ],
+        [
+            "pearl",
+            "PRL"
+        ],
+        [
+            "etica",
+            "ETI"
+        ]
+    ],
+    "ambiguous_algo_defaults": {
+        "rx/0": null,
+        "kawpow": null
+    },
+    "pool_slug_overrides": {
+        "luckypool": "luckypoolio",
+        "vipor": "vipornet",
+        "pearlhash": "pearlhash.xyz"
+    }
+}

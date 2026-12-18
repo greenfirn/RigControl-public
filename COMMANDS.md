@@ -76,14 +76,14 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 
 ## Update the miner template versions ( server )
 
-On the dashboard server, shows what would change in `templates.json` ( the `version` of each known miner, from the latest GitHub release ), nothing is written:
+On the dashboard server, shows what would change in `miners.json` ( the `version` of each known miner, from the latest GitHub release ), nothing is written:
 
 ```bash
 curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Miner-scripts/update_template_versions.py" -o /tmp/update_template_versions.py
-python3 /tmp/update_template_versions.py /path/to/rigcontrol-server/static/config/templates.json
+python3 /tmp/update_template_versions.py /path/to/rigcontrol-server/static/config/miners.json
 ```
 
-Add `--write` to save, `-m xmrig` to check only one template ( repeatable ). Then Settings > Server > Templates > Reload and Apply. `GITHUB_TOKEN` is used when set ( rate limit ).
+Add `--write` to save, `-m xmrig` to check only one template ( repeatable ). Then Settings > Miners > Reload and Apply. `GITHUB_TOKEN` is used when set ( rate limit ).
 
 ## Install / update miner-control
 

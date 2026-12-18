@@ -16,7 +16,7 @@
 
 > **miner api settings:**
 >
-> * known miners get api flags added automatically from the server templates ( Settings > Server > Templates )
+> * known miners get api flags added automatically from the server miner templates ( Settings > Miners )
 > * when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats. see [miner api settings](#miner-api-settings)
 > * on ubuntu workers the agent can also find a custom miner's api port itself, turn on `API_DISCOVERY=1` in `rigcontrol-agent.conf` ( off by default ), see [api discovery](../rigcontrol_agent/step-by-step.md#7-miner-api-ports-and-discovery)
 
@@ -82,7 +82,7 @@ xmrig gpu     --http-host=127.0.0.1 --http-port=18081
 t-rex         --api-bind 127.0.0.1:4067
 ```
 
-the api flags are added to the miner command by the flightsheet builder in the dashboard, from the known miner template in `templates.json` ( Settings > Server > Templates: `api_args`, `api_host`, `api_port` ), and the host and port are saved in the flightsheet ( `rig-<gpu|cpu|aux>.json` ) for the agent. there is no `api.conf` and no `add_api_flags` in miner-control any more. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` still overrides the flightsheet value. a flightsheet made before this change has no api flags / values, apply it again from the dashboard.
+the api flags are added to the miner command by the flightsheet builder in the dashboard, from the known miner template in `miners.json` ( Settings > Miners: `api_args`, `api_host`, `api_port` ), and the host and port are saved in the flightsheet ( `rig-<gpu|cpu|aux>.json` ) for the agent. there is no `api.conf` and no `add_api_flags` in miner-control any more. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` still overrides the flightsheet value. a flightsheet made before this change has no api flags / values, apply it again from the dashboard.
 
 ### rabid-miner-cpu template example
 

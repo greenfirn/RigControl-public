@@ -264,6 +264,8 @@ miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templ
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0}
 coin_profit_state: dict = {}
+coins_legacy_from_config = None
+coins_in_config = False
 server_flags: dict = {"full_refresh": True}
 dashboard_since = 0.0
 last_refresh_ts = 0.0
@@ -2028,6 +2030,78 @@ def _cmd_history_restore(items: List[Dict[str, Any]], missing_only: bool = False
     return inserted
 def _templates_file_path():
     return STATIC_DIR / "config" / "templates.json"
+def _miners_file_path():
+    return STATIC_DIR / "config" / "miners.json"
+def _mappings_file_path():
+    return STATIC_DIR / "config" / "mappings.json"
+def migrate_mappings():
+    """Older versions kept the flightsheet mappings ( algo to coin, pool coin hints, ... ) in templates.json ( flightsheet_derivation ). Moves them into
+    mappings.json once: your entries win, entries you do not have are filled from the mappings.json of the repo, then flightsheet_derivation is removed
+    from templates.json ( backup templates.json.bak-mappings )"""
+    tpath, mpath = _templates_file_path(), _mappings_file_path()
+    try:
+        text = tpath.read_text(encoding="utf-8")
+        tcfg = json.loads(text)
+    except (OSError, ValueError):
+        return
+    old = tcfg.get("flightsheet_derivation") if isinstance(tcfg, dict) else None
+    if not isinstance(old, dict):
+        return
+    try:
+        new = json.loads(mpath.read_text(encoding="utf-8"))
+        if not isinstance(new, dict):
+            new = {}
+    except (OSError, ValueError):
+        new = {}
+    merged = json.loads(json.dumps(old))
+    for k, v in new.items():
+        if k not in merged:
+            merged[k] = v
+        elif isinstance(v, dict) and isinstance(merged[k], dict):
+            for kk, vv in v.items():
+                merged[k].setdefault(kk, vv)
+    try:
+        write_text_atomic(mpath, json.dumps(merged, indent=4, ensure_ascii=False) + "\n")
+        write_text_atomic(tpath.with_name(tpath.name + ".bak-mappings"), text)
+        del tcfg["flightsheet_derivation"]
+        write_text_atomic(tpath, json.dumps(tcfg, indent=4, ensure_ascii=False) + "\n")
+        log(f"[Mappings] Moved the flightsheet mappings from templates.json to {mpath} ( backup: templates.json.bak-mappings )")
+    except OSError as e:
+        log(f"[Mappings] Could not move flightsheet_derivation into mappings.json ( {e} ), templates.json was left as it is")
+def migrate_known_miners():
+    """Older versions kept the known miners in templates.json ( known_miners ). Moves them into miners.json once: the miners and values you had win,
+    keys you do not have are filled from the miners.json of the repo, miners only in the repo are added, then known_miners is removed from templates.json
+    ( backup templates.json.bak-miners )"""
+    tpath, mpath = _templates_file_path(), _miners_file_path()
+    try:
+        text = tpath.read_text(encoding="utf-8")
+        tcfg = json.loads(text)
+    except (OSError, ValueError):
+        return
+    old = tcfg.get("known_miners") if isinstance(tcfg, dict) else None
+    if not isinstance(old, dict):
+        return
+    try:
+        new = json.loads(mpath.read_text(encoding="utf-8"))
+        if not isinstance(new, dict):
+            new = {}
+    except (OSError, ValueError):
+        new = {}
+    merged = json.loads(json.dumps(old))
+    for name, d in new.items():
+        if name not in merged or not isinstance(merged[name], dict) or not isinstance(d, dict):
+            merged.setdefault(name, d)
+            continue
+        for k, v in d.items():
+            merged[name].setdefault(k, v)
+    try:
+        write_text_atomic(mpath, json.dumps(merged, indent=4, ensure_ascii=False) + "\n")
+        write_text_atomic(tpath.with_name(tpath.name + ".bak-miners"), text)
+        del tcfg["known_miners"]
+        write_text_atomic(tpath, json.dumps(tcfg, indent=4, ensure_ascii=False) + "\n")
+        log(f"[Miners] Moved {len(old)} known miner(s) from templates.json to {mpath} ( backup: templates.json.bak-miners )")
+    except OSError as e:
+        log(f"[Miners] Could not move known_miners into miners.json ( {e} ), templates.json was left as it is")
 class _JsonFileStub:
     def __init__(self, path):
         self._path = path
@@ -2241,6 +2315,38 @@ BACKUP_TARGETS = [
             {"AttributeName": "FileId", "AttributeType": "S"},
         ],
     },
+    {
+        "id": "miners",
+        "label": "Miners",
+        "file_name": "miners.json",
+        "local_db": lambda: _JsonFileStub(_miners_file_path()),
+        "scan_fn": lambda: _json_file_scan(_miners_file_path()),
+        "restore_fn": lambda items, missing_only=False: _json_file_restore(_miners_file_path(), items, missing_only),
+        "wipe_fn": lambda: _json_file_wipe(_miners_file_path()),
+        "dynamo_table": "RigControlMiners",
+        "key_schema": [
+            {"AttributeName": "FileId", "KeyType": "HASH"},
+        ],
+        "attr_defs": [
+            {"AttributeName": "FileId", "AttributeType": "S"},
+        ],
+    },
+    {
+        "id": "mappings",
+        "label": "Mappings",
+        "file_name": "mappings.json",
+        "local_db": lambda: _JsonFileStub(_mappings_file_path()),
+        "scan_fn": lambda: _json_file_scan(_mappings_file_path()),
+        "restore_fn": lambda items, missing_only=False: _json_file_restore(_mappings_file_path(), items, missing_only),
+        "wipe_fn": lambda: _json_file_wipe(_mappings_file_path()),
+        "dynamo_table": "RigControlMappings",
+        "key_schema": [
+            {"AttributeName": "FileId", "KeyType": "HASH"},
+        ],
+        "attr_defs": [
+            {"AttributeName": "FileId", "AttributeType": "S"},
+        ],
+    },
 ]
 def get_backup_target(target_id: str):
     for t in BACKUP_TARGETS:
@@ -2395,7 +2501,7 @@ def test_dynamodb_connection():
         return {"ok": False, "message": f"Connection failed: {e}"}
     raise RuntimeError("No valid AWS credentials found in CSV")
 def load_all_settings():
-    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE, fan_migrated
+    global BROADCAST_INTERVAL, OFFLINE_PING_INTERVAL, OFFLINE_THRESHOLD, WS_PUSH_MIN_INTERVAL, MISSED_REFRESH_THRESHOLD, notification_settings, quick_actions, telemetry_visible_groups, CMD_ACK_TIMEOUT, CMD_RETRY_MAX_AGE, fan_migrated, coins_legacy_from_config
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r") as f:
@@ -2421,14 +2527,7 @@ def load_all_settings():
                 coin_profit["enabled"] = bool(_cp.get("enabled", True))
                 coin_profit["refresh_minutes"] = max(1, min(1440, int(_cp.get("refresh_minutes") or 10)))
                 coin_profit.update(_coin_power_clean(_cp))
-                _cc = _cp.get("coins")
-                try:
-                    validate_coin_profit_coins(_cc)
-                    coin_profit["coins"] = _cc
-                except ValueError as _e:
-                    log(f"[CoinProfit] Saved coins ignored, using the defaults: {_e}")
-            if not coin_profit.get("coins"):
-                coin_profit["coins"] = _coin_profit_default()["coins"]
+                coins_legacy_from_config = _cp.get("coins")
             action_notices[:] = [n for n in (config.get("action_notices") or []) if isinstance(n, dict) and n.get("text")][-20:]
             if not isinstance(miner_version_check.get("latest"), dict):
                 miner_version_check["latest"] = {}
@@ -2518,7 +2617,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "coin_profit": {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "coins": coin_profit["coins"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"]},
+            "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
@@ -3204,8 +3303,8 @@ def github_latest_tag(repo):
             return r["tag_name"]
     return None
 def _known_miners():
-    with open(_templates_file_path(), "r", encoding="utf-8") as f:
-        known = (json.load(f) or {}).get("known_miners")
+    with open(_miners_file_path(), "r", encoding="utf-8") as f:
+        known = json.load(f)
     return known if isinstance(known, dict) else {}
 MINER_KEY_ALIASES = {"wildrig": "wildrig-multi"}
 MINER_NO_VERSION = {"", "unknown", "n/a", "na", "none", "-", "null"}
@@ -3376,12 +3475,12 @@ def miner_updates_shown_templates(tups):
             out.append(u)
     return out
 def apply_miner_template_versions(ups):
-    """Blocking, run in a thread: writes the new versions into templates.json ( backup next to it first ), same 4 space layout the Templates tab saves"""
-    path = _templates_file_path()
+    """Blocking, run in a thread: writes the new versions into miners.json ( backup next to it first ), same 4 space layout the Miners tab saves"""
+    path = _miners_file_path()
     with open(path, "r", encoding="utf-8") as f:
         text = f.read()
     cfg = json.loads(text)
-    known = cfg.get("known_miners") or {}
+    known = cfg
     changed = 0
     for u in ups:
         d = known.get(u["name"])
@@ -3418,7 +3517,7 @@ async def check_miner_versions():
         if tups:
             try:
                 n = await asyncio.to_thread(apply_miner_template_versions, tups)
-                auto_note = f", {n} template version(s) updated automatically ( backup: templates.json.bak-versions )"
+                auto_note = f", {n} template version(s) updated automatically ( backup: miners.json.bak-versions )"
                 await push_action_notice_to_ws("Miner template versions updated automatically: " + ", ".join(f"{u['name']} {u['current'] or '-'} -> {u['latest']}" for u in miner_updates_shown_templates(tups)), persist=True)
             except Exception as e:
                 auto_note = f", automatic template update failed: {e}"
@@ -3449,34 +3548,6 @@ async def miner_version_loop():
         except Exception as e:
             log(f"[MinerVersions] Loop error: {e}")
         await asyncio.sleep(60)
-COIN_PROFIT_DEFAULT_COINS = {
-    "ZMR": {
-        "name": "Zecnero",
-        "algos": ["rx/zecnero2", "randomzecnero", "rx/zecnero"],
-        "worker_types": ["cpu"],
-        "sources": {
-            "network_hashrate_hs": {"url": "https://explorer.zecnero.org/api/v1/difficulty", "path": "hashrate[2].hashes_per_second"},
-            "block_time_s": {"url": "https://explorer.zecnero.org/api/v1/difficulty", "path": "target_spacing_seconds"},
-            "reward": {"url": "https://explorer.zecnero.org/api/v1/supply", "path": "next_block_reward.miner_zat"}
-        },
-        "reward_divisor": 100000000,
-        "pool_fee_pct": 1.0,
-        "price_usd": None
-    },
-    "PRL": {
-        "name": "Pearl",
-        "algos": ["pearlhash", "pearl"],
-        "worker_types": ["gpu"],
-        "sources": {
-            "network_hashrate_hs": {"url": "https://api.prlscan.com/web/analytics/hashrate?range=24h", "path": "items[-1].estimated_hashrate_hps"},
-            "block_time_s": {"value": 200},
-            "reward": {"url": "https://api.prlscan.com/web/blocks?limit=1", "path": "items[0].reward_grains"}
-        },
-        "reward_divisor": 100000000,
-        "pool_fee_pct": 1.0,
-        "price_usd": {"url": "https://api.prlscan.com/web/market/prl", "path": "price_usd"}
-    }
-}
 def _coin_power_clean(src):
     """cpu_watts ( CPU model text -> watts ), cpu_default_watts, kwh_price_usd from a dict, bad values raise ValueError"""
     out = {}
@@ -3499,14 +3570,78 @@ def _coin_power_clean(src):
                 raise ValueError(f"{key} must be a number 0 - {hi}")
             out[key] = v
     return out
-def _coin_profit_default():
-    return {"enabled": True, "refresh_minutes": 10, "coins": json.loads(json.dumps(COIN_PROFIT_DEFAULT_COINS))}
+def _coins_file_path():
+    return STATIC_DIR / "config" / "coins.json"
+def read_coins_file():
+    """( coins, error ): static/config/coins.json is the only place the coin definitions live, coins is None when it can not be used"""
+    path = _coins_file_path()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        validate_coin_profit_coins(data)
+        return data, ""
+    except FileNotFoundError:
+        return None, f"{path} not found"
+    except (OSError, ValueError) as e:
+        return None, str(e)
+def write_coins_file(coins):
+    write_text_atomic(_coins_file_path(), json.dumps(coins, indent=4, ensure_ascii=False) + "\n")
+def load_coin_profit_coins():
+    """Loads the coins from coins.json. Coins an older version saved in rigcontrol_config.json are moved into the file once ( the repo's
+    values fill the keys that were empty, coins that are only in the repo are added ) and are no longer kept in the config"""
+    global coins_legacy_from_config, coins_in_config
+    file_coins, err = read_coins_file()
+    legacy, coins_legacy_from_config = coins_legacy_from_config, None
+    if legacy:
+        try:
+            validate_coin_profit_coins(legacy)
+        except ValueError as e:
+            log(f"[CoinProfit] Coins saved in the config ignored: {e}")
+            legacy = None
+    if legacy:
+        merged = json.loads(json.dumps(legacy))
+        for sym, fc in (file_coins or {}).items():
+            if sym not in merged:
+                merged[sym] = fc
+                continue
+            for k, v in fc.items():
+                if merged[sym].get(k) is None:
+                    merged[sym][k] = v
+        try:
+            write_coins_file(merged)
+            coins_in_config = False
+            log(f"[CoinProfit] Moved {len(merged)} coin(s) from rigcontrol_config.json to {_coins_file_path()}")
+            coin_profit["coins"] = merged
+            save_all_settings()
+        except OSError as e:
+            coins_in_config = True
+            log(f"[CoinProfit] Could not write coins.json ( {e} ), the coins stay in rigcontrol_config.json")
+        coin_profit["coins"] = merged
+    elif file_coins is not None:
+        coin_profit["coins"] = file_coins
+    else:
+        coin_profit["coins"] = {}
+        log(f"[CoinProfit] No coins loaded: {err}")
+def _coin_profit_config():
+    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"]}
+    if coins_in_config:
+        d["coins"] = coin_profit["coins"]
+    return d
 def json_path_get(obj, path):
-    """a.b[2].c -> value, None when the path is not there"""
+    """a.b[2].c -> value, [key=text].c picks the list item whose key is text, None when the path is not there"""
     cur = obj
-    for part in re.findall(r"[^.\[\]]+|\[-?\d+\]", str(path or "")):
-        if part.startswith("["):
-            i = int(part[1:-1])
+    for part in re.findall(r"\[[^\]]*\]|[^.\[\]]+", str(path or "")):
+        if part.startswith("[") and "=" in part:
+            k, _, want = part[1:-1].partition("=")
+            if not isinstance(cur, list):
+                return None
+            cur = next((x for x in cur if isinstance(x, dict) and str(x.get(k)) == want), None)
+            if cur is None:
+                return None
+        elif part.startswith("["):
+            try:
+                i = int(part[1:-1])
+            except ValueError:
+                return None
             if not isinstance(cur, list) or not (-len(cur) <= i < len(cur)):
                 return None
             cur = cur[i]
@@ -4975,6 +5110,12 @@ async def put_coin_profit_config(payload: dict):
         raise HTTPException(400, str(e))
     if not 1 <= minutes <= 1440:
         raise HTTPException(400, "refresh_minutes must be 1 - 1440")
+    global coins_in_config
+    try:
+        await asyncio.to_thread(write_coins_file, coins)
+    except OSError as e:
+        raise HTTPException(500, f"Could not write coins.json: {e}")
+    coins_in_config = False
     coin_profit["enabled"] = bool(payload.get("enabled"))
     coin_profit["refresh_minutes"] = minutes
     coin_profit["coins"] = coins
@@ -5137,8 +5278,9 @@ async def update_telemetry_columns(payload: TelemetryColumnsIn):
 async def lifespan(app: FastAPI):
     global mqtt_stop, mqtt_task, scheduler_task, miner_version_task, coin_profit_task, dashboard_since, last_offline_ping_ts
     load_all_settings()
-    if not coin_profit.get("coins"):
-        coin_profit["coins"] = _coin_profit_default()["coins"]
+    migrate_known_miners()
+    migrate_mappings()
+    load_coin_profit_coins()
     async with clients_lock:
         connected_clients.clear()
     dashboard_since = 0.0
@@ -5372,6 +5514,67 @@ async def save_templates_config(payload: dict):
         raise HTTPException(500, f"Failed to save templates.json: {e}")
     log(f"[Templates] Saved {path}")
     await push_miner_updates()
+    return {"ok": True}
+@router.get("/api/miners-config")
+async def get_miners_config():
+    """Raw text of static/config/miners.json, for the Settings modal's Miners tab"""
+    path = _miners_file_path()
+    if not path.exists():
+        raise HTTPException(404, "miners.json not found")
+    try:
+        content = await asyncio.to_thread(path.read_text, encoding="utf-8")
+    except Exception as e:
+        raise HTTPException(500, f"Failed to read miners.json: {e}")
+    return {"ok": True, "content": content}
+@router.post("/api/miners-config/save")
+async def save_miners_config(payload: dict):
+    """Writes the Settings modal's Miners tab content back to static/config/miners.json on disk"""
+    content = payload.get("content")
+    if content is None or not isinstance(content, str) or not content.strip():
+        raise HTTPException(400, "content is required")
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError as e:
+        raise HTTPException(400, f"Not valid JSON: {e}")
+    if not isinstance(data, dict) or not all(isinstance(v, dict) for v in data.values()):
+        raise HTTPException(400, "miners.json must be an object with one object per miner")
+    path = _miners_file_path()
+    try:
+        await asyncio.to_thread(write_text_atomic, path, content)
+    except Exception as e:
+        raise HTTPException(500, f"Failed to save miners.json: {e}")
+    log(f"[Miners] Saved {path}")
+    await push_miner_updates()
+    return {"ok": True}
+@router.get("/api/mappings-config")
+async def get_mappings_config():
+    """Raw text of static/config/mappings.json, for the Settings modal's Mappings tab"""
+    path = _mappings_file_path()
+    if not path.exists():
+        raise HTTPException(404, "mappings.json not found")
+    try:
+        content = await asyncio.to_thread(path.read_text, encoding="utf-8")
+    except Exception as e:
+        raise HTTPException(500, f"Failed to read mappings.json: {e}")
+    return {"ok": True, "content": content}
+@router.post("/api/mappings-config/save")
+async def save_mappings_config(payload: dict):
+    """Writes the Settings modal's Mappings tab content back to static/config/mappings.json on disk"""
+    content = payload.get("content")
+    if content is None or not isinstance(content, str) or not content.strip():
+        raise HTTPException(400, "content is required")
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError as e:
+        raise HTTPException(400, f"Not valid JSON: {e}")
+    if not isinstance(data, dict) or not all(isinstance(v, (dict, list)) for v in data.values()):
+        raise HTTPException(400, "mappings.json must be an object, each entry an object or a list")
+    path = _mappings_file_path()
+    try:
+        await asyncio.to_thread(write_text_atomic, path, content)
+    except Exception as e:
+        raise HTTPException(500, f"Failed to save mappings.json: {e}")
+    log(f"[Mappings] Saved {path}")
     return {"ok": True}
 @router.get("/sw.js")
 async def dashboard_service_worker():

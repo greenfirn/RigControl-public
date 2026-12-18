@@ -827,14 +827,14 @@
                     <label for="templates-miner-select">Template</label>
                     <select id="templates-miner-select" class="cmd-select" title="Pick a current template to load it into the box below for editing, or New for an empty example"></select>
                 </div>
-                <div class="input-help">One entry per miner, the key is the miner name ( lower case ). <code>algo_flag</code>, <code>url_mode</code> ( full / bare ), <code>pool_join</code> ( repeat / comma / space ) and <code>pool_template</code> ( with %POOL%, %WALLET%, %PASS% ) are needed. Optional: <code>suffix_template</code>, and the miner api: <code>api_host</code>, <code>api_port</code>, <code>api_args</code> ( the api command line, with %API_HOST% and %API_PORT% ). A miner without an api can use <code>log_path</code> ( %SLOT% = gpu / cpu / aux ) and <code>log_style</code> ( generic or blocks ), the agent then reads hashrate and shares from its log. A miner that is not one of the built-in ones is installed and started like a custom miner: <code>bin</code> ( binary name, default the miner name ) and optional <code>install_url</code> ( download link, a tar / zip / plain binary ) with <code>version</code> and <code>install_sha256_url</code> ( link to the checksum file the miner publishes, usually <code>%INSTALL_URL%.sha256</code>, the worker checks the download against it ): %VERSION% in the link is replaced by the flightsheet Miner version when it is filled in, otherwise by this <code>version</code> ( the fallback ). The flightsheet builder adds <code>api_args</code> to the generated command unless the ARGS already use one of those flags. Test checks the format, Apply adds it to known_miners in the templates.json text ( then press Apply there to save it on the server ).</div>
+                <div class="input-help">One entry per miner, the key is the miner name ( lower case ). <code>algo_flag</code>, <code>url_mode</code> ( full / bare ), <code>pool_join</code> ( repeat / comma / space ) and <code>pool_template</code> ( with %POOL%, %WALLET%, %PASS% ) are needed. Optional: <code>suffix_template</code>, and the miner api: <code>api_host</code>, <code>api_port</code>, <code>api_args</code> ( the api command line, with %API_HOST% and %API_PORT% ). A miner without an api can use <code>log_path</code> ( %SLOT% = gpu / cpu / aux ) and <code>log_style</code> ( generic or blocks ), the agent then reads hashrate and shares from its log. A miner that is not one of the built-in ones is installed and started like a custom miner: <code>bin</code> ( binary name, default the miner name ) and optional <code>install_url</code> ( download link, a tar / zip / plain binary ) with <code>version</code> and <code>install_sha256_url</code> ( link to the checksum file the miner publishes, usually <code>%INSTALL_URL%.sha256</code>, the worker checks the download against it ): %VERSION% in the link is replaced by the flightsheet Miner version when it is filled in, otherwise by this <code>version</code> ( the fallback ). The flightsheet builder adds <code>api_args</code> to the generated command unless the ARGS already use one of those flags. Test checks the format, Apply adds it to the miners.json text ( then press Apply there to save it on the server ).</div>
                 <textarea id="templates-miner-text" class="fs-pools-textarea templates-miner-text" spellcheck="false"></textarea>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn secondary" id="btn-templates-miner-test" title="Check that this is valid JSON with the needed fields">Test</button>
-                <button class="cmd-btn send-it" id="btn-templates-miner-apply" title="Add this to known_miners in the templates.json text">Apply</button>
+                <button class="cmd-btn send-it" id="btn-templates-miner-apply" title="Add this to the miners.json text">Apply</button>
                 <button class="cmd-btn secondary" id="btn-templates-miner-reset" title="Set the picked template back to the default shipped in the RigControl repo ( loaded from GitHub ), discarding the edits in the box. New: the example">Reset</button>
-                <button class="cmd-btn danger" id="btn-templates-miner-delete" title="Remove the picked template from known_miners in the templates.json text">Delete</button>
+                <button class="cmd-btn danger" id="btn-templates-miner-delete" title="Remove the picked template from the miners.json text">Delete</button>
                 <button class="cmd-btn cancel" id="btn-templates-miner-close">Close</button>
             </div>
         </div>
@@ -856,9 +856,9 @@
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn secondary" id="btn-templates-coin-test" title="Check that this is valid JSON in the right format">Test</button>
-                <button class="cmd-btn send-it" id="btn-templates-coin-apply" title="Add this to the templates.json text, an existing entry with the same name is replaced">Apply</button>
+                <button class="cmd-btn send-it" id="btn-templates-coin-apply" title="Add this to the mappings.json text, an existing entry with the same name is replaced">Apply</button>
                 <button class="cmd-btn secondary" id="btn-templates-coin-reset" title="Set the picked entry back to the default shipped in the RigControl repo ( loaded from GitHub ), discarding the edits in the box. New: the example">Reset</button>
-                <button class="cmd-btn danger" id="btn-templates-coin-delete" title="Remove the picked entry from the templates.json text">Delete</button>
+                <button class="cmd-btn danger" id="btn-templates-coin-delete" title="Remove the picked entry from the mappings.json text">Delete</button>
                 <button class="cmd-btn cancel" id="btn-templates-coin-close">Close</button>
             </div>
         </div>
@@ -3064,9 +3064,9 @@
                                 </div>
                             </div>
                             <div class="field-group field-half">
-                                <label for="fs-field-miner" title="see templates in settings to add more miners">MINER</label>
+                                <label for="fs-field-miner" title="see Settings > Miners to add more miners">MINER</label>
                                 <div class="fs-miner-autocomplete">
-                                    <input type="text" id="fs-field-miner" class="fs-field-input" autocomplete="off" title="see templates in settings to add more miners" />
+                                    <input type="text" id="fs-field-miner" class="fs-field-input" autocomplete="off" title="see Settings > Miners to add more miners" />
                                     <button type="button" class="fs-pool-add-btn fs-miner-info-btn" id="btn-fs-miner-info" title="Miner template">i</button>
                                     <button type="button" class="fs-pool-add-btn fs-miner-config-gear-btn" id="btn-fs-open-miner-config" title="Open a focused, tabbed miner configuration view (GPU/CPU/AUX)">&#9881;</button>
                                     <div id="fs-miner-suggestions" class="fs-miner-suggestions hidden"></div>
@@ -3613,14 +3613,18 @@
                 </span>
                 <span id="general-settings-status" class="wdconfig-status"></span>
                 <span id="templates-config-status" class="wdconfig-status"></span>
+                <span id="miners-config-status" class="wdconfig-status"></span>
+                <span id="mappings-config-status" class="wdconfig-status"></span>
                 <span id="backups-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
             <div class="settings-main-tabs" id="settings-main-tabs">
                 <button type="button" class="settings-main-tab-btn active" id="settings-main-tab-btn-docs" data-tab-panel="docs">Docs</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-templates" data-tab-panel="templates">Templates</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-miners" data-tab-panel="miners">Miners</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-coins" data-tab-panel="coins">Coins</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-mappings" data-tab-panel="mappings">Mappings</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-minerversions" data-tab-panel="minerversions">Miner Versions</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-templates" data-tab-panel="templates">Templates</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-stats" data-tab-panel="stats">Agent</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-server" data-tab-panel="server">Server</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-general" data-tab-panel="general">Browser</button>
@@ -3935,11 +3939,6 @@
                 </div>
                 <div class="quick-actions-row templates-toolbar-row">
                     <button class="cmd-btn secondary" id="btn-templates-scroll-bottom" title="Scroll the page to the bottom" aria-label="Scroll to the bottom"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 13l7 7 7-7"/></svg></button>
-                    <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in known_miners below">Add/Edit miner template</button>
-                    <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the templates.json text below">Add/Edit algo coin</button>
-                    <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the templates.json text below">Add/Edit pool coin hint</button>
-                    <button class="cmd-btn secondary" id="btn-templates-update-versions" title="Look up the latest GitHub release of each known miner ( built-in miners, and templates whose install_url is a GitHub release link ) and set the template version in the text below. Nothing is saved until Apply. The template version is the FALLBACK version: a worker uses it only when the latest-version lookup ( MINER_LATEST_VERSIONS ) is off, or GitHub can not be reached for a miner that is not installed yet, and the flightsheet Miner version box is empty. With the lookup on ( the default ) the worker installs the latest release itself. Flightsheets get the new version when they are saved again.">Miner version update</button>
-                    <button class="cmd-btn secondary" id="btn-templates-copy-api-cmd" title="Copy a command to the clipboard that writes the api host / port of every known miner template ( the text below ) into /etc/rigcontrol/rigcontrol-agent.conf as <MINER>_API_HOST / <MINER>_API_PORT. Run it on a worker that mines in a container ( the miner is not started by a flightsheet ), so the agent knows where to read the miner stats. An existing line for the same key is updated in place, a missing one is added, nothing else is touched. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port. The agent reads the conf live, no restart.">Copy api cmd</button>
                 </div>
                 <div class="wdconfig-raw-section">
                     <label for="templates-config-raw" class="fs-raw-label">templates.json</label>
@@ -3960,6 +3959,63 @@
                     </div>
                 </div>
             </div>
+            <div class="settings-main-tab-panel hidden" data-tab-panel="miners">
+                <div class="wdconfig-mining-pause-note">
+                    Edits <code>static/config/miners.json</code> on this dashboard server directly - one entry per known miner ( pool command line, api, install links, log scraping ). Saved changes apply immediately; every open dashboard picks them up on its next page load. Flightsheets get a changed template the next time they are saved.
+                </div>
+                <div class="quick-actions-row templates-toolbar-row">
+                    <button class="cmd-btn secondary" id="btn-miners-scroll-bottom" title="Scroll the page to the bottom" aria-label="Scroll to the bottom"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 13l7 7 7-7"/></svg></button>
+                    <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in the miners.json text below">Add/Edit miner template</button>
+                    <button class="cmd-btn secondary" id="btn-templates-update-versions" title="Look up the latest GitHub release of each known miner ( built-in miners, and templates whose install_url is a GitHub release link ) and set the template version in the miners.json text below. Nothing is saved until Apply. The template version is the FALLBACK version: a worker uses it only when the latest-version lookup ( MINER_LATEST_VERSIONS ) is off, or GitHub can not be reached for a miner that is not installed yet, and the flightsheet Miner version box is empty. With the lookup on ( the default ) the worker installs the latest release itself. Flightsheets get the new version when they are saved again.">Miner version update</button>
+                    <button class="cmd-btn secondary" id="btn-templates-copy-api-cmd" title="Copy a command to the clipboard that writes the api host / port of every known miner template ( the miners.json text below ) into /etc/rigcontrol/rigcontrol-agent.conf as <MINER>_API_HOST / <MINER>_API_PORT. Run it on a worker that mines in a container ( the miner is not started by a flightsheet ), so the agent knows where to read the miner stats. An existing line for the same key is updated in place, a missing one is added, nothing else is touched. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port. The agent reads the conf live, no restart.">Copy api cmd</button>
+                </div>
+                <div class="wdconfig-raw-section">
+                    <label for="miners-config-raw" class="fs-raw-label">miners.json</label>
+                    <textarea
+                        id="miners-config-raw"
+                        class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                        spellcheck="false"
+                        placeholder="Loading miners.json..."
+                    ></textarea>
+                </div>
+                <div class="cmd-footer">
+                    <div class="quick-actions-row">
+                        <button class="cmd-btn secondary" id="btn-miners-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
+                        <button class="cmd-btn secondary" id="btn-miners-config-reload" title="Re-fetch the current miners.json from this server into the box above ( discarding any unsaved edits ) and use it in this dashboard right away">&#10227; Reload and Apply</button>
+                    </div>
+                    <div class="footer-buttons-right">
+                        <button class="cmd-btn send-it" id="btn-miners-config-apply" title="Validate as JSON and save this content to static/config/miners.json on the server">Apply</button>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-main-tab-panel hidden" data-tab-panel="mappings">
+                <div class="wdconfig-mining-pause-note">
+                    Edits <code>static/config/mappings.json</code> on this dashboard server directly - the lookup tables the flightsheet builder uses to fill in the coin: <code>algo_to_coin</code> ( algo name to coin ), <code>pool_coin_hints</code> ( a word in the pool url / name to a coin ), <code>ambiguous_algo_defaults</code> and <code>pool_slug_overrides</code>. Saved changes apply immediately; every open dashboard picks them up on its next page load.
+                </div>
+                <div class="quick-actions-row templates-toolbar-row">
+                    <button class="cmd-btn secondary" id="btn-mappings-scroll-bottom" title="Scroll the page to the bottom" aria-label="Scroll to the bottom"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 13l7 7 7-7"/></svg></button>
+                    <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the mappings.json text below">Add/Edit algo coin</button>
+                    <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the mappings.json text below">Add/Edit pool coin hint</button>
+                </div>
+                <div class="wdconfig-raw-section">
+                    <label for="mappings-config-raw" class="fs-raw-label">mappings.json</label>
+                    <textarea
+                        id="mappings-config-raw"
+                        class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                        spellcheck="false"
+                        placeholder="Loading mappings.json..."
+                    ></textarea>
+                </div>
+                <div class="cmd-footer">
+                    <div class="quick-actions-row">
+                        <button class="cmd-btn secondary" id="btn-mappings-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
+                        <button class="cmd-btn secondary" id="btn-mappings-config-reload" title="Re-fetch the current mappings.json from this server into the box above ( discarding any unsaved edits ) and use it in this dashboard right away">&#10227; Reload and Apply</button>
+                    </div>
+                    <div class="footer-buttons-right">
+                        <button class="cmd-btn send-it" id="btn-mappings-config-apply" title="Validate as JSON and save this content to static/config/mappings.json on the server">Apply</button>
+                    </div>
+                </div>
+            </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="minerversions">
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group">
@@ -3969,11 +4025,11 @@
                                 <input type="checkbox" id="miner-check-enabled" checked>
                                 <span class="checkbox-text">Workers running miners</span>
                             </label>
-                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Templates ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
+                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Miners ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
                                 <input type="checkbox" id="miner-check-templates">
                                 <span class="checkbox-text">Check template versions too</span>
                             </label>
-                            <label class="checkbox-label" title="When a newer release of a miner in use is found, the server writes it into the templates.json miner template version itself ( the fallback version, the worker message does not depend on it ) ( a backup is kept as templates.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
+                            <label class="checkbox-label" title="When a newer release of a miner in use is found, the server writes it into the miners.json miner template version itself ( the fallback version, the worker message does not depend on it ) ( a backup is kept as miners.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
                                 <input type="checkbox" id="miner-check-auto-update">
                                 <span class="checkbox-text">Update versions in templates</span>
                             </label>
@@ -4133,7 +4189,7 @@
                             <option value="rigcontrol_agent/README.md#windows-worker---install" title="Install the agent on a Windows worker with update.bat, then certificates and signed commands">Add a Windows worker</option>
                             <option value="rigcontrol_agent/README.md" title="Agent install, update notes, miner API ports and miner scripts">Agent README (Ubuntu worker)</option>
                             <option value="rigcontrol_agent/step-by-step.md" title="Agent install step by step: certificates, signed commands, miner api ports, idle mining">Agent step-by-step (Ubuntu worker)</option>
-                            <option value="TEMPLATES.md" title="Known miner templates ( Settings > Server > Templates ): what they hold, Add/Edit miner template, Miner version update">Miner templates</option>
+                            <option value="TEMPLATES.md" title="Known miner templates ( Settings > Miners ): what they hold, Add/Edit miner template, Miner version update">Miner templates</option>
                             <option value="rigcontrol_dashboard_server_pi/README.md" title="Dashboard server install, certificates, broker topic rules and update notes">Server README (Raspberry Pi / Ubuntu)</option>
                             <option value="rigcontrol_dashboard_server_pi/step-by-step.md" title="Dashboard server install step by step: certificates, signed commands, broker topic rules">Server step-by-step (Raspberry Pi / Ubuntu)</option>
                             <option value="rigcontrol_dashboard_server_windows/README.md" title="Dashboard server on Windows">Server README (Windows)</option>

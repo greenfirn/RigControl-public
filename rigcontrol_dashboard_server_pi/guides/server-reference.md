@@ -36,11 +36,11 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
   && sudo bash "$f" --update; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
-a plain update changes only the web files (`static`) and the server program. `.env`, `docker-compose.yml`, `templates.json`, `rigcontrol_config.json`, the Dockerfile and the scripts are not touched.
+a plain update changes only the web files (`static`) and the server program. `.env`, `docker-compose.yml`, `templates.json`, `coins.json`, `miners.json`, `mappings.json`, `rigcontrol_config.json`, the Dockerfile and the scripts are not touched.
 
 **download check:** every update verifies each file it downloads against `SHA256SUMS` ( repo root, the sha256 of every file in the repo ) before anything is copied. a plain `--update` downloads only the web files ( `static/` ) and the server program, `--all`, `--themes`, `--caddy`, `--mos` and a new install download the whole repo as a zip, the files are checked the same way. a changed, missing or unlisted file is refused and nothing is copied. the one-line commands above also check the install script itself before they run it. if `SHA256SUMS` can not be downloaded nothing can be compared: a plain update falls back to the zip and says it is not checked, the other options show `not verified` and go on. right after a push GitHub can serve the old copy for a moment, run it again. `RIGCONTROL_SKIP_VERIFY=1` skips the compare.
 
-add `--all` to also pick up everything else server related: the new options are added to your `.env`, `docker-compose.yml`, `templates.json` and `rigcontrol_config.json`, everything you already set is kept (values, your own added lines, comments), each file gets a backup `<file>.bak-<date>`, the scripts are updated and the guides are saved to the server:
+add `--all` to also pick up everything else server related: the new options are added to your `.env`, `docker-compose.yml`, `templates.json`, `coins.json`, `miners.json`, `mappings.json` and `rigcontrol_config.json`, everything you already set is kept (values, your own added lines, comments), each file gets a backup `<file>.bak-<date>`, the scripts are updated and the guides are saved to the server:
 
 ```
 f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh" -o "$f" \
@@ -59,12 +59,15 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 certificates, passwords and databases are never changed by an update. what each option updates:
 
 * `--update` (quick update, only `rigcontrol-ws` is restarted)
-  * `rigcontrol-ws/static/` the dashboard web files (html, js, css), your `config/templates.json` is not replaced
+  * `rigcontrol-ws/static/` the dashboard web files (html, js, css), your `config/templates.json`, `coins.json`, `miners.json` and `mappings.json` are not replaced
   * `rigcontrol-ws/rigcontrol_dashboard_server.py` the server program
 * `--update --all` (everything above, and also: `rigcontrol-ws`, mosquitto and caddy are brought up, only recreated if their definition changed)
   * `.env` new options are added, your values are kept
   * `docker-compose.yml` new options are merged in, your values and own lines are kept
   * `rigcontrol-ws/static/config/templates.json` new options are added (for example the update commands), your own template edits are kept
+  * `rigcontrol-ws/static/config/coins.json` the coin definitions of Settings > Coins ( sources, algos, fee ), new coins and keys are added, your own edits are kept
+  * `rigcontrol-ws/static/config/miners.json` the known miner templates of Settings > Miners ( moved out of `templates.json` ), new miners and keys are added, your own edits are kept
+  * `rigcontrol-ws/static/config/mappings.json` the flightsheet coin mappings of Settings > Mappings ( moved out of `templates.json` ), new entries are added, your own edits are kept
   * `rigcontrol-ws/rigcontrol_config.json` new options are added, your thresholds, notification settings and quick actions are kept
   * the other `rigcontrol-ws/` files (Dockerfile, requirements.txt and so on), `scripts/`, `guides/`, `install.sh`, `manual-setup.md`, `README.md` and `.env.example`
   * files that are new in this version and missing on your server are added

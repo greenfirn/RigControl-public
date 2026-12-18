@@ -26,7 +26,7 @@ BUILTIN_REPO = {
     "t-rex": "trexminer/T-Rex",
 }
 BUILTIN_STRIP_V = {"xmrig", "onezerominer", "teamredminer"}
-DEFAULT_PATH = "static/config/templates.json"
+DEFAULT_PATH = "static/config/miners.json"
 
 
 def api_get(url, token):
@@ -66,16 +66,16 @@ def repo_for(name, miner):
 
 def main():
     ap = argparse.ArgumentParser(description="Set the version tag of known miner templates from the latest GitHub release.")
-    ap.add_argument("templates", nargs="?", default=DEFAULT_PATH, help=f"templates.json to update ( default {DEFAULT_PATH} )")
+    ap.add_argument("templates", nargs="?", default=DEFAULT_PATH, help=f"miners.json to update ( default {DEFAULT_PATH} ), an older templates.json with known_miners works too")
     ap.add_argument("-m", "--miner", action="append", default=[], help="only this miner template ( repeatable ), default all")
     ap.add_argument("--write", action="store_true", help="write the changes ( default: only show them )")
     a = ap.parse_args()
     token = os.environ.get("GITHUB_TOKEN", "")
     with open(a.templates, encoding="utf-8") as f:
         cfg = json.load(f)
-    known = cfg.get("known_miners")
-    if not isinstance(known, dict):
-        print("no known_miners in " + a.templates, file=sys.stderr)
+    known = cfg.get("known_miners") if isinstance(cfg, dict) and isinstance(cfg.get("known_miners"), dict) else cfg
+    if not isinstance(known, dict) or not all(isinstance(v, dict) for v in known.values()):
+        print("no miners found in " + a.templates, file=sys.stderr)
         return 1
     wanted = set(a.miner)
     unknown = wanted - set(known)
@@ -117,7 +117,7 @@ def main():
         return 0
     with open(a.templates, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(cfg, indent=4, ensure_ascii=False) + "\n")
-    print(f"{changed} change(s) written to {a.templates}. Dashboard: Settings > Server > Templates > Reload from Server.")
+    print(f"{changed} change(s) written to {a.templates}. Dashboard: Settings > Miners > Reload and Apply.")
     return 0
 
 

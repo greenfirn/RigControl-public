@@ -1,15 +1,17 @@
 [Main README](README.md)
 
-# Templates ( templates.json )
+# Templates, miners and mappings
 
-Settings > Server > Templates edits `static/config/templates.json` on the dashboard server. Saved changes apply to every dashboard on its next page load ( or Reload from Server ).
+Four Settings tabs edit JSON files in `static/config/` on the dashboard server, each with its own text box: **Templates** ( `templates.json` ), **Miners** ( `miners.json` ), **Coins** ( `coins.json` ) and **Mappings** ( `mappings.json` ). Saved changes apply to every dashboard on its next page load ( or Reload and Apply ). `miners.json` and `mappings.json` used to be inside `templates.json` ( `known_miners`, `flightsheet_derivation` ), the server moves them out on its first start ( `templates.json.bak-miners` / `.bak-mappings` are the backups ).
 
 ## What it holds
 
 * **example scripts:** the scripts the Flightsheets / Overclock / Watchdog tabs generate ( pool / coin auto-fill lookup tables, tee targets, systemctl service names, placeholders )
-* **known_miners:** the master list of miners. For each miner: the pool command line, the miner api, the install link, log scraping and a fallback version. The flightsheet builder reads it and writes the values into the flightsheet, so the workers need no api conf or miner conf of their own.
+* **Miners tab ( `miners.json` ):** the master list of miners. For each miner: the pool command line, the miner api, the install link, log scraping and a fallback version. The flightsheet builder reads it and writes the values into the flightsheet, so the workers need no api conf or miner conf of their own.
+* **Mappings tab ( `mappings.json` ):** the lookup tables the flightsheet builder uses to fill in the coin: `algo_to_coin`, `pool_coin_hints`, `ambiguous_algo_defaults`, `pool_slug_overrides`.
+* **Coins tab ( `coins.json` ):** the coin definitions of the earnings panels.
 
-## known_miners fields
+## Miner fields ( Settings > Miners )
 
 The key is the miner name ( a flightsheet miner name that matches it uses the template ).
 
@@ -33,17 +35,23 @@ The key is the miner name ( a flightsheet miner name that matches it uses the te
 
 ## Buttons
 
+Miners tab:
+
 * **Add/Edit miner template:** opens a popup with a Template select ( loads the current template, or an example for a new one ) and a JSON box.
   * **Test:** checks the JSON and the fields ( required fields, `%POOL%` in `pool_template`, port numbers, `%VERSION%` has a version, unknown fields )
-  * **Apply:** adds or replaces the template in the templates.json text below and keeps the popup open. Nothing is saved on the server yet
+  * **Apply:** adds or replaces the template in the miners.json text below and keeps the popup open. Nothing is saved on the server yet
   * **Reset:** loads the repo default of the picked template from GitHub, discarding the edits in the box ( for a new template: the example )
   * **Delete:** removes the picked template from the text below
   * **Close:** closes the popup
-* **Add/Edit algo coin / Add/Edit pool coin hint:** one shared popup, same layout as the miner template one ( entry select, JSON box, Test / Apply / Reset / Delete ), for `flightsheet_derivation.algo_to_coin` ( `{"algo": "COIN"}` ) and `flightsheet_derivation.pool_coin_hints` ( `[["word", "COIN"]]`, the first matching hint wins ). Apply changes the text below, press Apply there to save on the server
 * **Miner version update:** asks GitHub for the latest release of each known miner ( built-in miners, and templates whose `install_url` is a GitHub release link ) and sets `version` in the text below. Not saved until Apply. GitHub allows 60 requests an hour per IP without a token, a failed miner is listed and left unchanged
 * **Copy api cmd:** copies a shell command to the clipboard that writes the api host / port of every known miner template ( the text below, saved or not ) into `/etc/rigcontrol/rigcontrol-agent.conf` as `<MINER>_API_HOST` / `<MINER>_API_PORT` ( xmrig as `XMRIG_CPU_` / `XMRIG_GPU_`, the srbminer family as `SRBMINER_` / `SRBMINER_CPU_`, wildrig-multi / wildrig as `WILDRIG_`, wildrig-ng as `WILDRIG_NG_` ). Run it on a worker that mines in a container ( for example an OctaSpace idle job ): the miner is not started by a flightsheet there, so the agent has no api port for it. An existing line for the same key is updated in place, a missing one is added at the end, nothing else in the conf is touched, the agent reads the conf live. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port ( the conf is only its fallback ). The miner in the container must have its api on that port and reachable from the host ( host network or a published port )
-* **Reload and Apply:** loads templates.json from the server again, discarding unsaved edits, and uses it in this dashboard right away ( the update buttons and the templates )
-* **Apply** ( bottom ): checks the JSON ( and every `known_miners` entry, a failing entry asks "Save anyway?" ), then saves it on the server
+* **Reload and Apply / Apply** ( bottom of each tab ): Reload loads the file from the server again, discarding unsaved edits, and uses it in this dashboard right away. Apply checks the JSON ( on the Miners tab every miner entry too, a failing entry asks "Save anyway?" ) and saves it on the server
+
+Mappings tab:
+
+* **Add/Edit algo coin / Add/Edit pool coin hint:** one shared popup, same layout as the miner template one ( entry select, JSON box, Test / Apply / Reset / Delete ), for `algo_to_coin` ( `{"algo": "COIN"}` ) and `pool_coin_hints` ( `[["word", "COIN"]]`, the first matching hint wins ). Apply changes the text below, press Apply there to save on the server
+
+Templates tab: the example scripts text, with **Reload and Apply** and **Apply**.
 
 ## Version = the fallback
 
@@ -55,4 +63,4 @@ The same update can be run on the server with [`Miner-scripts/update_template_ve
 
 ## Updating the server
 
-A plain server `--update` keeps your `templates.json`. `--update --all` adds the new fields and miners from the repo and keeps the values you already have. To get the repo default of one miner use Add/Edit miner template > Reset.
+A plain server `--update` keeps your `templates.json`, `miners.json`, `mappings.json` and `coins.json`. `--update --all` adds the new fields, miners and entries from the repo and keeps the values you already have. The first update that has these files needs `--update --all` once ( it adds their lines to `docker-compose.yml` ), a plain `--update` stops with a message until then. To get the repo default of one miner use Add/Edit miner template > Reset.

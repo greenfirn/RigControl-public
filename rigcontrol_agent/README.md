@@ -424,7 +424,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 ```
 
 2. send quick action C to one worker only. the command response shows the version checks and, between the dashed lines, the complete command with the latest versions
-3. read the versions from the response and put them into the `version` of the miner templates ( Settings > Server > Templates > Add/Edit ), then apply the flightsheets again, the workers do not read `miner.conf` any more
+3. read the versions from the response and put them into the `version` of the miner templates ( Settings > Miners > Add/Edit miner template ), then apply the flightsheets again, the workers do not read `miner.conf` any more
 4. the miner services are not restarted, restart `miner-control_cpu` / `miner-control_gpu` on the workers after applying the flightsheet to pick up a new version
 
 ## Update notes

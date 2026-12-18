@@ -1,0 +1,62 @@
+{
+    "ZMR": {
+        "name": "Zecnero",
+        "algos": [
+            "rx/zecnero2",
+            "randomzecnero",
+            "rx/zecnero"
+        ],
+        "worker_types": [
+            "cpu"
+        ],
+        "sources": {
+            "network_hashrate_hs": {
+                "url": "https://explorer.zecnero.org/api/v1/difficulty",
+                "path": "hashrate[2].hashes_per_second"
+            },
+            "block_time_s": {
+                "url": "https://explorer.zecnero.org/api/v1/difficulty",
+                "path": "target_spacing_seconds"
+            },
+            "reward": {
+                "url": "https://explorer.zecnero.org/api/v1/supply",
+                "path": "next_block_reward.miner_zat"
+            }
+        },
+        "reward_divisor": 100000000,
+        "pool_fee_pct": 1.0,
+        "price_usd": {
+            "url": "https://noirtrade.com/api/v1/tickers",
+            "path": "[ticker_id=ZMR_USDT].last_price"
+        }
+    },
+    "PRL": {
+        "name": "Pearl",
+        "algos": [
+            "pearlhash",
+            "pearl"
+        ],
+        "worker_types": [
+            "gpu"
+        ],
+        "sources": {
+            "network_hashrate_hs": {
+                "url": "https://api.prlscan.com/web/analytics/hashrate?range=24h",
+                "path": "items[-1].estimated_hashrate_hps"
+            },
+            "block_time_s": {
+                "value": 200
+            },
+            "reward": {
+                "url": "https://api.prlscan.com/web/blocks?limit=1",
+                "path": "items[0].reward_grains"
+            }
+        },
+        "reward_divisor": 100000000,
+        "pool_fee_pct": 1.0,
+        "price_usd": {
+            "url": "https://api.prlscan.com/web/market/prl",
+            "path": "price_usd"
+        }
+    }
+}
