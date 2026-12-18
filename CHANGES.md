@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: sortable GPU table, my GPUs first, GPU detail panel
+
+- **What:** when the answer is a map of GPUs with `profit` / `revenue` blocks ( hashrate.no gpuEstimates ), the sub tab shows a table above the raw content: GPU, brand, **Mine** ( how many of that GPU are on your workers ), best coin, profit, revenue, yield, best-revenue coin and its profit. Click a header to sort ( click again to reverse, default profit high to low ), click a row ( or pick the GPU in the filter ) to show a **detail panel** with the four views side by side ( best profit, profit 24h, best revenue, revenue 24h: coin, profit / day, revenue / day, yield / day ) and the rigs that have it. The **My GPUs first** checkbox ( on by default, remembered in the browser ) pins your GPUs on top. Your GPUs are matched by name: the worker's GPU name ( "NVIDIA GeForce RTX 4070 Ti SUPER" ) is compared to the service's name ( "RTX 4070 Ti Super" ) ignoring brand words, spaces and a trailing memory size, the longest name contained wins so a Ti is not counted as the plain card. The bar above the table says how many of your GPUs matched. Values are shown as the service reports them ( per day, with the electricity price sent ). Nothing new on the servers.
+- **Verified:** jsdom with a 7 GPU answer and fake workers: pinned order, 2x / 1x counts, sort by GPU, detail panel with 4 cards and the rig name, raw toggle, unmatched GPU is just not counted; `node --check`. Not run in a browser, so layout / colours on your theme are unseen. Only `app.js` / `app.css` changed: push, `--update`, Ctrl+F5.
+
+## Profitability tab: raw content hidden by default
+
+- **What:** the answer box of each sub tab is now under a **Raw content** toggle ( ▼ show / ▲ hide ), hidden by default and hidden again after a page reload. The GPU filter and Refresh still work on it while it is hidden.
+- **Verified:** `node --check` only, not run in a browser.
+
+## Profitability tab: logo in the sub tab
+
+- **What:** new optional `logo_url` in a `profitability.json` entry ( public https image, checked by both servers ). The browser loads it from that address and shows it small ( 16 px high ) before the sub tab name; if it does not load it is simply not shown. The hashrate.no entry points to the logo on their site ( `https://image.hashrate.no/gfx/logo.png` ), no copy is stored in the repo.
+- **Verified:** `node --check`, both servers `py_compile`; not run in a browser, so I have not seen how the logo looks on your theme ( if it is too wide or too dark, set `logo_url` to `https://image.hashrate.no/gfx/logoIcon.png` ). Your `profitability.json` is kept by a plain `--update`, add the `logo_url` line by hand or use `--update --all`. Update the server, Ctrl+F5.
+
 ## Profitability tab: GPU filter finds names in a map with extra entries
 
 - **What:** the filter only accepted a list or a map where every value was an item, so one extra plain entry ( a timestamp, a status ) or a wrapper made the dropdown stay disabled. It now takes the entries that have a name from any list or map ( top level, or one or two levels down ) and ignores the rest; filtering keeps the matching ones and the wrapper.
