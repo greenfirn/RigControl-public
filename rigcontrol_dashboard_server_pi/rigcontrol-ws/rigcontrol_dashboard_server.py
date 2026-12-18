@@ -3608,7 +3608,7 @@ def coin_profit_payload():
 async def coin_profit_loop():
     """Refreshes the coin numbers every refresh_minutes while the feature is on"""
     log("[CoinProfit] Loop started")
-    await asyncio.sleep(25)
+    await asyncio.sleep(3)
     while True:
         try:
             if coin_profit.get("enabled"):

@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin earnings show up sooner after the server starts
+
+**What:** the server waited 25 s after starting before its first fetch of the coin numbers ( now 3 s ), and the page only asked again every 60 s, so a dashboard opened right after a server start could wait up to a minute for the earnings. While any coin has no numbers yet the page now asks again every 5 s ( up to a minute ). Once the server has fetched them ( every 10 min after that ) they are there at once; the earnings still need the workers' hashrates, which arrive with the first worker data.
+**Verified:** both servers parse, `node --check` only; the timing was not measured on a real server.
+
 ## Overview: Earnings - profit / month, CPU coins first
 
 **What:** a second `Earnings - profit / month` panel ( 30 days ) follows the day one at the end of the second info row, and the per-coin day panels list the CPU coins ( ZMR ) before the GPU coins ( PRL ).

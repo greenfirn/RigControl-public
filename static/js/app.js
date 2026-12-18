@@ -8124,10 +8124,16 @@ async function loadCoinProfit() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         coinProfit = await res.json();
         updateActionStats();
+        const waiting = coinProfit.enabled && Object.values(coinProfit.coins || {}).some((c) => !c.fetched);
+        if (waiting && coinProfitRetries < 12) {
+            coinProfitRetries++;
+            setTimeout(loadCoinProfit, 5000);
+        } else if (!waiting) coinProfitRetries = 0;
     } catch (err) {
         console.error("Could not load the coin profit numbers", err);
     }
 }
+let coinProfitRetries = 0;
 function coinAlgoKey(s) {
     return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
