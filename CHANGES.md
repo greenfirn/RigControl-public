@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: grey borders like the other tabs
+
+- **What:** the table, the ranked list, the detail panel and its cards get the same grey border and line colour as the Watchdog tables ( `--border-modal`, header on `--surface-modal-panel`, header text `--text-secondary` ), replacing the stripes and borderless blocks of the last two changes.
+- **Verified:** CSS only, not run in a browser. Push, `--update`, Ctrl+F5.
+
 ## Profitability tab: theme colours only
 
 - **What:** profit green / red now use the theme colours `--text-success` / `--text-danger` and the row hover uses the worker list hover colour, so no fixed colours are left in the tab and a theme change colours it too.
