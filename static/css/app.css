@@ -11231,22 +11231,22 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 .profit-view { margin: 8px 0; font-size: var(--font-size-main-list-table); }
 .profit-view-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 6px; }
 .profit-table { width: 100%; border-collapse: collapse; font-size: inherit; }
-.profit-table th { font-size: var(--font-size-main-list-table-header); text-align: left; padding: 6px 10px; color: var(--text-secondary); cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--input-bg); }
+.profit-table th { font-size: var(--font-size-main-list-table-header); text-align: left; padding: 6px 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-table-header); cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--surface-modal-panel); }
 .profit-table td { padding: 6px 10px; }
 .profit-table tbody tr { background: var(--surface-row-alt); }
 .profit-table tbody tr:nth-child(even) { background: var(--surface-row); }
 .profit-table tbody tr { cursor: pointer; }
-.profit-table tbody tr:hover { background: rgba(127, 127, 127, 0.15); }
+.profit-table tbody tr:hover { background: var(--rig-row-not-selected-has-rig-name-hover-bg); }
 .profit-table tr.profit-mine td:first-child { border-left: 3px solid var(--text-accent); }
-.profit-pos { color: #4caf50; }
-.profit-neg { color: #e57373; }
-.profit-detail { border: 1px solid var(--input-border); border-radius: 4px; padding: 8px; margin-bottom: 8px; }
+.profit-pos { color: var(--text-success); }
+.profit-neg { color: var(--text-danger); }
+.profit-detail { background: var(--surface-row-alt); padding: 8px 10px; margin-bottom: 8px; }
 .profit-detail-head { margin-bottom: 6px; }
 .profit-rank { width: auto; min-width: 50%; margin-bottom: 8px; }
 .profit-rank th { cursor: default; position: static; }
 .profit-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
-.profit-detail-card { border: 1px solid var(--input-border); border-radius: 4px; padding: 6px 8px; }
-.profit-detail-title { color: var(--text-secondary); }
+.profit-detail-card { background: var(--surface-row); padding: 6px 10px; }
+.profit-detail-title { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-size: var(--font-size-main-list-table-header); }
 .profit-detail-coin { margin: 2px 0 4px; }
 .profit-detail-line { display: flex; justify-content: space-between; gap: 8px; }
 .profit-raw-toggle {

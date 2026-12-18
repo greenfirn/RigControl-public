@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: theme colours only
+
+- **What:** profit green / red now use the theme colours `--text-success` / `--text-danger` and the row hover uses the worker list hover colour, so no fixed colours are left in the tab and a theme change colours it too.
+- **Verified:** CSS only, not run in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: flat dark styling like the other tabs
+
+- **What:** table headers are small, muted, upper case with one line under them ( like the GPU list of the worker popover ), the detail panel and its four cards are flat blocks with the row colours of the theme, no borders or rounded corners.
+- **Verified:** CSS only, not run in a browser. Push, `--update`, Ctrl+F5.
+
 ## Profitability tab: row spacing and stripes like the worker list
 
 - **What:** the table rows use the same padding as a worker list row ( 6 px / 10 px ) and the same alternating row colours ( `--surface-row-alt` / `--surface-row` ), no grid lines between rows.
