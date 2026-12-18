@@ -21119,6 +21119,41 @@ function profitCustomLoad(sid) {
 function profitCustomSave(sid, list) {
     localStorage.setItem(`profitCustom_${sid}`, JSON.stringify(list));
 }
+async function profitAddCoinToFile(pr, btn, msg) {
+    const say = (t) => { msg.textContent = t; };
+    const nw = (pr.it && pr.it.network) || {}, pz = (pr.it && pr.it.price) || {};
+    const hs = Number(nw.hashrate), bt = Number(nw.blockTime), rw = Number(nw.blockReward), px = Number(pz.USD);
+    if (!(hs > 0) || !(bt > 0) || !(rw >= 0)) { say("hashrate.no has no network hashrate / block time / block reward for this coin"); return; }
+    const sym = String(pr.ticker || "").trim();
+    if (!/^[A-Za-z0-9._-]{1,12}$/.test(sym)) { say("This coin's symbol can not be used in coins.json"); return; }
+    const algo = String(pr.algo || "").trim().toLowerCase();
+    if (!algo) { say("hashrate.no gives no algorithm name for this coin"); return; }
+    btn.disabled = true;
+    say("Saving ...");
+    try {
+        const cr = await fetch(`${API}/api/coin-profit/config`);
+        if (!cr.ok) throw new Error(`HTTP ${cr.status}`);
+        const cfg = await cr.json();
+        const coins = cfg.coins || {};
+        if (coins[sym]) { say(`${sym} is already in coins.json`); return; }
+        coins[sym] = { name: pr.it.name || pr.name || sym, algos: [algo], worker_types: ["gpu"],
+            sources: { network_hashrate_hs: { value: hs }, block_time_s: { value: bt }, reward: { value: rw } },
+            reward_divisor: 1, pool_fee_pct: 0, price_usd: px > 0 ? px : null };
+        const res = await fetch(`${API}/api/coin-profit/config`, {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: !!cfg.enabled, refresh_minutes: cfg.refresh_minutes || 10, coins, cpu_watts: cfg.cpu_watts || {}, cpu_default_watts: cfg.cpu_default_watts || 0, kwh_price_usd: cfg.kwh_price_usd || 0 })
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+        coinProfit = body;
+        updateActionStats();
+        say(`${sym} added to coins.json with the numbers hashrate.no shows now ( fixed values, edit them in Settings > Coins ). Worker types is set to gpu and the algorithm to "${algo}" - check both.`);
+    } catch (err) {
+        say(`Not added ( ${err.message} )`);
+    } finally {
+        btn.disabled = false;
+    }
+}
 function profitRenderCoins(sub, panel, view, found) {
     const want = panel.querySelector(".profit-filter").value;
     const mineFirst = localStorage.getItem("profitMineFirst") !== "0";
@@ -21197,6 +21232,17 @@ function profitRenderCoins(sub, panel, view, found) {
         const head = document.createElement("div");
         head.className = "section-header profit-detail-head";
         head.textContent = `${pr.name} ( ${pr.ticker} )${pr.algo ? " - " + pr.algo : ""}${pr.own ? " - from coins.json" : ""}`;
+        if (!pr.own && !(coinProfit && coinProfit.coins && coinProfit.coins[pr.ticker])) {
+            const addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "cmd-btn profit-add-coin";
+            addBtn.textContent = "+ Add to coins.json";
+            addBtn.title = "Save this coin's network hashrate, block time, block reward and price from hashrate.no as fixed values in coins.json";
+            const addMsg = document.createElement("span");
+            addMsg.className = "input-help profit-add-coin-msg";
+            addBtn.addEventListener("click", () => profitAddCoinToFile(pr, addBtn, addMsg));
+            head.append(" ", addBtn, " ", addMsg);
+        }
         det.appendChild(head);
         const it = pr.it, pz = it.price || {}, es = it.estimate || {}, nw = it.network || {};
         const grid = document.createElement("div");

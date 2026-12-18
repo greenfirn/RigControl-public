@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coins tab: "+ Add to coins.json" from hashrate.no numbers
+
+- **What:** in the Coins detail panel (click a coin row) a "+ Add to coins.json" button appears for coins that are not in coins.json yet. It saves the coin with the numbers hashrate.no shows now as fixed values (network hashrate, block time, block reward, price), algorithm = hashrate.no's algorithm name in lower case, `worker_types: ["gpu"]`, pool fee 0, reward divisor 1, through the existing coin config endpoint (nothing server side changed). The values do not update by themselves; edit in Settings > Coins or give them a url/path source. Check algo name and worker type after adding.
+- **Verified:** `node --check`; jsdom with the sample coins: button shows for RVN, click does GET then PUT `/api/coin-profit/config` with the RVN entry (values from the sample) and shows the message. Server validation of that entry was not run, not run against a real server / hashrate.no.
+
 ## Back arrow: no left padding
 
 - **What:** tab headers that contain the "←" button have their left padding removed (`.cmd-header:has(> .tab-back-btn, > .profit-back)`), so the button sits on the left edge of the header. Other headers unchanged.
