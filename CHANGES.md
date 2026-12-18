@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: border widths like the other tabs
+
+- **What:** the detail panel and the GPU table now sit in a 2 px rounded frame ( 6 px radius, 8 px padding ) like the framed sections of the Fan / Watchdog tabs, the lines inside tables and under section headers stay 1 px as there, the four cards keep a thin 1 px box.
+- **Verified:** `node --check`; jsdom run of the table / detail test passes; CSS not rendered in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: every grey line follows Tab Frame Border
+
+- **What:** the section header line, the table row / header lines, the detail panel and its cards now use `--border-frame` ( Themes > Colors > **Tab Frame Border** ), the same single setting as the frame of the other tabs, instead of Popout Border / the Watchdog table colours.
+- **Verified:** CSS only, not rendered in a browser. Push, `--update`, Ctrl+F5.
+
 ## Profitability tab: Fan tab theme colour rules
 
 - **What:** the Fan tab gets its colours ( dialog background, header strip, frame, buttons, field boxes ) from about 50 selector lists that name `#fan-modal` in the theme sections of `app.css`; the Profitability tab only had the layout rules, so it kept the default blue-grey. Added `#profit-modal` next to the generic ones ( dialog, header, body, buttons, fields ), not the Fan specific ones ( fan list, curve, plot ).

@@ -21138,7 +21138,10 @@ function profitRenderView(sub) {
         tbody.appendChild(tr);
     });
     table.appendChild(tbody);
-    view.appendChild(table);
+    const frame = document.createElement("div");
+    frame.className = "wdconfig-table-wrap profit-table-frame";
+    frame.appendChild(table);
+    view.appendChild(frame);
 }
 function profitShowResult(sub, info) {
     const panel = profitPanel(sub.id);

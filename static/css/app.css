@@ -11283,6 +11283,9 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
     max-width: 420px;
 }
 #profit-modal .hidden { display: none !important; }
+#profit-modal .section-header,
+#profit-modal .wdconfig-table th,
+#profit-modal .wdconfig-table td { border-bottom-color: var(--border-frame); }
 .profit-site-link { display: inline-block; font-size: var(--font-size-input); color: var(--text-accent); }
 .profit-sub-panel { display: flex; flex-direction: column; gap: 8px; }
 .profit-view { margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
@@ -11294,12 +11297,13 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 .profit-table tr.profit-mine td:first-child { border-left: 3px solid var(--text-accent); }
 .profit-pos { color: var(--text-success); }
 .profit-neg { color: var(--text-danger); }
-.profit-detail { border: 1px solid var(--border-modal); padding: 8px 10px; margin-bottom: 8px; }
+.profit-detail { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; }
+.profit-table-frame { border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; box-sizing: border-box; }
 .profit-detail-head { margin-bottom: 6px; }
 .profit-rank { width: auto; min-width: 50%; margin-bottom: 8px; }
 .profit-rank th { cursor: default; }
 .profit-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
-.profit-detail-card { border: 1px solid var(--border-modal); padding: 6px 10px; }
+.profit-detail-card { border: 1px solid var(--border-frame); padding: 6px 10px; }
 .profit-detail-title { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-size: var(--font-size-main-list-table-header); }
 .profit-detail-coin { margin: 2px 0 4px; }
 .profit-detail-line { display: flex; justify-content: space-between; gap: 8px; }
