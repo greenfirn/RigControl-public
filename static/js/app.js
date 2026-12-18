@@ -8141,7 +8141,30 @@ function fmtCoinAmount(v) {
 function fmtCoinUsd(v) {
     return `$${v >= 1 ? v.toFixed(2) : v.toFixed(4)}`;
 }
-function buildCoinPanels(type, algoTotals, algoIsCpu, workerCount) {
+function coinPowerWatts(type, keys, rigNames) {
+    let total = 0;
+    const lines = [], missing = [];
+    rigNames.forEach((name) => {
+        const d = rigsState[name]?.data;
+        if (!d) return;
+        const mining = (DataHelper.getAllAlgorithms(d) || []).some((a) => (DataHelper.getMiningType(a) === "CPU") === (type === "cpu") && keys.has(coinAlgoKey(DataHelper.getAlgorithmName(a))) && DataHelper.getTotalHashrateHS(a) > 0);
+        if (!mining) return;
+        if (type === "cpu") {
+            const ci = wdCpuInfo(d);
+            const brand = ci && ci.brand ? ci.brand : "Unknown CPU";
+            const w = cpuWattsFor(brand);
+            if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
+            else missing.push(`${name}: ${brand}`);
+        } else {
+            const w = DataHelper.getTotalGpuPower(d);
+            if (w > 0) { total += w; lines.push(`${name}: ${Math.round(w)} W`); }
+            else missing.push(`${name}: no GPU power reading`);
+        }
+    });
+    return { total, lines, missing };
+}
+function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames) {
+    const workerCount = rigNames.length;
     const out = [];
     if (!coinProfit || !coinProfit.enabled) return out;
     const wantCpu = type === "cpu";
@@ -8159,17 +8182,29 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, workerCount) {
         const tip = ok
             ? `${sym} ( ${c.name} ), ${workerCount} selected worker(s) mining ${algoName}\nHashrate ${fmtRateHs(hs, "")}, network ${fmtRateHs(c.network_hashrate_hs, "")}\nBlock time ${c.block_time_s}s, miner reward ${c.reward_coins} ${sym}, pool fee ${c.pool_fee_pct || 0}%\n${price ? `Price ${fmtCoinUsd(price)}` : "No price set"}\nUpdated ${new Date((c.fetched || 0) * 1000).toLocaleTimeString()}`
             : `${sym}: numbers not available${c.error ? ` ( ${c.error} )` : ""}`;
+        const keWh = Number(coinProfit.kwh_price_usd || 0);
+        const pw = coinPowerWatts(type, keys, rigNames);
+        const powerTip = `${tip}\nPower ${Math.round(pw.total)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${pw.lines.length ? `\n${pw.lines.join("\n")}` : ""}${pw.missing.length ? `\nNo watts for:\n${pw.missing.join("\n")}` : ""}`;
         for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
-            let value = "--";
+            const short = label === "month" ? "mo" : label === "week" ? "wk" : "day";
+            let coinLine = "--";
+            let amt = null;
             if (perDay !== null) {
-                const amt = perDay * mult;
-                value = `${fmtCoinAmount(amt)} ${sym}/${label === "month" ? "mo" : label === "week" ? "wk" : "day"}`;
-                if (price) value += ` (${fmtCoinUsd(amt * price)})`;
+                amt = perDay * mult;
+                coinLine = `${fmtCoinAmount(amt)} ${sym}/${short}`;
+                if (price) coinLine += ` (${fmtCoinUsd(amt * price)})`;
             }
+            const kwhAmt = (pw.total / 1000) * 24 * mult;
+            let powerLine = pw.total > 0 ? `${kwhAmt >= 100 ? kwhAmt.toFixed(0) : kwhAmt.toFixed(1)} kWh` : "-- kWh";
+            const cost = pw.total > 0 && keWh > 0 ? kwhAmt * keWh : null;
+            if (cost !== null) powerLine += ` (${fmtCoinUsd(cost)})`;
+            const profitLine = amt !== null && price && cost !== null ? `${fmtCoinUsd(amt * price - cost)} profit` : "-- profit";
             out.push(`
-            <div class="stat-panel" title="${escapeHtml(tip)}">
-                <div class="stat-panel-value">${escapeHtml(value)}</div>
-                <div class="stat-panel-label">${escapeHtml(algoName)}</div>
+            <div class="stat-panel" title="${escapeHtml(powerTip)}">
+                <div class="stat-panel-value">${escapeHtml(coinLine)}</div>
+                <div class="stat-panel-value">${escapeHtml(powerLine)}</div>
+                <div class="stat-panel-value">${escapeHtml(profitLine)}</div>
+                <div class="stat-panel-label">${escapeHtml(`${c.name || sym} ( ${short} )`)}</div>
             </div>
         `);
         }
@@ -8187,38 +8222,6 @@ function cpuWattsFor(brand) {
     if (best !== null) return { watts: Number(map[best]), key: best };
     const def = Number((coinProfit && coinProfit.cpu_default_watts) || 0);
     return def > 0 ? { watts: def, key: "default" } : null;
-}
-function buildCpuPowerPanels(rigNames) {
-    const out = [];
-    if (!coinProfit || !coinProfit.enabled) return out;
-    let total = 0, counted = 0;
-    const lines = [], missing = [];
-    rigNames.forEach((name) => {
-        const d = rigsState[name]?.data;
-        if (!d) return;
-        const mining = (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getMiningType(a) === "CPU" && DataHelper.getTotalHashrateHS(a) > 0);
-        if (!mining) return;
-        const ci = wdCpuInfo(d);
-        const brand = ci && ci.brand ? ci.brand : "Unknown CPU";
-        const w = cpuWattsFor(brand);
-        if (w) { total += w.watts; counted++; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
-        else missing.push(`${name}: ${brand}`);
-    });
-    if (!counted && !missing.length) return out;
-    const kwh = Number(coinProfit.kwh_price_usd || 0);
-    const tip = `${counted} CPU worker(s) mining, ${total} W total${kwh > 0 ? `, ${kwh} USD per kWh` : ", no electricity price set"}\n${lines.join("\n")}${missing.length ? `\nNo watts set for:\n${missing.join("\n")}` : ""}`;
-    for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
-        const kwhAmt = (total / 1000) * 24 * mult;
-        let value = `${kwhAmt >= 100 ? kwhAmt.toFixed(0) : kwhAmt.toFixed(1)} kWh/${label === "month" ? "mo" : label === "week" ? "wk" : "day"}`;
-        if (kwh > 0) value += ` (${fmtCoinUsd(kwhAmt * kwh)})`;
-        out.push(`
-            <div class="stat-panel" title="${escapeHtml(tip)}">
-                <div class="stat-panel-value">${escapeHtml(value)}</div>
-                <div class="stat-panel-label">${escapeHtml(`Power ${total} W${missing.length ? ` + ${missing.length} unset` : ""}`)}</div>
-            </div>
-        `);
-    }
-    return out;
 }
 function updateActionStats() {
     const statsBar = document.getElementById("action-stats-bar");
@@ -8305,8 +8308,7 @@ function updateActionStats() {
     });
     const viewTab = currentViewTabName();
     if (viewTab === "gpus" || viewTab === "cpus") {
-        const coinPanels = buildCoinPanels(viewTab === "cpus" ? "cpu" : "gpu", algoTotals, algoIsCpu, rigNames.length);
-        if (coinPanels.length && viewTab === "cpus") coinPanels.push(...buildCpuPowerPanels(rigNames));
+        const coinPanels = buildCoinPanels(viewTab === "cpus" ? "cpu" : "gpu", algoTotals, algoIsCpu, rigNames);
         if (coinPanels.length) {
             statsBar.innerHTML = coinPanels.join("");
             return;

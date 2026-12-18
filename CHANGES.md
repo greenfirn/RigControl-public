@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin info panels are three levels: coins, power, profit
+
+**What:** each Day / Week / Month coin panel on the GPUs and CPUs tabs now has three lines and the coin name at the bottom: line 1 the coins per period ( USD in brackets with a price ), line 2 the power used in kWh ( cost in brackets when an electricity price is set ), line 3 the profit ( coin value minus power cost, `--` until the coin has a price and the electricity price is set ). Power is counted from the selected workers actively mining that coin's algorithm: CPU workers use the CPU watts settings, GPU workers use their live GPU power. This replaces the separate CPU power panels from the previous entry. Hover a panel for the per-worker watts.
+**Verified:** `node --check` only; not opened in a browser or run on real workers.
+
 ## CPU watts and a power panel on the CPUs tab
 
 **What:** Settings > Server > Coins has a **CPU watts** box ( `{ "Ryzen 9 5950X": 105 }`: text matched inside the worker's reported CPU name, case ignored, longest match wins ), a **Default CPU watts** for CPUs not listed, and **Electricity ( USD per kWh )**. On the CPUs tab three extra panels ( day / week / month ) show kWh used by the selected workers that are actively mining on the CPU, with the power cost in brackets when a price is set; the label shows the total watts and how many CPUs have no watts set, the tooltip lists each worker, CPU and watts. Saved with the existing Save button in `coin_profit` ( `cpu_watts`, `cpu_default_watts`, `kwh_price_usd` ) on both servers.
