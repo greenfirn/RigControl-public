@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Feature notes updated
+
+**What:** FEATURES.md no longer has the "offline ping is intentionally just a ping" note, and has two new Server entries: the coin earnings panels ( Settings > Coins ) and the full refresh option.
+**Verified:** read back; no code changed.
+
 ## Full refresh option ( on by default ), the offline ping is off while it is on
 
 **What:** the Refresh group in Settings > Server has a **Full refresh** checkbox, checked by default. While it is on and no dashboard is open, the server asks every worker for a full report each Normal Interval ( the same refresh a dashboard gets ) instead of the lightweight offline ping, so the data is already there when a dashboard opens ( and the coin earnings can show at once ). The Offline Ping ( s ) box is greyed out while it is checked; unchecking it brings the old behaviour back ( offline ping only when a notification channel is on ). A dashboard that is open is refreshed as before. Saved with the Save button ( `POST /api/set-full-refresh`, kept as `full_refresh` in `rigcontrol_config.json` ) on both servers.
