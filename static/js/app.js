@@ -346,6 +346,7 @@ const COLOR_SCHEME_MAP = {
     "color-surface-row-header": ["--surface-row-header"],
     "color-surface-modal": ["--surface-modal", "--surface-modal-panel", "--surface-refresh-modal-panel"],
     "color-surface-flat": ["--surface-flat"],
+    "color-bg-all": ["--surface-panel", "--surface-modal", "--surface-modal-panel", "--surface-refresh-modal-panel", "--surface-flat"],
     "color-bar-btn-bg": ["--bar-btn-bg"],
     "color-bar-btn-border": ["--bar-btn-border"],
     "color-panel-btn-bg": ["--panel-btn-bg"],
@@ -575,9 +576,11 @@ function loadColorSchemeOverrides() {
 function saveColorSchemeOverrides(overrides) {
     localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, JSON.stringify(overrides));
 }
+const COLOR_BG_ALL_PARTS = ["color-surface-panel", "color-surface-modal", "color-surface-flat"];
 function applyColorSchemeOverrides(overrides) {
     const root = document.documentElement;
-    for (const [controlId, value] of Object.entries(overrides)) {
+    const ordered = Object.entries(overrides).sort((a, b) => (a[0] === "color-bg-all" ? -1 : 0) - (b[0] === "color-bg-all" ? -1 : 0));
+    for (const [controlId, value] of ordered) {
         const isSize = controlId in SIZE_SCHEME_MAP;
         const cssVars = isSize ? SIZE_SCHEME_MAP[controlId] : COLOR_SCHEME_MAP[controlId];
         if (!cssVars) continue;
@@ -3214,6 +3217,14 @@ function initColorSchemeControls() {
         el.addEventListener("input", () => {
             const current = loadColorSchemeOverrides();
             current[id] = el.value;
+            if (id === "color-bg-all") {
+                COLOR_BG_ALL_PARTS.forEach((part) => {
+                    delete current[part];
+                    COLOR_SCHEME_MAP[part].forEach((v) => document.documentElement.style.removeProperty(v));
+                    const pe = document.getElementById(part);
+                    if (pe) pe.value = el.value;
+                });
+            }
             saveColorSchemeOverrides(current);
             applyColorSchemeOverrides({ [id]: el.value });
         });

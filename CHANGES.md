@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme item: All Backgrounds ( color-bg-all )
+
+- **What:** new picker **All Backgrounds** in Themes > Colors, above Module Backgrounds. Choosing a colour sets Info Panels ( `--surface-panel` ), Module Backgrounds ( `--surface-modal`, `--surface-modal-panel`, `--surface-refresh-modal-panel` ) and Flat Panel Background ( `--surface-flat` ) in one go, shows the same colour in those three pickers and drops their own saved values, so the one colour wins. Changing one of the three afterwards still works for that one ( the all-colour is applied first, the single ones after it ). It is a normal theme item ( `color-bg-all` in `COLOR_SCHEME_MAP` ), so it is saved, exported / imported in theme JSON and reset like the others. Existing themes need no change.
+- **Verified:** `node --check`; jsdom: the picker exists, choosing a colour sets all five variables and the three pickers, a later change of Flat Panel Background wins for that one and survives a reload of the saved values; not viewed in a browser. Push, `--update`, Ctrl+F5, and run `tools\make-sha256sums.bat` before pushing.
+
 ## Profitability tab: electricity price in the same row as the API key
 
 - **What:** the electricity box and its Save are now the first items of the API key row ( Electricity USD per kWh, Save, API key, Save, Refresh ), the separate strip and its "Electricity price" header at the top are gone. It is still the one global value ( Settings > Coins ), every sub tab shows the same number. It was removed from the view-only disabled id list because the box has no fixed id any more ( the whole tab is not available in view-only mode ).
