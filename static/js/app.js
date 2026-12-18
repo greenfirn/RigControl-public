@@ -8419,6 +8419,7 @@ function updateActionStats() {
             <div class="stat-panel-label">GPU Watts</div>
         </div>
     `);
+    const firstRowCount = panels.length;
     if (!hiddenInfoPanels.has("algos")) sortedAlgos.forEach(algoName => {
         const totalHashrate = algoTotals[algoName];
         if (totalHashrate <= 0) return;
@@ -8440,6 +8441,7 @@ function updateActionStats() {
         `);
     });
     if (viewTab !== "gpus" && viewTab !== "cpus") panels.push(...buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames));
+    if (panels.length > firstRowCount && firstRowCount > 0) panels.splice(firstRowCount, 0, '<div class="stat-panels-break"></div>');
     statsBar.innerHTML = panels.join("");
 }
 function getSelectAllEligibleRigNames() {

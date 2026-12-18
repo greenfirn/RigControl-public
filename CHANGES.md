@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview: no line under the info panels, second row for the panels after GPU Watts
+
+**What:** the divider line under the info panels ( the header bar's bottom border ) is removed, and on the overview the panels after GPU Watts ( mining algos, efficiency, the coin panels ) start a second row of info panels; the first row keeps Workers, GPU, Docker, the services panels and GPU Watts. Other tabs are unchanged apart from the line.
+**Verified:** `node --check` only; not opened in a browser. If a different line was meant ( for example the one above the panels ) tell me which.
+
 ## Overview earnings - profit panel is last
 
 **What:** the `earnings - profit / day` panel is now the last coin panel on the overview, after the per-coin panels.
