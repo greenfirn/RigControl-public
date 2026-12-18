@@ -1,9 +1,14 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Coins tab: "+ Add to coins.json" from hashrate.no numbers
+## Tab Layout: new "Top tabs (under action output)" option
 
-- **What:** in the Coins detail panel (click a coin row) a "+ Add to coins.json" button appears for coins that are not in coins.json yet. It saves the coin with the numbers hashrate.no shows now as fixed values (network hashrate, block time, block reward, price), algorithm = hashrate.no's algorithm name in lower case, `worker_types: ["gpu"]`, pool fee 0, reward divisor 1, through the existing coin config endpoint (nothing server side changed). The values do not update by themselves; edit in Settings > Coins or give them a url/path source. Check algo name and worker type after adding.
-- **Verified:** `node --check`; jsdom with the sample coins: button shows for RVN, click does GET then PUT `/api/coin-profit/config` with the RVN entry (values from the sample) and shows the message. Server validation of that entry was not run, not run against a real server / hashrate.no.
+- **What:** Themes > Style > Page Layout > Tab Layout has a third choice, "Top tabs (under action output)": the tab rows sit directly under the action output line and above the info panels. The existing "Top tabs" is renamed "Top tabs (below info panels)" (same behaviour, same saved value `top`). The new value is `under-output`; it is saved in themes and the theme loader accepts it. Styling is the same as Top tabs (`tabs-top` body class); the worker detail bar follows the tab rows.
+- **Verified:** `node --check`; jsdom: switching the select moves `#view-tabs` / `#view-tabs-sub` into `#header-bar` before `#action-stats-bar`, and back into `#sticky-top-wrap` / `#side-nav` for the other options. Not seen in a browser (sticky height and spacing not checked).
+
+## Reverted: "+ Add to coins.json" button
+
+- **What:** the button that saved a hashrate.no coin into coins.json as fixed numbers is removed again (fixed values go stale). `app.js` is back to how it was before that change.
+- **Verified:** `node --check`; no reference to the button left. Not run in a browser.
 
 ## Back arrow: no left padding
 

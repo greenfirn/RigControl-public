@@ -4029,7 +4029,7 @@ const TAB_LAYOUT_DEFAULT = "top";
 function loadTabLayout() {
     try {
         const saved = localStorage.getItem(TAB_LAYOUT_STORAGE_KEY);
-        return saved === "top" || saved === "side" ? saved : TAB_LAYOUT_DEFAULT;
+        return saved === "top" || saved === "under-output" || saved === "side" ? saved : TAB_LAYOUT_DEFAULT;
     } catch (e) {
         return TAB_LAYOUT_DEFAULT;
     }
@@ -4042,18 +4042,24 @@ function placeWorkerDetailBar() {
     const wrap = document.getElementById("sticky-top-wrap");
     const tabs = document.getElementById("view-tabs-sub") || document.getElementById("view-tabs");
     if (!bar || !wrap) return;
-    if (tabs && tabs.parentElement === wrap) tabs.insertAdjacentElement("afterend", bar);
+    if (tabs && wrap.contains(tabs)) tabs.insertAdjacentElement("afterend", bar);
     else wrap.appendChild(bar);
 }
 function applyTabLayout(mode) {
-    const value = mode === "side" ? "side" : mode === "top" ? "top" : TAB_LAYOUT_DEFAULT;
-    document.body.classList.toggle("tabs-top", value === "top");
+    const value = mode === "side" ? "side" : mode === "top" ? "top" : mode === "under-output" ? "under-output" : TAB_LAYOUT_DEFAULT;
+    document.body.classList.toggle("tabs-top", value !== "side");
     const tabs = document.getElementById("view-tabs");
     if (tabs) {
-        const target = document.getElementById(value === "top" ? "sticky-top-wrap" : "side-nav");
-        if (target && tabs.parentElement !== target) target.appendChild(tabs);
         const sub = document.getElementById("view-tabs-sub");
-        if (target && sub && sub.parentElement !== target) target.appendChild(sub);
+        const stats = document.getElementById("action-stats-bar");
+        if (value === "under-output" && stats && stats.parentElement) {
+            stats.parentElement.insertBefore(tabs, stats);
+            if (sub) stats.parentElement.insertBefore(sub, stats);
+        } else {
+            const target = document.getElementById(value === "side" ? "side-nav" : "sticky-top-wrap");
+            if (target && tabs.parentElement !== target) target.appendChild(tabs);
+            if (target && sub && sub.parentElement !== target) target.appendChild(sub);
+        }
     }
     placeWorkerDetailBar();
     const select = document.getElementById("tab-layout-select");
@@ -4171,14 +4177,14 @@ function applyThemeDataPageAlign(data) {
     applyPageAlign(data.pageAlign);
 }
 function applyThemeDataTabLayout(data) {
-    if (!data || (data.tabLayout !== "top" && data.tabLayout !== "side")) return;
+    if (!data || !["top", "under-output", "side"].includes(data.tabLayout)) return;
     saveTabLayout(data.tabLayout);
     applyTabLayout(data.tabLayout);
 }
 function initTabLayoutControl() {
     const select = document.getElementById("tab-layout-select");
     select?.addEventListener("change", () => {
-        const value = select.value === "side" ? "side" : "top";
+        const value = ["side", "under-output"].includes(select.value) ? select.value : "top";
         applyTabLayout(value);
         saveTabLayout(value);
     });
@@ -21119,41 +21125,6 @@ function profitCustomLoad(sid) {
 function profitCustomSave(sid, list) {
     localStorage.setItem(`profitCustom_${sid}`, JSON.stringify(list));
 }
-async function profitAddCoinToFile(pr, btn, msg) {
-    const say = (t) => { msg.textContent = t; };
-    const nw = (pr.it && pr.it.network) || {}, pz = (pr.it && pr.it.price) || {};
-    const hs = Number(nw.hashrate), bt = Number(nw.blockTime), rw = Number(nw.blockReward), px = Number(pz.USD);
-    if (!(hs > 0) || !(bt > 0) || !(rw >= 0)) { say("hashrate.no has no network hashrate / block time / block reward for this coin"); return; }
-    const sym = String(pr.ticker || "").trim();
-    if (!/^[A-Za-z0-9._-]{1,12}$/.test(sym)) { say("This coin's symbol can not be used in coins.json"); return; }
-    const algo = String(pr.algo || "").trim().toLowerCase();
-    if (!algo) { say("hashrate.no gives no algorithm name for this coin"); return; }
-    btn.disabled = true;
-    say("Saving ...");
-    try {
-        const cr = await fetch(`${API}/api/coin-profit/config`);
-        if (!cr.ok) throw new Error(`HTTP ${cr.status}`);
-        const cfg = await cr.json();
-        const coins = cfg.coins || {};
-        if (coins[sym]) { say(`${sym} is already in coins.json`); return; }
-        coins[sym] = { name: pr.it.name || pr.name || sym, algos: [algo], worker_types: ["gpu"],
-            sources: { network_hashrate_hs: { value: hs }, block_time_s: { value: bt }, reward: { value: rw } },
-            reward_divisor: 1, pool_fee_pct: 0, price_usd: px > 0 ? px : null };
-        const res = await fetch(`${API}/api/coin-profit/config`, {
-            method: "PUT", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: !!cfg.enabled, refresh_minutes: cfg.refresh_minutes || 10, coins, cpu_watts: cfg.cpu_watts || {}, cpu_default_watts: cfg.cpu_default_watts || 0, kwh_price_usd: cfg.kwh_price_usd || 0 })
-        });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
-        coinProfit = body;
-        updateActionStats();
-        say(`${sym} added to coins.json with the numbers hashrate.no shows now ( fixed values, edit them in Settings > Coins ). Worker types is set to gpu and the algorithm to "${algo}" - check both.`);
-    } catch (err) {
-        say(`Not added ( ${err.message} )`);
-    } finally {
-        btn.disabled = false;
-    }
-}
 function profitRenderCoins(sub, panel, view, found) {
     const want = panel.querySelector(".profit-filter").value;
     const mineFirst = localStorage.getItem("profitMineFirst") !== "0";
@@ -21232,17 +21203,6 @@ function profitRenderCoins(sub, panel, view, found) {
         const head = document.createElement("div");
         head.className = "section-header profit-detail-head";
         head.textContent = `${pr.name} ( ${pr.ticker} )${pr.algo ? " - " + pr.algo : ""}${pr.own ? " - from coins.json" : ""}`;
-        if (!pr.own && !(coinProfit && coinProfit.coins && coinProfit.coins[pr.ticker])) {
-            const addBtn = document.createElement("button");
-            addBtn.type = "button";
-            addBtn.className = "cmd-btn profit-add-coin";
-            addBtn.textContent = "+ Add to coins.json";
-            addBtn.title = "Save this coin's network hashrate, block time, block reward and price from hashrate.no as fixed values in coins.json";
-            const addMsg = document.createElement("span");
-            addMsg.className = "input-help profit-add-coin-msg";
-            addBtn.addEventListener("click", () => profitAddCoinToFile(pr, addBtn, addMsg));
-            head.append(" ", addBtn, " ", addMsg);
-        }
         det.appendChild(head);
         const it = pr.it, pz = it.price || {}, es = it.estimate || {}, nw = it.network || {};
         const grid = document.createElement("div");
