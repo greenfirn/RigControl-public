@@ -11307,14 +11307,7 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 .profit-detail-title { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-size: var(--font-size-main-list-table-header); }
 .profit-detail-coin { margin: 2px 0 4px; }
 .profit-detail-line { display: flex; justify-content: space-between; gap: 8px; }
-.profit-raw-toggle {
-    background: none;
-    border: 0;
-    padding: 4px 0;
-    color: var(--text-accent);
-    font: inherit;
-    cursor: pointer;
-}
+.profit-raw-toggle { background: none; border-top: 0; border-left: 0; border-right: 0; width: 100%; text-align: left; cursor: pointer; font-family: inherit; }
 .profit-raw-toggle:hover { text-decoration: underline; }
 .profit-tab-logo {
     height: 16px;

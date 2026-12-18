@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: same classes as the Fan / Watchdog tabs for every element
+
+- **What:** went through each element of the tab and gave it what the Fan / Watchdog tabs use: the sub tab bar uses the Watchdog sub tab classes ( `wdconfig-main-tabs` / `wdconfig-main-tab-btn` ) instead of the Settings ones, **Save** buttons are the plain `cmd-btn` like the Fan Save ( no orange `send-it` ), the "My GPUs first" box is a `checkbox-label` with `checkbox-text`, the sub tab content starts with a section header, the table area has a "GPU estimates" section header and the **Raw content** toggle is a section header too ( ▼ / ▲ ).
+- **Verified:** `node --check`; jsdom run passes ( sub tab built, table, detail, raw toggle, no errors ); CSS not rendered in a browser. Push, `--update`, Ctrl+F5.
+
 ## Profitability tab: border widths like the other tabs
 
 - **What:** the detail panel and the GPU table now sit in a 2 px rounded frame ( 6 px radius, 8 px padding ) like the framed sections of the Fan / Watchdog tabs, the lines inside tables and under section headers stay 1 px as there, the four cards keep a thin 1 px box.

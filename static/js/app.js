@@ -21007,6 +21007,10 @@ function profitRenderView(sub) {
         return { i, it, name: profitItemName(it, sub.name_fields), brand: (it.device && it.device.brand) || "", mine: mine.get(i) ? mine.get(i).count : 0,
             coin: p.ticker || "", profit: Number(p.profit), revenue: Number(p.revenue), yield: Number(p.yield), rcoin: r.ticker || "", rprofit: Number(r.profit) };
     });
+    const vh = document.createElement("div");
+    vh.className = "section-header";
+    vh.textContent = "GPU estimates";
+    view.appendChild(vh);
     const bar = document.createElement("div");
     bar.className = "profit-view-bar";
     const cb = document.createElement("input");
@@ -21014,7 +21018,11 @@ function profitRenderView(sub) {
     cb.checked = mineFirst;
     cb.addEventListener("change", () => { localStorage.setItem("profitMineFirst", cb.checked ? "1" : "0"); profitRenderView(sub); });
     const cbl = document.createElement("label");
-    cbl.append(cb, document.createTextNode(" My GPUs first"));
+    cbl.className = "checkbox-label";
+    const cbt = document.createElement("span");
+    cbt.className = "checkbox-text";
+    cbt.textContent = "My GPUs first";
+    cbl.append(cb, cbt);
     const info = document.createElement("span");
     info.className = "input-help";
     info.textContent = total ? `${matched} of ${total} GPUs on your workers matched a GPU in this answer. Revenue and profit are per day, as the service reports them.` : "No worker GPUs known yet. Revenue and profit are per day, as the service reports them.";
@@ -21175,7 +21183,7 @@ function profitStatus(text) {
     if (el) el.textContent = text;
 }
 function profitSelectSub(sid) {
-    document.querySelectorAll("#profit-sub-tabs .settings-main-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tabPanel === sid));
+    document.querySelectorAll("#profit-sub-tabs .wdconfig-main-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tabPanel === sid));
     document.querySelectorAll("#profit-sub-panels .profit-sub-panel").forEach((pn) => pn.classList.toggle("hidden", pn.dataset.sid !== sid));
     localStorage.setItem("profitSubTab", sid);
 }
@@ -21183,6 +21191,10 @@ function profitBuildPanel(sub) {
     const panel = document.createElement("div");
     panel.className = "profit-sub-panel hidden";
     panel.dataset.sid = sub.id;
+    const ph = document.createElement("div");
+    ph.className = "section-header";
+    ph.textContent = sub.title || sub.label;
+    panel.appendChild(ph);
     if (sub.site_url) {
         const site = document.createElement("a");
         site.href = sub.site_url;
@@ -21217,7 +21229,7 @@ function profitBuildPanel(sub) {
     key.spellcheck = false;
     key.placeholder = sub.key_placeholder || "paste the API key";
     const save = document.createElement("button");
-    save.className = "cmd-btn send-it profit-save";
+    save.className = "cmd-btn profit-save";
     save.textContent = "Save";
     save.title = "Save the API key on the server ( an empty box removes the saved key )";
     const refresh = document.createElement("button");
@@ -21246,7 +21258,7 @@ function profitBuildPanel(sub) {
     sect.className = "wdconfig-raw-section";
     const outLabel = document.createElement("button");
     outLabel.type = "button";
-    outLabel.className = "profit-raw-toggle";
+    outLabel.className = "section-header profit-raw-toggle";
     const rawName = "Raw content";
     outLabel.textContent = `\u25BC ${rawName} ( show )`;
     outLabel.title = `Show or hide the unprocessed answer ( ${sub.title || sub.label} )`;
@@ -21329,7 +21341,7 @@ async function loadProfitability() {
     profitTabs.forEach((sub) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "settings-main-tab-btn";
+        btn.className = "wdconfig-main-tab-btn";
         btn.dataset.tabPanel = sub.id;
         if (sub.logo_url) {
             const logo = document.createElement("img");
