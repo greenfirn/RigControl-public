@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: row spacing and stripes like the worker list
+
+- **What:** the table rows use the same padding as a worker list row ( 6 px / 10 px ) and the same alternating row colours ( `--surface-row-alt` / `--surface-row` ), no grid lines between rows.
+- **Verified:** CSS only, not run in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: table and detail panel use the worker list font sizes
+
+- **What:** the GPU table, ranked list and detail panel now use the theme sizes of the worker list ( `--font-size-main-list-table`, headers `--font-size-main-list-table-header` ), so a theme change of the worker list sizes also changes this tab.
+- **Verified:** CSS only, not run in a browser. Push, `--update`, Ctrl+F5.
+
+## Profitability tab: smaller, plain fonts in the table and detail panel
+
+- **What:** removed the bold text and the enlarged coin name in the GPU detail panel and the bold on your GPUs in the table ( they are marked by the coloured bar at the left ). Everything uses the normal size now.
+- **Verified:** CSS only, not run in a browser. Push, `--update`, Ctrl+F5.
+
 ## Profitability tab: website link at the top of the sub tab
 
 - **What:** new optional `site_url` in a `profitability.json` entry ( https only, both servers pass it on ): a link "hashrate.no website" at the top of the sub tab, opens in a new browser tab ( `noopener` ). The repo entry points to `https://hashrate.no/`.
