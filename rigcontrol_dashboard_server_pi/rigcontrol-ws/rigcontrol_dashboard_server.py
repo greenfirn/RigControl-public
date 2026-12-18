@@ -254,6 +254,9 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
+coin_profit_task: asyncio.Task | None = None
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0}
+coin_profit_state: dict = {}
 dashboard_since = 0.0
 last_refresh_ts = 0.0
 OFFLINE_GRACE_PERIOD = 60
@@ -2397,6 +2400,18 @@ def load_all_settings():
             fan_profiles.update(config.get("fan_profiles") or {})
             fan_migrated = bool(config.get("fan_migrated", False))
             miner_version_check.update(config.get("miner_version_check") or {})
+            _cp = config.get("coin_profit")
+            if isinstance(_cp, dict):
+                coin_profit["enabled"] = bool(_cp.get("enabled", True))
+                coin_profit["refresh_minutes"] = max(1, min(1440, int(_cp.get("refresh_minutes") or 10)))
+                _cc = _cp.get("coins")
+                try:
+                    validate_coin_profit_coins(_cc)
+                    coin_profit["coins"] = _cc
+                except ValueError as _e:
+                    log(f"[CoinProfit] Saved coins ignored, using the defaults: {_e}")
+            if not coin_profit.get("coins"):
+                coin_profit["coins"] = _coin_profit_default()["coins"]
             action_notices[:] = [n for n in (config.get("action_notices") or []) if isinstance(n, dict) and n.get("text")][-20:]
             if not isinstance(miner_version_check.get("latest"), dict):
                 miner_version_check["latest"] = {}
@@ -2485,6 +2500,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
+            "coin_profit": {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "coins": coin_profit["coins"]},
             "action_notices": action_notices,
             "telemetry_visible_groups": telemetry_visible_groups,
             "service_states": service_states,
@@ -3415,6 +3431,158 @@ async def miner_version_loop():
         except Exception as e:
             log(f"[MinerVersions] Loop error: {e}")
         await asyncio.sleep(60)
+COIN_PROFIT_DEFAULT_COINS = {
+    "ZMR": {
+        "name": "Zecnero",
+        "algos": ["rx/zecnero2", "randomzecnero", "rx/zecnero"],
+        "worker_types": ["cpu"],
+        "sources": {
+            "network_hashrate_hs": {"url": "https://explorer.zecnero.org/api/v1/difficulty", "path": "hashrate[2].hashes_per_second"},
+            "block_time_s": {"url": "https://explorer.zecnero.org/api/v1/difficulty", "path": "target_spacing_seconds"},
+            "reward": {"url": "https://explorer.zecnero.org/api/v1/supply", "path": "next_block_reward.miner_zat"}
+        },
+        "reward_divisor": 100000000,
+        "pool_fee_pct": 1.0,
+        "price_usd": None
+    }
+}
+def _coin_profit_default():
+    return {"enabled": True, "refresh_minutes": 10, "coins": json.loads(json.dumps(COIN_PROFIT_DEFAULT_COINS))}
+def json_path_get(obj, path):
+    """a.b[2].c -> value, None when the path is not there"""
+    cur = obj
+    for part in re.findall(r"[^.\[\]]+|\[\d+\]", str(path or "")):
+        if part.startswith("["):
+            i = int(part[1:-1])
+            if not isinstance(cur, list) or i >= len(cur):
+                return None
+            cur = cur[i]
+        else:
+            if not isinstance(cur, dict) or part not in cur:
+                return None
+            cur = cur[part]
+    return cur
+def _coin_url_ok(url):
+    """http / https only, no localhost or literal private addresses ( the server fetches these URLs for the dashboard )"""
+    from urllib.parse import urlparse
+    try:
+        u = urlparse(str(url or ""))
+    except Exception:
+        return False
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return False
+    h = u.hostname.lower()
+    if h == "localhost" or h.endswith(".localhost"):
+        return False
+    try:
+        ip = ipaddress.ip_address(h)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            return False
+    except ValueError:
+        pass
+    return True
+def _coin_fetch_json(url):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "RigControl-dashboard", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read(2_000_000).decode("utf-8"))
+def validate_coin_profit_coins(coins):
+    """Raises ValueError with a readable message when the coin JSON is not usable"""
+    if not isinstance(coins, dict):
+        raise ValueError("coins must be an object ( symbol: {...} )")
+    for sym, c in coins.items():
+        if not re.match(r"^[A-Za-z0-9._-]{1,12}$", str(sym)):
+            raise ValueError(f"{sym}: the symbol must be 1-12 letters / digits")
+        if not isinstance(c, dict):
+            raise ValueError(f"{sym}: must be an object")
+        algos = c.get("algos")
+        if not isinstance(algos, list) or not algos or not all(isinstance(a, str) and a.strip() for a in algos):
+            raise ValueError(f"{sym}: algos must be a list of algorithm names")
+        wt = c.get("worker_types", ["cpu", "gpu"])
+        if not isinstance(wt, list) or not wt or not all(t in ("cpu", "gpu") for t in wt):
+            raise ValueError(f"{sym}: worker_types must be a list of cpu / gpu")
+        src = c.get("sources")
+        if not isinstance(src, dict):
+            raise ValueError(f"{sym}: sources must be an object")
+        for need in ("network_hashrate_hs", "block_time_s", "reward"):
+            s = src.get(need)
+            if not isinstance(s, dict) or not ("value" in s or ("url" in s and "path" in s)):
+                raise ValueError(f"{sym}: sources.{need} needs value, or url and path")
+            if "url" in s and not _coin_url_ok(s["url"]):
+                raise ValueError(f"{sym}: sources.{need}.url must be a public http / https address")
+        p = c.get("price_usd")
+        if isinstance(p, dict):
+            if "url" in p and not _coin_url_ok(p["url"]):
+                raise ValueError(f"{sym}: price_usd.url must be a public http / https address")
+        elif p is not None and not isinstance(p, (int, float)):
+            raise ValueError(f"{sym}: price_usd must be a number, a source object or null")
+        for k in ("reward_divisor", "pool_fee_pct"):
+            if k in c and not isinstance(c[k], (int, float)):
+                raise ValueError(f"{sym}: {k} must be a number")
+def _coin_source_value(spec, cache):
+    if not isinstance(spec, dict):
+        return spec if isinstance(spec, (int, float)) else None
+    if "url" in spec:
+        url = spec["url"]
+        if url not in cache:
+            cache[url] = _coin_fetch_json(url)
+        v = json_path_get(cache[url], spec.get("path"))
+    else:
+        v = spec.get("value")
+    if isinstance(v, str):
+        v = float(v)
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+def coin_profit_refresh_sync():
+    """Fetches every coin's sources once ( a URL used by several sources is fetched once ) and keeps the result in coin_profit_state"""
+    cache = {}
+    new_state = {}
+    for sym, c in (coin_profit.get("coins") or {}).items():
+        st = {"fetched": time.time(), "error": ""}
+        try:
+            src = c.get("sources") or {}
+            st["network_hashrate_hs"] = _coin_source_value(src.get("network_hashrate_hs"), cache)
+            st["block_time_s"] = _coin_source_value(src.get("block_time_s"), cache)
+            reward = _coin_source_value(src.get("reward"), cache)
+            div = float(c.get("reward_divisor") or 1)
+            st["reward_coins"] = reward / div if reward is not None and div else None
+            try:
+                st["price_usd"] = _coin_source_value(c.get("price_usd"), cache)
+            except Exception as e:
+                st["price_usd"] = None
+                st["error"] = f"price: {e}"
+            if None in (st["network_hashrate_hs"], st["block_time_s"], st["reward_coins"]):
+                st["error"] = (st["error"] + "; " if st["error"] else "") + "a source did not return a number"
+        except Exception as e:
+            st["error"] = str(e)[:200]
+        new_state[sym] = st
+    coin_profit_state.clear()
+    coin_profit_state.update(new_state)
+    coin_profit["last_run"] = time.time()
+def coin_profit_payload():
+    coins = {}
+    for sym, c in (coin_profit.get("coins") or {}).items():
+        st = coin_profit_state.get(sym) or {}
+        coins[sym] = {"name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
+                      "pool_fee_pct": float(c.get("pool_fee_pct") or 0),
+                      "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
+                      "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
+                      "fetched": st.get("fetched") or 0, "error": st.get("error") or ("not fetched yet" if not st else "")}
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins}
+async def coin_profit_loop():
+    """Refreshes the coin numbers every refresh_minutes while the feature is on"""
+    log("[CoinProfit] Loop started")
+    await asyncio.sleep(25)
+    while True:
+        try:
+            if coin_profit.get("enabled"):
+                every = max(1, int(coin_profit.get("refresh_minutes") or 10)) * 60
+                if time.time() - float(coin_profit.get("last_run") or 0) >= every:
+                    await asyncio.to_thread(coin_profit_refresh_sync)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log(f"[CoinProfit] Loop error: {e}")
+        await asyncio.sleep(30)
 async def push_cmd_response_to_ws(resp: dict):
     message = {"cmd_response": resp}
     await ws_send_all(message)
@@ -4710,6 +4878,35 @@ async def put_miner_version_check(payload: dict):
     await save_all_settings_async()
     log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}, automatic template update {'on' if miner_version_check['auto_update'] else 'off'}")
     return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "check_templates": miner_version_check["check_templates"], "time": t}
+@router.get("/api/coin-profit")
+async def get_coin_profit():
+    return coin_profit_payload()
+@router.get("/api/coin-profit/config")
+async def get_coin_profit_config():
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}}
+@router.put("/api/coin-profit/config")
+async def put_coin_profit_config(payload: dict):
+    coins = payload.get("coins")
+    try:
+        validate_coin_profit_coins(coins)
+        minutes = int(payload.get("refresh_minutes") or 10)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e))
+    if not 1 <= minutes <= 1440:
+        raise HTTPException(400, "refresh_minutes must be 1 - 1440")
+    coin_profit["enabled"] = bool(payload.get("enabled"))
+    coin_profit["refresh_minutes"] = minutes
+    coin_profit["coins"] = coins
+    coin_profit["last_run"] = 0
+    await save_all_settings_async()
+    log(f"[CoinProfit] Settings: {'on' if coin_profit['enabled'] else 'off'}, every {minutes} min, {len(coins)} coin(s)")
+    if coin_profit["enabled"]:
+        await asyncio.to_thread(coin_profit_refresh_sync)
+    return {"status": "success", **coin_profit_payload()}
+@router.post("/api/coin-profit/run")
+async def run_coin_profit():
+    await asyncio.to_thread(coin_profit_refresh_sync)
+    return coin_profit_payload()
 @router.get("/api/github-latest-tag")
 async def get_github_latest_tag(repo: str):
     """Latest release tag of a GitHub repo, looked up by the server so the saved GitHub token is used ( the Templates tab Miner version update uses it )"""
@@ -4856,8 +5053,10 @@ async def update_telemetry_columns(payload: TelemetryColumnsIn):
     }
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global mqtt_stop, mqtt_task, scheduler_task, miner_version_task, dashboard_since, last_offline_ping_ts
+    global mqtt_stop, mqtt_task, scheduler_task, miner_version_task, coin_profit_task, dashboard_since, last_offline_ping_ts
     load_all_settings()
+    if not coin_profit.get("coins"):
+        coin_profit["coins"] = _coin_profit_default()["coins"]
     async with clients_lock:
         connected_clients.clear()
     dashboard_since = 0.0
@@ -4902,6 +5101,7 @@ async def lifespan(app: FastAPI):
         log(f"[LocalDB Init] Error checking status log database: {e}")
     scheduler_task = asyncio.create_task(scheduler_loop())
     miner_version_task = asyncio.create_task(miner_version_loop())
+    coin_profit_task = asyncio.create_task(coin_profit_loop())
     yield
     log("[Shutdown] Dashboard server stopping")
     stop_notification_workers()
@@ -4916,6 +5116,9 @@ async def lifespan(app: FastAPI):
     if miner_version_task:
         miner_version_task.cancel()
         miner_version_task = None
+    if coin_profit_task:
+        coin_profit_task.cancel()
+        coin_profit_task = None
     log("[Shutdown] Closing SQLite connections across all threads...")
     local_flightsheet_db.close_all()
     local_overclock_db.close_all()

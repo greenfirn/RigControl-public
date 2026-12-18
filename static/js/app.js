@@ -285,7 +285,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-run", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -8114,6 +8114,68 @@ function initInfoPanelsControl() {
         if (!list.contains(ev.target) && ev.target !== btn) close();
     });
 }
+let coinProfit = { enabled: false, coins: {} };
+function currentViewTabName() {
+    return document.querySelector(".view-tab.active")?.dataset.tabPanel || "workers";
+}
+async function loadCoinProfit() {
+    try {
+        const res = await fetch(`${API}/api/coin-profit`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        coinProfit = await res.json();
+        updateActionStats();
+    } catch (err) {
+        console.error("Could not load the coin profit numbers", err);
+    }
+}
+function coinAlgoKey(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function fmtCoinAmount(v) {
+    if (!(v >= 0)) return "--";
+    if (v >= 1000) return v.toFixed(1);
+    if (v >= 1) return v.toFixed(3);
+    if (v === 0) return "0";
+    return v.toPrecision(3);
+}
+function fmtCoinUsd(v) {
+    return `$${v >= 1 ? v.toFixed(2) : v.toFixed(4)}`;
+}
+function buildCoinPanels(type, algoTotals, algoIsCpu, workerCount) {
+    const out = [];
+    if (!coinProfit || !coinProfit.enabled) return out;
+    const wantCpu = type === "cpu";
+    for (const sym of Object.keys(coinProfit.coins || {}).sort()) {
+        const c = coinProfit.coins[sym];
+        if (!c || !(c.worker_types || []).includes(type)) continue;
+        const keys = new Set((c.algos || []).map(coinAlgoKey));
+        const matched = Object.keys(algoTotals).filter((n) => keys.has(coinAlgoKey(n)) && algoTotals[n] > 0 && !!algoIsCpu[n] === wantCpu);
+        if (!matched.length) continue;
+        const hs = matched.reduce((a, n) => a + algoTotals[n], 0);
+        const algoName = matched[0];
+        const ok = c.network_hashrate_hs > 0 && c.block_time_s > 0 && c.reward_coins >= 0 && c.reward_coins !== null;
+        const perDay = ok ? (hs / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins * (1 - (c.pool_fee_pct || 0) / 100) : null;
+        const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
+        const tip = ok
+            ? `${sym} ( ${c.name} ), ${workerCount} selected worker(s) mining ${algoName}\nHashrate ${fmtRateHs(hs, "")}, network ${fmtRateHs(c.network_hashrate_hs, "")}\nBlock time ${c.block_time_s}s, miner reward ${c.reward_coins} ${sym}, pool fee ${c.pool_fee_pct || 0}%\n${price ? `Price ${fmtCoinUsd(price)}` : "No price set"}\nUpdated ${new Date((c.fetched || 0) * 1000).toLocaleTimeString()}`
+            : `${sym}: numbers not available${c.error ? ` ( ${c.error} )` : ""}`;
+        for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
+            let value = "--";
+            if (perDay !== null) {
+                const amt = perDay * mult;
+                value = `${fmtCoinAmount(amt)} ${sym}/${label === "month" ? "mo" : label === "week" ? "wk" : "day"}`;
+                if (price) value += ` (${fmtCoinUsd(amt * price)})`;
+            }
+            out.push(`
+            <div class="stat-panel" title="${escapeHtml(tip)}">
+                <div class="stat-panel-value">${escapeHtml(value)}</div>
+                <div class="stat-panel-label">${escapeHtml(algoName)}</div>
+            </div>
+        `);
+        }
+    }
+    return out;
+}
 function updateActionStats() {
     const statsBar = document.getElementById("action-stats-bar");
     if (!statsBar) return;
@@ -8197,6 +8259,14 @@ function updateActionStats() {
         if (aCpu !== bCpu) return aCpu - bCpu;
         return algoTotals[b] - algoTotals[a];
     });
+    const viewTab = currentViewTabName();
+    if (viewTab === "gpus" || viewTab === "cpus") {
+        const coinPanels = buildCoinPanels(viewTab === "cpus" ? "cpu" : "gpu", algoTotals, algoIsCpu, rigNames.length);
+        if (coinPanels.length) {
+            statsBar.innerHTML = coinPanels.join("");
+            return;
+        }
+    }
     const panels = [];
     const hiddenInfoPanels = loadHiddenInfoPanels();
     const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
@@ -9491,6 +9561,7 @@ function switchViewTab(tabName) {
     if (tabName === "gpus") renderGpusTab();
     if (tabName === "cpus") renderCpusTab();
     applyActiveTabDefaultWidth(true);
+    updateActionStats();
 }
 let lastDefaultWidthAt = 0;
 function applyActiveTabDefaultWidth(force) {
@@ -9927,8 +9998,62 @@ async function runMinerVersionCheck() {
         if (btn) btn.disabled = false;
     }
 }
+function coinsStatus(text) {
+    const el = document.getElementById("coins-status");
+    if (el) el.textContent = text;
+}
+async function loadCoinsConfig() {
+    try {
+        const res = await fetch(`${API}/api/coin-profit/config`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const cfg = await res.json();
+        document.getElementById("coins-enabled").checked = !!cfg.enabled;
+        document.getElementById("coins-refresh").value = cfg.refresh_minutes || 10;
+        document.getElementById("coins-json").value = JSON.stringify(cfg.coins || {}, null, 2);
+        coinsStatus("");
+    } catch (err) {
+        coinsStatus(`Could not load the coin settings ( ${err.message} )`);
+    }
+}
+async function saveCoinsConfig() {
+    let coins;
+    try {
+        coins = JSON.parse(document.getElementById("coins-json").value);
+    } catch (err) {
+        coinsStatus(`The JSON is not valid ( ${err.message} )`);
+        return;
+    }
+    try {
+        const res = await fetch(`${API}/api/coin-profit/config`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins })
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+        coinProfit = body;
+        updateActionStats();
+        const errs = Object.entries(body.coins || {}).filter(([, c]) => c.error).map(([k, c]) => `${k}: ${c.error}`);
+        coinsStatus(errs.length ? `Saved, but ${errs.join("; ")}` : "Saved");
+    } catch (err) {
+        coinsStatus(`Not saved ( ${err.message} )`);
+    }
+}
+async function runCoinsNow() {
+    coinsStatus("Fetching ...");
+    try {
+        const res = await fetch(`${API}/api/coin-profit/run`, { method: "POST" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        coinProfit = await res.json();
+        updateActionStats();
+        const errs = Object.entries(coinProfit.coins || {}).filter(([, c]) => c.error).map(([k, c]) => `${k}: ${c.error}`);
+        coinsStatus(errs.length ? `Fetched, but ${errs.join("; ")}` : "Fetched");
+    } catch (err) {
+        coinsStatus(`Fetch failed ( ${err.message} )`);
+    }
+}
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "githubtoken";
+    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "githubtoken" || tabName === "coins";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
     });
@@ -9951,6 +10076,9 @@ function switchSettingsMainTab(tabName) {
     }
     if (tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
+    }
+    if (tabName === "coins") {
+        loadCoinsConfig();
     }
     if (tabName === "docs") {
         docsEnsureLoaded();
@@ -22278,6 +22406,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     initWallpaperControls();
     setupToolbarAutoHide();
     initStarfieldControls();
+    loadCoinProfit();
+    setInterval(loadCoinProfit, 60000);
     initStatPanelStyleControls();
     initToolbarBtnStyleControls();
     initActionOutputIndicatorControl();
@@ -23176,6 +23306,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
     document.getElementById("btn-miner-check-save")?.addEventListener("click", saveMinerVersionCheck);
     document.getElementById("btn-miner-check-token-save")?.addEventListener("click", saveMinerCheckToken);
+    document.getElementById("btn-coins-save")?.addEventListener("click", saveCoinsConfig);
+    document.getElementById("btn-coins-run")?.addEventListener("click", runCoinsNow);
     document.getElementById("btn-miner-check-token-test")?.addEventListener("click", testMinerCheckToken);
     document.getElementById("btn-miner-check-token-apply")?.addEventListener("click", applyMinerTokenToWorkers);
     document.getElementById("btn-miner-check-run")?.addEventListener("click", runMinerVersionCheck);

@@ -3628,6 +3628,7 @@
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-server" data-tab-panel="server">Settings</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-backups" data-tab-panel="backups">Backups</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-githubtoken" data-tab-panel="githubtoken">GitHub Token</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-coins" data-tab-panel="coins">Coins</button>
             </div>
                         <div class="settings-main-tab-panel hidden" data-tab-panel="general">
                 <div class="color-scheme-style-row">
@@ -4010,6 +4011,28 @@
                                 <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-apply" title="Sends the saved GitHub token to the chosen workers: it is set as GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf and used by miner downloads and version lookups on the worker ( raises the GitHub rate limit there ). With no token saved the line is removed from the workers. The token is sent in a command to the workers.">Apply token to workers</button>
                             </div>
                             <div class="input-help" id="github-token-status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-main-tab-panel hidden" data-tab-panel="coins">
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Coin Profit Panels</div>
+                        <div class="miner-check-box">
+                            <div class="input-help">On the GPUs and CPUs tabs the info panels show coins per day / week / month for the coins below, worked out from the selected workers' hashrate and the network numbers the server fetches. Coins are matched by algorithm name and worker type. A coin shows a USD value in brackets only when price_usd is a number or a price source.</div>
+                            <div class="miner-check-row">
+                                <label class="checkbox-label" title="Fetch the network numbers and show the coin panels">
+                                    <input type="checkbox" id="coins-enabled">
+                                    <span class="checkbox-text">Coin panels</span>
+                                </label>
+                                <label for="coins-refresh">Refresh ( min )</label>
+                                <input type="number" id="coins-refresh" class="fs-field-input" min="1" max="1440" step="1" value="10" style="width: 70px;">
+                                <button type="button" class="cmd-btn" id="btn-coins-save" title="Validate and save the coin JSON on the server, then fetch the numbers">Save</button>
+                                <button type="button" class="cmd-btn secondary" id="btn-coins-run" title="Fetch the numbers now with the saved settings">Refresh now</button>
+                            </div>
+                            <textarea id="coins-json" class="fs-pools-textarea" rows="22" spellcheck="false" title="coins: symbol -> name, algos ( names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: {value} or {url, path} ), reward_divisor, pool_fee_pct, price_usd ( number, {url, path} or null ). The URLs must be public http / https addresses, path looks like hashrate[2].hashes_per_second"></textarea>
+                            <div class="input-help" id="coins-status"></div>
                         </div>
                     </div>
                 </div>
