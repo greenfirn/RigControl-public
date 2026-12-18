@@ -21180,6 +21180,16 @@ function profitBuildPanel(sub) {
     const panel = document.createElement("div");
     panel.className = "profit-sub-panel hidden";
     panel.dataset.sid = sub.id;
+    if (sub.site_url) {
+        const site = document.createElement("a");
+        site.href = sub.site_url;
+        site.target = "_blank";
+        site.rel = "noopener noreferrer";
+        site.className = "profit-site-link";
+        site.textContent = `${sub.label} website \u2197`;
+        site.title = `Open ${sub.site_url} in a new tab`;
+        panel.appendChild(site);
+    }
     const note = document.createElement("div");
     note.className = "wdconfig-mining-pause-note";
     note.textContent = sub.note || "";

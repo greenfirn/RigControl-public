@@ -3662,11 +3662,14 @@ def profit_sub_tabs():
             if period not in ("day", "month", "none"):
                 raise ValueError("call_limit_period must be day, month or none")
             docs = str(t.get("docs_url") or "")
+            site = str(t.get("site_url") or "")
+            if site and not (site.startswith("https://") and len(site) <= 300):
+                site = ""
             logo = str(t.get("logo_url") or "")
             if logo and not (logo.startswith("https://") and len(logo) <= 300 and _coin_url_ok(logo)):
                 logo = ""
             out.append({"id": sid, "label": str(t.get("label") or sid)[:40], "title": str(t.get("title") or "")[:80], "note": str(t.get("note") or "")[:1500],
-                        "docs_url": docs if docs.startswith("https://") else "", "logo_url": logo, "api_url": url, "key_param": kp,
+                        "docs_url": docs if docs.startswith("https://") else "", "logo_url": logo, "site_url": site, "api_url": url, "key_param": kp,
                         "key_label": str(t.get("key_label") or "API key")[:40], "key_placeholder": str(t.get("key_placeholder") or "")[:100],
                         "params": {str(k): str(v) for k, v in params.items()}, "filter_label": str(t.get("filter_label") or "Filter")[:40],
                         "name_fields": names, "min_interval_s": interval, "call_limit": limit, "call_limit_period": period})

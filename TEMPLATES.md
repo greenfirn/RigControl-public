@@ -70,6 +70,7 @@ The same update can be run on the server with [`Miner-scripts/update_template_ve
 | --- | --- |
 | `id`, `label`, `title` | the key ( 1 - 24 lower case letters, digits, `-`, `_`, unique ), the sub tab name, the heading above the answer |
 | `note`, `docs_url` | the text shown on top of the sub tab and an optional https link ( docs ) |
+| `site_url` | optional https link shown at the top of the sub tab, opens in a new browser tab |
 | `logo_url` | optional public https image shown in the sub tab button ( loaded by the browser from that address, nothing is stored here; hidden if it does not load ) |
 | `api_url` | the address the server asks ( public https only ), the answer must be JSON |
 | `key_param` | the query parameter the API key goes in, default `apiKey`. The key is saved on the server and never sent to the browser |

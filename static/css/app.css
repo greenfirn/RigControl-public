@@ -11227,6 +11227,7 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
     max-width: 420px;
 }
 #profit-modal .hidden { display: none !important; }
+.profit-site-link { display: inline-block; margin: 4px 0 6px; color: var(--text-accent); }
 .profit-view { margin: 8px 0; }
 .profit-view-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 6px; }
 .profit-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-input, 13px); }

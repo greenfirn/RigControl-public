@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: website link at the top of the sub tab
+
+- **What:** new optional `site_url` in a `profitability.json` entry ( https only, both servers pass it on ): a link "hashrate.no website" at the top of the sub tab, opens in a new browser tab ( `noopener` ). The repo entry points to `https://hashrate.no/`.
+- **Verified:** `node --check`, both servers `py_compile`; not run in a browser. Server code changed: push, `--update`, Ctrl+F5. Your own `profitability.json` is kept by a plain `--update`, add `"site_url": "https://hashrate.no/",` under `logo_url` by hand ( or `--update --all` ).
+
 ## Profitability tab: sub tab shows only the logo when it loads
 
 - **What:** when a sub tab has a `logo_url` and the image loads, the name text is dropped ( the name stays as the tooltip ), if the image does not load the name is shown as before.
