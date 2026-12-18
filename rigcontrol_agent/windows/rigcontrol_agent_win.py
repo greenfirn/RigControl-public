@@ -30,10 +30,14 @@ STATS_DB_MAX_HISTORY_DAYS = 7
 STATS_DB_INTERVAL_SECONDS = 30
 MIN_TELEMETRY_PULL_INTERVAL_SECONDS = 5
 # LOGGING
+import collections
+_LOG_BUFFER = collections.deque(maxlen=3000)
 def log(msg):
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     msg = __import__("re").sub(r'("sig"\s*:\s*")[^"]*"', r'\1***"', str(msg))
-    print(f"[RigControl] {timestamp} {msg}", flush=True)
+    line = f"[RigControl] {timestamp} {msg}"
+    _LOG_BUFFER.append(line)
+    print(line, flush=True)
 def _fmt_hashrate_hs(hs):
     """H/s -> a short auto-scaled string (kH/s, MH/s, GH/s, TH/s) for the log line - mirrors the
     dashboard's fmtRateHs() scaling, just without the DOM/formatting concerns that function has."""
@@ -542,6 +546,66 @@ def all_topic_cmd_allowed(raw):
     except Exception:
         return False
     return isinstance(data, dict) and str(data.get("command", "")).strip().lower() == "refresh"
+AGENT_DIR = os.path.dirname(os.path.abspath(__file__))
+_NA = "not available on Windows ( {} )"
+def _tail_file(path, n):
+    if not os.path.isfile(path):
+        return None
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        return "\n".join(f.read().splitlines()[-n:])
+def _cat_file(path):
+    if not os.path.isfile(path):
+        return 1, f"{path}: no such file"
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        return 0, f.read().rstrip("\n")
+def _powershell(script, timeout=20):
+    p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True, timeout=timeout)
+    return p.returncode, (p.stdout or "").rstrip(), (p.stderr or "").strip()
+def translate_linux_command(command):
+    """The dashboard asks for logs / config with Ubuntu commands ( tail, journalctl, cat /etc/rigcontrol/..., df, ps ). Answer them from the
+    Windows equivalents. None = not one of these, run it as usual. Otherwise ( returncode, output )"""
+    c = command.strip()
+    if "\n" in c:
+        return None
+    c = re.sub(r"^sudo\s+", "", c)
+    m = re.match(r"^tail -n (\d+) /run/rigcontrol/(cpu|gpu|aux)_miner\.log$", c)
+    if m:
+        n, slot = int(m.group(1)), m.group(2)
+        out = _tail_file(os.path.join(AGENT_DIR, "logs", f"miner-{slot}.log"), n)
+        if out is None and MINER_CONTROL_AVAILABLE:
+            out = miner_control.console_tail(slot, n)
+        if out is None:
+            return 0, f"no output: the {slot} miner is not running ( or its console could not be read ). With MINER_CONSOLE=0 its output is written to logs\\miner-{slot}.log"
+        return 0, out
+    m = re.match(r"^journalctl -u (.+?) -n (\d+) --no-pager$", c)
+    if m:
+        unit, n = m.group(1).strip("\"'"), int(m.group(2))
+        low = unit.lower()
+        if "rigcontrol-agent" in low:
+            return 0, "\n".join(list(_LOG_BUFFER)[-n:])
+        mm = re.search(r"miner-control_(cpu|gpu|aux)", low)
+        if mm:
+            tag = mm.group(1) + ":"
+            lines = [l for l in _LOG_BUFFER if "[MinerControl]" in l and (tag in l or not re.search(r"\[MinerControl\] (cpu|gpu|aux):", l))]
+            return 0, "\n".join(lines[-n:]) or "no miner control lines yet"
+        return 0, _NA.format(unit)
+    m = re.match(r"^cat /etc/rigcontrol/rig-(cpu|gpu|aux)\.json$", c)
+    if m:
+        return _cat_file(os.path.join(AGENT_DIR, f"rig-{m.group(1)}.json"))
+    if c == "cat /etc/rigcontrol/rigcontrol-agent.conf":
+        return _cat_file(os.path.join(AGENT_DIR, "rigcontrol_agent.conf"))
+    m = re.match(r"^cat /etc/(rigcontrol/[\w.-]+|systemd/system/[\w@.-]+|usr/local/bin/[\w.-]+)$", c) or re.match(r"^cat (/usr/local/bin/[\w.-]+)$", c)
+    if m:
+        return 0, _NA.format(m.group(0)[4:])
+    if c == "df -h":
+        rc, out, err = _powershell("Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null } | ForEach-Object { '{0,-6} {1,10:N1} GB {2,10:N1} GB free' -f ($_.Name + ':'), (($_.Used + $_.Free)/1GB), ($_.Free/1GB) }")
+        return rc, out or err
+    m = re.match(r"^ps -eo .* --sort=-pcpu \| head -n (\d+)$", c)
+    if m:
+        n = int(m.group(1))
+        rc, out, err = _powershell(f"Get-Process | Sort-Object CPU -Descending | Select-Object -First {max(1, n - 1)} Id, ProcessName, @{{n='CPU_s';e={{[int]$_.CPU}}}}, @{{n='WS_MB';e={{[int]($_.WorkingSet64/1MB)}}}} | Format-Table -AutoSize | Out-String -Width 200")
+        return rc, out or err
+    return None
 def handle_command(raw, via_all=False):
     """Handle incoming MQTT commands (same format as Ubuntu version)"""
     global _last_cmd_id
@@ -605,6 +669,17 @@ def handle_command(raw, via_all=False):
             log(f"Command handled by miner control ({cmd_id})")
             threading.Thread(target=publish_status, args=("cmd-run",)).start()
             return
+    try:
+        tr = translate_linux_command(command)
+    except Exception as e:
+        tr = (1, f"translating the command failed: {e}")
+    if tr is not None:
+        mqtt_client.publish(RESP_TOPIC, json.dumps({
+            "id": cmd_id, "rig": RIG_NAME, "timestamp": int(time.time()),
+            "returncode": tr[0], "stdout": tr[1], "stderr": "" if tr[0] == 0 else tr[1],
+        }))
+        log(f"Command answered with the Windows equivalent ({cmd_id})")
+        return
     if os.path.exists(CMD_SCRIPT):
         try:
             proc = subprocess.run(

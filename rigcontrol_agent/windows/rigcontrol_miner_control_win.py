@@ -574,6 +574,48 @@ def _send_ctrl_c(pid):
         _log(f"[MinerControl] Could not send Ctrl+C to pid {pid}: {e}")
 
 
+_CONSOLE_READ_HELPER = (
+    "import ctypes,sys\n"
+    "from ctypes import wintypes\n"
+    "k=ctypes.windll.kernel32\n"
+    "k.FreeConsole()\n"
+    "if not k.AttachConsole(int(sys.argv[1])): sys.exit(2)\n"
+    "class C(ctypes.Structure): _fields_=[('X',ctypes.c_short),('Y',ctypes.c_short)]\n"
+    "class R(ctypes.Structure): _fields_=[('L',ctypes.c_short),('T',ctypes.c_short),('R',ctypes.c_short),('B',ctypes.c_short)]\n"
+    "class I(ctypes.Structure): _fields_=[('size',C),('cur',C),('attr',wintypes.WORD),('win',R),('maxsize',C)]\n"
+    "h=k.CreateFileW('CONOUT$',0xC0000000,3,None,3,0,None)\n"
+    "i=I()\n"
+    "if not k.GetConsoleScreenBufferInfo(h,ctypes.byref(i)): sys.exit(3)\n"
+    "w=i.size.X; last=i.cur.Y; first=max(0,last-int(sys.argv[2])-200)\n"
+    "out=[]\n"
+    "for y in range(first,last+1):\n"
+    "    b=ctypes.create_unicode_buffer(w); n=wintypes.DWORD(0)\n"
+    "    if k.ReadConsoleOutputCharacterW(h,b,w,C(0,y),ctypes.byref(n)): out.append(b.value[:n.value].rstrip())\n"
+    "k.FreeConsole()\n"
+    "sys.stdout.buffer.write(chr(10).join(out).encode('utf-8','replace'))\n"
+)
+
+
+def console_tail(slot, n):
+    """The last n lines on the console screen buffer of the slot's miner ( the window can stay minimized ). None = not running or
+    not readable. Windows only"""
+    pid = _read_pid(slot)
+    if not pid or sys.platform != "win32":
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-c", _CONSOLE_READ_HELPER, str(pid), str(int(n))], capture_output=True, timeout=15,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+    except Exception as e:
+        _log(f"[MinerControl] Could not read the console of pid {pid}: {e}")
+        return None
+    if r.returncode != 0:
+        return None
+    lines = r.stdout.decode("utf-8", "replace").split("\n")
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines[-int(n):])
+
+
 def _force_kill(pid):
     """The miner and its child processes"""
     try:
