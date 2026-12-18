@@ -5132,7 +5132,7 @@ async def run_coin_profit():
     return coin_profit_payload()
 @router.get("/api/github-latest-tag")
 async def get_github_latest_tag(repo: str):
-    """Latest release tag of a GitHub repo, looked up by the server so the saved GitHub token is used ( the Templates tab Miner version update uses it )"""
+    """Latest release tag of a GitHub repo, looked up by the server so the saved GitHub token is used ( the Miners tab Miner version update uses it )"""
     if not re.match(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", repo or ""):
         raise HTTPException(400, "repo must look like owner/name")
     try:

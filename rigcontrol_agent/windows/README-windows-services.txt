@@ -32,7 +32,7 @@ Not tested on a real rig: the graceful miner stop and the console read from insi
 * each miner runs in its own console window, minimized by default ( MINER_CONSOLE and MINER_MINIMIZED in
   rigcontrol_agent.conf ). The window needs the agent to run in a logged-in desktop session ( run.bat ), a Windows service
   can not show windows, set MINER_CONSOLE=0 there ( the output goes to miner-control\logs\miner-<slot>.log ).
-* the download comes from the miner template ( Settings > Templates ): install_url_windows ( .zip, .tar.gz or .exe ),
+* the download comes from the miner template ( Settings > Miners ): install_url_windows ( .zip, .tar.gz or .exe ),
   install_sha256_url_windows ( optional, may start with %INSTALL_URL% ) and bin_windows ( the exe name if it differs from the
   miner name ), copied into the flightsheet when it is saved. %VERSION% in the links is the template / flightsheet version.
 * stopping a miner is graceful like on Ubuntu: its PID is kept in miner-control\pids\<slot>_miner.pid, Ctrl+C is sent to it, it gets 10 seconds

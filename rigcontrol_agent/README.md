@@ -376,7 +376,7 @@ use it before the server certificates are replaced (fresh certificates, in the s
 
 ## Miner API port table
 
-the agent reads each miner's stats from its local API. for known miners the api flags below are added to the miner command by the flightsheet builder in the dashboard ( the `api_args` of the miner's template in `templates.json`, not added when the args already set one of them ), and the template's `api_host` / `api_port` are saved in the flightsheet for the agent ( see [step 7](step-by-step.md#7-miner-api-ports-and-discovery) ). default values shown, change them in the Templates tab. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` is used first for a miner in a docker container, otherwise the flightsheet value wins. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
+the agent reads each miner's stats from its local API. for known miners the api flags below are added to the miner command by the flightsheet builder in the dashboard ( the `api_args` of the miner's template in `miners.json`, not added when the args already set one of them ), and the template's `api_host` / `api_port` are saved in the flightsheet for the agent ( see [step 7](step-by-step.md#7-miner-api-ports-and-discovery) ). default values shown, change them in the Miners tab. `<MINER>_API_PORT` / `<MINER>_API_HOST` in `rigcontrol-agent.conf` is used first for a miner in a docker container, otherwise the flightsheet value wins. the Windows agent is not covered by this. for a custom miner, add the flags to the args yourself.
 
 | miner | default port | api flags added by the flightsheet |
 |---|---|---|
@@ -413,7 +413,7 @@ see [Miner-scripts](../Miner-scripts) for the launchers. the launchers are for t
 
 ## Update miner versions on workers
 
-[update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. the workers no longer read `miner.conf`, use the printed versions to update the `version` of the miner templates ( Settings > Server > Templates ) instead. the dashboard's quick action **C** runs it by default (an existing install keeps its saved quick actions, paste the lines into A, B or C yourself). run it on one worker to get the latest versions, then send the printed command to the workers that need it. with the latest miner versions on ( the default ) `miner.conf` is only the fallback, you do not need this.
+[update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. the workers no longer read `miner.conf`, use the printed versions to update the `version` of the miner templates ( Settings > Miners ) instead. the dashboard's quick action **C** runs it by default (an existing install keeps its saved quick actions, paste the lines into A, B or C yourself). run it on one worker to get the latest versions, then send the printed command to the workers that need it. with the latest miner versions on ( the default ) `miner.conf` is only the fallback, you do not need this.
 
 1. check that quick action C has the run line. `--output` only prints the command and never writes `miner.conf`, miner names can be added to check only those ( run the same command as `sudo bash "$f" xmrig rigel --output` )
 

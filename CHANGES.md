@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs: tab names after the Miners / Mappings / Templates moves
+
+- **What:** README and guide lines that sent you to Settings > Templates / Settings > Server > Templates for miner templates now say Settings > Miners ( agent README + step-by-step incl. Copy api cmd, Windows services readme, both server READMEs, Miner-scripts README, keryx notes ), the `rabid-miner-cpu` entry is from `miners.json`, a server code comment names the Miners tab. Older IMPORTANT-UPDATES entries are history and were left as they were. The dashboard Docs dropdown lists the same files, nothing to change there.
+- **Verified:** text only ( grep for the old tab names ). Run `tools\make-sha256sums.bat`.
+
 ## Settings: Templates tab moved before Server
 
 - **What:** the Templates button now sits right before Server ( order: Docs, Miners, Coins, Mappings, Miner Versions, Agent, Templates, Server, Browser ), after Agent instead of before it. Only the button position in index.html changed.
