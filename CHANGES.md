@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview: Earnings - profit / month, CPU coins first
+
+**What:** a second `Earnings - profit / month` panel ( 30 days ) follows the day one at the end of the second info row, and the per-coin day panels list the CPU coins ( ZMR ) before the GPU coins ( PRL ).
+**Verified:** `node --check` only; not opened in a browser.
+
 ## Overview: no line under the info panels, second row for the panels after GPU Watts
 
 **What:** the divider line under the info panels ( the header bar's bottom border ) is removed, and on the overview the panels after GPU Watts ( mining algos, efficiency, the coin panels ) start a second row of info panels; the first row keeps Workers, GPU, Docker, the services panels and GPU Watts. Other tabs are unchanged apart from the line.

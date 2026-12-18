@@ -8232,7 +8232,8 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
     const keWh = Number(coinProfit.kwh_price_usd || 0);
     let usdDay = 0, wattsAll = 0, anyPrice = false, anyCoin = false;
     const noPrice = [];
-    for (const sym of Object.keys(coinProfit.coins || {}).sort()) {
+    const cpuFirst = (k) => ((coinProfit.coins[k] && coinProfit.coins[k].worker_types) || []).includes("cpu") ? 0 : 1;
+    for (const sym of Object.keys(coinProfit.coins || {}).sort((x, y) => cpuFirst(x) - cpuFirst(y) || x.localeCompare(y))) {
         const c = coinProfit.coins[sym];
         if (!c) continue;
         const keys = new Set((c.algos || []).map(coinAlgoKey));
@@ -8265,13 +8266,15 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
     }
     if (!anyCoin) return out;
     const cost = wattsAll > 0 && keWh > 0 ? (wattsAll / 1000) * 24 * keWh : null;
-    const tip = `All coins, per day, ${rigNames.length} selected worker(s)\nPower ${Math.round(wattsAll)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${cost !== null ? `, cost ${fmtCoinUsd(cost)}` : ""}${noPrice.length ? `\nNo price, not counted: ${noPrice.join(", ")}` : ""}\nProfit = earnings - power cost`;
-    out.push(`
+    const tip = `All coins, per day ( month is 30 days ), ${rigNames.length} selected worker(s)\nPower ${Math.round(wattsAll)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${cost !== null ? `, cost ${fmtCoinUsd(cost)}` : ""}${noPrice.length ? `\nNo price, not counted: ${noPrice.join(", ")}` : ""}\nProfit = earnings - power cost`;
+    for (const [mult, label] of [[1, "day"], [30, "month"]]) {
+        out.push(`
         <div class="stat-panel" title="${escapeHtml(tip)}">
-            <div class="stat-panel-value">${escapeHtml(`${anyPrice ? fmtCoinUsd(usdDay) : "--"} - ${anyPrice && cost !== null ? fmtCoinUsd(usdDay - cost) : "--"}`)}</div>
-            <div class="stat-panel-label">Earnings - profit / day</div>
+            <div class="stat-panel-value">${escapeHtml(`${anyPrice ? fmtCoinUsd(usdDay * mult) : "--"} - ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
+            <div class="stat-panel-label">Earnings - profit / ${label}</div>
         </div>
     `);
+    }
     return out;
 }
 function updateActionStats() {
