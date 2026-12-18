@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings tabs: Agent before Server, Browser after it
+
+**What:** the Settings main tabs are now Docs, Templates, Coins, Miner Versions, Agent, Server, Browser.
+**Verified:** order checked in the HTML; not opened in a browser.
+
 ## Browser settings tab moved before Server
 
 **What:** the Settings main tabs are now Docs, Templates, Coins, Agent, Miner Versions, Browser, Server.
