@@ -8230,43 +8230,35 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
     const out = [];
     if (!coinProfit || !coinProfit.enabled) return out;
     const keWh = Number(coinProfit.kwh_price_usd || 0);
-    let usdDay = 0, anyPrice = false, anyCoin = false, watts = 0, noPrice = [];
-    const lines = [];
     for (const sym of Object.keys(coinProfit.coins || {}).sort()) {
         const c = coinProfit.coins[sym];
         if (!c) continue;
         const keys = new Set((c.algos || []).map(coinAlgoKey));
+        let perDay = 0, watts = 0, any = false;
+        const lines = [];
         for (const type of (c.worker_types || [])) {
             const matched = Object.keys(algoTotals).filter((n) => keys.has(coinAlgoKey(n)) && algoTotals[n] > 0 && !!algoIsCpu[n] === (type === "cpu"));
             if (!matched.length) continue;
-            const hs = matched.reduce((a, n) => a + algoTotals[n], 0);
             const ok = c.network_hashrate_hs > 0 && c.block_time_s > 0 && c.reward_coins >= 0 && c.reward_coins !== null;
             if (!ok) continue;
-            anyCoin = true;
-            const perDay = (hs / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins * (1 - (c.pool_fee_pct || 0) / 100);
-            const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
+            const hs = matched.reduce((a, n) => a + algoTotals[n], 0);
+            any = true;
+            perDay += (hs / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins * (1 - (c.pool_fee_pct || 0) / 100);
             const pw = coinPowerWatts(type, keys, rigNames);
             watts += pw.total;
-            if (price) { usdDay += perDay * price; anyPrice = true; } else noPrice.push(sym);
-            lines.push(`${sym}: ${fmtCoinAmount(perDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(perDay * price)} )` : ", no price"}, ${Math.round(pw.total)} W`);
+            lines.push(`${type.toUpperCase()}: ${fmtRateHs(hs, "")}, ${Math.round(pw.total)} W${pw.missing.length ? ` ( no watts for ${pw.missing.length} worker(s) )` : ""}`);
         }
-    }
-    if (!anyCoin) return out;
-    const tip = `All coins together ( ${rigNames.length} selected worker(s) )\n${lines.join("\n")}\nPower ${Math.round(watts)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${noPrice.length ? `\nNo price, not in the USD totals: ${noPrice.join(", ")}` : ""}`;
-    for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
-        const short = label === "month" ? "mo" : label === "week" ? "wk" : "day";
-        const kwhAmt = (watts / 1000) * 24 * mult;
-        const cost = watts > 0 && keWh > 0 ? kwhAmt * keWh : null;
-        const revRight = anyPrice ? fmtCoinUsd(usdDay * mult) : "--";
-        const powerLeft = watts > 0 ? `${kwhAmt >= 100 ? kwhAmt.toFixed(0) : kwhAmt.toFixed(1)} kWh` : "-- kWh";
-        const powerRight = cost !== null ? fmtCoinUsd(cost) : "";
-        const profitRight = anyPrice && cost !== null ? fmtCoinUsd(usdDay * mult - cost) : "--";
+        if (!any) continue;
+        const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
+        const tip = `${sym} ( ${c.name || sym} ), ${rigNames.length} selected worker(s)\n${fmtCoinAmount(perDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(perDay * price)} )` : ", no price set"}\nPower ${Math.round(watts)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}\nProfit = coins x price - power cost\n${lines.join("\n")}`;
+        const rows = [["Day", 1], ["Week", 7], ["Month", 30]].map(([label, mult]) => {
+            const cost = watts > 0 && keWh > 0 ? (watts / 1000) * 24 * mult * keWh : null;
+            return coinRow(label, price && cost !== null ? fmtCoinUsd(perDay * mult * price - cost) : "--");
+        }).join("");
         out.push(`
             <div class="stat-panel" title="${escapeHtml(tip)}">
-                ${coinRow("revenue", revRight)}
-                ${coinRow(powerLeft, powerRight)}
-                ${coinRow("profit", profitRight)}
-                <div class="stat-panel-label">${escapeHtml(`All coins ( ${short} )`)}</div>
+                ${rows}
+                <div class="stat-panel-label">${escapeHtml(`${c.name || sym} profit`)}</div>
             </div>
         `);
     }
@@ -8388,18 +8380,20 @@ function updateActionStats() {
         infoRow("gpu-services", "GPU", `${miningGpuRigs} / ${activeGpuServiceRigs}`, "GPU Services: mining / active service", "stat-gpu-services"),
         infoRow("aux-services", "AUX", activeAuxServiceRigs, auxTooltip, "stat-aux-services")
     ].join("");
-    if (serviceRows) panels.push(`<div class="stat-panel" id="stat-cpu-services-panel"><div class="stat-panel-label">Services</div>${serviceRows}</div>`);
-    pushPanel("gpu-watts", `
-        <div class="stat-panel" id="stat-gpu-watts-panel">
-            <div class="stat-panel-value" id="stat-gpu-watts">${totalWatts > 0 ? totalWatts.toFixed(1) : "--"}</div>
-            ${(() => {
-                const kp = Number((coinProfit && coinProfit.kwh_price_usd) || 0);
-                const kwhDay = (totalWatts / 1000) * 24;
-                return coinRow(totalWatts > 0 ? `${kwhDay >= 100 ? kwhDay.toFixed(0) : kwhDay.toFixed(1)} kWh/day` : "-- kWh/day", totalWatts > 0 && kp > 0 ? `${fmtCoinUsd(kwhDay * kp)}/day` : "--");
-            })()}
-            <div class="stat-panel-label" title="Electricity price is set in Settings > Server > Coins">GPU Watts</div>
+    if (serviceRows) panels.push(`<div class="stat-panel" id="stat-cpu-services-panel">${serviceRows}<div class="stat-panel-label">Services</div></div>`);
+    {
+        const kp = Number((coinProfit && coinProfit.kwh_price_usd) || 0);
+        const kwhDay = (totalWatts / 1000) * 24;
+        const wRow = (name, val, id) => `<div class="stat-panel-value stat-panel-row"><span class="stat-row-left stat-row-name">${name}</span><span class="stat-row-right"${id ? ` id="${id}"` : ""}>${escapeHtml(String(val))}</span></div>`;
+        pushPanel("gpu-watts", `
+        <div class="stat-panel" id="stat-gpu-watts-panel" title="kWh and cost are per day at the current GPU power, the electricity price is set in Settings > Server > Coins">
+            ${wRow("Watts", totalWatts > 0 ? totalWatts.toFixed(1) : "--", "stat-gpu-watts")}
+            ${wRow("kWh/day", totalWatts > 0 ? (kwhDay >= 100 ? kwhDay.toFixed(0) : kwhDay.toFixed(1)) : "--")}
+            ${wRow("Cost/day", totalWatts > 0 && kp > 0 ? fmtCoinUsd(kwhDay * kp) : "--")}
+            <div class="stat-panel-label">GPU</div>
         </div>
     `);
+    }
     if (!hiddenInfoPanels.has("algos")) sortedAlgos.forEach(algoName => {
         const totalHashrate = algoTotals[algoName];
         if (totalHashrate <= 0) return;

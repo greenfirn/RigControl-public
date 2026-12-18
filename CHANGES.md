@@ -1,8 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## GPU Watts panel: electricity cost on a second line
+## Services panel title moved to the last row
 
-**What:** the overview GPU Watts panel keeps the total watts on top and gets a second two-column line: kWh per day on the left, the cost per day on the right ( `--` until Electricity ( USD per kWh ) is set in Settings > Server > Coins ).
+**What:** the overview Services panel ( CPU / GPU / AUX rows ) now has its "Services" label at the bottom, like the other panels.
+**Verified:** `node --check` only.
+
+## GPU Watts panel: Watts, kWh, cost, then GPU
+
+**What:** the overview GPU Watts panel has three two-column rows ( Watts, kWh/day, Cost/day, name left and number right ) and the label `GPU` at the bottom. Cost shows `--` until Electricity ( USD per kWh ) is set in Settings > Server > Coins.
 **Verified:** `node --check` only; not opened in a browser.
 
 ## Overview: Workers / GPU / Docker in one info panel, CPU / GPU / AUX services in another
@@ -20,10 +25,10 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **What:** in the coin panels ( GPUs / CPUs tabs ) and the All coins totals, each of the three lines is now two columns: the coin amount, kWh or the word `profit` / `revenue` on the left, the USD value on the right ( the USD is no longer in brackets ).
 **Verified:** `node --check` only; not opened in a browser.
 
-## Overview totals panels for all coins
+## Overview: one profit panel per coin ( Day / Week / Month )
 
-**What:** the overview ( and the other tabs that keep the normal panels ) get three more panels, Day / Week / Month, at the end of the row: line 1 the USD value of every coin being mined together ( coins without a price are left out and named in the tooltip ), line 2 the total power in kWh ( cost in brackets with an electricity price ), line 3 the profit. The label is `All coins`. They follow the selected workers like the other panels and only appear while a configured coin is being mined.
-**Verified:** `node --check` only; not opened in a browser or run on real workers.
+**What:** the overview ( and the other tabs that keep the normal panels ) get one panel per coin being mined by the selected workers, with three two-column rows: Day, Week, Month on the left and the profit in USD on the right ( coin value minus power cost, `--` until the coin has a price and Electricity ( USD per kWh ) is set ). The coin name is the label at the bottom; the tooltip has the coins per day, watts and hashrate. A coin mined on both CPU and GPU is added together. This replaces the earlier All coins totals panels.
+**Verified:** `node --check` only; not opened in a browser.
 
 ## Coin info panels are three levels: coins, power, profit
 
