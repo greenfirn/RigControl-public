@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Earnings tile: pipe separator
+
+- **What:** The all-coins earnings tiles on the GPUs / CPUs tabs showed `earnings - profit` ( for example `$12.40 - $8.20` ) with a dash between the two values; it is a pipe now ( `$12.40 | $8.20` ), also in the tile label ( `Earnings | profit / day` ). The per coin tiles are unchanged.
+- **Verified:** `node --check` only. Not looked at in a browser.
+
+## GPU Watts tile shows watts / cost per day
+
+- **What:** The GPU Watts info panel now shows `watts / USD cost per day` ( for example `1240 / $3.57` ): the total GPU watts of the selected workers and what they cost per day at the electricity price of Settings, Coins ( watts / 1000 x 24 x price per kWh ). Without an electricity price the cost shows `--` and the tooltip says where to set it. The watts are shown without the decimal now.
+- **Verified:** `node --check` only. Not looked at in a browser.
+
+## Info panels: Workers shows CPU / GPU workers, the GPU tile is gone
+
+- **What:** The Workers info panel now shows `CPU / GPU` under its title ( the number of workers mining on a CPU / the number mining on a GPU, like the Services panels show mining / active ), its tooltip says what it is and adds the totals ( `N workers, M GPUs` ). The separate GPU tile ( total GPU count ) is removed, also from the Show... list of info panels. A hidden "GPU" choice saved in a browser is simply ignored.
+- **Verified:** `node --check` only. Not looked at in a browser. The first number is the same count as the first number of the CPU Services panel ( workers mining on a CPU ).
+
 ## Scan site reads the explorer only, the price site has its own button
 
 - **What:** **Scan site** no longer reads the Price site as well: it scans only the Explorer address ( and needs it ), the explorer's own price entries stay in the Price list. The price site is scanned only by **Scan price site**, which replaces just the price site's entries. The Price site box tooltip says so. Find hints is unchanged.

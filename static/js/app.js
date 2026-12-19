@@ -8080,7 +8080,6 @@ function setupRigEventDelegation() {
 const INFO_PANELS_STORAGE_KEY = "rigcontrol_info_panels_hidden";
 const INFO_PANEL_OPTIONS = [
     ["workers", "Workers"],
-    ["gpu", "GPU"],
     ["docker", "Docker"],
     ["cpu-services", "CPU Services"],
     ["gpu-services", "GPU Services"],
@@ -8322,8 +8321,8 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
         <div class="stat-panel" title="${escapeHtml(tip)}">
-            <div class="stat-panel-value">${escapeHtml(`${anyPrice ? fmtCoinUsd(usdDay * mult) : "--"} - ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
-            <div class="stat-panel-label">Earnings - profit / ${label}</div>
+            <div class="stat-panel-value">${escapeHtml(`${anyPrice ? fmtCoinUsd(usdDay * mult) : "--"} | ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
+            <div class="stat-panel-label">Earnings | profit / ${label}</div>
         </div>
     `);
     }
@@ -8424,15 +8423,9 @@ function updateActionStats() {
     const hiddenInfoPanels = loadHiddenInfoPanels();
     const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
     pushPanel("workers", `
-        <div class="stat-panel" id="stat-workers-panel">
-            <div class="stat-panel-value" id="stat-workers">${rigNames.length}</div>
+        <div class="stat-panel" id="stat-workers-panel" title="${escapeHtml(`Workers mining on CPU / GPU\n${rigNames.length} workers, ${totalGpuCount} GPUs`)}">
+            <div class="stat-panel-value" id="stat-workers">${miningCpuRigs} / ${miningGpuRigs}</div>
             <div class="stat-panel-label">Workers</div>
-        </div>
-    `);
-    pushPanel("gpu", `
-        <div class="stat-panel" id="stat-gpu-count-panel">
-            <div class="stat-panel-value" id="stat-gpu-count">${totalGpuCount}</div>
-            <div class="stat-panel-label">GPU</div>
         </div>
     `);
     const dockerTooltip = runningDockerEntries.size > 0
@@ -8468,9 +8461,12 @@ function updateActionStats() {
             <div class="stat-panel-label">AUX Services</div>
         </div>
     `);
+    const kwhPrice = Number(coinProfit && coinProfit.kwh_price_usd) || 0;
+    const wattsCostDay = totalWatts > 0 && kwhPrice > 0 ? totalWatts / 1000 * 24 * kwhPrice : null;
+    const wattsTip = `GPU watts / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhPrice} USD per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}`;
     pushPanel("gpu-watts", `
-        <div class="stat-panel" id="stat-gpu-watts-panel">
-            <div class="stat-panel-value" id="stat-gpu-watts">${totalWatts > 0 ? totalWatts.toFixed(1) : "--"}</div>
+        <div class="stat-panel" id="stat-gpu-watts-panel" title="${escapeHtml(wattsTip)}">
+            <div class="stat-panel-value" id="stat-gpu-watts">${totalWatts > 0 ? totalWatts.toFixed(0) : "--"} / ${wattsCostDay !== null ? fmtCoinUsd(wattsCostDay) : "--"}</div>
             <div class="stat-panel-label">GPU Watts</div>
         </div>
     `);
