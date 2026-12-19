@@ -4046,6 +4046,63 @@ def _coin_scan_page_numbers(html, terms=()):
             if v is not None:
                 found.append({"kind": "other", "url": None, "path": None, "value": v, "label": m.group(0).strip()[:60]})
     return found[:24]
+_COIN_IDENT_TICKER_KEYS = ("symbol", "ticker", "coin_symbol", "currency_symbol", "coin_ticker", "currency", "unit", "short_name", "shortname")
+_COIN_IDENT_NAME_KEYS = ("coin_name", "coinname", "currency_name", "chain_name", "network_name", "coin", "name", "chain", "network")
+def _coin_scan_identity(html, jsons):
+    """Coin name / ticker guessed from the explorer page title and from name / symbol fields of the JSON answers ( a hint only, the user checks it )"""
+    ident = {"name": "", "ticker": "", "from": ""}
+    def ok_name(v):
+        return isinstance(v, str) and 2 <= len(v.strip()) <= 40 and not re.search(r"https?:|[<>{}/\\]", v) and not re.fullmatch(r"[\d\W]+", v.strip())
+    def ok_tick(v):
+        return isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9]{2,10}", v.strip() or "") is not None and not v.strip().isdigit()
+    best = {}
+    def walk(o, depth, path):
+        if depth > 3:
+            return
+        if isinstance(o, dict):
+            for k, v in o.items():
+                kl = str(k).lower()
+                if isinstance(v, str):
+                    if kl in _COIN_IDENT_TICKER_KEYS and ok_tick(v):
+                        rank = (_COIN_IDENT_TICKER_KEYS.index(kl), depth)
+                        if "t" not in best or rank < best["t"][0]:
+                            best["t"] = (rank, v.strip().upper(), path)
+                    if kl in _COIN_IDENT_NAME_KEYS and ok_name(v) and depth <= 2:
+                        rank = (_COIN_IDENT_NAME_KEYS.index(kl), depth)
+                        if "n" not in best or rank < best["n"][0]:
+                            best["n"] = (rank, v.strip(), path)
+                else:
+                    walk(v, depth + 1, path)
+        elif isinstance(o, list) and len(o) == 1:
+            walk(o[0], depth + 1, path)
+    for j in jsons[:12]:
+        walk(j, 0, "")
+    if "n" in best:
+        ident["name"] = best["n"][1]
+    if "t" in best:
+        ident["ticker"] = best["t"][1]
+    if ident["name"] or ident["ticker"]:
+        ident["from"] = "the JSON fields"
+    if html and (not ident["name"] or not ident["ticker"]):
+        title = ""
+        m = re.search(r"(?is)<meta[^>]+property=[\"']og:site_name[\"'][^>]+content=[\"']([^\"']+)", html) or re.search(r"(?is)<title[^>]*>(.*?)</title>", html)
+        if m:
+            title = re.sub(r"\s+", " ", re.sub(r"&amp;", "&", m.group(1))).strip()
+        if title:
+            tm = re.search(r"\(([A-Za-z0-9]{2,8})\)", title)
+            if tm and not ident["ticker"]:
+                ident["ticker"] = tm.group(1).upper()
+            if not ident["name"]:
+                for piece in re.split(r"\s[|\-\u2013\u2014:\u00b7]\s|\|", title):
+                    piece = re.sub(r"\(([A-Za-z0-9]{2,8})\)", "", piece)
+                    piece = re.sub(r"(?i)\b(block\s*explorer|explorer|blockchain|home|homepage|network|stats|statistics|official|web\s*site|website|welcome( to)?)\b", "", piece)
+                    piece = re.sub(r"\s+", " ", piece).strip(" -|:")
+                    if ok_name(piece):
+                        ident["name"] = piece
+                        break
+            if ident["name"] or ident["ticker"]:
+                ident["from"] = (ident["from"] + " and " if ident["from"] else "") + "the page title"
+    return ident
 def coin_scan_site(site, coin="", name="", hints=None):
     """Reads an explorer page, looks for JSON API addresses in it and its scripts plus the usual explorer paths, and lists the numbers that look like network hashrate / block time / reward / price"""
     from urllib.parse import urlparse, urljoin
@@ -4088,6 +4145,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
         if len(u) < 400 and not re.search(r"[${}<>\\\s]|\.(js|css|png|jpe?g|svg|gif|ico|woff2?|ttf|map)(\?|$)", u, re.I) and u not in urls:
             urls.append(u)
     candidates = []
+    ident_jsons = []
     page_json = None
     if "json" in ctype.lower() or body.lstrip()[:1] in ("{", "["):
         try:
@@ -4180,6 +4238,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
         if not leaves:
             continue
         fetched.append(u)
+        ident_jsons.append(j)
         if height:
             hit = [(pa, v) for pa, v in leaves if isinstance(v, (int, float)) and abs(v - height) <= max(50, height * 0.02)]
             if hit:
@@ -4308,7 +4367,11 @@ def coin_scan_site(site, coin="", name="", hints=None):
             out.append(c)
     if not fetched:
         notes.append("No JSON API address was found on that page. The numbers may be filled in by the page's JavaScript from an address that is not written in its files, try the browser developer tools ( Network tab ) and paste the address into the coin JSON.")
-    return {"site": page_url, "fetched": fetched, "tried": tried, "candidates": out, "others": others, "notes": notes}
+    try:
+        ident = _coin_scan_identity(body if page_json is None else "", ident_jsons)
+    except Exception:
+        ident = {"name": "", "ticker": "", "from": ""}
+    return {"site": page_url, "fetched": fetched, "tried": tried, "candidates": out, "others": others, "notes": notes, "ident": ident}
 def _coin_source_value(spec, cache):
     if not isinstance(spec, dict):
         return spec if isinstance(spec, (int, float)) else None

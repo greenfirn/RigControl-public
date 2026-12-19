@@ -10749,6 +10749,12 @@ async function coinsAddFindHints() {
         put("price", firstOf("price", Boolean(priceSite)) || firstOf("price"));
         put("difficulty", firstOf("difficulty"));
         put("height", firstOf("height"));
+        const idn = body.ident || {};
+        const nmEl = document.getElementById("coins-add-name"), tkEl = document.getElementById("coins-add-ticker");
+        let idChanged = false;
+        if (nmEl && !nmEl.value.trim() && idn.name) { nmEl.value = idn.name; found.push(`name ${idn.name}`); idChanged = true; }
+        if (tkEl && !tkEl.value.trim() && idn.ticker) { tkEl.value = idn.ticker; found.push(`ticker ${idn.ticker}`); idChanged = true; }
+        if (idChanged) coinsAddTypedName();
         const hu = document.getElementById("coins-add-hint-hashrate-unit");
         if (hu) hu.value = "";
         const du = document.getElementById("coins-add-hint-difficulty-unit");

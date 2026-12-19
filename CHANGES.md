@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Find hints also looks for the coin name and ticker
+
+- What: **Find hints** now also guesses the coin name and ticker from the explorer: `symbol` / `ticker` / `coin_name` / `name` / `coin` style fields of the JSON answers it read, and the page title ( `Zecnero (ZMR) Block Explorer | Home` gives `Zecnero` and `ZMR` ). They are only put in the **coin name** / **ticker** boxes when those are empty ( a typed value is never replaced ), the status line lists them, and for a new coin the JSON below follows. It is a guess, check it. The scan answer has a new `ident` field. Both servers + front end.
+- Verified: `py_compile` both servers; the guessing helper run on sample titles / JSON ( title with ticker in brackets, title without ticker, JSON with `symbol` + `coin_name`, nothing found ); `node --check`. Not run against a real explorer, the full endpoint or in a browser.
+
 ## Add coin: clearing the name / ticker box leaves it empty in the JSON
 
 - What: in the Add/Edit coin popup (new coin), cutting or deleting the coin name or ticker left the last typed value in the JSON. Now an empty name box gives `"name": ""` and an empty ticker box gives an empty key `""` ( fill it in before Test / Apply ). Front end only.
