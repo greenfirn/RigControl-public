@@ -4203,9 +4203,20 @@ def coin_scan_site(site, coin="", name="", hints=None):
         return 99 if p is None else p.count(".") + p.count("[")
     def _name_score(c):
         toks = set(re.split(r"[^a-z0-9]+", str(c.get("path") or "").lower()))
-        return len(toks & {"node", "pool", "miner", "miners", "worker", "workers", "local", "my", "own", "peer", "peers", "share", "shares", "window", "avg", "average"}) - len(toks & {"network", "net", "global", "current"})
+        score = len(toks & {"node", "pool", "miner", "miners", "worker", "workers", "local", "my", "own", "peer", "peers", "share", "shares", "window", "avg", "average"}) - len(toks & {"network", "net", "global", "current"})
+        if c.get("kind") == "reward":
+            score -= (1 if "miner" in toks else 0)
+            score -= (2 if "current" in toks else 0) + (1 if "next" in toks else 0)
+            score += 2 if toks & {"max", "maximum", "min", "minimum", "initial", "total", "cap", "halving", "final", "start", "genesis"} else 0
+        return score
+    def _plain(c):
+        segs = [x for x in re.split(r"[.\[\]]+", str(c.get("path") or "")) if x and not x.isdigit() and "=" not in x]
+        last = segs[-1].lower() if segs else ""
+        return 0 if last in {"hashrate": ("hashrate", "network_hashrate"), "block_time": ("block_time", "blocktime", "block_time_s"), "reward": ("block_reward", "reward"), "price": ("price", "price_usd", "last_price")}.get(c.get("kind"), ()) else 1
+    def _current(c):
+        return 0 if "current" in set(re.split(r"[^a-z0-9]+", str(c.get("path") or "").lower())) else 1
     def _key(c):
-        return (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, 0 if (kw_on and _kw(c)) else 1, _name_score(c), _depth(c), len(_coin_scan_name(c.get("path"))))
+        return (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, _current(c), _plain(c), 0 if (kw_on and _kw(c)) else 1, _name_score(c), _depth(c), len(_coin_scan_name(c.get("path"))))
     candidates.sort(key=_key)
     others.sort(key=_key)
     merged = []

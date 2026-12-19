@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: current wins over the plain name for every value
+
+- **What:** The "current beats the plain name" rule is not only for the reward: a path with `current` now comes before the plain name in the hashrate, block time, price ( and every other ) list too. Order: close to your hint, chain info address, current, plain name, coin keywords, name score, level, name length. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( `current_hashrate` before `network_hashrate` ). Not run against a real explorer.
+
+## Scan site: a current reward wins over the plain name
+
+- **What:** In the reward list a path with `current` now comes before the plain `block_reward` / `reward`. Reward order: close to your hint, chain info address, current, plain name, coin keywords, name score ( next before the rest, max last ), level, name length. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against the fake supply API ( `current_block_reward`, `block_reward`, `next_block_reward.miner`, `max_block_reward` ). Not run against a real explorer.
+
+## Scan site: the plain name always wins over names with extras
+
+- **What:** A field whose key is exactly the plain name of its line ( `block_reward` / `reward`, `hashrate` / `network_hashrate`, `block_time` / `blocktime`, `price` / `price_usd` / `last_price` ) now comes before names with extra words ( `current_block_reward`, `next_block_reward`, `max_block_reward`, `node_hashes_per_second` ... ). Order: close to your hint, chain info address, plain name, coin keywords, name score, level, name length. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against fake APIs ( `block_reward` before `current_block_reward`, `network_hashrate` still first ). Not run against a real explorer.
+
+## Scan site: block reward order current, next, then the rest, max last
+
+- **What:** In the reward list the name score now puts a path with `current` first, then `next`, then the other names, and `max`, `maximum`, `min`, `initial`, `total`, `cap`, `halving`, `final`, `start` or `genesis` last. The `miner` word is not held against a reward ( `next_block_reward.miner` is the miner's share ). Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake supply API ( `current_block_reward`, `block_reward`, `next_block_reward.miner`, `max_block_reward` in that order ). Not run against a real explorer.
+
 ## Scan site: names with network win, node / pool / miner / worker names lose
 
 - **What:** In the order of the found numbers, after the hint, chain address and keyword rules and before the level and name length, a name with `network`, `net`, `global` or `current` in its path scores better, one with `node`, `pool`, `miner`, `worker`, `local`, `my`, `own`, `peer`, `share`, `window`, `avg` or `average` scores worse. `network_hashrate` now comes before `node_hashes_per_second` and `hashrate_now`. Both servers.
