@@ -1080,6 +1080,11 @@ h1 {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.action-output .action-output-row.single-line::after {
+    content: "";
+    display: inline-block;
+    width: 30px;
+}
 .action-output .action-output-row.cmd-response-row {
     white-space: pre-wrap;
 }
