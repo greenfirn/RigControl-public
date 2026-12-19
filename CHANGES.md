@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## update.bat: ends the agent process after 5 s instead of waiting 20 s
+
+- **What:** agent logs of a real update show that during `net stop` neither NSSM's Ctrl+C nor the `stop.request` file reached the agent for the whole 20 s wait ( it got "Shutdown requested by user" only when `update.bat` killed the service process at the end ), so the wait only delayed the kill. Now, 5 s into the wait, `update.bat` ends the agent's own python processes ( the `.venv` launcher and the interpreter running `rigcontrol_agent_win.py`, not nssm ); NSSM is already stopping, sees its app exit and finishes the stop. The 20 s `taskkill` of the service process stays as the fallback. The miners are separate processes and are not touched.
+- **Verified:** batch read, not run ( no Windows here ). Expect the stop to take about 6-8 s. Why the Ctrl+C and the stop file do not reach the agent during a service stop is not known. Hashed file: rerun `tools\make-sha256sums.bat`, push, `get-update.bat`, then `update.bat`.
+
 ## Windows agent: exits at once on Ctrl+C ( the service stop took 20 s )
 
 - **What:** on a service stop NSSM's Ctrl+C reaches the agent ( the agent log of the stopped runs ends with "Shutdown requested by user" and "MQTT disconnected gracefully" ), but the process then stayed alive until NSSM's timeout and the 20 s kill of `update.bat`; in that state the `stop.request` watcher did not react either ( a separate test of the watcher, with the agent running normally, worked: file removed, "Stop requested" logged ). Most likely Python was held in its normal shutdown ( a non-daemon thread or cleanup ). The Ctrl+C handler now logs "The agent exits now, the miners keep running" and ends the process with `os._exit(0)` right after the MQTT disconnect; the same for the `__main__` handler. The miners are separate processes and are not touched. The stop.request path stays.

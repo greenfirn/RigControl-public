@@ -241,6 +241,8 @@ if not errorlevel 1 goto svcstopped
 set /a WAITN+=1
 if %WAITN% EQU 3 if exist "%HERE%stop.request" echo The agent has not picked up stop.request yet ^( an agent without the stop watcher ignores it ^)
 if %WAITN% EQU 3 if not exist "%HERE%stop.request" echo The agent took the stop request.
+if %WAITN% EQU 5 echo The agent did not exit by itself, ending the agent process ^( the miners keep running ^) ...
+if %WAITN% EQU 5 powershell -NoProfile -Command "$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.Name -notlike 'nssm*' -and $_.CommandLine -like '*rigcontrol_agent_win.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 if %WAITN% GEQ 20 goto svcstuck
 if %WAITN% EQU 1 echo Waiting for the service to finish stopping ...
 set /a RETRYN=%WAITN% %% 4
