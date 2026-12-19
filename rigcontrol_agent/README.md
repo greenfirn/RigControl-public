@@ -226,6 +226,7 @@ notes:
 
 * with `--local`, leave `rigcontrol_agent.conf` out of `update` to keep your config file exactly as it is
 * never overwritten or downloaded: `start-*.bat` ( your miner launchers ). subfolders of `update`, for example `certs`, are ignored
+* the dashboard's Update Agent > Windows runs `get-update.bat --nopause` ( when it is in the agent folder ) and then `update.bat --nopause`, so `update.bat` is the newest version on that run, the output of both is in `update.log`
 * `update.bat` is not replaced while it runs, a newer one is saved as `update.bat.new`, rename it after the run, or run `get-update.bat` before `update.bat` so it is already the newest
 * a failed merge stops before anything is changed, a failed copy or pip install stops the start and shows the error, fix it and run `update.bat` again
 * it needs Python, it uses the one in `.venv`, otherwise `py -3.11`

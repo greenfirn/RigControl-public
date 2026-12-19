@@ -1,12 +1,14 @@
 @echo off
 title RigControl Agent - get the newest update.bat
 cd /d "%~dp0"
+set "NOPAUSE="
+if /i "%~1"=="--nopause" set "NOPAUSE=1"
 set "BASE=https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
 
 curl.exe --version >nul 2>&1
 if errorlevel 1 (
     echo ERROR: curl.exe not found, it comes with Windows 10 and later. Nothing was changed.
-    timeout /t 10
+    if not defined NOPAUSE timeout /t 10
     exit /b 1
 )
 
@@ -15,7 +17,7 @@ curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/update.bat" -o "update.bat.downl
 if errorlevel 1 (
     echo ERROR: could not download update.bat, nothing was changed.
     del /q "update.bat.download" >nul 2>&1
-    timeout /t 10
+    if not defined NOPAUSE timeout /t 10
     exit /b 1
 )
 
@@ -39,7 +41,7 @@ goto :replace
 :badsum
 echo ERROR: update.bat does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment.
 del /q "update.bat.download" "update.sha256sums" >nul 2>&1
-timeout /t 10
+if not defined NOPAUSE timeout /t 10
 exit /b 1
 :replace
 del /q "update.sha256sums" >nul 2>&1
@@ -47,8 +49,8 @@ del /q "update.sha256sums" >nul 2>&1
 move /y "update.bat.download" "update.bat" >nul
 if errorlevel 1 (
     echo ERROR: could not replace update.bat.
-    timeout /t 10
+    if not defined NOPAUSE timeout /t 10
     exit /b 1
 )
 echo update.bat is now the newest version, run update.bat next.
-timeout /t 10
+if not defined NOPAUSE timeout /t 10

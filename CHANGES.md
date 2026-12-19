@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Dashboard Windows agent update runs get-update.bat first
+
+**What:** The toolbar's Update Agent > Windows now runs `get-update.bat --nopause` and then `update.bat --nopause` on the worker ( one `update.log` for both ), so `update.bat` itself is the newest version on the same run. If `get-update.bat` is not in the agent folder only `update.bat` runs, as before. A failed get-update does not stop `update.bat`. `get-update.bat` takes `--nopause` ( no waits at the end ). Worker files: `rigcontrol_agent_win.py`, `get-update.bat` ( the worker needs the new `get-update.bat` and agent once, by hand ).
+
+**Verified:** `py_compile` of the agent. NOT run on a real Windows worker ( no Windows in the sandbox ), the batch chain with `&` is untested.
+
 ## 2026-12-19 - Info Panels group without the open space
 
 **What:** The Info Panels style group has the Show... selector and the Panel BG option on the first row and Shape, Size, Layout, Title below, it was 5 columns and the wide Panel BG box stretched the first column, leaving the open space after the Show... button.

@@ -588,7 +588,13 @@ def start_agent_update():
     if not os.path.exists(bat):
         return 1, "update.bat was not found in the agent folder"
     q = lambda t: t.replace("'", "''")
-    args = f'/c ""{bat}" --nopause > "{log_file}" 2>&1"'
+    getter = os.path.join(AGENT_DIR, "get-update.bat")
+    if os.path.exists(getter):
+        chain = f'"{getter}" --nopause > "{log_file}" 2>&1 & "{bat}" --nopause >> "{log_file}" 2>&1'
+    else:
+        chain = f'"{bat}" --nopause > "{log_file}" 2>&1'
+    args = f'/c "{chain}"'
+    short_chain = "get-update.bat --nopause > update.log 2>&1 & update.bat --nopause >> update.log 2>&1" if os.path.exists(getter) else "update.bat --nopause > update.log 2>&1"
     ps = (f"$a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '{q(args)}' -WorkingDirectory '{q(AGENT_DIR)}'; "
           "$p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; "
           "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1); "
@@ -603,13 +609,13 @@ def start_agent_update():
         log(f"[Update] the scheduled task could not be made ( {e} ), starting update.bat with start instead")
         how = "start"
         try:
-            subprocess.Popen(f'cmd.exe /c start "RigControl Agent Update" /min /d "{AGENT_DIR}" cmd.exe /c "update.bat --nopause > update.log 2>&1"',
+            subprocess.Popen(f'cmd.exe /c start "RigControl Agent Update" /min /d "{AGENT_DIR}" cmd.exe /c "{short_chain}"',
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200),
                              close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception as e2:
             return 1, f"could not start update.bat: {e2}"
     log(f"[Update] update.bat started from the dashboard ( {how} ), the agent restarts when it is done")
-    return 0, f"agent update started ( {how} ): update.bat is running on this worker, the agent stops and starts again when it is done ( its output is in update.log in the agent folder )"
+    return 0, f"agent update started ( {how} ): {'get-update.bat then ' if os.path.exists(getter) else ''}update.bat is running on this worker, the agent stops and starts again when it is done ( its output is in update.log in the agent folder )"
 def translate_linux_command(command):
     """The dashboard asks for logs / config with Ubuntu commands ( tail, journalctl, cat /etc/rigcontrol/..., df, ps ). Answer them from the
     Windows equivalents. None = not one of these, run it as usual. Otherwise ( returncode, output )"""
