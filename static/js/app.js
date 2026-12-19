@@ -8278,7 +8278,7 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames) {
         const perDay = ok ? (hs / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins * (1 - (c.pool_fee_pct || 0) / 100) : null;
         const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
         const tip = ok
-            ? `${sym} ( ${c.name} ), ${workerCount} selected worker(s) mining ${algoName}\nHashrate ${fmtRateHs(hs, "")}, network ${fmtRateHs(c.network_hashrate_hs, "")}\nBlock time ${c.block_time_s}s, miner reward ${c.reward_coins} ${sym}, pool fee ${c.pool_fee_pct || 0}%\n${price ? `Price ${fmtCoinUsd(price)}` : "No price set"}\nUpdated ${new Date((c.fetched || 0) * 1000).toLocaleTimeString()}`
+            ? `${sym} ( ${c.name} ), ${workerCount} selected worker(s) mining ${algoName}\nHashrate ${fmtRateHs(hs, "")}, network ${fmtRateHs(c.network_hashrate_hs, "")}\nBlock time ${c.block_time_s}s, miner reward ${c.reward_coins} ${sym}${c.reward_factor > 0 && c.reward_factor !== 1 ? ` ( ${Number((c.reward_factor * 100).toPrecision(4))}% of the site reward, set in the coin )` : ""}, pool fee ${c.pool_fee_pct || 0}%\n${price ? `Price ${fmtCoinUsd(price)}` : "No price set"}\nUpdated ${new Date((c.fetched || 0) * 1000).toLocaleTimeString()}`
             : `${sym}: numbers not available${c.error ? ` ( ${c.error} )` : ""}`;
         const keWh = Number(coinProfit.kwh_price_usd || 0);
         const pw = coinPowerWatts(type, keys, rigNames);
@@ -10464,7 +10464,7 @@ function coinsAddPrefillHints(sym) {
         set("hashrate", `${Number((hs / div).toPrecision(4))} ${name}`);
     }
     if (num(st.block_time_s)) set("block_time", String(Number(st.block_time_s.toPrecision(4))));
-    if (num(st.reward_coins)) set("reward", String(Number(st.reward_coins.toPrecision(6))));
+    if (num(st.reward_coins)) set("reward", String(Number((st.reward_coins / (st.reward_factor > 0 ? st.reward_factor : 1)).toPrecision(6))));
     if (num(st.price_usd)) set("price", String(Number(st.price_usd.toPrecision(5))));
 }
 function coinsAddOnSelect() {
@@ -10480,6 +10480,7 @@ function coinsAddOnSelect() {
     ta.value = JSON.stringify(mv ? { [k]: mv } : COINS_ADD_EXAMPLE, null, 2);
     coinsAddPrefillHints(k);
     coinsAddFillAlgos(mv);
+    coinsAddFillFactor(mv);
     coinsAddSyncDivisor();
     coinsAddButtons();
     const nm = document.getElementById("coins-add-name");
@@ -10544,6 +10545,9 @@ function coinsAddCheck() {
             } else if (p !== undefined && p !== null && typeof p !== "number") {
                 return { error: `${sym}: ${lab} must be a number, a source object or null` };
             }
+        }
+        for (const k of ["reward_percent", "reward_multiplier"]) {
+            if (k in c && (typeof c[k] !== "number" || !(c[k] > 0))) return { error: `${sym}: ${k} must be a number above 0` };
         }
         for (const k of ["reward_divisor", "pool_fee_pct"]) {
             if (k in c && typeof c[k] !== "number") return { error: `${sym}: ${k} must be a number` };
@@ -11009,6 +11013,23 @@ function coinsAddApplyDivisor() {
     if (!sym || !obj[sym] || typeof obj[sym] !== "object") return;
     obj[sym].reward_divisor = Number(document.getElementById("coins-add-divisor")?.value) || 1;
     document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
+}
+function coinsAddApplyFactor() {
+    let obj;
+    try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (err) { return; }
+    const sym = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
+    if (sym === null || sym === undefined || !obj[sym] || typeof obj[sym] !== "object") return;
+    [["coins-add-reward-pct", "reward_percent"], ["coins-add-reward-mult", "reward_multiplier"]].forEach(([id, key]) => {
+        const raw = (document.getElementById(id)?.value || "").trim();
+        const v = Number(raw);
+        if (raw && v > 0) obj[sym][key] = v; else delete obj[sym][key];
+    });
+    document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
+}
+function coinsAddFillFactor(coin) {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v > 0 ? String(v) : ""; };
+    set("coins-add-reward-pct", coin ? Number(coin.reward_percent) : 0);
+    set("coins-add-reward-mult", coin ? Number(coin.reward_multiplier) : 0);
 }
 function coinsAddSyncDivisor() {
     const sel = document.getElementById("coins-add-divisor");
@@ -25574,6 +25595,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("coins-add-name")?.addEventListener("input", coinsAddTypedName);
     document.getElementById("coins-add-algos")?.addEventListener("input", coinsAddApplyAlgos);
     document.getElementById("coins-add-divisor")?.addEventListener("change", coinsAddApplyDivisor);
+    document.getElementById("coins-add-reward-pct")?.addEventListener("input", coinsAddApplyFactor);
+    document.getElementById("coins-add-reward-mult")?.addEventListener("input", coinsAddApplyFactor);
     document.getElementById("coins-add-worker")?.addEventListener("change", coinsAddApplyAlgos);
     document.getElementById("coins-add-ticker")?.addEventListener("input", coinsAddTypedName);
     ["hashrate", "block_time", "reward", "price"].forEach((k) => document.getElementById(`coins-add-pick-${k}`)?.addEventListener("change", () => { delete coinsAutoPick[k]; coinsAddUsePicked(true); }));

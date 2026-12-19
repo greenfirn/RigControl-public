@@ -3883,6 +3883,14 @@ def validate_coin_backups(b):
                 for mk in ("multiplier", "divisor"):
                     if mk in sp and (isinstance(sp[mk], bool) or not isinstance(sp[mk], (int, float)) or sp[mk] <= 0):
                         raise ValueError(f"{lab}.{mk} must be a number above 0")
+def _coin_reward_factor(c):
+    """Manual adjustment of the miner reward: reward_percent ( 100 = unchanged ) and / or reward_multiplier ( times ), for coins like Keryx where the miner share depends on what you hold"""
+    f = 1.0
+    if isinstance(c.get("reward_percent"), (int, float)) and not isinstance(c.get("reward_percent"), bool):
+        f *= c["reward_percent"] / 100.0
+    if isinstance(c.get("reward_multiplier"), (int, float)) and not isinstance(c.get("reward_multiplier"), bool):
+        f *= c["reward_multiplier"]
+    return f
 def _coin_resolve(defs, cache, backup=None):
     """Network hashrate, block time, reward ( coins ) and price of one coin, every value from the first source spec of its list that gives a number"""
     c = defs[0]
@@ -3907,6 +3915,8 @@ def _coin_resolve(defs, cache, backup=None):
                 if i:
                     used.append(f"{key} from backup {i}")
                 break
+        if key == "reward_coins" and val is not None:
+            val = val * _coin_reward_factor(c)
         out[key] = val
         if val is None and last is not None:
             errs.append((f"price: {str(last)[:150]}" if key == "price_usd" else str(last)[:150]))
@@ -3954,6 +3964,9 @@ def validate_coin_profit_coins(coins):
                         raise ValueError(f"{sym}: {lab}.url must be a public http / https address")
                 elif p is not None and not isinstance(p, (int, float)):
                     raise ValueError(f"{sym}: {lab} must be a number, a source object or null")
+            for k in ("reward_percent", "reward_multiplier"):
+                if k in c and (isinstance(c[k], bool) or not isinstance(c[k], (int, float)) or c[k] <= 0):
+                    raise ValueError(f"{sym}: {k} must be a number above 0")
             for k in ("reward_divisor", "pool_fee_pct"):
                 if k in c and not isinstance(c[k], (int, float)):
                     raise ValueError(f"{sym}: {k} must be a number")
@@ -4545,7 +4558,7 @@ def coin_profit_payload():
     for sym, c in (coin_profit.get("coins") or {}).items():
         st = coin_profit_state.get(sym) or {}
         c = _coin_defs(c)[0]
-        coins[sym] = {"backup_used": st.get("backup_used") or [], "name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
+        coins[sym] = {"reward_factor": _coin_reward_factor(c), "backup_used": st.get("backup_used") or [], "name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
                       "pool_fee_pct": float(c.get("pool_fee_pct") or 0),
                       "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
@@ -5968,6 +5981,7 @@ async def evaluate_coin_profit(payload: dict):
         bk = (payload or {}).get("backup")
         out, errs, used = _coin_resolve(defs, {}, bk if isinstance(bk, dict) else None)
         out["pool_fee_pct"] = float(defs[0].get("pool_fee_pct") or 0)
+        out["reward_factor"] = _coin_reward_factor(defs[0])
         if used:
             out["backup_used"] = used
         if out.get("price_usd") is None and any(e.startswith("price:") for e in errs):

@@ -888,6 +888,10 @@
                     <select id="coins-add-divisor" class="cmd-select" title="How many of the reward the site gives make 1 coin ( reward_divisor in the JSON below ): 1 when the reward is in coins, 1e8 when it is in the smallest unit ( zat / satoshi style ), 1e12 for piconero style. Picking a reward in the scan lists sets it for you">
                         <option value="1">1 ( coins )</option><option value="1000">1e3</option><option value="10000">1e4</option><option value="1000000">1e6</option><option value="100000000">1e8 ( zat / satoshi )</option><option value="1000000000">1e9</option><option value="1000000000000">1e12 ( piconero )</option><option value="1000000000000000000">1e18 ( wei )</option>
                     </select>
+                    <label for="coins-add-reward-pct" style="margin-left: 14px;">Reward %</label>
+                    <input type="number" id="coins-add-reward-pct" class="fs-field-input coins-add-hint" min="0" step="any" placeholder="100" title="Optional manual share of the miner reward ( reward_percent in the JSON ): 100 or empty = as read from the site, 80 = 80% of it. For coins like Keryx where the share depends on what you hold" style="width: 90px;">
+                    <label for="coins-add-reward-mult">or &times;</label>
+                    <input type="number" id="coins-add-reward-mult" class="fs-field-input coins-add-hint" min="0" step="any" placeholder="1" title="Optional manual factor on the miner reward ( reward_multiplier in the JSON ): 1 or empty = as read from the site, 1.5 = 1.5 times it. Used together with Reward % when both are set" style="width: 90px;">
                 </div>
                 <div class="settings-row-horizontal templates-miner-select-row">
                     <label for="coins-add-hint-hashrate">Now</label>

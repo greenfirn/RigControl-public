@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coins: manual reward % / times ( Keryx style rewards )
+
+- What: a coin can now carry `reward_percent` ( 100 = unchanged, 80 = 80% ) and / or `reward_multiplier` ( times, 1.5 = 1.5 x ) in the coin JSON; the miner reward read from the site ( after the reward divisor ) is multiplied by both ( 80 % and 1.5 x gives 1.2 x ). For coins like Keryx where the miner share depends on what you hold. Add/Edit coin popup: new **Reward %** and **or x** boxes next to Reward divisor, they write / remove the two keys in the JSON as you type and are filled when a coin is picked. The coin panel tooltip says when a factor is applied, the Try it result and all earnings use the adjusted reward, and the Find hints prefill shows the site's own reward ( without the factor ). Values must be above 0. Applies to the main coin ( also when the reward comes from a backup ). Both servers + front end.
+- Verified: `py_compile` both servers; resolver ( 5.0 coins, with 80 % and 1.5 x 6.0, zero rejected ); `node --check`. NOT run on a real server, with Keryx or in a browser.
+
 ## Backups are picked from the Coin list ( no separate button )
 
 - What: removed the separate **Add/Edit backups** button and **Remove backups**: backups are entries in the Add/Edit coin popup's Coin list ( see the backup sources entry below ), so Apply / Delete / Add as backup act on the picked entry. Front end only.
