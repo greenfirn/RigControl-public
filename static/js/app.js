@@ -10389,6 +10389,7 @@ function coinsAddOnSelect() {
     ta.value = JSON.stringify(k && m[k] ? { [k]: m[k] } : COINS_ADD_EXAMPLE, null, 2);
     coinsAddPrefillHints(k);
     coinsAddFillAlgos(k && m[k] ? m[k] : null);
+    coinsAddSyncDivisor();
     const nm = document.getElementById("coins-add-name");
     const tk = document.getElementById("coins-add-ticker");
     if (nm) nm.value = k && m[k] && m[k].name ? String(m[k].name) : "";
@@ -10540,7 +10541,7 @@ function coinsAddFillPick(kind) {
     const label = (c) => {
         let path = "";
         try { path = c.url ? new URL(c.url).pathname : ""; } catch (e) { path = c.url; }
-        const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}${c.derived ? " ( difficulty / block time )" : ""}`);
+        const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}${c.derived ? " ( difficulty / block time )" : ""}`) + (c.unit_name ? " ( unit from the name )" : "");
         const same = c.same && c.same.length ? ` [ same value also at: ${c.same.join(", ")} ]` : "";
         const chain = same + (c.chain ? " [ chain info address ]" : "") + (c.site === "price" ? " [ price site ]" : "");
         const near = c.near === undefined ? (scaleNote ? `  [ ${scaleNote.replace(/^, /, "")} ]` : "") : `  [ ${(c.near * 100).toFixed(1)}% off your number${scaleNote} ]`;
@@ -10577,13 +10578,12 @@ function coinsAddFillPick(kind) {
 }
 async function coinsAddScan() {
     const site = (document.getElementById("coins-add-site")?.value || "").trim();
-    const priceSite = (document.getElementById("coins-add-price-site")?.value || "").trim();
-    if (!site && !priceSite) { coinsAddStatus("Enter the explorer web address first"); return; }
+    if (!site) { coinsAddStatus("Enter the explorer web address first ( the price site has its own Scan price site button )"); return; }
     const btn = document.getElementById("btn-coins-add-scan");
     if (btn) btn.disabled = true;
     coinsAddStatus("Scanning, this can take up to a minute ...");
     try {
-        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, price_url: priceSite, hints: Object.assign({ price_keys: (document.getElementById("coins-add-price-keys")?.value || "").trim(), hashrate_unit: document.getElementById("coins-add-hint-hashrate-unit")?.value || "", reward_unit: document.getElementById("coins-add-hint-reward-unit")?.value || "" }, Object.fromEntries(["hashrate", "block_time", "reward", "price", "difficulty", "height"].map((k) => {
+        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, hints: Object.assign({ price_keys: (document.getElementById("coins-add-price-keys")?.value || "").trim(), hashrate_unit: document.getElementById("coins-add-hint-hashrate-unit")?.value || "", reward_unit: document.getElementById("coins-add-hint-reward-unit")?.value || "" }, Object.fromEntries(["hashrate", "block_time", "reward", "price", "difficulty", "height"].map((k) => {
             let v = (document.getElementById(`coins-add-hint-${k}`)?.value || "").trim();
             if (k === "hashrate" && /^[\d.,]+$/.test(v)) v += ` ${document.getElementById("coins-add-hint-hashrate-unit")?.value || ""}H/s`;
             if (k === "difficulty" && /^[\d.,]+$/.test(v)) v += ` ${document.getElementById("coins-add-hint-difficulty-unit")?.value || ""}`;
@@ -10772,10 +10772,11 @@ function coinsAddUsePicked(live) {
         if (c) { coin.sources[key] = spec(c); n++; }
     });
     const rw = pick("reward");
-    if (rw && rw.scale && rw.scale !== 1) coin.reward_divisor = Math.round(1 / rw.scale);
+    if (rw) coin.reward_divisor = rw.scale && rw.scale !== 1 ? Math.round(1 / rw.scale) : 1;
     const price = pick("price");
     if (price) { coin.price_usd = spec(price); n++; }
     document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
+    coinsAddSyncDivisor();
     coinsAddKeepLabels();
     coinsAddStatus(n ? `${n} source(s) put into ${sym}, press Test, then Apply` : (live ? "" : "Nothing picked"));
 }
@@ -10788,6 +10789,31 @@ function coinsAddApplyAlgos() {
     obj[sym].algos = names;
     obj[sym].worker_types = (document.getElementById("coins-add-worker")?.value || "gpu").split(",");
     document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
+}
+function coinsAddApplyDivisor() {
+    let obj;
+    try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (err) { return; }
+    const sym = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
+    if (!sym || !obj[sym] || typeof obj[sym] !== "object") return;
+    obj[sym].reward_divisor = Number(document.getElementById("coins-add-divisor")?.value) || 1;
+    document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
+}
+function coinsAddSyncDivisor() {
+    const sel = document.getElementById("coins-add-divisor");
+    if (!sel) return;
+    let obj;
+    try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (err) { return; }
+    const sym = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
+    const d = sym && obj[sym] && Number(obj[sym].reward_divisor) > 0 ? Number(obj[sym].reward_divisor) : 1;
+    sel.querySelector("option[data-custom]")?.remove();
+    if (![...sel.options].some((o) => Number(o.value) === d)) {
+        const o = document.createElement("option");
+        o.value = String(d);
+        o.textContent = `${d} ( custom )`;
+        o.dataset.custom = "1";
+        sel.appendChild(o);
+    }
+    sel.value = String(d);
 }
 function coinsAddFillAlgos(coin) {
     const al = document.getElementById("coins-add-algos");
@@ -25311,6 +25337,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-coins-add-scanprice")?.addEventListener("click", coinsAddScanPrice);
     document.getElementById("coins-add-name")?.addEventListener("input", coinsAddTypedName);
     document.getElementById("coins-add-algos")?.addEventListener("input", coinsAddApplyAlgos);
+    document.getElementById("coins-add-divisor")?.addEventListener("change", coinsAddApplyDivisor);
     document.getElementById("coins-add-worker")?.addEventListener("change", coinsAddApplyAlgos);
     document.getElementById("coins-add-ticker")?.addEventListener("input", coinsAddTypedName);
     ["hashrate", "block_time", "reward", "price"].forEach((k) => document.getElementById(`coins-add-pick-${k}`)?.addEventListener("change", () => { delete coinsAutoPick[k]; coinsAddUsePicked(true); }));

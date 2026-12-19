@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site reads the explorer only, the price site has its own button
+
+- **What:** **Scan site** no longer reads the Price site as well: it scans only the Explorer address ( and needs it ), the explorer's own price entries stay in the Price list. The price site is scanned only by **Scan price site**, which replaces just the price site's entries. The Price site box tooltip says so. Find hints is unchanged.
+- **Verified:** `node --check`; read of the request ( the scan request has no `price_url` now ). Not looked at in a browser.
+
+## Scan: miner reward first, units from field names, reward divisor box
+
+- **What:** ( 1 ) In the reward list a path with `miner` ( `next_block_reward.miner_zat` ) now comes first, before current / plain / next / subsidy, max still last. ( 2 ) The scan reads the unit from a field's name: a reward ending in `zat`, `sat`, `satoshi`, `piconero`, `gwei`, `wei`, `micro` is listed with the matching divisor ( `zat` = 1e8 ), a hashrate named `khs` / `mhs` / `ghs` / `ths` / `phs` ( or `kh`, `mh`, ... ) with the matching multiplier; such entries say "unit from the name" and a unit list choice does not override them. ( 3 ) Other found fields are used to check each other: a hashrate that matches the difficulty / block time found in the same answer ( within 25% ) is listed before the others. ( 4 ) New **Reward divisor** list ( 1, 1e3, 1e4, 1e6, 1e8 zat / satoshi, 1e9, 1e12 piconero, 1e18 wei ) in the Add/Edit coin popup: it writes `reward_divisor` in the JSON, shows the value of the coin in the box ( a custom value is added as an entry ) and follows a reward pick. Picking a reward in coins now sets the divisor back to 1 ( before it stayed at an earlier value ). Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake supply answer ( `next_block_reward.miner_zat` first with divisor 1e8, `subsidy_zat` after `block_reward` ); `node --check`; jsdom run ( the miner_zat pick fills divisor 100000000 in the box and JSON, choosing 1e12 changes the JSON ). The hashrate / difficulty check was not run on its own. Not run against the real explorer or in a browser.
+
 ## Add/Edit coin: Algos box and worker type selector
 
 - **What:** A new **Algos** row in the Add/Edit coin popup: a box for the algorithm names a miner may report for the coin ( `pearl pearlhash prl`, separated by spaces or commas ) and a **GPU / CPU / CPU + GPU** list. Both write `algos` and `worker_types` of the coin in the JSON below as you type / pick. Picking an existing coin fills them from it. The New example now has an empty `algos` list ( it was the placeholder `algo-name` ), so Test says the algos are missing until names are entered. The coin panels match a coin to a worker by these names ( case, spaces, `/` and `-` ignored ) and the worker type.

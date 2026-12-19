@@ -888,6 +888,12 @@
                     </select>
                 </div>
                 <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-add-divisor">Reward divisor</label>
+                    <select id="coins-add-divisor" class="cmd-select" title="How many of the reward the site gives make 1 coin ( reward_divisor in the JSON below ): 1 when the reward is in coins, 1e8 when it is in the smallest unit ( zat / satoshi style ), 1e12 for piconero style. Picking a reward in the scan lists sets it for you">
+                        <option value="1">1 ( coins )</option><option value="1000">1e3</option><option value="10000">1e4</option><option value="1000000">1e6</option><option value="100000000">1e8 ( zat / satoshi )</option><option value="1000000000">1e9</option><option value="1000000000000">1e12 ( piconero )</option><option value="1000000000000000000">1e18 ( wei )</option>
+                    </select>
+                </div>
+                <div class="settings-row-horizontal templates-miner-select-row">
                     <label for="coins-add-hint-hashrate">Now</label>
                     <input type="text" id="coins-add-hint-hashrate" class="fs-field-input coins-add-hint" placeholder="network hashrate" spellcheck="false" title="The coin's current network hashrate, like 1.5 GH/s or 123456 ( plain number = H/s ). The scan lists numbers within about 30% of it first, it moves fast so only a close match is looked for">
                     <select id="coins-add-hint-hashrate-unit" class="cmd-select coins-add-hint-unit" title="The unit of the hashrate you typed, used when the box holds only a number ( a typed unit like 1.5 GH/s wins ). The scan also finds the number if the site shows it in another unit ( H/s, KH/s, MH/s, GH/s, TH/s ) and then sets a multiplier, a number in H/s found first wins over those">
@@ -913,7 +919,7 @@
                 </div>
                 <div class="settings-row-horizontal templates-miner-select-row">
                     <label for="coins-add-price-site">Price site</label>
-                    <input type="text" id="coins-add-price-site" class="fs-field-input coins-add-site" placeholder="optional, a different site for the price ( an exchange or price page )" spellcheck="false" title="The price is often not on the explorer: give an exchange or price page here, Scan site reads it too and lists its price numbers in the Price list ( the coin ticker and the price hint help to pick the right one ). With the Explorer box empty only this site is scanned">
+                    <input type="text" id="coins-add-price-site" class="fs-field-input coins-add-site" placeholder="optional, a different site for the price ( an exchange or price page )" spellcheck="false" title="The price is often not on the explorer: give an exchange or price page ( or its API address ) here and press Scan price site: it lists the price numbers in the Price list ( the coin ticker, the price hint and the Price keys help to pick the right one ). Scan site only reads the Explorer">
                     <button class="cmd-btn secondary" id="btn-coins-add-scanprice" title="Scans only the price site ( a web page or an API address ) and updates the Price list, the other lists stay as they are">Scan price site</button>
                 </div>
                 <div class="settings-row-horizontal templates-miner-select-row">

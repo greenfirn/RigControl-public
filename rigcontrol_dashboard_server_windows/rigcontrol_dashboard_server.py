@@ -3990,6 +3990,17 @@ def _coin_scan_name(path):
     if len(segs) > 1 and re.match(r"^(miner|miner_zat|value|amount|current|last|latest|now|rate|total|avg|average|estimate|zat|atomic|raw)$", last, re.I):
         return segs[-2] + "_" + last
     return last
+COIN_SCAN_UNIT_NAMES = {"reward": {"zat": 1e-8, "sat": 1e-8, "sats": 1e-8, "satoshi": 1e-8, "satoshis": 1e-8, "piconero": 1e-12, "pico": 1e-12, "gwei": 1e-9, "wei": 1e-18, "micro": 1e-6},
+                        "hashrate": {"khs": 1e3, "kh": 1e3, "mhs": 1e6, "mh": 1e6, "ghs": 1e9, "gh": 1e9, "ths": 1e12, "th": 1e12, "phs": 1e15, "ph": 1e15}}
+def _coin_scan_unit_from_name(kind, path):
+    """The unit a field name says it is in ( next_block_reward.miner_zat: zat = 1e-8 coins, hashrate_mhs: MH/s ), 1 when the name says nothing"""
+    table = COIN_SCAN_UNIT_NAMES.get(kind)
+    if not table:
+        return 1
+    for tok in re.split(r"[^a-z0-9]+", str(path or "").lower())[::-1]:
+        if tok in table:
+            return table[tok]
+    return 1
 def _coin_scan_near(v, hints):
     """( kind, relative difference, scale ) of the closest hint the number is near, or None"""
     best = None
@@ -4184,7 +4195,12 @@ def coin_scan_site(site, coin="", name="", hints=None):
                 continue
             for kind, rx in COIN_SCAN_KINDS:
                 if rx.search(_coin_scan_name(path)) and (kind != "price" or v > 0):
-                    candidates.append({"kind": kind, "url": u, "path": path, "value": v})
+                    cand = {"kind": kind, "url": u, "path": path, "value": v}
+                    un = _coin_scan_unit_from_name(kind, path)
+                    if un != 1:
+                        cand["scale"] = un
+                        cand["unit_name"] = True
+                    candidates.append(cand)
                     break
             else:
                 if len(others) < 200:
@@ -4196,13 +4212,13 @@ def coin_scan_site(site, coin="", name="", hints=None):
         reward_exp = 0
     if 0 < reward_exp <= 18 and "reward" not in hint_nums:
         for c in candidates:
-            if c.get("kind") == "reward" and c.get("url") and "near" not in c:
+            if c.get("kind") == "reward" and c.get("url") and "near" not in c and "unit_name" not in c:
                 c["scale"] = 10.0 ** -reward_exp
     if any(c.get("kind") == "reward" and c.get("near") is not None and c.get("scale") == 1 for c in candidates):
         candidates = [c for c in candidates if not (c.get("kind") == "reward" and c.get("near") is not None and c.get("scale") != 1)]
     if unit_mult != 1 and "hashrate" not in hint_nums:
         for c in candidates:
-            if c.get("kind") == "hashrate" and c.get("url") and "near" not in c:
+            if c.get("kind") == "hashrate" and c.get("url") and "near" not in c and "unit_name" not in c:
                 c["scale"] = unit_mult
     if "difficulty" in hint_nums:
         bt = hint_nums.get("block_time")
@@ -4253,13 +4269,23 @@ def coin_scan_site(site, coin="", name="", hints=None):
         segs = [x for x in re.split(r"[.\[\]]+", str(c.get("path") or "")) if x and not x.isdigit() and "=" not in x]
         last = segs[-1].lower() if segs else ""
         return 0 if last in {"hashrate": ("hashrate", "network_hashrate"), "block_time": ("block_time", "blocktime", "block_time_s"), "reward": ("block_reward", "reward"), "price": ("price", "price_usd", "last_price")}.get(c.get("kind"), ()) else 1
+    for c in candidates:
+        if c.get("kind") == "hashrate" and c.get("url") and "derived" not in c:
+            d = next((x for x in candidates if x.get("kind") == "difficulty" and x.get("url") == c["url"] and not x.get("near") and x.get("value")), None)
+            b = next((x for x in candidates if x.get("kind") == "block_time" and x.get("url") == c["url"] and x.get("value")), None)
+            if d and b:
+                expect = d["value"] / b["value"]
+                if expect > 0 and abs(c["value"] * c.get("scale", 1) - expect) / expect <= 0.25:
+                    c["consistent"] = True
+    def _minerfirst(c):
+        return 0 if c.get("kind") == "reward" and "miner" in set(re.split(r"[^a-z0-9]+", str(c.get("path") or "").lower())) else 1
     def _keyrank(c):
         hit_sel = any(f"[{sk}=" in str(c.get("path") or "") for sk, _ in sel)
         return 0 if c.get("keyfield") and hit_sel else (1 if c.get("keyfield") or hit_sel else 2)
     def _current(c):
         return 0 if "current" in set(re.split(r"[^a-z0-9]+", str(c.get("path") or "").lower())) else 1
     def _key(c):
-        return (0 if "near" in c else 1, c.get("near", 9), _keyrank(c), 0 if c.get("chain") else 1, _current(c), _plain(c), 0 if (kw_on and _kw(c)) else 1, _name_score(c), _depth(c), len(_coin_scan_name(c.get("path"))))
+        return (0 if "near" in c else 1, c.get("near", 9), _keyrank(c), 0 if c.get("chain") else 1, _minerfirst(c), 0 if c.get("consistent") else 1, _current(c), _plain(c), 0 if (kw_on and _kw(c)) else 1, _name_score(c), _depth(c), len(_coin_scan_name(c.get("path"))))
     candidates.sort(key=_key)
     others.sort(key=_key)
     merged = []
