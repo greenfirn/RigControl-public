@@ -22355,7 +22355,16 @@ function profitFillFilter(sub) {
         sel.title = data !== undefined && data !== null ? "No names were found in this answer, so it can not be filtered" : "Refresh first, the names come from the answer";
         return;
     }
-    const names = [...new Set(found.list.map((x) => profitItemName(x, sub.name_fields)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const nameSet = new Set(found.list.map((x) => profitItemName(x, sub.name_fields)).filter(Boolean));
+    if (found.list.some((x) => x.price && x.estimate && x.network) && coinProfit && coinProfit.enabled) {
+        const have = new Set(found.list.map((x) => String(x.ticker || "")));
+        Object.keys(coinProfit.coins || {}).forEach((sym) => {
+            const c = coinProfit.coins[sym];
+            if (have.has(sym) || !c || !(c.network_hashrate_hs > 0) || !(c.block_time_s > 0) || !(c.reward_coins >= 0) || !(c.price_usd > 0)) return;
+            nameSet.add(c.name || sym);
+        });
+    }
+    const names = [...nameSet].sort((a, b) => a.localeCompare(b));
     names.forEach((n) => {
         const o = document.createElement("option");
         o.value = n;

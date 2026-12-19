@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Coins sub tab named Coins Estimate
+
+**What:** The Profitability Coins sub tab ( tab button and heading ) is named "Coins Estimate" in `profitability.json`.
+
+**Verified:** JSON valid. NOT seen in a browser. The server keeps its own `profitability.json`, replace it with the curl.
+
+## 2026-12-19 - coins.json coins in the Coin filter list
+
+**What:** The Coin filter of the Profitability Coins sub tab lists the coins of `coins.json` that are in the table ( the ones with a star ) as well as the coins of the hashrate.no answer, like the GPU type list lists every GPU. Picking one shows its detail.
+
+**Verified:** `node --check app.js`. NOT seen in a browser.
+
 ## 2026-12-19 - Profitability: site_label and device reach the dashboard
 
 **What:** The server only passed a fixed list of keys of each sub tab to the dashboard, so the new `site_label` ( the "Mining estimates for all x | Hashrate" links ) and `device` ( "My CPUs first" ) of `profitability.json` never arrived and the links / label did not change. Both are in the list now ( both servers ).

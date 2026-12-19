@@ -62,8 +62,8 @@
                 },
                 {
                     "id": "coins",
-                    "label": "Coins",
-                    "title": "Coins",
+                    "label": "Coins Estimate",
+                    "title": "Coins Estimate",
                     "note": "Coin data from hashrate.no ( /v2/coins ). It uses the API key and the call count of the hashrate.no sub tab, nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept.",
                     "api_url": "https://hashrate.no/api/v2/coins",
                     "params": {},
