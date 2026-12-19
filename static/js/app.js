@@ -22372,11 +22372,17 @@ let profitPicked = {};
 function profitNorm(s) {
     return String(s || "").toLowerCase().replace(/nvidia|geforce|radeon|amd|intel|graphics|\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
 }
-function profitMine(items, fields) {
+function profitMine(items, fields, device) {
     const gpus = [];
     Object.keys(rigsState).forEach((rig) => {
         const d = rigsState[rig] && rigsState[rig].data;
         if (!d) return;
+        if (device === "cpu") {
+            const ci = wdCpuInfo(d);
+            const n = profitNorm(ci && ci.brand);
+            if (n) gpus.push({ n, rig });
+            return;
+        }
         let g = DataHelper.getGpus(d);
         if (!g || !g.length) g = DataHelper.getAllGpus(d) || [];
         g.forEach((x) => { const n = profitNorm(DataHelper.getGpuName(x)); if (n) gpus.push({ n, rig }); });
@@ -22754,7 +22760,7 @@ function profitRenderView(sub) {
     }
     view.classList.remove("hidden");
     const want = panel.querySelector(".profit-filter").value;
-    const { mine, matched, total } = profitMine(found.list, sub.name_fields);
+    const { mine, matched, total } = profitMine(found.list, sub.name_fields, sub.device);
     const mineFirst = localStorage.getItem("profitMineFirst") !== "0";
     const rows = found.list.map((it, i) => {
         const p = it.profit || {};
@@ -22772,11 +22778,12 @@ function profitRenderView(sub) {
     cbl.className = "checkbox-label";
     const cbt = document.createElement("span");
     cbt.className = "checkbox-text";
-    cbt.textContent = "My GPUs first";
+    const devName = sub.device === "cpu" ? "CPU" : "GPU";
+    cbt.textContent = `My ${devName}s first`;
     cbl.append(cb, cbt);
     const info = document.createElement("span");
     info.className = "input-help";
-    info.textContent = total ? `${matched} of ${total} GPUs on your workers matched a GPU in this answer. Revenue and profit are per day, as the service reports them.` : "No worker GPUs known yet. Revenue and profit are per day, as the service reports them.";
+    info.textContent = total ? `${matched} of ${total} ${devName}s on your workers matched a ${devName} in this answer. Revenue and profit are per day, as the service reports them.` : `No worker ${devName}s known yet. Revenue and profit are per day, as the service reports them.`;
     bar.append(cbl, info);
     view.appendChild(bar);
     const sort = profitSort[sub.id] || { key: "profit", dir: -1 };

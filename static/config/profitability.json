@@ -45,6 +45,7 @@
                     "params": {
                         "powerCost": "%KWH%"
                     },
+                    "device": "cpu",
                     "filter_label": "CPU type",
                     "name_fields": [
                         "device.name",

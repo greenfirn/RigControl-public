@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - "My CPUs first" on the CPU Estimates tab
+
+**What:** The CPU Estimates sub tab says "My CPUs first" and matches the CPU model of each worker ( the same name the CPUs tab shows ) to the CPUs in the answer, so your CPUs sort first and the detail shows the workers. It was labelled "My GPUs first" and only looked at GPUs. A sub tab sets `"device": "cpu"` in `profitability.json` for this ( GPU is the default ). Needs the new `profitability.json` too, the curl for it is in the chat.
+
+**Verified:** `node --check app.js`, JSON valid. NOT run against a real hashrate.no CPU answer: matching is by the normalised names ( vendor words, brackets and punctuation dropped, the answer's name must be inside the worker's CPU name ), if the names differ more than that nothing matches.
+
 ## 2026-12-19 - CPU Estimates sub tab
 
 **What:** Profitability has a CPU Estimates sub tab ( hashrate.no `/v2/cpuEstimates`, same API key and call count as the GPU Estimates tab, the electricity price is sent as the power cost ) with the link "Mining estimates for all CPUs | Hashrate" to `https://www.hashrate.no/cpus`. Config only ( `profitability.json` ).
