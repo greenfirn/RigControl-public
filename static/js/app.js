@@ -8820,6 +8820,11 @@ function updateSelectButton() {
     if (btn) {
         btn.textContent = allSelected ? "☑" : "☐";
     }
+    const nameHead = document.getElementById("rig-header-name");
+    if (nameHead) {
+        const nSel = eligible.filter((name) => selectedRigs.has(name)).length;
+        nameHead.textContent = nSel > 0 ? `Name ( ${nSel} )` : "Name";
+    }
     const headerCb = document.getElementById("rig-select-all-checkbox");
     if (headerCb) {
         headerCb.checked = allSelected;

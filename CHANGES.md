@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Selected count in the worker list header
+
+**What:** The worker list header ( Overview, GPUs and CPUs tabs ) shows `Name ( # )` with the number of selected workers when more than 0, plain `Name` when none is selected.
+
+**Verified:** `node --check app.js`. NOT seen in a browser; it updates where the select checkbox state updates.
+
 ## 2026-12-19 - Hardware: how many are paid off
 
 **What:** GPU and CPU prices can say how many of that model are already paid off: the dialog has a Paid off number, stored as `{ "price": 900, "paid": 2 }` ( a plain number still works ). The ROI counts the GPUs / CPUs of the selected workers per model ( a worker's CPU is one price, also a dual socket board ), the paid off ones cost 0 and the rest cost the price. The tooltip lines list units x price and the paid off count. Both servers validate the new shape.
