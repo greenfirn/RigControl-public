@@ -8084,6 +8084,7 @@ const INFO_PANEL_OPTIONS = [
     ["cpu-services", "CPU Services"],
     ["gpu-services", "GPU Services"],
     ["aux-services", "AUX Services"],
+    ["cpu-watts", "CPU Watts"],
     ["gpu-watts", "GPU Watts"],
     ["algos", "Mining algos"],
     ["efficiency", "Efficiency"],
@@ -8214,6 +8215,22 @@ function coinPowerWatts(type, keys, rigNames) {
             if (w > 0) { total += w; lines.push(`${name}: ${Math.round(w)} W`); }
             else missing.push(`${name}: no GPU power reading`);
         }
+    });
+    return { total, lines, missing };
+}
+function cpuMiningWatts(rigNames) {
+    let total = 0;
+    const lines = [], missing = [];
+    rigNames.forEach((name) => {
+        const d = rigsState[name]?.data;
+        if (!d) return;
+        const mining = (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getMiningType(a) === "CPU" && DataHelper.getTotalHashrateHS(a) > 0);
+        if (!mining) return;
+        const ci = wdCpuInfo(d);
+        const brand = ci && ci.brand ? ci.brand : "Unknown CPU";
+        const w = cpuWattsFor(brand);
+        if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
+        else missing.push(`${name}: ${brand}`);
     });
     return { total, lines, missing };
 }
@@ -8462,6 +8479,15 @@ function updateActionStats() {
         </div>
     `);
     const kwhPrice = Number(coinProfit && coinProfit.kwh_price_usd) || 0;
+    const cpuW = cpuMiningWatts(rigNames);
+    const cpuCostDay = cpuW.total > 0 && kwhPrice > 0 ? cpuW.total / 1000 * 24 * kwhPrice : null;
+    const cpuTip = `CPU watts of the workers mining on a CPU / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhPrice} USD per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}${cpuW.lines.length ? `\n${cpuW.lines.join("\n")}` : ""}${cpuW.missing.length ? `\nNo watts set for:\n${cpuW.missing.join("\n")}` : ""}\nWatts per CPU model are set in Settings, Coins`;
+    pushPanel("cpu-watts", `
+        <div class="stat-panel" id="stat-cpu-watts-panel" title="${escapeHtml(cpuTip)}">
+            <div class="stat-panel-value" id="stat-cpu-watts">${cpuW.total > 0 ? cpuW.total.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
+            <div class="stat-panel-label">CPU Watts</div>
+        </div>
+    `);
     const wattsCostDay = totalWatts > 0 && kwhPrice > 0 ? totalWatts / 1000 * 24 * kwhPrice : null;
     const wattsTip = `GPU watts / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhPrice} USD per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}`;
     pushPanel("gpu-watts", `

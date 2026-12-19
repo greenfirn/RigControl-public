@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU Watts info tile
+
+- **What:** New **CPU Watts** info panel before GPU Watts ( also first in the Show... list ), same `watts / USD cost per day` value. The watts are the sum for the selected workers that are mining on a CPU, from the per CPU model watts of Settings, Coins ( the default entry for a CPU not listed ); the tooltip lists each worker with its CPU and watts, and the workers without a watts entry. It is in the Show... list of info panels ( shown unless hidden there ).
+- **Verified:** `node --check` only. Not looked at in a browser.
+
 ## Earnings tile: pipe separator
 
 - **What:** The all-coins earnings tiles on the GPUs / CPUs tabs showed `earnings - profit` ( for example `$12.40 - $8.20` ) with a dash between the two values; it is a pipe now ( `$12.40 | $8.20` ), also in the tile label ( `Earnings | profit / day` ). The per coin tiles are unchanged.
