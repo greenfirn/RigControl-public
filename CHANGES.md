@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Workers tile format: `# - # / #`
+
+- What: the Workers tile value is now `workers - CPUs / GPUs` (was `workers ( CPUs / GPUs )`); tooltip wording adjusted. Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
+## Agent update message says "Started", not "Done"
+
+- What: updating the agent (Windows, Pi limited, normal) printed `Done: ... - OK` as soon as the worker acknowledged the command, but the real update (update.bat) was only just starting. It now prints `Started: Updating the Windows agent on N - OK. The update keeps running on the worker, the agent restarts when it is done`. Front end only (static/js/app.js). It still does not detect when the update has finished.
+- Verified: `node --check` only. Not run in a browser or on a real worker.
+
 ## Workers tile: total workers ( CPUs / GPUs )
 
 - **What:** The Workers tile value is now `total workers ( CPUs / GPUs )`, for example `12 ( 14 / 40 )`: the number of selected workers ( all when none is selected ), then their total CPUs and total GPUs ( a dual CPU board is 2 CPUs ). The tooltip says the same and keeps the online line and the offline workers.

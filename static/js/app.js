@@ -8467,10 +8467,10 @@ function updateActionStats() {
     const hiddenInfoPanels = loadHiddenInfoPanels();
     const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
     const hw = workerHwCounts(rigNames);
-    const hwTip = `Total workers ( total CPUs / total GPUs ) of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
+    const hwTip = `Total workers - total CPUs / total GPUs, of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
     pushPanel("workers", `
         <div class="stat-panel" id="stat-workers-panel" title="${escapeHtml(hwTip)}">
-            <div class="stat-panel-value" id="stat-workers">${hw.workersAll} ( ${hw.cpuAll} / ${hw.gpuAll} )</div>
+            <div class="stat-panel-value" id="stat-workers">${hw.workersAll} - ${hw.cpuAll} / ${hw.gpuAll}</div>
             <div class="stat-panel-label">Workers</div>
         </div>
     `);
@@ -11945,6 +11945,7 @@ async function sendCommandToSelectedRigs(command, opts) {
     }
     const batch = (opts && opts.silent) ? null : startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note);
     if (batch && opts && opts.quiet) batch.quiet = true;
+    if (batch && opts && opts.started) batch.started = true;
     const request = fetch(`${API}/command`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -11985,7 +11986,9 @@ function finishReplyBatch(batch) {
     const result = batch.total === 1
         ? (batch.ok ? "OK" : "failed")
         : `${batch.ok} OK, ${batch.failed} failed`;
-    const summary = `Done: ${batch.label} - ${result}${batch.note ? `. ${batch.note}.` : ""}`;
+    const summary = batch.started
+        ? `Started: ${batch.label} - ${result}${batch.note ? `. ${batch.note}.` : ""}`
+        : `Done: ${batch.label} - ${result}${batch.note ? `. ${batch.note}.` : ""}`;
     setActionOutput(summary);
 }
 function getActiveCmdText() {
@@ -12310,7 +12313,7 @@ function runUpdateAgent(kind) {
     }
     closeUpdateAgentModal();
     setActionOutputLabel(win ? "Updating the Windows agent on {n}" : pi ? "Updating the Pi limited agent on {n}" : "Updating the agent on {n}");
-    sendDirect(command);
+    sendDirect(command, { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
 }
 function handleUpdateServerClick(e) {
     if (e && e.shiftKey && !e.ctrlKey) {
