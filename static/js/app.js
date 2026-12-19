@@ -10322,7 +10322,7 @@ async function runCoinsNow() {
 const COINS_ADD_EXAMPLE = {
     "SYM": {
         "name": "Coin name",
-        "algos": ["algo-name"],
+        "algos": [],
         "worker_types": ["gpu"],
         "sources": {},
         "reward_divisor": 1,
@@ -10388,6 +10388,7 @@ function coinsAddOnSelect() {
     const k = sel.value;
     ta.value = JSON.stringify(k && m[k] ? { [k]: m[k] } : COINS_ADD_EXAMPLE, null, 2);
     coinsAddPrefillHints(k);
+    coinsAddFillAlgos(k && m[k] ? m[k] : null);
     const nm = document.getElementById("coins-add-name");
     const tk = document.getElementById("coins-add-ticker");
     if (nm) nm.value = k && m[k] && m[k].name ? String(m[k].name) : "";
@@ -10777,6 +10778,25 @@ function coinsAddUsePicked(live) {
     document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
     coinsAddKeepLabels();
     coinsAddStatus(n ? `${n} source(s) put into ${sym}, press Test, then Apply` : (live ? "" : "Nothing picked"));
+}
+function coinsAddApplyAlgos() {
+    let obj;
+    try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (err) { return; }
+    const sym = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
+    if (!sym || !obj[sym] || typeof obj[sym] !== "object") return;
+    const names = Array.from(new Set((document.getElementById("coins-add-algos")?.value || "").split(/[\s,;]+/).filter(Boolean)));
+    obj[sym].algos = names;
+    obj[sym].worker_types = (document.getElementById("coins-add-worker")?.value || "gpu").split(",");
+    document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
+}
+function coinsAddFillAlgos(coin) {
+    const al = document.getElementById("coins-add-algos");
+    const wt = document.getElementById("coins-add-worker");
+    if (al) al.value = coin && Array.isArray(coin.algos) ? coin.algos.join(" ") : "";
+    if (wt) {
+        const t = coin && Array.isArray(coin.worker_types) && coin.worker_types.length ? coin.worker_types.slice().sort().join(",") : "gpu";
+        wt.value = ["gpu", "cpu", "cpu,gpu"].includes(t) ? t : "gpu";
+    }
 }
 function coinsAddTypedName() {
     const sel = document.getElementById("coins-add-select");
@@ -25290,6 +25310,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-coins-add-try")?.addEventListener("click", coinsAddTry);
     document.getElementById("btn-coins-add-scanprice")?.addEventListener("click", coinsAddScanPrice);
     document.getElementById("coins-add-name")?.addEventListener("input", coinsAddTypedName);
+    document.getElementById("coins-add-algos")?.addEventListener("input", coinsAddApplyAlgos);
+    document.getElementById("coins-add-worker")?.addEventListener("change", coinsAddApplyAlgos);
     document.getElementById("coins-add-ticker")?.addEventListener("input", coinsAddTypedName);
     ["hashrate", "block_time", "reward", "price"].forEach((k) => document.getElementById(`coins-add-pick-${k}`)?.addEventListener("change", () => { delete coinsAutoPick[k]; coinsAddUsePicked(true); }));
     document.getElementById("btn-coins-add-close")?.addEventListener("click", coinsAddClose);

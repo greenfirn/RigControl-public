@@ -881,6 +881,13 @@
                     <input type="text" id="coins-add-ticker" class="fs-field-input coins-add-ticker" placeholder="ticker" maxlength="12" spellcheck="false" title="The coin's ticker, typed before scanning: for a new coin it becomes the symbol in the JSON below, and the scan uses it to pick the coin out of ticker lists">
                 </div>
                 <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-add-algos">Algos</label>
+                    <input type="text" id="coins-add-algos" class="fs-field-input coins-add-site" placeholder="algo names, like  pearl pearlhash prl" spellcheck="false" title="The algorithm names a miner may report for this coin, separated by spaces or commas. A worker mining one of them counts for this coin ( capital letters, spaces, / and - are ignored when matching: rx/zecnero = RX-Zecnero ). It writes the algos of the coin in the JSON below">
+                    <select id="coins-add-worker" class="cmd-select" title="Which tabs show this coin: GPUs, CPUs or both ( worker_types in the JSON below )">
+                        <option value="gpu">GPU</option><option value="cpu">CPU</option><option value="cpu,gpu">CPU + GPU</option>
+                    </select>
+                </div>
+                <div class="settings-row-horizontal templates-miner-select-row">
                     <label for="coins-add-hint-hashrate">Now</label>
                     <input type="text" id="coins-add-hint-hashrate" class="fs-field-input coins-add-hint" placeholder="network hashrate" spellcheck="false" title="The coin's current network hashrate, like 1.5 GH/s or 123456 ( plain number = H/s ). The scan lists numbers within about 30% of it first, it moves fast so only a close match is looked for">
                     <select id="coins-add-hint-hashrate-unit" class="cmd-select coins-add-hint-unit" title="The unit of the hashrate you typed, used when the box holds only a number ( a typed unit like 1.5 GH/s wins ). The scan also finds the number if the site shows it in another unit ( H/s, KH/s, MH/s, GH/s, TH/s ) and then sets a multiplier, a number in H/s found first wins over those">
