@@ -11015,6 +11015,10 @@ function coinsAddRemoveBackups() {
     coinsAddStatus(`Removed the backup sources of ${k} ( not saved on the server yet )`);
     coinsStatus("Backup sources changed, press Save to store them");
 }
+function coinsAddClear() {
+    coinsAddOpen(document.getElementById("coins-add-modal")?.dataset.mode === "backup");
+    coinsAddStatus("Cleared");
+}
 function coinsAddClose() {
     document.getElementById("coins-add-modal")?.classList.add("hidden");
 }
@@ -25487,6 +25491,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-coins-add")?.addEventListener("click", () => coinsAddOpen(false));
     document.getElementById("btn-coins-backups")?.addEventListener("click", () => coinsAddOpen(true));
     document.getElementById("btn-coins-add-rmbackup")?.addEventListener("click", coinsAddRemoveBackups);
+    document.getElementById("btn-coins-add-clear")?.addEventListener("click", coinsAddClear);
     document.getElementById("coins-add-select")?.addEventListener("change", coinsAddOnSelect);
     document.getElementById("btn-coins-add-test")?.addEventListener("click", coinsAddTest);
     document.getElementById("btn-coins-add-apply")?.addEventListener("click", coinsAddApply);

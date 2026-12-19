@@ -11439,3 +11439,5 @@ body #coins-add-modal .cmd-body {
     white-space: pre-wrap;
     font-family: var(--font-mono, ui-monospace, monospace);
 }
+#coins-add-modal .cmd-footer { flex-wrap: wrap; }
+#coins-add-modal .cmd-footer .cmd-btn { white-space: nowrap; flex: 0 0 auto; width: auto; }

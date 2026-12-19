@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Add/Edit coin: footer buttons no longer wrap
+
+- What: the Add as backup / Remove backups ( and other ) footer buttons of the coin dialog keep their text on one line, the footer wraps to a second row when the dialog is narrow. CSS only.
+- Verified: not run in a browser ( CSS rule added, not seen rendered ).
+
+## Add/Edit coin: Clear button
+
+- What: new **Clear** button in the Add/Edit coin / Add/Edit backups dialog: empties the name, ticker, algos, hint, site and price keys boxes, the scan results and the JSON ( back to a new coin ), keeping the dialog and its mode open. Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
 ## Coins: backup sources in their own JSON ( Add/Edit backups )
 
 - What: a value can now have backup sources, kept in a **separate** box so the main coin JSON stays as it is: Settings > Coins > **Backup sources** ( saved with the Save button, stored in `rigcontrol_config.json` under `coin_profit.backups`, not in `coins.json` ). Shape `{ "PRL": { "network_hashrate_hs": [ {url, path}, ... ], "block_time_s": [...], "reward": [...], "price_usd": [...] } }`. For every value the main source in the coin JSON is tried first, then the backups in the order listed; the first that gives a number is used ( the coin's `backup_used` field lists what came from a backup ). A reward backup with another unit can have its own `divisor`, otherwise the coin's `reward_divisor` is used. New **Add/Edit backups** button next to Add/Edit coin opens the same popup in backup mode: pick the coin, change the Explorer / Price site, scan, pick, then **Add as backup** puts the picked sources ( the ones not already in the coin or its backups ) into the Backup sources box ( a different reward divisor is saved as `divisor` ); **Remove backups** clears the coin's backups. Try it uses the coin's backups. Backups are checked on save ( unknown source names, empty lists, missing url / path rejected ). Both servers + front end.
