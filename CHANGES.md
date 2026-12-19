@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Simple info panel tooltips
+
+**What:** Tooltips of the coin / earnings / watts / ROI tiles are short now: the tile's numbers in the secondary currency ( only when one is selected ) plus the fees cost of that tile, which is always shown ( primary, with the secondary in brackets when selected ). The day tile shows only day, the month tile only month ( no more day and month on both ), per coin panels show their own day / week / month. The ROI tile tooltip is "GPU's / system" plus the workers / models without a price. The long detail text was removed.
+
+**Verified:** `node --check app.js`, node test of the tooltip helpers. NOT seen in a browser.
+
 ## 2026-12-19 - System price per worker
 
 **What:** The system price is now per worker: the hardware dialog's System type takes a worker name ( list of your workers ), stored as `hardware.systems { worker: price }`. The System field in the tab is the default for workers not listed ( an empty worker in the dialog sets it ). 0 = paid off. Server: `systems` validated and saved in both servers.
