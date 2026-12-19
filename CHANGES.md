@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU Estimates starred rows: one single CPU per model
+
+- What: Starred CPU rows are now per single CPU ( "<model> ( your CPU )" ): the values of workers with the same CPU model are averaged instead of added together. Mine column = number of those CPUs.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## GPU Estimates starred rows: one single GPU per model
+
+- What: The starred rows on GPU Estimates are now per single GPU model ( "<model> ( your GPU )" ), not per rig. A mixed rig is split per model: hashrate share from the per-GPU hashrate ( count share if none ), power from each GPU's reading, averaged per GPU. No idle system watts on GPU rows. Mine column = number of those GPUs.
+- Verified: `node --check static/js/app.js` only. Not run in a browser or against a real worker.
+
 ## CPU Estimates rows: no idle watts
 
 - What: The starred "( your workers )" rows on CPU Estimates now use only the CPU model watts, no idle system watts. GPU rows unchanged.

@@ -22759,14 +22759,32 @@ function profitOwnCpuRows(rows, device) {
     Object.keys(rigsState).filter((n) => n !== "rigs").forEach((name) => {
         const d = rigsState[name]?.data;
         if (!d || d.exclude_from_totals) return;
-        let brand = "";
-        if (isCpu) brand = (wdCpuInfo(d) || {}).brand || "";
-        else {
+        const units = [];
+        if (isCpu) {
+            const brand = (wdCpuInfo(d) || {}).brand || "";
+            if (brand) { const w0 = cpuWattsFor(brand); units.push({ brand, frac: 1, watts: w0 ? w0.watts : 0, cnt: 1 }); }
+        } else {
             let g = DataHelper.getGpus(d);
             if (!g || !g.length) g = DataHelper.getAllGpus(d) || [];
-            brand = [...new Set(g.map((x) => String(DataHelper.getGpuName(x) || "").trim()).filter(Boolean))].join(" + ");
+            const hrMap = DataHelper.getGpuHashrateMap(d) || {};
+            const pwMap = DataHelper.getGpuPowerMap(d) || {};
+            const models = new Map();
+            g.forEach((x, i) => {
+                const m = String(DataHelper.getGpuName(x) || "").trim();
+                if (!m) return;
+                const idx = x.index ?? i;
+                const u = models.get(m) || { brand: m, hr: 0, watts: 0, cnt: 0 };
+                u.hr += Number(hrMap[idx]) || 0;
+                const sp = DataHelper.getGpuPowerNumber(x);
+                u.watts += sp > 0 ? sp : (Number(pwMap[idx]) || 0);
+                u.cnt++;
+                models.set(m, u);
+            });
+            const totHr = [...models.values()].reduce((a, u) => a + u.hr, 0);
+            const totCnt = [...models.values()].reduce((a, u) => a + u.cnt, 0);
+            models.forEach((u) => { u.frac = totHr > 0 ? u.hr / totHr : u.cnt / totCnt; units.push(u); });
         }
-        if (!brand) return;
+        if (!units.length) return;
         const entries = [];
         const algoTotals = {};
         (DataHelper.getAllAlgorithms(d) || []).forEach((a) => {
@@ -22777,17 +22795,18 @@ function profitOwnCpuRows(rows, device) {
             algoTotals[algo] = (algoTotals[algo] || 0) + hs;
         });
         if (!entries.length) return;
-        const w = isCpu ? cpuWattsFor(brand) : { watts: DataHelper.getTotalGpuPower(d) || 0 };
-        const idle = cpuIdleWattsOf(name);
-        const watts = (w ? w.watts : 0) + (idle && !isCpu && !idle.cpuMining ? idle.watts : 0);
-        const b = byBrand.get(brand) || { brand, workers: [], coins: new Map() };
+        units.forEach((u) => {
+        const brand = u.brand;
+        const watts = u.watts;
+        const b = byBrand.get(brand) || { brand, workers: [], coins: new Map(), n: 0 };
         b.workers.push(name);
+        b.n += u.cnt;
         Object.keys(coinProfit.coins || {}).forEach((sym) => {
             const c = coinProfit.coins[sym];
             if (!c || !(c.worker_types || []).includes(isCpu ? "cpu" : "gpu") || !(c.network_hashrate_hs > 0) || !(c.block_time_s > 0) || !(c.reward_coins >= 0) || !(c.price_usd > 0)) return;
             const keys = new Set((c.algos || []).map(coinAlgoKey));
             if (!entries.some((e) => keys.has(coinAlgoKey(e.algo)))) return;
-            const net = coinFeeNet(c, keys, isCpu, entries).net;
+            const net = coinFeeNet(c, keys, isCpu, entries).net * u.frac;
             if (!(net > 0)) return;
             const coinsDay = (86400 / c.block_time_s) * c.reward_coins * net / c.network_hashrate_hs;
             const rev = coinsDay * c.price_usd;
@@ -22797,14 +22816,16 @@ function profitOwnCpuRows(rows, device) {
             b.coins.set(sym, e);
         });
         byBrand.set(brand, b);
+        });
     });
     byBrand.forEach((b) => {
-        const list = [...b.coins.entries()].map(([sym, e]) => ({ ticker: sym, revenue: e.rev, profit: e.rev - e.cost, yield: e.coinsDay })).sort((x, y) => y.profit - x.profit);
+        const n = Math.max(1, b.n);
+        const list = [...b.coins.entries()].map(([sym, e]) => ({ ticker: sym, revenue: e.rev / n, profit: (e.rev - e.cost) / n, yield: e.coinsDay / n })).sort((x, y) => y.profit - x.profit);
         if (!list.length) return;
         const best = list[0];
         const bestRev = [...list].sort((x, y) => y.revenue - x.revenue)[0];
         const it = { profit: best, revenue: bestRev, device: { brand: "" } };
-        rows.push({ i: -1, it, name: `${b.brand} ( your workers )`, brand: "", mine: b.workers.length, coin: `${best.ticker} *`, profit: best.profit, revenue: best.revenue,
+        rows.push({ i: -1, it, name: `${b.brand} ( ${isCpu ? "your CPU" : "your GPU"} )`, brand: "", mine: b.n, coin: `${best.ticker} *`, profit: best.profit, revenue: best.revenue,
             yield: best.yield, rcoin: `${bestRev.ticker} *`, rprofit: bestRev.profit, own: true });
     });
 }
