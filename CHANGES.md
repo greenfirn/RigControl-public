@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Toolbar agent update on Windows: runs as a one-off scheduled task
+
+- **What:** changes the entry below. The agent no longer starts `update.bat` with `start`; it registers a scheduled task `RigControlAgentUpdate` ( PowerShell `Register-ScheduledTask`: action `cmd /c ""<agent>\update.bat" --nopause > update.log 2>&1"`, user SYSTEM, highest run level, no trigger, 1 h limit ) and starts it at once, so `update.bat` is not a child of the agent and survives the service stop. The task is removed at the next agent start ( `update_task_cleanup` ). If the task can not be made ( PowerShell error ) it falls back to the `start` method and says so in the answer and the agent log.
+- **Verified:** `py_compile`; the PowerShell text was not run ( no Windows / PowerShell here ), so the exact quoting of the task action is untested. Test on one rig first ( `update.log`, agent log, Task Scheduler ). Hashed file: rerun `tools\make-sha256sums.bat`.
+
+## Windows agent: toolbar "Update agent" runs its own update.bat
+
+- **What:** the toolbar's agent update sends the Ubuntu line ( curl, sha256, `sudo bash install.sh --update -y` ) which a Windows worker can not run. The agent now recognises it ( `rigcontrol_agent/install.sh` + `--update` ) and starts its own `update.bat` with `cmd /c start "" ... update.bat --nopause` in a new process of its own, output into `update.log` in the agent folder, and answers "agent update started". `update.bat` then downloads / verifies as usual, stops the service / agent, copies the files and starts the service again. New `update.bat --nopause` option: every `pause` in the script is skipped ( the update runs hidden from the service, a pause would hang it ). The Ctrl+click compare command is not handled ( still not available on Windows ).
+- **Verified:** `py_compile`; batch read through, the 19 `pause` lines now read `if not defined NOPAUSE pause`. NOT run on Windows: whether the new process survives the service stop ( NSSM ends the agent's child processes; the `start` process should not count as the agent's child once cmd has exited, not confirmed ), whether the hidden update works from a service, and the whole restart sequence are untested. Test on one rig first and look at `update.log` and the agent log. The rig needs this version of the agent and `update.bat` before the toolbar button works ( update it by hand once ). Hashed files: rerun `tools\make-sha256sums.bat`.
+
 ## Action output box 30 px longer than its content
 
 - **What:** the box is 30 px wider than its longest line ( every single-line row ends in a 30 px inline spacer, `.action-output-row.single-line::after` ), so the box background extends 30 px past the text. When there is not enough room the spacer is cut first ( before the text and its ellipsis ). Replaces the separate 30 px gap between the box and the x buttons ( removed again ). Multi-line command replies ( pre-wrap rows ) get no spacer.

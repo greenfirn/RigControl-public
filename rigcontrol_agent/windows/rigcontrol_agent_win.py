@@ -571,12 +571,53 @@ def _cat_file(path):
 def _powershell(script, timeout=20):
     p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True, timeout=timeout)
     return p.returncode, (p.stdout or "").rstrip(), (p.stderr or "").strip()
+UPDATE_TASK_NAME = "RigControlAgentUpdate"
+def update_task_cleanup():
+    """Removes the one-off scheduled task of an earlier dashboard update ( at agent start )"""
+    try:
+        _powershell(f"Unregister-ScheduledTask -TaskName '{UPDATE_TASK_NAME}' -Confirm:$false -ErrorAction SilentlyContinue", timeout=30)
+    except Exception:
+        pass
+def start_agent_update():
+    """The toolbar's agent update sends the Ubuntu install.sh line: here it runs this agent's own update.bat instead ( no pause at the end,
+    output in update.log ). update.bat stops the agent and starts it again, so it must not be a child of the agent ( NSSM ends the
+    children of the service when it stops ): it runs as a one-off scheduled task ( SYSTEM, no trigger, started at once ), the task is
+    removed at the next agent start. If the task can not be made, update.bat is started with start in a process of its own"""
+    bat = os.path.join(AGENT_DIR, "update.bat")
+    log_file = os.path.join(AGENT_DIR, "update.log")
+    if not os.path.exists(bat):
+        return 1, "update.bat was not found in the agent folder"
+    q = lambda t: t.replace("'", "''")
+    args = f'/c ""{bat}" --nopause > "{log_file}" 2>&1"'
+    ps = (f"$a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '{q(args)}' -WorkingDirectory '{q(AGENT_DIR)}'; "
+          "$p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; "
+          "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1); "
+          f"Register-ScheduledTask -TaskName '{UPDATE_TASK_NAME}' -Action $a -Principal $p -Settings $s -Force | Out-Null; "
+          f"Start-ScheduledTask -TaskName '{UPDATE_TASK_NAME}'")
+    how = "a one-off scheduled task"
+    try:
+        rc, out, err = _powershell(ps, timeout=60)
+        if rc != 0:
+            raise RuntimeError(err or out or f"powershell exit {rc}")
+    except Exception as e:
+        log(f"[Update] the scheduled task could not be made ( {e} ), starting update.bat with start instead")
+        how = "start"
+        try:
+            subprocess.Popen(f'cmd.exe /c start "RigControl Agent Update" /min /d "{AGENT_DIR}" cmd.exe /c "update.bat --nopause > update.log 2>&1"',
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200),
+                             close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e2:
+            return 1, f"could not start update.bat: {e2}"
+    log(f"[Update] update.bat started from the dashboard ( {how} ), the agent restarts when it is done")
+    return 0, f"agent update started ( {how} ): update.bat is running on this worker, the agent stops and starts again when it is done ( its output is in update.log in the agent folder )"
 def translate_linux_command(command):
     """The dashboard asks for logs / config with Ubuntu commands ( tail, journalctl, cat /etc/rigcontrol/..., df, ps ). Answer them from the
     Windows equivalents. None = not one of these, run it as usual. Otherwise ( returncode, output )"""
     c = command.strip()
     if "\n" in c:
         return None
+    if "rigcontrol_agent/install.sh" in c and " --update" in c:
+        return start_agent_update()
     c = re.sub(r"^sudo\s+", "", c)
     m = re.match(r"^tail -n (\d+) /run/rigcontrol/(cpu|gpu|aux)_miner\.log$", c)
     if m:
@@ -1018,6 +1059,7 @@ def main():
             log(f"TLS configuration failed: {e}")
     threading.Thread(target=stats_db_periodic_loop, daemon=True).start()
     threading.Thread(target=stop_request_watch, daemon=True).start()
+    threading.Thread(target=update_task_cleanup, daemon=True).start()
     if MINER_CONTROL_AVAILABLE:
         threading.Thread(target=miner_control.autostart, args=(socket.gethostname(),), daemon=True).start()
     if FAN_CONTROL_AVAILABLE:

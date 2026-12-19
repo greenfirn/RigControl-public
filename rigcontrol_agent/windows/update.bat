@@ -6,6 +6,7 @@ set "UPD=%~dp0update"
 set "FAIL=0"
 
 set "NOSTART=0"
+set "NOPAUSE="
 set "LOCAL=0"
 set "FRESH=0"
 set "INSTALL=0"
@@ -48,6 +49,11 @@ if /i "%~1"=="/local" (
     shift
     goto parse
 )
+if /i "%~1"=="--nopause" (
+    set "NOPAUSE=1"
+    shift
+    goto parse
+)
 if /i "%~1"=="--no-start" (
     set "NOSTART=1"
     shift
@@ -59,8 +65,8 @@ if /i "%~1"=="/nostart" (
     goto parse
 )
 echo ERROR: unknown option %~1
-echo Usage: update.bat [--install --server IP --user NAME --pass PASSWORD] [--local] [--no-start]
-pause
+echo Usage: update.bat [--install --server IP --user NAME --pass PASSWORD] [--local] [--no-start] [--nopause]
+if not defined NOPAUSE pause
 exit /b 1
 
 :parsed
@@ -72,7 +78,7 @@ if defined RC_USER set "HAVEFLAGS=1"
 if defined RC_PASS set "HAVEFLAGS=1"
 if "%FRESH%"=="0" if "%HAVEFLAGS%"=="1" (
     echo ERROR: --server, --user and --pass are only for a new install, add --install. Nothing was changed.
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 if "%INSTALL%"=="1" if exist "%HERE%rigcontrol_agent.conf" (
@@ -92,7 +98,7 @@ if exist ".venv\Scripts\python.exe" (
 %PY% --version >nul 2>&1
 if errorlevel 1 (
     echo ERROR: Python was not found, nothing was changed.
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 
@@ -102,7 +108,7 @@ if "%LOCAL%"=="1" (
     curl.exe --version >nul 2>&1
     if errorlevel 1 (
         echo ERROR: curl.exe not found, it comes with Windows 10 and later. Nothing was changed.
-        pause
+        if not defined NOPAUSE pause
         exit /b 1
     )
     echo == downloading the files from GitHub into the update folder ==
@@ -152,12 +158,12 @@ if "%LOCAL%"=="1" (
 )
 if "%DLFAIL%"=="1" (
     echo ERROR: download failed or a file does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment ^( SHA256SUMS is made by tools\make-sha256sums.bat ^).
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 if not exist "%UPD%\rigcontrol_agent_win.py" (
     echo ERROR: %UPD%\rigcontrol_agent_win.py not found, nothing was changed.
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 
@@ -165,7 +171,7 @@ set "MERGE=%UPD%\update_merge.py"
 if not exist "%MERGE%" set "MERGE=%HERE%update_merge.py"
 if not exist "%MERGE%" (
     echo ERROR: update_merge.py not found in the update folder or here, nothing was changed.
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 
@@ -178,7 +184,7 @@ if "%FRESH%"=="0" if exist "%UPD%\rigcontrol_agent.conf" if exist "%HERE%rigcont
     %PY% "%MERGE%" settings-merge "%HERE%rigcontrol_agent.conf" "%UPD%\rigcontrol_agent.conf"
     if errorlevel 1 (
         echo ERROR: could not apply your current settings to the new config, nothing was changed.
-        pause
+        if not defined NOPAUSE pause
         exit /b 1
     )
 )
@@ -187,7 +193,7 @@ if exist "%UPD%\rigcontrol_telemetry.py" if exist "%HERE%rigcontrol_telemetry.py
     %PY% "%MERGE%" flags-merge "%HERE%rigcontrol_telemetry.py" "%UPD%\rigcontrol_telemetry.py"
     if errorlevel 1 (
         echo ERROR: could not apply your flags to the new rigcontrol_telemetry.py, nothing was changed.
-        pause
+        if not defined NOPAUSE pause
         exit /b 1
     )
 )
@@ -195,14 +201,14 @@ if exist "%UPD%\rigcontrol_telemetry.py" if exist "%HERE%rigcontrol_telemetry.py
 if "%HAVEFLAGS%"=="1" (
     if not exist "%UPD%\rigcontrol_agent.conf" (
         echo ERROR: no rigcontrol_agent.conf in the update folder to set the server, user and password in, nothing was changed.
-        pause
+        if not defined NOPAUSE pause
         exit /b 1
     )
     echo == setting server, user and password in the new rigcontrol_agent.conf ==
     %PY% "%MERGE%" conf-set "%UPD%\rigcontrol_agent.conf"
     if errorlevel 1 (
         echo ERROR: could not set them, nothing was changed.
-        pause
+        if not defined NOPAUSE pause
         exit /b 1
     )
 )
@@ -216,7 +222,7 @@ if not "%ISSVC%"=="1" goto svcstopped
 net session >nul 2>&1
 if errorlevel 1 (
     echo ERROR: run update.bat as administrator ^( right click, Run as administrator ^), the %SVCNAME% service can not be stopped otherwise. Nothing was changed.
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 echo Stopping the %SVCNAME% service...
@@ -242,7 +248,7 @@ timeout /t 3 /nobreak >nul
 sc query %SVCNAME% | find "STOPPED" >nul
 if errorlevel 1 (
     echo ERROR: the %SVCNAME% service did not stop. Nothing was changed. Check it with: sc query %SVCNAME%
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 :svcstopped
@@ -251,7 +257,7 @@ echo Stopping the agent...
 powershell -NoProfile -Command "$me=$PID; $run='*'+'%HERE%'+'run.bat*'; $f={ @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -and ( $_.CommandLine -like '*rigcontrol_agent_win.py*' -or ( $_.Name -eq 'cmd.exe' -and $_.CommandLine -like $run ) ) }) }; for($i=0;$i -lt 6;$i++){ $p=& $f; if(-not $p){break}; foreach($x in $p){ try{ Stop-Process -Id $x.ProcessId -Force -ErrorAction Stop; Write-Host ('stopped '+$x.Name+' pid '+$x.ProcessId) }catch{ Write-Host ('could not stop '+$x.Name+' pid '+$x.ProcessId+': '+$_.Exception.Message) } }; Start-Sleep -Seconds 1 }; if(& $f){ exit 1 }"
 if errorlevel 1 (
     echo ERROR: the agent is still running, nothing was changed. Close its window, or run update.bat as administrator if the agent was started as administrator.
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 
@@ -293,7 +299,7 @@ if exist ".venv\Scripts\python.exe" (
 echo.
 if "%FAIL%"=="1" (
     echo Update finished with errors, see above. The agent was not started.
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 set "ALLFLAGS=0"
@@ -302,25 +308,25 @@ if "%FRESH%"=="1" if not "%ALLFLAGS%"=="1" (
     echo Install done. The agent was not started, you still need to set your server, user and password:
     echo   1. edit %HERE%rigcontrol_agent.conf and set BROKER_HOST, BROKER_USER and BROKER_PASS
     echo   2. run run.bat to start the agent, it creates the .venv and installs the packages on its first start
-    pause
+    if not defined NOPAUSE pause
     exit /b 0
 )
 if "%FRESH%"=="1" echo Install done, server %RC_SERVER% and user %RC_USER% set, the password is set.
 if "%FRESH%"=="0" echo Update done.
 if "%NOSTART%"=="1" (
     if "%ISSVC%"=="1" (echo Not started, run net start %SVCNAME% to start the agent service.) else (echo Not started, run run.bat to start the agent.)
-    pause
+    if not defined NOPAUSE pause
     exit /b 0
 )
 if "%ISSVC%"=="1" (
     echo Starting the %SVCNAME% service...
     net start %SVCNAME%
-    pause
+    if not defined NOPAUSE pause
     exit /b 0
 )
 echo Starting the agent in a new window...
 start "RigCloud Agent" "%HERE%run.bat"
-pause
+if not defined NOPAUSE pause
 exit /b 0
 
 :one
