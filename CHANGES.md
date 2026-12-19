@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Watchdog Raw Content line full width
+
+**What:** The Raw Content line in the Watchdog config stretches over the full width with the line, arrows and label centered like the other tabs.
+
+**Verified:** CSS rule added. NOT seen in a browser.
+
+## 2026-12-19 - Flightsheet raw content note above the line, centered
+
+**What:** The "Paste batch file or JSON ..." note of the flightsheet Raw Content is above the Raw Content line now and centered ( it wraps instead of being cut off ).
+
+**Verified:** markup order checked. NOT seen in a browser.
+
 ## 2026-12-19 - Save at the end of the dialog buttons
 
 **What:** The Coins Save button is the last button in the second bordered area, after the three dialog buttons, the "Dialogs" title and the separate Save group are gone.
