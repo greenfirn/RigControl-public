@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker panel title row stays below the info panels
+
+- **What:** with Tab Layout "Above info panels" the worker detail title row ( back arrow, worker name ) was placed right after the tab rows, so it moved up between the tabs and the info panels. It is back at the end of the top block, below the info panels, in both layouts ( it only follows the tab rows when they are at the end of that block, as before ).
+- **Verified:** `node --check`; jsdom: in "Above info panels" the detail bar is the last child of the top block ( after `#header-bar` ), in "Below info panels" it follows the tab rows, in the side layout it is last. Not seen in a browser.
+
 ## Miner version check log line says what is installed
 
 - **What:** for a flightsheet with a fixed GitHub install link the line read "install link 1.0.13, latest on GitHub 1.0.14: installing the latest" even when 1.0.14 was already installed ( it compared the link with GitHub, not with the installed version; the download itself was skipped because the folder was there ). The line now includes the installed version: "install link 1.0.13, installed 1.0.14, latest on GitHub 1.0.14: up to date", or "installing the latest" only when the installed version differs. Log text only, nothing is installed differently.

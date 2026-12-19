@@ -4043,7 +4043,7 @@ function placeWorkerDetailBar() {
     const wrap = document.getElementById("sticky-top-wrap");
     const tabs = document.getElementById("view-tabs-sub") || document.getElementById("view-tabs");
     if (!bar || !wrap) return;
-    if (tabs && wrap.contains(tabs)) tabs.insertAdjacentElement("afterend", bar);
+    if (tabs && tabs.parentElement === wrap) tabs.insertAdjacentElement("afterend", bar);
     else wrap.appendChild(bar);
 }
 function applyTabLayout(mode) {
