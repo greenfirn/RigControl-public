@@ -10545,7 +10545,7 @@ function coinsApplyCpuWatts() {
     m[model] = w;
     document.getElementById("coins-cpu-watts").value = JSON.stringify(m, null, 2);
     coinsFillCpuPick();
-    saveCoinsConfig();
+    coinsStatus("Applied ( not saved on the server yet, press Save )");
 }
 function coinsStatus(text) {
     const el = document.getElementById("coins-config-status");
@@ -26082,6 +26082,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-coins-add-clear")?.addEventListener("click", coinsAddClear);
     document.getElementById("btn-coins-fee")?.addEventListener("click", coinsFeeOpen);
     document.getElementById("btn-coins-hw")?.addEventListener("click", coinsHwOpen);
+    document.querySelectorAll(".coins-raw-sep[data-raw-group]").forEach((tog) => {
+        const toggle = () => {
+            const group = document.getElementById(tog.dataset.rawGroup);
+            if (!group) return;
+            const show = group.hidden;
+            group.hidden = !show;
+            tog.querySelectorAll(".coins-raw-arrow").forEach((x) => { x.innerHTML = show ? "&#9650;" : "&#9660;"; });
+            tog.setAttribute("aria-expanded", show ? "true" : "false");
+            if (show) group.querySelectorAll("textarea").forEach((ta) => autoGrowTextareaKeepScroll(ta));
+        };
+        tog.addEventListener("click", toggle);
+        tog.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    });
+    {
+        const rawTog = document.getElementById("coins-raw-toggle");
+        const toggleRaw = () => {
+            const group = document.getElementById("coins-raw-group");
+            if (!group || !rawTog) return;
+            const show = group.hidden;
+            group.hidden = !show;
+            rawTog.querySelectorAll(".coins-raw-arrow").forEach((x) => { x.innerHTML = show ? "&#9650;" : "&#9660;"; });
+            rawTog.setAttribute("aria-expanded", show ? "true" : "false");
+        };
+        rawTog?.addEventListener("click", toggleRaw);
+        rawTog?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleRaw(); } });
+    }
     document.getElementById("btn-coins-hw-close")?.addEventListener("click", coinsHwClose);
     document.getElementById("btn-coins-hw-close-x")?.addEventListener("click", coinsHwClose);
     document.getElementById("btn-coins-hw-apply")?.addEventListener("click", coinsHwApply);

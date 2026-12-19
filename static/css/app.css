@@ -11508,3 +11508,30 @@ body #coins-hw-modal .cmd-dialog { width: min(620px, 94vw); max-height: 86vh; }
 }
 .coins-opt-row > label { white-space: nowrap; flex: 0 0 auto; width: auto; margin: 0; }
 .coins-opt-row .cmd-btn { width: auto; min-width: 0; white-space: nowrap; }
+
+.coins-raw-sep {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    margin: 4px 0;
+}
+.coins-raw-sep .coins-raw-line { flex: 1 1 auto; height: 0; border-top: 1px solid var(--border-modal); }
+.coins-raw-sep .coins-raw-arrow { flex: 0 0 auto; font-size: 11px; line-height: 1; color: var(--text-secondary); }
+.coins-raw-sep .coins-raw-label {
+    flex: 0 0 auto;
+    margin: 0 8px;
+    font-size: var(--font-size-label);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+.coins-raw-sep:hover .coins-raw-arrow, .coins-raw-sep:focus-visible .coins-raw-arrow { color: var(--text-primary, inherit); }
+#coins-raw-group[hidden] { display: none; }
+
+button.fs-raw-label-clickable.coins-raw-sep { flex: 1 1 auto; width: auto; min-width: 0; margin: 4px 0; color: var(--text-secondary); }
+button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, inherit); text-decoration: none; }
+.fs-raw-label-row:has(.coins-raw-sep) { flex-wrap: wrap; align-items: center; }
+.fs-raw-label-row .coins-raw-sep { flex: 1 1 100%; }

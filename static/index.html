@@ -702,7 +702,7 @@
                         </div>
                     </div>
                     <div class="wdconfig-raw-section">
-                        <button type="button" class="fs-raw-label fs-raw-label-clickable" data-raw-target="wdconfig-raw" data-raw-title="Watchdog Raw Content" title="Full generated config text - edits here are parsed back into the fields above">&gt; Raw Content &lt;</button>
+                        <button type="button" class="fs-raw-label fs-raw-label-clickable coins-raw-sep" data-raw-target="wdconfig-raw" data-raw-title="Watchdog Raw Content" title="Full generated config text - edits here are parsed back into the fields above"><span class="coins-raw-line"></span><span class="coins-raw-arrow">&#9654;</span><span class="coins-raw-label">Raw Content</span><span class="coins-raw-arrow">&#9664;</span><span class="coins-raw-line"></span></button>
                         <div class="raw-content-home hidden">
                             <textarea
                                 id="wdconfig-raw"
@@ -3507,7 +3507,7 @@
                         </div>
                     </div>
                     <div class="fs-raw-label-row">
-                        <button type="button" class="fs-raw-label fs-raw-label-clickable" data-raw-target="fs-raw" data-raw-title="Flightsheet Raw Content" title="Full generated config text - edits here are parsed back into the fields above">&gt; Raw Content &lt;</button>
+                        <button type="button" class="fs-raw-label fs-raw-label-clickable coins-raw-sep" data-raw-target="fs-raw" data-raw-title="Flightsheet Raw Content" title="Full generated config text - edits here are parsed back into the fields above"><span class="coins-raw-line"></span><span class="coins-raw-arrow">&#9654;</span><span class="coins-raw-label">Raw Content</span><span class="coins-raw-arrow">&#9664;</span><span class="coins-raw-line"></span></button>
                         <span class="fs-raw-hint">Paste batch file or JSON from a flightsheet profile exported from various platforms, or just a list of pools - it will attempt to auto-convert into the fields above.</span>
                     </div>
                     <div class="raw-content-home hidden">
@@ -3651,7 +3651,7 @@
                         </div>
                     </div>
                     <div class="fs-raw-label-row">
-                        <button type="button" class="fs-raw-label fs-raw-label-clickable" data-raw-target="oc-raw" data-raw-title="Overclock Raw Content" title="Full generated config text - edits here are parsed back into the fields above">&gt; Raw Content &lt;</button>
+                        <button type="button" class="fs-raw-label fs-raw-label-clickable coins-raw-sep" data-raw-target="oc-raw" data-raw-title="Overclock Raw Content" title="Full generated config text - edits here are parsed back into the fields above"><span class="coins-raw-line"></span><span class="coins-raw-arrow">&#9654;</span><span class="coins-raw-label">Raw Content</span><span class="coins-raw-arrow">&#9664;</span><span class="coins-raw-line"></span></button>
                     </div>
                     <div class="raw-content-home hidden">
                         <textarea
@@ -4170,6 +4170,14 @@
                 <div class="quick-actions-row templates-toolbar-row">
                     <button class="cmd-btn secondary" id="btn-templates-scroll-bottom" title="Scroll the page to the bottom" aria-label="Scroll to the bottom"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 13l7 7 7-7"/></svg></button>
                 </div>
+                <div class="coins-raw-sep" data-raw-group="templates-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
+                    <span class="coins-raw-line"></span>
+                    <span class="coins-raw-arrow">&#9660;</span>
+                    <span class="coins-raw-label">Raw Content</span>
+                    <span class="coins-raw-arrow">&#9660;</span>
+                    <span class="coins-raw-line"></span>
+                </div>
+                <div id="templates-raw-group" hidden>
                 <div class="wdconfig-raw-section">
                     <label for="templates-config-raw" class="fs-raw-label">templates.json</label>
                     <textarea
@@ -4178,6 +4186,7 @@
                         spellcheck="false"
                         placeholder="Loading templates.json..."
                     ></textarea>
+                </div>
                 </div>
                 <div class="cmd-footer">
                     <div class="quick-actions-row">
@@ -4199,6 +4208,14 @@
                     <button class="cmd-btn secondary" id="btn-templates-update-versions" title="Look up the latest GitHub release of each known miner ( built-in miners, and templates whose install_url is a GitHub release link ) and set the template version in the miners.json text below. Nothing is saved until Apply. The template version is the FALLBACK version: a worker uses it only when the latest-version lookup ( MINER_LATEST_VERSIONS ) is off, or GitHub can not be reached for a miner that is not installed yet, and the flightsheet Miner version box is empty. With the lookup on ( the default ) the worker installs the latest release itself. Flightsheets get the new version when they are saved again.">Miner version update</button>
                     <button class="cmd-btn secondary" id="btn-templates-copy-api-cmd" title="Copy a command to the clipboard that writes the api host / port of every known miner template ( the miners.json text below ) into /etc/rigcontrol/rigcontrol-agent.conf as <MINER>_API_HOST / <MINER>_API_PORT. Run it on a worker that mines in a container ( the miner is not started by a flightsheet ), so the agent knows where to read the miner stats. An existing line for the same key is updated in place, a missing one is added, nothing else is touched. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port. The agent reads the conf live, no restart.">Copy api cmd</button>
                 </div>
+                <div class="coins-raw-sep" data-raw-group="miners-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
+                    <span class="coins-raw-line"></span>
+                    <span class="coins-raw-arrow">&#9660;</span>
+                    <span class="coins-raw-label">Raw Content</span>
+                    <span class="coins-raw-arrow">&#9660;</span>
+                    <span class="coins-raw-line"></span>
+                </div>
+                <div id="miners-raw-group" hidden>
                 <div class="wdconfig-raw-section">
                     <label for="miners-config-raw" class="fs-raw-label">miners.json</label>
                     <textarea
@@ -4207,6 +4224,7 @@
                         spellcheck="false"
                         placeholder="Loading miners.json..."
                     ></textarea>
+                </div>
                 </div>
                 <div class="cmd-footer">
                     <div class="quick-actions-row">
@@ -4227,6 +4245,14 @@
                     <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the mappings.json text below">Add/Edit algo coin</button>
                     <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the mappings.json text below">Add/Edit pool coin hint</button>
                 </div>
+                <div class="coins-raw-sep" data-raw-group="mappings-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
+                    <span class="coins-raw-line"></span>
+                    <span class="coins-raw-arrow">&#9660;</span>
+                    <span class="coins-raw-label">Raw Content</span>
+                    <span class="coins-raw-arrow">&#9660;</span>
+                    <span class="coins-raw-line"></span>
+                </div>
+                <div id="mappings-raw-group" hidden>
                 <div class="wdconfig-raw-section">
                     <label for="mappings-config-raw" class="fs-raw-label">mappings.json</label>
                     <textarea
@@ -4235,6 +4261,7 @@
                         spellcheck="false"
                         placeholder="Loading mappings.json..."
                     ></textarea>
+                </div>
                 </div>
                 <div class="cmd-footer">
                     <div class="quick-actions-row">
@@ -4351,7 +4378,7 @@
                                     <select id="coins-cpu-pick" class="fs-field-input" style="max-width: 360px;" title="CPU models reported by your workers and the ones already listed below"></select>
                                     <label for="coins-cpu-pick-watts">Watts</label>
                                     <input type="number" id="coins-cpu-pick-watts" class="fs-field-input" min="0" max="5000" step="1" style="width: 80px;">
-                                    <button type="button" class="cmd-btn" id="btn-coins-cpu-apply" title="Set the watts for the chosen CPU in the list below and save">Apply</button>
+                                    <button type="button" class="cmd-btn" id="btn-coins-cpu-apply" title="Put the watts for the chosen CPU into the list below, press Save to store it on the server">Apply</button>
                                 </div>
                             </div>
                             <div class="coins-opt-group">
@@ -4371,6 +4398,14 @@
                                     </div>
                                 </div>
                             </div>
+                            <div class="coins-raw-sep" id="coins-raw-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="coins-raw-group" title="Show / hide the JSON boxes">
+                                <span class="coins-raw-line"></span>
+                                <span class="coins-raw-arrow">&#9660;</span>
+                                <span class="coins-raw-label">Raw Content</span>
+                                <span class="coins-raw-arrow">&#9660;</span>
+                                <span class="coins-raw-line"></span>
+                            </div>
+                            <div id="coins-raw-group" hidden>
                             <div class="input-help">On the GPUs and CPUs tabs the info panels show coins per day / week / month for the coins below, worked out from the selected workers' hashrate and the network numbers the server fetches. Coins are matched by algorithm name and worker type. A coin shows a USD value in brackets only when price_usd is a number or a price source.</div>
                             <textarea id="coins-json" class="fs-pools-textarea" rows="22" spellcheck="false" title="coins: symbol -> name, algos ( names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: {value} or {url, path} ), reward_divisor, pool_fee_pct, price_usd ( number, {url, path} or null ). The URLs must be public http / https addresses, path looks like hashrate[2].hashes_per_second"></textarea>
                             <div class="input-help">Backup sources: a second place to read a value from when the main source in the coin JSON above fails, tried in the order listed. Shape: <code>{ "SYM": { "network_hashrate_hs": [ {"url": "...", "path": "..."} ], "reward": [ ... ], "price_usd": [ ... ] } }</code> ( a reward backup with a different unit can have its own <code>divisor</code> ). The Add/Edit coin popup fills it with <b>Add as backup</b>.</div>
@@ -4383,6 +4418,7 @@
                             <textarea id="coins-wallets-json" class="fs-pools-textarea hidden" rows="3" spellcheck="false" title="Wallet address per coin symbol, only used to fill {wallet} in a coin source address ( url ) or in reward_percent. Stored in rigcontrol_config.json on the server, not in coins.json"></textarea>
                             <div class="input-help">CPU power for the CPUs tab power panel: watts per CPU model ( text matched inside the worker's CPU name, longest match wins, case ignored ), a default for CPUs not listed, and the electricity price. Only workers actively mining on the CPU are counted.</div>
                             <textarea id="coins-cpu-watts" class="fs-pools-textarea" rows="6" spellcheck="false" placeholder='{ "Ryzen 9 5950X": 105, "i5-12400": 65 }' title="CPU model text: watts. Saved with the Save button above"></textarea>
+                            </div>
                         </div>
                     </div>
                 </div>

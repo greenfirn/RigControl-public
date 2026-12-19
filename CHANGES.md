@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Raw Content lines use the Advanced style
+
+**What:** The "> Raw Content <" buttons ( Watchdog, Flightsheet, Overclock ) use the same line with larger arrows as the Advanced line, pointing inwards ( the collapsible ones point down / up ). They still open the raw content dialog.
+
+**Verified:** the three buttons keep their `data-raw-target`. NOT seen in a browser, the row layout with the hint text is unchecked.
+
+## 2026-12-19 - Templates, Miners and Mappings JSON hidden under Raw Content
+
+**What:** The templates.json, miners.json and mappings.json boxes in Settings are hidden under a "Raw Content" line with arrows too ( same as the Coins tab and the flightsheets Advanced line ), hidden by default, the box grows to its content when shown. The Add/Edit dialog buttons above them are unchanged.
+
+**Verified:** `node --check app.js`, the three textarea ids are still in the page once each. NOT seen in a browser.
+
+## 2026-12-19 - Coins tab JSON boxes hidden under Raw Content
+
+**What:** The help texts and JSON boxes of the Coins tab are hidden under a "Raw Content" line with arrows ( same look and behaviour as Advanced in the flightsheets ), click to show / hide, hidden by default. The dialogs and Save still work with it closed.
+
+**Verified:** `node --check app.js`. NOT seen in a browser.
+
+## 2026-12-19 - One Save button for the Coins tab
+
+**What:** The CPU watts Apply button no longer saves on its own, it only puts the watts into the list. The one Save button saves every JSON section ( coins, backups, fees, hardware prices, CPU watts ) and the power / currency fields.
+
+**Verified:** `node --check app.js`. NOT seen in a browser.
+
 ## 2026-12-19 - Coins tab dialog buttons in their own area
 
 **What:** The buttons that open dialogs ( Add/Edit coin, Add/Edit fees, Add/Edit hardware prices ) are in a second grey bordered area below the options. Refresh now moved to the Coin panels group, the CPU watts Apply and Save are the last two buttons of the options area. No ids changed.
