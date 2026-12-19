@@ -226,7 +226,11 @@ if errorlevel 1 (
     exit /b 1
 )
 echo Stopping the %SVCNAME% service...
-if exist "%HERE%nssm.exe" "%HERE%nssm.exe" set %SVCNAME% AppStopMethodConsole 4000 >nul 2>&1
+set "NSSMEXE="
+if exist "%HERE%nssm.exe" set "NSSMEXE=%HERE%nssm.exe"
+if not defined NSSMEXE for %%P in (nssm.exe) do set "NSSMEXE=%%~$PATH:P"
+if not defined NSSMEXE if exist "C:\nssm\nssm.exe" set "NSSMEXE=C:\nssm\nssm.exe"
+if defined NSSMEXE "%NSSMEXE%" set %SVCNAME% AppStopMethodConsole 4000 >nul 2>&1
 start "" /b cmd /c "net stop %SVCNAME% >nul 2>&1"
 timeout /t 2 /nobreak >nul
 echo stop> "%HERE%stop.request"

@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## update.bat: find nssm.exe like install-service.bat
+
+- **What:** `update.bat` set the shorter NSSM stop wait ( `AppStopMethodConsole 4000` ) only when `nssm.exe` sat in the agent folder; with nssm in `C:\nssm` or on the PATH the old 15 s wait stayed, which fits a stop that still takes about 20 s. It now looks in the agent folder, the PATH and `C:\nssm` ( same order as `install-service.bat` ).
+- **Verified:** batch read only, not run. This is not a confirmed cause of the slow stop: if the running agent has the `stop.request` watcher the stop should take 1-3 s whatever NSSM waits for. `logs\agent.log` should show "Stop requested ( stop.request )" at the time of the update; if that line is missing the running agent did not see the file.
+
 ## Toolbar agent update on Windows: runs as a one-off scheduled task
 
 - **What:** changes the entry below. The agent no longer starts `update.bat` with `start`; it registers a scheduled task `RigControlAgentUpdate` ( PowerShell `Register-ScheduledTask`: action `cmd /c ""<agent>\update.bat" --nopause > update.log 2>&1"`, user SYSTEM, highest run level, no trigger, 1 h limit ) and starts it at once, so `update.bat` is not a child of the agent and survives the service stop. The task is removed at the next agent start ( `update_task_cleanup` ). If the task can not be made ( PowerShell error ) it falls back to the `start` method and says so in the answer and the agent log.
