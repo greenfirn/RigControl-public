@@ -8467,10 +8467,10 @@ function updateActionStats() {
     const hiddenInfoPanels = loadHiddenInfoPanels();
     const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
     const hw = workerHwCounts(rigNames);
-    const hwTip = `Total CPUs / total GPUs of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
+    const hwTip = `Total workers ( total CPUs / total GPUs ) of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
     pushPanel("workers", `
         <div class="stat-panel" id="stat-workers-panel" title="${escapeHtml(hwTip)}">
-            <div class="stat-panel-value" id="stat-workers">${hw.cpuAll} / ${hw.gpuAll}</div>
+            <div class="stat-panel-value" id="stat-workers">${hw.workersAll} ( ${hw.cpuAll} / ${hw.gpuAll} )</div>
             <div class="stat-panel-label">Workers</div>
         </div>
     `);

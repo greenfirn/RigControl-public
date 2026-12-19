@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Workers tile: total workers ( CPUs / GPUs )
+
+- **What:** The Workers tile value is now `total workers ( CPUs / GPUs )`, for example `12 ( 14 / 40 )`: the number of selected workers ( all when none is selected ), then their total CPUs and total GPUs ( a dual CPU board is 2 CPUs ). The tooltip says the same and keeps the online line and the offline workers.
+- **Verified:** `node --check` only. Not looked at in a browser.
+
 ## Workers tile simplified: total CPUs / total GPUs
 
 - **What:** The Workers tile is back to the plain title `Workers` with `# / #` under it: the total CPUs / total GPUs of the selected workers ( all when none is selected, a dual CPU board is 2 CPUs ). The simple tooltip explains that and moves the online part there: `Online: x CPUs, y GPUs ( n of m workers )` and the offline workers. Offline workers still count in the totals with the hardware they last reported.
