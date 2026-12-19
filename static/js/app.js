@@ -8086,6 +8086,7 @@ const INFO_PANEL_OPTIONS = [
     ["aux-services", "AUX Services"],
     ["cpu-watts", "CPU Watts"],
     ["gpu-watts", "GPU Watts"],
+    ["total-watts", "Total Watts"],
     ["algos", "Mining algos"],
     ["efficiency", "Efficiency"],
 ];
@@ -8190,11 +8191,99 @@ function fmtCoinAmount(v) {
     if (v === 0) return "0";
     return v.toPrecision(3);
 }
+const COIN_CUR_SYMBOLS = { USD: "$", CAD: "C$", AUD: "A$", NZD: "NZ$", EUR: "\u20ac", GBP: "\u00a3", JPY: "\u00a5", CNY: "CN\u00a5", INR: "\u20b9", KRW: "\u20a9" };
+function coinCurrencySel() {
+    const c = (coinProfit && coinProfit.currency) || {};
+    return { primary: c.primary || "USD", secondary: c.secondary || "", kwh: c.kwh || "USD" };
+}
+function coinsKwhLabel() {
+    const l = document.querySelector('label[for="coins-kwh"]');
+    if (l) l.textContent = `Electricity ( ${coinCurrencySel().kwh} per kWh, currency set in Settings > Server )`;
+    const h = document.getElementById("coins-hw-system-label");
+    if (h) h.textContent = `System ( ${coinCurrencySel().primary} per worker )`;
+}
+function currencyFill() {
+    const cur = coinProfit && coinProfit.currencies;
+    if (!cur) return;
+    const sel = coinCurrencySel();
+    const opts = (none) => (none ? '<option value="">None</option>' : "") + Object.keys(cur).map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)} - ${escapeHtml(cur[k])}</option>`).join("");
+    [["cur-primary", false, sel.primary], ["cur-secondary", true, sel.secondary], ["cur-kwh", false, sel.kwh]].forEach(([id, none, v]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = opts(none);
+        el.value = v;
+        if (!el.dataset.bound) { el.dataset.bound = "1"; el.addEventListener("change", currencySave); }
+    });
+}
+async function currencySave() {
+    const st = document.getElementById("general-settings-status");
+    const body = { primary: document.getElementById("cur-primary").value, secondary: document.getElementById("cur-secondary").value, kwh: document.getElementById("cur-kwh").value };
+    try {
+        const res = await fetch(`${API}/api/coin-profit/currency`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.detail || `HTTP ${res.status}`);
+        coinProfit = out;
+        updateActionStats();
+        coinsKwhLabel();
+        if (st) st.textContent = "Currency saved";
+    } catch (err) {
+        if (st) st.textContent = `Currency not saved ( ${err.message} )`;
+    }
+}
+function coinFxRate(code) {
+    if (!code || code === "USD") return 1;
+    const r = coinProfit && coinProfit.fx && coinProfit.fx.rates && Number(coinProfit.fx.rates[code]);
+    return r > 0 ? r : 0;
+}
+function fmtCoinIn(v, code) {
+    const r = coinFxRate(code);
+    if (!r) code = "USD";
+    const x = v * (r || 1);
+    const sym = COIN_CUR_SYMBOLS[code] || `${code} `;
+    return `${sym}${Math.abs(x) >= 1 ? x.toFixed(2) : x.toFixed(4)}`;
+}
 function fmtCoinUsd(v) {
-    return `$${v >= 1 ? v.toFixed(2) : v.toFixed(4)}`;
+    return fmtCoinIn(v, coinCurrencySel().primary);
+}
+function usdCad(v) {
+    const c = coinCurrencySel();
+    if (!isFinite(v)) return fmtCoinUsd(v);
+    if (c.secondary && c.secondary !== c.primary && coinFxRate(c.secondary)) return `${fmtCoinIn(v, c.primary)} ( ${fmtCoinIn(v, c.secondary)} )`;
+    return fmtCoinIn(v, c.primary);
+}
+function fxLine() {
+    const fx = coinProfit && coinProfit.fx;
+    const c = coinCurrencySel();
+    if (!fx || !fx.rates) return "";
+    const codes = [c.primary, c.secondary, c.kwh].filter((x, i, a) => x && x !== "USD" && a.indexOf(x) === i && coinFxRate(x));
+    if (!codes.length) return "";
+    return `\n${codes.map((k) => `1 USD = ${coinFxRate(k).toFixed(4)} ${k}`).join(", ")} ( ${fx.source || "live"}${fx.fetched ? ", " + new Date(fx.fetched * 1000).toLocaleTimeString() : ""} )`;
+}
+function kwhTyped() {
+    const v = coinProfit && coinProfit.kwh_price;
+    return Number(v) || 0;
+}
+function kwhText() {
+    return `${kwhTyped()} ${coinCurrencySel().kwh} per kWh`;
 }
 function coinRow(left, right) {
     return `<div class="stat-panel-value stat-panel-row"><span class="stat-row-left">${escapeHtml(left)}</span><span class="stat-row-right">${escapeHtml(right)}</span></div>`;
+}
+function cpuIdleWattsOf(name) {
+    const st = rigsState[name];
+    const d = st && st.data;
+    const per = Number(coinProfit && coinProfit.cpu_idle_watts === undefined ? 85 : coinProfit && coinProfit.cpu_idle_watts) || 0;
+    if (!d || per <= 0 || st.online === false || d.offline) return null;
+    return { watts: per, cpuMining: (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getMiningType(a) === "CPU" && DataHelper.getTotalHashrateHS(a) > 0) };
+}
+function cpuIdleTotal(rigNames) {
+    let total = 0;
+    const lines = [];
+    rigNames.forEach((name) => {
+        const r = cpuIdleWattsOf(name);
+        if (r && !r.cpuMining) { total += r.watts; lines.push(`${name}: idle CPU ( system watts ) ${r.watts} W`); }
+    });
+    return { total, lines };
 }
 function coinPowerWatts(type, keys, rigNames) {
     let total = 0;
@@ -8210,10 +8299,14 @@ function coinPowerWatts(type, keys, rigNames) {
             const w = cpuWattsFor(brand);
             if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
             else missing.push(`${name}: ${brand}`);
+            const idleC = cpuIdleWattsOf(name);
+            if (idleC) { total += idleC.watts; lines.push(`${name}: + idle CPU ( system watts ) ${idleC.watts} W`); }
         } else {
             const w = DataHelper.getTotalGpuPower(d);
             if (w > 0) { total += w; lines.push(`${name}: ${Math.round(w)} W`); }
             else missing.push(`${name}: no GPU power reading`);
+            const idle = cpuIdleWattsOf(name);
+            if (idle && !idle.cpuMining) { total += idle.watts; lines.push(`${name}: idle CPU ( system watts ) ${idle.watts} W`); }
         }
     });
     return { total, lines, missing };
@@ -8258,6 +8351,8 @@ function cpuMiningWatts(rigNames) {
         const w = cpuWattsFor(brand);
         if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
         else missing.push(`${name}: ${brand}`);
+        const idleC = cpuIdleWattsOf(name);
+        if (idleC) { total += idleC.watts; lines.push(`${name}: + idle CPU ( system watts ) ${idleC.watts} W`); }
     });
     return { total, lines, missing };
 }
@@ -8317,17 +8412,17 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames, algoEntries) {
         const poolLossHs = fee.gross > 0 ? fee.poolLossHs : hs * (c.pool_fee_pct || 0) / 100;
         const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
         const tip = ok
-            ? `${sym} ( ${c.name} ), ${workerCount} selected worker(s) mining ${algoName}\nHashrate ${fmtRateHs(hs, "")}, network ${fmtRateHs(c.network_hashrate_hs, "")}\nBlock time ${c.block_time_s}s, miner reward ${c.reward_coins} ${sym}${c.reward_factor > 0 && c.reward_factor !== 1 ? ` ( ${Number((c.reward_factor * 100).toPrecision(4))}% of the site reward, set in the coin )` : ""}, miner fee ${Number(fee.miner.toFixed(3))}%, pool fee ${Number(fee.pool.toFixed(3))}% ( the average of the selected workers )\n${price ? `Price ${fmtCoinUsd(price)}` : "No price set"}\nUpdated ${new Date((c.fetched || 0) * 1000).toLocaleTimeString()}`
+            ? `${sym} ( ${c.name} ), ${workerCount} selected worker(s) mining ${algoName}\nHashrate ${fmtRateHs(hs, "")}, network ${fmtRateHs(c.network_hashrate_hs, "")}\nBlock time ${c.block_time_s}s, miner reward ${c.reward_coins} ${sym}${c.reward_factor > 0 && c.reward_factor !== 1 ? ` ( ${Number((c.reward_factor * 100).toPrecision(4))}% of the site reward, set in the coin )` : ""}, miner fee ${Number(fee.miner.toFixed(3))}%, pool fee ${Number(fee.pool.toFixed(3))}% ( the average of the selected workers )\n${price ? `Price ${usdCad(price)}` : "No price set"}\nUpdated ${new Date((c.fetched || 0) * 1000).toLocaleTimeString()}`
             : `${sym}: numbers not available${c.error ? ` ( ${c.error} )` : ""}`;
         const keWh = Number(coinProfit.kwh_price_usd || 0);
         const pw = coinPowerWatts(type, keys, rigNames);
         const feeLine = (label, mult) => {
             const m = minerLossHs * feeUnit * mult, pl = poolLossHs * feeUnit * mult;
-            const usd = (v) => (price ? ` ( ${fmtCoinUsd(v * price)} )` : "");
+            const usd = (v) => (price ? ` ( ${usdCad(v * price)} )` : "");
             return `${label}: miner ${fmtCoinAmount(m)} ${sym}${usd(m)}, pool ${fmtCoinAmount(pl)} ${sym}${usd(pl)}, total ${fmtCoinAmount(m + pl)} ${sym}${usd(m + pl)}`;
         };
-        const feeTip = ok && (minerLossHs > 0 || poolLossHs > 0) ? `\nFees paid ( already taken off the earnings ):\n${feeLine("day", 1)}\n${feeLine("week", 7)}\n${feeLine("month", 30)}` : "";
-        const powerTip = `${tip}${feeTip}\nPower ${Math.round(pw.total)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${pw.lines.length ? `\n${pw.lines.join("\n")}` : ""}${pw.missing.length ? `\nNo watts for:\n${pw.missing.join("\n")}` : ""}`;
+        const feeTip = ok && (minerLossHs > 0 || poolLossHs > 0) ? `\nFees paid ( already taken off the earnings ):\n${feeLine("day", 1)}\n${feeLine("week", 7)}\n${feeLine("month", 30)}${fxLine()}` : "";
+        const powerTip = `${tip}${feeTip}\nPower ${Math.round(pw.total)} W${keWh > 0 ? `, ${kwhTyped()} ${coinCurrencySel().kwh} per kWh` : ", no electricity price set"}${pw.lines.length ? `\n${pw.lines.join("\n")}` : ""}${pw.missing.length ? `\nNo watts for:\n${pw.missing.join("\n")}` : ""}`;
         for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
             const short = label === "month" ? "mo" : label === "week" ? "wk" : "day";
             let coinLeft = "--", coinRight = "";
@@ -8366,11 +8461,48 @@ function cpuWattsFor(brand) {
     const def = Number((coinProfit && coinProfit.cpu_default_watts) || 0);
     return def > 0 ? { watts: def, key: "default" } : null;
 }
+function hwPriceFor(map, name) {
+    const n = String(name || "").toLowerCase();
+    let best = null;
+    for (const k of Object.keys(map || {})) {
+        const kl = k.toLowerCase();
+        if (n.includes(kl) && (best === null || kl.length > best.length)) best = k;
+    }
+    return best === null ? null : Number(map[best]);
+}
+function hardwareCost(rigNames) {
+    const hw = (coinProfit && coinProfit.hardware) || {};
+    const rate = coinFxRate(hw.currency || "USD") || 1;
+    const out = { gpu: 0, cpu: 0, sys: 0, missing: [], lines: [] };
+    rigNames.forEach((name) => {
+        const d = rigsState[name]?.data;
+        if (!d) return;
+        let gpus = DataHelper.getGpus(d);
+        if (!gpus || gpus.length === 0) gpus = DataHelper.getAllGpus(d) || [];
+        let g = 0;
+        gpus.forEach((x) => {
+            const n = DataHelper.getGpuName(x);
+            const pr = hwPriceFor(hw.gpus, n);
+            if (pr === null) out.missing.push(`${name}: GPU ${n || "unknown"}`); else g += pr / rate;
+        });
+        const ci = wdCpuInfo(d);
+        let c = 0;
+        if (ci && ci.brand) {
+            const pr = hwPriceFor(hw.cpus, ci.brand);
+            if (pr === null) out.missing.push(`${name}: CPU ${ci.brand}`); else c = pr * Math.max(1, Number(d.cpu_info && d.cpu_info.sockets) || 1) / rate;
+        }
+        const sy = (Number(hw.system) || 0) / rate;
+        out.gpu += g; out.cpu += c; out.sys += sy;
+        if (g || c || sy) out.lines.push(`${name}: GPU ${fmtCoinUsd(g)}, CPU ${fmtCoinUsd(c)}, system ${fmtCoinUsd(sy)}`);
+    });
+    return out;
+}
 function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     const out = [];
     if (!coinProfit || !coinProfit.enabled) return out;
     const keWh = Number(coinProfit.kwh_price_usd || 0);
     let usdDay = 0, feeUsdDay = 0, wattsAll = 0, anyPrice = false, anyCoin = false;
+    const usdType = { gpu: 0, cpu: 0 }, wattsType = { gpu: 0, cpu: 0 };
     const noPrice = [];
     const cpuFirst = (k) => ((coinProfit.coins[k] && coinProfit.coins[k].worker_types) || []).includes("cpu") ? 0 : 1;
     for (const sym of Object.keys(coinProfit.coins || {}).sort((x, y) => cpuFirst(x) - cpuFirst(y) || x.localeCompare(y))) {
@@ -8390,9 +8522,11 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
             const unit = (1 / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins;
             const netHs = fee.gross > 0 ? fee.net : hs * (1 - (c.pool_fee_pct || 0) / 100);
             perDay += netHs * unit;
+            if (typeof c.price_usd === "number" && c.price_usd > 0) usdType[type === "cpu" ? "cpu" : "gpu"] += netHs * unit * c.price_usd;
             feeCoinsDay += (fee.gross > 0 ? fee.minerLossHs + fee.poolLossHs : hs * (c.pool_fee_pct || 0) / 100) * unit;
             const pw = coinPowerWatts(type, keys, rigNames);
             watts += pw.total;
+            wattsType[type === "cpu" ? "cpu" : "gpu"] += pw.total;
             lines.push(`${type.toUpperCase()}: ${fmtRateHs(hs, "")}, ${Math.round(pw.total)} W${pw.missing.length ? ` ( no watts for ${pw.missing.length} worker(s) )` : ""}`);
         }
         if (!any) continue;
@@ -8400,7 +8534,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
         wattsAll += watts;
         const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
         if (price) { usdDay += perDay * price; feeUsdDay += feeCoinsDay * price; anyPrice = true; } else noPrice.push(sym);
-        const tip = `${sym} ( ${c.name || sym} ), ${rigNames.length} selected worker(s)\n${fmtCoinAmount(perDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(perDay * price)} )` : ", no price set"}\nFees paid ( already taken off ): ${fmtCoinAmount(feeCoinsDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(feeCoinsDay * price)} )` : ""}\nPower ${Math.round(watts)} W\n${lines.join("\n")}`;
+        const tip = `${sym} ( ${c.name || sym} ), ${rigNames.length} selected worker(s)\n${fmtCoinAmount(perDay)} ${sym}/day${price ? ` ( ${usdCad(perDay * price)} )` : ", no price set"}\nFees paid ( already taken off ): ${fmtCoinAmount(feeCoinsDay)} ${sym}/day${price ? ` ( ${usdCad(feeCoinsDay * price)} )` : ""}\nPower ${Math.round(watts)} W\n${lines.join("\n")}`;
         out.push(`
             <div class="stat-panel" title="${escapeHtml(tip)}">
                 ${coinRow(`${fmtCoinAmount(perDay)} ${sym}`, price ? fmtCoinUsd(perDay * price) : "--")}
@@ -8410,12 +8544,27 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     }
     if (!anyCoin) return out;
     const cost = wattsAll > 0 && keWh > 0 ? (wattsAll / 1000) * 24 * keWh : null;
-    const tip = `All coins, per day ( month is 30 days ), ${rigNames.length} selected worker(s)\nPower ${Math.round(wattsAll)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${cost !== null ? `, cost ${fmtCoinUsd(cost)}` : ""}${noPrice.length ? `\nNo price, not counted: ${noPrice.join(", ")}` : ""}${anyPrice ? `\nFees paid ( miner + pool, already taken off ): ${fmtCoinUsd(feeUsdDay)} / day, ${fmtCoinUsd(feeUsdDay * 30)} / month` : ""}\nProfit = earnings - power cost`;
+    const tip = `All coins, per day ( month is 30 days ), ${rigNames.length} selected worker(s)\nPower ${Math.round(wattsAll)} W${keWh > 0 ? `, ${kwhTyped()} ${coinCurrencySel().kwh} per kWh` : ", no electricity price set"}${cost !== null ? `, cost ${usdCad(cost)}` : ""}${noPrice.length ? `\nNo price, not counted: ${noPrice.join(", ")}` : ""}${anyPrice ? `\nFees paid ( miner + pool, already taken off ): ${usdCad(feeUsdDay)} / day, ${usdCad(feeUsdDay * 30)} / month${fxLine()}` : ""}\nProfit = earnings - power cost`;
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
         <div class="stat-panel" title="${escapeHtml(tip)}">
             <div class="stat-panel-value">${escapeHtml(`${anyPrice ? fmtCoinUsd(usdDay * mult) : "--"} | ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
             <div class="stat-panel-label">Earnings | profit / ${label}</div>
+        </div>
+    `);
+    }
+    const hwc = hardwareCost(rigNames);
+    const sysCost = hwc.cpu + hwc.sys;
+    if (anyPrice && keWh > 0 && (hwc.gpu > 0 || sysCost > 0)) {
+        const profGpu = usdType.gpu - (wattsType.gpu / 1000) * 24 * keWh;
+        const profSys = usdType.cpu - (wattsType.cpu / 1000) * 24 * keWh;
+        const days = (cost, prof) => (cost > 0 && prof > 0 ? `${Math.ceil(cost / prof)}` : "--");
+        const dG = days(hwc.gpu, profGpu), dS = days(sysCost, profSys);
+        const roiTip = `Estimated ROI, days to earn the hardware back from the current profit per day ( earnings after fees minus electricity ), ${rigNames.length} selected worker(s)\nGPU's / system: ${dG} / ${dS} days\nGPU's: cost ${fmtCoinUsd(hwc.gpu)}, profit ${fmtCoinUsd(profGpu)} per day\nSystem ( CPU ${fmtCoinUsd(hwc.cpu)} + system ${fmtCoinUsd(hwc.sys)} ): cost ${fmtCoinUsd(sysCost)}, profit ${fmtCoinUsd(profSys)} per day ( CPU mining )\nPrices are set in Settings, Coins${hwc.lines.length ? `\n${hwc.lines.join("\n")}` : ""}${hwc.missing.length ? `\nNo price for:\n${hwc.missing.join("\n")}` : ""}${fxLine()}`;
+        out.push(`
+        <div class="stat-panel" title="${escapeHtml(roiTip)}">
+            <div class="stat-panel-value">${escapeHtml(`${dG} | ${dS}`)}</div>
+            <div class="stat-panel-label">Estimated ROI ( days )</div>
         </div>
     `);
     }
@@ -8561,7 +8710,7 @@ function updateActionStats() {
     const kwhPrice = Number(coinProfit && coinProfit.kwh_price_usd) || 0;
     const cpuW = cpuMiningWatts(rigNames);
     const cpuCostDay = cpuW.total > 0 && kwhPrice > 0 ? cpuW.total / 1000 * 24 * kwhPrice : null;
-    const cpuTip = `CPU watts of the workers mining on a CPU / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhPrice} USD per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}${cpuW.lines.length ? `\n${cpuW.lines.join("\n")}` : ""}${cpuW.missing.length ? `\nNo watts set for:\n${cpuW.missing.join("\n")}` : ""}\nWatts per CPU model are set in Settings, Coins`;
+    const cpuTip = `CPU watts of the workers mining on a CPU / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhTyped()} ${coinCurrencySel().kwh} per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}${cpuCostDay !== null ? `\nCost per day ${usdCad(cpuCostDay)}${fxLine()}` : ""}${cpuW.lines.length ? `\n${cpuW.lines.join("\n")}` : ""}${cpuW.missing.length ? `\nNo watts set for:\n${cpuW.missing.join("\n")}` : ""}\nWatts per CPU model are set in Settings, Coins`;
     pushPanel("cpu-watts", `
         <div class="stat-panel" id="stat-cpu-watts-panel" title="${escapeHtml(cpuTip)}">
             <div class="stat-panel-value" id="stat-cpu-watts">${cpuW.total > 0 ? cpuW.total.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
@@ -8569,11 +8718,21 @@ function updateActionStats() {
         </div>
     `);
     const wattsCostDay = totalWatts > 0 && kwhPrice > 0 ? totalWatts / 1000 * 24 * kwhPrice : null;
-    const wattsTip = `GPU watts / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhPrice} USD per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}`;
+    const wattsTip = `GPU watts / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhTyped()} ${coinCurrencySel().kwh} per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}${wattsCostDay !== null ? `\nCost per day ${usdCad(wattsCostDay)}${fxLine()}` : ""}`;
     pushPanel("gpu-watts", `
         <div class="stat-panel" id="stat-gpu-watts-panel" title="${escapeHtml(wattsTip)}">
             <div class="stat-panel-value" id="stat-gpu-watts">${totalWatts > 0 ? totalWatts.toFixed(0) : "--"} / ${wattsCostDay !== null ? fmtCoinUsd(wattsCostDay) : "--"}</div>
             <div class="stat-panel-label">GPU Watts</div>
+        </div>
+    `);
+    const idleCpu = cpuIdleTotal(rigNames);
+    const allWatts = totalWatts + cpuW.total + idleCpu.total;
+    const allCostDay = allWatts > 0 && kwhPrice > 0 ? allWatts / 1000 * 24 * kwhPrice : null;
+    const allTip = `Total watts ( GPU ${totalWatts > 0 ? totalWatts.toFixed(0) : 0} W + CPU mining ${cpuW.total > 0 ? cpuW.total.toFixed(0) : 0} W + idle CPU ( system watts ) ${idleCpu.total.toFixed(0)} W ) / electricity cost per day${kwhPrice > 0 ? ` ( ${kwhTyped()} ${coinCurrencySel().kwh} per kWh )` : "\nSet the electricity price in Settings, Coins to see the cost"}${allCostDay !== null ? `\nCost per day ${usdCad(allCostDay)}${fxLine()}` : ""}${idleCpu.lines.length ? `\n${idleCpu.lines.join("\n")}` : ""}`;
+    pushPanel("total-watts", `
+        <div class="stat-panel" id="stat-total-watts-panel" title="${escapeHtml(allTip)}">
+            <div class="stat-panel-value" id="stat-total-watts">${allWatts > 0 ? allWatts.toFixed(0) : "--"} / ${allCostDay !== null ? fmtCoinUsd(allCostDay) : "--"}</div>
+            <div class="stat-panel-label">Total Watts</div>
         </div>
     `);
     const firstRowCount = panels.length;
@@ -10378,21 +10537,32 @@ async function loadCoinsConfig() {
         if (bj) bj.value = JSON.stringify(cfg.backups || {}, null, 2);
         const fj = document.getElementById("coins-fees-json");
         if (fj) fj.value = JSON.stringify(cfg.fees || { miners: {}, pools: {} }, null, 2);
+        const hw = cfg.hardware || {};
+        const hj = document.getElementById("coins-hw-json");
+        if (hj) hj.value = JSON.stringify({ gpus: hw.gpus || {}, cpus: hw.cpus || {} }, null, 2);
+        const hs = document.getElementById("coins-hw-system");
+        if (hs) hs.value = hw.system || 0;
+        coinsKwhLabel();
         const wj = document.getElementById("coins-wallets-json");
         if (wj) wj.value = JSON.stringify(cfg.wallets || {}, null, 2);
         document.getElementById("coins-cpu-watts").value = JSON.stringify(cfg.cpu_watts || {}, null, 2);
         document.getElementById("coins-cpu-default").value = cfg.cpu_default_watts || 0;
+        const idleEl = document.getElementById("coins-cpu-idle");
+        if (idleEl) idleEl.value = cfg.cpu_idle_watts === undefined || cfg.cpu_idle_watts === null ? 85 : cfg.cpu_idle_watts;
         coinsFillCpuPick();
         document.getElementById("coins-kwh").value = cfg.kwh_price_usd || 0;
+        coinsKwhLabel();
         coinsStatus("");
     } catch (err) {
         coinsStatus(`Could not load the coin settings ( ${err.message} )`);
     }
 }
 async function saveCoinsConfig() {
-    let coins, cpuWatts, backups, wallets, fees;
+    let coins, cpuWatts, backups, wallets, fees, hardware;
     try {
         fees = JSON.parse(document.getElementById("coins-fees-json")?.value || "{}");
+        const hwj = JSON.parse(document.getElementById("coins-hw-json")?.value || "{}");
+        hardware = { gpus: hwj.gpus || {}, cpus: hwj.cpus || {}, system: Number(document.getElementById("coins-hw-system")?.value) || 0, currency: coinCurrencySel().primary };
         wallets = JSON.parse(document.getElementById("coins-wallets-json")?.value || "{}");
         backups = JSON.parse(document.getElementById("coins-backup-json")?.value || "{}");
         coins = JSON.parse(document.getElementById("coins-json").value);
@@ -10405,7 +10575,7 @@ async function saveCoinsConfig() {
         const res = await fetch(`${API}/api/coin-profit/config`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, backups, wallets, fees, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
+            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, backups, wallets, fees, hardware, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, cpu_idle_watts: (document.getElementById("coins-cpu-idle")?.value || "") === "" ? 85 : Number(document.getElementById("coins-cpu-idle").value),  kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
@@ -11322,6 +11492,7 @@ function switchSettingsMainTab(tabName) {
     });
     if (tabName === "server") {
         loadPendingCmds();
+        currencyFill();
     }
     if (tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
@@ -22675,7 +22846,7 @@ function profitBuildPanel(sub) {
     filter.appendChild(all);
     const kwhLabel = document.createElement("label");
     kwhLabel.className = "fs-slot-writes-label";
-    kwhLabel.textContent = "Electricity USD per kWh:";
+    kwhLabel.textContent = `Electricity ${coinCurrencySel().kwh} per kWh:`;
     kwhLabel.title = "One electricity price for the whole dashboard: the same value as Settings > Coins. It is used for the power cost of the coin panels and sent as the power cost to the sub tabs.";
     const kwh = document.createElement("input");
     kwh.type = "number";
@@ -22761,17 +22932,17 @@ async function loadProfitKwh() {
 }
 async function saveProfitKwh(el) {
     const v = el.value === "" ? 0 : Number(el.value);
-    if (!(v >= 0 && v <= 100)) { profitStatus("The electricity price must be 0 - 100 USD per kWh"); return; }
+    if (!(v >= 0 && v <= 100)) { profitStatus(`The electricity price must be 0 - 100 ${coinCurrencySel().kwh} per kWh`); return; }
     try {
         const res = await fetch(`${API}/api/coin-profit/kwh`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kwh_price_usd: v }) });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
         coinProfit = body;
-        profitSetKwhBoxes(body.kwh_price_usd || 0);
+        profitSetKwhBoxes(body.kwh_price || 0);
         updateActionStats();
         const other = document.getElementById("coins-kwh");
-        if (other) other.value = body.kwh_price_usd || 0;
-        profitStatus(`Electricity price saved: ${body.kwh_price_usd || 0} USD per kWh`);
+        if (other) other.value = body.kwh_price || 0;
+        profitStatus(`Electricity price saved: ${kwhText()}`);
     } catch (err) {
         profitStatus(`Not saved ( ${err.message} )`);
     }

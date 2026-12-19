@@ -1,5 +1,37 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Hardware prices and Estimated ROI tile
+
+**What:** Settings > Coins has a Hardware prices box (`{ "gpus": { "text in GPU name": price }, "cpus": { ... } }`, longest match, case ignored) and a System price per worker, in the primary currency (saved with the currency code). New tile after Earnings | profit: Estimated ROI ( days ) = `GPU's | system`, hardware cost / current profit per day ( earnings after fees minus electricity ). The system side is CPU prices + system price, against the CPU-mining profit. The tooltip says GPU's / system, lists per-worker costs and models without a price. Needs coin prices and an electricity price set. Server: `hardware` saved in `rigcontrol_config.json`, in config GET / PUT, both servers.
+
+**Verified:** `py_compile` both servers, `node --check app.js`, node test of the price matching. NOT run on a real server, browser or with real workers.
+
+## 2026-12-19 - Primary / secondary currency and electricity currency
+
+**What:** Settings > Server has a new Currency box: Primary currency (default USD), Secondary currency (default None) and Electricity price currency (default USD), chosen from the 30 ECB currencies with live hourly rates (frankfurter.dev, open.er-api.com as fallback). Coin panel values show in the primary currency, tooltips add the secondary in brackets and list the rates used. The electricity price is typed in its own currency and converted to USD for the calculations; the tooltips and boxes show it with its currency code. Changes save at once. Server: `PUT /api/coin-profit/currency`, both servers.
+
+**Verified:** `py_compile` both servers, `node --check app.js`, node test of the formatting (primary / secondary / unknown currency fallback / rate line). NOT run on a real server, browser or live rate source.
+
+## Live USD to CAD in the info panel tooltips
+
+- What: the server reads the live USD to CAD rate ( frankfurter.dev, the ECB reference rate, with open.er-api.com as the fallback, no key needed, at most once an hour, an old rate is kept if both fail ) and sends it to the dashboard with the coin data. The tooltips of the info panels now show the CAD amount next to the USD one: coin price, earnings and fees paid per day / week / month, power cost per day ( GPU Watts, CPU Watts, Total Watts ) and the all-coins totals, as `$1.23 ( C$1.78 )`, with a line `USD to CAD 1.4437 ( source, time )`. The tile values stay in USD, the electricity price you type stays USD per kWh. Both servers + front end.
+- Verified: `py_compile` both servers; the rate refresh in python with a failing first source ( falls back to the second, refetched only after an hour ); the CAD formatting in node; `node --check`. NOT run on a real server ( the sandbox can't reach the rate sites itself, I checked both addresses with my fetch tool: they answer 1.4437 / 1.4437 ) or in a browser.
+
+## Idle CPU option labelled "Idle CPU ( system watts )"
+
+- What: the Settings > Coins option and the tooltip lines are now labelled `Idle CPU ( system watts )`. Front end only.
+- Verified: `node --check` only.
+
+## Idle CPU watts ( default 85 ) in the power calculations
+
+- What: new **Idle CPU watts** option ( Settings > Coins, next to Default CPU watts, default 85, 0 = off, saved on the server ): one value per worker. It is added for every online selected worker to the **Total Watts** tile and to the power of the coin panels: a worker whose CPU is **not** mining gets only the idle value ( GPU coin panels of workers mining that coin, Total Watts ), a worker whose CPU is **mining** gets the CPU model watts **plus** the idle value ( CPU coin panels, CPU Watts tile, Total Watts ). A worker is never counted twice in one panel. The GPU Watts tile is unchanged. Tooltips list it per worker. Both servers ( storing, checking, sending, default 85 ) + front end.
+- Verified: `py_compile` both servers, `node --check`. Not run on a real server, with real workers or in a browser. Note the power numbers go up by 85 W per worker by default.
+
+## Info panel: Total Watts
+
+- What: new info panel **Total Watts** after GPU Watts ( can be hidden in the info panel options like the others ): `watts / USD cost per day` for GPU watts + CPU watts ( CPU as in the CPU Watts tile, workers mining on a CPU ), cost from the electricity price in Settings > Coins; the tooltip shows the GPU and CPU part. Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
 ## Info panels: fees paid in the tooltips ( coin and USD )
 
 - What: the coin panels' tooltip ( earnings / power / profit, per day, week, month ) now ends its earnings part with `Fees paid ( already taken off the earnings )`: miner fee, pool fee and the total per day / week / month, in coins and in USD when the coin has a price. The all-coins panels use the Fees too ( they used the coin's pool fee only ) and their tooltips show the total fees paid in USD per day and per month, and the per coin tooltip the fees per day. Front end only.

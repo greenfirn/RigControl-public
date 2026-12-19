@@ -262,7 +262,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0, "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
 profit_keys: dict = {}
@@ -2545,11 +2545,20 @@ def load_all_settings():
                     coin_profit["backups"] = _cp.get("backups") or {}
                 except ValueError as e:
                     log(f"[CoinProfit] Backup sources in the config ignored: {e}")
+                for _ck, _cd in (("currency_primary", "USD"), ("currency_secondary", ""), ("kwh_currency", "USD")):
+                    _cv = _cp.get(_ck, _cd)
+                    if _cv in COIN_CURRENCIES or (_ck == "currency_secondary" and _cv in ("", None)):
+                        coin_profit[_ck] = _cv or ""
                 try:
                     validate_coin_fees(_cp.get("fees") or {"miners": {}, "pools": {}})
                     coin_profit["fees"] = _cp.get("fees") or {"miners": {}, "pools": {}}
                 except ValueError as e:
                     log(f"[CoinProfit] Fees in the config ignored: {e}")
+                try:
+                    if _cp.get("hardware"):
+                        coin_profit["hardware"] = validate_coin_hardware(_cp.get("hardware"))
+                except ValueError as e:
+                    log(f"[CoinProfit] Hardware prices in the config ignored: {e}")
                 try:
                     validate_coin_wallets(_cp.get("wallets") or {})
                     coin_profit["wallets"] = _cp.get("wallets") or {}
@@ -3601,11 +3610,11 @@ def _coin_power_clean(src):
                 raise ValueError(f"cpu_watts: '{k}' needs a number of watts ( 0 - 5000 )")
             clean[str(k).strip()] = v
         out["cpu_watts"] = clean
-    for key, hi in (("cpu_default_watts", 5000), ("kwh_price_usd", 100)):
+    for key, hi in (("cpu_default_watts", 5000), ("cpu_idle_watts", 5000), ("kwh_price_usd", 100)):
         if key in src:
             v = src.get(key)
             if v in (None, ""):
-                v = 0
+                v = 85 if key == "cpu_idle_watts" else 0
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= hi:
                 raise ValueError(f"{key} must be a number 0 - {hi}")
             out[key] = v
@@ -3774,7 +3783,7 @@ def profit_fetch(sub, key):
     import urllib.error
     res = {"fetched": time.time(), "ok": False, "status": None, "message": "", "content": ""}
     params = {sub["key_param"]: key}
-    kwh = coin_profit.get("kwh_price_usd") or 0
+    kwh = _coin_kwh_usd()
     used_kwh = False
     for k, v in sub["params"].items():
         if "%KWH%" in v:
@@ -3811,7 +3820,7 @@ def profit_fetch(sub, key):
         res["message"] = _profit_redact(f"Request failed: {e}", key)
     return res
 def _coin_profit_config():
-    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"], "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}}
+    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": coin_profit["kwh_price_usd"], "currency_primary": coin_profit.get("currency_primary", "USD"), "currency_secondary": coin_profit.get("currency_secondary", ""), "kwh_currency": coin_profit.get("kwh_currency", "USD"), "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw()}
     if coins_in_config:
         d["coins"] = coin_profit["coins"]
     return d
@@ -3893,6 +3902,33 @@ def validate_coin_backups(b):
                 for mk in ("multiplier", "divisor"):
                     if mk in sp and (isinstance(sp[mk], bool) or not isinstance(sp[mk], (int, float)) or sp[mk] <= 0):
                         raise ValueError(f"{lab}.{mk} must be a number above 0")
+def validate_coin_hardware(h):
+    """hardware prices: gpus { model text: price }, cpus { model text: price }, system price per worker, currency code"""
+    if not isinstance(h, dict):
+        raise ValueError("hardware must be an object ( gpus, cpus, system, currency )")
+    out = {"gpus": {}, "cpus": {}, "system": 0, "currency": "USD"}
+    for k in ("gpus", "cpus"):
+        m = h.get(k) or {}
+        if not isinstance(m, dict):
+            raise ValueError(f"hardware.{k} must be an object ( model text: price )")
+        for name, v in m.items():
+            if not str(name).strip():
+                raise ValueError(f"hardware.{k}: a model text is empty")
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 10000000:
+                raise ValueError(f"hardware.{k} {name}: the price must be a number 0 - 10000000")
+            out[k][str(name).strip()] = v
+    sysv = h.get("system", 0) or 0
+    if isinstance(sysv, bool) or not isinstance(sysv, (int, float)) or not 0 <= sysv <= 10000000:
+        raise ValueError("hardware.system must be a number 0 - 10000000")
+    out["system"] = sysv
+    cur = str(h.get("currency") or "USD").upper()
+    if cur not in COIN_CURRENCIES:
+        raise ValueError(f"hardware.currency {cur} is not a known currency")
+    out["currency"] = cur
+    return out
+def _coin_hw():
+    h = coin_profit.get("hardware") or {}
+    return {"gpus": h.get("gpus") or {}, "cpus": h.get("cpus") or {}, "system": h.get("system") or 0, "currency": h.get("currency") or "USD"}
 def validate_coin_fees(f):
     """Fees used in the profit numbers: { "miners": { miner name: { algo: fee % } }, "pools": { text in the pool address: fee % } }"""
     if not isinstance(f, dict):
@@ -4619,10 +4655,45 @@ def _coin_source_value(spec, cache):
     if isinstance(mult, (int, float)) and not isinstance(mult, bool) and mult > 0:
         v = v * mult
     return v
+coin_fx: dict = {}
+COIN_CURRENCY_NAMES = {'USD': 'US Dollar', 'CAD': 'Canadian Dollar', 'EUR': 'Euro', 'GBP': 'British Pound', 'AUD': 'Australian Dollar', 'BRL': 'Brazilian Real', 'CHF': 'Swiss Franc', 'CNY': 'Chinese Yuan', 'CZK': 'Czech Koruna', 'DKK': 'Danish Krone', 'HKD': 'Hong Kong Dollar', 'HUF': 'Hungarian Forint', 'IDR': 'Indonesian Rupiah', 'ILS': 'Israeli Shekel', 'INR': 'Indian Rupee', 'ISK': 'Icelandic Krona', 'JPY': 'Japanese Yen', 'KRW': 'South Korean Won', 'MXN': 'Mexican Peso', 'MYR': 'Malaysian Ringgit', 'NOK': 'Norwegian Krone', 'NZD': 'New Zealand Dollar', 'PHP': 'Philippine Peso', 'PLN': 'Polish Zloty', 'RON': 'Romanian Leu', 'SEK': 'Swedish Krona', 'SGD': 'Singapore Dollar', 'THB': 'Thai Baht', 'TRY': 'Turkish Lira', 'ZAR': 'South African Rand'}
+COIN_CURRENCIES = tuple(COIN_CURRENCY_NAMES)
+COIN_FX_SOURCES = (("https://api.frankfurter.dev/v1/latest?base=USD&symbols=" + ",".join(c for c in COIN_CURRENCIES if c != "USD"), "frankfurter.dev ( ECB )"), ("https://open.er-api.com/v6/latest/USD", "open.er-api.com"))
+def _coin_fx_refresh(force=False):
+    """Live exchange rates ( units per 1 USD ) from free sources without a key, at most once an hour, old rates are kept when both sources fail"""
+    if not force and coin_fx.get("rates") and time.time() - float(coin_fx.get("fetched") or 0) < 3600:
+        return
+    for url, name in COIN_FX_SOURCES:
+        try:
+            j = _coin_fetch_json(url)
+            raw = j.get("rates") or {}
+            rates = {"USD": 1.0}
+            for c in COIN_CURRENCIES:
+                v = raw.get(c)
+                if c != "USD" and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+                    rates[c] = float(v)
+            if len(rates) > 2:
+                coin_fx.clear()
+                coin_fx.update({"rates": rates, "fetched": time.time(), "source": name, "error": ""})
+                return
+        except Exception as e:
+            coin_fx["error"] = f"{name}: {str(e)[:100]}"
+def _coin_kwh_usd():
+    """The electricity price in USD per kWh: the typed price is in coin_profit kwh_currency"""
+    typed = float(coin_profit.get("kwh_price_usd") or 0)
+    cur = coin_profit.get("kwh_currency") or "USD"
+    if cur == "USD" or typed <= 0:
+        return typed
+    rate = (coin_fx.get("rates") or {}).get(cur)
+    return typed / rate if rate else typed
 def coin_profit_refresh_sync():
     """Fetches every coin's sources once ( a URL used by several sources is fetched once ) and keeps the result in coin_profit_state, a coin with backup definitions uses them in order for every value the earlier ones could not give"""
     cache = {}
     new_state = {}
+    try:
+        _coin_fx_refresh()
+    except Exception:
+        pass
     for sym, c in (coin_profit.get("coins") or {}).items():
         st = {"fetched": time.time(), "error": ""}
         try:
@@ -4648,8 +4719,8 @@ def coin_profit_payload():
                       "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
                       "fetched": st.get("fetched") or 0, "error": st.get("error") or ("not fetched yet" if not st else "")}
-    return {"fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins,
-            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
+    return {"currencies": COIN_CURRENCY_NAMES, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}, "kwh_price": coin_profit.get("kwh_price_usd") or 0, "fx": dict(coin_fx), "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw(), "enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins,
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
 async def coin_profit_loop():
     """Refreshes the coin numbers every refresh_minutes while the feature is on"""
     log("[CoinProfit] Loop started")
@@ -6002,8 +6073,8 @@ async def get_coin_profit():
     return coin_profit_payload()
 @router.get("/api/coin-profit/config")
 async def get_coin_profit_config():
-    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}},
-            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw(),
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
 @router.put("/api/coin-profit/config")
 async def put_coin_profit_config(payload: dict):
     coins = payload.get("coins")
@@ -6018,6 +6089,9 @@ async def put_coin_profit_config(payload: dict):
         fees = payload.get("fees")
         if fees is not None:
             validate_coin_fees(fees)
+        hardware = payload.get("hardware")
+        if hardware is not None:
+            hardware = validate_coin_hardware(hardware)
         minutes = int(payload.get("refresh_minutes") or 10)
         power = _coin_power_clean(payload)
     except (ValueError, TypeError) as e:
@@ -6039,6 +6113,8 @@ async def put_coin_profit_config(payload: dict):
         coin_profit["wallets"] = wallets
     if fees is not None:
         coin_profit["fees"] = fees
+    if hardware is not None:
+        coin_profit["hardware"] = hardware
     coin_profit.update(power)
     coin_profit["last_run"] = 0
     await save_all_settings_async()
@@ -6055,7 +6131,24 @@ async def put_coin_profit_kwh(payload: dict):
         raise HTTPException(400, str(e))
     coin_profit["kwh_price_usd"] = power["kwh_price_usd"]
     await save_all_settings_async()
-    log(f"[CoinProfit] Electricity price set to {power['kwh_price_usd']} USD per kWh")
+    log(f"[CoinProfit] Electricity price set to {power['kwh_price_usd']} {coin_profit.get('kwh_currency', 'USD')} per kWh")
+    return coin_profit_payload()
+@router.put("/api/coin-profit/currency")
+async def put_coin_profit_currency(payload: dict):
+    """Primary currency ( the dashboard values ), secondary currency ( shown next to it in the tooltips, empty = none ) and the currency the electricity price is typed in"""
+    payload = payload or {}
+    primary = str(payload.get("primary") or coin_profit.get("currency_primary") or "USD").upper()
+    secondary = str(payload.get("secondary") if payload.get("secondary") is not None else coin_profit.get("currency_secondary") or "").upper()
+    kwh = str(payload.get("kwh") or coin_profit.get("kwh_currency") or "USD").upper()
+    for c, ok_empty in ((primary, False), (secondary, True), (kwh, False)):
+        if not (c in COIN_CURRENCIES or (ok_empty and c == "")):
+            raise HTTPException(400, f"{c}: not one of {', '.join(COIN_CURRENCIES)}")
+    coin_profit["currency_primary"] = primary
+    coin_profit["currency_secondary"] = secondary
+    coin_profit["kwh_currency"] = kwh
+    await asyncio.to_thread(_coin_fx_refresh)
+    await save_all_settings_async()
+    log(f"[CoinProfit] Currency: primary {primary}, secondary {secondary or 'none'}, electricity price in {kwh}")
     return coin_profit_payload()
 @router.post("/api/coin-profit/run")
 async def run_coin_profit():
@@ -6090,7 +6183,7 @@ async def evaluate_coin_profit(payload: dict):
         res = await asyncio.to_thread(run)
     except Exception as e:
         raise HTTPException(502, f"A source could not be read ( {e} )")
-    res["kwh_price_usd"] = coin_profit.get("kwh_price_usd") or 0
+    res["kwh_price_usd"] = _coin_kwh_usd()
     return res
 @router.post("/api/coin-profit/scan")
 async def scan_coin_site(payload: dict):
