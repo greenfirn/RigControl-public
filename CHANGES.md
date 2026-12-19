@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: a unit choice alone works as a hashrate hint
+
+- **What:** Choosing a unit in the hashrate unit list ( KH/s, MH/s, GH/s, TH/s, PH/s ) without typing a hashrate number now tells the scan the site shows the network hashrate in that unit: the numbers whose name says hashrate are listed with that multiplier, and picking one writes `multiplier` into the source. With a number typed the unit still belongs to the number as before. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API with only `hashrate_unit: M` ( `network_hashrate` listed with scale 1000000 ); jsdom run of the popup ( the unit is sent with the hints ). Not run against a real explorer or in a browser.
+
+## Scan site: hashrate hint with units, other units found on the site
+
+- **What:** The network hashrate hint takes a unit: type `1.5 GH/s` ( H/s, KH/s, MH/s, GH/s, TH/s, PH/s, also `ghs` ), or a plain number plus the new unit list beside the box. The scan also finds the hashrate when the site shows it in another unit ( KH/s ... TH/s ); picking that sets a new `multiplier` on the source ( `{url, path, multiplier: 1000000}` ), the server multiplies the number by it, Test / Save accept it ( both servers ). If a number in H/s is found, the numbers in other units are dropped from the hashrate list ( H/s found first wins ).
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( MH/s number found with multiplier 1000000, dropped when an H/s number is also there ), `_coin_source_value` with a multiplier gives 1480000000, jsdom run ( unit list appended to the hint, picking sets the multiplier ). Not run against a real explorer or in a browser. I took "miner hash rate hint" to mean the network hashrate hint.
+
+## Scan site: current hashrate / block time / reward / price as hints
+
+- **What:** A row of four boxes in the Add/Edit coin popup ( network hashrate like `1.5 GH/s`, block time in s, block reward, price in USD ). The scan lists the numbers it finds that are close to what you typed first, in the list of the matching line, even when the field name says nothing: hashrate within 30 %, block time within 10 %, reward within 5 %, price within 20 % ( hashrate moves fast, so only a close match is wanted ). Each such entry shows how far off it is. A reward the site gives in a smaller unit ( 1e-6, 1e-8, 1e-9, 1e-12 of the coin ) also matches and picking it sets `reward_divisor` for you. Page text numbers are matched the same way. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a local fake API ( hashrate 1.48e9 near 1.5 GH/s, price 0.068 near 0.07, block time 62 near 60, reward 3e8 found as 3 with divisor 1e8 ); jsdom run ( hints sent, label shows the % off, picking the reward sets `reward_divisor` 100000000 ). Not run against a real explorer or in a browser. Only a hashrate in H/s is matched, a site giving it in KH/s or MH/s is not ( the sources have no unit setting ).
+
+## Add/Edit coin popup: picking an existing coin fills the scan boxes
+
+- **What:** Picking a coin that already exists in the Coin list now fills the coin name and ticker boxes from it, and the Explorer box from the address of its first source ( only when that box is empty ), so a scan of a known coin uses its name / ticker as keywords without retyping. Picking New clears the name and ticker boxes.
+- **Verified:** `node --check`, jsdom run with the shipped coins.json ( ZMR gives Zecnero / ZMR / https://explorer.zecnero.org, New clears them ). Not looked at in a browser.
+
 ## Add/Edit coin popup: bottom right corner sizer
 
 - **What:** The Add/Edit coin popup in Settings, Coins has the same bottom right corner sizer as the Manage Pools popup ( drag to change width and height, the JSON box grows with it ). Minimum size 520 x 380 px, the body scrolls when it gets small. The Mappings popups ( Add/Edit algo coin, Miner ) are unchanged.

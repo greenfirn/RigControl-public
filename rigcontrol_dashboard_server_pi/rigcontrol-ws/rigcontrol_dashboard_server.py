@@ -3856,6 +3856,8 @@ def validate_coin_profit_coins(coins):
                 raise ValueError(f"{sym}: sources.{need} needs value, or url and path")
             if "url" in s and not _coin_url_ok(s["url"]):
                 raise ValueError(f"{sym}: sources.{need}.url must be a public http / https address")
+            if "multiplier" in s and (isinstance(s["multiplier"], bool) or not isinstance(s["multiplier"], (int, float)) or s["multiplier"] <= 0):
+                raise ValueError(f"{sym}: sources.{need}.multiplier must be a number above 0")
         p = c.get("price_usd")
         if isinstance(p, dict):
             if "url" in p and not _coin_url_ok(p["url"]):
@@ -3940,6 +3942,33 @@ def _coin_scan_flatten(obj, prefix="", depth=0, out=None, coin=()):
     elif isinstance(obj, str) and re.match(r"^-?\d+(\.\d+)?$", obj.strip()):
         out.append((prefix, float(obj)))
     return out
+COIN_SCAN_TOL = {"hashrate": 0.30, "block_time": 0.10, "price": 0.20, "reward": 0.05}
+COIN_SCAN_SCALES = {"hashrate": (1, 1e3, 1e6, 1e9, 1e12), "block_time": (1,), "price": (1,), "reward": (1, 1e-6, 1e-8, 1e-9, 1e-12)}
+def _coin_scan_hint_num(text, kind):
+    """A typed hint like 1.5 GH/s, 120, 0.07 as a number ( hashrate in H/s ), None when empty or not a number"""
+    m = re.match(r"^\s*\$?([\d][\d.,]*)\s*([KMGTPE]?)(?:H\s*/?\s*s)?\s*$", str(text or ""), re.I)
+    if not m:
+        return None
+    try:
+        v = float(m.group(1).replace(",", ""))
+    except ValueError:
+        return None
+    if kind == "hashrate":
+        v *= {"": 1, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}[m.group(2).upper()]
+    return v if v > 0 else None
+def _coin_scan_near(v, hints):
+    """( kind, relative difference, scale ) of the closest hint the number is near, or None"""
+    best = None
+    if not isinstance(v, (int, float)) or v <= 0:
+        return None
+    for kind, h in hints.items():
+        for sc in COIN_SCAN_SCALES[kind]:
+            d = abs(v * sc - h) / h
+            if d <= COIN_SCAN_TOL[kind]:
+                if best is None or d < best[1]:
+                    best = (kind, d, sc)
+                break
+    return best
 def _coin_scan_page_numbers(html, terms=()):
     """Labelled numbers read from the page text ( fixed values, not live )"""
     text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html)
@@ -3972,10 +4001,15 @@ def _coin_scan_page_numbers(html, terms=()):
             if v is not None:
                 found.append({"kind": "other", "url": None, "path": None, "value": v, "label": m.group(0).strip()[:60]})
     return found[:24]
-def coin_scan_site(site, coin="", name=""):
+def coin_scan_site(site, coin="", name="", hints=None):
     """Reads an explorer page, looks for JSON API addresses in it and its scripts plus the usual explorer paths, and lists the numbers that look like network hashrate / block time / reward / price"""
     from urllib.parse import urlparse, urljoin
     coin = tuple(dict.fromkeys(t for t in (str(coin or "").strip().lower()[:40], str(name or "").strip().lower()[:40]) if t))
+    hint_nums = {}
+    for k in ("hashrate", "block_time", "reward", "price"):
+        n = _coin_scan_hint_num((hints or {}).get(k), k)
+        if n:
+            hint_nums[k] = n
     notes = []
     start = time.time()
     import urllib.error
@@ -4085,6 +4119,10 @@ def coin_scan_site(site, coin="", name=""):
             continue
         fetched.append(u)
         for path, v in leaves:
+            nr = _coin_scan_near(v, hint_nums) if hint_nums else None
+            if nr:
+                candidates.append({"kind": nr[0], "url": u, "path": path, "value": v, "near": round(nr[1], 4), "scale": nr[2]})
+                continue
             for kind, rx in COIN_SCAN_KINDS:
                 if rx.search(path) and (kind != "price" or v > 0):
                     candidates.append({"kind": kind, "url": u, "path": path, "value": v})
@@ -4092,10 +4130,26 @@ def coin_scan_site(site, coin="", name=""):
             else:
                 if len(others) < 200:
                     others.append({"kind": "other", "url": u, "path": path, "value": v})
+    unit_mult = {"K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15}.get(str((hints or {}).get("hashrate_unit") or "").strip().upper()[:1], 1)
+    if unit_mult != 1 and "hashrate" not in hint_nums:
+        for c in candidates:
+            if c.get("kind") == "hashrate" and c.get("url") and "near" not in c:
+                c["scale"] = unit_mult
+    if hint_nums:
+        for c in candidates:
+            if c.get("kind") == "other" and "near" not in c:
+                nr = _coin_scan_near(c["value"], hint_nums)
+                if nr:
+                    c.update({"kind": nr[0], "near": round(nr[1], 4), "scale": nr[2]})
+    def _near_key(c):
+        return c["near"] if "near" in c else 9
+    if any(c.get("kind") == "hashrate" and c.get("near") is not None and c.get("scale") == 1 for c in candidates):
+        candidates = [c for c in candidates if not (c.get("kind") == "hashrate" and c.get("near") is not None and c.get("scale") != 1)]
+    candidates.sort(key=_near_key)
     def _kw(c):
         return any(t in (str(c.get("path") or "") + " " + str(c.get("url") or "") + " " + str(c.get("label") or "")).lower() for t in coin)
     if coin and any(_kw(c) for c in candidates + others):
-        candidates.sort(key=lambda c: 0 if _kw(c) else 1)
+        candidates.sort(key=lambda c: (0 if "near" in c else 1, c.get("near", 9), 0 if _kw(c) else 1))
         others.sort(key=lambda c: 0 if _kw(c) else 1)
     elif coin:
         notes.append("The coin name / ticker did not match anything useful, so it was ignored")
@@ -4120,7 +4174,12 @@ def _coin_source_value(spec, cache):
         v = spec.get("value")
     if isinstance(v, str):
         v = float(v)
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return None
+    mult = spec.get("multiplier")
+    if isinstance(mult, (int, float)) and not isinstance(mult, bool) and mult > 0:
+        v = v * mult
+    return v
 def coin_profit_refresh_sync():
     """Fetches every coin's sources once ( a URL used by several sources is fetched once ) and keeps the result in coin_profit_state"""
     cache = {}
@@ -5551,7 +5610,7 @@ async def scan_coin_site(payload: dict):
     if not _coin_url_ok(url):
         raise HTTPException(400, "The address must be a public http / https address")
     try:
-        res = await asyncio.to_thread(coin_scan_site, url, str((payload or {}).get("coin") or ""), str((payload or {}).get("name") or ""))
+        res = await asyncio.to_thread(coin_scan_site, url, str((payload or {}).get("coin") or ""), str((payload or {}).get("name") or ""), (payload or {}).get("hints") if isinstance((payload or {}).get("hints"), dict) else {})
     except Exception as e:
         raise HTTPException(502, f"Could not read that page ( {e} )")
     log(f"[CoinProfit] Scanned {res['site']}: {len(res['fetched'])} JSON address(es), {len(res['candidates'])} candidate(s)")

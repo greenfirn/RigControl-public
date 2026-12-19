@@ -10347,6 +10347,16 @@ function coinsAddOnSelect() {
     const m = coinsAddMap(true) || {};
     const k = sel.value;
     ta.value = JSON.stringify(k && m[k] ? { [k]: m[k] } : COINS_ADD_EXAMPLE, null, 2);
+    const nm = document.getElementById("coins-add-name");
+    const tk = document.getElementById("coins-add-ticker");
+    if (nm) nm.value = k && m[k] && m[k].name ? String(m[k].name) : "";
+    if (tk) tk.value = k || "";
+    const site = document.getElementById("coins-add-site");
+    if (k && m[k] && site && !site.value.trim()) {
+        const src = m[k].sources || {};
+        const u = ["network_hashrate_hs", "block_time_s", "reward"].map((n) => src[n] && src[n].url).find(Boolean);
+        try { if (u) site.value = new URL(u).origin; } catch (e) { /* leave empty */ }
+    }
 }
 function coinsAddCheck() {
     let obj;
@@ -10368,6 +10378,7 @@ function coinsAddCheck() {
             const s = c.sources[need];
             if (!s || typeof s !== "object" || !("value" in s || ("url" in s && "path" in s))) return { error: `${sym}: sources.${need} needs value, or url and path` };
             if ("url" in s && !isUrl(s.url)) return { error: `${sym}: sources.${need}.url must be an http / https address` };
+            if ("multiplier" in s && (typeof s.multiplier !== "number" || !(s.multiplier > 0))) return { error: `${sym}: sources.${need}.multiplier must be a number above 0` };
         }
         const p = c.price_usd;
         if (p && typeof p === "object") {
@@ -10418,7 +10429,9 @@ function coinsAddFillPick(kind) {
     const label = (c) => {
         let path = "";
         try { path = c.url ? new URL(c.url).pathname : ""; } catch (e) { path = c.url; }
-        return c.url ? `${c.path} = ${c.value}  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`;
+        const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}`);
+        const near = c.near === undefined ? (scaleNote ? `  [ ${scaleNote.replace(/^, /, "")} ]` : "") : `  [ ${(c.near * 100).toFixed(1)}% off your number${scaleNote} ]`;
+        return (c.url ? `${c.path} = ${c.value}  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`) + near;
     };
     const mk = (text, value) => {
         const o = document.createElement("option");
@@ -10444,7 +10457,11 @@ async function coinsAddScan() {
     if (btn) btn.disabled = true;
     coinsAddStatus("Scanning, this can take up to a minute ...");
     try {
-        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, coin: (document.getElementById("coins-add-ticker")?.value || "").trim(), name: (document.getElementById("coins-add-name")?.value || "").trim() }) });
+        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, hints: Object.assign({ hashrate_unit: document.getElementById("coins-add-hint-hashrate-unit")?.value || "" }, Object.fromEntries(["hashrate", "block_time", "reward", "price"].map((k) => {
+            let v = (document.getElementById(`coins-add-hint-${k}`)?.value || "").trim();
+            if (k === "hashrate" && /^[\d.,]+$/.test(v)) v += ` ${document.getElementById("coins-add-hint-hashrate-unit")?.value || ""}H/s`;
+            return [k, v];
+        }))), coin: (document.getElementById("coins-add-ticker")?.value || "").trim(), name: (document.getElementById("coins-add-name")?.value || "").trim() }) });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
         coinsScanCandidates = (body.candidates || []).concat(body.others || []);
@@ -10466,7 +10483,11 @@ function coinsAddUsePicked(live) {
     if (!sym || !obj[sym] || typeof obj[sym] !== "object") { coinsAddStatus("The box needs a coin object first"); return; }
     const coin = obj[sym];
     coin.sources = coin.sources && typeof coin.sources === "object" ? coin.sources : {};
-    const spec = (c) => (c.url ? { url: c.url, path: c.path } : { value: c.value });
+    const spec = (c) => {
+        const o = c.url ? { url: c.url, path: c.path } : { value: c.value };
+        if (c.kind === "hashrate" && c.scale && c.scale !== 1) o.multiplier = c.scale;
+        return o;
+    };
     const pick = (kind) => {
         const v = document.getElementById(`coins-add-pick-${kind}`)?.value;
         return v ? coinsScanCandidates[Number(v)] : null;
@@ -10477,6 +10498,8 @@ function coinsAddUsePicked(live) {
         const c = pick(kind);
         if (c) { coin.sources[key] = spec(c); n++; }
     });
+    const rw = pick("reward");
+    if (rw && rw.scale && rw.scale !== 1) coin.reward_divisor = Math.round(1 / rw.scale);
     const price = pick("price");
     if (price) { coin.price_usd = spec(price); n++; }
     document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
@@ -10499,6 +10522,9 @@ function coinsAddOpen() {
     coinsScanCandidates = [];
     const nm = document.getElementById("coins-add-name");
     if (nm) nm.value = "";
+    ["hashrate", "block_time", "reward", "price"].forEach((k) => { const h = document.getElementById(`coins-add-hint-${k}`); if (h) h.value = ""; });
+    const hu = document.getElementById("coins-add-hint-hashrate-unit");
+    if (hu) hu.value = "";
     const tk = document.getElementById("coins-add-ticker");
     if (tk) tk.value = "";
     document.getElementById("coins-add-scan")?.classList.add("hidden");

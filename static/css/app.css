@@ -11420,3 +11420,10 @@ body #coins-add-modal .cmd-dialog {
 body #coins-add-modal .cmd-body {
     overflow: auto;
 }
+.coins-add-hint {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.coins-add-hint-unit {
+    flex: 0 0 auto;
+}
