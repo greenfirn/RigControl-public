@@ -231,7 +231,8 @@ if exist "%HERE%nssm.exe" set "NSSMEXE=%HERE%nssm.exe"
 if not defined NSSMEXE for %%P in (nssm.exe) do set "NSSMEXE=%%~$PATH:P"
 if not defined NSSMEXE if exist "C:\nssm\nssm.exe" set "NSSMEXE=C:\nssm\nssm.exe"
 if defined NSSMEXE "%NSSMEXE%" set %SVCNAME% AppStopMethodConsole 4000 >nul 2>&1
-start "" /b cmd /c "net stop %SVCNAME% >nul 2>&1"
+del /q "%HERE%netstop.log" >nul 2>&1
+start "" /b cmd /c net stop %SVCNAME% ^> "%HERE%netstop.log" 2^>^&1
 timeout /t 2 /nobreak >nul
 echo stop> "%HERE%stop.request"
 set "WAITN=0"
@@ -241,6 +242,10 @@ if not errorlevel 1 goto svcstopped
 set /a WAITN+=1
 if %WAITN% EQU 3 if exist "%HERE%stop.request" echo The agent has not picked up stop.request yet ^( an agent without the stop watcher ignores it ^)
 if %WAITN% EQU 3 if not exist "%HERE%stop.request" echo The agent took the stop request.
+if %WAITN% EQU 3 echo --- net stop said:
+if %WAITN% EQU 3 type "%HERE%netstop.log" 2>nul
+if %WAITN% EQU 3 echo --- service state:
+if %WAITN% EQU 3 sc query %SVCNAME% | find "STATE"
 if %WAITN% EQU 5 echo The agent did not exit by itself, ending the agent process ^( the miners keep running ^) ...
 if %WAITN% EQU 5 powershell -NoProfile -Command "$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.Name -notlike 'nssm*' -and $_.CommandLine -like '*rigcontrol_agent_win.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 if %WAITN% GEQ 20 goto svcstuck
@@ -250,6 +255,10 @@ if %RETRYN% EQU 0 net stop %SVCNAME% >nul 2>&1
 timeout /t 1 /nobreak >nul
 goto waitsvc
 :svcstuck
+echo --- net stop said:
+type "%HERE%netstop.log" 2>nul
+echo --- service state:
+sc query %SVCNAME% | find "STATE"
 echo The service is still not stopped after 20 seconds, ending its process ...
 for /f "tokens=3" %%P in ('sc queryex %SVCNAME% ^| find "PID"') do if not "%%P"=="0" taskkill /f /t /pid %%P >nul 2>&1
 timeout /t 3 /nobreak >nul
@@ -260,7 +269,7 @@ if errorlevel 1 (
     exit /b 1
 )
 :svcstopped
-del /q "%HERE%stop.request" >nul 2>&1
+del /q "%HERE%stop.request" "%HERE%netstop.log" >nul 2>&1
 echo Stopping the agent...
 powershell -NoProfile -Command "$me=$PID; $run='*'+'%HERE%'+'run.bat*'; $f={ @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -and ( $_.CommandLine -like '*rigcontrol_agent_win.py*' -or ( $_.Name -eq 'cmd.exe' -and $_.CommandLine -like $run ) ) }) }; for($i=0;$i -lt 6;$i++){ $p=& $f; if(-not $p){break}; foreach($x in $p){ try{ Stop-Process -Id $x.ProcessId -Force -ErrorAction Stop; Write-Host ('stopped '+$x.Name+' pid '+$x.ProcessId) }catch{ Write-Host ('could not stop '+$x.Name+' pid '+$x.ProcessId+': '+$_.Exception.Message) } }; Start-Sleep -Seconds 1 }; if(& $f){ exit 1 }"
 if errorlevel 1 (

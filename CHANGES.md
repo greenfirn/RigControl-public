@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## update.bat: shows what net stop says and the service state
+
+- **What:** a real run showed the service still not stopped 15 s after the agent processes were ended, so the stop is stuck in NSSM / the service, not in the agent. `net stop` output was hidden. Now its output goes to `netstop.log` in the agent folder, and `update.bat` prints it together with the service STATE line 3 s into the wait and again before it ends the service process ( the log is removed when the stop is done ).
+- **Verified:** batch read through, not run ( no Windows here ). The `^>` / `2^>^&1` escapes in the `start` line are the usual cmd way, untested here. Hashed file: rerun `tools\make-sha256sums.bat`, push, `get-update.bat`, `update.bat`.
+
 ## update.bat: ends the agent process after 5 s instead of waiting 20 s
 
 - **What:** agent logs of a real update show that during `net stop` neither NSSM's Ctrl+C nor the `stop.request` file reached the agent for the whole 20 s wait ( it got "Shutdown requested by user" only when `update.bat` killed the service process at the end ), so the wait only delayed the kill. Now, 5 s into the wait, `update.bat` ends the agent's own python processes ( the `.venv` launcher and the interpreter running `rigcontrol_agent_win.py`, not nssm ); NSSM is already stopping, sees its app exit and finishes the stop. The 20 s `taskkill` of the service process stays as the fallback. The miners are separate processes and are not touched.
