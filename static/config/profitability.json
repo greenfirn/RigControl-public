@@ -18,6 +18,8 @@
                     "label": "GPU Estimates",
                     "title": "GPU Estimates",
                     "note": "Mining estimates for GPUs from hashrate.no ( /v2/gpuEstimates ). It needs an API key: log in at hashrate.no to get one. The key is saved on this dashboard server ( in rigcontrol_config.json ), it is never sent back to the browser, and the server makes the request. hashrate.no only allows a limited number of calls ( call_limit below ), so nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept. The electricity price of Settings > Coins is sent as the power cost when it is set.",
+                    "site_url": "https://www.hashrate.no/gpus",
+                    "site_label": "Mining estimates for all GPUs | Hashrate",
                     "api_url": "https://hashrate.no/api/v2/gpuEstimates",
                     "params": {
                         "powerCost": "%KWH%"
@@ -35,6 +37,29 @@
                     ]
                 },
                 {
+                    "id": "cpus",
+                    "label": "CPU Estimates",
+                    "title": "CPU Estimates",
+                    "note": "Mining estimates for CPUs from hashrate.no ( /v2/cpuEstimates ). It uses the API key and the call count of the GPU Estimates sub tab, nothing is requested until you press Refresh: opening this tab only shows the last answer the server kept. The electricity price of Settings > Coins / Profit is sent as the power cost when it is set.",
+                    "api_url": "https://hashrate.no/api/v2/cpuEstimates",
+                    "params": {
+                        "powerCost": "%KWH%"
+                    },
+                    "filter_label": "CPU type",
+                    "name_fields": [
+                        "device.name",
+                        "name",
+                        "cpu",
+                        "cpuName",
+                        "cpu_name",
+                        "model",
+                        "title",
+                        "id"
+                    ],
+                    "site_url": "https://www.hashrate.no/cpus",
+                    "site_label": "Mining estimates for all CPUs | Hashrate"
+                },
+                {
                     "id": "coins",
                     "label": "Coins",
                     "title": "Coins",
@@ -49,7 +74,8 @@
                         "symbol",
                         "id"
                     ],
-                    "site_url": "https://hashrate.no/coins"
+                    "site_url": "https://hashrate.no/coins",
+                    "site_label": "Crypto currencies | Hashrate"
                 }
             ]
         }

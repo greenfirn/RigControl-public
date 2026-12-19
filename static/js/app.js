@@ -22974,7 +22974,7 @@ function profitBuildPanel(sub) {
         site.target = "_blank";
         site.rel = "noopener noreferrer";
         site.className = "profit-site-link";
-        site.textContent = `${sub.label} website \u2197`;
+        site.textContent = sub.site_label || `${sub.label} website \u2197`;
         site.title = `Open ${sub.site_url} in a new tab`;
         panel.appendChild(site);
     }

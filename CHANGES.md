@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - CPU Estimates sub tab
+
+**What:** Profitability has a CPU Estimates sub tab ( hashrate.no `/v2/cpuEstimates`, same API key and call count as the GPU Estimates tab, the electricity price is sent as the power cost ) with the link "Mining estimates for all CPUs | Hashrate" to `https://www.hashrate.no/cpus`. Config only ( `profitability.json` ).
+
+**Verified:** JSON valid. NOT run against hashrate.no ( no API key / network in the sandbox ): the table is built from the answer the same way as the GPU one, if the CPU answer has another shape the tab shows the raw data instead. "Your CPUs first" matching is not set up, only GPUs are matched to your workers.
+
+## 2026-12-19 - GPU estimates link text
+
+**What:** The GPU Estimates sub tab ( Profitability ) has a link to `https://www.hashrate.no/gpus` with the text "Mining estimates for all GPUs | Hashrate", the Coins sub tab link reads "Crypto currencies | Hashrate" ( the title of hashrate.no/coins ). Sub tabs can set `site_label` in `profitability.json` for the link text ( default stays "<source> website" ).
+
+**Verified:** JSON valid, `node --check app.js`. NOT seen in a browser.
+
 ## 2026-12-19 - Dashboard Windows agent update runs get-update.bat first
 
 **What:** The toolbar's Update Agent > Windows now runs `get-update.bat --nopause` and then `update.bat --nopause` on the worker ( one `update.log` for both ), so `update.bat` itself is the newest version on the same run. If `get-update.bat` is not in the agent folder only `update.bat` runs, as before. A failed get-update does not stop `update.bat`. `get-update.bat` takes `--nopause` ( no waits at the end ). Worker files: `rigcontrol_agent_win.py`, `get-update.bat` ( the worker needs the new `get-update.bat` and agent once, by hand ).
