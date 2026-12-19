@@ -212,16 +212,38 @@ set "SVCNAME=rigcontrol-agent"
 set "ISSVC=0"
 sc query %SVCNAME% >nul 2>&1
 if not errorlevel 1 set "ISSVC=1"
-if "%ISSVC%"=="1" (
-    echo Stopping the %SVCNAME% service...
-    net stop %SVCNAME% >nul 2>&1
-    sc query %SVCNAME% | find "STOPPED" >nul
-    if errorlevel 1 (
-        echo ERROR: the %SVCNAME% service did not stop, run update.bat as administrator. Nothing was changed.
-        pause
-        exit /b 1
-    )
+if not "%ISSVC%"=="1" goto svcstopped
+net session >nul 2>&1
+if errorlevel 1 (
+    echo ERROR: run update.bat as administrator ^( right click, Run as administrator ^), the %SVCNAME% service can not be stopped otherwise. Nothing was changed.
+    pause
+    exit /b 1
 )
+echo Stopping the %SVCNAME% service...
+if exist "%HERE%nssm.exe" "%HERE%nssm.exe" set %SVCNAME% AppStopMethodConsole 4000 >nul 2>&1
+net stop %SVCNAME% >nul 2>&1
+set "WAITN=0"
+:waitsvc
+sc query %SVCNAME% | find "STOPPED" >nul
+if not errorlevel 1 goto svcstopped
+set /a WAITN+=1
+if %WAITN% GEQ 20 goto svcstuck
+if %WAITN% EQU 1 echo Waiting for the service to finish stopping ...
+set /a RETRYN=%WAITN% %% 4
+if %RETRYN% EQU 0 net stop %SVCNAME% >nul 2>&1
+timeout /t 1 /nobreak >nul
+goto waitsvc
+:svcstuck
+echo The service is still not stopped after 20 seconds, ending its process ...
+for /f "tokens=3" %%P in ('sc queryex %SVCNAME% ^| find "PID"') do if not "%%P"=="0" taskkill /f /t /pid %%P >nul 2>&1
+timeout /t 3 /nobreak >nul
+sc query %SVCNAME% | find "STOPPED" >nul
+if errorlevel 1 (
+    echo ERROR: the %SVCNAME% service did not stop. Nothing was changed. Check it with: sc query %SVCNAME%
+    pause
+    exit /b 1
+)
+:svcstopped
 echo Stopping the agent...
 powershell -NoProfile -Command "$me=$PID; $run='*'+'%HERE%'+'run.bat*'; $f={ @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -and ( $_.CommandLine -like '*rigcontrol_agent_win.py*' -or ( $_.Name -eq 'cmd.exe' -and $_.CommandLine -like $run ) ) }) }; for($i=0;$i -lt 6;$i++){ $p=& $f; if(-not $p){break}; foreach($x in $p){ try{ Stop-Process -Id $x.ProcessId -Force -ErrorAction Stop; Write-Host ('stopped '+$x.Name+' pid '+$x.ProcessId) }catch{ Write-Host ('could not stop '+$x.Name+' pid '+$x.ProcessId+': '+$_.Exception.Message) } }; Start-Sleep -Seconds 1 }; if(& $f){ exit 1 }"
 if errorlevel 1 (

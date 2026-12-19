@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## update.bat: stop retry every 4 s, kill after 20 s
+
+- **What:** a real run showed `net stop` answering "The service is starting or stopping. Please try again later." ( the service was in a pending state, probably the NSSM restart cycle ) and `kill-service.bat` fixed it. `update.bat` now repeats `net stop` every 4 s while it waits, and ends the service process after 20 s ( was 40 s, one `net stop` ).
+- **Verified:** not run ( no Windows here ), batch read through only. Hashed file: rerun `tools\make-sha256sums.bat`.
+
+## Windows agent: update.bat waits for the service to stop
+
+- **What:** `update.bat` ran `net stop` and checked once for STOPPED, so a service that was still stopping ( slow agent exit ) gave "the rigcontrol-agent service did not stop, run as administrator" and nothing was updated. Now it first checks it runs as administrator ( clear message if not ), then waits up to 40 s for STOPPED, and if the service is stuck it ends the service process ( `taskkill /f /t` on the PID from `sc queryex` ) and checks once more before giving up. Same "Nothing was changed" exit when it still fails.
+- **Verified:** not run ( no Windows here ), batch read through only: labels `waitsvc` / `svcstuck` / `svcstopped` are new and do not clash with the existing ones. Hashed file: rerun `tools\make-sha256sums.bat`. You can finish the update right now by running `net stop rigcontrol-agent` as administrator ( or `sc queryex rigcontrol-agent` for the PID and `taskkill /f /t /pid <PID>` ) and then update.bat again.
+
+## Windows agent: update.bat stops the service faster
+
+- **What:** the agent service ( NSSM ) was installed with `AppStopMethodConsole 15000`: on `net stop` NSSM sends Ctrl+C and waits up to 15 s before it escalates, so when the agent does not exit on that Ctrl+C the stop took the full 15 s ( and then the forced steps ). `install-service.bat` now installs with 4000, and `update.bat` sets 4000 on an existing service ( if `nssm.exe` is in the agent folder ) right before `net stop`. After the wait NSSM escalates exactly like before ( window close, thread stop, terminate ), `update.bat` also kills leftovers afterwards.
+- **Verified:** not run ( no Windows here ): batch edits read only. I did not find out why the agent does not exit on Ctrl+C; if stop is still slow, the agent log ( `logs\agent.log` ) around the stop should say which step takes the time. Hashed files: rerun `tools\make-sha256sums.bat`; the first `update.bat` run still stops with the old 15 s, since the new update.bat must be the one running.
+
 ## "Workers need a miner update" message now updates when a worker reports the new version
 
 - **What:** the server kept the miner version each worker reports, but only told the open dashboards the list of outdated workers when a page connected or after a version check, so after updating the rigs the message stayed ( with the old rigs ) until a reload or the next check. Now, when a worker's reported miner version changes, the server compares the outdated list with the last one sent and pushes it to the dashboards if it differs ( `push_miner_updates_if_changed`, both servers ). The message then drops each worker as it reports the new version, and goes away when none is left.

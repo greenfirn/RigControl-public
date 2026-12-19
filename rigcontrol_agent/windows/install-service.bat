@@ -67,7 +67,7 @@ if errorlevel 1 (
 "%NSSM%" set %SVC% AppExit Default Restart
 "%NSSM%" set %SVC% AppRestartDelay 5000
 "%NSSM%" set %SVC% AppThrottle 10000
-"%NSSM%" set %SVC% AppStopMethodConsole 15000
+"%NSSM%" set %SVC% AppStopMethodConsole 4000
 "%NSSM%" start %SVC%
 echo.
 echo Service %SVC% installed and started ^( starts at boot, restarts 5 seconds after the agent exits ^).
