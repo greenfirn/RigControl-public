@@ -11434,3 +11434,8 @@ body #coins-add-modal .cmd-body {
 .coins-add-hint-unit {
     flex: 0 0 auto;
 }
+.coins-add-try-result {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    font-family: var(--font-mono, ui-monospace, monospace);
+}

@@ -5734,6 +5734,34 @@ async def put_coin_profit_kwh(payload: dict):
 async def run_coin_profit():
     await asyncio.to_thread(coin_profit_refresh_sync)
     return coin_profit_payload()
+@router.post("/api/coin-profit/evaluate")
+async def evaluate_coin_profit(payload: dict):
+    """Reads the sources of one coin definition ( not saved ) and returns the numbers the coin panels would use, for the Add/Edit coin test area"""
+    coin = (payload or {}).get("coin")
+    try:
+        validate_coin_profit_coins({"TEST": coin})
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e))
+    def run():
+        cache = {}
+        src = coin.get("sources") or {}
+        out = {"network_hashrate_hs": _coin_source_value(src.get("network_hashrate_hs"), cache), "block_time_s": _coin_source_value(src.get("block_time_s"), cache)}
+        reward = _coin_source_value(src.get("reward"), cache)
+        div = float(coin.get("reward_divisor") or 1)
+        out["reward_coins"] = reward / div if reward is not None and div else None
+        try:
+            out["price_usd"] = _coin_source_value(coin.get("price_usd"), cache)
+        except Exception as e:
+            out["price_usd"] = None
+            out["price_error"] = str(e)[:150]
+        out["pool_fee_pct"] = float(coin.get("pool_fee_pct") or 0)
+        return out
+    try:
+        res = await asyncio.to_thread(run)
+    except Exception as e:
+        raise HTTPException(502, f"A source could not be read ( {e} )")
+    res["kwh_price_usd"] = coin_profit.get("kwh_price_usd") or 0
+    return res
 @router.post("/api/coin-profit/scan")
 async def scan_coin_site(payload: dict):
     """Looks at an explorer web page ( and optionally a different price site ) and lists the API fields / page numbers that look like network hashrate, block time, reward and price"""

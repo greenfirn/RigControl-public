@@ -925,6 +925,18 @@
                 </div>
                 <div class="input-help">One coin: its symbol as the key, then name, algos ( the names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: a value, or a url and path ), reward_divisor, pool_fee_pct and price_usd. Apply puts it into the coin JSON box in the tab, a coin with the same symbol is replaced. Press Save in the tab to store it on the server.</div>
                 <textarea id="coins-add-text" class="fs-pools-textarea templates-miner-text coins-add-textarea" spellcheck="false"></textarea>
+                <div class="coins-add-try">
+                    <div class="settings-row-horizontal templates-miner-select-row">
+                        <label for="coins-add-try-hashrate">Try it</label>
+                        <input type="text" id="coins-add-try-hashrate" class="fs-field-input coins-add-hint" placeholder="mock hashrate, like 12 or 1.5 GH/s" spellcheck="false" title="A made up hashrate of a worker, to see what the coin would show for it">
+                        <select id="coins-add-try-unit" class="cmd-select coins-add-hint-unit" title="The unit of the mock hashrate when the box holds only a number">
+                            <option value="">H/s</option><option value="K">KH/s</option><option value="M" selected>MH/s</option><option value="G">GH/s</option><option value="T">TH/s</option><option value="P">PH/s</option>
+                        </select>
+                        <input type="text" id="coins-add-try-power" class="fs-field-input coins-add-hint" placeholder="mock power ( W )" spellcheck="false" title="A made up power use of the worker in watts, for the electricity cost">
+                        <button class="cmd-btn secondary" id="btn-coins-add-try" title="Reads the sources of the coin in the box ( nothing is saved ) and shows what the coin panels would work out for the mock hashrate and power, so you can see if the numbers make sense">Run</button>
+                    </div>
+                    <pre id="coins-add-try-result" class="input-help coins-add-try-result"></pre>
+                </div>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn secondary" id="btn-coins-add-test" title="Check that this is valid JSON in the right format">Test</button>

@@ -306,7 +306,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -10612,6 +10612,61 @@ async function coinsAddScan() {
         coinsAddStatus(coinsScanCandidates.length ? (auto.length ? `Scan done, best match picked for: ${auto.join(", ")}. Change a list if it is wrong` : "Scan done") : "Scan done, nothing found");
     } catch (err) {
         coinsAddStatus(`Scan failed ( ${err.message} )`);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+async function coinsAddTry() {
+    const out = document.getElementById("coins-add-try-result");
+    if (!out) return;
+    let obj;
+    try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (err) { out.textContent = `The JSON in the box is not valid ( ${err.message} )`; return; }
+    const sym = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
+    if (!sym || !obj[sym] || typeof obj[sym] !== "object") { out.textContent = "The box needs a coin object first"; return; }
+    const raw = (document.getElementById("coins-add-try-hashrate")?.value || "").trim();
+    const m = raw.match(/^([\d][\d.,]*)\s*([KMGTPE]?)(?:H\s*\/?\s*s)?$/i);
+    if (!m) { out.textContent = "Enter a mock hashrate first ( like 12 or 1.5 GH/s )"; return; }
+    const unit = (m[2] || document.getElementById("coins-add-try-unit")?.value || "").toUpperCase();
+    const mine = Number(m[1].replace(/,/g, "")) * ({ "": 1, K: 1e3, M: 1e6, G: 1e9, T: 1e12, P: 1e15, E: 1e18 }[unit] || 1);
+    const watts = Number((document.getElementById("coins-add-try-power")?.value || "").replace(/[^\d.]/g, "")) || 0;
+    const btn = document.getElementById("btn-coins-add-try");
+    if (btn) btn.disabled = true;
+    out.textContent = "Reading the sources ...";
+    try {
+        const res = await fetch(`${API}/api/coin-profit/evaluate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coin: obj[sym] }) });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+        const net = body.network_hashrate_hs, bt = body.block_time_s, rw = body.reward_coins, price = body.price_usd, fee = body.pool_fee_pct || 0;
+        const lines = [`Sources: network ${net == null ? "?" : coinsAddFmtHs(net)}, block time ${bt == null ? "?" : bt + " s"}, miner reward ${rw == null ? "?" : rw + " " + sym}, price ${price == null ? "not set" : price + " USD"}, pool fee ${fee}%`];
+        const warn = [];
+        if (net == null || bt == null || rw == null) {
+            lines.push("A source did not return a number, nothing to work out");
+        } else {
+            const share = mine / net;
+            const perDay = share * (86400 / bt) * rw * (1 - fee / 100);
+            lines.push(`Mock worker ${coinsAddFmtHs(mine)} = ${(share * 100).toPrecision(3)}% of the network, ${Math.round(86400 / bt)} blocks per day on the network`);
+            lines.push(`Coins: ${Number(perDay.toPrecision(5))} ${sym} per day, ${Number((perDay * 7).toPrecision(5))} per week, ${Number((perDay * 30).toPrecision(5))} per month`);
+            if (price) {
+                const usd = perDay * price;
+                lines.push(`Value: ${usd.toFixed(2)} USD per day ( ${(usd * 30).toFixed(2)} per month )`);
+                if (watts > 0) {
+                    const kwh = body.kwh_price_usd || 0;
+                    const cost = watts / 1000 * 24 * kwh;
+                    lines.push(`Power: ${watts} W = ${(watts / 1000 * 24).toFixed(2)} kWh per day${kwh ? `, ${cost.toFixed(2)} USD per day at ${kwh} USD per kWh, profit ${(usd - cost).toFixed(2)} USD per day` : " ( no electricity price set in the Coins tab )"}`);
+                }
+            } else {
+                lines.push("No price, no USD value");
+            }
+            if (share > 1) warn.push("The mock hashrate is bigger than the whole network: check the network hashrate unit ( a multiplier may be missing )");
+            else if (share < 1e-9) warn.push("The mock hashrate is a tiny part of the network: check the units of the network hashrate");
+            if (bt < 1 || bt > 86400) warn.push("The block time looks wrong ( seconds are expected )");
+            if (rw === 0) warn.push("The reward is 0");
+            if (price && price > 0 && rw * price > 1e6) warn.push("The reward value per block looks huge: check reward_divisor");
+            if (body.price_error) warn.push(`Price: ${body.price_error}`);
+        }
+        out.textContent = lines.concat(warn.map((w) => `! ${w}`)).join("\n");
+    } catch (err) {
+        out.textContent = `Could not run the test ( ${err.message} )`;
     } finally {
         if (btn) btn.disabled = false;
     }
@@ -25232,6 +25287,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-coins-add-delete")?.addEventListener("click", coinsAddDelete);
     document.getElementById("btn-coins-add-scan")?.addEventListener("click", coinsAddScan);
     document.getElementById("btn-coins-add-findhints")?.addEventListener("click", coinsAddFindHints);
+    document.getElementById("btn-coins-add-try")?.addEventListener("click", coinsAddTry);
     document.getElementById("btn-coins-add-scanprice")?.addEventListener("click", coinsAddScanPrice);
     document.getElementById("coins-add-name")?.addEventListener("input", coinsAddTypedName);
     document.getElementById("coins-add-ticker")?.addEventListener("input", coinsAddTypedName);
