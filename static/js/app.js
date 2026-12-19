@@ -10422,6 +10422,29 @@ function coinsAddDelete() {
     coinsStatus("Coin JSON changed, press Save to store it");
 }
 let coinsScanCandidates = [];
+function coinsAddCurrentSpec(kind) {
+    let obj;
+    try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (e) { return ""; }
+    const sym = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
+    const coin = sym ? obj[sym] : null;
+    if (!coin || typeof coin !== "object") return "";
+    const spec = kind === "price" ? coin.price_usd : (coin.sources || {})[{ hashrate: "network_hashrate_hs", block_time: "block_time_s", reward: "reward" }[kind]];
+    if (spec === null || spec === undefined) return "not set";
+    if (typeof spec === "number") return `value ${spec}`;
+    if (typeof spec !== "object") return String(spec);
+    let host = "";
+    try { host = spec.url ? new URL(spec.url).pathname : ""; } catch (e) { host = spec.url || ""; }
+    const mult = spec.multiplier ? `, multiplier ${spec.multiplier}` : "";
+    return spec.url ? `${spec.path} ( ${host}${mult} )` : `value ${spec.value}${mult}`;
+}
+function coinsAddKeepLabels() {
+    ["hashrate", "block_time", "reward", "price"].forEach((kind) => {
+        const first = document.getElementById(`coins-add-pick-${kind}`)?.options[0];
+        if (!first) return;
+        const nothing = first.dataset.nothing === "1";
+        first.textContent = `- keep as it is: ${coinsAddCurrentSpec(kind)}${nothing ? ", nothing matched" : ""} -`;
+    });
+}
 function coinsAddFillPick(kind) {
     const sel = document.getElementById(`coins-add-pick-${kind}`);
     if (!sel) return;
@@ -10429,9 +10452,10 @@ function coinsAddFillPick(kind) {
     const label = (c) => {
         let path = "";
         try { path = c.url ? new URL(c.url).pathname : ""; } catch (e) { path = c.url; }
-        const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}`);
+        const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}${c.derived ? " ( difficulty / block time )" : ""}`);
+        const chain = c.chain ? " [ chain info address ]" : "";
         const near = c.near === undefined ? (scaleNote ? `  [ ${scaleNote.replace(/^, /, "")} ]` : "") : `  [ ${(c.near * 100).toFixed(1)}% off your number${scaleNote} ]`;
-        return (c.url ? `${c.path} = ${c.value}  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`) + near;
+        return (c.url ? `${c.path} = ${c.value}  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`) + near + chain;
     };
     const mk = (text, value) => {
         const o = document.createElement("option");
@@ -10440,7 +10464,9 @@ function coinsAddFillPick(kind) {
         return o;
     };
     const matches = coinsScanCandidates.map((c, i) => [c, i]).filter(([c]) => c.kind === kind);
-    sel.appendChild(mk(matches.length ? "- keep as it is -" : "- nothing matched, keep as it is -", ""));
+    const keep = mk("", "");
+    if (!matches.length) keep.dataset.nothing = "1";
+    sel.appendChild(keep);
     matches.forEach(([c, i]) => sel.appendChild(mk(label(c), String(i))));
     const others = coinsScanCandidates.map((c, i) => [c, i]).filter(([c]) => c.kind === "other");
     if (others.length) {
@@ -10457,7 +10483,7 @@ async function coinsAddScan() {
     if (btn) btn.disabled = true;
     coinsAddStatus("Scanning, this can take up to a minute ...");
     try {
-        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, hints: Object.assign({ hashrate_unit: document.getElementById("coins-add-hint-hashrate-unit")?.value || "" }, Object.fromEntries(["hashrate", "block_time", "reward", "price"].map((k) => {
+        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, hints: Object.assign({ hashrate_unit: document.getElementById("coins-add-hint-hashrate-unit")?.value || "" }, Object.fromEntries(["hashrate", "block_time", "reward", "price", "difficulty", "height"].map((k) => {
             let v = (document.getElementById(`coins-add-hint-${k}`)?.value || "").trim();
             if (k === "hashrate" && /^[\d.,]+$/.test(v)) v += ` ${document.getElementById("coins-add-hint-hashrate-unit")?.value || ""}H/s`;
             return [k, v];
@@ -10466,6 +10492,7 @@ async function coinsAddScan() {
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
         coinsScanCandidates = (body.candidates || []).concat(body.others || []);
         ["hashrate", "block_time", "reward", "price"].forEach(coinsAddFillPick);
+        coinsAddKeepLabels();
         const info = document.getElementById("coins-add-scan-info");
         if (info) info.textContent = `${body.fetched.length} JSON address(es) found ( ${body.tried} tried ), ${(body.candidates || []).length} matching number(s) and ${(body.others || []).length} other number(s) listed. Pick the right one for each, the JSON below updates as you pick, check the values against the explorer.` + (body.notes && body.notes.length ? " " + body.notes.join(" ") : "") + " A reward in the smallest unit ( like 500000000 ) needs reward_divisor set in the JSON.";
         document.getElementById("coins-add-scan")?.classList.remove("hidden");
@@ -10503,6 +10530,7 @@ function coinsAddUsePicked(live) {
     const price = pick("price");
     if (price) { coin.price_usd = spec(price); n++; }
     document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
+    coinsAddKeepLabels();
     coinsAddStatus(n ? `${n} source(s) put into ${sym}, press Test, then Apply` : (live ? "" : "Nothing picked"));
 }
 function coinsAddTypedName() {
@@ -10522,7 +10550,7 @@ function coinsAddOpen() {
     coinsScanCandidates = [];
     const nm = document.getElementById("coins-add-name");
     if (nm) nm.value = "";
-    ["hashrate", "block_time", "reward", "price"].forEach((k) => { const h = document.getElementById(`coins-add-hint-${k}`); if (h) h.value = ""; });
+    ["hashrate", "block_time", "reward", "price", "difficulty", "height"].forEach((k) => { const h = document.getElementById(`coins-add-hint-${k}`); if (h) h.value = ""; });
     const hu = document.getElementById("coins-add-hint-hashrate-unit");
     if (hu) hu.value = "";
     const tk = document.getElementById("coins-add-ticker");

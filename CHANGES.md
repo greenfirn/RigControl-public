@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: "keep as it is" shows what it keeps
+
+- **What:** The first entry of each pick list ( hashrate, block time, reward, price ) said only "- keep as it is -". It now shows what is kept: the current field of that line in the coin JSON ( `path ( address )`, or `value 60`, with the multiplier when there is one, or `not set` ) plus ", nothing matched" when the scan found nothing for that line. It updates when you pick something.
+- **Verified:** `node --check`, jsdom run with the shipped coins.json ( labels show the current path / value, update after a pick ). Not looked at in a browser.
+
+## Scan site: block height hint
+
+- **What:** New **block height** box among the hint boxes. An address that shows a number within 2 % ( at least 50 blocks ) of it is taken as the chain info address: all its numbers are marked "chain info address" and listed first ( after the numbers close to your other hints ), and a note names the field. The height itself is not used as a source value. If nothing matches the hint is ignored and a note says so. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( height 123456, hint 123500: the address is marked and a note names the field ); `node --check`. Not run against a real explorer or in a browser.
+
+## Scan site: difficulty hint
+
+- **What:** New **difficulty** box among the hint boxes ( `123456789`, `1.2e9`, `12.3 G` ). The scan looks for numbers within 30 % of it. With a block time hint too, such a number is listed in the hashrate list as "difficulty / block time" and picking it writes a `multiplier` of 1 / block time ( right for CryptoNote / RandomX style coins, a Bitcoin style difficulty needs another factor, a note says so ). Without a block time a note says one is needed. A hashrate found directly in H/s still comes first and drops the derived entries. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( difficulty 3e6, block time 60: listed as a hashrate with multiplier 1/60 ); `node --check`. Not run against a real explorer or in a browser.
+
 ## Scan site: a unit choice alone works as a hashrate hint
 
 - **What:** Choosing a unit in the hashrate unit list ( KH/s, MH/s, GH/s, TH/s, PH/s ) without typing a hashrate number now tells the scan the site shows the network hashrate in that unit: the numbers whose name says hashrate are listed with that multiplier, and picking one writes `multiplier` into the source. With a number typed the unit still belongs to the number as before. Both servers.

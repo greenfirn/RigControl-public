@@ -3942,18 +3942,18 @@ def _coin_scan_flatten(obj, prefix="", depth=0, out=None, coin=()):
     elif isinstance(obj, str) and re.match(r"^-?\d+(\.\d+)?$", obj.strip()):
         out.append((prefix, float(obj)))
     return out
-COIN_SCAN_TOL = {"hashrate": 0.30, "block_time": 0.10, "price": 0.20, "reward": 0.05}
-COIN_SCAN_SCALES = {"hashrate": (1, 1e3, 1e6, 1e9, 1e12), "block_time": (1,), "price": (1,), "reward": (1, 1e-6, 1e-8, 1e-9, 1e-12)}
+COIN_SCAN_TOL = {"hashrate": 0.30, "block_time": 0.10, "price": 0.20, "reward": 0.05, "difficulty": 0.30}
+COIN_SCAN_SCALES = {"difficulty": (1,), "hashrate": (1, 1e3, 1e6, 1e9, 1e12), "block_time": (1,), "price": (1,), "reward": (1, 1e-6, 1e-8, 1e-9, 1e-12)}
 def _coin_scan_hint_num(text, kind):
     """A typed hint like 1.5 GH/s, 120, 0.07 as a number ( hashrate in H/s ), None when empty or not a number"""
-    m = re.match(r"^\s*\$?([\d][\d.,]*)\s*([KMGTPE]?)(?:H\s*/?\s*s)?\s*$", str(text or ""), re.I)
+    m = re.match(r"^\s*\$?([\d][\d.,]*(?:e[+-]?\d+)?)\s*([KMGTPE]?)(?:H\s*/?\s*s)?\s*$", str(text or ""), re.I)
     if not m:
         return None
     try:
         v = float(m.group(1).replace(",", ""))
     except ValueError:
         return None
-    if kind == "hashrate":
+    if kind in ("hashrate", "difficulty"):
         v *= {"": 1, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}[m.group(2).upper()]
     return v if v > 0 else None
 def _coin_scan_near(v, hints):
@@ -4006,10 +4006,16 @@ def coin_scan_site(site, coin="", name="", hints=None):
     from urllib.parse import urlparse, urljoin
     coin = tuple(dict.fromkeys(t for t in (str(coin or "").strip().lower()[:40], str(name or "").strip().lower()[:40]) if t))
     hint_nums = {}
-    for k in ("hashrate", "block_time", "reward", "price"):
+    for k in ("hashrate", "block_time", "reward", "price", "difficulty"):
         n = _coin_scan_hint_num((hints or {}).get(k), k)
         if n:
             hint_nums[k] = n
+    height = None
+    try:
+        height = float(str((hints or {}).get("height") or "").replace(",", "").strip() or 0) or None
+    except ValueError:
+        height = None
+    height_urls = {}
     notes = []
     start = time.time()
     import urllib.error
@@ -4118,6 +4124,10 @@ def coin_scan_site(site, coin="", name="", hints=None):
         if not leaves:
             continue
         fetched.append(u)
+        if height:
+            hit = [(pa, v) for pa, v in leaves if isinstance(v, (int, float)) and abs(v - height) <= max(50, height * 0.02)]
+            if hit:
+                height_urls[u] = hit[0][0]
         for path, v in leaves:
             nr = _coin_scan_near(v, hint_nums) if hint_nums else None
             if nr:
@@ -4135,6 +4145,16 @@ def coin_scan_site(site, coin="", name="", hints=None):
         for c in candidates:
             if c.get("kind") == "hashrate" and c.get("url") and "near" not in c:
                 c["scale"] = unit_mult
+    if "difficulty" in hint_nums:
+        bt = hint_nums.get("block_time")
+        diff_c = [c for c in candidates if c.get("kind") == "difficulty"]
+        candidates = [c for c in candidates if c.get("kind") != "difficulty"]
+        if diff_c and bt:
+            for c in diff_c:
+                candidates.append({"kind": "hashrate", "url": c["url"], "path": c["path"], "value": c["value"], "near": c["near"], "scale": 1.0 / bt, "derived": "difficulty"})
+            notes.append("Hashrate entries marked difficulty are the difficulty divided by the block time ( right for CryptoNote / RandomX style coins, a Bitcoin style difficulty needs another factor )")
+        elif diff_c:
+            notes.append(f"A number close to your difficulty was found ( {diff_c[0]['path']} ) but it needs a block time hint to be used as the hashrate")
     if hint_nums:
         for c in candidates:
             if c.get("kind") == "other" and "near" not in c:
@@ -4145,12 +4165,20 @@ def coin_scan_site(site, coin="", name="", hints=None):
         return c["near"] if "near" in c else 9
     if any(c.get("kind") == "hashrate" and c.get("near") is not None and c.get("scale") == 1 for c in candidates):
         candidates = [c for c in candidates if not (c.get("kind") == "hashrate" and c.get("near") is not None and c.get("scale") != 1)]
-    candidates.sort(key=_near_key)
+    for c in candidates + others:
+        if c.get("url") in height_urls:
+            c["chain"] = True
+    for u, pa in height_urls.items():
+        notes.append(f"Block height found at {pa} in {u}, the numbers from that address are marked and listed first")
+    if height and not height_urls:
+        notes.append("The block height hint did not match anything, so it was ignored")
+    candidates.sort(key=lambda c: (_near_key(c), 0 if c.get("chain") else 1))
+    others.sort(key=lambda c: 0 if c.get("chain") else 1)
     def _kw(c):
         return any(t in (str(c.get("path") or "") + " " + str(c.get("url") or "") + " " + str(c.get("label") or "")).lower() for t in coin)
     if coin and any(_kw(c) for c in candidates + others):
-        candidates.sort(key=lambda c: (0 if "near" in c else 1, c.get("near", 9), 0 if _kw(c) else 1))
-        others.sort(key=lambda c: 0 if _kw(c) else 1)
+        candidates.sort(key=lambda c: (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, 0 if _kw(c) else 1))
+        others.sort(key=lambda c: (0 if c.get("chain") else 1, 0 if _kw(c) else 1))
     elif coin:
         notes.append("The coin name / ticker did not match anything useful, so it was ignored")
     per = {}
