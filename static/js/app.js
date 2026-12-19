@@ -10298,11 +10298,7 @@ const COINS_ADD_EXAMPLE = {
         "name": "Coin name",
         "algos": ["algo-name"],
         "worker_types": ["gpu"],
-        "sources": {
-            "network_hashrate_hs": { "url": "https://explorer.example.org/api/stats", "path": "hashrate" },
-            "block_time_s": { "value": 60 },
-            "reward": { "value": 1 }
-        },
+        "sources": {},
         "reward_divisor": 1,
         "pool_fee_pct": 1,
         "price_usd": null
@@ -10456,6 +10452,11 @@ function coinsAddHintNumber(kind) {
     }
     return v;
 }
+function coinsAddFmtHs(hs) {
+    const units = [["PH/s", 1e15], ["TH/s", 1e12], ["GH/s", 1e9], ["MH/s", 1e6], ["KH/s", 1e3], ["H/s", 1]];
+    const [name, div] = units.find(([, d]) => hs >= d) || units[units.length - 1];
+    return `${Number((hs / div).toPrecision(4))} ${name}`;
+}
 function coinsAddCurrentSpec(kind) {
     let obj;
     try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (e) { return ""; }
@@ -10464,14 +10465,25 @@ function coinsAddCurrentSpec(kind) {
     if (!coin || typeof coin !== "object") return "";
     const spec = kind === "price" ? coin.price_usd : (coin.sources || {})[{ hashrate: "network_hashrate_hs", block_time: "block_time_s", reward: "reward" }[kind]];
     if (spec === null || spec === undefined) return "not set";
-    if (typeof spec === "number") return `value ${spec}`;
+    const unit = { hashrate: " H/s", block_time: " s", reward: " ( smallest unit, / reward_divisor )", price: " USD" }[kind] || "";
+    if (typeof spec === "number") return `value ${spec}${unit}`;
     if (typeof spec !== "object") return String(spec);
     let host = "";
     try { host = spec.url ? new URL(spec.url).pathname : ""; } catch (e) { host = spec.url || ""; }
     const mult = spec.multiplier ? `, multiplier ${spec.multiplier}` : "";
-    if (!spec.url) return `value ${spec.value}${mult}`;
+    if (!spec.url) return `value ${spec.value}${unit}${mult}`;
     const seen = coinsScanCandidates.find((c) => c.url === spec.url && c.path === spec.path);
-    return `${spec.path}${seen ? ` [${seen.value}]` : ""} ( ${host}${mult} )`;
+    let shown = "";
+    if (seen) {
+        shown = `${seen.value}${unit}`;
+        if (kind === "hashrate" && spec.multiplier) shown += ` = ${coinsAddFmtHs(seen.value * spec.multiplier)}`;
+    } else {
+        const sym = document.getElementById("coins-add-select")?.value || "";
+        const st = sym && typeof coinProfit !== "undefined" && coinProfit && coinProfit.coins ? coinProfit.coins[sym] : null;
+        const live = st ? { hashrate: st.network_hashrate_hs, block_time: st.block_time_s, reward: st.reward_coins, price: st.price_usd }[kind] : null;
+        if (typeof live === "number" && isFinite(live)) shown = kind === "hashrate" ? `now ${coinsAddFmtHs(live)}` : kind === "reward" ? `now ${live} coins` : `now ${live}${unit}`;
+    }
+    return `${spec.path}${shown ? ` [${shown}]` : ""} ( ${host}${mult} )`;
 }
 function coinsAddKeepLabels() {
     ["hashrate", "block_time", "reward", "price"].forEach((kind) => {

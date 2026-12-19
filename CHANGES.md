@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Add/Edit coin: the network hashrate value in "keep as it is"
+
+- **What:** The "keep as it is" line of a source that reads a field from an address showed only the key name when the scan had not listed that field. For an existing coin it now also shows the value the dashboard last fetched, marked `now`: `hashrate[2].hashes_per_second [now 4.123 GH/s]`, `[now 60 s]`, `[now 6.25 coins]`, `[now 0.0712 USD]` ( the values after the multiplier / divisor, as the coin panels use them ). A field the scan did list shows its raw value, and the hashrate with a multiplier also its result in H/s ( `1480 = 1.48 GH/s` ).
+- **Verified:** `node --check`; jsdom run with the shipped coins.json and stubbed fetched numbers ( the four lines show the `now` values ). Not looked at in a browser. A new coin has no fetched numbers, so it shows only what the scan listed.
+
+## Add/Edit coin: units on the "keep as it is" values
+
+- **What:** The current value in the "keep as it is" line now has its unit: `value 60 s` for the block time ( seconds ), `H/s` for the hashrate, `USD` for the price, and the reward is marked as the smallest unit divided by `reward_divisor` ( a reward of 6.25 coins with divisor 1 is just 6.25 ).
+- **Verified:** `node --check`; jsdom run ( labels show the units ). Not looked at in a browser.
+
+## Add/Edit coin: the New example no longer carries made-up values
+
+- **What:** The "New ( example )" coin had made-up sources ( hashrate from `explorer.example.org/api/stats`, block time 60, reward 1 ), which then showed up as the "keep as it is" values and could end up saved as if they were found. The example now has empty `sources` and `price_usd: null`, so "keep as it is" says `not set` until a scan pick or "use your number" fills a line, and Test says which source is still missing.
+- **Verified:** `node --check`; jsdom run ( all four lines show `not set`, Test on the untouched example reports `sources.network_hashrate_hs needs value, or url and path` ). Not looked at in a browser.
+
 ## Add/Edit coin: hints pre-filled for an existing coin
 
 - **What:** Picking an existing coin in the Coin list fills the hint boxes from the numbers the dashboard already fetched for it ( network hashrate with a fitting unit, block time, reward, price ), so a scan of a known coin starts with close-match hints without typing. Difficulty and block height are left empty ( the dashboard does not keep them ). Picking New, or a coin with no fetched numbers yet, clears all the hint boxes.
