@@ -11558,3 +11558,4 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 }
 .color-scheme-style-scroll-wrap > .color-scheme-style-row > .color-scheme-group { flex: 0 1 auto; max-width: 100%; }
 .toolbar-icon-row > .toolbar-style-lock-field { flex: 0 0 100%; }
+.color-scheme-group-panel-style .stat-panel-style-field:has(#info-panel-image-fit-select) { grid-column: 2 / -1; }

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Info Panels group without the open space
+
+**What:** The Info Panels style group has the Show... selector and the Panel BG option on the first row and Shape, Size, Layout, Title below, it was 5 columns and the wide Panel BG box stretched the first column, leaving the open space after the Show... button.
+
+**Verified:** CSS / markup only. NOT seen in a browser.
+
 ## 2026-12-19 - Remove wallpaper X after the WP button
 
 **What:** In the Themes footer the X that removes the main background wallpaper is right after the WP button, it was at the end of the row after BG.
@@ -20,7 +26,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-19 - Themes dialog regrouped from the biggest area to the smallest
 
-**What:** The Themes dialog has six tabs now, from the largest screen area to the smallest: Page ( layout, backgrounds, text colours, info panels style and colours, action output option and colours ), Tabs ( tab bar, tab frame, tab buttons, tab icons, tab info label ), Modules ( worker list, module backgrounds and inputs, popouts ), Toolbars ( align, button shape / size, button icons / text, toolbar text and button colours ), Buttons ( every dialog button ) and Status and ranges ( status bar, watchdog circle, status text colours, ranges ). Every row moved as it was, no element id changed ( checked before / after ), the colour rows that were mixed in "Page and tabs" now sit with what they colour.
+**What:** The Themes dialog has six tabs now, from the largest screen area to the smallest: Page ( layout, backgrounds, text colours, info panels style and colours, info panel and action output colours with the new text indicator option ), Tabs ( tab bar, tab frame, tab buttons, tab icons, tab info label ), Modules ( worker list, module backgrounds and inputs, popouts ), Toolbars ( align, button shape / size, button icons / text, toolbar text and button colours ), Buttons ( every dialog button ) and Status and ranges ( status bar, watchdog circle, status text colours, ranges ). Every row moved as it was, no element id changed ( checked before / after ), the colour rows that were mixed in "Page and tabs" now sit with what they colour.
 
 **Verified:** all ids present before and after, `node --check app.js`. NOT opened in a browser, so spacing / column layout in the new tabs is unchecked.
 

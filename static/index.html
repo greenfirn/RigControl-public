@@ -1199,9 +1199,20 @@
 </select>
 </span></div></div><div class="color-scheme-group color-scheme-group-panel-style">
 <div class="color-scheme-group-title">Info Panels</div>
-<div class="stat-panel-style-row box-grid" style="--cols:5">
+<div class="stat-panel-style-row box-grid" style="--cols:4">
 <span class="stat-panel-style-field">
 <button aria-label="Info panels" class="cmd-btn secondary info-panels-toggle" id="btn-info-panels-toggle" title="Choose which info panels to show" type="button"><span>Show...</span><span>▾</span></button>
+</span><span class="stat-panel-style-field">
+<label for="info-panel-image-fit-select">Panel BG</label>
+<select class="cmd-select" id="info-panel-image-fit-select" title="How the info panels background image is scaled/positioned inside each panel">
+<option value="cover">Window View (fill, may crop)</option>
+<option value="contain">Shrink to Edges (no crop)</option>
+<option value="stretch">Stretch to Fill</option>
+<option value="center">Center (original size)</option>
+<option value="tile">Tile (repeat at original size)</option>
+<option value="tile-contain">Tile (shrink, then repeat)</option>
+</select>
+<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-info-panel-image-clear" title="Remove the info panels background image" type="button">✕</button>
 </span>
 <span class="stat-panel-style-field">
 <label for="info-panel-shape-select">Shape</label>
@@ -1233,28 +1244,7 @@
 <option value="top">Top</option>
 </select>
 </span>
-<span class="stat-panel-style-field">
-<label for="info-panel-image-fit-select">Panel BG</label>
-<select class="cmd-select" id="info-panel-image-fit-select" title="How the info panels background image is scaled/positioned inside each panel">
-<option value="cover">Window View (fill, may crop)</option>
-<option value="contain">Shrink to Edges (no crop)</option>
-<option value="stretch">Stretch to Fill</option>
-<option value="center">Center (original size)</option>
-<option value="tile">Tile (repeat at original size)</option>
-<option value="tile-contain">Tile (shrink, then repeat)</option>
-</select>
-<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-info-panel-image-clear" title="Remove the info panels background image" type="button">✕</button>
-</span>
-</div>
-</div><div class="color-scheme-group color-scheme-group-action-output">
-<div class="color-scheme-group-title">Action Output</div>
-<div class="stat-panel-style-row box-grid" style="--cols:1">
-<span class="stat-panel-style-field">
-<label class="checkbox-label" for="action-output-indicator-off" title="Checked: the action output box no longer shows a colored border for 10 seconds when new text is added">
-<input id="action-output-indicator-off" type="checkbox"/>
-<span class="checkbox-text">Disable new text indicator</span>
-</label>
-</span>
+
 </div>
 </div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Page backgrounds</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
 <label for="color-surface-app">Main Background</label>
@@ -1328,7 +1318,12 @@
 <label for="size-action-output">Action Output</label>
 <span class="size-cell"><input class="size-picker-input" id="size-action-output" max="24" min="8" step="1" title="Action output text size ( the 'Mode: GPU' line )" type="number"/></span>
 <span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input class="color-picker-input" id="color-action-output-text" title="Action output text colour ( and its time )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input class="color-picker-input" id="color-action-output-bg" title="Action output background ( the line at the top )" type="color"/><button class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent" type="button">✕</button></span></span></span>
-</div></div></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="tabs"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Tab bar</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
+</div><div class="color-picker-row-wide" style="grid-column:1 / -1;margin-left:14px"><span class="stat-panel-style-field">
+<label class="checkbox-label" for="action-output-indicator-off" title="Checked: the action output box no longer shows a colored border for 10 seconds when new text is added">
+<input id="action-output-indicator-off" type="checkbox"/>
+<span class="checkbox-text">Disable new text indicator</span>
+</label>
+</span></div></div></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="tabs"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Tab bar</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
 <label for="tab-align-select">Tab Align</label>
 <select class="cmd-select" id="tab-align-select" title="Top tabs only: center the tab row or align it to the left">
 <option value="centered">Centered</option>
