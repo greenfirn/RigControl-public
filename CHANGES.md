@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Starred CPU rows: short CPU names
+
+- What: Starred CPU rows show the model starting at the family ( e.g. "Ryzen 9 7950X3D" ) without AMD / Intel, "16-Core Processor" or clock text. The CPU watts lookup still uses the full reported name.
+- Verified: `node --check` and a node test of the name pattern on sample names. Not run in a browser.
+
+## Starred GPU rows: short GPU names
+
+- What: The starred GPU rows show just the model ( e.g. "RTX 5070", "RTX 4080 SUPER" ) without NVIDIA / GeForce / memory text; names without an RTX / GTX / RX style model are shown unchanged.
+- Verified: `node --check` and a node test of the name pattern on sample names only. Not run in a browser.
+
 ## CPU Estimates starred rows: one single CPU per model
 
 - What: Starred CPU rows are now per single CPU ( "<model> ( your CPU )" ): the values of workers with the same CPU model are averaged instead of added together. Mine column = number of those CPUs.

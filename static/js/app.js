@@ -22761,8 +22761,11 @@ function profitOwnCpuRows(rows, device) {
         if (!d || d.exclude_from_totals) return;
         const units = [];
         if (isCpu) {
-            const brand = (wdCpuInfo(d) || {}).brand || "";
-            if (brand) { const w0 = cpuWattsFor(brand); units.push({ brand, frac: 1, watts: w0 ? w0.watts : 0, cnt: 1 }); }
+            const rawCpu = (wdCpuInfo(d) || {}).brand || "";
+            const rm = rawCpu.match(/(Ryzen\s+(?:Threadripper\s+(?:PRO\s+)?|AI\s+)?(?:[3579]\s+)?(?:PRO\s+)?[A-Za-z]*\d{3,5}[A-Za-z0-9]*)|(EPYC\s+\w+)|(Core\(TM\)\s*(?:Ultra\s+\d\s+)?i?\d?-?\w+)|(Xeon[^@]*?\w*-?\d{4}\w*)/i);
+            let brand = rm ? rm[0].replace(/\(TM\)|\(R\)/g, "").replace(/\s+/g, " ").trim() : rawCpu.replace(/\(TM\)|\(R\)|\bCPU\b|\bProcessor\b|\d+-Core|@.*$|^(AMD|Intel)\s+/gi, "").replace(/\s+/g, " ").trim();
+            if (/^Core\s+i/i.test(brand) === false && /^i\d-/i.test(brand)) brand = "Core " + brand;
+            if (brand) { const w0 = cpuWattsFor(rawCpu); units.push({ brand, frac: 1, watts: w0 ? w0.watts : 0, cnt: 1 }); }
         } else {
             let g = DataHelper.getGpus(d);
             if (!g || !g.length) g = DataHelper.getAllGpus(d) || [];
@@ -22770,7 +22773,9 @@ function profitOwnCpuRows(rows, device) {
             const pwMap = DataHelper.getGpuPowerMap(d) || {};
             const models = new Map();
             g.forEach((x, i) => {
-                const m = String(DataHelper.getGpuName(x) || "").trim();
+                const full = String(DataHelper.getGpuName(x) || "").trim();
+                const mm = full.match(/\b(RTX|GTX|GT|RX|Arc|Radeon\s+VII|Titan)\s*([A-Z]?\d{3,4}[A-Za-z]?)(\s+(?:Ti|SUPER|XTX|XT|GRE))*(?:\s+Ti)?/i);
+                const m = mm ? mm[0].replace(/\s+/g, " ").trim() : full;
                 if (!m) return;
                 const idx = x.index ?? i;
                 const u = models.get(m) || { brand: m, hr: 0, watts: 0, cnt: 0 };
