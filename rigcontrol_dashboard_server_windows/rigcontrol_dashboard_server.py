@@ -3065,6 +3065,7 @@ async def handle_rig_report(data: dict, now: float):
     was_offline = record_rig_report(rig_name, data, now)
     if data.get("type") != "check" and record_miner_versions(rig_name, data):
         spawn_bg(save_all_settings_async())
+        spawn_bg(push_miner_updates_if_changed())
     follow_up_pending_cmds(rig_name, now, was_offline)
     if data.get("type") == "check":
         up = data.get("uptime")
@@ -3506,6 +3507,17 @@ def apply_miner_template_versions(ups):
     return changed
 async def push_miner_updates():
     await ws_send_all({"miner_updates": miner_updates_payload()})
+_miner_updates_last_push = ""
+async def push_miner_updates_if_changed():
+    """A worker reported a new miner version: tells the open dashboards when the list of outdated workers is not what they were last sent"""
+    global _miner_updates_last_push
+    try:
+        key = json.dumps(miner_updates_payload(), sort_keys=True, default=str)
+    except Exception:
+        return
+    if key != _miner_updates_last_push:
+        _miner_updates_last_push = key
+        await push_miner_updates()
 async def check_miner_versions():
     """One check now: looks up the latest releases ( thread ), keeps them, tells the dashboards"""
     global _miner_check_running

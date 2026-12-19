@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## "Workers need a miner update" message now updates when a worker reports the new version
+
+- **What:** the server kept the miner version each worker reports, but only told the open dashboards the list of outdated workers when a page connected or after a version check, so after updating the rigs the message stayed ( with the old rigs ) until a reload or the next check. Now, when a worker's reported miner version changes, the server compares the outdated list with the last one sent and pushes it to the dashboards if it differs ( `push_miner_updates_if_changed`, both servers ). The message then drops each worker as it reports the new version, and goes away when none is left.
+- **Verified:** `py_compile` both servers; logic read through only, not run against real workers. Note the list is built from the versions workers report, so a rig whose miner was not restarted after the update ( the message says "restart miners to update" ) still reports the old version and stays listed; and the message listing the one remaining rig is expected. Restart the dashboard server container ( or `--update`, which restarts it ) for this to apply.
+
+## Windows agent: gpu / cpu / aux start, stop, restart never reached miner control
+
+- **What:** in `rigcontrol_agent_win.py` the command dispatch was `if flightsheet / elif oc script / elif FAN_CONTROL_AVAILABLE / else cpu|gpu|aux.start|stop|restart`. When the fan module is present (the normal install) the fan branch was always taken, `fan_control.handle()` returned None for `gpu.restart`, and the command fell through to `rigcontrol_cmd.bat`, which does `sc stop / sc start miner-control_gpu` - a service that does not exist when the agent runs the miners itself - so nothing happened. Now the fan handler is tried and, when it is not a fan command, `cpu|gpu|aux .start/.stop/.restart` goes to `miner_control.control()` ( the agent's own miner control ).
+- **Verified:** `py_compile`; read through the dispatch. NOT run on a Windows rig: restart on a real worker not tested. This file is hashed: rerun `tools\make-sha256sums.bat`, push, then update the agent on the rig ( `update.bat` ) and restart the agent.
+
 ## Themes > Colors and sizes: "Text" group moved to the bottom right
 
 - **What:** the "Text" box moved from the top of the left column to the bottom of the right column, under "Worker list". Contents and ids unchanged. Markup move only.

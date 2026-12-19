@@ -665,10 +665,10 @@ def handle_command(raw, via_all=False):
                 mc_result = miner_control.apply_flightsheet_command(command, socket.gethostname())
             elif miner_control.handles_oc_script(command):
                 mc_result = miner_control.save_oc_script(command)
-            elif FAN_CONTROL_AVAILABLE:
-                mc_result = fan_control.handle(command)
             else:
-                mm = re.match(r"^(cpu|gpu|aux)\.(start|stop|restart)$", first_line)
+                if FAN_CONTROL_AVAILABLE:
+                    mc_result = fan_control.handle(command)
+                mm = re.match(r"^(cpu|gpu|aux)\.(start|stop|restart)$", first_line) if mc_result is None else None
                 if mm:
                     r = miner_control.control(mm.group(1), mm.group(2), socket.gethostname())
                     if r is not None:
