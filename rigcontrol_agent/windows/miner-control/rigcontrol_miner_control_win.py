@@ -1041,11 +1041,12 @@ def start_slot(slot, worker_name, adopt=False):
     return "started"
 
 
-def stop_slot(slot):
+def stop_slot(slot, keep_desired=False):
     with _lock:
         flag = _stop_flags.get(slot)
         proc = _procs.get(slot)
-        _set_desired(slot, False)
+        if not keep_desired:
+            _set_desired(slot, False)
         if flag:
             flag.set()
         t = _threads.get(slot)
@@ -1057,6 +1058,20 @@ def stop_slot(slot):
     return "stopped"
 
 
+def shutdown_all():
+    """Stops every running miner gracefully ( Ctrl+C, then kill after the wait ) in parallel and runs the GPU reset of the flightsheets
+    that ask for it. The slots stay "should run", so they are started again when the agent starts. Used by stop.request = miners"""
+    slots = [x for x in SLOTS if slot_configured(x) and (slot_running(x) or _read_pid(x))]
+    ts = []
+    for x in slots:
+        t = threading.Thread(target=lambda sl=x: stop_slot(sl, keep_desired=True), daemon=True)
+        t.start()
+        ts.append(t)
+    for t in ts:
+        t.join(60)
+    return slots
+
+
 def restart_slot(slot, worker_name):
     stop_slot(slot)
     time.sleep(1)
@@ -1064,8 +1079,7 @@ def restart_slot(slot, worker_name):
 
 
 def control(slot, action, worker_name):
-    """cpu / gpu / aux .start .stop .restart. None when the slot has no flightsheet from this agent ( the service commands
-    of rigcontrol_cmd.bat then handle it )"""
+    """cpu / gpu / aux .start .stop .restart. None when the slot has no flightsheet from this agent"""
     if slot not in SLOTS or not slot_configured(slot):
         return None
     if action == "start":

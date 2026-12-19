@@ -13,16 +13,30 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo == disabling and stopping the %SVC% service ==
+echo == stopping the miners cleanly, then the agent ^( service %SVC% ^) ==
+set "SVCINST=0"
 sc query %SVC% >nul 2>&1
-if errorlevel 1 (
-    echo the service %SVC% is not installed, stopping what is running anyway
-) else (
-    sc config %SVC% start= disabled
-    net stop %SVC%
-)
+if not errorlevel 1 set "SVCINST=1"
+if "%SVCINST%"=="0" echo the service %SVC% is not installed, stopping what is running anyway
+if "%SVCINST%"=="1" sc config %SVC% start= disabled
+if "%SVCINST%"=="1" start "" /b cmd /c "net stop %SVC% >nul 2>&1"
+timeout /t 2 /nobreak >nul
+echo miners> "%DIR%\stop.request"
+set "WAITN=0"
+:waitagent
+powershell -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rigcontrol_agent_win.py*' -and $_.ProcessId -ne $PID -and $_.Name -notlike 'nssm*' }) { exit 1 }"
+if not errorlevel 1 goto agentgone
+set /a WAITN+=1
+if %WAITN% GEQ 45 goto agentstuck
+if %WAITN% EQU 1 echo waiting for the agent to stop the miners ^( Ctrl+C, then the GPU reset if the flightsheet asks for it ^) ...
+timeout /t 1 /nobreak >nul
+goto waitagent
+:agentstuck
+echo the agent did not stop in 45 seconds ^( an agent from before this version does not know stop.request ^), ending what is left ...
+:agentgone
+del /q "%DIR%\stop.request" >nul 2>&1
 
-echo == stopping the miners, the fan curve and the agent ==
+echo == making sure nothing is left: miners, fan curve and agent ==
 powershell -NoProfile -Command "$m=[IO.Path]::GetFullPath('%DIR%\miners'); $me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and ( ( $_.ExecutablePath -and $_.ExecutablePath.StartsWith($m, 'OrdinalIgnoreCase') ) -or ( $_.CommandLine -and ( $_.CommandLine -like '*rigcontrol_fan_curve_win.py*' -or $_.CommandLine -like '*rigcontrol_agent_win.py*' ) ) ) } | ForEach-Object { Write-Host ('stopping '+$_.Name+' pid '+$_.ProcessId); Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 del /q "%DIR%\miner-control\pids\*.pid" >nul 2>&1
 timeout /t 2 /nobreak >nul

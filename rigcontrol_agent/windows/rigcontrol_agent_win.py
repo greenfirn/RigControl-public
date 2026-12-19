@@ -936,7 +936,8 @@ def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
 STOP_REQUEST_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stop.request")
 def stop_request_watch():
     """update.bat creates stop.request to stop the agent cleanly: under NSSM the Ctrl+C of net stop does not reach the agent, so the
-    service stop always ran into its timeout. The miners keep running ( the next agent run adopts them )"""
+    service stop always ran into its timeout. The miners keep running ( the next agent run adopts them ). kill-service.bat writes
+    "miners" into it: the miners are stopped gracefully first ( Ctrl+C, GPU reset ), they are started again when the agent starts"""
     try:
         os.remove(STOP_REQUEST_FILE)
     except OSError:
@@ -944,11 +945,24 @@ def stop_request_watch():
     while True:
         time.sleep(1)
         if os.path.exists(STOP_REQUEST_FILE):
-            log("Stop requested ( stop.request ), the agent exits now, the miners keep running")
+            try:
+                with open(STOP_REQUEST_FILE, "r", encoding="utf-8", errors="replace") as f:
+                    what = f.read().strip().lower()
+            except OSError:
+                what = ""
             try:
                 os.remove(STOP_REQUEST_FILE)
             except OSError:
                 pass
+            if what.startswith("miners") and MINER_CONTROL_AVAILABLE:
+                log("Stop requested ( stop.request: miners ), stopping the miners gracefully, then the agent exits")
+                try:
+                    done = miner_control.shutdown_all()
+                    log(f"Miners stopped: {', '.join(done) or 'none were running'}")
+                except Exception as e:
+                    log(f"Stopping the miners failed: {e}")
+            else:
+                log("Stop requested ( stop.request ), the agent exits now, the miners keep running")
             try:
                 mqtt_client.disconnect()
             except Exception:

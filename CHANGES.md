@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## kill-service.bat: stops the miners cleanly through the agent, then the service
+
+- **What:** `kill-service.bat` used to force-kill every miner ( `Stop-Process -Force` ). It now first stops the service in the background and writes `miners` into `stop.request`; the agent ( `stop_request_watch` ) then stops every running miner gracefully in parallel ( Ctrl+C, 10 s wait, then kill, and the GPU reset of flightsheets with reset_oc ), logs "Miners stopped: ...", and exits. The slots stay "should run", so `start-service.bat` starts them again. `kill-service.bat` waits up to 45 s for the agent to be gone, then the old force-kill part still runs for anything left ( miners, fan curve, agents in a window ), the fans go back to automatic and the service stays disabled as before. New `shutdown_all()` and `stop_slot(slot, keep_desired=True)` in the miner control; `README-windows-services.txt` line updated. `update.bat` still writes plain `stop.request` ( the miners keep running ).
+- **Verified:** `py_compile`; batch read through, not run ( no Windows here ): neither the graceful stop nor the wait loop were run on a rig. An agent from before this version does not know `stop.request`: kill-service.bat then waits the 45 s and force-kills as before, so the clean path works from the next update on. Hashed files: rerun `tools\make-sha256sums.bat`.
+
 ## Old Windows launcher files removed
 
 - **What:** `rigcontrol_agent/windows/start-logs.bat`, `start-quanpool-miner.bat` and `start-neb-log-output.bat` ( launchers from the NSSM miner service days ) are deleted from the repo. They are not in `update.bat`'s copy list, so rigs are not touched. Delete them in your repo with `remove-old-windows-launchers.bat` in the repo root ( run it once, it deletes itself ), then run `tools\make-sha256sums.bat` before pushing.

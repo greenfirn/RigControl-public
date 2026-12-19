@@ -15,7 +15,8 @@ install-service.bat ( run as administrator, it downloads nssm.exe itself when it
 pre-release from nssm.cc, SHA1 checked against nssm.cc/builds, the 2.24 release fails to start services on Windows 10 and later; needs
 and the .venv that run.bat creates ) installs the agent as the service "rigcontrol-agent" with NSSM: it starts at boot without a
 login, is started again 5 seconds after the agent exits or crashes, and its output goes to logs\agent.log ( rotated at 5 MB,
-follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-service.bat removes it. kill-service.bat ( administrator ) stops the service and everything it runs: the miners ( every program
+follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-service.bat removes it. kill-service.bat ( administrator ) stops the service and everything it runs: the agent is asked ( stop.request ) to stop the miners gracefully first
+( Ctrl+C, the GPU reset of the flightsheet ), then anything left is ended: the miners ( every program
 from the agent's miners folder ), the fan curve and any agent in a window, then sets the fans back to automatic with py-nvtool --setfan 0. It also disables the service so it does not start at boot
 ( to use it again run start-service.bat: it enables the service and starts it ).
 update.bat stops and starts the
