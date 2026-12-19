@@ -4036,7 +4036,11 @@ _COIN_IDENT_TICKER_KEYS = ("symbol", "ticker", "coin_symbol", "currency_symbol",
 _COIN_IDENT_NAME_KEYS = ("coin_name", "coinname", "currency_name", "chain_name", "network_name", "coin", "name", "chain", "network")
 def _coin_scan_identity(html, jsons):
     """Coin name / ticker guessed from the explorer page title and from name / symbol fields of the JSON answers ( a hint only, the user checks it )"""
-    ident = {"name": "", "ticker": "", "from": ""}
+    ident = {"name": "", "ticker": "", "from": "", "algos": []}
+    algos = []
+    def add_algo(v):
+        if isinstance(v, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_+.-]{1,24}", v.strip()) and v.strip().lower() not in algos:
+            algos.append(v.strip().lower())
     def ok_name(v):
         return isinstance(v, str) and 2 <= len(v.strip()) <= 40 and not re.search(r"https?:|[<>{}/\\]", v) and not re.fullmatch(r"[\d\W]+", v.strip())
     def ok_tick(v):
@@ -4049,6 +4053,8 @@ def _coin_scan_identity(html, jsons):
             for k, v in o.items():
                 kl = str(k).lower()
                 if isinstance(v, str):
+                    if kl in ("algo", "algorithm", "pow", "pow_algorithm", "pow_algo", "hash_algorithm", "hashing_algorithm", "mining_algorithm", "consensus"):
+                        add_algo(v)
                     if kl in _COIN_IDENT_TICKER_KEYS and ok_tick(v):
                         rank = (_COIN_IDENT_TICKER_KEYS.index(kl), depth)
                         if "t" not in best or rank < best["t"][0]:
@@ -4063,6 +4069,7 @@ def _coin_scan_identity(html, jsons):
             walk(o[0], depth + 1, path)
     for j in jsons[:12]:
         walk(j, 0, "")
+    ident["algos"] = algos[:6]
     if "n" in best:
         ident["name"] = best["n"][1]
     if "t" in best:
@@ -4188,6 +4195,26 @@ def coin_scan_site(site, coin="", name="", hints=None):
                 elif u.startswith("/"):
                     u = origin + u
                 add(u)
+        bases = []
+        rel_paths = []
+        for t in texts:
+            for m in re.finditer(r"[\"'`](https?://[A-Za-z0-9.-]+(?::\d+)?)/?[\"'`]", t):
+                b = m.group(1)
+                if b not in bases and urlparse(b).netloc != p.netloc and re.search(r"api|web|rpc|backend|data", b, re.I):
+                    bases.append(b)
+            for m in re.finditer(r"[\"'`](/(?:web|v\d|rest|json|public|data|analytics|stats|chain|network|market|blocks?|info)(?:/[A-Za-z0-9_.-]+){0,4}(?:\?[A-Za-z0-9_=&.-]{0,40})?)[\"'`]", t):
+                rp = m.group(1)
+                if len(rp) < 80 and rp not in rel_paths and not re.search(r"\.(js|css|png|svg|html?)(\?|$)", rp, re.I):
+                    rel_paths.append(rp)
+        host = p.hostname or ""
+        if host and not host.startswith("api.") and not re.match(r"^[\d.]+$", host):
+            apib = f"{p.scheme}://api.{host.split('www.', 1)[-1]}"
+            if apib not in bases:
+                bases.append(apib)
+        rel_paths.sort(key=lambda r: 0 if re.search(r"hash|stat|network|analytic|market|price|block|info|chain", r, re.I) else 1)
+        for rp in rel_paths[:12]:
+            for b in bases[:2] + [origin]:
+                add(b + rp)
         for path in COIN_SCAN_PATHS:
             add(origin + path)
         candidates += _coin_scan_page_numbers(body, coin)
@@ -4356,7 +4383,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
     try:
         ident = _coin_scan_identity(body if page_json is None else "", ident_jsons)
     except Exception:
-        ident = {"name": "", "ticker": "", "from": ""}
+        ident = {"name": "", "ticker": "", "from": "", "algos": []}
     return {"site": page_url, "fetched": fetched, "tried": tried, "candidates": out, "others": others, "notes": notes, "ident": ident}
 def _coin_source_value(spec, cache):
     if not isinstance(spec, dict):

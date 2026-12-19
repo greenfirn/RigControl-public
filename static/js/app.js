@@ -10739,7 +10739,7 @@ async function coinsAddFindHints() {
         const found = [];
         const put = (kind, c) => {
             const el = document.getElementById(`coins-add-hint-${kind}`);
-            if (!c || !el) return;
+            if (!c || !el || el.value.trim()) return;
             el.value = String(c.value);
             found.push(`${kind.replace("_", " ")} ${c.value}`);
         };
@@ -10755,10 +10755,19 @@ async function coinsAddFindHints() {
         if (nmEl && !nmEl.value.trim() && idn.name) { nmEl.value = idn.name; found.push(`name ${idn.name}`); idChanged = true; }
         if (tkEl && !tkEl.value.trim() && idn.ticker) { tkEl.value = idn.ticker; found.push(`ticker ${idn.ticker}`); idChanged = true; }
         if (idChanged) coinsAddTypedName();
-        const hu = document.getElementById("coins-add-hint-hashrate-unit");
-        if (hu) hu.value = "";
-        const du = document.getElementById("coins-add-hint-difficulty-unit");
-        if (du) du.value = "";
+        const alEl = document.getElementById("coins-add-algos");
+        if (alEl) {
+            const have = alEl.value.split(/[\s,;]+/).filter(Boolean);
+            const keys = new Set(have.map(coinAlgoKey));
+            const added = [];
+            const nameKey = (nmEl ? nmEl.value : "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+            const tickKey = (tkEl ? tkEl.value : "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+            (idn.algos || []).concat([nameKey, tickKey]).forEach((a) => {
+                const k = coinAlgoKey(a);
+                if (a && k && !keys.has(k)) { keys.add(k); have.push(a); added.push(a); }
+            });
+            if (added.length) { alEl.value = have.join(" "); coinsAddApplyAlgos(); found.push(`algos +${added.join(" +")}`); }
+        }
         coinsAddStatus(found.length ? `Hints filled: ${found.join(", ")}. Check the numbers and units against the site, then press Scan site` : "No numbers found to use as hints" + (body.notes && body.notes.length ? ` ( ${body.notes[0]} )` : ""));
     } catch (err) {
         coinsAddStatus(`Find hints failed ( ${err.message} )`);

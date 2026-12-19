@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Find hints adds algo names
+
+- What: **Find hints** now also adds to the **Algos** box ( nothing is replaced or removed, names already there, in any spelling, are skipped ): algorithm names found in the explorer JSON ( fields like `algorithm`, `algo`, `pow`, `hash_algorithm` ) and the coin name and ticker from the boxes above ( lower case ), so `pearl pearlhash prl` can build up by itself. The JSON below follows. Both servers ( `ident.algos` in the scan answer ) + front end.
+- Verified: `node --check`, `py_compile` both servers, the guessing helper on a sample JSON ( `algorithm: PearlHash` -> `pearlhash` ). Not run against a real explorer or in a browser.
+
+## Find hints keeps filled boxes
+
+- What: **Find hints** only fills hint boxes that are empty, a value you typed ( or an earlier Find hints put there ) is kept, and the hashrate / difficulty unit lists are no longer reset to H/s / plain. Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
+## Scan site: also finds /web/... style API paths in the explorer scripts
+
+- What: Add/Edit coin > Scan site only followed API addresses with `api` / `ext` in them plus a fixed list of `/api/...` paths, so explorers whose API looks like `https://api.prlscan.com/web/analytics/hashrate` ( PRLScan ) were not found, and an API host root ( `api.prlscan.com` ) answers 404. It now also collects paths in the page scripts that start with `/web`, `/v1`, `/rest`, `/json`, `/analytics`, `/stats`, `/chain`, `/network`, `/market`, `/blocks`, `/info` ..., and tries them on the explorer address, on API hosts written in the scripts, and on `api.<explorer host>`. Enter the explorer web page ( `prlscan.com` ), not the API host. Both servers.
+- Verified: local fake explorer ( page title + script holding `"/web/analytics/hashrate?range=24h"` and `"/web/blocks?limit=1"` ): hashrate, reward and height listed, name `Pearl` / ticker `PRL` found; `py_compile` both servers. NOT run against the real prlscan.com ( its page is script-built, I could only see the page head ) or in a browser.
+
 ## Find hints also looks for the coin name and ticker
 
 - What: **Find hints** now also guesses the coin name and ticker from the explorer: `symbol` / `ticker` / `coin_name` / `name` / `coin` style fields of the JSON answers it read, and the page title ( `Zecnero (ZMR) Block Explorer | Home` gives `Zecnero` and `ZMR` ). They are only put in the **coin name** / **ticker** boxes when those are empty ( a typed value is never replaced ), the status line lists them, and for a new coin the JSON below follows. It is a guess, check it. The scan answer has a new `ident` field. Both servers + front end.
