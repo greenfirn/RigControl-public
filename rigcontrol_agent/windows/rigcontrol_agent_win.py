@@ -1071,8 +1071,13 @@ def main():
             mqtt_client.loop_forever()
         except KeyboardInterrupt:
             log("Shutdown requested by user")
-            mqtt_client.disconnect()
-            break
+            try:
+                mqtt_client.disconnect()
+            except Exception:
+                pass
+            log("The agent exits now, the miners keep running")
+            time.sleep(0.3)
+            os._exit(0)
         except ConnectionRefusedError:
             log("Connection refused - broker may be down")
             time.sleep(5)
@@ -1085,6 +1090,7 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         print("\nAgent stopped by user")
+        os._exit(0)
     except Exception as e:
         log(f"Fatal error: {e}")
         sys.exit(1)

@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: exits at once on Ctrl+C ( the service stop took 20 s )
+
+- **What:** on a service stop NSSM's Ctrl+C reaches the agent ( the agent log of the stopped runs ends with "Shutdown requested by user" and "MQTT disconnected gracefully" ), but the process then stayed alive until NSSM's timeout and the 20 s kill of `update.bat`; in that state the `stop.request` watcher did not react either ( a separate test of the watcher, with the agent running normally, worked: file removed, "Stop requested" logged ). Most likely Python was held in its normal shutdown ( a non-daemon thread or cleanup ). The Ctrl+C handler now logs "The agent exits now, the miners keep running" and ends the process with `os._exit(0)` right after the MQTT disconnect; the same for the `__main__` handler. The miners are separate processes and are not touched. The stop.request path stays.
+- **Verified:** `py_compile`. Not run on a rig: that the cause is the Python shutdown hang is a deduction from the logs, not confirmed. Check on the next update: the log should end with "The agent exits now" and `update.bat` should not print "still not stopped after 20 seconds". Hashed file: rerun `tools\make-sha256sums.bat`, push, then get-update.bat / update.bat. The running agent is still the old one for the first update after this, so the 20 s wait will most likely show once more.
+
 ## update.bat: says whether the agent took stop.request
 
 - **What:** 3 seconds into the service stop wait, `update.bat` prints either "The agent took the stop request." ( the file is gone, the agent's watcher read and removed it ) or "The agent has not picked up stop.request yet ..." ( the file is still there ). Needed to find out why the stop still takes 20 s on a rig: the agent log showed no "Stop requested" line, only the Ctrl+C path ( "Shutdown requested by user" ).
