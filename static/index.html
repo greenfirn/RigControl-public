@@ -4323,16 +4323,7 @@
                                     </label>
                                     <label for="coins-refresh">Refresh ( min )</label>
                                     <input type="number" id="coins-refresh" class="fs-field-input" min="1" max="1440" step="1" value="10" style="width: 70px;">
-                                </div>
-                            </div>
-                            <div class="coins-opt-group">
-                                <div class="coins-opt-title">Actions</div>
-                                <div class="coins-opt-row">
-                                    <button type="button" class="cmd-btn" id="btn-coins-save" title="Validate and save the coin JSON on the server, then fetch the numbers">Save</button>
-                                    <button type="button" class="cmd-btn secondary" id="btn-coins-add" title="Add, edit or delete one coin in the coin JSON box below">Add/Edit coin</button>
-                                    <button type="button" class="cmd-btn secondary" id="btn-coins-fee" title="Add or edit a miner fee ( per algo ) or a pool fee ( by pool address ) used in the profit numbers">Add/Edit fees</button>
                                     <button type="button" class="cmd-btn secondary" id="btn-coins-run" title="Fetch the numbers now with the saved settings">Refresh now</button>
-                                    <button type="button" class="cmd-btn secondary" id="btn-coins-hw" title="Add or edit a GPU, CPU or system price with a dialog">Add/Edit hardware prices</button>
                                 </div>
                             </div>
                             <div class="coins-opt-group">
@@ -4347,6 +4338,13 @@
                                 </div>
                             </div>
                             <div class="coins-opt-group">
+                                <div class="coins-opt-title">Hardware</div>
+                                <div class="coins-opt-row">
+                                    <label for="coins-hw-system" id="coins-hw-system-label">System ( default per worker )</label>
+                                    <input type="number" id="coins-hw-system" class="fs-field-input" min="0" max="10000000" step="1" value="0" style="width: 100px;" title="Price of the rest of the worker ( board, PSU, RAM, case ), one per worker, added to the CPU side of the ROI tile">
+                                </div>
+                            </div>
+                            <div class="coins-opt-group">
                                 <div class="coins-opt-title">CPU watts per model</div>
                                 <div class="coins-opt-row">
                                     <label for="coins-cpu-pick">CPU</label>
@@ -4357,12 +4355,21 @@
                                 </div>
                             </div>
                             <div class="coins-opt-group">
-                                <div class="coins-opt-title">Hardware</div>
+                                <div class="coins-opt-title">Save</div>
                                 <div class="coins-opt-row">
-                                    <label for="coins-hw-system" id="coins-hw-system-label">System ( default per worker )</label>
-                                    <input type="number" id="coins-hw-system" class="fs-field-input" min="0" max="10000000" step="1" value="0" style="width: 100px;" title="Price of the rest of the worker ( board, PSU, RAM, case ), one per worker, added to the CPU side of the ROI tile">
+                                    <button type="button" class="cmd-btn" id="btn-coins-save" title="Validate and save the coin JSON on the server, then fetch the numbers">Save</button>
                                 </div>
                             </div>
+                            </div>
+                            <div class="coins-options-area">
+                                <div class="coins-opt-group">
+                                    <div class="coins-opt-title">Dialogs</div>
+                                    <div class="coins-opt-row">
+                                        <button type="button" class="cmd-btn secondary" id="btn-coins-add" title="Add, edit or delete one coin in the coin JSON box below">Add/Edit coin</button>
+                                        <button type="button" class="cmd-btn secondary" id="btn-coins-fee" title="Add or edit a miner fee ( per algo ) or a pool fee ( by pool address ) used in the profit numbers">Add/Edit fees</button>
+                                        <button type="button" class="cmd-btn secondary" id="btn-coins-hw" title="Add or edit a GPU, CPU or system price with a dialog">Add/Edit hardware prices</button>
+                                    </div>
+                                </div>
                             </div>
                             <div class="input-help">On the GPUs and CPUs tabs the info panels show coins per day / week / month for the coins below, worked out from the selected workers' hashrate and the network numbers the server fetches. Coins are matched by algorithm name and worker type. A coin shows a USD value in brackets only when price_usd is a number or a price source.</div>
                             <textarea id="coins-json" class="fs-pools-textarea" rows="22" spellcheck="false" title="coins: symbol -> name, algos ( names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: {value} or {url, path} ), reward_divisor, pool_fee_pct, price_usd ( number, {url, path} or null ). The URLs must be public http / https addresses, path looks like hashrate[2].hashes_per_second"></textarea>

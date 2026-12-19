@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Coins tab dialog buttons in their own area
+
+**What:** The buttons that open dialogs ( Add/Edit coin, Add/Edit fees, Add/Edit hardware prices ) are in a second grey bordered area below the options. Refresh now moved to the Coin panels group, the CPU watts Apply and Save are the last two buttons of the options area. No ids changed.
+
+**Verified:** the three button ids are still in the page once each. NOT seen in a browser.
+
 ## 2026-12-19 - Settings > Coins options in a bordered area at the top
 
 **What:** All the options and buttons of the Coins tab are in one grey bordered area at the top, in horizontal groups: Coin panels ( on, refresh ), Actions ( Save, Add/Edit coin, fees, Refresh now, hardware prices ), Power and cost ( default CPU watts, idle CPU, electricity ), CPU watts per model, Hardware ( system price ). The help texts and JSON boxes follow below. No ids changed.
