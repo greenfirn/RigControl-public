@@ -1244,7 +1244,6 @@
 <option value="top">Top</option>
 </select>
 </span>
-
 </div>
 </div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Page backgrounds</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
 <label for="color-surface-app">Main Background</label>
@@ -1275,6 +1274,18 @@
 <span class="size-cell"></span>
 <span class="color-cell">
 <input class="color-picker-input" id="color-surface-flat" title="Dark background inside the tab panels, Overview / GPU's / CPU's and popups" type="color"/>
+</span>
+</div><div class="color-picker-row">
+<label for="color-border-frame">Tab Frame Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-border-frame" title="Grey frame line around the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules ( Send Cmd, Logs / Configs, Quick Actions, updates, Color Scheme and the popups ). Follows Popout Border until you change it" type="color"/>
+</span>
+</div><div class="color-picker-row">
+<label for="color-frame-fill">Tab Frame Background</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-frame-fill" title="The grey band of the frame around the dark area in the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules. Follows Module Backgrounds until you change it" type="color"/>
 </span>
 </div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
 <div class="color-scheme-group-title">Text</div>
@@ -1455,18 +1466,6 @@
 <label for="size-tab">Tab Text</label>
 <span class="size-cell"><input class="size-picker-input" id="size-tab" max="24" min="8" step="1" title="Text size (Tabs): Side panel tab text size" type="number"/></span>
 <span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Color</span><input class="color-picker-input" id="color-nav-tab-text" title="Tab text colour ( inactive tabs )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Active</span><input class="color-picker-input" id="color-nav-tab-text-active" title="Tab text colour ( selected tab )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Hover</span><input class="color-picker-input" id="color-nav-tab-text-hover" title="Tab text colour ( on hover )" type="color"/></span></span>
-</div><div class="color-picker-row">
-<label for="color-border-frame">Tab Frame Border</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input class="color-picker-input" id="color-border-frame" title="Grey frame line around the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules ( Send Cmd, Logs / Configs, Quick Actions, updates, Color Scheme and the popups ). Follows Popout Border until you change it" type="color"/>
-</span>
-</div><div class="color-picker-row">
-<label for="color-frame-fill">Tab Frame Background</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input class="color-picker-input" id="color-frame-fill" title="The grey band of the frame around the dark area in the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules. Follows Module Backgrounds until you change it" type="color"/>
-</span>
 </div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box"><div class="color-scheme-group-title">Tab buttons</div><div class="btn-color-table" style="--cols:2">
 <div class="btn-color-row btn-color-header">
 <span class="btn-color-name"></span>
