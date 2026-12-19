@@ -867,6 +867,7 @@
     </div>
     <div id="coins-add-modal" class="cmd-modal hidden">
         <div class="cmd-dialog templates-miner-dialog">
+            <div class="dialog-resize-handle-corner" title="Drag to resize width and height"></div>
             <div class="cmd-header">
                 <span>Add/Edit coin</span>
                 <span id="coins-add-status" class="wdconfig-status"></span>
@@ -876,6 +877,8 @@
                 <div class="settings-row-horizontal templates-miner-select-row">
                     <label for="coins-add-select">Coin</label>
                     <select id="coins-add-select" class="cmd-select" title="Pick a current coin to load it into the box below for editing, or New for an example"></select>
+                    <input type="text" id="coins-add-name" class="fs-field-input coins-add-site" placeholder="coin name" spellcheck="false" title="The coin's name, typed before scanning: for a new coin it is put into the JSON below, and the scan lists the numbers that mention it first">
+                    <input type="text" id="coins-add-ticker" class="fs-field-input coins-add-ticker" placeholder="ticker" maxlength="12" spellcheck="false" title="The coin's ticker, typed before scanning: for a new coin it becomes the symbol in the JSON below, and the scan uses it to pick the coin out of ticker lists">
                 </div>
                 <div class="settings-row-horizontal templates-miner-select-row">
                     <label for="coins-add-site">Explorer</label>
@@ -890,7 +893,6 @@
                         <label for="coins-add-pick-reward">Reward</label><select id="coins-add-pick-reward" class="cmd-select"></select>
                         <label for="coins-add-pick-price">Price ( USD )</label><select id="coins-add-pick-price" class="cmd-select"></select>
                     </div>
-                    <button class="cmd-btn secondary" id="btn-coins-add-use" title="Put the picked sources into the coin below ( the first coin in the box )">Use picked</button>
                 </div>
                 <div class="input-help">One coin: its symbol as the key, then name, algos ( the names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: a value, or a url and path ), reward_divisor, pool_fee_pct and price_usd. Apply puts it into the coin JSON box in the tab, a coin with the same symbol is replaced. Press Save in the tab to store it on the server.</div>
                 <textarea id="coins-add-text" class="fs-pools-textarea templates-miner-text coins-add-textarea" spellcheck="false"></textarea>

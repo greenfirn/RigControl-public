@@ -11408,3 +11408,15 @@ body #templates-coin-modal .cmd-btn.cancel:hover {
     width: 100%;
     min-width: 0;
 }
+.coins-add-ticker {
+    flex: 0 0 110px;
+    width: 110px;
+    text-transform: uppercase;
+}
+body #coins-add-modal .cmd-dialog {
+    min-width: 520px;
+    min-height: 380px;
+}
+body #coins-add-modal .cmd-body {
+    overflow: auto;
+}

@@ -1,5 +1,30 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Add/Edit coin popup: bottom right corner sizer
+
+- **What:** The Add/Edit coin popup in Settings, Coins has the same bottom right corner sizer as the Manage Pools popup ( drag to change width and height, the JSON box grows with it ). Minimum size 520 x 380 px, the body scrolls when it gets small. The Mappings popups ( Add/Edit algo coin, Miner ) are unchanged.
+- **Verified:** HTML / CSS only, uses the existing resize code ( `initDialogResizeHandles` finds the handle by its class ). Not looked at in a browser.
+
+## Scan site: keywords ignored when they find nothing useful
+
+- **What:** The coin name / ticker keywords only reorder the scan results now when something actually matches them. The keyword probe addresses no longer use up the 30 request limit of the normal scan. When nothing matches, the results are the same as a scan without keywords and a note says the keywords were ignored. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a local fake site ( matching keywords list the keyword hits first, non-matching keywords give the normal result plus the note ). Not run against a real explorer.
+
+## Scan site: coin name and ticker used as keywords
+
+- **What:** When a coin name and / or ticker is typed in the Add/Edit coin popup, the scan also uses them as keywords: it tries coin-specific API paths ( `/api/coins/<ticker>`, `/api/v1/<ticker>/stats`, `/api/<ticker>`, ... and `<the address>/<ticker>` ), looks at the addresses that contain a keyword first ( the 30 request limit hits the others last ), and lists numbers written next to the keyword in the page text ( for example "ZMR price $0.07" ) in the "Other numbers found" group as fixed values. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a local fake site ( without keywords nothing found, with ticker `zmr` the `/api/coins/zmr` endpoint and the page number next to ZMR are listed ). Not run against a real explorer.
+
+## Scan site: live JSON, coin name and ticker boxes
+
+- **What:** In the Add/Edit coin popup, picking an option in a scan list now updates the coin JSON below at once ( the Use picked button is gone ). Right of the Coin list are two boxes, **coin name** and **ticker**, to fill in before scanning: for a new coin the name goes into `name` and the ticker becomes the symbol in the JSON as you type; the scan sends both, lists the numbers whose path or address mention them first, and in ticker lists picks the coin's own row with a `[key=text]` path ( for example `tickers[ticker_id=ZMR_USDT].last_price` ) instead of a position number. When an existing coin is picked the boxes are only search hints and do not change its JSON. Both servers.
+- **Verified:** `py_compile` both servers, `node --check`, jsdom run ( typing name / ticker renames the new coin, scan sends both, picking price / hashrate fills the sources live ), scanner run against a fake ticker list ( ZMR row found by `[ticker_id=...]` ). Not run against a real explorer or in a browser. Picking "keep as it is" again does not undo an earlier pick.
+
+## Scan site: every number can be picked for every line
+
+- **What:** The four pick lists after a scan ( hashrate, block time, reward, price ) showed only the numbers whose names matched, so a line with no match had just "- keep as it is -" and no choice. Now each list shows the matching numbers first, then an "Other numbers found" group with every other numeric field the scan saw ( up to 200 ), so any field can be picked for any line. A line with no match says "nothing matched". The scan result has a new `others` list ( both servers ).
+- **Verified:** `py_compile` both servers, `node --check`, jsdom run ( an "other" number picked for reward lands in `sources.reward` ). Not run against a real explorer / in a browser.
+
 ## Scan site: also accepts an API root address
 
 - **What:** The Explorer box of the Add/Edit coin popup now also takes an API address ( the root like `https://api.example.org/api/v1`, or one endpoint ). If the address answers with JSON it is analysed itself, address-like strings inside it ( an endpoint index ) are followed, and common sub paths under it ( `/difficulty`, `/supply`, `/stats`, `/info`, `/network`, `/getinfo`, ... ) plus the usual explorer paths on the host are tried. An address that answers an HTTP error ( often 404 on an API root ) is no longer a failure, the sub paths are still tried and a note says so. Same 30 request limit and public-address-only checks as before.

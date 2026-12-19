@@ -3923,8 +3923,8 @@ def _coin_scan_get(url, limit=1_000_000, timeout=8):
                 raise
             url = urljoin(url, loc)
     raise ValueError("too many redirects")
-def _coin_scan_flatten(obj, prefix="", depth=0, out=None):
-    """( path, number ) for every numeric value, paths use the same a.b[0].c form as the coin sources"""
+def _coin_scan_flatten(obj, prefix="", depth=0, out=None, coin=()):
+    """( path, number ) for every numeric value, paths use the same a.b[0].c form as the coin sources, a list item that mentions the coin text gets a [key=text] path"""
     if out is None:
         out = []
     if len(out) >= 400 or depth > 6:
@@ -3933,10 +3933,20 @@ def _coin_scan_flatten(obj, prefix="", depth=0, out=None):
         for k, v in obj.items():
             if re.search(r"[.\[\]]", str(k)):
                 continue
-            _coin_scan_flatten(v, f"{prefix}.{k}" if prefix else str(k), depth + 1, out)
+            _coin_scan_flatten(v, f"{prefix}.{k}" if prefix else str(k), depth + 1, out, coin)
     elif isinstance(obj, list):
+        hit = set()
+        if coin:
+            for i, v in enumerate(obj[:2000]):
+                if isinstance(v, dict):
+                    for k2, v2 in v.items():
+                        if isinstance(v2, str) and any(t in v2.lower() for t in coin) and not re.search(r"[\[\]]", v2) and not re.search(r"[\[\]=]", str(k2)):
+                            hit.add(i)
+                            _coin_scan_flatten(v, f"{prefix}[{k2}={v2}]", depth + 1, out, coin)
+                            break
         for i, v in enumerate(obj[:5]):
-            _coin_scan_flatten(v, f"{prefix}[{i}]", depth + 1, out)
+            if i not in hit:
+                _coin_scan_flatten(v, f"{prefix}[{i}]", depth + 1, out, coin)
     elif isinstance(obj, bool) or obj is None:
         pass
     elif isinstance(obj, (int, float)):
@@ -3944,7 +3954,7 @@ def _coin_scan_flatten(obj, prefix="", depth=0, out=None):
     elif isinstance(obj, str) and re.match(r"^-?\d+(\.\d+)?$", obj.strip()):
         out.append((prefix, float(obj)))
     return out
-def _coin_scan_page_numbers(html):
+def _coin_scan_page_numbers(html, terms=()):
     """Labelled numbers read from the page text ( fixed values, not live )"""
     text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html)
     text = re.sub(r"(?s)<[^>]+>", " ", text)
@@ -3970,10 +3980,16 @@ def _coin_scan_page_numbers(html):
         v = num(m.group(1))
         if v is not None:
             found.append({"kind": "reward", "url": None, "path": None, "value": v, "label": m.group(0).strip()[:60]})
-    return found[:12]
-def coin_scan_site(site):
+    for t in terms:
+        for m in re.finditer(re.escape(t) + r"\W{0,12}[A-Za-z/]{0,8}\W{0,12}\$?([\d][\d.,]*)", text, re.I):
+            v = num(m.group(1))
+            if v is not None:
+                found.append({"kind": "other", "url": None, "path": None, "value": v, "label": m.group(0).strip()[:60]})
+    return found[:24]
+def coin_scan_site(site, coin="", name=""):
     """Reads an explorer page, looks for JSON API addresses in it and its scripts plus the usual explorer paths, and lists the numbers that look like network hashrate / block time / reward / price"""
     from urllib.parse import urlparse, urljoin
+    coin = tuple(dict.fromkeys(t for t in (str(coin or "").strip().lower()[:40], str(name or "").strip().lower()[:40]) if t))
     notes = []
     start = time.time()
     import urllib.error
@@ -4048,14 +4064,28 @@ def coin_scan_site(site):
                 add(u)
         for path in COIN_SCAN_PATHS:
             add(origin + path)
-        candidates += _coin_scan_page_numbers(body)
+        candidates += _coin_scan_page_numbers(body, coin)
+    from urllib.parse import quote
+    kw_urls = set()
+    n_before = len(urls)
+    for t in coin:
+        q = quote(t, safe="")
+        for tpl in ("/api/coins/{t}", "/api/coin/{t}", "/api/v1/coins/{t}", "/api/v1/{t}/stats", "/api/{t}/stats", "/api/v1/{t}", "/api/{t}", "/api/network/{t}", "/api/stats/{t}"):
+            add(origin + tpl.format(t=q))
+        if p.path.strip("/"):
+            add(f"{base}/{q}")
+    kw_urls = set(urls[n_before:])
+    if coin:
+        urls.sort(key=lambda u: 0 if any(t in u.lower() for t in coin) else 1)
+    others = []
     fetched = []
     tried = 0
     for u in urls:
         if tried >= 30 or time.time() - start > 45:
             notes.append("Stopped early ( request or time limit )")
             break
-        tried += 1
+        if u not in kw_urls:
+            tried += 1
         try:
             if page_json is not None and u == page_url:
                 j = page_json
@@ -4064,7 +4094,7 @@ def coin_scan_site(site):
                 j = json.loads(raw.decode("utf-8", "replace"))
         except Exception:
             continue
-        leaves = _coin_scan_flatten(j)
+        leaves = _coin_scan_flatten(j, coin=coin)
         if not leaves:
             continue
         fetched.append(u)
@@ -4073,6 +4103,16 @@ def coin_scan_site(site):
                 if rx.search(path) and (kind != "price" or v > 0):
                     candidates.append({"kind": kind, "url": u, "path": path, "value": v})
                     break
+            else:
+                if len(others) < 200:
+                    others.append({"kind": "other", "url": u, "path": path, "value": v})
+    def _kw(c):
+        return any(t in (str(c.get("path") or "") + " " + str(c.get("url") or "") + " " + str(c.get("label") or "")).lower() for t in coin)
+    if coin and any(_kw(c) for c in candidates + others):
+        candidates.sort(key=lambda c: 0 if _kw(c) else 1)
+        others.sort(key=lambda c: 0 if _kw(c) else 1)
+    elif coin:
+        notes.append("The coin name / ticker did not match anything useful, so it was ignored")
     per = {}
     out = []
     for c in candidates:
@@ -4081,7 +4121,7 @@ def coin_scan_site(site):
             out.append(c)
     if not fetched:
         notes.append("No JSON API address was found on that page. The numbers may be filled in by the page's JavaScript from an address that is not written in its files, try the browser developer tools ( Network tab ) and paste the address into the coin JSON.")
-    return {"site": page_url, "fetched": fetched, "tried": tried, "candidates": out, "notes": notes}
+    return {"site": page_url, "fetched": fetched, "tried": tried, "candidates": out, "others": others, "notes": notes}
 def _coin_source_value(spec, cache):
     if not isinstance(spec, dict):
         return spec if isinstance(spec, (int, float)) else None
@@ -5525,7 +5565,7 @@ async def scan_coin_site(payload: dict):
     if not _coin_url_ok(url):
         raise HTTPException(400, "The address must be a public http / https address")
     try:
-        res = await asyncio.to_thread(coin_scan_site, url)
+        res = await asyncio.to_thread(coin_scan_site, url, str((payload or {}).get("coin") or ""), str((payload or {}).get("name") or ""))
     except Exception as e:
         raise HTTPException(502, f"Could not read that page ( {e} )")
     log(f"[CoinProfit] Scanned {res['site']}: {len(res['fetched'])} JSON address(es), {len(res['candidates'])} candidate(s)")
