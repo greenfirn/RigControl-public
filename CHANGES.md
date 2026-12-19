@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - ROI tooltip shows the calculation
+
+**What:** The Estimated ROI tooltip shows the values used, in the primary currency: GPU's hardware cost / profit per day = days, system ( CPU + system prices ) cost / profit per day = days, and the workers / models without a price.
+
+**Verified:** `node --check app.js`. NOT seen in a browser.
+
 ## 2026-12-19 - Raw Content lines use the Advanced style
 
 **What:** The "> Raw Content <" buttons ( Watchdog, Flightsheet, Overclock ) use the same line with larger arrows as the Advanced line, pointing inwards ( the collapsible ones point down / up ). They still open the raw content dialog.

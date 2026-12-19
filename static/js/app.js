@@ -8586,7 +8586,11 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
         const profSys = usdType.cpu - (wattsType.cpu / 1000) * 24 * keWh;
         const days = (has, cost, prof) => (!has ? "--" : cost <= 0 ? "0" : prof > 0 ? `${Math.ceil(cost / prof)}` : "--");
         const dG = days(hasGpuSide, hwc.gpu, profGpu), dS = days(hasSysSide, sysCost, profSys);
-        const roiTip = tipLines("GPU's / system", hwc.missing.length ? `No price for:\n${hwc.missing.join("\n")}` : "");
+        const roiTip = tipLines(
+            hasGpuSide ? `GPU's: ${fmtCoinUsd(hwc.gpu)} / ${fmtCoinUsd(profGpu)} per day = ${dG} days` : "",
+            hasSysSide ? `System: ${fmtCoinUsd(sysCost)} ( CPU ${fmtCoinUsd(hwc.cpu)} + system ${fmtCoinUsd(hwc.sys)} ) / ${fmtCoinUsd(profSys)} per day = ${dS} days` : "",
+            "Profit per day = earnings after fees - electricity",
+            hwc.missing.length ? `No price for:\n${hwc.missing.join("\n")}` : "");
         out.push(`
         <div class="stat-panel" title="${escapeHtml(roiTip)}">
             <div class="stat-panel-value">${escapeHtml(`${dG} | ${dS}`)}</div>
