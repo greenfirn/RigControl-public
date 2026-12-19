@@ -246,9 +246,10 @@ if %WAITN% EQU 3 echo --- net stop said:
 if %WAITN% EQU 3 type "%HERE%netstop.log" 2>nul
 if %WAITN% EQU 3 echo --- service state:
 if %WAITN% EQU 3 sc query %SVCNAME% | find "STATE"
-if %WAITN% EQU 5 echo The agent did not exit by itself, ending the agent process ^( the miners keep running ^) ...
-if %WAITN% EQU 5 powershell -NoProfile -Command "$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.Name -notlike 'nssm*' -and $_.CommandLine -like '*rigcontrol_agent_win.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
-if %WAITN% GEQ 20 goto svcstuck
+if %WAITN% EQU 3 echo NSSM is not finishing the stop, ending the agent process and the service host ^( the miners keep running ^) ...
+if %WAITN% EQU 3 powershell -NoProfile -Command "$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.Name -notlike 'nssm*' -and $_.CommandLine -like '*rigcontrol_agent_win.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+if %WAITN% EQU 3 for /f "tokens=3" %%P in ('sc queryex %SVCNAME% ^| find "PID"') do if not "%%P"=="0" taskkill /f /pid %%P >nul 2>&1
+if %WAITN% GEQ 12 goto svcstuck
 if %WAITN% EQU 1 echo Waiting for the service to finish stopping ...
 set /a RETRYN=%WAITN% %% 4
 if %RETRYN% EQU 0 net stop %SVCNAME% >nul 2>&1
@@ -259,7 +260,7 @@ echo --- net stop said:
 type "%HERE%netstop.log" 2>nul
 echo --- service state:
 sc query %SVCNAME% | find "STATE"
-echo The service is still not stopped after 20 seconds, ending its process ...
+echo The service is still not stopped after 12 seconds, ending its process ...
 for /f "tokens=3" %%P in ('sc queryex %SVCNAME% ^| find "PID"') do if not "%%P"=="0" taskkill /f /t /pid %%P >nul 2>&1
 timeout /t 3 /nobreak >nul
 sc query %SVCNAME% | find "STOPPED" >nul
