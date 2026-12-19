@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Profitability: site_label and device reach the dashboard
+
+**What:** The server only passed a fixed list of keys of each sub tab to the dashboard, so the new `site_label` ( the "Mining estimates for all x | Hashrate" links ) and `device` ( "My CPUs first" ) of `profitability.json` never arrived and the links / label did not change. Both are in the list now ( both servers ).
+
+**Verified:** `py_compile` both servers. NOT run on a real server. Needs `--update --all` on the dashboard server ( server file changed ) and the new `profitability.json` ( the curl ), then Ctrl+F5.
+
 ## 2026-12-19 - "My CPUs first" on the CPU Estimates tab
 
 **What:** The CPU Estimates sub tab says "My CPUs first" and matches the CPU model of each worker ( the same name the CPUs tab shows ) to the CPUs in the answer, so your CPUs sort first and the detail shows the workers. It was labelled "My GPUs first" and only looked at GPUs. A sub tab sets `"device": "cpu"` in `profitability.json` for this ( GPU is the default ). Needs the new `profitability.json` too, the curl for it is in the chat.
