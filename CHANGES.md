@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Themes dialog regrouped from the biggest area to the smallest
+
+**What:** The Themes dialog has six tabs now, from the largest screen area to the smallest: Page ( layout, backgrounds, text colours ), Tabs ( tab bar, tab frame, tab buttons, tab icons, info panels, tab info label, action output ), Modules ( worker list, module backgrounds and inputs, popouts ), Toolbars ( align, button shape / size, button icons / text, toolbar text and button colours ), Buttons ( every dialog button ) and Status and ranges ( status bar, watchdog circle, status text colours, ranges ). Every row moved as it was, no element id changed ( checked before / after ), the colour rows that were mixed in "Page and tabs" now sit with what they colour.
+
+**Verified:** all ids present before and after, `node --check app.js`. NOT opened in a browser, so spacing / column layout in the new tabs is unchecked.
+
+## 2026-12-19 - Coins / Profit tab name and rows
+
+**What:** The Settings tab is named "Coins / Profit". The two bordered areas ( options, dialog buttons ) are full width, each group keeps its size and the groups only wrap to a new row when there is not enough room.
+
+**Verified:** text and CSS only. NOT seen in a browser.
+
 ## 2026-12-19 - Selected count in the worker list header
 
 **What:** The worker list header ( Overview, GPUs and CPUs tabs ) shows `Name ( # )` with the number of selected workers when more than 0, plain `Name` when none is selected.

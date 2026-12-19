@@ -1162,1174 +1162,1100 @@
             </div>
         </div>
     </div>
-    <div id="color-scheme-modal" class="cmd-modal hidden">
-        <div class="cmd-dialog">
-            <div class="cmd-header">
-                <span>Themes</span>
-                <button type="button" class="cmd-header-close" id="btn-color-scheme-close-x" title="Close">&#10005;</button>
-            </div>
-            <div class="cmd-body color-scheme-4col">
-                <div class="color-scheme-tabs" id="color-scheme-tabs">
-                    <button type="button" class="color-scheme-tab-btn active" id="color-scheme-tab-btn-style" data-tab-panel="style" title="Panel shape and size, layout, tab icons and wallpaper">Style &amp; Icons</button>
-                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-colors" data-tab-panel="colors" title="Colour scheme, status colours and text sizes for every list">Colors and Sizes</button>
-                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-buttons" data-tab-panel="buttons" title="Toolbar button icons, size and quick actions">Buttons</button>
-                    <button type="button" class="color-scheme-tab-btn" id="color-scheme-tab-btn-ranges" data-tab-panel="ranges" title="Where each value turns green, yellow or red">Ranges</button>
-                </div>
-                <div class="color-scheme-tab-content">
-                <div class="color-scheme-tab-panel" data-tab-panel="style">
-                <div class="color-scheme-style-scroll-wrap">
-                <div class="color-scheme-style-row">
-                <div class="color-scheme-group color-scheme-group-page-layout">
-                    <div class="color-scheme-group-title">Page Layout</div>
-                    <div class="stat-panel-style-row box-grid" style="--cols:2">
-                        <span class="stat-panel-style-field">
-                            <label for="page-align-select">Page Layout</label>
-                            <select id="page-align-select" class="cmd-select" title="Align the tabs row, workers list/toolbar, and status panel to the left or center them on screen.">
-                                <option value="centered">Centered</option>
-                                <option value="left">Left</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="tab-align-select">Tab Align</label>
-                            <select id="tab-align-select" class="cmd-select" title="Top tabs only: center the tab row or align it to the left">
-                                <option value="centered">Centered</option>
-                                <option value="left">Left</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="workers-align-select">Workers Align</label>
-                            <select id="workers-align-select" class="cmd-select" title="Center the Overview, GPU's and CPU's worker lists, or align them to the left">
-                                <option value="centered">Centered</option>
-                                <option value="left">Left</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-align-select">Info Panels Align</label>
-                            <select id="info-align-select" class="cmd-select" title="Center the info panels at the top, or align them to the left">
-                                <option value="centered">Centered</option>
-                                <option value="left">Left</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="toolbar-align-select">Toolbar Align</label>
-                            <select id="toolbar-align-select" class="cmd-select" title="Center the worker toolbar and filter bar, or align them to the left">
-                                <option value="centered">Centered</option>
-                                <option value="left">Left</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="tab-layout-select">Tab Layout</label>
-                            <select id="tab-layout-select" class="cmd-select" title="Show the main tabs in a left side panel, or in the original row across the top of the page">
-                                <option value="top">Below info panels</option>
-                                <option value="under-output">Above info panels</option>
-                                <option value="side">Side panel</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="subtab-style-select">Sub-tab Style</label>
-                            <select id="subtab-style-select" class="cmd-select" title="Tabs inside a main tab ( Settings, Watchdog, worker detail, flightsheet, theme ): plain text with the active one underlined like the top tabs, or the side tab look ( rounded with an accent tint and bar )">
-                                <option value="underline">Underline</option>
-                                <option value="pill">Side tab</option>
-                            </select>
-                        </span>
-                    </div>
-                </div>
-                <div class="color-scheme-group-stack">
-                <div class="color-scheme-group color-scheme-group-toolbar-style">
-                    <div class="color-scheme-group-title">Toolbar Button Style</div>
-                    <div class="stat-panel-style-row box-grid" style="--cols:2">
-                        <span class="stat-panel-style-field">
-                            <label for="toolbar-btn-shape-select">Shape</label>
-                            <select id="toolbar-btn-shape-select" class="cmd-select" title="Corner rounding of all toolbar buttons and tabs">
-                                <option value="square">Square</option>
-                                <option value="rounded">Rounded</option>
-                                <option value="pill">Pill</option>
-                                <option value="circle">Circle</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="toolbar-btn-size-select">Size</label>
-                            <select id="toolbar-btn-size-select" class="cmd-select" title="Height and padding of all toolbar buttons and tabs">
-                                <option value="compact">Compact</option>
-                                <option value="normal">Normal</option>
-                                <option value="large">Large</option>
-                            </select>
-                        </span>
-                    </div>
-                </div>
-                <div class="color-scheme-group color-scheme-group-info-label">
-                    <div class="color-scheme-group-title">Tab Info Label</div>
-                    <div class="stat-panel-style-row box-grid" style="--cols:3">
-                        <span class="stat-panel-style-field">
-                            <label for="size-info-label">Text size</label>
-                            <input type="number" id="size-info-label" class="size-picker-input" min="8" max="30" step="1" title="Text size of the label row above the tab contents ( workers selected, status )" />
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-label-style-select">Text style</label>
-                            <select id="info-label-style-select" class="cmd-select" title="Default: the workers selected text bold, the status text lighter">
-                                <option value="default">Default</option>
-                                <option value="normal">Normal</option>
-                                <option value="bold">Bold</option>
-                                <option value="italic">Italic</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-label-border-select">Border</label>
-                            <select id="info-label-border-select" class="cmd-select" title="Border of the label row">
-                                <option value="none">None</option>
-                                <option value="line">Line below</option>
-                                <option value="box">Box</option>
-                                <option value="rounded">Rounded box</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="color-info-label-bg">Background</label>
-                            <span class="color-picker-input-wrap">
-                                <input type="color" id="color-info-label-bg" class="color-picker-input" title="Background of the label row" />
-                                <button type="button" class="color-picker-clear-btn" id="btn-clear-color-info-label-bg" title="Set to transparent">&#10005;</button>
-                            </span>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="color-info-label-border">Border color</label>
-                            <input type="color" id="color-info-label-border" class="color-picker-input" title="Border colour of the label row" />
-                        </span>
-                    </div>
-                </div>
-                </div>
-                <div class="color-scheme-group color-scheme-group-action-output">
-                    <div class="color-scheme-group-title">Action Output</div>
-                    <div class="stat-panel-style-row box-grid" style="--cols:1">
-                        <span class="stat-panel-style-field">
-                            <label class="checkbox-label" for="action-output-indicator-off" title="Checked: the action output box no longer shows a colored border for 10 seconds when new text is added">
-                                <input type="checkbox" id="action-output-indicator-off">
-                                <span class="checkbox-text">Disable new text indicator</span>
-                            </label>
-                        </span>
-                    </div>
-                </div>
-                </div>
-                <div class="color-scheme-style-row">
-                <div class="color-scheme-group color-scheme-group-panel-style">
-                    <div class="color-scheme-group-title">Info Panels</div>
-                    <div class="stat-panel-style-row box-grid" style="--cols:5">
-                        <span class="stat-panel-style-field">
-                            <button type="button" class="cmd-btn secondary info-panels-toggle" id="btn-info-panels-toggle" aria-label="Info panels" title="Choose which info panels to show"><span>Show...</span><span>&#9662;</span></button>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-panel-shape-select">Shape</label>
-                            <select id="info-panel-shape-select" class="cmd-select" title="Corner rounding of the info panels">
-                                <option value="square">Square</option>
-                                <option value="rounded">Rounded</option>
-                                <option value="pill">Pill</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-panel-size-select">Size</label>
-                            <select id="info-panel-size-select" class="cmd-select" title="Padding/width of the info panels">
-                                <option value="compact">Compact</option>
-                                <option value="normal">Normal</option>
-                                <option value="large">Large</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-panel-layout-select">Layout</label>
-                            <select id="info-panel-layout-select" class="cmd-select" title="Arrangement of the value and label inside each info panel">
-                                <option value="stacked">Stacked</option>
-                                <option value="horizontal">Horizontal</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-panel-title-select">Title</label>
-                            <select id="info-panel-title-select" class="cmd-select" title="Position of the title ( Workers, GPU, ... ) in each info panel: below the value, or above it ( before it when the layout is horizontal )">
-                                <option value="bottom">Bottom</option>
-                                <option value="top">Top</option>
-                            </select>
-                        </span>
-                        <span class="stat-panel-style-field">
-                            <label for="info-panel-image-fit-select">Panel BG</label>
-                            <select id="info-panel-image-fit-select" class="cmd-select" title="How the info panels background image is scaled/positioned inside each panel">
-                                <option value="cover">Window View (fill, may crop)</option>
-                                <option value="contain">Shrink to Edges (no crop)</option>
-                                <option value="stretch">Stretch to Fill</option>
-                                <option value="center">Center (original size)</option>
-                                <option value="tile">Tile (repeat at original size)</option>
-                                <option value="tile-contain">Tile (shrink, then repeat)</option>
-                            </select>
-                            <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-info-panel-image-clear" title="Remove the info panels background image">&#10005;</button>
-                        </span>
-                    </div>
-                </div>
-                </div>
-                </div>
-                <div class="color-scheme-group color-scheme-group-toolbar-icons">
-                    <div class="color-scheme-group-title">Toolbar Button Icons/Text</div>
-                    <div class="toolbar-icon-row">
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-mode-all">Mode: All</label>
-                            <input type="text" id="toolbar-icon-input-btn-mode-all" class="toolbar-icon-input" value="ALL" title="Custom text/icon for the Mode: All button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-mode-all" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-mode-cpu">Mode: CPU</label>
-                            <input type="text" id="toolbar-icon-input-btn-mode-cpu" class="toolbar-icon-input" value="CPU" title="Custom text/icon for the Mode: CPU button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-mode-cpu" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-mode-gpu">Mode: GPU</label>
-                            <input type="text" id="toolbar-icon-input-btn-mode-gpu" class="toolbar-icon-input" value="GPU" title="Custom text/icon for the Mode: GPU button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-mode-gpu" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-wd-enable">WD Toggle</label>
-                            <input type="text" id="toolbar-icon-input-btn-wd-enable" class="toolbar-icon-input" value="WD" title="Custom text/icon for the WD Toggle button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-wd-enable" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-start">Start</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-start" class="toolbar-icon-input" value="▶" title="Custom text/icon for the Start button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-start" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-stop">Stop</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-stop" class="toolbar-icon-input" value="■" title="Custom text/icon for the Stop button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-stop" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-restart">Restart</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-restart" class="toolbar-icon-input" value="↻" title="Custom text/icon for the Restart button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-restart" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-enable">Enable</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-enable" class="toolbar-icon-input" value="&#10003;" title="Custom text/icon for the Enable button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-enable" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-disable">Disable</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-disable" class="toolbar-icon-input" value="⊘" title="Custom text/icon for the Disable button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-disable" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-gpureset">GPU reset</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-gpureset" class="toolbar-icon-input" value="GPU reset" title="Custom text/icon for the GPU reset button ( Overview and GPU's tabs, shown when a worker is selected ) - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-gpureset" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-reboot">Reboot</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-reboot" class="toolbar-icon-input" value="R" title="Custom text/icon for the Reboot button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-reboot" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-action-shutdown">Shutdown</label>
-                            <input type="text" id="toolbar-icon-input-btn-action-shutdown" class="toolbar-icon-input" value="⏻" title="Custom text/icon for the Shutdown button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-shutdown" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-quick-a">Quick A</label>
-                            <input type="text" id="toolbar-icon-input-btn-quick-a" class="toolbar-icon-input" value="A" title="Custom text/icon for the Quick A button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-quick-a" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-quick-b">Quick B</label>
-                            <input type="text" id="toolbar-icon-input-btn-quick-b" class="toolbar-icon-input" value="B" title="Custom text/icon for the Quick B button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-quick-b" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="toolbar-icon-input-btn-quick-c">Quick C</label>
-                            <input type="text" id="toolbar-icon-input-btn-quick-c" class="toolbar-icon-input" value="C" title="Custom text/icon for the Quick C button - leave as-is to keep the default">
-                            <img class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-quick-c" alt="">
-                        </span>
-                        <span class="toolbar-icon-field toolbar-icon-picker-field">
-                            <div class="toolbar-icon-picker-wrap" id="toolbar-icon-picker-wrap">
-                                <button type="button" class="cmd-btn secondary" id="btn-toolbar-icon-picker-toggle" title="Pick an icon, click into a field above, then Apply">
-                                    <span id="toolbar-icon-picker-selected-label">&gt;_ Terminal</span> &#9662;
-                                </button>
-                                <div class="toolbar-icon-picker-list hidden" id="toolbar-icon-picker-list"></div>
-                            </div>
-                            <select id="toolbar-icon-picker-select" class="cmd-select" style="display:none" title="Pick an icon, click into a field above, then Apply">
-                                <option value=">_">>_ Terminal</option>
-                                <option value="▶">▶ Play</option>
-                                <option value="■">■ Stop</option>
-                                <option value="⏸">⏸ Pause</option>
-                                <option value="↻">↻ Restart / Refresh</option>
-                                <option value="⟳">⟳ Refresh (alt)</option>
-                                <option value="⚙">⚙ Gear / Settings</option>
-                                <option value="🎨">🎨 Palette / Themes</option>
-                                <option value="⎋">⎋ Eject / Logout</option>
-                                <option value="✕">✕ Close / X</option>
-                                <option value="✓">✓ Check</option>
-                                <option value="⚡">⚡ Lightning / Fast</option>
-                                <option value="🔒">🔒 Locked</option>
-                                <option value="🔓">🔓 Unlocked</option>
-                                <option value="📊">📊 Bar Chart / Stats</option>
-                                <option value="📁">📁 Folder</option>
-                                <option value="💾">💾 Save / Disk</option>
-                                <option value="🖥">🖥 Monitor / Rig</option>
-                                <option value="🌡">🌡 Thermometer</option>
-                                <option value="🔔">🔔 Bell / Notify</option>
-                                <option value="⭐">⭐ Star</option>
-                                <option value="❤">❤ Heart</option>
-                                <option value="⚠">⚠ Warning</option>
-                                <option value="ℹ">ℹ Info</option>
-                                <option value="➕">➕ Plus</option>
-                                <option value="➖">➖ Minus</option>
-                                <option value="↑">↑ Up</option>
-                                <option value="↓">↓ Down</option>
-                                <option value="←">← Left</option>
-                                <option value="→">→ Right</option>
-                                <option value="⌂">⌂ Home</option>
-                                <option value="🔍">🔍 Search</option>
-                                <option value="🖨">🖨 Print</option>
-                                <option value="📤">📤 Export / Upload</option>
-                                <option value="📥">📥 Import / Download</option>
-                                <option value="🔄">🔄 Sync</option>
-                                <option value="⏱">⏱ Timer</option>
-                                <option value="🧰">🧰 Toolbox</option>
-                                <option value="🔗">🔗 Link</option>
-                                <option value="📌">📌 Pin</option>
-                                <option value="📋">📋 Flightsheets</option>
-                                <option value="🚀">🚀 Overclocks</option>
-                                <option value="👛">👛 Wallet</option>
-                                <option value="🐕">🐕 Watchdog</option>
-                                <option value="🎮">🎮 GPU</option>
-                                <option value="🧠">🧠 CPU</option>
-                            </select>
-                            <button type="button" class="cmd-btn secondary" id="btn-toolbar-icon-picker-apply" title="Click into one of the fields above first, then Apply to insert the selected icon there">Apply</button>
-                        </span>
-                        <button type="button" class="cmd-btn secondary" id="btn-toolbar-icon-load" title="Load an icon image from a URL or your computer and add it to the picker above">Load Icon</button>
-                        <input type="file" id="toolbar-icon-file-input" accept="image/*" style="display:none">
-                        <button type="button" class="cmd-btn secondary" id="btn-toolbar-icons-reset-all" title="Restore every toolbar button back to its default text/icon">Reset All</button>
-                        <span class="toolbar-icon-field toolbar-style-lock-field">
-                            <label for="toolbar-style-lock-checkbox" title="When checked, loading/importing a theme will not change these icon/text overrides - your current button icons/text stay as-is. Shape/Size above still follow themes.">
-                                <input type="checkbox" id="toolbar-style-lock-checkbox">
-                                Lock icons (themes won't change these)
-                            </label>
-                        </span>
-                    </div>
-                </div>
-                <div class="color-scheme-group color-scheme-group-tab-icons">
-                    <div class="color-scheme-group-title">Tab Icons</div>
-                    <div class="toolbar-icon-row">
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-workers">Overview</label>
-                            <input type="text" id="tab-icon-input-workers" class="toolbar-icon-input" value="&#128421;&#65039;" title="Icon shown before the Overview tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-workers" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-gpus">GPU's</label>
-                            <input type="text" id="tab-icon-input-gpus" class="toolbar-icon-input" value="&#127918;" title="Icon shown before the GPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-gpus" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-cpus">CPU's</label>
-                            <input type="text" id="tab-icon-input-cpus" class="toolbar-icon-input" value="&#129504;" title="Icon shown before the CPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-cpus" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-stats">Stats</label>
-                            <input type="text" id="tab-icon-input-stats" class="toolbar-icon-input" value="&#128202;" title="Icon shown before the Stats tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-stats" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-wallets">Wallets</label>
-                            <input type="text" id="tab-icon-input-wallets" class="toolbar-icon-input" value="&#128176;" title="Icon shown before the Wallets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-wallets" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-flightsheets">Flight Sheets</label>
-                            <input type="text" id="tab-icon-input-flightsheets" class="toolbar-icon-input" value="&#128203;" title="Icon shown before the Flight Sheets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-flightsheets" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-scheduler">Scheduler</label>
-                            <input type="text" id="tab-icon-input-scheduler" class="toolbar-icon-input" value="&#128339;" title="Icon shown before the Scheduler tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-scheduler" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-overclocking">Overclocking</label>
-                            <input type="text" id="tab-icon-input-overclocking" class="toolbar-icon-input" value="&#9889;" title="Icon shown before the Overclocking tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-overclocking" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-fan">Fan</label>
-                            <input type="text" id="tab-icon-input-fan" class="toolbar-icon-input" value="&#127744;" title="Icon shown before the Fan tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-fan" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-watchdog">Watchdog</label>
-                            <input type="text" id="tab-icon-input-watchdog" class="toolbar-icon-input" value="&#128054;" title="Icon shown before the Watchdog tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-watchdog" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-profitability">Profitability</label>
-                            <input type="text" id="tab-icon-input-profitability" class="toolbar-icon-input" value="&#128185;" title="Icon shown before the Profitability tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then pick an icon.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-profitability" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-statuslog">Status Log</label>
-                            <input type="text" id="tab-icon-input-statuslog" class="toolbar-icon-input" value="&#128220;" title="Icon shown before the Status Log tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-statuslog" alt="">
-                        </span>
-                        <span class="toolbar-icon-field">
-                            <label for="tab-icon-input-settings">Settings</label>
-                            <input type="text" id="tab-icon-input-settings" class="toolbar-icon-input" value="&#9881;&#65039;" title="Icon shown before the Settings tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply.">
-                            <img class="toolbar-icon-input-preview" id="tab-icon-preview-settings" alt="">
-                        </span>
-                        <button type="button" class="cmd-btn secondary" id="btn-tab-icons-reset-all" title="Restore every tab icon back to its default">Reset All</button>
-                    </div>
-                </div>
-                </div>
-                <div class="color-scheme-tab-panel hidden" data-tab-panel="colors">
-                <div class="color-scheme-scroll-wrap">
-                <div class="color-scheme-boxes">
-                    <div class="color-scheme-col">
-<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
-                        <div class="color-scheme-group-title">Page and tabs</div>
-<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
-<div class="color-picker-row">
-<label for="size-toolbar-btn">Toolbar Buttons</label>
-<span class="size-cell"><input type="number" id="size-toolbar-btn" class="size-picker-input" min="8" max="24" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size"></span>
-<span class="color-cell"><input type="color" id="color-toolbar-btn-text" class="color-picker-input" title="Text colour of the tab buttons in windows and modals ( follows Tab Text until set )"></span>
+    <div class="cmd-modal hidden" id="color-scheme-modal">
+<div class="cmd-dialog">
+<div class="cmd-header">
+<span>Themes</span>
+<button class="cmd-header-close" id="btn-color-scheme-close-x" title="Close" type="button">✕</button>
 </div>
-<div class="color-picker-row">
-<label for="size-worker-toolbar">Worker Toolbar</label>
-<span class="size-cell"><input type="number" id="size-worker-toolbar" class="size-picker-input" min="8" max="24" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size"></span>
-<span class="color-cell"><input type="color" id="color-worker-toolbar-text" class="color-picker-input" title="Text colour of the main page worker toolbar buttons ( FS, OC, WD, A/B/C ... )"></span>
-</div>
-                        <div class="color-picker-row">
+<div class="cmd-body color-scheme-4col">
+<div class="color-scheme-tabs" id="color-scheme-tabs">
+
+
+
+
+<button class="color-scheme-tab-btn active" data-tab-panel="page" id="color-scheme-tab-btn-page" title="Page layout, backgrounds and text colours" type="button">Page</button><button class="color-scheme-tab-btn" data-tab-panel="tabs" id="color-scheme-tab-btn-tabs" title="Tab bar, tab icons, info panels and output" type="button">Tabs</button><button class="color-scheme-tab-btn" data-tab-panel="modules" id="color-scheme-tab-btn-modules" title="Worker list, popouts, inputs and editors" type="button">Modules</button><button class="color-scheme-tab-btn" data-tab-panel="toolbars" id="color-scheme-tab-btn-toolbars" title="Toolbar layout, button icons and text" type="button">Toolbars</button><button class="color-scheme-tab-btn" data-tab-panel="buttons" id="color-scheme-tab-btn-buttons" title="Colours of every dialog button" type="button">Buttons</button><button class="color-scheme-tab-btn" data-tab-panel="status" id="color-scheme-tab-btn-status" title="Status colours and where values turn green, yellow or red" type="button">Status and ranges</button></div>
+<div class="color-scheme-tab-content">
+
+
+
+
+<div class="color-scheme-tab-panel" data-tab-panel="page"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Page layout</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
+<label for="page-align-select">Page Layout</label>
+<select class="cmd-select" id="page-align-select" title="Align the tabs row, workers list/toolbar, and status panel to the left or center them on screen.">
+<option value="centered">Centered</option>
+<option value="left">Left</option>
+</select>
+</span><span class="stat-panel-style-field">
+<label for="workers-align-select">Workers Align</label>
+<select class="cmd-select" id="workers-align-select" title="Center the Overview, GPU's and CPU's worker lists, or align them to the left">
+<option value="centered">Centered</option>
+<option value="left">Left</option>
+</select>
+</span><span class="stat-panel-style-field">
+<label for="info-align-select">Info Panels Align</label>
+<select class="cmd-select" id="info-align-select" title="Center the info panels at the top, or align them to the left">
+<option value="centered">Centered</option>
+<option value="left">Left</option>
+</select>
+</span><span class="stat-panel-style-field">
+<label for="tab-layout-select">Tab Layout</label>
+<select class="cmd-select" id="tab-layout-select" title="Show the main tabs in a left side panel, or in the original row across the top of the page">
+<option value="top">Below info panels</option>
+<option value="under-output">Above info panels</option>
+<option value="side">Side panel</option>
+</select>
+</span></div></div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Page backgrounds</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
 <label for="color-surface-app">Main Background</label>
 <span class="size-cell"></span>
 <span class="color-cell">
 <span class="color-picker-input-wrap">
-                        <input type="color" id="color-surface-app" class="color-picker-input" title="Main page background">
-                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-app" title="Set to transparent - lets the wallpaper/backdrop show through instead of a solid color">✕</button>
-                        </span>
+<input class="color-picker-input" id="color-surface-app" title="Main page background" type="color"/>
+<button class="color-picker-clear-btn" id="btn-clear-color-surface-app" title="Set to transparent - lets the wallpaper/backdrop show through instead of a solid color" type="button">✕</button>
 </span>
-</div>
-                        <div class="color-picker-row">
+</span>
+</div><div class="color-picker-row">
 <label for="color-surface-header">Header Bar</label>
 <span class="size-cell"></span>
 <span class="color-cell">
 <span class="color-picker-input-wrap">
-                        <input type="color" id="color-surface-header" class="color-picker-input" title="Top header bar background">
-                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-header" title="Set to transparent">✕</button>
-                        </span>
+<input class="color-picker-input" id="color-surface-header" title="Top header bar background" type="color"/>
+<button class="color-picker-clear-btn" id="btn-clear-color-surface-header" title="Set to transparent" type="button">✕</button>
+</span>
+</span>
+</div><div class="color-picker-row">
+<label for="color-bg-all">All Backgrounds</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-bg-all" title="One colour for Info Panels, Module Backgrounds and Flat Panel Background together. It replaces the three values; changing one of them afterwards still works." type="color"/>
+</span>
+</div><div class="color-picker-row">
+<label for="color-surface-flat">Flat Panel Background</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-surface-flat" title="Dark background inside the tab panels, Overview / GPU's / CPU's and popups" type="color"/>
+</span>
+</div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
+<div class="color-scheme-group-title">Text</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
+<div class="color-picker-row">
+<label for="color-text-primary">Primary Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-input" max="24" min="8" step="1" title="Text size (Input Text): Text box input text size" type="number"/></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-primary" title="Primary text color" type="color"/>
 </span>
 </div>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
+<label for="color-text-secondary">Secondary Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-label" max="24" min="8" step="1" title="Text size (Labels): Field label text size" type="number"/></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-secondary" title="Secondary / muted text color" type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-accent">Accent Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-section-header" max="24" min="8" step="1" title="Text size (Section Headers): Section header text size" type="number"/></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-accent" title="Accent (links, highlights) text color" type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-muted">Muted Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-hint" max="24" min="8" step="1" title="Text size (Hint Text): Hint / help text size" type="number"/></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-muted" title="Muted text color (GPU table header/vendor, hints, etc.)" type="color"/>
+</span>
+</div>
+</div></div><div class="color-scheme-col"></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="tabs"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Tab bar</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
+<label for="tab-align-select">Tab Align</label>
+<select class="cmd-select" id="tab-align-select" title="Top tabs only: center the tab row or align it to the left">
+<option value="centered">Centered</option>
+<option value="left">Left</option>
+</select>
+</span><span class="stat-panel-style-field">
+<label for="subtab-style-select">Sub-tab Style</label>
+<select class="cmd-select" id="subtab-style-select" title="Tabs inside a main tab ( Settings, Watchdog, worker detail, flightsheet, theme ): plain text with the active one underlined like the top tabs, or the side tab look ( rounded with an accent tint and bar )">
+<option value="underline">Underline</option>
+<option value="pill">Side tab</option>
+</select>
+</span></div></div><div class="color-scheme-group color-scheme-group-panel-style">
+<div class="color-scheme-group-title">Info Panels</div>
+<div class="stat-panel-style-row box-grid" style="--cols:5">
+<span class="stat-panel-style-field">
+<button aria-label="Info panels" class="cmd-btn secondary info-panels-toggle" id="btn-info-panels-toggle" title="Choose which info panels to show" type="button"><span>Show...</span><span>▾</span></button>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-shape-select">Shape</label>
+<select class="cmd-select" id="info-panel-shape-select" title="Corner rounding of the info panels">
+<option value="square">Square</option>
+<option value="rounded">Rounded</option>
+<option value="pill">Pill</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-size-select">Size</label>
+<select class="cmd-select" id="info-panel-size-select" title="Padding/width of the info panels">
+<option value="compact">Compact</option>
+<option value="normal">Normal</option>
+<option value="large">Large</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-layout-select">Layout</label>
+<select class="cmd-select" id="info-panel-layout-select" title="Arrangement of the value and label inside each info panel">
+<option value="stacked">Stacked</option>
+<option value="horizontal">Horizontal</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-title-select">Title</label>
+<select class="cmd-select" id="info-panel-title-select" title="Position of the title ( Workers, GPU, ... ) in each info panel: below the value, or above it ( before it when the layout is horizontal )">
+<option value="bottom">Bottom</option>
+<option value="top">Top</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-image-fit-select">Panel BG</label>
+<select class="cmd-select" id="info-panel-image-fit-select" title="How the info panels background image is scaled/positioned inside each panel">
+<option value="cover">Window View (fill, may crop)</option>
+<option value="contain">Shrink to Edges (no crop)</option>
+<option value="stretch">Stretch to Fill</option>
+<option value="center">Center (original size)</option>
+<option value="tile">Tile (repeat at original size)</option>
+<option value="tile-contain">Tile (shrink, then repeat)</option>
+</select>
+<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-info-panel-image-clear" title="Remove the info panels background image" type="button">✕</button>
+</span>
+</div>
+</div><div class="color-scheme-group color-scheme-group-info-label">
+<div class="color-scheme-group-title">Tab Info Label</div>
+<div class="stat-panel-style-row box-grid" style="--cols:3">
+<span class="stat-panel-style-field">
+<label for="size-info-label">Text size</label>
+<input class="size-picker-input" id="size-info-label" max="30" min="8" step="1" title="Text size of the label row above the tab contents ( workers selected, status )" type="number"/>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-label-style-select">Text style</label>
+<select class="cmd-select" id="info-label-style-select" title="Default: the workers selected text bold, the status text lighter">
+<option value="default">Default</option>
+<option value="normal">Normal</option>
+<option value="bold">Bold</option>
+<option value="italic">Italic</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-label-border-select">Border</label>
+<select class="cmd-select" id="info-label-border-select" title="Border of the label row">
+<option value="none">None</option>
+<option value="line">Line below</option>
+<option value="box">Box</option>
+<option value="rounded">Rounded box</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="color-info-label-bg">Background</label>
+<span class="color-picker-input-wrap">
+<input class="color-picker-input" id="color-info-label-bg" title="Background of the label row" type="color"/>
+<button class="color-picker-clear-btn" id="btn-clear-color-info-label-bg" title="Set to transparent" type="button">✕</button>
+</span>
+</span>
+<span class="stat-panel-style-field">
+<label for="color-info-label-border">Border color</label>
+<input class="color-picker-input" id="color-info-label-border" title="Border colour of the label row" type="color"/>
+</span>
+</div>
+</div><div class="color-scheme-group color-scheme-group-action-output">
+<div class="color-scheme-group-title">Action Output</div>
+<div class="stat-panel-style-row box-grid" style="--cols:1">
+<span class="stat-panel-style-field">
+<label class="checkbox-label" for="action-output-indicator-off" title="Checked: the action output box no longer shows a colored border for 10 seconds when new text is added">
+<input id="action-output-indicator-off" type="checkbox"/>
+<span class="checkbox-text">Disable new text indicator</span>
+</label>
+</span>
+</div>
+</div><div class="color-scheme-group color-scheme-group-tab-icons">
+<div class="color-scheme-group-title">Tab Icons</div>
+<div class="toolbar-icon-row">
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-workers">Overview</label>
+<input class="toolbar-icon-input" id="tab-icon-input-workers" title="Icon shown before the Overview tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🖥️"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-workers"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-gpus">GPU's</label>
+<input class="toolbar-icon-input" id="tab-icon-input-gpus" title="Icon shown before the GPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🎮"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-gpus"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-cpus">CPU's</label>
+<input class="toolbar-icon-input" id="tab-icon-input-cpus" title="Icon shown before the CPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🧠"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-cpus"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-stats">Stats</label>
+<input class="toolbar-icon-input" id="tab-icon-input-stats" title="Icon shown before the Stats tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📊"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-stats"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-wallets">Wallets</label>
+<input class="toolbar-icon-input" id="tab-icon-input-wallets" title="Icon shown before the Wallets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="💰"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-wallets"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-flightsheets">Flight Sheets</label>
+<input class="toolbar-icon-input" id="tab-icon-input-flightsheets" title="Icon shown before the Flight Sheets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📋"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-flightsheets"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-scheduler">Scheduler</label>
+<input class="toolbar-icon-input" id="tab-icon-input-scheduler" title="Icon shown before the Scheduler tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🕓"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-scheduler"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-overclocking">Overclocking</label>
+<input class="toolbar-icon-input" id="tab-icon-input-overclocking" title="Icon shown before the Overclocking tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="⚡"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-overclocking"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-fan">Fan</label>
+<input class="toolbar-icon-input" id="tab-icon-input-fan" title="Icon shown before the Fan tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🌀"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-fan"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-watchdog">Watchdog</label>
+<input class="toolbar-icon-input" id="tab-icon-input-watchdog" title="Icon shown before the Watchdog tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🐶"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-watchdog"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-profitability">Profitability</label>
+<input class="toolbar-icon-input" id="tab-icon-input-profitability" title="Icon shown before the Profitability tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then pick an icon." type="text" value="💹"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-profitability"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-statuslog">Status Log</label>
+<input class="toolbar-icon-input" id="tab-icon-input-statuslog" title="Icon shown before the Status Log tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📜"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-statuslog"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-settings">Settings</label>
+<input class="toolbar-icon-input" id="tab-icon-input-settings" title="Icon shown before the Settings tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="⚙️"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-settings"/>
+</span>
+<button class="cmd-btn secondary" id="btn-tab-icons-reset-all" title="Restore every tab icon back to its default" type="button">Reset All</button>
+</div>
+</div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Tab bar colours</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
 <label for="color-surface-tabs">Tab Bar</label>
 <span class="size-cell"></span>
 <span class="color-cell">
 <span class="color-picker-input-wrap">
-                        <input type="color" id="color-surface-tabs" class="color-picker-input" title="Tab bar (Overview/GPU's/CPU's/Stats/etc row) background">
-                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-tabs" title="Set to transparent">✕</button>
-                        </span>
+<input class="color-picker-input" id="color-surface-tabs" title="Tab bar (Overview/GPU's/CPU's/Stats/etc row) background" type="color"/>
+<button class="color-picker-clear-btn" id="btn-clear-color-surface-tabs" title="Set to transparent" type="button">✕</button>
 </span>
-</div>
-<div class="color-picker-row">
-<label for="color-surface-panel">Info Panels</label>
-<span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-border-panel" class="color-picker-input" title="Info panel border ( also the chart boxes )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap">
-                        <input type="color" id="color-surface-panel" class="color-picker-input" title="Top info panel boxes background">
-                        <button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent">✕</button>
-                        </span></span></span>
-</div>
-<div class="color-picker-row">
+</span>
+</div><div class="color-picker-row">
 <label for="size-tab">Tab Text</label>
-<span class="size-cell"><input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Text size (Tabs): Side panel tab text size"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Color</span><input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab text colour ( inactive tabs )"></span><span class="color-pick"><span class="color-pick-cap">Active</span><input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab text colour ( selected tab )"></span><span class="color-pick"><span class="color-pick-cap">Hover</span><input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab text colour ( on hover )"></span></span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-bg-all">All Backgrounds</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-bg-all" class="color-picker-input" title="One colour for Info Panels, Module Backgrounds and Flat Panel Background together. It replaces the three values; changing one of them afterwards still works.">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-surface-flat">Flat Panel Background</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-surface-flat" class="color-picker-input" title="Dark background inside the tab panels, Overview / GPU's / CPU's and popups">
-</span>
-</div>
-                        <div class="color-picker-row">
+<span class="size-cell"><input class="size-picker-input" id="size-tab" max="24" min="8" step="1" title="Text size (Tabs): Side panel tab text size" type="number"/></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Color</span><input class="color-picker-input" id="color-nav-tab-text" title="Tab text colour ( inactive tabs )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Active</span><input class="color-picker-input" id="color-nav-tab-text-active" title="Tab text colour ( selected tab )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Hover</span><input class="color-picker-input" id="color-nav-tab-text-hover" title="Tab text colour ( on hover )" type="color"/></span></span>
+</div><div class="color-picker-row">
 <label for="color-border-frame">Tab Frame Border</label>
 <span class="size-cell"></span>
 <span class="color-cell">
-<input type="color" id="color-border-frame" class="color-picker-input" title="Grey frame line around the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules ( Send Cmd, Logs / Configs, Quick Actions, updates, Color Scheme and the popups ). Follows Popout Border until you change it">
+<input class="color-picker-input" id="color-border-frame" title="Grey frame line around the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules ( Send Cmd, Logs / Configs, Quick Actions, updates, Color Scheme and the popups ). Follows Popout Border until you change it" type="color"/>
 </span>
-</div>
-<div class="color-picker-row">
+</div><div class="color-picker-row">
 <label for="color-frame-fill">Tab Frame Background</label>
 <span class="size-cell"></span>
 <span class="color-cell">
-<input type="color" id="color-frame-fill" class="color-picker-input" title="The grey band of the frame around the dark area in the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules. Follows Module Backgrounds until you change it">
+<input class="color-picker-input" id="color-frame-fill" title="The grey band of the frame around the dark area in the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules. Follows Module Backgrounds until you change it" type="color"/>
 </span>
+</div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box"><div class="color-scheme-group-title">Tab buttons</div><div class="btn-color-table" style="--cols:2">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
 </div>
-                    </div>
-<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
-                        <div class="color-scheme-group-title">Watchdog and status</div>
+
+
+<div class="btn-color-row">
+<span class="btn-color-name">Mode Tabs</span>
+<input class="color-picker-input" id="color-button-text" title="ALL/CPU/GPU mode tab text" type="color"/>
+<input class="color-picker-input" id="color-tab-bg" title="ALL/CPU/GPU mode tab background" type="color"/>
+<input class="color-picker-input" id="color-tab-border" title="ALL/CPU/GPU mode tab border" type="color"/>
+<input class="color-picker-input" id="color-tab-hover-bg" title="ALL/CPU/GPU mode tab hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Mode Tabs Active</span>
+<input class="color-picker-input" id="color-tab-active-text" title="Selected ALL/CPU/GPU mode tab text" type="color"/>
+<input class="color-picker-input" id="color-tab-active-bg" title="Selected ALL/CPU/GPU mode tab background" type="color"/>
+<input class="color-picker-input" id="color-tab-active-border" title="Selected ALL/CPU/GPU mode tab border" type="color"/>
+<input class="color-picker-input" id="color-tab-active-hover-bg" title="Selected ALL/CPU/GPU mode tab hover background" type="color"/>
+</div>
+
+</div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Info panel and output colours</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
+<label for="color-surface-panel">Info Panels</label>
+<span class="size-cell"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input class="color-picker-input" id="color-border-panel" title="Info panel border ( also the chart boxes )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap">
+<input class="color-picker-input" id="color-surface-panel" title="Top info panel boxes background" type="color"/>
+<button class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent" type="button">✕</button>
+</span></span></span>
+</div><div class="color-picker-row">
+<label for="size-action-output">Action Output</label>
+<span class="size-cell"><input class="size-picker-input" id="size-action-output" max="24" min="8" step="1" title="Action output text size ( the 'Mode: GPU' line )" type="number"/></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input class="color-picker-input" id="color-action-output-text" title="Action output text colour ( and its time )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input class="color-picker-input" id="color-action-output-bg" title="Action output background ( the line at the top )" type="color"/><button class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent" type="button">✕</button></span></span></span>
+</div></div></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="modules"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
+<div class="color-scheme-group-title">Worker list</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
-<label for="size-status-value">Status Bar Numbers</label>
-<span class="size-cell"><input type="number" id="size-status-value" class="size-picker-input" min="8" max="36" step="1" title="Main status bar (top) big number size"></span>
-<span class="color-cell"><input type="color" id="color-status-value-text" class="color-picker-input" title="Text colour of the numbers in the main status bar"></span>
+<label for="size-gpu-table">GPU List Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-gpu-table" max="24" min="8" step="1" title="Per-GPU table text size" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-gpu-table-text" title="Text colour of the GPU list rows" type="color"/></span>
 </div>
 <div class="color-picker-row">
-<label for="size-status-label">Status Bar Labels</label>
-<span class="size-cell"><input type="number" id="size-status-label" class="size-picker-input" min="8" max="24" step="1" title="Main status bar (top) label text size"></span>
-<span class="color-cell"><input type="color" id="color-status-label-text" class="color-picker-input" title="Text colour of the labels in the main status bar"></span>
-</div>
-<div class="color-picker-row">
-<label for="size-action-output">Action Output</label>
-<span class="size-cell"><input type="number" id="size-action-output" class="size-picker-input" min="8" max="24" step="1" title="Action output text size ( the 'Mode: GPU' line )"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input type="color" id="color-action-output-text" class="color-picker-input" title="Action output text colour ( and its time )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input type="color" id="color-action-output-bg" class="color-picker-input" title="Action output background ( the line at the top )"><button type="button" class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent">✕</button></span></span></span>
-</div>
-<div class="color-picker-row">
-<label for="color-wd-dot-active">WD Circle</label>
+<label for="color-search-bg">Worker Search</label>
 <span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Active</span><span class="color-picker-input-wrap"><input type="color" id="color-wd-dot-active" class="color-picker-input" title="WD circle colour ( Miner column, watchdog running ). Follows the WD toggle text colour until it is changed"><button type="button" class="color-picker-clear-btn" id="btn-reset-color-wd-dot-active" title="Reset to follow the WD toggle text colour">✕</button></span></span><span class="color-pick"><span class="color-pick-cap">Backing off</span><input type="color" id="color-wd-dot-standby" class="color-picker-input" title="WD circle colour ( watchdog running but standing down / backing off )"></span></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input class="color-picker-input" id="color-search-border" title="Worker search box border" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input class="color-picker-input" id="color-search-bg" title="Worker search box background" type="color"/></span></span>
 </div>
 <div class="color-picker-row">
-<label for="color-status-error">Status Text</label>
+<label for="color-surface-row">Worker Rows</label>
 <span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Error</span><input type="color" id="color-status-error" class="color-picker-input" title="Status text colour ( errors )"></span><span class="color-pick"><span class="color-pick-cap">Warn</span><input type="color" id="color-status-warning" class="color-picker-input" title="Status text colour ( warnings )"></span><span class="color-pick"><span class="color-pick-cap">Muted</span><input type="color" id="color-status-muted" class="color-picker-input" title="Status text colour ( muted / idle values )"></span><span class="color-pick"><span class="color-pick-cap">Uptime</span><input type="color" id="color-status-uptime" class="color-picker-input" title="Status text colour ( uptime )"></span><span class="color-pick"><span class="color-pick-cap">Shares</span><input type="color" id="color-status-shares-good" class="color-picker-input" title="Status text colour ( good / perfect shares )"></span></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">A</span><input class="color-picker-input" id="color-surface-row" title="Worker row background (color A - rows 2, 4, 6...)" type="color"/></span><span class="color-pick"><span class="color-pick-cap">B</span><span class="color-picker-input-wrap"><input class="color-picker-input" id="color-surface-row-alt" title="Worker row background (color B - rows 1, 3, 5... starting with the first worker row). The x button goes back to the default off-grey." type="color"/><button class="color-picker-clear-btn" id="btn-clear-color-surface-row-alt" title="Clear color B - back to the default off-grey" type="button">✕</button></span></span></span>
 </div>
-                    </div>
+<div class="color-picker-row">
+<label for="color-surface-row-header">Worker List Header</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-surface-row-header" title="Sticky worker list title row background" type="color"/>
+</span>
 </div>
-<div class="color-scheme-col">
-<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
-                        <div class="color-scheme-group-title">Popouts and modules</div>
+<div class="color-picker-row">
+<label for="color-text-header">Worker List Header Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-worker-header" max="24" min="8" step="1" title="Text size (Worker List Title): Column title text size on the Overview, GPU's and CPU's tabs" type="number"/></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-header" title="Worker list title row text color" type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-worker-name">Worker Name Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-worker-name" max="24" min="8" step="1" title="Text size (Worker Name Text): worker names on the rows, the watchdog active / paused colours use the same size" type="number"/></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-worker-name" title="Worker name text color in the data rows" type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-list">Worker List Text</label>
+<span class="size-cell"><input class="size-picker-input" id="size-main-list" max="24" min="8" step="1" title="Text size (Worker List Text): Row text size on the Overview, GPU's and CPU's tabs (not the titles)" type="number"/></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-list" title="Worker data row base text color" type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="size-row-pad">Worker Row Padding</label>
+<span class="size-cell"><input class="size-picker-input" id="size-row-pad" max="30" min="0" step="1" title="Worker row padding (top and bottom, px): space above and below each worker row on the Overview, GPU's and CPU's tabs. The row minimum height grows or shrinks with it" type="number"/></span>
+<span class="color-cell"></span>
+</div>
+<div class="color-picker-row">
+<label for="color-border-list">List Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-border-list" title="Borders of the worker list, tables and rows" type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-list-item-selected">Selected Item</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-list-item-selected" title="Background of the selected worker / list item" type="color"/>
+</span>
+</div>
+</div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
+<div class="color-scheme-group-title">Module backgrounds and inputs</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
 <label for="size-list-item">List Item Text</label>
-<span class="size-cell"><input type="number" id="size-list-item" class="size-picker-input" min="8" max="24" step="1" title="Item text size in the Flight Sheets, Wallets and Overclocking lists"></span>
-<span class="color-cell"><input type="color" id="color-list-item-text" class="color-picker-input" title="Text colour of the list items in windows ( flightsheets, overclocks, wallets, command history ... )"></span>
+<span class="size-cell"><input class="size-picker-input" id="size-list-item" max="24" min="8" step="1" title="Item text size in the Flight Sheets, Wallets and Overclocking lists" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-list-item-text" title="Text colour of the list items in windows ( flightsheets, overclocks, wallets, command history ... )" type="color"/></span>
 </div>
 <div class="color-picker-row">
 <label for="size-list-header">List Item Title Text</label>
-<span class="size-cell"><input type="number" id="size-list-header" class="size-picker-input" min="8" max="24" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists"></span>
-<span class="color-cell"><input type="color" id="color-list-item-title-text" class="color-picker-input" title="Text colour of the list titles in windows"></span>
+<span class="size-cell"><input class="size-picker-input" id="size-list-header" max="24" min="8" step="1" title="Column title row text size in the Flight Sheets, Wallets and Overclocking lists" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-list-item-title-text" title="Text colour of the list titles in windows" type="color"/></span>
 </div>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
 <label for="color-surface-modal">Module Backgrounds</label>
 <span class="size-cell"></span>
 <span class="color-cell">
-<input type="color" id="color-surface-modal" class="color-picker-input" title="Modal / module dialog background">
+<input class="color-picker-input" id="color-surface-modal" title="Modal / module dialog background" type="color"/>
 </span>
 </div>
 <div class="color-picker-row">
 <label for="color-input-bg">Input</label>
 <span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-input-border" class="color-picker-input" title="Input border: those text boxes, dropdowns, search and number fields, the Send Cmd input and resize dividers"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-input-bg" class="color-picker-input" title="Input background: text boxes, dropdowns, search and number fields in popouts, Settings and the Send Cmd row ( checkboxes and text areas follow it )"></span></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input class="color-picker-input" id="color-input-border" title="Input border: those text boxes, dropdowns, search and number fields, the Send Cmd input and resize dividers" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input class="color-picker-input" id="color-input-bg" title="Input background: text boxes, dropdowns, search and number fields in popouts, Settings and the Send Cmd row ( checkboxes and text areas follow it )" type="color"/></span></span>
 </div>
 <div class="color-picker-row">
 <label for="color-editor-bg">Editor</label>
 <span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-editor-border" class="color-picker-input" title="Editor border: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-editor-bg" class="color-picker-input" title="Editor background: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )"></span></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input class="color-picker-input" id="color-editor-border" title="Editor border: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input class="color-picker-input" id="color-editor-bg" title="Editor background: raw config editors ( agent config, templates, miner / OC raw, watchdog script, raw content )" type="color"/></span></span>
 </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
-                        <div class="color-scheme-group-title">Popouts</div>
+</div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
+<div class="color-scheme-group-title">Popouts</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
 <label for="color-docker-popover-bg">Docker/Miner Popout</label>
 <span class="size-cell"></span>
 <span class="color-cell">
-<input type="color" id="color-docker-popover-bg" class="color-picker-input" title="Docker container / miner details popout background">
+<input class="color-picker-input" id="color-docker-popover-bg" title="Docker container / miner details popout background" type="color"/>
 </span>
 </div>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
 <label for="color-list-item-hover">Docker Detail Boxes</label>
 <span class="size-cell"></span>
 <span class="color-cell">
-<input type="color" id="color-list-item-hover" class="color-picker-input" title="Individual docker detail box background">
+<input class="color-picker-input" id="color-list-item-hover" title="Individual docker detail box background" type="color"/>
 </span>
 </div>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
 <label for="color-surface-popup">Miner Details Bg</label>
 <span class="size-cell"></span>
 <span class="color-cell">
-<input type="color" id="color-surface-popup" class="color-picker-input" title="Compact miner details strip background">
+<input class="color-picker-input" id="color-surface-popup" title="Compact miner details strip background" type="color"/>
 </span>
 </div>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
 <label for="color-docker-header-text">Docker Header Text</label>
-<span class="size-cell"><input type="number" id="size-docker-header" class="size-picker-input" min="8" max="24" step="1" title="Text size (Docker Header Text): the title line of the Docker / miner popout"></span>
+<span class="size-cell"><input class="size-picker-input" id="size-docker-header" max="24" min="8" step="1" title="Text size (Docker Header Text): the title line of the Docker / miner popout" type="number"/></span>
 <span class="color-cell">
-<input type="color" id="color-docker-header-text" class="color-picker-input" title="Docker popout header text color">
+<input class="color-picker-input" id="color-docker-header-text" title="Docker popout header text color" type="color"/>
 </span>
 </div>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
 <label for="color-text-white">Miner Details Text</label>
-<span class="size-cell"><input type="number" id="size-popover" class="size-picker-input" min="8" max="24" step="1" title="Text size (Popout Details Text): Docker/miner details popout text size"></span>
+<span class="size-cell"><input class="size-picker-input" id="size-popover" max="24" min="8" step="1" title="Text size (Popout Details Text): Docker/miner details popout text size" type="number"/></span>
 <span class="color-cell">
-<input type="color" id="color-text-white" class="color-picker-input" title="Compact miner details strip text color">
+<input class="color-picker-input" id="color-text-white" title="Compact miner details strip text color" type="color"/>
 </span>
 </div>
-                        <div class="color-picker-row">
+<div class="color-picker-row">
 <label for="color-border-modal">Popout Border</label>
 <span class="size-cell"></span>
 <span class="color-cell">
-<input type="color" id="color-border-modal" class="color-picker-input" title="Border and divider lines of popouts and modules">
+<input class="color-picker-input" id="color-border-modal" title="Border and divider lines of popouts and modules" type="color"/>
 </span>
 </div>
-                    </div>
+</div></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="toolbars"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Toolbar</div><div class="stat-panel-style-row box-grid" style="--cols:1"><span class="stat-panel-style-field">
+<label for="toolbar-align-select">Toolbar Align</label>
+<select class="cmd-select" id="toolbar-align-select" title="Center the worker toolbar and filter bar, or align them to the left">
+<option value="centered">Centered</option>
+<option value="left">Left</option>
+</select>
+</span></div></div><div class="color-scheme-group color-scheme-group-toolbar-style">
+<div class="color-scheme-group-title">Toolbar Button Style</div>
+<div class="stat-panel-style-row box-grid" style="--cols:2">
+<span class="stat-panel-style-field">
+<label for="toolbar-btn-shape-select">Shape</label>
+<select class="cmd-select" id="toolbar-btn-shape-select" title="Corner rounding of all toolbar buttons and tabs">
+<option value="square">Square</option>
+<option value="rounded">Rounded</option>
+<option value="pill">Pill</option>
+<option value="circle">Circle</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="toolbar-btn-size-select">Size</label>
+<select class="cmd-select" id="toolbar-btn-size-select" title="Height and padding of all toolbar buttons and tabs">
+<option value="compact">Compact</option>
+<option value="normal">Normal</option>
+<option value="large">Large</option>
+</select>
+</span>
 </div>
-<div class="color-scheme-col">
-<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
-                        <div class="color-scheme-group-title">Worker list</div>
-<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
-<div class="color-picker-row">
-<label for="size-gpu-table">GPU List Text</label>
-<span class="size-cell"><input type="number" id="size-gpu-table" class="size-picker-input" min="8" max="24" step="1" title="Per-GPU table text size"></span>
-<span class="color-cell"><input type="color" id="color-gpu-table-text" class="color-picker-input" title="Text colour of the GPU list rows"></span>
+</div><div class="color-scheme-group color-scheme-group-toolbar-icons">
+<div class="color-scheme-group-title">Toolbar Button Icons/Text</div>
+<div class="toolbar-icon-row">
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-mode-all">Mode: All</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-mode-all" title="Custom text/icon for the Mode: All button - leave as-is to keep the default" type="text" value="ALL"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-mode-all"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-mode-cpu">Mode: CPU</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-mode-cpu" title="Custom text/icon for the Mode: CPU button - leave as-is to keep the default" type="text" value="CPU"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-mode-cpu"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-mode-gpu">Mode: GPU</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-mode-gpu" title="Custom text/icon for the Mode: GPU button - leave as-is to keep the default" type="text" value="GPU"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-mode-gpu"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-wd-enable">WD Toggle</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-wd-enable" title="Custom text/icon for the WD Toggle button - leave as-is to keep the default" type="text" value="WD"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-wd-enable"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-start">Start</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-start" title="Custom text/icon for the Start button - leave as-is to keep the default" type="text" value="▶"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-start"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-stop">Stop</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-stop" title="Custom text/icon for the Stop button - leave as-is to keep the default" type="text" value="■"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-stop"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-restart">Restart</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-restart" title="Custom text/icon for the Restart button - leave as-is to keep the default" type="text" value="↻"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-restart"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-enable">Enable</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-enable" title="Custom text/icon for the Enable button - leave as-is to keep the default" type="text" value="✓"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-enable"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-disable">Disable</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-disable" title="Custom text/icon for the Disable button - leave as-is to keep the default" type="text" value="⊘"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-disable"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-gpureset">GPU reset</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-gpureset" title="Custom text/icon for the GPU reset button ( Overview and GPU's tabs, shown when a worker is selected ) - leave as-is to keep the default" type="text" value="GPU reset"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-gpureset"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-reboot">Reboot</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-reboot" title="Custom text/icon for the Reboot button - leave as-is to keep the default" type="text" value="R"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-reboot"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-action-shutdown">Shutdown</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-action-shutdown" title="Custom text/icon for the Shutdown button - leave as-is to keep the default" type="text" value="⏻"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-action-shutdown"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-quick-a">Quick A</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-quick-a" title="Custom text/icon for the Quick A button - leave as-is to keep the default" type="text" value="A"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-quick-a"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-quick-b">Quick B</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-quick-b" title="Custom text/icon for the Quick B button - leave as-is to keep the default" type="text" value="B"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-quick-b"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-quick-c">Quick C</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-quick-c" title="Custom text/icon for the Quick C button - leave as-is to keep the default" type="text" value="C"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-quick-c"/>
+</span>
+<span class="toolbar-icon-field toolbar-icon-picker-field">
+<div class="toolbar-icon-picker-wrap" id="toolbar-icon-picker-wrap">
+<button class="cmd-btn secondary" id="btn-toolbar-icon-picker-toggle" title="Pick an icon, click into a field above, then Apply" type="button">
+<span id="toolbar-icon-picker-selected-label">&gt;_ Terminal</span> ▾
+                                </button>
+<div class="toolbar-icon-picker-list hidden" id="toolbar-icon-picker-list"></div>
 </div>
-<div class="color-picker-row">
-<label for="color-search-bg">Worker Search</label>
+<select class="cmd-select" id="toolbar-icon-picker-select" style="display:none" title="Pick an icon, click into a field above, then Apply">
+<option value="&gt;_">&gt;_ Terminal</option>
+<option value="▶">▶ Play</option>
+<option value="■">■ Stop</option>
+<option value="⏸">⏸ Pause</option>
+<option value="↻">↻ Restart / Refresh</option>
+<option value="⟳">⟳ Refresh (alt)</option>
+<option value="⚙">⚙ Gear / Settings</option>
+<option value="🎨">🎨 Palette / Themes</option>
+<option value="⎋">⎋ Eject / Logout</option>
+<option value="✕">✕ Close / X</option>
+<option value="✓">✓ Check</option>
+<option value="⚡">⚡ Lightning / Fast</option>
+<option value="🔒">🔒 Locked</option>
+<option value="🔓">🔓 Unlocked</option>
+<option value="📊">📊 Bar Chart / Stats</option>
+<option value="📁">📁 Folder</option>
+<option value="💾">💾 Save / Disk</option>
+<option value="🖥">🖥 Monitor / Rig</option>
+<option value="🌡">🌡 Thermometer</option>
+<option value="🔔">🔔 Bell / Notify</option>
+<option value="⭐">⭐ Star</option>
+<option value="❤">❤ Heart</option>
+<option value="⚠">⚠ Warning</option>
+<option value="ℹ">ℹ Info</option>
+<option value="➕">➕ Plus</option>
+<option value="➖">➖ Minus</option>
+<option value="↑">↑ Up</option>
+<option value="↓">↓ Down</option>
+<option value="←">← Left</option>
+<option value="→">→ Right</option>
+<option value="⌂">⌂ Home</option>
+<option value="🔍">🔍 Search</option>
+<option value="🖨">🖨 Print</option>
+<option value="📤">📤 Export / Upload</option>
+<option value="📥">📥 Import / Download</option>
+<option value="🔄">🔄 Sync</option>
+<option value="⏱">⏱ Timer</option>
+<option value="🧰">🧰 Toolbox</option>
+<option value="🔗">🔗 Link</option>
+<option value="📌">📌 Pin</option>
+<option value="📋">📋 Flightsheets</option>
+<option value="🚀">🚀 Overclocks</option>
+<option value="👛">👛 Wallet</option>
+<option value="🐕">🐕 Watchdog</option>
+<option value="🎮">🎮 GPU</option>
+<option value="🧠">🧠 CPU</option>
+</select>
+<button class="cmd-btn secondary" id="btn-toolbar-icon-picker-apply" title="Click into one of the fields above first, then Apply to insert the selected icon there" type="button">Apply</button>
+</span>
+<button class="cmd-btn secondary" id="btn-toolbar-icon-load" title="Load an icon image from a URL or your computer and add it to the picker above" type="button">Load Icon</button>
+<input accept="image/*" id="toolbar-icon-file-input" style="display:none" type="file"/>
+<button class="cmd-btn secondary" id="btn-toolbar-icons-reset-all" title="Restore every toolbar button back to its default text/icon" type="button">Reset All</button>
+<span class="toolbar-icon-field toolbar-style-lock-field">
+<label for="toolbar-style-lock-checkbox" title="When checked, loading/importing a theme will not change these icon/text overrides - your current button icons/text stay as-is. Shape/Size above still follow themes.">
+<input id="toolbar-style-lock-checkbox" type="checkbox"/>
+                                Lock icons (themes won't change these)
+                            </label>
+</span>
+</div>
+</div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Toolbar text</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
+<label for="size-toolbar-btn">Toolbar Buttons</label>
+<span class="size-cell"><input class="size-picker-input" id="size-toolbar-btn" max="24" min="8" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-toolbar-btn-text" title="Text colour of the tab buttons in windows and modals ( follows Tab Text until set )" type="color"/></span>
+</div><div class="color-picker-row">
+<label for="size-worker-toolbar">Worker Toolbar</label>
+<span class="size-cell"><input class="size-picker-input" id="size-worker-toolbar" max="24" min="8" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-worker-toolbar-text" title="Text colour of the main page worker toolbar buttons ( FS, OC, WD, A/B/C ... )" type="color"/></span>
+</div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box"><div class="color-scheme-group-title">Toolbar buttons</div><div class="btn-color-table" style="--cols:2">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+
+<div class="btn-color-row">
+<span class="btn-color-name">Toolbar</span>
+<input class="color-picker-input" id="color-button-text" title="Toolbar icon button text" type="color"/>
+<input class="color-picker-input" id="color-button-bg" title="Toolbar icon button background" type="color"/>
+<input class="color-picker-input" id="color-button-border" title="Toolbar icon button border" type="color"/>
+<input class="color-picker-input" id="color-button-hover-bg" title="Toolbar icon button hover background" type="color"/>
+</div>
+
+
+<div class="btn-color-row">
+<span class="btn-color-name" title="Colours of the WD toggle button when active">WD Toggle</span>
+<input class="color-picker-input" id="color-wd-toggle-text" title="Watchdog toggle button text when active" type="color"/>
+<input class="color-picker-input" id="color-wd-toggle-bg" title="Watchdog toggle button background when active" type="color"/>
+<input class="color-picker-input" id="color-wd-toggle-border" title="Watchdog toggle button border when active" type="color"/>
+<input class="color-picker-input" id="color-wd-toggle-hover-bg" title="Watchdog toggle button hover background when active" type="color"/>
+</div>
+</div></div></div><div class="color-scheme-col"></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="buttons"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box">
+<div class="color-scheme-group-title">Send and unlock</div>
+<div class="btn-color-table" style="--cols:3">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Send</span>
+<input class="color-picker-input" id="color-button-send-text" title="Send (main command modal) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-send-bg" title="Send (main command modal) background" type="color"/>
+<input class="color-picker-input" id="color-button-send-border" title="Send (main command modal) border" type="color"/>
+<input class="color-picker-input" id="color-button-send-hover-bg" title="Send (main command modal) hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Send It</span>
+<input class="color-picker-input" id="color-button-send-it" title="Send it button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-send-it-bg" title="Send it button background" type="color"/>
+<input class="color-picker-input" id="color-button-send-it-border" title="Send it button border" type="color"/>
+<input class="color-picker-input" id="color-button-send-it-hover-bg" title="Send it button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Send Unlock Code</span>
+<input class="color-picker-input" id="color-button-unlock-request-text" title="Send Unlock Code button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-unlock-request-bg" title="Send Unlock Code button background" type="color"/>
+<input class="color-picker-input" id="color-button-unlock-request-border" title="Send Unlock Code button border" type="color"/>
+<input class="color-picker-input" id="color-button-unlock-request-hover-bg" title="Send Unlock Code button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Unlock</span>
+<input class="color-picker-input" id="color-button-unlock-submit-text" title="Unlock button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-unlock-submit-bg" title="Unlock button background" type="color"/>
+<input class="color-picker-input" id="color-button-unlock-submit-border" title="Unlock button border" type="color"/>
+<input class="color-picker-input" id="color-button-unlock-submit-hover-bg" title="Unlock button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Close (Unlock)</span>
+<input class="color-picker-input" id="color-button-close-unlock-text" title="Close button (Unlock modal) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-close-unlock-bg" title="Close button (Unlock modal) background" type="color"/>
+<input class="color-picker-input" id="color-button-close-unlock-border" title="Close button (Unlock modal) border" type="color"/>
+<input class="color-picker-input" id="color-button-close-unlock-hover-bg" title="Close button (Unlock modal) hover background" type="color"/>
+</div>
+</div>
+</div><div class="color-scheme-group color-scheme-box">
+<div class="color-scheme-group-title">Save, delete and cancel</div>
+<div class="btn-color-table" style="--cols:3">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Save</span>
+<input class="color-picker-input" id="color-button-save-text" title="Save button text" type="color"/>
+<input class="color-picker-input" id="color-button-save-bg" title="Save button background" type="color"/>
+<input class="color-picker-input" id="color-button-save-border" title="Save button border" type="color"/>
+<input class="color-picker-input" id="color-button-save-hover-bg" title="Save button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Clear</span>
+<input class="color-picker-input" id="color-button-clear-text" title="Clear button text" type="color"/>
+<input class="color-picker-input" id="color-button-clear-bg" title="Clear button background" type="color"/>
+<input class="color-picker-input" id="color-button-clear-border" title="Clear button border" type="color"/>
+<input class="color-picker-input" id="color-button-clear-hover-bg" title="Clear button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">New</span>
+<input class="color-picker-input" id="color-button-new-text" title="New button text" type="color"/>
+<input class="color-picker-input" id="color-button-new-bg" title="New button background" type="color"/>
+<input class="color-picker-input" id="color-button-new-border" title="New button border" type="color"/>
+<input class="color-picker-input" id="color-button-new-hover-bg" title="New button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Delete / Danger</span>
+<input class="color-picker-input" id="color-button-danger-text" title="Delete / danger button text" type="color"/>
+<input class="color-picker-input" id="color-button-danger-bg" title="Delete / danger button background" type="color"/>
+<input class="color-picker-input" id="color-button-danger-border" title="Delete / danger button border" type="color"/>
+<input class="color-picker-input" id="color-button-danger-hover-bg" title="Delete / danger button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Cancel (Settings)</span>
+<input class="color-picker-input" id="color-button-close-refresh-text" title="Cancel button (Settings tab) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-close-refresh-bg" title="Cancel button (Settings tab) background" type="color"/>
+<input class="color-picker-input" id="color-button-close-refresh-border" title="Cancel button (Settings tab) border" type="color"/>
+<input class="color-picker-input" id="color-button-close-refresh-hover-bg" title="Cancel button (Settings tab) hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Cancel (Quick Actions)</span>
+<input class="color-picker-input" id="color-button-close-qa-text" title="Cancel button (Quick Actions) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-close-qa-bg" title="Cancel button (Quick Actions) background" type="color"/>
+<input class="color-picker-input" id="color-button-close-qa-border" title="Cancel button (Quick Actions) border" type="color"/>
+<input class="color-picker-input" id="color-button-close-qa-hover-bg" title="Cancel button (Quick Actions) hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Close (Themes)</span>
+<input class="color-picker-input" id="color-button-close-themes-text" title="Close button (Themes modal) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-close-themes-bg" title="Close button (Themes modal) background" type="color"/>
+<input class="color-picker-input" id="color-button-close-themes-border" title="Close button (Themes modal) border" type="color"/>
+<input class="color-picker-input" id="color-button-close-themes-hover-bg" title="Close button (Themes modal) hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Cancel (Theme JSON)</span>
+<input class="color-picker-input" id="color-button-close-themes-json-text" title="Cancel button (Paste Theme JSON modal) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-close-themes-json-bg" title="Cancel button (Paste Theme JSON modal) background" type="color"/>
+<input class="color-picker-input" id="color-button-close-themes-json-border" title="Cancel button (Paste Theme JSON modal) border" type="color"/>
+<input class="color-picker-input" id="color-button-close-themes-json-hover-bg" title="Cancel button (Paste Theme JSON modal) hover background" type="color"/>
+</div>
+</div>
+</div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box">
+<div class="color-scheme-group-title">Apply</div>
+<div class="btn-color-table" style="--cols:3">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Apply (Flightsheets)</span>
+<input class="color-picker-input" id="color-button-apply-fs-text" title="Apply Flightsheet config button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-fs-bg" title="Apply Flightsheet config button background" type="color"/>
+<input class="color-picker-input" id="color-button-apply-fs-border" title="Apply Flightsheet config button border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-fs-hover-bg" title="Apply Flightsheet config button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Apply (Overclocks)</span>
+<input class="color-picker-input" id="color-button-apply-oc-text" title="Apply Overclock config button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-oc-bg" title="Apply Overclock config button background" type="color"/>
+<input class="color-picker-input" id="color-button-apply-oc-border" title="Apply Overclock config button border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-oc-hover-bg" title="Apply Overclock config button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Apply (Watchdog)</span>
+<input class="color-picker-input" id="color-button-apply-wd-text" title="Apply Watchdog config button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-wd-bg" title="Apply Watchdog config button background" type="color"/>
+<input class="color-picker-input" id="color-button-apply-wd-border" title="Apply Watchdog config button border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-wd-hover-bg" title="Apply Watchdog config button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Apply (Quick Actions)</span>
+<input class="color-picker-input" id="color-button-apply-qa-text" title="Apply Quick Action command button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-qa-bg" title="Apply Quick Action command button background" type="color"/>
+<input class="color-picker-input" id="color-button-apply-qa-border" title="Apply Quick Action command button border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-qa-hover-bg" title="Apply Quick Action command button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Apply Stats</span>
+<input class="color-picker-input" id="color-button-apply-stats-text" title="Apply Stats button text" type="color"/>
+<input class="color-picker-input" id="color-button-apply-stats-bg" title="Apply Stats button background" type="color"/>
+<input class="color-picker-input" id="color-button-apply-stats-border" title="Apply Stats button border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-stats-hover-bg" title="Apply Stats button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Apply (Server)</span>
+<input class="color-picker-input" id="color-button-apply-server-text" title="Apply (Server) button text" type="color"/>
+<input class="color-picker-input" id="color-button-apply-server-bg" title="Apply (Server) button background" type="color"/>
+<input class="color-picker-input" id="color-button-apply-server-border" title="Apply (Server) button border" type="color"/>
+<input class="color-picker-input" id="color-button-apply-server-hover-bg" title="Apply (Server) button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">JSON (Themes)</span>
+<input class="color-picker-input" id="color-button-json-text" title="JSON (Themes) button text" type="color"/>
+<input class="color-picker-input" id="color-button-json-bg" title="JSON (Themes) button background" type="color"/>
+<input class="color-picker-input" id="color-button-json-border" title="JSON (Themes) button border" type="color"/>
+<input class="color-picker-input" id="color-button-json-hover-bg" title="JSON (Themes) button hover background" type="color"/>
+</div>
+</div>
+</div><div class="color-scheme-group color-scheme-box">
+<div class="color-scheme-group-title">Stats, refresh and alerts</div>
+<div class="btn-color-table" style="--cols:2">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Load (Stats)</span>
+<input class="color-picker-input" id="color-button-stats-load-text" title="Load stats button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-stats-load-bg" title="Load stats button background" type="color"/>
+<input class="color-picker-input" id="color-button-stats-load-border" title="Load stats button border" type="color"/>
+<input class="color-picker-input" id="color-button-stats-load-hover-bg" title="Load stats button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Refresh Now</span>
+<input class="color-picker-input" id="color-button-refresh-now-text" title="Refresh Now button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-refresh-now-bg" title="Refresh Now button background" type="color"/>
+<input class="color-picker-input" id="color-button-refresh-now-border" title="Refresh Now button border" type="color"/>
+<input class="color-picker-input" id="color-button-refresh-now-hover-bg" title="Refresh Now button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Ping Now</span>
+<input class="color-picker-input" id="color-button-ping-now-text" title="Ping Now button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-ping-now-bg" title="Ping Now button background" type="color"/>
+<input class="color-picker-input" id="color-button-ping-now-border" title="Ping Now button border" type="color"/>
+<input class="color-picker-input" id="color-button-ping-now-hover-bg" title="Ping Now button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Test Alert</span>
+<input class="color-picker-input" id="color-button-test-alert-text" title="Test Alert button text and border" type="color"/>
+<input class="color-picker-input" id="color-button-test-alert-bg" title="Test Alert button background" type="color"/>
+<input class="color-picker-input" id="color-button-test-alert-border" title="Test Alert button border" type="color"/>
+<input class="color-picker-input" id="color-button-test-alert-hover-bg" title="Test Alert button hover background" type="color"/>
+</div>
+</div>
+</div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box">
+<div class="color-scheme-group-title">Send Cmd</div>
+<div class="btn-color-table" style="--cols:2">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Save (Send Cmd)</span>
+<input class="color-picker-input" id="color-button-saved-cmd-save-text" title="Save button (Send Cmd tab) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-saved-cmd-save-bg" title="Save button (Send Cmd tab) background" type="color"/>
+<input class="color-picker-input" id="color-button-saved-cmd-save-border" title="Save button (Send Cmd tab) border" type="color"/>
+<input class="color-picker-input" id="color-button-saved-cmd-save-hover-bg" title="Save button (Send Cmd tab) hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Delete (Send Cmd)</span>
+<input class="color-picker-input" id="color-button-saved-cmd-delete-text" title="Delete button (Send Cmd tab) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-saved-cmd-delete-bg" title="Delete button (Send Cmd tab) background" type="color"/>
+<input class="color-picker-input" id="color-button-saved-cmd-delete-border" title="Delete button (Send Cmd tab) border" type="color"/>
+<input class="color-picker-input" id="color-button-saved-cmd-delete-hover-bg" title="Delete button (Send Cmd tab) hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Clear (Send Cmd)</span>
+<input class="color-picker-input" id="color-button-cmd-clear-text" title="Clear button (Send Cmd tab) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-cmd-clear-bg" title="Clear button (Send Cmd tab) background" type="color"/>
+<input class="color-picker-input" id="color-button-cmd-clear-border" title="Clear button (Send Cmd tab) border" type="color"/>
+<input class="color-picker-input" id="color-button-cmd-clear-hover-bg" title="Clear button (Send Cmd tab) hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Close (Send Cmd)</span>
+<input class="color-picker-input" id="color-button-close-cmd-text" title="Close button (Send Cmd panel) text and border" type="color"/>
+<input class="color-picker-input" id="color-button-close-cmd-bg" title="Close button (Send Cmd panel) background" type="color"/>
+<input class="color-picker-input" id="color-button-close-cmd-border" title="Close button (Send Cmd panel) border" type="color"/>
+<input class="color-picker-input" id="color-button-close-cmd-hover-bg" title="Close button (Send Cmd panel) hover background" type="color"/>
+</div>
+</div>
+</div><div class="color-scheme-group color-scheme-box">
+<div class="color-scheme-group-title">Hover borders</div>
+<div class="btn-color-table" style="--cols:1">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label"></span>
+<span class="btn-color-col-label"></span>
+<span class="btn-color-col-label"></span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Apply Stats</span>
+<span class="btn-color-empty"></span>
+<span class="btn-color-empty"></span>
+<span class="btn-color-empty"></span>
+<input class="color-picker-input" id="color-button-apply-stats-hover-border" title="Apply Stats button hover border" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Clear</span>
+<span class="btn-color-empty"></span>
+<span class="btn-color-empty"></span>
+<span class="btn-color-empty"></span>
+<input class="color-picker-input" id="color-button-clear-hover-border" title="Clear button hover border" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Delete / Danger</span>
+<span class="btn-color-empty"></span>
+<span class="btn-color-empty"></span>
+<span class="btn-color-empty"></span>
+<input class="color-picker-input" id="color-button-danger-hover-border" title="Delete / danger button hover border" type="color"/>
+</div>
+</div>
+</div></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="status"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Status and watchdog</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
+<label for="size-status-value">Status Bar Numbers</label>
+<span class="size-cell"><input class="size-picker-input" id="size-status-value" max="36" min="8" step="1" title="Main status bar (top) big number size" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-status-value-text" title="Text colour of the numbers in the main status bar" type="color"/></span>
+</div><div class="color-picker-row">
+<label for="size-status-label">Status Bar Labels</label>
+<span class="size-cell"><input class="size-picker-input" id="size-status-label" max="24" min="8" step="1" title="Main status bar (top) label text size" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-status-label-text" title="Text colour of the labels in the main status bar" type="color"/></span>
+</div><div class="color-picker-row">
+<label for="color-wd-dot-active">WD Circle</label>
 <span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input type="color" id="color-search-border" class="color-picker-input" title="Worker search box border"></span><span class="color-pick"><span class="color-pick-cap">Bg</span><input type="color" id="color-search-bg" class="color-picker-input" title="Worker search box background"></span></span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-surface-row">Worker Rows</label>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Active</span><span class="color-picker-input-wrap"><input class="color-picker-input" id="color-wd-dot-active" title="WD circle colour ( Miner column, watchdog running ). Follows the WD toggle text colour until it is changed" type="color"/><button class="color-picker-clear-btn" id="btn-reset-color-wd-dot-active" title="Reset to follow the WD toggle text colour" type="button">✕</button></span></span><span class="color-pick"><span class="color-pick-cap">Backing off</span><input class="color-picker-input" id="color-wd-dot-standby" title="WD circle colour ( watchdog running but standing down / backing off )" type="color"/></span></span>
+</div><div class="color-picker-row">
+<label for="color-status-error">Status Text</label>
 <span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">A</span><input type="color" id="color-surface-row" class="color-picker-input" title="Worker row background (color A - rows 2, 4, 6...)"></span><span class="color-pick"><span class="color-pick-cap">B</span><span class="color-picker-input-wrap"><input type="color" id="color-surface-row-alt" class="color-picker-input" title="Worker row background (color B - rows 1, 3, 5... starting with the first worker row). The x button goes back to the default off-grey."><button type="button" class="color-picker-clear-btn" id="btn-clear-color-surface-row-alt" title="Clear color B - back to the default off-grey">✕</button></span></span></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Error</span><input class="color-picker-input" id="color-status-error" title="Status text colour ( errors )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Warn</span><input class="color-picker-input" id="color-status-warning" title="Status text colour ( warnings )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Muted</span><input class="color-picker-input" id="color-status-muted" title="Status text colour ( muted / idle values )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Uptime</span><input class="color-picker-input" id="color-status-uptime" title="Status text colour ( uptime )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Shares</span><input class="color-picker-input" id="color-status-shares-good" title="Status text colour ( good / perfect shares )" type="color"/></span></span>
+</div></div></div><div class="color-scheme-col"></div><div class="color-scheme-col"></div></div><div class="color-scheme-group color-scheme-box color-scheme-group-ranges"><div class="color-scheme-group-title">Ranges</div>
+<div class="color-ranges-head">
+<span class="input-help">Each range starts where the previous one stops. Use the arrows (or type) to move a start/stop by 1.</span>
+<button class="cmd-btn secondary" id="btn-ranges-reset-all" title="Put every range back to its default" type="button">Reset ranges</button>
 </div>
-                        <div class="color-picker-row">
-<label for="color-surface-row-header">Worker List Header</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-surface-row-header" class="color-picker-input" title="Sticky worker list title row background">
-</span>
+<div class="range-colors" id="range-colors"><label class="range-color-pick"><input id="rngc-good" type="color" value="#4caf50"/> Green</label><label class="range-color-pick"><input id="rngc-warm" type="color" value="#ffd700"/> Yellow</label><label class="range-color-pick"><input id="rngc-orange" type="color" value="#ff8c1a"/> Orange</label><label class="range-color-pick"><input id="rngc-hot" type="color" value="#ff4d4d"/> Red</label><label class="range-color-pick"><input id="rngc-long" type="color" value="#4caf50"/> Uptime green 2 (darker)</label><label class="range-color-pick"><input id="rngc-legacy" type="color" value="#2e7d32"/> Uptime green 3 (darkest)</label></div>
+<div class="color-ranges-container" id="color-ranges-container"></div>
+</div></div></div></div>
 </div>
-                        <div class="color-picker-row">
-<label for="color-text-header">Worker List Header Text</label>
-<span class="size-cell"><input type="number" id="size-worker-header" class="size-picker-input" min="8" max="24" step="1" title="Text size (Worker List Title): Column title text size on the Overview, GPU's and CPU's tabs"></span>
-<span class="color-cell">
-<input type="color" id="color-text-header" class="color-picker-input" title="Worker list title row text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-worker-name">Worker Name Text</label>
-<span class="size-cell"><input type="number" id="size-worker-name" class="size-picker-input" min="8" max="24" step="1" title="Text size (Worker Name Text): worker names on the rows, the watchdog active / paused colours use the same size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-worker-name" class="color-picker-input" title="Worker name text color in the data rows">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-list">Worker List Text</label>
-<span class="size-cell"><input type="number" id="size-main-list" class="size-picker-input" min="8" max="24" step="1" title="Text size (Worker List Text): Row text size on the Overview, GPU's and CPU's tabs (not the titles)"></span>
-<span class="color-cell">
-<input type="color" id="color-text-list" class="color-picker-input" title="Worker data row base text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="size-row-pad">Worker Row Padding</label>
-<span class="size-cell"><input type="number" id="size-row-pad" class="size-picker-input" min="0" max="30" step="1" title="Worker row padding (top and bottom, px): space above and below each worker row on the Overview, GPU's and CPU's tabs. The row minimum height grows or shrinks with it"></span>
-<span class="color-cell"></span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-border-list">List Border</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-border-list" class="color-picker-input" title="Borders of the worker list, tables and rows">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-list-item-selected">Selected Item</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-list-item-selected" class="color-picker-input" title="Background of the selected worker / list item">
-</span>
-</div>
-                    </div>
-<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
-                        <div class="color-scheme-group-title">Text</div>
-<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
-                        <div class="color-picker-row">
-<label for="color-text-primary">Primary Text</label>
-<span class="size-cell"><input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text size (Input Text): Text box input text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-primary" class="color-picker-input" title="Primary text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-secondary">Secondary Text</label>
-<span class="size-cell"><input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Text size (Labels): Field label text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-secondary" class="color-picker-input" title="Secondary / muted text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-accent">Accent Text</label>
-<span class="size-cell"><input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Text size (Section Headers): Section header text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-accent" class="color-picker-input" title="Accent (links, highlights) text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-muted">Muted Text</label>
-<span class="size-cell"><input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Text size (Hint Text): Hint / help text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
-</span>
-</div>
-                    </div>
-</div>
-                </div>
-                </div>
-                </div>
-                <div class="color-scheme-tab-panel hidden" data-tab-panel="ranges">
-                    <div class="color-ranges-head">
-                        <span class="input-help">Each range starts where the previous one stops. Use the arrows (or type) to move a start/stop by 1.</span>
-                        <button type="button" class="cmd-btn secondary" id="btn-ranges-reset-all" title="Put every range back to its default">Reset ranges</button>
-                    </div>
-                    <div class="range-colors" id="range-colors"><label class="range-color-pick"><input type="color" id="rngc-good" value="#4caf50"> Green</label><label class="range-color-pick"><input type="color" id="rngc-warm" value="#ffd700"> Yellow</label><label class="range-color-pick"><input type="color" id="rngc-orange" value="#ff8c1a"> Orange</label><label class="range-color-pick"><input type="color" id="rngc-hot" value="#ff4d4d"> Red</label><label class="range-color-pick"><input type="color" id="rngc-long" value="#4caf50"> Uptime green 2 (darker)</label><label class="range-color-pick"><input type="color" id="rngc-legacy" value="#2e7d32"> Uptime green 3 (darkest)</label></div>
-                    <div id="color-ranges-container" class="color-ranges-container"></div>
-                </div>
-                <div class="color-scheme-tab-panel hidden" data-tab-panel="buttons">
-                <div class="color-scheme-scroll-wrap">
-                <div class="color-scheme-boxes">
-                    <div class="color-scheme-group color-scheme-box">
-                        <div class="color-scheme-group-title">Toolbar and tabs</div>
-                        <div class="btn-color-table" style="--cols:2">
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Toolbar</span>
-                            <input type="color" id="color-button-text" class="color-picker-input" title="Toolbar icon button text">
-                            <input type="color" id="color-button-bg" class="color-picker-input" title="Toolbar icon button background">
-                            <input type="color" id="color-button-border" class="color-picker-input" title="Toolbar icon button border">
-                            <input type="color" id="color-button-hover-bg" class="color-picker-input" title="Toolbar icon button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Mode Tabs</span>
-                            <input type="color" id="color-button-text" class="color-picker-input" title="ALL/CPU/GPU mode tab text">
-                            <input type="color" id="color-tab-bg" class="color-picker-input" title="ALL/CPU/GPU mode tab background">
-                            <input type="color" id="color-tab-border" class="color-picker-input" title="ALL/CPU/GPU mode tab border">
-                            <input type="color" id="color-tab-hover-bg" class="color-picker-input" title="ALL/CPU/GPU mode tab hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Mode Tabs Active</span>
-                            <input type="color" id="color-tab-active-text" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab text">
-                            <input type="color" id="color-tab-active-bg" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab background">
-                            <input type="color" id="color-tab-active-border" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab border">
-                            <input type="color" id="color-tab-active-hover-bg" class="color-picker-input" title="Selected ALL/CPU/GPU mode tab hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name" title="Colours of the WD toggle button when active">WD Toggle</span>
-                            <input type="color" id="color-wd-toggle-text" class="color-picker-input" title="Watchdog toggle button text when active">
-                            <input type="color" id="color-wd-toggle-bg" class="color-picker-input" title="Watchdog toggle button background when active">
-                            <input type="color" id="color-wd-toggle-border" class="color-picker-input" title="Watchdog toggle button border when active">
-                            <input type="color" id="color-wd-toggle-hover-bg" class="color-picker-input" title="Watchdog toggle button hover background when active">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-box">
-                        <div class="color-scheme-group-title">Send and unlock</div>
-                        <div class="btn-color-table" style="--cols:3">
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Send</span>
-                            <input type="color" id="color-button-send-text" class="color-picker-input" title="Send (main command modal) text and border">
-                            <input type="color" id="color-button-send-bg" class="color-picker-input" title="Send (main command modal) background">
-                            <input type="color" id="color-button-send-border" class="color-picker-input" title="Send (main command modal) border">
-                            <input type="color" id="color-button-send-hover-bg" class="color-picker-input" title="Send (main command modal) hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Send It</span>
-                            <input type="color" id="color-button-send-it" class="color-picker-input" title="Send it button text and border">
-                            <input type="color" id="color-button-send-it-bg" class="color-picker-input" title="Send it button background">
-                            <input type="color" id="color-button-send-it-border" class="color-picker-input" title="Send it button border">
-                            <input type="color" id="color-button-send-it-hover-bg" class="color-picker-input" title="Send it button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Send Unlock Code</span>
-                            <input type="color" id="color-button-unlock-request-text" class="color-picker-input" title="Send Unlock Code button text and border">
-                            <input type="color" id="color-button-unlock-request-bg" class="color-picker-input" title="Send Unlock Code button background">
-                            <input type="color" id="color-button-unlock-request-border" class="color-picker-input" title="Send Unlock Code button border">
-                            <input type="color" id="color-button-unlock-request-hover-bg" class="color-picker-input" title="Send Unlock Code button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Unlock</span>
-                            <input type="color" id="color-button-unlock-submit-text" class="color-picker-input" title="Unlock button text and border">
-                            <input type="color" id="color-button-unlock-submit-bg" class="color-picker-input" title="Unlock button background">
-                            <input type="color" id="color-button-unlock-submit-border" class="color-picker-input" title="Unlock button border">
-                            <input type="color" id="color-button-unlock-submit-hover-bg" class="color-picker-input" title="Unlock button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Close (Unlock)</span>
-                            <input type="color" id="color-button-close-unlock-text" class="color-picker-input" title="Close button (Unlock modal) text and border">
-                            <input type="color" id="color-button-close-unlock-bg" class="color-picker-input" title="Close button (Unlock modal) background">
-                            <input type="color" id="color-button-close-unlock-border" class="color-picker-input" title="Close button (Unlock modal) border">
-                            <input type="color" id="color-button-close-unlock-hover-bg" class="color-picker-input" title="Close button (Unlock modal) hover background">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-box">
-                        <div class="color-scheme-group-title">Apply</div>
-                        <div class="btn-color-table" style="--cols:3">
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Apply (Flightsheets)</span>
-                            <input type="color" id="color-button-apply-fs-text" class="color-picker-input" title="Apply Flightsheet config button text and border">
-                            <input type="color" id="color-button-apply-fs-bg" class="color-picker-input" title="Apply Flightsheet config button background">
-                            <input type="color" id="color-button-apply-fs-border" class="color-picker-input" title="Apply Flightsheet config button border">
-                            <input type="color" id="color-button-apply-fs-hover-bg" class="color-picker-input" title="Apply Flightsheet config button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Apply (Overclocks)</span>
-                            <input type="color" id="color-button-apply-oc-text" class="color-picker-input" title="Apply Overclock config button text and border">
-                            <input type="color" id="color-button-apply-oc-bg" class="color-picker-input" title="Apply Overclock config button background">
-                            <input type="color" id="color-button-apply-oc-border" class="color-picker-input" title="Apply Overclock config button border">
-                            <input type="color" id="color-button-apply-oc-hover-bg" class="color-picker-input" title="Apply Overclock config button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Apply (Watchdog)</span>
-                            <input type="color" id="color-button-apply-wd-text" class="color-picker-input" title="Apply Watchdog config button text and border">
-                            <input type="color" id="color-button-apply-wd-bg" class="color-picker-input" title="Apply Watchdog config button background">
-                            <input type="color" id="color-button-apply-wd-border" class="color-picker-input" title="Apply Watchdog config button border">
-                            <input type="color" id="color-button-apply-wd-hover-bg" class="color-picker-input" title="Apply Watchdog config button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Apply (Quick Actions)</span>
-                            <input type="color" id="color-button-apply-qa-text" class="color-picker-input" title="Apply Quick Action command button text and border">
-                            <input type="color" id="color-button-apply-qa-bg" class="color-picker-input" title="Apply Quick Action command button background">
-                            <input type="color" id="color-button-apply-qa-border" class="color-picker-input" title="Apply Quick Action command button border">
-                            <input type="color" id="color-button-apply-qa-hover-bg" class="color-picker-input" title="Apply Quick Action command button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Apply Stats</span>
-                            <input type="color" id="color-button-apply-stats-text" class="color-picker-input" title="Apply Stats button text">
-                            <input type="color" id="color-button-apply-stats-bg" class="color-picker-input" title="Apply Stats button background">
-                            <input type="color" id="color-button-apply-stats-border" class="color-picker-input" title="Apply Stats button border">
-                            <input type="color" id="color-button-apply-stats-hover-bg" class="color-picker-input" title="Apply Stats button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Apply (Server)</span>
-                            <input type="color" id="color-button-apply-server-text" class="color-picker-input" title="Apply (Server) button text">
-                            <input type="color" id="color-button-apply-server-bg" class="color-picker-input" title="Apply (Server) button background">
-                            <input type="color" id="color-button-apply-server-border" class="color-picker-input" title="Apply (Server) button border">
-                            <input type="color" id="color-button-apply-server-hover-bg" class="color-picker-input" title="Apply (Server) button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">JSON (Themes)</span>
-                            <input type="color" id="color-button-json-text" class="color-picker-input" title="JSON (Themes) button text">
-                            <input type="color" id="color-button-json-bg" class="color-picker-input" title="JSON (Themes) button background">
-                            <input type="color" id="color-button-json-border" class="color-picker-input" title="JSON (Themes) button border">
-                            <input type="color" id="color-button-json-hover-bg" class="color-picker-input" title="JSON (Themes) button hover background">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-box">
-                        <div class="color-scheme-group-title">Send Cmd</div>
-                        <div class="btn-color-table" style="--cols:2">
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Save (Send Cmd)</span>
-                            <input type="color" id="color-button-saved-cmd-save-text" class="color-picker-input" title="Save button (Send Cmd tab) text and border">
-                            <input type="color" id="color-button-saved-cmd-save-bg" class="color-picker-input" title="Save button (Send Cmd tab) background">
-                            <input type="color" id="color-button-saved-cmd-save-border" class="color-picker-input" title="Save button (Send Cmd tab) border">
-                            <input type="color" id="color-button-saved-cmd-save-hover-bg" class="color-picker-input" title="Save button (Send Cmd tab) hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Delete (Send Cmd)</span>
-                            <input type="color" id="color-button-saved-cmd-delete-text" class="color-picker-input" title="Delete button (Send Cmd tab) text and border">
-                            <input type="color" id="color-button-saved-cmd-delete-bg" class="color-picker-input" title="Delete button (Send Cmd tab) background">
-                            <input type="color" id="color-button-saved-cmd-delete-border" class="color-picker-input" title="Delete button (Send Cmd tab) border">
-                            <input type="color" id="color-button-saved-cmd-delete-hover-bg" class="color-picker-input" title="Delete button (Send Cmd tab) hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Clear (Send Cmd)</span>
-                            <input type="color" id="color-button-cmd-clear-text" class="color-picker-input" title="Clear button (Send Cmd tab) text and border">
-                            <input type="color" id="color-button-cmd-clear-bg" class="color-picker-input" title="Clear button (Send Cmd tab) background">
-                            <input type="color" id="color-button-cmd-clear-border" class="color-picker-input" title="Clear button (Send Cmd tab) border">
-                            <input type="color" id="color-button-cmd-clear-hover-bg" class="color-picker-input" title="Clear button (Send Cmd tab) hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Close (Send Cmd)</span>
-                            <input type="color" id="color-button-close-cmd-text" class="color-picker-input" title="Close button (Send Cmd panel) text and border">
-                            <input type="color" id="color-button-close-cmd-bg" class="color-picker-input" title="Close button (Send Cmd panel) background">
-                            <input type="color" id="color-button-close-cmd-border" class="color-picker-input" title="Close button (Send Cmd panel) border">
-                            <input type="color" id="color-button-close-cmd-hover-bg" class="color-picker-input" title="Close button (Send Cmd panel) hover background">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-box">
-                        <div class="color-scheme-group-title">Save, delete and cancel</div>
-                        <div class="btn-color-table" style="--cols:3">
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Save</span>
-                            <input type="color" id="color-button-save-text" class="color-picker-input" title="Save button text">
-                            <input type="color" id="color-button-save-bg" class="color-picker-input" title="Save button background">
-                            <input type="color" id="color-button-save-border" class="color-picker-input" title="Save button border">
-                            <input type="color" id="color-button-save-hover-bg" class="color-picker-input" title="Save button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Clear</span>
-                            <input type="color" id="color-button-clear-text" class="color-picker-input" title="Clear button text">
-                            <input type="color" id="color-button-clear-bg" class="color-picker-input" title="Clear button background">
-                            <input type="color" id="color-button-clear-border" class="color-picker-input" title="Clear button border">
-                            <input type="color" id="color-button-clear-hover-bg" class="color-picker-input" title="Clear button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">New</span>
-                            <input type="color" id="color-button-new-text" class="color-picker-input" title="New button text">
-                            <input type="color" id="color-button-new-bg" class="color-picker-input" title="New button background">
-                            <input type="color" id="color-button-new-border" class="color-picker-input" title="New button border">
-                            <input type="color" id="color-button-new-hover-bg" class="color-picker-input" title="New button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Delete / Danger</span>
-                            <input type="color" id="color-button-danger-text" class="color-picker-input" title="Delete / danger button text">
-                            <input type="color" id="color-button-danger-bg" class="color-picker-input" title="Delete / danger button background">
-                            <input type="color" id="color-button-danger-border" class="color-picker-input" title="Delete / danger button border">
-                            <input type="color" id="color-button-danger-hover-bg" class="color-picker-input" title="Delete / danger button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Cancel (Settings)</span>
-                            <input type="color" id="color-button-close-refresh-text" class="color-picker-input" title="Cancel button (Settings tab) text and border">
-                            <input type="color" id="color-button-close-refresh-bg" class="color-picker-input" title="Cancel button (Settings tab) background">
-                            <input type="color" id="color-button-close-refresh-border" class="color-picker-input" title="Cancel button (Settings tab) border">
-                            <input type="color" id="color-button-close-refresh-hover-bg" class="color-picker-input" title="Cancel button (Settings tab) hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Cancel (Quick Actions)</span>
-                            <input type="color" id="color-button-close-qa-text" class="color-picker-input" title="Cancel button (Quick Actions) text and border">
-                            <input type="color" id="color-button-close-qa-bg" class="color-picker-input" title="Cancel button (Quick Actions) background">
-                            <input type="color" id="color-button-close-qa-border" class="color-picker-input" title="Cancel button (Quick Actions) border">
-                            <input type="color" id="color-button-close-qa-hover-bg" class="color-picker-input" title="Cancel button (Quick Actions) hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Close (Themes)</span>
-                            <input type="color" id="color-button-close-themes-text" class="color-picker-input" title="Close button (Themes modal) text and border">
-                            <input type="color" id="color-button-close-themes-bg" class="color-picker-input" title="Close button (Themes modal) background">
-                            <input type="color" id="color-button-close-themes-border" class="color-picker-input" title="Close button (Themes modal) border">
-                            <input type="color" id="color-button-close-themes-hover-bg" class="color-picker-input" title="Close button (Themes modal) hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Cancel (Theme JSON)</span>
-                            <input type="color" id="color-button-close-themes-json-text" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) text and border">
-                            <input type="color" id="color-button-close-themes-json-bg" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) background">
-                            <input type="color" id="color-button-close-themes-json-border" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) border">
-                            <input type="color" id="color-button-close-themes-json-hover-bg" class="color-picker-input" title="Cancel button (Paste Theme JSON modal) hover background">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-box">
-                        <div class="color-scheme-group-title">Stats, refresh and alerts</div>
-                        <div class="btn-color-table" style="--cols:2">
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label">Txt</span>
-                            <span class="btn-color-col-label">Bg</span>
-                            <span class="btn-color-col-label">Brd</span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Load (Stats)</span>
-                            <input type="color" id="color-button-stats-load-text" class="color-picker-input" title="Load stats button text and border">
-                            <input type="color" id="color-button-stats-load-bg" class="color-picker-input" title="Load stats button background">
-                            <input type="color" id="color-button-stats-load-border" class="color-picker-input" title="Load stats button border">
-                            <input type="color" id="color-button-stats-load-hover-bg" class="color-picker-input" title="Load stats button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Refresh Now</span>
-                            <input type="color" id="color-button-refresh-now-text" class="color-picker-input" title="Refresh Now button text and border">
-                            <input type="color" id="color-button-refresh-now-bg" class="color-picker-input" title="Refresh Now button background">
-                            <input type="color" id="color-button-refresh-now-border" class="color-picker-input" title="Refresh Now button border">
-                            <input type="color" id="color-button-refresh-now-hover-bg" class="color-picker-input" title="Refresh Now button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Ping Now</span>
-                            <input type="color" id="color-button-ping-now-text" class="color-picker-input" title="Ping Now button text and border">
-                            <input type="color" id="color-button-ping-now-bg" class="color-picker-input" title="Ping Now button background">
-                            <input type="color" id="color-button-ping-now-border" class="color-picker-input" title="Ping Now button border">
-                            <input type="color" id="color-button-ping-now-hover-bg" class="color-picker-input" title="Ping Now button hover background">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Test Alert</span>
-                            <input type="color" id="color-button-test-alert-text" class="color-picker-input" title="Test Alert button text and border">
-                            <input type="color" id="color-button-test-alert-bg" class="color-picker-input" title="Test Alert button background">
-                            <input type="color" id="color-button-test-alert-border" class="color-picker-input" title="Test Alert button border">
-                            <input type="color" id="color-button-test-alert-hover-bg" class="color-picker-input" title="Test Alert button hover background">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="color-scheme-group color-scheme-box">
-                        <div class="color-scheme-group-title">Hover borders</div>
-                        <div class="btn-color-table" style="--cols:1">
-                            <div class="btn-color-row btn-color-header">
-                            <span class="btn-color-name"></span>
-                            <span class="btn-color-col-label"></span>
-                            <span class="btn-color-col-label"></span>
-                            <span class="btn-color-col-label"></span>
-                            <span class="btn-color-col-label">Hvr</span>
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Apply Stats</span>
-                            <span class="btn-color-empty"></span>
-                            <span class="btn-color-empty"></span>
-                            <span class="btn-color-empty"></span>
-                            <input type="color" id="color-button-apply-stats-hover-border" class="color-picker-input" title="Apply Stats button hover border">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Clear</span>
-                            <span class="btn-color-empty"></span>
-                            <span class="btn-color-empty"></span>
-                            <span class="btn-color-empty"></span>
-                            <input type="color" id="color-button-clear-hover-border" class="color-picker-input" title="Clear button hover border">
-                            </div>
-                            <div class="btn-color-row">
-                            <span class="btn-color-name">Delete / Danger</span>
-                            <span class="btn-color-empty"></span>
-                            <span class="btn-color-empty"></span>
-                            <span class="btn-color-empty"></span>
-                            <input type="color" id="color-button-danger-hover-border" class="color-picker-input" title="Delete / danger button hover border">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                </div>
-                </div>
-                </div>
-            </div>
-            <div class="cmd-footer">
-                <div class="color-scheme-footer-row">
-                <div class="color-scheme-list-wrap" id="color-scheme-list-wrap">
-                    <button type="button" class="cmd-btn secondary" id="btn-color-scheme-list-toggle" title="Choose a saved theme">
-                        <span id="color-scheme-selected-label">Select theme...</span> &#9662;
+<div class="cmd-footer">
+<div class="color-scheme-footer-row">
+<div class="color-scheme-list-wrap" id="color-scheme-list-wrap">
+<button class="cmd-btn secondary" id="btn-color-scheme-list-toggle" title="Choose a saved theme" type="button">
+<span id="color-scheme-selected-label">Select theme...</span> ▾
                     </button>
-                    <div class="color-scheme-list hidden" id="color-scheme-list"></div>
-                </div>
-                <button class="cmd-btn secondary" id="btn-save-color-scheme" title="Save the current theme to the server. Changes are in this browser only until saved to the server.">Save</button>
-                <button class="cmd-btn secondary" id="btn-reset-color-scheme" title="Remove all theme overrides, the wallpaper, and the panel style/background, then reload">Reset</button>
-                <button class="cmd-btn secondary" id="btn-open-color-scheme-json" title="Import or export a theme as JSON">JSON</button>
-                <button type="button" class="action-btn" id="btn-wallpaper" title="Set a background image - Main Page or Info Panels.">WP</button>
-                <span class="wallpaper-fit-label" id="opacity-label">Opacity:</span>
-                <div class="wallpaper-opacity-controls">
-                <button type="button" class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-up" title="Wallpaper: up">&#9650;</button>
-                <button type="button" class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-down" title="Wallpaper: down">&#9660;</button>
-                </div>
-                <div class="wallpaper-opacity-controls">
-                <button type="button" class="wallpaper-opacity-btn" id="btn-info-panel-image-opacity-up" title="Info panels: up">&#9650;</button>
-                <button type="button" class="wallpaper-opacity-btn" id="btn-info-panel-image-opacity-down" title="Info panels: down">&#9660;</button>
-                </div>
-                <div class="wallpaper-opacity-controls">
-                <button type="button" class="wallpaper-opacity-btn" id="btn-worker-list-opacity-up" title="Worker list: up">&#9650;</button>
-                <button type="button" class="wallpaper-opacity-btn" id="btn-worker-list-opacity-down" title="Worker list: down">&#9660;</button>
-                </div>
-                <label class="wallpaper-fit-toggle" title="Shrink the wallpaper to fit with no cropping. Combine with Tile to repeat it at that smaller size">
-                    <input type="checkbox" id="wallpaper-fit-checkbox"> Fit
+<div class="color-scheme-list hidden" id="color-scheme-list"></div>
+</div>
+<button class="cmd-btn secondary" id="btn-save-color-scheme" title="Save the current theme to the server. Changes are in this browser only until saved to the server.">Save</button>
+<button class="cmd-btn secondary" id="btn-reset-color-scheme" title="Remove all theme overrides, the wallpaper, and the panel style/background, then reload">Reset</button>
+<button class="cmd-btn secondary" id="btn-open-color-scheme-json" title="Import or export a theme as JSON">JSON</button>
+<button class="action-btn" id="btn-wallpaper" title="Set a background image - Main Page or Info Panels." type="button">WP</button>
+<span class="wallpaper-fit-label" id="opacity-label">Opacity:</span>
+<div class="wallpaper-opacity-controls">
+<button class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-up" title="Wallpaper: up" type="button">▲</button>
+<button class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-down" title="Wallpaper: down" type="button">▼</button>
+</div>
+<div class="wallpaper-opacity-controls">
+<button class="wallpaper-opacity-btn" id="btn-info-panel-image-opacity-up" title="Info panels: up" type="button">▲</button>
+<button class="wallpaper-opacity-btn" id="btn-info-panel-image-opacity-down" title="Info panels: down" type="button">▼</button>
+</div>
+<div class="wallpaper-opacity-controls">
+<button class="wallpaper-opacity-btn" id="btn-worker-list-opacity-up" title="Worker list: up" type="button">▲</button>
+<button class="wallpaper-opacity-btn" id="btn-worker-list-opacity-down" title="Worker list: down" type="button">▼</button>
+</div>
+<label class="wallpaper-fit-toggle" title="Shrink the wallpaper to fit with no cropping. Combine with Tile to repeat it at that smaller size">
+<input id="wallpaper-fit-checkbox" type="checkbox"/> Fit
                 </label>
-                <label class="wallpaper-fit-toggle" title="Repeat the wallpaper in a tiled grid. Combine with Fit to tile it at a shrunk-to-fit size">
-                    <input type="checkbox" id="wallpaper-tile-checkbox"> Tile
+<label class="wallpaper-fit-toggle" title="Repeat the wallpaper in a tiled grid. Combine with Fit to tile it at a shrunk-to-fit size">
+<input id="wallpaper-tile-checkbox" type="checkbox"/> Tile
                 </label>
-                <label class="wallpaper-fit-toggle" title="Solid color shown behind the wallpaper when it doesn't fill the whole screen (e.g. with Fit) - pick something matching the image's edges instead of it fading into the default background">
-                    BG <input type="color" id="color-wallpaper-backdrop" class="color-picker-input">
-                </label>
-                <button type="button" class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-wallpaper-clear-themes" title="Remove the main background wallpaper">&#10005;</button>
-                <input type="file" id="wallpaper-file-input" accept="image/*" style="display:none">
-                <button type="button" class="cmd-btn secondary" id="btn-color-scheme-collapse" title="Collapse this panel down to just this footer row so you can see the live page, click again to bring it back">Collapse</button>
-                <button class="cmd-btn cancel" id="btn-close-color-scheme">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
+<label class="wallpaper-fit-toggle" title="Solid color shown behind the wallpaper when it doesn't fill the whole screen (e.g. with Fit) - pick something matching the image's edges instead of it fading into the default background">
+                    BG <input class="color-picker-input" id="color-wallpaper-backdrop" type="color"/>
+</label>
+<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-wallpaper-clear-themes" title="Remove the main background wallpaper" type="button">✕</button>
+<input accept="image/*" id="wallpaper-file-input" style="display:none" type="file"/>
+<button class="cmd-btn secondary" id="btn-color-scheme-collapse" title="Collapse this panel down to just this footer row so you can see the live page, click again to bring it back" type="button">Collapse</button>
+<button class="cmd-btn cancel" id="btn-close-color-scheme">Close</button>
+</div>
+</div>
+</div>
+</div>
     <div id="color-scheme-json-modal" class="cmd-modal hidden">
         <div class="cmd-dialog color-scheme-json-dialog">
             <div class="cmd-header">
@@ -3836,7 +3762,7 @@
             <div class="settings-main-tabs" id="settings-main-tabs">
                 <button type="button" class="settings-main-tab-btn active" id="settings-main-tab-btn-docs" data-tab-panel="docs">Docs</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-miners" data-tab-panel="miners">Miners</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-coins" data-tab-panel="coins">Coins</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-coins" data-tab-panel="coins">Coins / Profit</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-mappings" data-tab-panel="mappings">Mappings</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-minerversions" data-tab-panel="minerversions">Miner Versions</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-stats" data-tab-panel="stats">Agent</button>

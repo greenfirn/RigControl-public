@@ -11801,7 +11801,7 @@ function switchColorSchemeTab(tabName) {
     document.querySelectorAll(".color-scheme-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
-    if (tabName === "ranges") { initRangesTab(); buildRangesTab(); }
+    if (tabName === "status") { initRangesTab(); buildRangesTab(); }
 }
 function openColorSchemeModal() {
     const modal = document.getElementById("color-scheme-modal");
@@ -11810,7 +11810,7 @@ function openColorSchemeModal() {
     const collapseBtn = document.getElementById("btn-color-scheme-collapse");
     collapseBtn?.classList.add("active");
     setCollapseButtonState(collapseBtn, true);
-    switchColorSchemeTab("style");
+    switchColorSchemeTab("page");
 }
 function closeColorSchemeModal() {
     const modal = document.getElementById("color-scheme-modal");
@@ -23023,7 +23023,7 @@ function profitBuildPanel(sub) {
     const kwhLabel = document.createElement("label");
     kwhLabel.className = "fs-slot-writes-label";
     kwhLabel.textContent = `Electricity ${coinCurrencySel().kwh} per kWh:`;
-    kwhLabel.title = "One electricity price for the whole dashboard: the same value as Settings > Coins. It is used for the power cost of the coin panels and sent as the power cost to the sub tabs.";
+    kwhLabel.title = "One electricity price for the whole dashboard: the same value as Settings > Coins / Profit. It is used for the power cost of the coin panels and sent as the power cost to the sub tabs.";
     const kwh = document.createElement("input");
     kwh.type = "number";
     kwh.min = "0";
@@ -23035,7 +23035,7 @@ function profitBuildPanel(sub) {
     const kwhSave = document.createElement("button");
     kwhSave.className = "cmd-btn profit-kwh-save";
     kwhSave.textContent = "Save";
-    kwhSave.title = "Save the electricity price on the server ( the same value as Settings > Coins )";
+    kwhSave.title = "Save the electricity price on the server ( the same value as Settings > Coins / Profit )";
     kwhSave.addEventListener("click", () => saveProfitKwh(kwh));
     keyLabel.style.marginLeft = "18px";
     if (sub.shares) {
