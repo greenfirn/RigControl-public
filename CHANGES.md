@@ -1,8 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Lock icons on its own line
+
+**What:** The "Lock icons ( themes won't change these )" checkbox in the Themes toolbar icons group is on its own line below the other buttons.
+
+**Verified:** CSS only. NOT seen in a browser.
+
+## 2026-12-19 - Themes tabs no longer open too wide
+
+**What:** The new Themes tabs have a maximum width ( 940px ) and their groups wrap onto new rows instead of lining up in one long row, so the dialog does not open much wider than needed ( the Tabs tab was the widest ).
+
+**Verified:** CSS only. NOT measured in a browser, the 940px limit is a guess, tell me if it is too narrow or still too wide.
+
 ## 2026-12-19 - Themes dialog regrouped from the biggest area to the smallest
 
-**What:** The Themes dialog has six tabs now, from the largest screen area to the smallest: Page ( layout, backgrounds, text colours ), Tabs ( tab bar, tab frame, tab buttons, tab icons, info panels, tab info label, action output ), Modules ( worker list, module backgrounds and inputs, popouts ), Toolbars ( align, button shape / size, button icons / text, toolbar text and button colours ), Buttons ( every dialog button ) and Status and ranges ( status bar, watchdog circle, status text colours, ranges ). Every row moved as it was, no element id changed ( checked before / after ), the colour rows that were mixed in "Page and tabs" now sit with what they colour.
+**What:** The Themes dialog has six tabs now, from the largest screen area to the smallest: Page ( layout, backgrounds, text colours, info panels style and colours, action output option and colours ), Tabs ( tab bar, tab frame, tab buttons, tab icons, tab info label ), Modules ( worker list, module backgrounds and inputs, popouts ), Toolbars ( align, button shape / size, button icons / text, toolbar text and button colours ), Buttons ( every dialog button ) and Status and ranges ( status bar, watchdog circle, status text colours, ranges ). Every row moved as it was, no element id changed ( checked before / after ), the colour rows that were mixed in "Page and tabs" now sit with what they colour.
 
 **Verified:** all ids present before and after, `node --check app.js`. NOT opened in a browser, so spacing / column layout in the new tabs is unchecked.
 

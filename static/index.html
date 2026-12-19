@@ -1170,16 +1170,8 @@
 </div>
 <div class="cmd-body color-scheme-4col">
 <div class="color-scheme-tabs" id="color-scheme-tabs">
-
-
-
-
 <button class="color-scheme-tab-btn active" data-tab-panel="page" id="color-scheme-tab-btn-page" title="Page layout, backgrounds and text colours" type="button">Page</button><button class="color-scheme-tab-btn" data-tab-panel="tabs" id="color-scheme-tab-btn-tabs" title="Tab bar, tab icons, info panels and output" type="button">Tabs</button><button class="color-scheme-tab-btn" data-tab-panel="modules" id="color-scheme-tab-btn-modules" title="Worker list, popouts, inputs and editors" type="button">Modules</button><button class="color-scheme-tab-btn" data-tab-panel="toolbars" id="color-scheme-tab-btn-toolbars" title="Toolbar layout, button icons and text" type="button">Toolbars</button><button class="color-scheme-tab-btn" data-tab-panel="buttons" id="color-scheme-tab-btn-buttons" title="Colours of every dialog button" type="button">Buttons</button><button class="color-scheme-tab-btn" data-tab-panel="status" id="color-scheme-tab-btn-status" title="Status colours and where values turn green, yellow or red" type="button">Status and ranges</button></div>
 <div class="color-scheme-tab-content">
-
-
-
-
 <div class="color-scheme-tab-panel" data-tab-panel="page"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Page layout</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
 <label for="page-align-select">Page Layout</label>
 <select class="cmd-select" id="page-align-select" title="Align the tabs row, workers list/toolbar, and status panel to the left or center them on screen.">
@@ -1205,7 +1197,66 @@
 <option value="under-output">Above info panels</option>
 <option value="side">Side panel</option>
 </select>
-</span></div></div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Page backgrounds</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
+</span></div></div><div class="color-scheme-group color-scheme-group-panel-style">
+<div class="color-scheme-group-title">Info Panels</div>
+<div class="stat-panel-style-row box-grid" style="--cols:5">
+<span class="stat-panel-style-field">
+<button aria-label="Info panels" class="cmd-btn secondary info-panels-toggle" id="btn-info-panels-toggle" title="Choose which info panels to show" type="button"><span>Show...</span><span>▾</span></button>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-shape-select">Shape</label>
+<select class="cmd-select" id="info-panel-shape-select" title="Corner rounding of the info panels">
+<option value="square">Square</option>
+<option value="rounded">Rounded</option>
+<option value="pill">Pill</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-size-select">Size</label>
+<select class="cmd-select" id="info-panel-size-select" title="Padding/width of the info panels">
+<option value="compact">Compact</option>
+<option value="normal">Normal</option>
+<option value="large">Large</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-layout-select">Layout</label>
+<select class="cmd-select" id="info-panel-layout-select" title="Arrangement of the value and label inside each info panel">
+<option value="stacked">Stacked</option>
+<option value="horizontal">Horizontal</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-title-select">Title</label>
+<select class="cmd-select" id="info-panel-title-select" title="Position of the title ( Workers, GPU, ... ) in each info panel: below the value, or above it ( before it when the layout is horizontal )">
+<option value="bottom">Bottom</option>
+<option value="top">Top</option>
+</select>
+</span>
+<span class="stat-panel-style-field">
+<label for="info-panel-image-fit-select">Panel BG</label>
+<select class="cmd-select" id="info-panel-image-fit-select" title="How the info panels background image is scaled/positioned inside each panel">
+<option value="cover">Window View (fill, may crop)</option>
+<option value="contain">Shrink to Edges (no crop)</option>
+<option value="stretch">Stretch to Fill</option>
+<option value="center">Center (original size)</option>
+<option value="tile">Tile (repeat at original size)</option>
+<option value="tile-contain">Tile (shrink, then repeat)</option>
+</select>
+<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-info-panel-image-clear" title="Remove the info panels background image" type="button">✕</button>
+</span>
+</div>
+</div><div class="color-scheme-group color-scheme-group-action-output">
+<div class="color-scheme-group-title">Action Output</div>
+<div class="stat-panel-style-row box-grid" style="--cols:1">
+<span class="stat-panel-style-field">
+<label class="checkbox-label" for="action-output-indicator-off" title="Checked: the action output box no longer shows a colored border for 10 seconds when new text is added">
+<input id="action-output-indicator-off" type="checkbox"/>
+<span class="checkbox-text">Disable new text indicator</span>
+</label>
+</span>
+</div>
+</div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Page backgrounds</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
 <label for="color-surface-app">Main Background</label>
 <span class="size-cell"></span>
 <span class="color-cell">
@@ -1266,7 +1317,18 @@
 <input class="color-picker-input" id="color-text-muted" title="Muted text color (GPU table header/vendor, hints, etc.)" type="color"/>
 </span>
 </div>
-</div></div><div class="color-scheme-col"></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="tabs"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Tab bar</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
+</div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Info panel and output colours</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
+<label for="color-surface-panel">Info Panels</label>
+<span class="size-cell"></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input class="color-picker-input" id="color-border-panel" title="Info panel border ( also the chart boxes )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap">
+<input class="color-picker-input" id="color-surface-panel" title="Top info panel boxes background" type="color"/>
+<button class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent" type="button">✕</button>
+</span></span></span>
+</div><div class="color-picker-row">
+<label for="size-action-output">Action Output</label>
+<span class="size-cell"><input class="size-picker-input" id="size-action-output" max="24" min="8" step="1" title="Action output text size ( the 'Mode: GPU' line )" type="number"/></span>
+<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input class="color-picker-input" id="color-action-output-text" title="Action output text colour ( and its time )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input class="color-picker-input" id="color-action-output-bg" title="Action output background ( the line at the top )" type="color"/><button class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent" type="button">✕</button></span></span></span>
+</div></div></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="tabs"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Tab bar</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
 <label for="tab-align-select">Tab Align</label>
 <select class="cmd-select" id="tab-align-select" title="Top tabs only: center the tab row or align it to the left">
 <option value="centered">Centered</option>
@@ -1278,56 +1340,7 @@
 <option value="underline">Underline</option>
 <option value="pill">Side tab</option>
 </select>
-</span></div></div><div class="color-scheme-group color-scheme-group-panel-style">
-<div class="color-scheme-group-title">Info Panels</div>
-<div class="stat-panel-style-row box-grid" style="--cols:5">
-<span class="stat-panel-style-field">
-<button aria-label="Info panels" class="cmd-btn secondary info-panels-toggle" id="btn-info-panels-toggle" title="Choose which info panels to show" type="button"><span>Show...</span><span>▾</span></button>
-</span>
-<span class="stat-panel-style-field">
-<label for="info-panel-shape-select">Shape</label>
-<select class="cmd-select" id="info-panel-shape-select" title="Corner rounding of the info panels">
-<option value="square">Square</option>
-<option value="rounded">Rounded</option>
-<option value="pill">Pill</option>
-</select>
-</span>
-<span class="stat-panel-style-field">
-<label for="info-panel-size-select">Size</label>
-<select class="cmd-select" id="info-panel-size-select" title="Padding/width of the info panels">
-<option value="compact">Compact</option>
-<option value="normal">Normal</option>
-<option value="large">Large</option>
-</select>
-</span>
-<span class="stat-panel-style-field">
-<label for="info-panel-layout-select">Layout</label>
-<select class="cmd-select" id="info-panel-layout-select" title="Arrangement of the value and label inside each info panel">
-<option value="stacked">Stacked</option>
-<option value="horizontal">Horizontal</option>
-</select>
-</span>
-<span class="stat-panel-style-field">
-<label for="info-panel-title-select">Title</label>
-<select class="cmd-select" id="info-panel-title-select" title="Position of the title ( Workers, GPU, ... ) in each info panel: below the value, or above it ( before it when the layout is horizontal )">
-<option value="bottom">Bottom</option>
-<option value="top">Top</option>
-</select>
-</span>
-<span class="stat-panel-style-field">
-<label for="info-panel-image-fit-select">Panel BG</label>
-<select class="cmd-select" id="info-panel-image-fit-select" title="How the info panels background image is scaled/positioned inside each panel">
-<option value="cover">Window View (fill, may crop)</option>
-<option value="contain">Shrink to Edges (no crop)</option>
-<option value="stretch">Stretch to Fill</option>
-<option value="center">Center (original size)</option>
-<option value="tile">Tile (repeat at original size)</option>
-<option value="tile-contain">Tile (shrink, then repeat)</option>
-</select>
-<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-info-panel-image-clear" title="Remove the info panels background image" type="button">✕</button>
-</span>
-</div>
-</div><div class="color-scheme-group color-scheme-group-info-label">
+</span></div></div><div class="color-scheme-group color-scheme-group-info-label">
 <div class="color-scheme-group-title">Tab Info Label</div>
 <div class="stat-panel-style-row box-grid" style="--cols:3">
 <span class="stat-panel-style-field">
@@ -1362,16 +1375,6 @@
 <span class="stat-panel-style-field">
 <label for="color-info-label-border">Border color</label>
 <input class="color-picker-input" id="color-info-label-border" title="Border colour of the label row" type="color"/>
-</span>
-</div>
-</div><div class="color-scheme-group color-scheme-group-action-output">
-<div class="color-scheme-group-title">Action Output</div>
-<div class="stat-panel-style-row box-grid" style="--cols:1">
-<span class="stat-panel-style-field">
-<label class="checkbox-label" for="action-output-indicator-off" title="Checked: the action output box no longer shows a colored border for 10 seconds when new text is added">
-<input id="action-output-indicator-off" type="checkbox"/>
-<span class="checkbox-text">Disable new text indicator</span>
-</label>
 </span>
 </div>
 </div><div class="color-scheme-group color-scheme-group-tab-icons">
@@ -1477,8 +1480,6 @@
 <span class="btn-color-col-label">Brd</span>
 <span class="btn-color-col-label">Hvr</span>
 </div>
-
-
 <div class="btn-color-row">
 <span class="btn-color-name">Mode Tabs</span>
 <input class="color-picker-input" id="color-button-text" title="ALL/CPU/GPU mode tab text" type="color"/>
@@ -1493,19 +1494,7 @@
 <input class="color-picker-input" id="color-tab-active-border" title="Selected ALL/CPU/GPU mode tab border" type="color"/>
 <input class="color-picker-input" id="color-tab-active-hover-bg" title="Selected ALL/CPU/GPU mode tab hover background" type="color"/>
 </div>
-
-</div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Info panel and output colours</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
-<label for="color-surface-panel">Info Panels</label>
-<span class="size-cell"></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Border</span><input class="color-picker-input" id="color-border-panel" title="Info panel border ( also the chart boxes )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap">
-<input class="color-picker-input" id="color-surface-panel" title="Top info panel boxes background" type="color"/>
-<button class="color-picker-clear-btn" id="btn-clear-color-surface-panel" title="Set to transparent" type="button">✕</button>
-</span></span></span>
-</div><div class="color-picker-row">
-<label for="size-action-output">Action Output</label>
-<span class="size-cell"><input class="size-picker-input" id="size-action-output" max="24" min="8" step="1" title="Action output text size ( the 'Mode: GPU' line )" type="number"/></span>
-<span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Text</span><input class="color-picker-input" id="color-action-output-text" title="Action output text colour ( and its time )" type="color"/></span><span class="color-pick"><span class="color-pick-cap">Bg</span><span class="color-picker-input-wrap"><input class="color-picker-input" id="color-action-output-bg" title="Action output background ( the line at the top )" type="color"/><button class="color-picker-clear-btn" id="btn-clear-color-action-output-bg" title="Set to transparent" type="button">✕</button></span></span></span>
-</div></div></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="modules"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
+</div></div></div><div class="color-scheme-col"></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="modules"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
 <div class="color-scheme-group-title">Worker list</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
 <div class="color-picker-row">
@@ -1833,7 +1822,6 @@
 <span class="btn-color-col-label">Brd</span>
 <span class="btn-color-col-label">Hvr</span>
 </div>
-
 <div class="btn-color-row">
 <span class="btn-color-name">Toolbar</span>
 <input class="color-picker-input" id="color-button-text" title="Toolbar icon button text" type="color"/>
@@ -1841,8 +1829,6 @@
 <input class="color-picker-input" id="color-button-border" title="Toolbar icon button border" type="color"/>
 <input class="color-picker-input" id="color-button-hover-bg" title="Toolbar icon button hover background" type="color"/>
 </div>
-
-
 <div class="btn-color-row">
 <span class="btn-color-name" title="Colours of the WD toggle button when active">WD Toggle</span>
 <input class="color-picker-input" id="color-wd-toggle-text" title="Watchdog toggle button text when active" type="color"/>

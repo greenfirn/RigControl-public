@@ -11549,3 +11549,12 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 }
 .color-scheme-style-scroll-wrap > .color-scheme-style-row,
 .color-scheme-style-scroll-wrap > .color-scheme-boxes { margin: 0; }
+.color-scheme-tab-panel > .color-scheme-style-scroll-wrap { max-width: 940px; }
+.color-scheme-style-scroll-wrap > .color-scheme-boxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+}
+.color-scheme-style-scroll-wrap > .color-scheme-style-row > .color-scheme-group { flex: 0 1 auto; max-width: 100%; }
+.toolbar-icon-row > .toolbar-style-lock-field { flex: 0 0 100%; }
