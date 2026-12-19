@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## get-update.bat: timeout 10 at the end
+
+- **What:** `get-update.bat` ends with `timeout /t 10` ( also before each error exit ) so the window stays 10 seconds and then closes; no "Press any key". Run by the dashboard ( no keyboard ) `timeout` returns at once.
+- **Verified:** read only, not run. Hashed file: rerun `tools\make-sha256sums.bat`.
+
+## update.bat: timeout 30 instead of "Press any key"
+
+- **What:** every `pause` at the end of `update.bat` ( the finish and all the error exits ) is now `timeout /t 30`: the window stays 30 seconds ( any key closes it ) and closes by itself. `--nopause` still skips it. When a command window has no keyboard ( run from the dashboard ) `timeout` prints "Input redirection is not supported" and returns at once.
+- **Verified:** read only, not run. Hashed file: rerun `tools\make-sha256sums.bat`.
+
 ## update.bat: ends agent + service host at 3 s ( NSSM stays in STOP_PENDING )
 
 - **What:** the new output of `update.bat` showed `net stop` accepted and the service in `STOP_PENDING` for the whole wait, also after the agent processes were ended at 5 s: NSSM does not finish the stop quickly, so the agent can not make it faster. At 3 s `update.bat` now ends the agent's python processes and right after that the service host ( the PID from `sc queryex`, `taskkill /f /pid`, no `/t` ), so Windows marks the service stopped within a second or two. The fallback `taskkill /t` now comes after 12 s ( was 20 s ). Since the agent is already gone when the host is ended, nothing is left under it and the miners should keep running ( earlier kills of the host with the agent gone left them running ).
