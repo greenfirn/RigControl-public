@@ -142,6 +142,7 @@ def collect_cpu_info():
     model = ""
     threads = 0
     phys = set()
+    sockets = set()
     flags = set()
     try:
         cur_phys = None
@@ -160,6 +161,7 @@ def collect_cpu_info():
                     flags = set(v.split())
                 elif k == "physical id":
                     cur_phys = v
+                    sockets.add(v)
                 elif k == "core id":
                     phys.add((cur_phys, v))
     except Exception:
@@ -169,7 +171,7 @@ def collect_cpu_info():
     for label, flag in (("AES", "aes"), ("AVX", "avx"), ("AVX2", "avx2"), ("AVX512", "avx512f"), ("SHA", "sha_ni"), ("SHA", "sha2")):
         if flag in flags and label not in features:
             features.append(label)
-    return {"model": model, "cores": cores, "threads": threads, "features": features}
+    return {"model": model, "cores": cores, "threads": threads, "sockets": max(1, len(sockets)), "features": features}
 AGENT_CONF_PATH = "/etc/rigcontrol/rigcontrol-agent.conf"
 _agent_conf_cache = {"mtime": None, "data": {}}
 def _read_agent_conf_val(key):

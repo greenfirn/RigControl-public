@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Workers tile simplified: total CPUs / total GPUs
+
+- **What:** The Workers tile is back to the plain title `Workers` with `# / #` under it: the total CPUs / total GPUs of the selected workers ( all when none is selected, a dual CPU board is 2 CPUs ). The simple tooltip explains that and moves the online part there: `Online: x CPUs, y GPUs ( n of m workers )` and the offline workers. Offline workers still count in the totals with the hardware they last reported.
+- **Verified:** `node --check` only. Not looked at in a browser.
+
+## Workers tile: CPUs and GPUs online / total, dual CPU boards count as 2
+
+- **What:** The Workers info panel shows `CPUs online/total | GPUs online/total` for the selected workers ( all workers when none is selected, workers excluded from totals are left out ), label `Workers ( CPU | GPU )`. A worker with two CPU sockets ( dual EPYC ) counts as 2 CPUs, each GPU counts as 1. A worker is online when it sends telemetry ( not marked offline by the server ); an offline worker counts in the total with the hardware it last reported ( remembered per browser in localStorage `rigcontrol_worker_hw`, a worker that was never seen online while this browser was open counts as 0 until it shows up ). The tooltip explains this and lists the offline workers. The agents now report `sockets` in `cpu_info` ( Linux: distinct `physical id` in `/proc/cpuinfo`, Windows: `Get-CimInstance Win32_Processor` count, read once; `rigcontrol_telemetry.sh`, its `-exclude` copy, `copy-paste-update.sh`, `rasp-telemetry.sh`, `rigcontrol_telemetry.py` ). Until a worker's agent is updated it counts as 1 CPU.
+- **Verified:** `py_compile` of the Windows telemetry; the Linux `collect_cpu_info` run in the sandbox ( 1 socket ); `node --check`; jsdom run of the counting ( a 2 socket worker with 3 GPUs, an online worker with 1 CPU and an offline worker with remembered 2 CPUs / 8 GPUs give 3/5 and 3/11 ). NOT run on a real dual CPU machine, on Windows or in a browser. The four agent files changed: rerun `tools\make-sha256sums.bat`, and workers need their agent updated to report sockets.
+
 ## CPU Watts info tile
 
 - **What:** New **CPU Watts** info panel before GPU Watts ( also first in the Show... list ), same `watts / USD cost per day` value. The watts are the sum for the selected workers that are mining on a CPU, from the per CPU model watts of Settings, Coins ( the default entry for a CPU not listed ); the tooltip lists each worker with its CPU and watts, and the workers without a watts entry. It is in the Show... list of info panels ( shown unless hidden there ).

@@ -8218,6 +8218,33 @@ function coinPowerWatts(type, keys, rigNames) {
     });
     return { total, lines, missing };
 }
+const WORKER_HW_KEY = "rigcontrol_worker_hw";
+function workerHwCounts(names) {
+    let cache = {};
+    try { cache = JSON.parse(localStorage.getItem(WORKER_HW_KEY) || "{}") || {}; } catch (e) { cache = {}; }
+    let changed = false;
+    const res = { cpuOn: 0, cpuAll: 0, gpuOn: 0, gpuAll: 0, workersOn: 0, workersAll: 0, offline: [] };
+    (names || Object.keys(rigsState || {}).filter((n) => n !== "rigs")).forEach((name) => {
+        const st = rigsState[name];
+        const d = st && st.data;
+        if (d && d.exclude_from_totals) return;
+        const online = !!d && st.online !== false && !d.offline;
+        if (online) {
+            const ci = d.cpu_info && typeof d.cpu_info === "object" ? d.cpu_info : null;
+            const cpus = ci ? Math.max(1, Number(ci.sockets) || 1) : (wdCpuInfo(d) ? 1 : 0);
+            const gpus = DataHelper.getGpuCount(d) || 0;
+            const old = cache[name];
+            if (!old || old.cpus !== cpus || old.gpus !== gpus) { cache[name] = { cpus, gpus }; changed = true; }
+        }
+        const hw = cache[name] || { cpus: 0, gpus: 0 };
+        res.workersAll++;
+        res.cpuAll += hw.cpus;
+        res.gpuAll += hw.gpus;
+        if (online) { res.workersOn++; res.cpuOn += hw.cpus; res.gpuOn += hw.gpus; } else res.offline.push(name);
+    });
+    if (changed) { try { localStorage.setItem(WORKER_HW_KEY, JSON.stringify(cache)); } catch (e) { /* storage full or blocked */ } }
+    return res;
+}
 function cpuMiningWatts(rigNames) {
     let total = 0;
     const lines = [], missing = [];
@@ -8439,9 +8466,11 @@ function updateActionStats() {
     const panels = [];
     const hiddenInfoPanels = loadHiddenInfoPanels();
     const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
+    const hw = workerHwCounts(rigNames);
+    const hwTip = `Total CPUs / total GPUs of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
     pushPanel("workers", `
-        <div class="stat-panel" id="stat-workers-panel" title="${escapeHtml(`Workers mining on CPU / GPU\n${rigNames.length} workers, ${totalGpuCount} GPUs`)}">
-            <div class="stat-panel-value" id="stat-workers">${miningCpuRigs} / ${miningGpuRigs}</div>
+        <div class="stat-panel" id="stat-workers-panel" title="${escapeHtml(hwTip)}">
+            <div class="stat-panel-value" id="stat-workers">${hw.cpuAll} / ${hw.gpuAll}</div>
             <div class="stat-panel-label">Workers</div>
         </div>
     `);

@@ -276,6 +276,21 @@ def _windows_cpu_name():
     except Exception:
         pass
     return ""
+_cpu_sockets_cache = None
+def _windows_cpu_sockets():
+    """Number of physical CPUs ( a dual socket board gives 2 ), read once"""
+    global _cpu_sockets_cache
+    if _cpu_sockets_cache is not None:
+        return _cpu_sockets_cache
+    n = 1
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor | Measure-Object).Count"],
+                           capture_output=True, text=True, timeout=15)
+        n = max(1, int((r.stdout or "").strip() or 1))
+    except Exception:
+        n = 1
+    _cpu_sockets_cache = n
+    return n
 def collect_cpu_info():
     model = ""
     try:
@@ -283,9 +298,9 @@ def collect_cpu_info():
     except Exception:
         pass
     try:
-        return {"model": model, "cores": psutil.cpu_count(logical=False) or 0, "threads": psutil.cpu_count(logical=True) or 0, "features": []}
+        return {"model": model, "cores": psutil.cpu_count(logical=False) or 0, "threads": psutil.cpu_count(logical=True) or 0, "sockets": _windows_cpu_sockets(), "features": []}
     except Exception:
-        return {"model": model, "cores": 0, "threads": 0, "features": []}
+        return {"model": model, "cores": 0, "threads": 0, "sockets": 1, "features": []}
 def collect_docker_containers():
     containers = []
     try:
