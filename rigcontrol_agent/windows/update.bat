@@ -239,6 +239,8 @@ set "WAITN=0"
 sc query %SVCNAME% | find "STOPPED" >nul
 if not errorlevel 1 goto svcstopped
 set /a WAITN+=1
+if %WAITN% EQU 3 if exist "%HERE%stop.request" echo The agent has not picked up stop.request yet ^( an agent without the stop watcher ignores it ^)
+if %WAITN% EQU 3 if not exist "%HERE%stop.request" echo The agent took the stop request.
 if %WAITN% GEQ 20 goto svcstuck
 if %WAITN% EQU 1 echo Waiting for the service to finish stopping ...
 set /a RETRYN=%WAITN% %% 4

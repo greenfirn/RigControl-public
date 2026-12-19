@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## update.bat: says whether the agent took stop.request
+
+- **What:** 3 seconds into the service stop wait, `update.bat` prints either "The agent took the stop request." ( the file is gone, the agent's watcher read and removed it ) or "The agent has not picked up stop.request yet ..." ( the file is still there ). Needed to find out why the stop still takes 20 s on a rig: the agent log showed no "Stop requested" line, only the Ctrl+C path ( "Shutdown requested by user" ).
+- **Verified:** batch read through, not run ( no Windows here ). Hashed file: rerun `tools\make-sha256sums.bat`, push, then `get-update.bat` and run `update.bat` on the rig.
+
 ## Update Agent popup: third option "Windows" ( windows.agent.update )
 
 - **What:** the Update Agent popup has a third button, Windows, next to Yes ( full agent ) and No ( Pi limited agent ), with a line of help text. It sends the plain command `windows.agent.update` ( `updates.agent_update_windows` in `templates.json`, also built into the dashboard as a default, so an older `templates.json` still works ). The Windows agent answers that command by starting its own `update.bat` as the one-off scheduled task; the earlier trick of recognising the Ubuntu `install.sh --update` line is removed. An Ubuntu worker that gets the command by mistake just answers "command not found".
