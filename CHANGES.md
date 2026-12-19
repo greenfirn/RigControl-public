@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: reads more of script-built explorers ( prlscan.com )
+
+- What: your prlscan.com scan said `0 JSON address(es) found ( 30 tried )` and `No JSON API address was found on that page`. The scanner now: reads up to 8 script files ( also `modulepreload` links ) and up to 10 more script chunks named inside them ( lazy page chunks often hold the API calls ), finds API paths written as template strings ( `` `${base}/web/analytics/hashrate?range=${r}` `` gives `/web/analytics/hashrate` ), accepts more path starts ( overview, summary, supply, miners, pool, ticker, price ... ), tries up to 50 addresses ( was 30 ) in up to 55 s, and adds a note listing the API paths / hosts it read from the scripts ( or that the scripts held none ), so a failed scan says what it saw. Both servers.
+- Verified: local fake SPA ( module script that imports a lazy chunk with template-string `/web/...` calls ): hashrate, reward and height listed, notes show the paths found; `py_compile` both servers. NOT run against the real prlscan.com ( I could not read its scripts from here ).
+
 ## Add/Edit coin: footer buttons no longer wrap
 
 - What: the Add as backup / Remove backups ( and other ) footer buttons of the coin dialog keep their text on one line, the footer wraps to a second row when the dialog is narrow. CSS only.

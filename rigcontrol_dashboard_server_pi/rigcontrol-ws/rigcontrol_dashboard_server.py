@@ -4249,21 +4249,34 @@ def coin_scan_site(site, coin="", name="", hints=None):
     else:
         add_relative()
         scripts = []
-        for m in re.finditer(r"<script[^>]+src=[\"']([^\"']+)[\"']", body, re.I):
+        for m in list(re.finditer(r"<script[^>]+src=[\"']([^\"']+)[\"']", body, re.I)) + list(re.finditer(r"<link[^>]+href=[\"']([^\"']+\.m?js)(?:\?[^\"']*)?[\"']", body, re.I)):
             s = urljoin(page_url, m.group(1))
             if urlparse(s).netloc == p.netloc and s not in scripts:
                 scripts.append(s)
         texts = [body]
-        for s in scripts[:6]:
+        for s in scripts[:8]:
             if time.time() - start > 25:
                 break
             try:
-                texts.append(_coin_scan_get(s, limit=1_500_000, timeout=8)[2].decode("utf-8", "replace"))
+                texts.append(_coin_scan_get(s, limit=2_500_000, timeout=8)[2].decode("utf-8", "replace"))
+            except Exception:
+                pass
+        chunks = []
+        for t in texts[1:]:
+            for m in re.finditer(r"[\"'`]((?:\./|/)?[A-Za-z0-9_./-]*[A-Za-z0-9_-]\.m?js)[\"'`]", t):
+                cu = urljoin(page_url if m.group(1).startswith("/") else (scripts[0] if scripts else page_url), m.group(1))
+                if urlparse(cu).netloc == p.netloc and cu not in scripts and cu not in chunks and len(chunks) < 10:
+                    chunks.append(cu)
+        for cu in chunks:
+            if time.time() - start > 32:
+                break
+            try:
+                texts.append(_coin_scan_get(cu, limit=2_500_000, timeout=6)[2].decode("utf-8", "replace"))
             except Exception:
                 pass
         for t in texts:
-            for m in re.finditer(r"[\"'`]((?:https?:)?//[^\"'`\s]+|/[A-Za-z0-9_./-]*(?:api|ext)[A-Za-z0-9_./?=&-]*)[\"'`]", t):
-                u = m.group(1)
+            for m in re.finditer(r"[\"'`]((?:https?:)?//[^\"'`\s]+|/[A-Za-z0-9_./-]*(?:api|ext)[A-Za-z0-9_./?=&-]*)(?:[\"'`]|(?=\$\{))", t):
+                u = re.split(r"[$`{]", m.group(1))[0].rstrip("?&=/") if re.search(r"[$`{]", m.group(1)) else m.group(1)
                 if "api" not in u.lower() and "/ext/" not in u.lower():
                     continue
                 if u.startswith("//"):
@@ -4278,7 +4291,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
                 b = m.group(1)
                 if b not in bases and urlparse(b).netloc != p.netloc and re.search(r"api|web|rpc|backend|data", b, re.I):
                     bases.append(b)
-            for m in re.finditer(r"[\"'`](/(?:web|v\d|rest|json|public|data|analytics|stats|chain|network|market|blocks?|info)(?:/[A-Za-z0-9_.-]+){0,4}(?:\?[A-Za-z0-9_=&.-]{0,40})?)[\"'`]", t):
+            for m in re.finditer(r"[\"'`}](/(?:web|api|v\d|rest|json|public|data|analytics|stats|chain|network|market|blocks?|info|overview|summary|supply|miners?|pool|explorer|tickers?|price)(?:/[A-Za-z0-9_.-]+){0,4})(?:[\"'`?$#]|\Z)", t):
                 rp = m.group(1)
                 if len(rp) < 80 and rp not in rel_paths and not re.search(r"\.(js|css|png|svg|html?)(\?|$)", rp, re.I):
                     rel_paths.append(rp)
@@ -4291,6 +4304,10 @@ def coin_scan_site(site, coin="", name="", hints=None):
         for rp in rel_paths[:12]:
             for b in bases[:2] + [origin]:
                 add(b + rp)
+        if rel_paths or bases:
+            notes.append("Read from the page scripts: " + (f"paths {', '.join(rel_paths[:6])}" if rel_paths else "no API paths") + "; " + (f"API hosts {', '.join(bases[:3])}" if bases else "no API hosts"))
+        elif scripts:
+            notes.append(f"The {len(scripts)} script file(s) of the page held no API paths or hosts")
         for path in COIN_SCAN_PATHS:
             add(origin + path)
         candidates += _coin_scan_page_numbers(body, coin)
@@ -4310,7 +4327,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
     fetched = []
     tried = 0
     for u in urls:
-        if tried >= 30 or time.time() - start > 45:
+        if tried >= 50 or time.time() - start > 55:
             notes.append("Stopped early ( request or time limit )")
             break
         if u not in kw_urls:
