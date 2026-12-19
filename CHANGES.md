@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - System price per worker
+
+**What:** The system price is now per worker: the hardware dialog's System type takes a worker name ( list of your workers ), stored as `hardware.systems { worker: price }`. The System field in the tab is the default for workers not listed ( an empty worker in the dialog sets it ). 0 = paid off. Server: `systems` validated and saved in both servers.
+
+**Verified:** `py_compile` both servers, `node --check app.js`. NOT run in a browser or on a real server.
+
+## 2026-12-19 - Add/Edit hardware prices dialog
+
+**What:** Settings > Coins has an Add/Edit hardware prices button opening a dialog in the same flat dark style as the fees dialog: pick an entry or New, Type ( GPU / CPU / System ), model text ( list of your workers' GPU and CPU names ), price ( 0 = paid off ), Apply / Delete / Close. Apply writes into the Hardware prices box and the System field, Save in the tab stores it on the server.
+
+**Verified:** `node --check app.js`, CSS brace count. NOT opened in a browser, the dialog look is unchecked.
+
 ## 2026-12-19 - Hardware prices and Estimated ROI tile
 
 **What:** Settings > Coins has a Hardware prices box (`{ "gpus": { "text in GPU name": price }, "cpus": { ... } }`, longest match, case ignored) and a System price per worker, in the primary currency (saved with the currency code). New tile after Earnings | profit: Estimated ROI ( days ) = `GPU's | system`, hardware cost / current profit per day ( earnings after fees minus electricity ). The system side is CPU prices + system price, against the CPU-mining profit. The tooltip says GPU's / system, lists per-worker costs and models without a price. Needs coin prices and an electricity price set. Server: `hardware` saved in `rigcontrol_config.json`, in config GET / PUT, both servers.

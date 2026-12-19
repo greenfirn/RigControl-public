@@ -255,7 +255,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "system": 0, "currency": "USD"}}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
 profit_keys: dict = {}
@@ -3892,14 +3892,14 @@ def validate_coin_hardware(h):
     """hardware prices: gpus { model text: price }, cpus { model text: price }, system price per worker, currency code"""
     if not isinstance(h, dict):
         raise ValueError("hardware must be an object ( gpus, cpus, system, currency )")
-    out = {"gpus": {}, "cpus": {}, "system": 0, "currency": "USD"}
-    for k in ("gpus", "cpus"):
+    out = {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}
+    for k in ("gpus", "cpus", "systems"):
         m = h.get(k) or {}
         if not isinstance(m, dict):
-            raise ValueError(f"hardware.{k} must be an object ( model text: price )")
+            raise ValueError(f"hardware.{k} must be an object ( name: price )")
         for name, v in m.items():
             if not str(name).strip():
-                raise ValueError(f"hardware.{k}: a model text is empty")
+                raise ValueError(f"hardware.{k}: a name is empty")
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 10000000:
                 raise ValueError(f"hardware.{k} {name}: the price must be a number 0 - 10000000")
             out[k][str(name).strip()] = v
@@ -3914,7 +3914,7 @@ def validate_coin_hardware(h):
     return out
 def _coin_hw():
     h = coin_profit.get("hardware") or {}
-    return {"gpus": h.get("gpus") or {}, "cpus": h.get("cpus") or {}, "system": h.get("system") or 0, "currency": h.get("currency") or "USD"}
+    return {"gpus": h.get("gpus") or {}, "cpus": h.get("cpus") or {}, "systems": h.get("systems") or {}, "system": h.get("system") or 0, "currency": h.get("currency") or "USD"}
 def validate_coin_fees(f):
     """Fees used in the profit numbers: { "miners": { miner name: { algo: fee % } }, "pools": { text in the pool address: fee % } }"""
     if not isinstance(f, dict):

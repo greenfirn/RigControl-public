@@ -306,7 +306,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -8200,7 +8200,7 @@ function coinsKwhLabel() {
     const l = document.querySelector('label[for="coins-kwh"]');
     if (l) l.textContent = `Electricity ( ${coinCurrencySel().kwh} per kWh, currency set in Settings > Server )`;
     const h = document.getElementById("coins-hw-system-label");
-    if (h) h.textContent = `System ( ${coinCurrencySel().primary} per worker )`;
+    if (h) h.textContent = `System ( default, ${coinCurrencySel().primary} per worker )`;
 }
 function currencyFill() {
     const cur = coinProfit && coinProfit.currencies;
@@ -8473,7 +8473,7 @@ function hwPriceFor(map, name) {
 function hardwareCost(rigNames) {
     const hw = (coinProfit && coinProfit.hardware) || {};
     const rate = coinFxRate(hw.currency || "USD") || 1;
-    const out = { gpu: 0, cpu: 0, sys: 0, gpuN: 0, cpuN: 0, missing: [], lines: [] };
+    const out = { gpu: 0, cpu: 0, sys: 0, gpuN: 0, cpuN: 0, sysN: 0, missing: [], lines: [] };
     rigNames.forEach((name) => {
         const d = rigsState[name]?.data;
         if (!d) return;
@@ -8491,7 +8491,9 @@ function hardwareCost(rigNames) {
             const pr = hwPriceFor(hw.cpus, ci.brand);
             if (pr === null) out.missing.push(`${name}: CPU ${ci.brand}`); else { out.cpuN++; c = pr * Math.max(1, Number(d.cpu_info && d.cpu_info.sockets) || 1) / rate; }
         }
-        const sy = (Number(hw.system) || 0) / rate;
+        const own = hw.systems && Object.keys(hw.systems).find((k) => k.toLowerCase() === String(name).toLowerCase());
+        const sy = (own !== undefined ? Number(hw.systems[own]) || 0 : Number(hw.system) || 0) / rate;
+        if (own !== undefined || Number(hw.system) > 0) out.sysN++;
         out.gpu += g; out.cpu += c; out.sys += sy;
         if (g || c || sy) out.lines.push(`${name}: GPU ${fmtCoinUsd(g)}, CPU ${fmtCoinUsd(c)}, system ${fmtCoinUsd(sy)}`);
     });
@@ -8555,7 +8557,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     }
     const hwc = hardwareCost(rigNames);
     const sysCost = hwc.cpu + hwc.sys;
-    const hasGpuSide = hwc.gpuN > 0, hasSysSide = hwc.cpuN > 0 || hwc.sys > 0;
+    const hasGpuSide = hwc.gpuN > 0, hasSysSide = hwc.cpuN > 0 || hwc.sysN > 0;
     if (anyPrice && keWh > 0 && (hasGpuSide || hasSysSide)) {
         const profGpu = usdType.gpu - (wattsType.gpu / 1000) * 24 * keWh;
         const profSys = usdType.cpu - (wattsType.cpu / 1000) * 24 * keWh;
@@ -10540,7 +10542,7 @@ async function loadCoinsConfig() {
         if (fj) fj.value = JSON.stringify(cfg.fees || { miners: {}, pools: {} }, null, 2);
         const hw = cfg.hardware || {};
         const hj = document.getElementById("coins-hw-json");
-        if (hj) hj.value = JSON.stringify({ gpus: hw.gpus || {}, cpus: hw.cpus || {} }, null, 2);
+        if (hj) hj.value = JSON.stringify({ gpus: hw.gpus || {}, cpus: hw.cpus || {}, systems: hw.systems || {} }, null, 2);
         const hs = document.getElementById("coins-hw-system");
         if (hs) hs.value = hw.system || 0;
         coinsKwhLabel();
@@ -10563,7 +10565,7 @@ async function saveCoinsConfig() {
     try {
         fees = JSON.parse(document.getElementById("coins-fees-json")?.value || "{}");
         const hwj = JSON.parse(document.getElementById("coins-hw-json")?.value || "{}");
-        hardware = { gpus: hwj.gpus || {}, cpus: hwj.cpus || {}, system: Number(document.getElementById("coins-hw-system")?.value) || 0, currency: coinCurrencySel().primary };
+        hardware = { gpus: hwj.gpus || {}, cpus: hwj.cpus || {}, systems: hwj.systems || {}, system: Number(document.getElementById("coins-hw-system")?.value) || 0, currency: coinCurrencySel().primary };
         wallets = JSON.parse(document.getElementById("coins-wallets-json")?.value || "{}");
         backups = JSON.parse(document.getElementById("coins-backup-json")?.value || "{}");
         coins = JSON.parse(document.getElementById("coins-json").value);
@@ -11421,6 +11423,120 @@ function coinsFeeOpen() {
     coinsFeeStatus("");
     coinsFeePopulate("");
     document.getElementById("coins-fee-modal")?.classList.remove("hidden");
+}
+function coinsHwStatus(t) {
+    const el = document.getElementById("coins-hw-status");
+    if (el) el.textContent = t || "";
+}
+function coinsHwMap(quiet) {
+    try {
+        const h = JSON.parse(document.getElementById("coins-hw-json").value || "{}");
+        if (!h || typeof h !== "object" || Array.isArray(h)) throw new Error("not an object");
+        h.systems = h.systems && typeof h.systems === "object" ? h.systems : {};
+        h.gpus = h.gpus && typeof h.gpus === "object" ? h.gpus : {};
+        h.cpus = h.cpus && typeof h.cpus === "object" ? h.cpus : {};
+        return h;
+    } catch (err) {
+        if (!quiet) coinsHwStatus(`The Hardware JSON in the tab is not valid ( ${err.message} ), fix it first`);
+        return null;
+    }
+}
+function coinsHwWrite(h) {
+    document.getElementById("coins-hw-json").value = JSON.stringify({ gpus: h.gpus, cpus: h.cpus, systems: h.systems }, null, 2);
+}
+function coinsHwPopulate(pick) {
+    const sel = document.getElementById("coins-hw-pick");
+    if (!sel) return;
+    const h = coinsHwMap(true) || { gpus: {}, cpus: {}, systems: {} };
+    const opts = [`<option value="">New</option>`, `<option value="systems:">System, all other workers - ${escapeHtml(String(document.getElementById("coins-hw-system")?.value || 0))}</option>`];
+    Object.keys(h.systems).forEach((k) => opts.push(`<option value="systems:${escapeHtml(k)}">System ${escapeHtml(k)} - ${escapeHtml(String(h.systems[k]))}</option>`));
+    Object.keys(h.gpus).forEach((k) => opts.push(`<option value="gpus:${escapeHtml(k)}">GPU ${escapeHtml(k)} - ${escapeHtml(String(h.gpus[k]))}</option>`));
+    Object.keys(h.cpus).forEach((k) => opts.push(`<option value="cpus:${escapeHtml(k)}">CPU ${escapeHtml(k)} - ${escapeHtml(String(h.cpus[k]))}</option>`));
+    sel.innerHTML = opts.join("");
+    sel.value = pick || "";
+    if (sel.value !== (pick || "")) sel.value = "";
+    coinsHwOnPick();
+}
+function coinsHwOnType() {
+    const t = document.getElementById("coins-hw-type")?.value;
+    const isSys = t === "systems";
+    const ml = document.getElementById("coins-hw-model-label");
+    if (ml) ml.textContent = isSys ? "Worker" : "Model contains";
+    const mi = document.getElementById("coins-hw-model");
+    if (mi) { mi.setAttribute("list", isSys ? "coins-hw-workers" : "coins-hw-models"); mi.placeholder = isSys ? "worker name, empty = default for all other workers" : "text in the name, like 4080 or 7950X3D"; }
+    const l = document.getElementById("coins-hw-price-label");
+    if (l) l.textContent = `Price ( ${coinCurrencySel().primary} )`;
+}
+function coinsHwOnPick() {
+    const v = document.getElementById("coins-hw-pick")?.value || "";
+    const h = coinsHwMap(true) || { gpus: {}, cpus: {}, systems: {} };
+    const set = (id, x) => { const el = document.getElementById(id); if (el) el.value = x; };
+    const i = v.indexOf(":");
+    const kind = i > 0 ? v.slice(0, i) : "", key = i > 0 ? v.slice(i + 1) : "";
+    if (kind === "systems" && key === "") { set("coins-hw-type", "systems"); set("coins-hw-model", ""); set("coins-hw-price", String(document.getElementById("coins-hw-system")?.value || 0)); }
+    else if (kind && h[kind] && key in h[kind]) { set("coins-hw-type", kind); set("coins-hw-model", key); set("coins-hw-price", String(h[kind][key])); }
+    else { set("coins-hw-model", ""); set("coins-hw-price", ""); }
+    coinsHwOnType();
+}
+function coinsHwFillLists() {
+    const names = new Set();
+    Object.keys(rigsState || {}).filter((n) => n !== "rigs").forEach((n) => {
+        const d = rigsState[n]?.data;
+        if (!d) return;
+        let gpus = DataHelper.getGpus(d);
+        if (!gpus || gpus.length === 0) gpus = DataHelper.getAllGpus(d) || [];
+        gpus.forEach((g) => { const x = DataHelper.getGpuName(g); if (x) names.add(x); });
+        const ci = wdCpuInfo(d);
+        if (ci && ci.brand) names.add(ci.brand);
+    });
+    const wl = document.getElementById("coins-hw-workers");
+    if (wl) wl.innerHTML = Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort().map((x) => `<option value="${escapeHtml(x)}"></option>`).join("");
+    const dl = document.getElementById("coins-hw-models");
+    if (dl) dl.innerHTML = Array.from(names).sort().map((x) => `<option value="${escapeHtml(x)}"></option>`).join("");
+}
+function coinsHwOpen() {
+    coinsHwFillLists();
+    coinsHwStatus("");
+    coinsHwPopulate("");
+    document.getElementById("coins-hw-modal")?.classList.remove("hidden");
+}
+function coinsHwClose() {
+    document.getElementById("coins-hw-modal")?.classList.add("hidden");
+}
+function coinsHwApply() {
+    const h = coinsHwMap();
+    if (!h) return;
+    const type = document.getElementById("coins-hw-type")?.value;
+    const raw = (document.getElementById("coins-hw-price")?.value || "").trim();
+    const price = Number(raw);
+    if (!raw || !(price >= 0)) { coinsHwStatus("Enter a price, 0 = paid off"); return; }
+    let pick = "systems:";
+    const model = (document.getElementById("coins-hw-model")?.value || "").trim();
+    if (type === "systems" && !model) {
+        document.getElementById("coins-hw-system").value = price;
+    } else {
+        if (!model) { coinsHwStatus("Enter the text found in the model name"); return; }
+        const old = document.getElementById("coins-hw-pick")?.value || "";
+        if (old.startsWith(`${type}:`) && old.slice(type.length + 1) !== model) delete h[type][old.slice(type.length + 1)];
+        h[type][model] = price;
+        pick = `${type}:${model}`;
+    }
+    coinsHwWrite(h);
+    coinsHwPopulate(pick);
+    coinsHwStatus("Applied ( not saved on the server yet, press Save in the tab )");
+}
+function coinsHwDelete() {
+    const v = document.getElementById("coins-hw-pick")?.value || "";
+    if (!v) { coinsHwStatus("Pick an entry to delete"); return; }
+    const h = coinsHwMap();
+    if (!h) return;
+    const i = v.indexOf(":");
+    const kind = v.slice(0, i), key = v.slice(i + 1);
+    if (kind === "systems" && key === "") document.getElementById("coins-hw-system").value = 0;
+    else if (h[kind]) delete h[kind][key];
+    coinsHwWrite(h);
+    coinsHwPopulate("");
+    coinsHwStatus("Removed ( not saved on the server yet )");
 }
 function coinsFeeClose() {
     document.getElementById("coins-fee-modal")?.classList.add("hidden");
@@ -25942,6 +26058,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-coins-add")?.addEventListener("click", () => coinsAddOpen());
     document.getElementById("btn-coins-add-clear")?.addEventListener("click", coinsAddClear);
     document.getElementById("btn-coins-fee")?.addEventListener("click", coinsFeeOpen);
+    document.getElementById("btn-coins-hw")?.addEventListener("click", coinsHwOpen);
+    document.getElementById("btn-coins-hw-close")?.addEventListener("click", coinsHwClose);
+    document.getElementById("btn-coins-hw-close-x")?.addEventListener("click", coinsHwClose);
+    document.getElementById("btn-coins-hw-apply")?.addEventListener("click", coinsHwApply);
+    document.getElementById("btn-coins-hw-delete")?.addEventListener("click", coinsHwDelete);
+    document.getElementById("coins-hw-pick")?.addEventListener("change", coinsHwOnPick);
+    document.getElementById("coins-hw-type")?.addEventListener("change", coinsHwOnType);
     document.getElementById("btn-coins-fee-close")?.addEventListener("click", coinsFeeClose);
     document.getElementById("btn-coins-fee-close-x")?.addEventListener("click", coinsFeeClose);
     document.getElementById("btn-coins-fee-apply")?.addEventListener("click", coinsFeeApply);

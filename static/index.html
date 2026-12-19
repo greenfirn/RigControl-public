@@ -879,6 +879,41 @@
             </div>
         </div>
     </div>
+    <div id="coins-hw-modal" class="cmd-modal hidden">
+        <div class="cmd-dialog templates-miner-dialog">
+            <div class="dialog-resize-handle-corner" title="Drag to resize width and height"></div>
+            <div class="cmd-header">
+                <span>Add/Edit hardware prices</span>
+                <span id="coins-hw-status" class="wdconfig-status"></span>
+                <button type="button" class="cmd-header-close" id="btn-coins-hw-close-x" title="Close">&#10005;</button>
+            </div>
+            <div class="cmd-body">
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-hw-pick">Entry</label>
+                    <select id="coins-hw-pick" class="cmd-select" title="Pick an existing price to edit or delete it, or New to add one"></select>
+                </div>
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-hw-type">Type</label>
+                    <select id="coins-hw-type" class="cmd-select" title="GPU or CPU model price ( each ), or the system price of one worker"><option value="gpus">GPU ( each )</option><option value="cpus">CPU ( each )</option><option value="systems">System ( per worker )</option></select>
+                </div>
+                <div class="settings-row-horizontal templates-miner-select-row" id="coins-hw-model-row">
+                    <label for="coins-hw-model" id="coins-hw-model-label">Model contains</label>
+                    <input type="text" id="coins-hw-model" class="fs-field-input" list="coins-hw-models" placeholder="text in the name, like 4080 or 7950X3D" title="Matches when the GPU / CPU name contains this text ( case ignored ), the longest match wins. Pick one of your workers' models or type it">
+                    <datalist id="coins-hw-models"></datalist><datalist id="coins-hw-workers"></datalist>
+                </div>
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-hw-price" id="coins-hw-price-label">Price</label>
+                    <input type="number" id="coins-hw-price" class="fs-field-input coins-add-hint" min="0" step="any" placeholder="0" style="width: 120px;" title="0 = paid off">
+                </div>
+                <div class="input-help">Prices are in the primary currency. 0 means paid off. A system price is set per worker ( leave the worker empty for the default of every worker not listed ). The Estimated ROI tile uses them: GPU's side = GPU prices, system side = CPU prices + the system price per worker. Apply puts the entry into the Hardware prices box in the tab, press Save there to store it on the server.</div>
+            </div>
+            <div class="cmd-footer">
+                <button class="cmd-btn send-it" id="btn-coins-hw-apply" title="Put this price into the Hardware prices box ( the same model text is replaced )">Apply</button>
+                <button class="cmd-btn danger" id="btn-coins-hw-delete" title="Remove the picked entry ( a system price is set to 0 )">Delete</button>
+                <button class="cmd-btn cancel" id="btn-coins-hw-close">Close</button>
+            </div>
+        </div>
+    </div>
     <div id="templates-coin-modal" class="cmd-modal hidden">
         <div class="cmd-dialog templates-miner-dialog">
             <div class="cmd-header">
@@ -4297,9 +4332,10 @@
                             <div class="input-help">Fees: <code>{ "miners": { "miner name": { "algo": fee % } }, "pools": { "text in the pool address, or several separated with commas": fee % } }</code>. The profit numbers reduce each worker's hashrate by its miner fee ( miner name + algo ) and its pool fee ( the longest pool text found in the worker's pool address, otherwise the coin's <code>pool_fee_pct</code> ). Saved with the Save button, kept on the server.</div>
                             <textarea id="coins-fees-json" class="fs-pools-textarea" rows="6" spellcheck="false" title="miners: miner name -> algo -> fee %, pools: text in the pool address -> fee %"></textarea>
                             <div class="input-help">Hardware prices for the estimated ROI tile, in the primary currency: <code>{ "gpus": { "text in the GPU name": price }, "cpus": { "text in the CPU name": price } }</code> ( longest text found in the name wins, case ignored, one price per GPU / per CPU ), and a <b>System</b> price per worker ( board, PSU, RAM, case ). The ROI tile shows days to earn the hardware back from the current daily profit: GPU's | system, the system side = CPU + system prices.</div>
+                            <div class="miner-check-row"><button type="button" class="cmd-btn secondary" id="btn-coins-hw" title="Add or edit a GPU, CPU or system price with a dialog">Add/Edit hardware prices</button></div>
                             <textarea id="coins-hw-json" class="fs-pools-textarea" rows="5" spellcheck="false" title="gpus: text in the GPU name -> price each, cpus: text in the CPU name -> price each"></textarea>
                             <div class="miner-check-row">
-                                <label for="coins-hw-system" id="coins-hw-system-label">System ( price per worker )</label>
+                                <label for="coins-hw-system" id="coins-hw-system-label">System ( default per worker )</label>
                                 <input type="number" id="coins-hw-system" class="fs-field-input" min="0" max="10000000" step="1" value="0" style="width: 100px;" title="Price of the rest of the worker ( board, PSU, RAM, case ), one per worker, added to the CPU side of the ROI tile">
                             </div>
                             <div class="input-help hidden">Wallets: your address per coin symbol, used only to fill <code>{wallet}</code> in a coin source address ( for example a holder share read for your wallet ). Kept on the server in <code>rigcontrol_config.json</code>, never in <code>coins.json</code>. Shape <code>{ "KRX": "your address" }</code>.</div>
