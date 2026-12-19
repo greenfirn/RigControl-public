@@ -8490,41 +8490,54 @@ function fmtDuration(days) {
     const y = Math.floor(days / 365), m = Math.floor((days - y * 365) / 30), d = days - y * 365 - m * 30;
     return `${y ? `${y} yr ` : ""}${m ? `${m} mo ` : ""}${d ? `${d} d` : ""}`.trim() + ` ( ${days} days )`;
 }
-function hwPriceFor(map, name) {
+function hwEntry(map, name) {
     const n = String(name || "").toLowerCase();
     let best = null;
     for (const k of Object.keys(map || {})) {
         const kl = k.toLowerCase();
         if (n.includes(kl) && (best === null || kl.length > best.length)) best = k;
     }
-    return best === null ? null : Number(map[best]);
+    if (best === null) return null;
+    const v = map[best];
+    return v && typeof v === "object" ? { key: best, price: Number(v.price) || 0, paid: Number(v.paid) || 0 } : { key: best, price: Number(v) || 0, paid: 0 };
 }
 function hardwareCost(rigNames) {
     const hw = (coinProfit && coinProfit.hardware) || {};
     const rate = coinFxRate(hw.currency || "USD") || 1;
     const out = { gpu: 0, cpu: 0, sys: 0, gpuN: 0, cpuN: 0, sysN: 0, missing: [], lines: [] };
+    const units = { gpus: {}, cpus: {} };
+    const note = (kind, e) => {
+        const u = units[kind][e.key] || (units[kind][e.key] = { n: 0, price: e.price, paid: e.paid });
+        u.n++;
+    };
     rigNames.forEach((name) => {
         const d = rigsState[name]?.data;
         if (!d) return;
         let gpus = DataHelper.getGpus(d);
         if (!gpus || gpus.length === 0) gpus = DataHelper.getAllGpus(d) || [];
-        let g = 0;
         gpus.forEach((x) => {
             const n = DataHelper.getGpuName(x);
-            const pr = hwPriceFor(hw.gpus, n);
-            if (pr === null) out.missing.push(`${name}: GPU ${n || "unknown"}`); else { g += pr / rate; out.gpuN++; }
+            const e = hwEntry(hw.gpus, n);
+            if (!e) out.missing.push(`${name}: GPU ${n || "unknown"}`); else { out.gpuN++; note("gpus", e); }
         });
         const ci = wdCpuInfo(d);
-        let c = 0;
         if (ci && ci.brand) {
-            const pr = hwPriceFor(hw.cpus, ci.brand);
-            if (pr === null) out.missing.push(`${name}: CPU ${ci.brand}`); else { out.cpuN++; c = pr * Math.max(1, Number(d.cpu_info && d.cpu_info.sockets) || 1) / rate; }
+            const e = hwEntry(hw.cpus, ci.brand);
+            if (!e) out.missing.push(`${name}: CPU ${ci.brand}`);
+            else { out.cpuN++; note("cpus", e); }
         }
         const own = hw.systems && Object.keys(hw.systems).find((k) => k.toLowerCase() === String(name).toLowerCase());
         const sy = (own !== undefined ? Number(hw.systems[own]) || 0 : Number(hw.system) || 0) / rate;
         if (own !== undefined || Number(hw.system) > 0) out.sysN++;
-        out.gpu += g; out.cpu += c; out.sys += sy;
-        if (g || c || sy) out.lines.push(`${name}: GPU ${fmtCoinUsd(g)}, CPU ${fmtCoinUsd(c)}, system ${fmtCoinUsd(sy)}`);
+        out.sys += sy;
+    });
+    [["gpus", "gpu"], ["cpus", "cpu"]].forEach(([kind, key]) => {
+        Object.keys(units[kind]).forEach((k) => {
+            const u = units[kind][k];
+            const pay = Math.max(0, u.n - u.paid);
+            out[key] += (pay * u.price) / rate;
+            out.lines.push(`${k}: ${u.n} x ${fmtCoinUsd(u.price / rate)}${u.paid ? `, ${Math.min(u.paid, u.n)} paid off` : ""}`);
+        });
     });
     return out;
 }
@@ -11483,8 +11496,9 @@ function coinsHwPopulate(pick) {
     const h = coinsHwMap(true) || { gpus: {}, cpus: {}, systems: {} };
     const opts = [`<option value="">New</option>`, `<option value="systems:">System, all other workers - ${escapeHtml(String(document.getElementById("coins-hw-system")?.value || 0))}</option>`];
     Object.keys(h.systems).forEach((k) => opts.push(`<option value="systems:${escapeHtml(k)}">System ${escapeHtml(k)} - ${escapeHtml(String(h.systems[k]))}</option>`));
-    Object.keys(h.gpus).forEach((k) => opts.push(`<option value="gpus:${escapeHtml(k)}">GPU ${escapeHtml(k)} - ${escapeHtml(String(h.gpus[k]))}</option>`));
-    Object.keys(h.cpus).forEach((k) => opts.push(`<option value="cpus:${escapeHtml(k)}">CPU ${escapeHtml(k)} - ${escapeHtml(String(h.cpus[k]))}</option>`));
+    const lab = (v) => (v && typeof v === "object" ? `${v.price}, ${v.paid || 0} paid off` : String(v));
+    Object.keys(h.gpus).forEach((k) => opts.push(`<option value="gpus:${escapeHtml(k)}">GPU ${escapeHtml(k)} - ${escapeHtml(lab(h.gpus[k]))}</option>`));
+    Object.keys(h.cpus).forEach((k) => opts.push(`<option value="cpus:${escapeHtml(k)}">CPU ${escapeHtml(k)} - ${escapeHtml(lab(h.cpus[k]))}</option>`));
     sel.innerHTML = opts.join("");
     sel.value = pick || "";
     if (sel.value !== (pick || "")) sel.value = "";
@@ -11493,6 +11507,7 @@ function coinsHwPopulate(pick) {
 function coinsHwOnType() {
     const t = document.getElementById("coins-hw-type")?.value;
     const isSys = t === "systems";
+    document.getElementById("coins-hw-paid-row")?.classList.toggle("hidden", isSys);
     const ml = document.getElementById("coins-hw-model-label");
     if (ml) ml.textContent = isSys ? "Worker" : "Model contains";
     const mi = document.getElementById("coins-hw-model");
@@ -11507,8 +11522,12 @@ function coinsHwOnPick() {
     const i = v.indexOf(":");
     const kind = i > 0 ? v.slice(0, i) : "", key = i > 0 ? v.slice(i + 1) : "";
     if (kind === "systems" && key === "") { set("coins-hw-type", "systems"); set("coins-hw-model", ""); set("coins-hw-price", String(document.getElementById("coins-hw-system")?.value || 0)); }
-    else if (kind && h[kind] && key in h[kind]) { set("coins-hw-type", kind); set("coins-hw-model", key); set("coins-hw-price", String(h[kind][key])); }
-    else { set("coins-hw-model", ""); set("coins-hw-price", ""); }
+    else if (kind && h[kind] && key in h[kind]) {
+        const v = h[kind][key];
+        set("coins-hw-type", kind); set("coins-hw-model", key);
+        set("coins-hw-price", String(v && typeof v === "object" ? v.price : v));
+        set("coins-hw-paid", String(v && typeof v === "object" ? v.paid || 0 : 0));
+    } else { set("coins-hw-model", ""); set("coins-hw-price", ""); set("coins-hw-paid", "0"); }
     coinsHwOnType();
 }
 function coinsHwFillLists() {
@@ -11551,7 +11570,9 @@ function coinsHwApply() {
         if (!model) { coinsHwStatus("Enter the text found in the model name"); return; }
         const old = document.getElementById("coins-hw-pick")?.value || "";
         if (old.startsWith(`${type}:`) && old.slice(type.length + 1) !== model) delete h[type][old.slice(type.length + 1)];
-        h[type][model] = price;
+        const paid = Math.floor(Number(document.getElementById("coins-hw-paid")?.value) || 0);
+        if (paid < 0) { coinsHwStatus("Paid off must be 0 or more"); return; }
+        h[type][model] = paid > 0 ? { price, paid } : price;
         pick = `${type}:${model}`;
     }
     coinsHwWrite(h);

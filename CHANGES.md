@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Hardware: how many are paid off
+
+**What:** GPU and CPU prices can say how many of that model are already paid off: the dialog has a Paid off number, stored as `{ "price": 900, "paid": 2 }` ( a plain number still works ). The ROI counts the GPUs / CPUs of the selected workers per model ( a worker's CPU is one price, also a dual socket board ), the paid off ones cost 0 and the rest cost the price. The tooltip lines list units x price and the paid off count. Both servers validate the new shape.
+
+**Verified:** `py_compile` both servers, `node --check app.js`. NOT run on a real server, browser or workers.
+
 ## 2026-12-19 - Watchdog Raw Content line full width
 
 **What:** The Raw Content line in the Watchdog config stretches over the full width with the line, arrows and label centered like the other tabs.

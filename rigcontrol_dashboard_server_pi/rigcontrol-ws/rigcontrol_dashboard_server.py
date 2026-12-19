@@ -3900,9 +3900,15 @@ def validate_coin_hardware(h):
         for name, v in m.items():
             if not str(name).strip():
                 raise ValueError(f"hardware.{k}: a name is empty")
+            paid = None
+            if isinstance(v, dict) and k != "systems":
+                paid = v.get("paid", 0) or 0
+                v = v.get("price")
+                if isinstance(paid, bool) or not isinstance(paid, int) or not 0 <= paid <= 100000:
+                    raise ValueError(f"hardware.{k} {name}: paid ( how many are paid off ) must be a whole number 0 - 100000")
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 10000000:
                 raise ValueError(f"hardware.{k} {name}: the price must be a number 0 - 10000000")
-            out[k][str(name).strip()] = v
+            out[k][str(name).strip()] = {"price": v, "paid": paid} if paid else v
     sysv = h.get("system", 0) or 0
     if isinstance(sysv, bool) or not isinstance(sysv, (int, float)) or not 0 <= sysv <= 10000000:
         raise ValueError("hardware.system must be a number 0 - 10000000")

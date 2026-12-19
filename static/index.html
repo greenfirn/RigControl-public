@@ -905,7 +905,11 @@
                     <label for="coins-hw-price" id="coins-hw-price-label">Price</label>
                     <input type="number" id="coins-hw-price" class="fs-field-input coins-add-hint" min="0" step="any" placeholder="0" style="width: 120px;" title="0 = paid off">
                 </div>
-                <div class="input-help">Prices are in the primary currency. 0 means paid off. A system price is set per worker ( leave the worker empty for the default of every worker not listed ). The Estimated ROI tile uses them: GPU's side = GPU prices, system side = CPU prices + the system price per worker. Apply puts the entry into the Hardware prices box in the tab, press Save there to store it on the server.</div>
+                <div class="settings-row-horizontal templates-miner-select-row" id="coins-hw-paid-row">
+                    <label for="coins-hw-paid">Paid off</label>
+                    <input type="number" id="coins-hw-paid" class="fs-field-input coins-add-hint" min="0" step="1" value="0" style="width: 120px;" title="How many of this model are already paid off ( they count as 0 in the ROI )">
+                </div>
+                <div class="input-help">Prices are in the primary currency. 0 means paid off, or set how many of a model are already paid off ( the others still count ). A system price is set per worker ( leave the worker empty for the default of every worker not listed ). The Estimated ROI tile uses them: GPU's side = GPU prices, system side = CPU prices + the system price per worker. Apply puts the entry into the Hardware prices box in the tab, press Save there to store it on the server.</div>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn send-it" id="btn-coins-hw-apply" title="Put this price into the Hardware prices box ( the same model text is replaced )">Apply</button>
