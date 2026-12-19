@@ -10456,7 +10456,7 @@ function coinsAddOnSelect() {
     if (k && m[k] && site && !site.value.trim()) {
         const src = mv.sources || {};
         const u = ["network_hashrate_hs", "block_time_s", "reward"].map((n) => src[n] && src[n].url).find(Boolean);
-        try { if (u) site.value = new URL(u).origin; } catch (e) { /* leave empty */ }
+        try { if (u) { const o = new URL(u); site.value = `${o.protocol}//${o.host.replace(/^api\./i, "")}`; } } catch (e) { /* leave empty */ }
     }
     const pk = document.getElementById("coins-add-price-keys");
     if (pk) {

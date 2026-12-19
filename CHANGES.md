@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Add/Edit coin: picking a coin fills the Explorer box with the site, not the API host
+
+- What: picking an existing coin filled the Explorer box with the origin of its first source address ( `https://api.prlscan.com` ), an API host with no page to scan. A leading `api.` is now dropped ( `https://prlscan.com` ). Only fills an empty box. Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
 ## Scan site: tries a path prefix ( /web ) in front of the paths read from the scripts
 
 - What: your prlscan.com scan note showed the scripts hold `/analytics/hashrate`, `/blocks`, `/market/prl` ... and the API host `https://api.prlscan.com`, but the real addresses are `https://api.prlscan.com/web/analytics/hashrate` ( the `/web` is a separate string in the scripts ), so none matched. The scanner now reads bare prefix strings in the scripts ( `/web`, `/api`, `/v1`, `/api/v1` ... ) and tries every script path with each of them ( `/web` and `/api` when the scripts show none ), on the script's API host, `api.<site>` and the site; the note lists the prefixes it read. Limit raised to 70 addresses / 60 s. Both servers. Scan the explorer ( `prlscan.com` ), not the API host root.
