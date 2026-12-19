@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent popup: third option "Windows" ( windows.agent.update )
+
+- **What:** the Update Agent popup has a third button, Windows, next to Yes ( full agent ) and No ( Pi limited agent ), with a line of help text. It sends the plain command `windows.agent.update` ( `updates.agent_update_windows` in `templates.json`, also built into the dashboard as a default, so an older `templates.json` still works ). The Windows agent answers that command by starting its own `update.bat` as the one-off scheduled task; the earlier trick of recognising the Ubuntu `install.sh --update` line is removed. An Ubuntu worker that gets the command by mistake just answers "command not found".
+- **Verified:** `node --check`, `py_compile`; jsdom: the three buttons send the full line, the Pi line and `windows.agent.update`, and the action output label is "Updating the Windows agent on {n}". The Windows agent side ( the command reaching `start_agent_update` ) was not run on a real rig. Rigs need this agent version once ( update by hand ); the dashboard needs push + `--update` + Ctrl+F5. Hashed files: rerun `tools\make-sha256sums.bat`.
+
 ## update.bat: find nssm.exe like install-service.bat
 
 - **What:** `update.bat` set the shorter NSSM stop wait ( `AppStopMethodConsole 4000` ) only when `nssm.exe` sat in the agent folder; with nssm in `C:\nssm` or on the PATH the old 15 s wait stayed, which fits a stop that still takes about 20 s. It now looks in the agent folder, the PATH and `C:\nssm` ( same order as `install-service.bat` ).

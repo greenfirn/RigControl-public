@@ -579,7 +579,7 @@ def update_task_cleanup():
     except Exception:
         pass
 def start_agent_update():
-    """The toolbar's agent update sends the Ubuntu install.sh line: here it runs this agent's own update.bat instead ( no pause at the end,
+    """The toolbar's Update Agent > Windows sends windows.agent.update: the agent runs its own update.bat ( no pause at the end,
     output in update.log ). update.bat stops the agent and starts it again, so it must not be a child of the agent ( NSSM ends the
     children of the service when it stops ): it runs as a one-off scheduled task ( SYSTEM, no trigger, started at once ), the task is
     removed at the next agent start. If the task can not be made, update.bat is started with start in a process of its own"""
@@ -616,9 +616,9 @@ def translate_linux_command(command):
     c = command.strip()
     if "\n" in c:
         return None
-    if "rigcontrol_agent/install.sh" in c and " --update" in c:
-        return start_agent_update()
     c = re.sub(r"^sudo\s+", "", c)
+    if c.lower() == "windows.agent.update":
+        return start_agent_update()
     m = re.match(r"^tail -n (\d+) /run/rigcontrol/(cpu|gpu|aux)_miner\.log$", c)
     if m:
         n, slot = int(m.group(1)), m.group(2)

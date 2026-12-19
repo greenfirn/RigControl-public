@@ -90,6 +90,7 @@ const TEMPLATES_CONFIG = {
         server_update_mos: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_dashboard_server_pi/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --update --mos; rc=$?; rm -f \"$f\"; (exit $rc)",
         agent_update: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --update -y; rc=$?; rm -f \"$f\"; (exit $rc)",
         agent_update_pi: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --update --pi -y; rc=$?; rm -f \"$f\"; (exit $rc)",
+        agent_update_windows: "windows.agent.update",
         agent_compare: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/compare-agent-files.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/compare-agent-files.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)",
         server_compare: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)",
     },
@@ -308,7 +309,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
-    "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
+    "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
@@ -11674,8 +11675,9 @@ function openUpdateAgentModal() {
 function closeUpdateAgentModal() {
     document.getElementById("update-agent-modal")?.classList.add("hidden");
 }
-function runUpdateAgent(pi) {
-    const key = pi ? "agent_update_pi" : "agent_update";
+function runUpdateAgent(kind) {
+    const pi = kind === "pi", win = kind === "windows";
+    const key = win ? "agent_update_windows" : pi ? "agent_update_pi" : "agent_update";
     const command = getUpdateCommand(key);
     if (!command) {
         alert(`No agent update command in templates.json (updates.${key})`);
@@ -11686,7 +11688,7 @@ function runUpdateAgent(pi) {
         return;
     }
     closeUpdateAgentModal();
-    setActionOutputLabel(pi ? "Updating the Pi limited agent on {n}" : "Updating the agent on {n}");
+    setActionOutputLabel(win ? "Updating the Windows agent on {n}" : pi ? "Updating the Pi limited agent on {n}" : "Updating the agent on {n}");
     sendDirect(command);
 }
 function handleUpdateServerClick(e) {
@@ -23969,8 +23971,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-action-reboot")?.addEventListener("click", actionReboot);
     document.getElementById("btn-action-shutdown")?.addEventListener("click", actionShutdown);
     document.getElementById("btn-update-agent")?.addEventListener("click", actionUpdateAgent);
-    document.getElementById("btn-update-agent-yes")?.addEventListener("click", () => runUpdateAgent(false));
-    document.getElementById("btn-update-agent-no")?.addEventListener("click", () => runUpdateAgent(true));
+    document.getElementById("btn-update-agent-yes")?.addEventListener("click", () => runUpdateAgent("full"));
+    document.getElementById("btn-update-agent-no")?.addEventListener("click", () => runUpdateAgent("pi"));
+    document.getElementById("btn-update-agent-windows")?.addEventListener("click", () => runUpdateAgent("windows"));
     document.getElementById("btn-update-agent-cancel")?.addEventListener("click", closeUpdateAgentModal);
     document.getElementById("btn-update-agent-close-x")?.addEventListener("click", closeUpdateAgentModal);
     document.getElementById("btn-update-server")?.addEventListener("click", handleUpdateServerClick);

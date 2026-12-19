@@ -890,10 +890,12 @@
                 <div class="input-help" id="update-agent-text"></div>
                 <div class="input-help update-agent-gap">Yes = the full worker agent.</div>
                 <div class="input-help">No = the Pi limited agent ( limited telemetry, for a Raspberry Pi ).</div>
+                <div class="input-help">Windows = the Windows agent ( the worker runs its own update.bat, the miners keep running ).</div>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn ok" id="btn-update-agent-yes" title="Update with the full worker agent ( keeps your current settings )">Yes</button>
                 <button class="cmd-btn ok" id="btn-update-agent-no" title="Update with the Pi limited telemetry agent ( --pi, keeps your current settings )">No</button>
+                <button class="cmd-btn ok" id="btn-update-agent-windows" title="Update a Windows agent: sends windows.agent.update, the agent runs its own update.bat ( keeps your current settings )">Windows</button>
                 <button class="cmd-btn cancel" id="btn-update-agent-cancel">Cancel</button>
             </div>
         </div>
