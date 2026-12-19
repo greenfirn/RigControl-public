@@ -865,6 +865,44 @@
             </div>
         </div>
     </div>
+    <div id="coins-add-modal" class="cmd-modal hidden">
+        <div class="cmd-dialog templates-miner-dialog">
+            <div class="cmd-header">
+                <span>Add/Edit coin</span>
+                <span id="coins-add-status" class="wdconfig-status"></span>
+                <button type="button" class="cmd-header-close" id="btn-coins-add-close-x" title="Close">&#10005;</button>
+            </div>
+            <div class="cmd-body">
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-add-select">Coin</label>
+                    <select id="coins-add-select" class="cmd-select" title="Pick a current coin to load it into the box below for editing, or New for an example"></select>
+                </div>
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-add-site">Explorer</label>
+                    <input type="text" id="coins-add-site" class="fs-field-input coins-add-site" placeholder="https://explorer.example.org or https://api.example.org/api/v1" spellcheck="false" title="The web address of the coin's block explorer page, or an API address ( the root of its API, or one endpoint ) to analyse">
+                    <button class="cmd-btn secondary" id="btn-coins-add-scan" title="The dashboard server reads that page, looks for JSON API addresses in it ( and the usual explorer paths ) and lists the numbers that look like network hashrate, block time, reward and price">Scan site</button>
+                </div>
+                <div id="coins-add-scan" class="coins-add-scan hidden">
+                    <div class="input-help" id="coins-add-scan-info"></div>
+                    <div class="coins-add-scan-grid">
+                        <label for="coins-add-pick-hashrate">Network hashrate ( H/s )</label><select id="coins-add-pick-hashrate" class="cmd-select"></select>
+                        <label for="coins-add-pick-block_time">Block time ( s )</label><select id="coins-add-pick-block_time" class="cmd-select"></select>
+                        <label for="coins-add-pick-reward">Reward</label><select id="coins-add-pick-reward" class="cmd-select"></select>
+                        <label for="coins-add-pick-price">Price ( USD )</label><select id="coins-add-pick-price" class="cmd-select"></select>
+                    </div>
+                    <button class="cmd-btn secondary" id="btn-coins-add-use" title="Put the picked sources into the coin below ( the first coin in the box )">Use picked</button>
+                </div>
+                <div class="input-help">One coin: its symbol as the key, then name, algos ( the names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: a value, or a url and path ), reward_divisor, pool_fee_pct and price_usd. Apply puts it into the coin JSON box in the tab, a coin with the same symbol is replaced. Press Save in the tab to store it on the server.</div>
+                <textarea id="coins-add-text" class="fs-pools-textarea templates-miner-text coins-add-textarea" spellcheck="false"></textarea>
+            </div>
+            <div class="cmd-footer">
+                <button class="cmd-btn secondary" id="btn-coins-add-test" title="Check that this is valid JSON in the right format">Test</button>
+                <button class="cmd-btn send-it" id="btn-coins-add-apply" title="Put this coin into the coin JSON box, an existing coin with the same symbol is replaced">Apply</button>
+                <button class="cmd-btn danger" id="btn-coins-add-delete" title="Remove the picked coin from the coin JSON box">Delete</button>
+                <button class="cmd-btn cancel" id="btn-coins-add-close">Close</button>
+            </div>
+        </div>
+    </div>
     <div id="gpu-clocks-modal" class="cmd-modal hidden">
         <div class="cmd-dialog gpu-clocks-dialog">
             <div class="cmd-header">
@@ -4129,6 +4167,7 @@
                                 <label for="coins-refresh">Refresh ( min )</label>
                                 <input type="number" id="coins-refresh" class="fs-field-input" min="1" max="1440" step="1" value="10" style="width: 70px;">
                                 <button type="button" class="cmd-btn" id="btn-coins-save" title="Validate and save the coin JSON on the server, then fetch the numbers">Save</button>
+                                <button type="button" class="cmd-btn secondary" id="btn-coins-add" title="Add, edit or delete one coin in the coin JSON box below">Add/Edit coin</button>
                                 <button type="button" class="cmd-btn secondary" id="btn-coins-run" title="Fetch the numbers now with the saved settings">Refresh now</button>
                             </div>
                             <textarea id="coins-json" class="fs-pools-textarea" rows="22" spellcheck="false" title="coins: symbol -> name, algos ( names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: {value} or {url, path} ), reward_divisor, pool_fee_pct, price_usd ( number, {url, path} or null ). The URLs must be public http / https addresses, path looks like hashrate[2].hashes_per_second"></textarea>

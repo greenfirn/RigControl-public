@@ -3865,6 +3865,209 @@ def validate_coin_profit_coins(coins):
         for k in ("reward_divisor", "pool_fee_pct"):
             if k in c and not isinstance(c[k], (int, float)):
                 raise ValueError(f"{sym}: {k} must be a number")
+COIN_SCAN_PATHS = ["/api/v1/difficulty", "/api/v1/supply", "/api/v1/stats", "/api/v1/info", "/api/v1/network", "/api/stats", "/api/info", "/api/status", "/api/network", "/api/getinfo", "/api/getmininginfo", "/api/getnetworkhashps", "/api/getdifficulty", "/api/summary", "/api/supply", "/ext/summary", "/ext/getsummary", "/api/pool/stats"]
+COIN_SCAN_REL = ["difficulty", "supply", "stats", "info", "status", "network", "chain", "mining", "getinfo", "getmininginfo", "getnetworkhashps", "getdifficulty", "summary", "hashrate", "price", "ticker", "tickers", "blocks/latest"]
+COIN_SCAN_KINDS = [
+    ("hashrate", re.compile(r"hash.?rate|hashes.?per.?second|networkhashps|net.?hash", re.I)),
+    ("block_time", re.compile(r"block.?time|target.?spacing|spacing|block.?interval|avg.?block", re.I)),
+    ("reward", re.compile(r"reward|subsidy|emission|coinbase|block.?value", re.I)),
+    ("price", re.compile(r"price|last_price|usd", re.I)),
+]
+def _coin_host_public(host):
+    """True when every address the host name resolves to is a public one"""
+    import socket
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        except ValueError:
+            return False
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            return False
+    return True
+def _coin_scan_get(url, limit=1_000_000, timeout=8):
+    """GET with every redirect target checked as public, returns ( final url, content type, bytes )"""
+    import urllib.request, urllib.error
+    from urllib.parse import urlparse, urljoin
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+    opener = urllib.request.build_opener(_NoRedirect)
+    for _ in range(5):
+        if not _coin_url_ok(url) or not _coin_host_public(urlparse(url).hostname):
+            raise ValueError("not a public http / https address")
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 RigControl-dashboard", "Accept": "application/json, text/html, */*"})
+        try:
+            with opener.open(req, timeout=timeout) as r:
+                return url, r.headers.get("Content-Type", ""), r.read(limit)
+        except urllib.error.HTTPError as e:
+            loc = e.headers.get("Location") if e.code in (301, 302, 303, 307, 308) else None
+            if not loc:
+                raise
+            url = urljoin(url, loc)
+    raise ValueError("too many redirects")
+def _coin_scan_flatten(obj, prefix="", depth=0, out=None):
+    """( path, number ) for every numeric value, paths use the same a.b[0].c form as the coin sources"""
+    if out is None:
+        out = []
+    if len(out) >= 400 or depth > 6:
+        return out
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if re.search(r"[.\[\]]", str(k)):
+                continue
+            _coin_scan_flatten(v, f"{prefix}.{k}" if prefix else str(k), depth + 1, out)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj[:5]):
+            _coin_scan_flatten(v, f"{prefix}[{i}]", depth + 1, out)
+    elif isinstance(obj, bool) or obj is None:
+        pass
+    elif isinstance(obj, (int, float)):
+        out.append((prefix, obj))
+    elif isinstance(obj, str) and re.match(r"^-?\d+(\.\d+)?$", obj.strip()):
+        out.append((prefix, float(obj)))
+    return out
+def _coin_scan_page_numbers(html):
+    """Labelled numbers read from the page text ( fixed values, not live )"""
+    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html)
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    text = re.sub(r"&nbsp;|\s+", " ", text)
+    mult = {"": 1, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}
+    def num(s):
+        try:
+            return float(s.replace(",", ""))
+        except ValueError:
+            return None
+    found = []
+    for m in re.finditer(r"hash\s*rate\W{0,15}([\d][\d.,]*)\s*([KMGTPE]?)H\s*/?\s*s", text, re.I):
+        v = num(m.group(1))
+        if v is not None:
+            found.append({"kind": "hashrate", "url": None, "path": None, "value": v * mult[m.group(2).upper()], "label": m.group(0).strip()[:60]})
+    for m in re.finditer(r"block\s*time\W{0,15}([\d][\d.,]*)\s*(seconds?|secs?|s|minutes?|mins?|m)\b", text, re.I):
+        v = num(m.group(1))
+        if v is not None:
+            if m.group(2).lower().startswith("m"):
+                v *= 60
+            found.append({"kind": "block_time", "url": None, "path": None, "value": v, "label": m.group(0).strip()[:60]})
+    for m in re.finditer(r"(?:block\s*)?reward\W{0,15}([\d][\d.,]*)", text, re.I):
+        v = num(m.group(1))
+        if v is not None:
+            found.append({"kind": "reward", "url": None, "path": None, "value": v, "label": m.group(0).strip()[:60]})
+    return found[:12]
+def coin_scan_site(site):
+    """Reads an explorer page, looks for JSON API addresses in it and its scripts plus the usual explorer paths, and lists the numbers that look like network hashrate / block time / reward / price"""
+    from urllib.parse import urlparse, urljoin
+    notes = []
+    start = time.time()
+    import urllib.error
+    try:
+        page_url, ctype, data = _coin_scan_get(site)
+    except urllib.error.HTTPError as e:
+        page_url, ctype, data = site, "", b""
+        notes.append(f"The address answered HTTP {e.code}, its sub paths were tried anyway")
+    body = data.decode("utf-8", "replace")
+    p = urlparse(page_url)
+    origin = f"{p.scheme}://{p.netloc}"
+    urls = []
+    def add(u):
+        if len(u) < 400 and not re.search(r"[${}<>\\\s]|\.(js|css|png|jpe?g|svg|gif|ico|woff2?|ttf|map)(\?|$)", u, re.I) and u not in urls:
+            urls.append(u)
+    candidates = []
+    page_json = None
+    if "json" in ctype.lower() or body.lstrip()[:1] in ("{", "["):
+        try:
+            page_json = json.loads(body)
+        except ValueError:
+            page_json = None
+    base = page_url.split("?")[0].rstrip("/")
+    def add_relative():
+        if p.path.strip("/"):
+            for name in COIN_SCAN_REL:
+                add(f"{base}/{name}")
+    if page_json is not None:
+        add(page_url)
+        def walk(o, depth=0):
+            if depth > 4:
+                return
+            if isinstance(o, dict):
+                for v in o.values():
+                    walk(v, depth + 1)
+            elif isinstance(o, list):
+                for v in o[:50]:
+                    walk(v, depth + 1)
+            elif isinstance(o, str) and 3 < len(o) < 300:
+                if re.match(r"^https?://", o):
+                    add(o)
+                elif re.match(r"^/[A-Za-z0-9_./-]+$", o) and "api" in o.lower():
+                    add(origin + o)
+        walk(page_json)
+        add_relative()
+        for path in COIN_SCAN_PATHS:
+            add(origin + path)
+    else:
+        add_relative()
+        scripts = []
+        for m in re.finditer(r"<script[^>]+src=[\"']([^\"']+)[\"']", body, re.I):
+            s = urljoin(page_url, m.group(1))
+            if urlparse(s).netloc == p.netloc and s not in scripts:
+                scripts.append(s)
+        texts = [body]
+        for s in scripts[:6]:
+            if time.time() - start > 25:
+                break
+            try:
+                texts.append(_coin_scan_get(s, limit=1_500_000, timeout=8)[2].decode("utf-8", "replace"))
+            except Exception:
+                pass
+        for t in texts:
+            for m in re.finditer(r"[\"'`]((?:https?:)?//[^\"'`\s]+|/[A-Za-z0-9_./-]*(?:api|ext)[A-Za-z0-9_./?=&-]*)[\"'`]", t):
+                u = m.group(1)
+                if "api" not in u.lower() and "/ext/" not in u.lower():
+                    continue
+                if u.startswith("//"):
+                    u = p.scheme + ":" + u
+                elif u.startswith("/"):
+                    u = origin + u
+                add(u)
+        for path in COIN_SCAN_PATHS:
+            add(origin + path)
+        candidates += _coin_scan_page_numbers(body)
+    fetched = []
+    tried = 0
+    for u in urls:
+        if tried >= 30 or time.time() - start > 45:
+            notes.append("Stopped early ( request or time limit )")
+            break
+        tried += 1
+        try:
+            if page_json is not None and u == page_url:
+                j = page_json
+            else:
+                _, _, raw = _coin_scan_get(u, limit=2_000_000, timeout=6)
+                j = json.loads(raw.decode("utf-8", "replace"))
+        except Exception:
+            continue
+        leaves = _coin_scan_flatten(j)
+        if not leaves:
+            continue
+        fetched.append(u)
+        for path, v in leaves:
+            for kind, rx in COIN_SCAN_KINDS:
+                if rx.search(path) and (kind != "price" or v > 0):
+                    candidates.append({"kind": kind, "url": u, "path": path, "value": v})
+                    break
+    per = {}
+    out = []
+    for c in candidates:
+        per[c["kind"]] = per.get(c["kind"], 0) + 1
+        if per[c["kind"]] <= 15:
+            out.append(c)
+    if not fetched:
+        notes.append("No JSON API address was found on that page. The numbers may be filled in by the page's JavaScript from an address that is not written in its files, try the browser developer tools ( Network tab ) and paste the address into the coin JSON.")
+    return {"site": page_url, "fetched": fetched, "tried": tried, "candidates": out, "notes": notes}
 def _coin_source_value(spec, cache):
     if not isinstance(spec, dict):
         return spec if isinstance(spec, (int, float)) else None
@@ -5299,6 +5502,20 @@ async def put_coin_profit_kwh(payload: dict):
 async def run_coin_profit():
     await asyncio.to_thread(coin_profit_refresh_sync)
     return coin_profit_payload()
+@router.post("/api/coin-profit/scan")
+async def scan_coin_site(payload: dict):
+    """Looks at an explorer web page and lists the API fields / page numbers that look like network hashrate, block time, reward and price"""
+    url = str((payload or {}).get("url") or "").strip()
+    if not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    if not _coin_url_ok(url):
+        raise HTTPException(400, "The address must be a public http / https address")
+    try:
+        res = await asyncio.to_thread(coin_scan_site, url)
+    except Exception as e:
+        raise HTTPException(502, f"Could not read that page ( {e} )")
+    log(f"[CoinProfit] Scanned {res['site']}: {len(res['fetched'])} JSON address(es), {len(res['candidates'])} candidate(s)")
+    return res
 @router.get("/api/github-latest-tag")
 async def get_github_latest_tag(repo: str):
     """Latest release tag of a GitHub repo, looked up by the server so the saved GitHub token is used ( the Miners tab Miner version update uses it )"""

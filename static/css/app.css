@@ -10469,6 +10469,7 @@ body #fan-plot-wrap .cmd-dialog,
 body #gpu-clocks-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
+body #coins-add-modal .cmd-dialog,
 body #fs-miner-config-modal .fs-miner-config-dialog,
 body #fs-pools-modal .fs-pools-dialog {
     border-color: var(--border-frame);
@@ -10489,6 +10490,7 @@ body #color-scheme-modal .cmd-dialog,
 body #color-scheme-json-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
+body #coins-add-modal .cmd-dialog,
 body #fs-miner-config-modal .fs-miner-config-dialog,
 body #fs-pools-modal .fs-pools-dialog {
     border-width: 0.5px;
@@ -10526,6 +10528,7 @@ body #fs-custom-url-modal .cmd-dialog,
 body #fs-miner-config-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
+body #coins-add-modal .cmd-dialog,
 body #update-agent-modal .cmd-dialog,
 body #update-server-modal .cmd-dialog,
 body #wd-timing-modal .cmd-dialog,
@@ -10556,10 +10559,13 @@ body #fs-miner-config-modal .cmd-footer,
 body #fs-miner-config-modal .cmd-body,
 body #templates-miner-modal .cmd-header,
 body #templates-coin-modal .cmd-header,
+body #coins-add-modal .cmd-header,
 body #templates-miner-modal .cmd-footer,
 body #templates-coin-modal .cmd-footer,
+body #coins-add-modal .cmd-footer,
 body #templates-miner-modal .cmd-body,
 body #templates-coin-modal .cmd-body,
+body #coins-add-modal .cmd-body,
 body #update-agent-modal .cmd-header,
 body #gpu-reset-modal .cmd-header,
 body #update-agent-modal .cmd-footer,
@@ -10593,6 +10599,7 @@ body #fs-custom-url-modal .cmd-body,
 body #fs-miner-config-modal .cmd-body,
 body #templates-miner-modal .cmd-body,
 body #templates-coin-modal .cmd-body,
+body #coins-add-modal .cmd-body,
 body #update-agent-modal .cmd-body,
 body #gpu-reset-modal .cmd-body,
 body #update-server-modal .cmd-body,
@@ -10622,6 +10629,7 @@ body #fs-custom-url-modal .cmd-dialog,
 body #fs-miner-config-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
+body #coins-add-modal .cmd-dialog,
 body #update-agent-modal .cmd-dialog,
 body #update-server-modal .cmd-dialog,
 body #wd-timing-modal .cmd-dialog,
@@ -11355,4 +11363,48 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
     gap: 8px;
     align-items: center;
     margin: 4px 0 10px 0;
+}
+
+/* Add/Edit algo coin popup and the Coins tab Add/Edit coin popup: Apply and Close use the same theme colours as the other grey popups ( Quick Actions / Update Agent ), Test / Reset / Delete keep the normal button colours */
+body #coins-add-modal .cmd-btn.send-it,
+body #templates-coin-modal .cmd-btn.send-it {
+    border-color: var(--button-apply-qa-border);
+    color: var(--button-apply-qa-text);
+    background: var(--button-apply-qa-bg);
+}
+body #coins-add-modal .cmd-btn.send-it:hover,
+body #templates-coin-modal .cmd-btn.send-it:hover {
+    background: var(--button-apply-qa-hover-bg);
+}
+body #coins-add-modal .cmd-btn.cancel,
+body #templates-coin-modal .cmd-btn.cancel {
+    border-color: var(--button-close-qa-border);
+    color: var(--button-close-qa-text);
+    background: var(--button-close-qa-bg);
+    opacity: 1;
+}
+body #coins-add-modal .cmd-btn.cancel:hover,
+body #templates-coin-modal .cmd-btn.cancel:hover {
+    background: var(--button-close-qa-hover-bg);
+}
+.coins-add-textarea {
+    min-height: 320px;
+}
+.coins-add-site {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.coins-add-scan {
+    margin-bottom: 8px;
+}
+.coins-add-scan-grid {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 10px;
+    align-items: center;
+    margin: 6px 0;
+}
+.coins-add-scan-grid .cmd-select {
+    width: 100%;
+    min-width: 0;
 }

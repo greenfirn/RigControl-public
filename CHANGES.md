@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: also accepts an API root address
+
+- **What:** The Explorer box of the Add/Edit coin popup now also takes an API address ( the root like `https://api.example.org/api/v1`, or one endpoint ). If the address answers with JSON it is analysed itself, address-like strings inside it ( an endpoint index ) are followed, and common sub paths under it ( `/difficulty`, `/supply`, `/stats`, `/info`, `/network`, `/getinfo`, ... ) plus the usual explorer paths on the host are tried. An address that answers an HTTP error ( often 404 on an API root ) is no longer a failure, the sub paths are still tried and a note says so. Same 30 request limit and public-address-only checks as before.
+- **Verified:** `py_compile` both servers; scanner run against a local fake API ( root with an endpoint index followed to `/chain`, a 404 root with `/difficulty` found under it ). Not run against a real API or on the real server, needs `--update --all`.
+
+## Add/Edit coin popup: Scan site
+
+- **What:** The Add/Edit coin popup has an Explorer address box and a **Scan site** button. The dashboard server ( new `POST /api/coin-profit/scan`, both servers ) reads that page, looks for JSON API addresses in the page and up to 6 of its own script files, also tries the usual explorer paths ( `/api/v1/difficulty`, `/api/stats`, `/api/getinfo`, ... ), at most 30 requests, and lists the numbers whose names look like network hashrate, block time, reward or price. It also reads labelled numbers from the page text ( for example "Network Hashrate 1.5 GH/s" ), those are fixed values, not live. You pick one per line from drop-downs, **Use picked** writes them as the coin's sources ( `{url, path}` or `{value}` ), then Test and Apply as before. The server only fetches public http / https addresses: every redirect and every resolved address is checked, localhost and private ranges are refused. If nothing is found it says so ( pages that fill their numbers in with JavaScript from an address not written in their files can not be scanned, the browser Network tab shows that address ).
+- **Verified:** `py_compile` both servers, the scanner run against a local fake explorer ( redirect followed, script file read, API path found, page text numbers read, hashrate / block time / reward / price listed ), jsdom run of the popup ( scan result lists, Use picked fills sources, Test passes ). NOT run against a real explorer, in a real browser or on the real server. A reward in the smallest unit still needs `reward_divisor` set by hand.
+
+## Settings, Coins: Add/Edit coin popup
+
+- **What:** New **Add/Edit coin** button next to Save / Refresh now in Settings, Coins. It opens a popup in the same dark flat grey frame as the other popups, with a Coin picker ( New = example, or a current coin ), a JSON box, and Test, Apply, Delete, Close. Test checks the same rules the server enforces on Save ( symbol, algos, worker_types, the three sources, price_usd, numbers ). Apply puts the coin into the coin JSON box ( same symbol is replaced ), Delete removes the picked coin from it. Nothing is stored until you press Save in the tab. Apply and Close use the popup theme colours ( same as the Add/Edit algo coin popup ). The button is disabled in view-only mode like Save.
+- **Verified:** `node --check`, a jsdom run of the popup functions ( open fills the picker, Test on the example, Apply adds a coin, Delete removes one, bad algos and bad JSON give a message ). Not looked at in a real browser, the URL check is lighter than the server's ( the server still rejects private addresses on Save ).
+
+## Add/Edit algo coin popup: Apply and Close use the popup theme colours
+
+- **What:** In Settings, Templates, Mappings, the Add/Edit algo coin popup had plain default buttons. Its Apply and Close now use the same theme colours as Quick Actions and Update Agent ( `--button-apply-qa-*`, `--button-close-qa-*` ), so they follow the Colors tab. Test, Reset and Delete are unchanged. The dark flat frame, thin grey line and 3px ring of the dialog were already shared with the other popups. The Miner popup next to it is unchanged.
+- **Verified:** CSS only, the selectors and variable names were checked against the existing rules. Not looked at in a browser.
+
 ## Worker panel title row stays below the info panels
 
 - **What:** with Tab Layout "Above info panels" the worker detail title row ( back arrow, worker name ) was placed right after the tab rows, so it moved up between the tabs and the info panels. It is back at the end of the top block, below the info panels, in both layouts ( it only follows the tab rows when they are at the end of that block, as before ).
