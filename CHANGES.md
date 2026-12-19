@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Pool fees: comma list of pool texts
+
+- What: a pool fee entry can list several texts separated with commas ( `"2miners, nanopool": 1` ), the same fee applies when the worker's pool address contains any of them ( case ignored, the longest matching text wins across all entries ). Front end only.
+- Verified: node run of the matching ( list entry matches either text, longest text wins ); `node --check`. Not run in a browser.
+
 ## Profit numbers: miner fee per algo and pool fee by pool address
 
 - What: new **Fees** ( Settings > Coins, saved on the server with the Save button in `rigcontrol_config.json`, also shown via the new **Add/Edit fees** popup ): `{ "miners": { "miner name": { "algo": fee % } }, "pools": { "text in the pool address": fee % } }`. The coin panels ( earnings per day / week / month ) now take every selected worker's hashrate on the coin's algo, reduce it by that worker's miner fee ( the miner name the dashboard shows + the algo, case and algo spelling ignored ) and by its pool fee ( the longest pool text found in the worker's pool / pool url, otherwise the coin's `pool_fee_pct` as before ), and add the results; the tooltip shows the average miner and pool fee. The popup has an Entry list ( New / existing ), Type ( miner / pool ), Miner and Algo boxes with lists of what your workers run, Pool contains, Fee %, Apply / Delete. Fees are 0 - 100. Without fees nothing changes ( the coin's pool fee is used ). Both servers ( storing, checking, sending to the dashboard ) + front end. Only the coin panels use the fees; other profit views still use the coin's pool fee.

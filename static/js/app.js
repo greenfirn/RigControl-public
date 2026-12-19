@@ -8271,14 +8271,13 @@ function coinFeeMinerPct(fees, minerName, algoName) {
 function coinFeePoolPct(fees, poolText, def) {
     const p = (fees && fees.pools) || {};
     const text = String(poolText || "").toLowerCase();
-    let best = null;
+    let bestLen = 0, bestKey = null;
     Object.keys(p).forEach((k) => {
-        const kk = k.trim().toLowerCase();
-        if (kk && text.includes(kk) && (best === null || kk.length > best.length)) best = kk;
+        k.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).forEach((t) => {
+            if (text.includes(t) && t.length > bestLen) { bestLen = t.length; bestKey = k; }
+        });
     });
-    if (best === null) return def;
-    const key = Object.keys(p).find((k) => k.trim().toLowerCase() === best);
-    return Number(p[key]) || 0;
+    return bestKey === null ? def : (Number(p[bestKey]) || 0);
 }
 function coinFeeNet(c, keys, wantCpu, algoEntries) {
     const fees = coinProfit && coinProfit.fees;
