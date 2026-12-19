@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panels: fees paid in the tooltips ( coin and USD )
+
+- What: the coin panels' tooltip ( earnings / power / profit, per day, week, month ) now ends its earnings part with `Fees paid ( already taken off the earnings )`: miner fee, pool fee and the total per day / week / month, in coins and in USD when the coin has a price. The all-coins panels use the Fees too ( they used the coin's pool fee only ) and their tooltips show the total fees paid in USD per day and per month, and the per coin tooltip the fees per day. Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
 ## Coins: save message in the Settings title row
 
 - What: Settings > Coins messages ( `Saved on the server <time>`, `Saved on the server, but ... no numbers`, `Not saved ( reason )`, `Fetching ...`, `Coin JSON changed, press Save ...` ) now show in the Settings title row, like the other tabs, instead of a text line far below the boxes ( that line is gone ). Front end only.

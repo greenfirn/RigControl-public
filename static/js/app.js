@@ -8281,17 +8281,19 @@ function coinFeePoolPct(fees, poolText, def) {
 }
 function coinFeeNet(c, keys, wantCpu, algoEntries) {
     const fees = coinProfit && coinProfit.fees;
-    let gross = 0, net = 0, mSum = 0, pSum = 0;
+    let gross = 0, net = 0, mSum = 0, pSum = 0, mLoss = 0, pLoss = 0;
     (algoEntries || []).forEach((e) => {
         if (!keys.has(coinAlgoKey(e.algo)) || !!e.cpu !== wantCpu) return;
         const mf = coinFeeMinerPct(fees, e.miner, e.algo);
         const pf = coinFeePoolPct(fees, e.pool, c.pool_fee_pct || 0);
         gross += e.hs;
         net += e.hs * (1 - mf / 100) * (1 - pf / 100);
+        mLoss += e.hs * mf / 100;
+        pLoss += e.hs * (1 - mf / 100) * pf / 100;
         mSum += e.hs * mf;
         pSum += e.hs * pf;
     });
-    return { gross, net, miner: gross > 0 ? mSum / gross : 0, pool: gross > 0 ? pSum / gross : 0 };
+    return { gross, net, miner: gross > 0 ? mSum / gross : 0, pool: gross > 0 ? pSum / gross : 0, minerLossHs: mLoss, poolLossHs: pLoss };
 }
 function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames, algoEntries) {
     const workerCount = rigNames.length;
@@ -8310,13 +8312,22 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames, algoEntries) {
         const fee = coinFeeNet(c, keys, wantCpu, algoEntries);
         const netHs = fee.gross > 0 ? fee.net : hs * (1 - (c.pool_fee_pct || 0) / 100);
         const perDay = ok ? (netHs / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins : null;
+        const feeUnit = ok ? (1 / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins : 0;
+        const minerLossHs = fee.gross > 0 ? fee.minerLossHs : 0;
+        const poolLossHs = fee.gross > 0 ? fee.poolLossHs : hs * (c.pool_fee_pct || 0) / 100;
         const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
         const tip = ok
             ? `${sym} ( ${c.name} ), ${workerCount} selected worker(s) mining ${algoName}\nHashrate ${fmtRateHs(hs, "")}, network ${fmtRateHs(c.network_hashrate_hs, "")}\nBlock time ${c.block_time_s}s, miner reward ${c.reward_coins} ${sym}${c.reward_factor > 0 && c.reward_factor !== 1 ? ` ( ${Number((c.reward_factor * 100).toPrecision(4))}% of the site reward, set in the coin )` : ""}, miner fee ${Number(fee.miner.toFixed(3))}%, pool fee ${Number(fee.pool.toFixed(3))}% ( the average of the selected workers )\n${price ? `Price ${fmtCoinUsd(price)}` : "No price set"}\nUpdated ${new Date((c.fetched || 0) * 1000).toLocaleTimeString()}`
             : `${sym}: numbers not available${c.error ? ` ( ${c.error} )` : ""}`;
         const keWh = Number(coinProfit.kwh_price_usd || 0);
         const pw = coinPowerWatts(type, keys, rigNames);
-        const powerTip = `${tip}\nPower ${Math.round(pw.total)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${pw.lines.length ? `\n${pw.lines.join("\n")}` : ""}${pw.missing.length ? `\nNo watts for:\n${pw.missing.join("\n")}` : ""}`;
+        const feeLine = (label, mult) => {
+            const m = minerLossHs * feeUnit * mult, pl = poolLossHs * feeUnit * mult;
+            const usd = (v) => (price ? ` ( ${fmtCoinUsd(v * price)} )` : "");
+            return `${label}: miner ${fmtCoinAmount(m)} ${sym}${usd(m)}, pool ${fmtCoinAmount(pl)} ${sym}${usd(pl)}, total ${fmtCoinAmount(m + pl)} ${sym}${usd(m + pl)}`;
+        };
+        const feeTip = ok && (minerLossHs > 0 || poolLossHs > 0) ? `\nFees paid ( already taken off the earnings ):\n${feeLine("day", 1)}\n${feeLine("week", 7)}\n${feeLine("month", 30)}` : "";
+        const powerTip = `${tip}${feeTip}\nPower ${Math.round(pw.total)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${pw.lines.length ? `\n${pw.lines.join("\n")}` : ""}${pw.missing.length ? `\nNo watts for:\n${pw.missing.join("\n")}` : ""}`;
         for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
             const short = label === "month" ? "mo" : label === "week" ? "wk" : "day";
             let coinLeft = "--", coinRight = "";
@@ -8355,18 +8366,18 @@ function cpuWattsFor(brand) {
     const def = Number((coinProfit && coinProfit.cpu_default_watts) || 0);
     return def > 0 ? { watts: def, key: "default" } : null;
 }
-function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
+function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     const out = [];
     if (!coinProfit || !coinProfit.enabled) return out;
     const keWh = Number(coinProfit.kwh_price_usd || 0);
-    let usdDay = 0, wattsAll = 0, anyPrice = false, anyCoin = false;
+    let usdDay = 0, feeUsdDay = 0, wattsAll = 0, anyPrice = false, anyCoin = false;
     const noPrice = [];
     const cpuFirst = (k) => ((coinProfit.coins[k] && coinProfit.coins[k].worker_types) || []).includes("cpu") ? 0 : 1;
     for (const sym of Object.keys(coinProfit.coins || {}).sort((x, y) => cpuFirst(x) - cpuFirst(y) || x.localeCompare(y))) {
         const c = coinProfit.coins[sym];
         if (!c) continue;
         const keys = new Set((c.algos || []).map(coinAlgoKey));
-        let perDay = 0, watts = 0, any = false;
+        let perDay = 0, watts = 0, any = false, feeCoinsDay = 0;
         const lines = [];
         for (const type of (c.worker_types || [])) {
             const matched = Object.keys(algoTotals).filter((n) => keys.has(coinAlgoKey(n)) && algoTotals[n] > 0 && !!algoIsCpu[n] === (type === "cpu"));
@@ -8375,7 +8386,11 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
             if (!ok) continue;
             const hs = matched.reduce((a, n) => a + algoTotals[n], 0);
             any = true;
-            perDay += (hs / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins * (1 - (c.pool_fee_pct || 0) / 100);
+            const fee = coinFeeNet(c, keys, type === "cpu", algoEntries);
+            const unit = (1 / c.network_hashrate_hs) * (86400 / c.block_time_s) * c.reward_coins;
+            const netHs = fee.gross > 0 ? fee.net : hs * (1 - (c.pool_fee_pct || 0) / 100);
+            perDay += netHs * unit;
+            feeCoinsDay += (fee.gross > 0 ? fee.minerLossHs + fee.poolLossHs : hs * (c.pool_fee_pct || 0) / 100) * unit;
             const pw = coinPowerWatts(type, keys, rigNames);
             watts += pw.total;
             lines.push(`${type.toUpperCase()}: ${fmtRateHs(hs, "")}, ${Math.round(pw.total)} W${pw.missing.length ? ` ( no watts for ${pw.missing.length} worker(s) )` : ""}`);
@@ -8384,8 +8399,8 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
         anyCoin = true;
         wattsAll += watts;
         const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
-        if (price) { usdDay += perDay * price; anyPrice = true; } else noPrice.push(sym);
-        const tip = `${sym} ( ${c.name || sym} ), ${rigNames.length} selected worker(s)\n${fmtCoinAmount(perDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(perDay * price)} )` : ", no price set"}\nPower ${Math.round(watts)} W\n${lines.join("\n")}`;
+        if (price) { usdDay += perDay * price; feeUsdDay += feeCoinsDay * price; anyPrice = true; } else noPrice.push(sym);
+        const tip = `${sym} ( ${c.name || sym} ), ${rigNames.length} selected worker(s)\n${fmtCoinAmount(perDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(perDay * price)} )` : ", no price set"}\nFees paid ( already taken off ): ${fmtCoinAmount(feeCoinsDay)} ${sym}/day${price ? ` ( ${fmtCoinUsd(feeCoinsDay * price)} )` : ""}\nPower ${Math.round(watts)} W\n${lines.join("\n")}`;
         out.push(`
             <div class="stat-panel" title="${escapeHtml(tip)}">
                 ${coinRow(`${fmtCoinAmount(perDay)} ${sym}`, price ? fmtCoinUsd(perDay * price) : "--")}
@@ -8395,7 +8410,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames) {
     }
     if (!anyCoin) return out;
     const cost = wattsAll > 0 && keWh > 0 ? (wattsAll / 1000) * 24 * keWh : null;
-    const tip = `All coins, per day ( month is 30 days ), ${rigNames.length} selected worker(s)\nPower ${Math.round(wattsAll)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${cost !== null ? `, cost ${fmtCoinUsd(cost)}` : ""}${noPrice.length ? `\nNo price, not counted: ${noPrice.join(", ")}` : ""}\nProfit = earnings - power cost`;
+    const tip = `All coins, per day ( month is 30 days ), ${rigNames.length} selected worker(s)\nPower ${Math.round(wattsAll)} W${keWh > 0 ? `, ${keWh} USD per kWh` : ", no electricity price set"}${cost !== null ? `, cost ${fmtCoinUsd(cost)}` : ""}${noPrice.length ? `\nNo price, not counted: ${noPrice.join(", ")}` : ""}${anyPrice ? `\nFees paid ( miner + pool, already taken off ): ${fmtCoinUsd(feeUsdDay)} / day, ${fmtCoinUsd(feeUsdDay * 30)} / month` : ""}\nProfit = earnings - power cost`;
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
         <div class="stat-panel" title="${escapeHtml(tip)}">
@@ -8582,7 +8597,7 @@ function updateActionStats() {
             </div>
         `);
     });
-    if (viewTab !== "gpus" && viewTab !== "cpus") panels.push(...buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames));
+    if (viewTab !== "gpus" && viewTab !== "cpus") panels.push(...buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries));
     if (panels.length > firstRowCount && firstRowCount > 0) panels.splice(firstRowCount, 0, '<div class="stat-panels-break"></div>');
     statsBar.innerHTML = panels.join("");
 }
