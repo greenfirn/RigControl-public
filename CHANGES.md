@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Add/Edit coin: hints pre-filled for an existing coin
+
+- **What:** Picking an existing coin in the Coin list fills the hint boxes from the numbers the dashboard already fetched for it ( network hashrate with a fitting unit, block time, reward, price ), so a scan of a known coin starts with close-match hints without typing. Difficulty and block height are left empty ( the dashboard does not keep them ). Picking New, or a coin with no fetched numbers yet, clears all the hint boxes.
+- **Verified:** `node --check`; jsdom run ( ZMR with hashrate 4123456789 gives `4.123 GH/s`, block time 60, reward 6.25, price 0.0712; New clears them ). Not looked at in a browser.
+
+## Add/Edit coin: Find hints button
+
+- **What:** New **Find hints** button next to Scan site. It reads the Explorer and / or Price site ( with the coin ticker / name as keywords ) and fills the hint boxes ( network hashrate, block time, reward, price, difficulty, block height ) with the first number whose field name or page text says so, so the hints do not have to be typed. The units are not known, so the hashrate and difficulty unit lists are set to plain: check the numbers and units against the site, then press Scan site. Boxes with nothing found are left as they were. The scan now also classes fields named like difficulty or block height ( both servers ). The button is disabled in view-only mode.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( height, difficulty, reward, hashrate fields classed ); jsdom run ( the boxes fill from the result, the price from the price site ). Not run against a real explorer or in a browser.
+
 ## Scan site: the found value in brackets after the key name
 
 - **What:** In the pick lists the found value is now written in brackets right after the key name ( `network.hashrate [123456]  ( /api/v1/stats )` instead of `= 123456` ). "Keep as it is" does the same for the current source: when the scan saw that field its value is shown after the key name ( `hashrate[2].hashes_per_second [4.1e9]  ( /api/v1/difficulty )` ), a fixed value shows `value 60`.

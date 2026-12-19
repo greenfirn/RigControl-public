@@ -3874,6 +3874,8 @@ COIN_SCAN_KINDS = [
     ("block_time", re.compile(r"block.?time|target.?spacing|spacing|block.?interval|avg.?block", re.I)),
     ("reward", re.compile(r"reward|subsidy|emission|coinbase|block.?value", re.I)),
     ("price", re.compile(r"price|last_price|usd", re.I)),
+    ("difficulty", re.compile(r"difficult", re.I)),
+    ("height", re.compile(r"height|block.?count|last.?block|block.?number|blocks?$", re.I)),
 ]
 def _coin_host_public(host):
     """True when every address the host name resolves to is a public one"""
@@ -4157,7 +4159,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
                 c["scale"] = unit_mult
     if "difficulty" in hint_nums:
         bt = hint_nums.get("block_time")
-        diff_c = [c for c in candidates if c.get("kind") == "difficulty"]
+        diff_c = [c for c in candidates if c.get("kind") == "difficulty" and "near" in c]
         candidates = [c for c in candidates if c.get("kind") != "difficulty"]
         if diff_c and bt:
             for c in diff_c:

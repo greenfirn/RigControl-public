@@ -306,7 +306,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-add-scan", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -10340,6 +10340,23 @@ function coinsAddPopulate(pick) {
     sel.value = pick && m[pick] ? pick : "";
     coinsAddOnSelect();
 }
+function coinsAddPrefillHints(sym) {
+    const set = (kind, v) => { const el = document.getElementById(`coins-add-hint-${kind}`); if (el) el.value = v; };
+    ["hashrate", "block_time", "reward", "price", "difficulty", "height"].forEach((k) => set(k, ""));
+    ["hashrate", "difficulty"].forEach((k) => { const u = document.getElementById(`coins-add-hint-${k}-unit`); if (u) u.value = ""; });
+    const st = sym && typeof coinProfit !== "undefined" && coinProfit && coinProfit.coins ? coinProfit.coins[sym] : null;
+    if (!st) return;
+    const num = (v) => (typeof v === "number" && isFinite(v) && v > 0 ? v : null);
+    const hs = num(st.network_hashrate_hs);
+    if (hs) {
+        const units = [["PH/s", 1e15], ["TH/s", 1e12], ["GH/s", 1e9], ["MH/s", 1e6], ["KH/s", 1e3], ["H/s", 1]];
+        const [name, div] = units.find(([, d]) => hs >= d) || units[units.length - 1];
+        set("hashrate", `${Number((hs / div).toPrecision(4))} ${name}`);
+    }
+    if (num(st.block_time_s)) set("block_time", String(Number(st.block_time_s.toPrecision(4))));
+    if (num(st.reward_coins)) set("reward", String(Number(st.reward_coins.toPrecision(6))));
+    if (num(st.price_usd)) set("price", String(Number(st.price_usd.toPrecision(5))));
+}
 function coinsAddOnSelect() {
     const sel = document.getElementById("coins-add-select");
     const ta = document.getElementById("coins-add-text");
@@ -10347,6 +10364,7 @@ function coinsAddOnSelect() {
     const m = coinsAddMap(true) || {};
     const k = sel.value;
     ta.value = JSON.stringify(k && m[k] ? { [k]: m[k] } : COINS_ADD_EXAMPLE, null, 2);
+    coinsAddPrefillHints(k);
     const nm = document.getElementById("coins-add-name");
     const tk = document.getElementById("coins-add-ticker");
     if (nm) nm.value = k && m[k] && m[k].name ? String(m[k].name) : "";
@@ -10521,6 +10539,43 @@ async function coinsAddScan() {
         coinsAddStatus(coinsScanCandidates.length ? "Scan done" : "Scan done, nothing found");
     } catch (err) {
         coinsAddStatus(`Scan failed ( ${err.message} )`);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+async function coinsAddFindHints() {
+    const site = (document.getElementById("coins-add-site")?.value || "").trim();
+    const priceSite = (document.getElementById("coins-add-price-site")?.value || "").trim();
+    if (!site && !priceSite) { coinsAddStatus("Enter the explorer web address first"); return; }
+    const btn = document.getElementById("btn-coins-add-findhints");
+    if (btn) btn.disabled = true;
+    coinsAddStatus("Looking for the numbers, this can take up to a minute ...");
+    try {
+        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, price_url: priceSite, coin: (document.getElementById("coins-add-ticker")?.value || "").trim(), name: (document.getElementById("coins-add-name")?.value || "").trim(), hints: {} }) });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+        const all = (body.candidates || []).concat(body.others || []);
+        const firstOf = (kind, price) => all.find((c) => c.kind === kind && (price ? c.site === "price" : true));
+        const found = [];
+        const put = (kind, c) => {
+            const el = document.getElementById(`coins-add-hint-${kind}`);
+            if (!c || !el) return;
+            el.value = String(c.value);
+            found.push(`${kind.replace("_", " ")} ${c.value}`);
+        };
+        put("hashrate", firstOf("hashrate"));
+        put("block_time", firstOf("block_time"));
+        put("reward", firstOf("reward"));
+        put("price", firstOf("price", Boolean(priceSite)) || firstOf("price"));
+        put("difficulty", firstOf("difficulty"));
+        put("height", firstOf("height"));
+        const hu = document.getElementById("coins-add-hint-hashrate-unit");
+        if (hu) hu.value = "";
+        const du = document.getElementById("coins-add-hint-difficulty-unit");
+        if (du) du.value = "";
+        coinsAddStatus(found.length ? `Hints filled: ${found.join(", ")}. Check the numbers and units against the site, then press Scan site` : "No numbers found to use as hints" + (body.notes && body.notes.length ? ` ( ${body.notes[0]} )` : ""));
+    } catch (err) {
+        coinsAddStatus(`Find hints failed ( ${err.message} )`);
     } finally {
         if (btn) btn.disabled = false;
     }
@@ -25059,6 +25114,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-coins-add-apply")?.addEventListener("click", coinsAddApply);
     document.getElementById("btn-coins-add-delete")?.addEventListener("click", coinsAddDelete);
     document.getElementById("btn-coins-add-scan")?.addEventListener("click", coinsAddScan);
+    document.getElementById("btn-coins-add-findhints")?.addEventListener("click", coinsAddFindHints);
     document.getElementById("coins-add-name")?.addEventListener("input", coinsAddTypedName);
     document.getElementById("coins-add-ticker")?.addEventListener("input", coinsAddTypedName);
     ["hashrate", "block_time", "reward", "price"].forEach((k) => document.getElementById(`coins-add-pick-${k}`)?.addEventListener("change", () => coinsAddUsePicked(true)));
