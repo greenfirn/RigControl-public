@@ -8484,6 +8484,12 @@ function cpuWattsFor(brand) {
     const def = Number((coinProfit && coinProfit.cpu_default_watts) || 0);
     return def > 0 ? { watts: def, key: "default" } : null;
 }
+function fmtDuration(days) {
+    if (!(days >= 0)) return "--";
+    if (days < 60) return `${days} day${days === 1 ? "" : "s"}`;
+    const y = Math.floor(days / 365), m = Math.floor((days - y * 365) / 30), d = days - y * 365 - m * 30;
+    return `${y ? `${y} yr ` : ""}${m ? `${m} mo ` : ""}${d ? `${d} d` : ""}`.trim() + ` ( ${days} days )`;
+}
 function hwPriceFor(map, name) {
     const n = String(name || "").toLowerCase();
     let best = null;
@@ -8582,13 +8588,13 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     const totalHw = hwc.gpu + hwc.cpu + hwc.sys;
     if (anyPrice && keWh > 0 && (hwc.gpuN > 0 || hwc.cpuN > 0 || hwc.sysN > 0)) {
         const profitDay = usdDay - (cost !== null ? cost : 0);
-        const partDays = (c) => (c <= 0 ? "0" : profitDay > 0 ? `${Math.ceil(c / profitDay)}` : "--");
+        const partDays = (c) => (c <= 0 ? 0 : profitDay > 0 ? Math.ceil(c / profitDay) : NaN);
         const dTotal = totalHw <= 0 ? "0" : profitDay > 0 ? `${Math.ceil(totalHw / profitDay)}` : "--";
         const roiTip = tipLines(
-            `Total cost ${fmtCoinUsd(totalHw)} / total profit ${fmtCoinUsd(profitDay)} per day = ${dTotal} days`,
-            `GPU's ${fmtCoinUsd(hwc.gpu)} = ${partDays(hwc.gpu)} days`,
-            `CPU's ${fmtCoinUsd(hwc.cpu)} = ${partDays(hwc.cpu)} days`,
-            `System ${fmtCoinUsd(hwc.sys)} = ${partDays(hwc.sys)} days`,
+            `Total cost ${fmtCoinUsd(totalHw)} / total profit ${fmtCoinUsd(profitDay)} per day = ${fmtDuration(partDays(totalHw))}`,
+            `GPU's ${fmtCoinUsd(hwc.gpu)} paid off in ${fmtDuration(partDays(hwc.gpu))}`,
+            `CPU's ${fmtCoinUsd(hwc.cpu)} paid off in ${fmtDuration(partDays(hwc.cpu))}`,
+            `System ${fmtCoinUsd(hwc.sys)} paid off in ${fmtDuration(partDays(hwc.sys))}`,
             "Profit per day = earnings after fees - electricity",
             hwc.missing.length ? `No price for:\n${hwc.missing.join("\n")}` : "");
         out.push(`
