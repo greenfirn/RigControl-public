@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coins: save message in the Settings title row
+
+- What: Settings > Coins messages ( `Saved on the server <time>`, `Saved on the server, but ... no numbers`, `Not saved ( reason )`, `Fetching ...`, `Coin JSON changed, press Save ...` ) now show in the Settings title row, like the other tabs, instead of a text line far below the boxes ( that line is gone ). Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
 ## Pool fees: comma list of pool texts
 
 - What: a pool fee entry can list several texts separated with commas ( `"2miners, nanopool": 1` ), the same fee applies when the worker's pool address contains any of them ( case ignored, the longest matching text wins across all entries ). Front end only.

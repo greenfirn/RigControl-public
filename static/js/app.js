@@ -5064,7 +5064,7 @@ function fmtUptime(sec) {
 const STATUS_TIMESTAMP_IDS = [
     "fs-status", "oc-status", "wdconfig-status",
     "saved-cmd-status", "backups-status", "statuslog-status",
-    "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "general-settings-status",
+    "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "general-settings-status", "coins-config-status",
     "stats-status",
 ];
 const NATIVE_TEXT_CONTENT_DESC = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
@@ -10348,7 +10348,7 @@ function coinsApplyCpuWatts() {
     saveCoinsConfig();
 }
 function coinsStatus(text) {
-    const el = document.getElementById("coins-status");
+    const el = document.getElementById("coins-config-status");
     if (el) el.textContent = text;
 }
 async function loadCoinsConfig() {
@@ -10397,7 +10397,7 @@ async function saveCoinsConfig() {
         coinProfit = body;
         updateActionStats();
         const errs = Object.entries(body.coins || {}).filter(([, c]) => c.error).map(([k, c]) => `${k}: ${c.error}`);
-        coinsStatus(errs.length ? `Saved, but ${errs.join("; ")}` : "Saved");
+        coinsStatus(errs.length ? `Saved on the server, but ${errs.join("; ")}` : "Saved on the server");
     } catch (err) {
         coinsStatus(`Not saved ( ${err.message} )`);
     }
@@ -11301,7 +11301,7 @@ function switchSettingsMainTab(tabName) {
     document.querySelectorAll("#refresh-modal .settings-main-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
-    ["general-settings-status", "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "backups-status"].forEach((id) => {
+    ["general-settings-status", "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "coins-config-status", "backups-status"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.textContent = "";
     });
