@@ -8,7 +8,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-19 - GPU estimates link text
 
-**What:** The GPU Estimates sub tab ( Profitability ) has a link to `https://www.hashrate.no/gpus` with the text "Mining estimates for all GPUs | Hashrate", the Coins sub tab link reads "Crypto currencies | Hashrate" ( the title of hashrate.no/coins ). Sub tabs can set `site_label` in `profitability.json` for the link text ( default stays "<source> website" ).
+**What:** The GPU Estimates sub tab ( Profitability ) has a link to `https://www.hashrate.no/gpus` with the text "Mining estimates for all GPUs | Hashrate", the Coins sub tab link reads "Mining estimates for all Coins | Hashrate" ( to hashrate.no/coins ). Sub tabs can set `site_label` in `profitability.json` for the link text ( default stays "<source> website" ).
 
 **Verified:** JSON valid, `node --check app.js`. NOT seen in a browser.
 
