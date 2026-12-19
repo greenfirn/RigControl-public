@@ -950,8 +950,7 @@
             <div class="cmd-footer">
                 <button class="cmd-btn secondary" id="btn-coins-add-test" title="Check that this is valid JSON in the right format">Test</button>
                 <button class="cmd-btn send-it" id="btn-coins-add-apply" title="Put this coin into the coin JSON box, an existing coin with the same symbol is replaced">Apply</button>
-                <button class="cmd-btn send-it hidden" id="btn-coins-add-backup" title="Add the sources of this popup ( explorer / price ) to the Backup sources box of the coin with this symbol, they are tried in order when the main source in the coin JSON fails">Add as backup</button>
-                <button class="cmd-btn danger hidden" id="btn-coins-add-rmbackup" title="Remove every backup source of the picked coin from the Backup sources box">Remove backups</button>
+                <button class="cmd-btn send-it" id="btn-coins-add-backup" title="Add the sources of this popup ( explorer / price ) to the Backup sources box of the coin with this symbol, they are tried in order when the main source in the coin JSON fails">Add as backup</button>
                 <button class="cmd-btn danger" id="btn-coins-add-delete" title="Remove the picked coin from the coin JSON box">Delete</button>
                 <button class="cmd-btn secondary" id="btn-coins-add-clear" title="Empty every box and scan result in this dialog and go back to a new coin">Clear</button>
                 <button class="cmd-btn cancel" id="btn-coins-add-close">Close</button>
@@ -4223,7 +4222,6 @@
                                 <input type="number" id="coins-refresh" class="fs-field-input" min="1" max="1440" step="1" value="10" style="width: 70px;">
                                 <button type="button" class="cmd-btn" id="btn-coins-save" title="Validate and save the coin JSON on the server, then fetch the numbers">Save</button>
                                 <button type="button" class="cmd-btn secondary" id="btn-coins-add" title="Add, edit or delete one coin in the coin JSON box below">Add/Edit coin</button>
-                                <button type="button" class="cmd-btn secondary" id="btn-coins-backups" title="Add or remove backup sources for a coin: scan another explorer / price site and add its sources to the Backup sources box below">Add/Edit backups</button>
                                 <button type="button" class="cmd-btn secondary" id="btn-coins-run" title="Fetch the numbers now with the saved settings">Refresh now</button>
                             </div>
                             <textarea id="coins-json" class="fs-pools-textarea" rows="22" spellcheck="false" title="coins: symbol -> name, algos ( names the dashboard shows ), worker_types ( cpu / gpu ), sources ( network_hashrate_hs, block_time_s, reward: {value} or {url, path} ), reward_divisor, pool_fee_pct, price_usd ( number, {url, path} or null ). The URLs must be public http / https addresses, path looks like hashrate[2].hashes_per_second"></textarea>

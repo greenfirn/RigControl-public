@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backups are picked from the Coin list ( no separate button )
+
+- What: removed the separate **Add/Edit backups** button and **Remove backups**: backups are entries in the Add/Edit coin popup's Coin list ( see the backup sources entry below ), so Apply / Delete / Add as backup act on the picked entry. Front end only.
+- Verified: `node --check`; the list, the backup entry builder and Apply-into-backup run in node with fake boxes. Not run in a browser.
+
+## Add/Edit coin: Clear also empties the scan results, Explorer box and Try it
+
+- What: **Clear** ( and opening the dialog ) now also empties the Explorer address, the four scan result lists and the scan info text, and the Try it boxes and result, not only the hint / name / price boxes. Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
 ## Add/Edit coin: picking a coin fills the Explorer box with the site, not the API host
 
 - What: picking an existing coin filled the Explorer box with the origin of its first source address ( `https://api.prlscan.com` ), an API host with no page to scan. A leading `api.` is now dropped ( `https://prlscan.com` ). Only fills an empty box. Front end only.
@@ -25,9 +35,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 - What: new **Clear** button in the Add/Edit coin / Add/Edit backups dialog: empties the name, ticker, algos, hint, site and price keys boxes, the scan results and the JSON ( back to a new coin ), keeping the dialog and its mode open. Front end only.
 - Verified: `node --check` only. Not run in a browser.
 
-## Coins: backup sources in their own JSON ( Add/Edit backups )
+## Coins: backup sources in their own JSON
 
-- What: a value can now have backup sources, kept in a **separate** box so the main coin JSON stays as it is: Settings > Coins > **Backup sources** ( saved with the Save button, stored in `rigcontrol_config.json` under `coin_profit.backups`, not in `coins.json` ). Shape `{ "PRL": { "network_hashrate_hs": [ {url, path}, ... ], "block_time_s": [...], "reward": [...], "price_usd": [...] } }`. For every value the main source in the coin JSON is tried first, then the backups in the order listed; the first that gives a number is used ( the coin's `backup_used` field lists what came from a backup ). A reward backup with another unit can have its own `divisor`, otherwise the coin's `reward_divisor` is used. New **Add/Edit backups** button next to Add/Edit coin opens the same popup in backup mode: pick the coin, change the Explorer / Price site, scan, pick, then **Add as backup** puts the picked sources ( the ones not already in the coin or its backups ) into the Backup sources box ( a different reward divisor is saved as `divisor` ); **Remove backups** clears the coin's backups. Try it uses the coin's backups. Backups are checked on save ( unknown source names, empty lists, missing url / path rejected ). Both servers + front end.
+- What: a value can now have backup sources, kept in a **separate** box so the main coin JSON stays as it is: Settings > Coins > **Backup sources** ( saved with the Save button, stored in `rigcontrol_config.json` under `coin_profit.backups`, not in `coins.json` ). Shape `{ "PRL": { "network_hashrate_hs": [ {url, path}, ... ], "block_time_s": [...], "reward": [...], "price_usd": [...] } }`. For every value the main source in the coin JSON is tried first, then the backups in the order listed; the first that gives a number is used ( the coin's `backup_used` field lists what came from a backup ). A reward backup with another unit can have its own `divisor`, otherwise the coin's `reward_divisor` is used. In the Add/Edit coin popup every backup is listed in the Coin list ( `PRL - Pearl ( backup 1 )` ): picking it loads the main coin with that backup's sources, scan / pick as usual, **Apply** saves the changed sources into that backup, **Delete** removes it; **Add as backup** appends the picked sources ( the ones not already in the coin or its backups ) as a new backup ( a different reward divisor is saved as `divisor` ). Try it uses the coin's backups. Backups are checked on save ( unknown source names, empty lists, missing url / path rejected ). Both servers + front end.
 - Verified: `py_compile` both servers; resolver run with a main whose hashrate / reward URLs fail and backups that answer ( hashrate from the 2nd backup, reward from the 1st with its own divisor, `backup_used` listed ) and without backups ( errors listed ); backup validation ( bad source name, empty list, missing url / path ); `node --check`; Add as backup logic in node ( adds changed hashrate + reward with divisor, second press says nothing new ). NOT run on a real server, against real explorers or in a browser.
 
 ## Find hints adds algo names

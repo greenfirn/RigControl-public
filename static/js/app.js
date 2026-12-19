@@ -306,7 +306,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-backups", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -10401,10 +10401,34 @@ function coinsAddMap(quiet) {
         return null;
     }
 }
+function coinsAddSel() {
+    const v = document.getElementById("coins-add-select")?.value || "";
+    const mm = v.match(/^(.*)#(\d+)$/);
+    return mm ? { value: v, sym: mm[1], n: Number(mm[2]) } : { value: v, sym: v, n: 0 };
+}
+function coinsAddBackupCount(b, sym) {
+    const e = b && b[sym] && typeof b[sym] === "object" ? b[sym] : {};
+    return Math.max(0, ...Object.values(e).map((l) => coinsAddSpecs(l).length));
+}
+function coinsAddBackupDef(main, e, n) {
+    const def = JSON.parse(JSON.stringify(main));
+    def.sources = def.sources && typeof def.sources === "object" ? def.sources : {};
+    ["network_hashrate_hs", "block_time_s", "reward"].forEach((key) => {
+        const sp = coinsAddSpecs(e[key])[n - 1];
+        if (sp === undefined) return;
+        const c = JSON.parse(JSON.stringify(sp));
+        if (key === "reward" && c && typeof c === "object" && c.divisor) { def.reward_divisor = c.divisor; delete c.divisor; }
+        def.sources[key] = c;
+    });
+    const pp = coinsAddSpecs(e.price_usd)[n - 1];
+    if (pp !== undefined) def.price_usd = JSON.parse(JSON.stringify(pp));
+    return def;
+}
 function coinsAddPopulate(pick) {
     const sel = document.getElementById("coins-add-select");
     if (!sel) return;
     const m = coinsAddMap(true) || {};
+    const b = coinsBackupMap(true) || {};
     sel.innerHTML = "";
     const first = document.createElement("option");
     first.value = "";
@@ -10415,8 +10439,15 @@ function coinsAddPopulate(pick) {
         o.value = k;
         o.textContent = m[k] && m[k].name ? `${k} - ${m[k].name}` : k;
         sel.appendChild(o);
+        const cnt = coinsAddBackupCount(b, k);
+        for (let n = 1; n <= cnt; n++) {
+            const ob = document.createElement("option");
+            ob.value = `${k}#${n}`;
+            ob.textContent = `${k} - ${m[k] && m[k].name ? m[k].name : k} ( backup ${n} )`;
+            sel.appendChild(ob);
+        }
     });
-    sel.value = pick && m[pick] ? pick : "";
+    sel.value = pick && [...sel.options].some((o) => o.value === pick) ? pick : "";
     coinsAddOnSelect();
 }
 function coinsAddPrefillHints(sym) {
@@ -10442,12 +10473,15 @@ function coinsAddOnSelect() {
     const ta = document.getElementById("coins-add-text");
     if (!sel || !ta) return;
     const m = coinsAddMap(true) || {};
-    const k = sel.value;
-    const mv = k && m[k] ? m[k] : null;
+    const cur = coinsAddSel();
+    const k = cur.sym;
+    let mv = k && m[k] ? m[k] : null;
+    if (mv && cur.n) mv = coinsAddBackupDef(mv, (coinsBackupMap(true) || {})[k] || {}, cur.n);
     ta.value = JSON.stringify(mv ? { [k]: mv } : COINS_ADD_EXAMPLE, null, 2);
     coinsAddPrefillHints(k);
     coinsAddFillAlgos(mv);
     coinsAddSyncDivisor();
+    coinsAddButtons();
     const nm = document.getElementById("coins-add-name");
     const tk = document.getElementById("coins-add-ticker");
     if (nm) nm.value = k && m[k] && m[k].name ? String(m[k].name) : "";
@@ -10527,12 +10561,44 @@ function coinsAddApply() {
     if (r.error) { coinsAddStatus(r.error); return; }
     const m = coinsAddMap();
     if (!m) return;
+    const cur = coinsAddSel();
+    if (cur.n) { coinsAddApplyBackup(r.obj, m, cur); return; }
     Object.entries(r.obj).forEach(([k, c]) => { m[k] = c; });
     document.getElementById("coins-json").value = JSON.stringify(m, null, 2);
     const names = Object.keys(r.obj);
     coinsAddPopulate(names.length === 1 ? names[0] : "");
     coinsAddStatus(`Applied: ${names.join(", ")} ( not saved on the server yet, press Save in the tab )`);
     coinsStatus("Coin JSON changed, press Save to store it");
+}
+function coinsAddApplyBackup(obj, m, cur) {
+    const b = coinsBackupMap();
+    if (!b) return;
+    const c = obj[cur.sym];
+    const main = m[cur.sym];
+    if (!c || !main) { coinsAddStatus(`The box must hold ${cur.sym}, the coin this backup belongs to`); return; }
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const e = b[cur.sym] && typeof b[cur.sym] === "object" ? b[cur.sym] : {};
+    const changed = [];
+    ["network_hashrate_hs", "block_time_s", "reward", "price_usd"].forEach((key) => {
+        const nv = key === "price_usd" ? c.price_usd : (c.sources || {})[key];
+        if (nv === undefined || nv === null) return;
+        const mainSpec = coinsAddSpecs(key === "price_usd" ? main.price_usd : (main.sources || {})[key])[0];
+        const spec = JSON.parse(JSON.stringify(nv));
+        if (key === "reward" && spec && typeof spec === "object" && Number(c.reward_divisor) > 0 && Number(c.reward_divisor) !== (Number(main.reward_divisor) || 1)) spec.divisor = Number(c.reward_divisor);
+        const list = coinsAddSpecs(e[key]);
+        const old = list[cur.n - 1];
+        if (old === undefined && same(spec, mainSpec)) return;
+        if (old !== undefined && same(old, spec)) return;
+        if (old === undefined) list.push(spec); else list[cur.n - 1] = spec;
+        e[key] = list;
+        changed.push(key);
+    });
+    if (!changed.length) { coinsAddStatus("Nothing changed in this backup"); return; }
+    b[cur.sym] = e;
+    document.getElementById("coins-backup-json").value = JSON.stringify(b, null, 2);
+    coinsAddPopulate(cur.value);
+    coinsAddStatus(`Backup ${cur.n} of ${cur.sym} updated: ${changed.join(", ")} ( not saved on the server yet, press Save in the tab )`);
+    coinsStatus("Backup sources changed, press Save to store them");
 }
 function coinsBackupMap(quiet) {
     try {
@@ -10545,7 +10611,7 @@ function coinsBackupMap(quiet) {
     }
 }
 function coinsAddBackup() {
-    if (!(document.getElementById("coins-add-select")?.value)) { coinsAddStatus("Pick the coin the backups are for first"); return; }
+    if (!coinsAddSel().sym) { coinsAddStatus("Pick the coin the backups are for first"); return; }
     const r = coinsAddCheck();
     if (r.error) { coinsAddStatus(r.error); return; }
     const m = coinsAddMap();
@@ -10574,13 +10640,29 @@ function coinsAddBackup() {
     if (missing.length) { coinsAddStatus(`${missing.join(", ")}: not in the coin JSON yet, press Apply first, then add backups`); return; }
     if (!done.length) { coinsAddStatus("Nothing new to add: every source here is already in the coin or its backups"); return; }
     document.getElementById("coins-backup-json").value = JSON.stringify(b, null, 2);
+    const keepSym = coinsAddSel().sym;
+    coinsAddPopulate(`${keepSym}#${coinsAddBackupCount(b, keepSym)}`);
     coinsAddStatus(`Added to the backup sources: ${done.join(", ")} ( not saved on the server yet, press Save in the tab )`);
     coinsStatus("Backup sources changed, press Save to store them");
 }
 function coinsAddDelete() {
     const sel = document.getElementById("coins-add-select");
-    const k = sel ? sel.value : "";
+    const cur = coinsAddSel();
+    const k = cur.sym;
     if (!k) { coinsAddStatus("Pick a coin to delete"); return; }
+    if (cur.n) {
+        const b = coinsBackupMap();
+        if (!b) return;
+        if (!confirm(`Remove backup ${cur.n} of "${k}"? ( press Save in the tab to store it on the server )`)) return;
+        const e = b[k] || {};
+        Object.keys(e).forEach((key) => { const l = coinsAddSpecs(e[key]); l.splice(cur.n - 1, 1); if (l.length) e[key] = l; else delete e[key]; });
+        if (!Object.keys(e).length) delete b[k];
+        document.getElementById("coins-backup-json").value = JSON.stringify(b, null, 2);
+        coinsAddPopulate(k);
+        coinsAddStatus(`Removed backup ${cur.n} of ${k} ( not saved on the server yet )`);
+        coinsStatus("Backup sources changed, press Save to store them");
+        return;
+    }
     const m = coinsAddMap();
     if (!m) return;
     if (!confirm(`Remove "${k}" from the coin JSON box? ( press Save in the tab to store it on the server )`)) return;
@@ -10634,7 +10716,7 @@ function coinsAddCurrentSpec(kind) {
         shown = `${seen.value}${unit}`;
         if (kind === "hashrate" && spec.multiplier) shown += ` = ${coinsAddFmtHs(seen.value * spec.multiplier)}`;
     } else {
-        const sym = document.getElementById("coins-add-select")?.value || "";
+        const sym = coinsAddSel().sym;
         const st = sym && typeof coinProfit !== "undefined" && coinProfit && coinProfit.coins ? coinProfit.coins[sym] : null;
         const live = st ? { hashrate: st.network_hashrate_hs, block_time: st.block_time_s, reward: st.reward_coins, price: st.price_usd }[kind] : null;
         if (typeof live === "number" && isFinite(live)) shown = kind === "hashrate" ? `now ${coinsAddFmtHs(live)}` : kind === "reward" ? `now ${live} coins` : `now ${live}${unit}`;
@@ -10967,8 +11049,7 @@ function coinsAddTypedName() {
     coin.name = name;
     document.getElementById("coins-add-text").value = JSON.stringify({ [ticker]: coin }, null, 2);
 }
-function coinsAddOpen(backupMode) {
-    coinsAddSetMode(backupMode === true);
+function coinsAddOpen() {
     coinsScanCandidates = [];
     coinsAutoPick = {};
     const nm = document.getElementById("coins-add-name");
@@ -10987,36 +11068,27 @@ function coinsAddOpen(backupMode) {
     const tk = document.getElementById("coins-add-ticker");
     if (tk) tk.value = "";
     document.getElementById("coins-add-scan")?.classList.add("hidden");
+    const siteEl = document.getElementById("coins-add-site");
+    if (siteEl) siteEl.value = "";
+    const infoEl = document.getElementById("coins-add-scan-info");
+    if (infoEl) infoEl.textContent = "";
+    ["hashrate", "block_time", "reward", "price"].forEach((k) => { const sel = document.getElementById(`coins-add-pick-${k}`); if (sel) sel.innerHTML = ""; });
+    ["hashrate", "power"].forEach((k) => { const el = document.getElementById(`coins-add-try-${k}`); if (el) el.value = ""; });
+    const tryOut = document.getElementById("coins-add-try-result");
+    if (tryOut) tryOut.textContent = "";
     coinsAddPopulate("");
     coinsAddStatus("");
     document.getElementById("coins-add-modal")?.classList.remove("hidden");
 }
-function coinsAddSetMode(backup) {
-    const dlg = document.getElementById("coins-add-modal");
-    if (!dlg) return;
-    dlg.dataset.mode = backup ? "backup" : "coin";
-    const t = document.getElementById("coins-add-title");
-    if (t) t.textContent = backup ? "Add/Edit backups" : "Add/Edit coin";
-    const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle("hidden", !on); };
-    show("btn-coins-add-apply", !backup);
-    show("btn-coins-add-delete", !backup);
-    show("btn-coins-add-backup", backup);
-    show("btn-coins-add-rmbackup", backup);
-}
-function coinsAddRemoveBackups() {
-    const k = document.getElementById("coins-add-select")?.value || "";
-    if (!k) { coinsAddStatus("Pick a coin first"); return; }
-    const b = coinsBackupMap();
-    if (!b) return;
-    if (!b[k]) { coinsAddStatus(`${k} has no backup sources`); return; }
-    if (!confirm(`Remove all backup sources of "${k}"? ( press Save in the tab to store it on the server )`)) return;
-    delete b[k];
-    document.getElementById("coins-backup-json").value = JSON.stringify(b, null, 2);
-    coinsAddStatus(`Removed the backup sources of ${k} ( not saved on the server yet )`);
-    coinsStatus("Backup sources changed, press Save to store them");
+function coinsAddButtons() {
+    const n = coinsAddSel().n;
+    const ap = document.getElementById("btn-coins-add-apply");
+    const del = document.getElementById("btn-coins-add-delete");
+    if (ap) ap.title = n ? `Save this into backup ${n} of the coin ( only the sources that differ from the main ones )` : "Put this coin into the coin JSON box, an existing coin with the same symbol is replaced";
+    if (del) del.title = n ? `Remove this backup ( backup ${n} ) of the coin from the Backup sources box` : "Remove the picked coin from the coin JSON box";
 }
 function coinsAddClear() {
-    coinsAddOpen(document.getElementById("coins-add-modal")?.dataset.mode === "backup");
+    coinsAddOpen();
     coinsAddStatus("Cleared");
 }
 function coinsAddClose() {
@@ -25488,9 +25560,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-miner-check-save")?.addEventListener("click", saveMinerVersionCheck);
     document.getElementById("btn-miner-check-token-save")?.addEventListener("click", saveMinerCheckToken);
     document.getElementById("btn-coins-save")?.addEventListener("click", saveCoinsConfig);
-    document.getElementById("btn-coins-add")?.addEventListener("click", () => coinsAddOpen(false));
-    document.getElementById("btn-coins-backups")?.addEventListener("click", () => coinsAddOpen(true));
-    document.getElementById("btn-coins-add-rmbackup")?.addEventListener("click", coinsAddRemoveBackups);
+    document.getElementById("btn-coins-add")?.addEventListener("click", () => coinsAddOpen());
     document.getElementById("btn-coins-add-clear")?.addEventListener("click", coinsAddClear);
     document.getElementById("coins-add-select")?.addEventListener("change", coinsAddOnSelect);
     document.getElementById("btn-coins-add-test")?.addEventListener("click", coinsAddTest);
