@@ -36,6 +36,17 @@ def set_logger(fn):
     _log = fn
 
 
+MINER_LATEST_VERSIONS = True
+GITHUB_TOKEN = ""
+_latest_cache = {}
+
+
+def set_latest(enabled, token=""):
+    global MINER_LATEST_VERSIONS, GITHUB_TOKEN
+    MINER_LATEST_VERSIONS = bool(enabled)
+    GITHUB_TOKEN = str(token or "").strip()
+
+
 def set_console(visible, minimized=True):
     global MINER_CONSOLE, MINER_MINIMIZED
     MINER_CONSOLE = bool(visible)
@@ -151,6 +162,40 @@ def _item_of(doc):
     return items[0]
 
 
+def _latest_release_tag(repo):
+    """Latest release tag of a GitHub repo ( cached 10 minutes ), "" when it can not be looked up"""
+    hit = _latest_cache.get(repo)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    tag = ""
+    try:
+        hdr = {"User-Agent": "RigControl-miner-control", "Accept": "application/vnd.github+json"}
+        if GITHUB_TOKEN:
+            hdr["Authorization"] = "Bearer " + GITHUB_TOKEN
+        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=hdr)
+        with urllib.request.urlopen(req, timeout=20) as r:
+            tag = str(json.loads(r.read(1_000_000).decode("utf-8", "replace")).get("tag_name") or "")
+    except Exception as e:
+        _log(f"[MinerControl] latest version lookup for {repo} failed ( {e} )")
+    if tag:
+        _latest_cache[repo] = (time.time(), tag)
+    return tag
+
+
+def _installed_version(name):
+    """Newest installed version folder of a miner ( the one with an .installed marker ), "" when none"""
+    base = os.path.join(MINERS_DIR, _safe_name(name))
+    best, best_t = "", 0
+    try:
+        for d in os.listdir(base):
+            m = os.path.join(base, d, ".installed")
+            if os.path.exists(m) and os.path.getmtime(m) >= best_t:
+                best, best_t = d, os.path.getmtime(m)
+    except OSError:
+        pass
+    return best
+
+
 def resolve_miner(doc):
     """Name, download url, checksum url, exe name, version and command line of a flightsheet"""
     it = _item_of(doc)
@@ -159,8 +204,25 @@ def resolve_miner(doc):
     if not name or name.lower() == "custom":
         raise ValueError("the flightsheet names no miner")
     version = str(it.get("version") or "").strip()
+    fallback = str(it.get("version_fallback") or "").strip()
     url = str(mc.get("install_url_windows") or "").strip()
     sha_url = str(mc.get("install_sha256_url_windows") or "").strip()
+    if (not version or version == "0") and "%VERSION%" in url:
+        version = ""
+        gh = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/download/", url)
+        if MINER_LATEST_VERSIONS and gh:
+            tag = _latest_release_tag(gh.group(1))
+            if tag:
+                if "v%VERSION%" in url:
+                    tag = re.sub(r"^[vV]", "", tag)
+                version = tag
+                had = _installed_version(name)
+                _log(f"[MinerControl] latest version check: {name} installed {had or 'none'}, latest on GitHub {tag}" + ( ": up to date" if had == tag else ": installing the latest" ))
+            else:
+                version = _installed_version(name) or fallback
+                _log(f"[MinerControl] latest version check: {name} GitHub not reachable, using {version or 'nothing'}" )
+        else:
+            version = fallback
     if version:
         url = url.replace("%VERSION%", version)
         sha_url = sha_url.replace("%VERSION%", version)

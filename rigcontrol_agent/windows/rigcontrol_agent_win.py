@@ -118,6 +118,7 @@ try:
     MINER_CONTROL_AVAILABLE = True
     miner_control.set_logger(log)
     miner_control.set_console(cfg.get("MINER_CONSOLE", "1") != "0", cfg.get("MINER_MINIMIZED", "1") != "0")
+    miner_control.set_latest(str(cfg.get("MINER_LATEST_VERSIONS", "1")).strip().lower() not in ("0", "false", "no", "off", "none"), cfg.get("GITHUB_TOKEN", ""))
 except ImportError as _e:
     print(f"Warning: miner control module not available: {_e}")
     MINER_CONTROL_AVAILABLE = False
