@@ -3972,6 +3972,15 @@ def _coin_scan_hint_num(text, kind):
     if kind in ("hashrate", "difficulty"):
         v *= {"": 1, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}[m.group(2).upper()]
     return v if v > 0 else None
+def _coin_scan_name(path):
+    """The key a field is named by: its last key, together with the one before it when the last one is generic ( reward.miner )"""
+    segs = [x for x in re.split(r"[.\[\]]+", str(path or "")) if x and not x.isdigit() and "=" not in x]
+    if not segs:
+        return ""
+    last = segs[-1]
+    if len(segs) > 1 and re.match(r"^(miner|miner_zat|value|amount|current|last|latest|now|rate|total|avg|average|estimate|zat|atomic|raw)$", last, re.I):
+        return segs[-2] + "_" + last
+    return last
 def _coin_scan_near(v, hints):
     """( kind, relative difference, scale ) of the closest hint the number is near, or None"""
     best = None
@@ -4150,7 +4159,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
                 candidates.append({"kind": nr[0], "url": u, "path": path, "value": v, "near": round(nr[1], 4), "scale": nr[2]})
                 continue
             for kind, rx in COIN_SCAN_KINDS:
-                if rx.search(path) and (kind != "price" or v > 0):
+                if rx.search(_coin_scan_name(path)) and (kind != "price" or v > 0):
                     candidates.append({"kind": kind, "url": u, "path": path, "value": v})
                     break
             else:
@@ -4198,15 +4207,30 @@ def coin_scan_site(site, coin="", name="", hints=None):
         notes.append(f"Block height found at {pa} in {u}, the numbers from that address are marked and listed first")
     if height and not height_urls:
         notes.append("The block height hint did not match anything, so it was ignored")
-    candidates.sort(key=lambda c: (_near_key(c), 0 if c.get("chain") else 1))
-    others.sort(key=lambda c: 0 if c.get("chain") else 1)
     def _kw(c):
         return any(t in (str(c.get("path") or "") + " " + str(c.get("url") or "") + " " + str(c.get("label") or "")).lower() for t in coin)
-    if coin and any(_kw(c) for c in candidates + others):
-        candidates.sort(key=lambda c: (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, 0 if _kw(c) else 1))
-        others.sort(key=lambda c: (0 if c.get("chain") else 1, 0 if _kw(c) else 1))
-    elif coin:
+    kw_on = bool(coin) and any(_kw(c) for c in candidates + others)
+    if coin and not kw_on:
         notes.append("The coin name / ticker did not match anything useful, so it was ignored")
+    def _depth(c):
+        p = c.get("path")
+        return 99 if p is None else p.count(".") + p.count("[")
+    def _key(c):
+        return (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, 0 if (kw_on and _kw(c)) else 1, _depth(c), len(_coin_scan_name(c.get("path"))))
+    candidates.sort(key=_key)
+    others.sort(key=_key)
+    merged = []
+    seen_val = {}
+    for c in candidates:
+        k = (c.get("kind"), c.get("value"), c.get("scale", 1))
+        if c.get("kind") in ("hashrate", "block_time", "reward", "price") and k in seen_val:
+            first = seen_val[k]
+            if len(first.setdefault("same", [])) < 4:
+                first["same"].append(c.get("path") if c.get("url") == first.get("url") else f"{c.get('path')} ( {c.get('url')} )")
+            continue
+        seen_val[k] = c
+        merged.append(c)
+    candidates = merged
     per = {}
     out = []
     for c in candidates:

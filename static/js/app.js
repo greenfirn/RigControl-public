@@ -10501,7 +10501,8 @@ function coinsAddFillPick(kind) {
         let path = "";
         try { path = c.url ? new URL(c.url).pathname : ""; } catch (e) { path = c.url; }
         const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}${c.derived ? " ( difficulty / block time )" : ""}`);
-        const chain = (c.chain ? " [ chain info address ]" : "") + (c.site === "price" ? " [ price site ]" : "");
+        const same = c.same && c.same.length ? ` [ same value also at: ${c.same.join(", ")} ]` : "";
+        const chain = same + (c.chain ? " [ chain info address ]" : "") + (c.site === "price" ? " [ price site ]" : "");
         const near = c.near === undefined ? (scaleNote ? `  [ ${scaleNote.replace(/^, /, "")} ]` : "") : `  [ ${(c.near * 100).toFixed(1)}% off your number${scaleNote} ]`;
         const sc = c.scale || 1;
         let now = String(c.value);
@@ -10553,10 +10554,22 @@ async function coinsAddScan() {
         coinsScanCandidates = (body.candidates || []).concat(body.others || []);
         ["hashrate", "block_time", "reward", "price"].forEach(coinsAddFillPick);
         coinsAddKeepLabels();
+        const auto = [];
+        ["hashrate", "block_time", "reward", "price"].forEach((kind) => {
+            const sel = document.getElementById(`coins-add-pick-${kind}`);
+            const idx = coinsScanCandidates.findIndex((c) => c.kind === kind);
+            if (!sel || idx < 0) return;
+            const best = coinsScanCandidates[idx];
+            if (best.near === undefined && coinsAddCurrentSpec(kind) !== "not set") return;
+            sel.value = String(idx);
+            auto.push(kind.replace("_", " "));
+        });
+        if (auto.length) coinsAddUsePicked(true);
+        coinsAddKeepLabels();
         const info = document.getElementById("coins-add-scan-info");
         if (info) info.textContent = `${body.fetched.length} JSON address(es) found ( ${body.tried} tried ), ${(body.candidates || []).length} matching number(s) and ${(body.others || []).length} other number(s) listed. Pick the right one for each, the JSON below updates as you pick, check the values against the explorer.` + (body.notes && body.notes.length ? " " + body.notes.join(" ") : "") + " A reward in the smallest unit ( like 500000000 ) needs reward_divisor set in the JSON.";
         document.getElementById("coins-add-scan")?.classList.remove("hidden");
-        coinsAddStatus(coinsScanCandidates.length ? "Scan done" : "Scan done, nothing found");
+        coinsAddStatus(coinsScanCandidates.length ? (auto.length ? `Scan done, best match picked for: ${auto.join(", ")}. Change a list if it is wrong` : "Scan done") : "Scan done, nothing found");
     } catch (err) {
         coinsAddStatus(`Scan failed ( ${err.message} )`);
     } finally {

@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: simplest name at the lowest level is the best match
+
+- **What:** The order of the found numbers ( closest to your hint, chain info address, coin keywords, lowest level ) now ends with the shortest key name, so among the same level the simplest name wins ( `hashrate_now` before `network_hashrate` ). The first entry is what the scan selects in each pick list and writes into the JSON, the list shows it as the selected entry ( a line that already has a source keeps "keep as it is" unless the best entry is a close match to a typed hint ). Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( the shortest name at the lowest level comes first ); jsdom run ( the best entry is the selected option of the list ). Not run against a real explorer or in a browser.
+
+## Scan site: the same number under several paths is one entry
+
+- **What:** The same value found under several paths ( `node_hashes_per_second`, `hashrate.hashes_per_second`, `hashrate[0].hashes_per_second` all 0.0% off ) was listed as separate entries. Entries of a line with the same value are merged into the best one ( the sort order of the best match ) and it shows the others as `[ same value also at: path, path ]`. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against the fake API shaped like the screenshot ( one hashrate entry with `hashrate[0].hashes_per_second` merged into `node_hashes_per_second` ); `node --check`. Not run against a real explorer or in a browser.
+
+## Scan site: the best match is picked, fields classed by their own key name
+
+- **What:** After a scan each pick list now selects the best match by itself and the JSON is filled ( change a list if it is wrong ). Best = closest to your hint, then in the chain info address, then matching the coin name / ticker keywords, then the lowest level ( shortest path, `node_hashes_per_second` before `hashrate[0].hashes_per_second` ). A line that already has a source keeps it unless the best match is a close match to a typed hint. The server ( both ) sorts all the lists by that order. Fields are classed by their own key name, not by the parent's: `hashrate[0].first_height`, `window_seconds` and `counted_blocks` were listed as hashrates only because their parent is called `hashrate`; a generic last key still uses its parent ( `next_block_reward.miner` is a reward ).
+- **Verified:** `py_compile` both servers; scanner run against a fake API shaped like the screenshot ( `node_hashes_per_second` first, the height / window fields no longer in the hashrate list ); jsdom run ( best matches picked and written into the sources ). Not run against a real explorer or in a browser.
+
 ## Scan site: every found number shows `[now ...]` with its unit
 
 - **What:** In the pick lists every found number now shows its actual value as `[now ...]` after the key name, converted the way the coin panels will use it: the hashrate with a fitting unit ( `[now 1.48 GH/s]` ), block time in `s`, reward in `coins` ( after the divisor ), price in `USD`, other numbers as they are. When a multiplier or divisor changes the number the raw value is added ( `[now 1.48 GH/s ( raw 1480 )]` ).
