@@ -192,34 +192,6 @@ def collect_miner_stats_based_on_processes():
                     "status": "error",
                     "error": f"Failed to collect stats: {str(e)}"
                 }
-    try:
-        cpu_service_result = subprocess.run(
-            'sc query CPU_Miner_Service',
-            shell=True,
-            capture_output=True,
-            text=True
-        )
-        if cpu_service_result.returncode == 0 and "RUNNING" in cpu_service_result.stdout:
-            miner_stats["cpu_miner_service"] = {
-                "status": "running",
-                "service": "CPU_Miner_Service"
-            }
-    except:
-        pass
-    try:
-        gpu_service_result = subprocess.run(
-            'sc query GPU_Miner_Service',
-            shell=True,
-            capture_output=True,
-            text=True
-        )
-        if gpu_service_result.returncode == 0 and "RUNNING" in gpu_service_result.stdout:
-            miner_stats["gpu_miner_service"] = {
-                "status": "running",
-                "service": "GPU_Miner_Service"
-            }
-    except:
-        pass
     return miner_stats
 def collect_service_uptime(service_name):
     try:
@@ -2348,50 +2320,8 @@ def collect_full_stats():
     stats["detected_miners"] = detected_miners
     miner_stats = collect_miner_stats_based_on_processes()
     stats.update(miner_stats)
-    try:
-        cpu_service_result = subprocess.run(
-            'sc query CPU_Miner_Service',
-            shell=True,
-            capture_output=True,
-            text=True
-        )
-        if cpu_service_result.returncode == 0 and "RUNNING" in cpu_service_result.stdout:
-            stats["cpu_service"] = {
-                "state": "active",
-                "uptime_seconds": 0
-            }
-        else:
-            stats["cpu_service"] = {
-                "state": "inactive",
-                "uptime_seconds": 0
-            }
-    except:
-        stats["cpu_service"] = {
-            "state": "unknown",
-            "uptime_seconds": 0
-        }
-    try:
-        gpu_service_result = subprocess.run(
-            'sc query GPU_Miner_Service',
-            shell=True,
-            capture_output=True,
-            text=True
-        )
-        if gpu_service_result.returncode == 0 and "RUNNING" in gpu_service_result.stdout:
-            stats["gpu_service"] = {
-                "state": "active",
-                "uptime_seconds": 0
-            }
-        else:
-            stats["gpu_service"] = {
-                "state": "inactive",
-                "uptime_seconds": 0
-            }
-    except:
-        stats["gpu_service"] = {
-            "state": "unknown",
-            "uptime_seconds": 0
-        }    
+    for _slot in ("cpu", "gpu"):
+        stats[f"{_slot}_service"] = {"state": "inactive", "uptime_seconds": 0}
     try:
         _mcdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "miner-control")
         if _mcdir not in sys.path:

@@ -674,6 +674,8 @@ def handle_command(raw, via_all=False):
                     r = miner_control.control(mm.group(1), mm.group(2), socket.gethostname())
                     if r is not None:
                         mc_result = (0, f"{mm.group(1)}: {r}")
+                    else:
+                        mc_result = (1, f"{mm.group(1)}: no flightsheet has been applied to this slot yet")
         except Exception as e:
             log(f"Miner control error: {e}")
             mc_result = (1, str(e))

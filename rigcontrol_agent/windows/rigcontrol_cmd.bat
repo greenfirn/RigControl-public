@@ -1,14 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
 set LOG="%USERPROFILE%\rigcontrol_cmd.log"
-set GPU_SERVICE="miner-control_gpu"
-set CPU_SERVICE="miner-control_cpu"
-set AUX_SERVICE="miner-control_aux"
-set STATE_DIR="%ProgramData%\RigControl"
-if not exist %STATE_DIR% mkdir %STATE_DIR% > nul 2>&1
-set GPU_STOP_FLAG="%ProgramData%\RigControl\stop_gpu.flag"
-set CPU_STOP_FLAG="%ProgramData%\RigControl\stop_cpu.flag"
-set AUX_STOP_FLAG="%ProgramData%\RigControl\stop_aux.flag"
 REM Read entire command from STDIN (multi-line safe)
 set "RAW_CMD="
 set "LINE="
@@ -67,16 +59,6 @@ set "CMD_LOWER=!CMD_LOWER:W=w!"
 set "CMD_LOWER=!CMD_LOWER:X=x!"
 set "CMD_LOWER=!CMD_LOWER:Y=y!"
 set "CMD_LOWER=!CMD_LOWER:Z=z!"
-if "!CMD_LOWER!"=="gpu.start" goto gpu_start
-if "!CMD_LOWER!"=="gpu.stop" goto gpu_stop
-if "!CMD_LOWER!"=="gpu.restart" goto gpu_restart
-if "!CMD_LOWER!"=="cpu.start" goto cpu_start
-if "!CMD_LOWER!"=="cpu.stop" goto cpu_stop
-if "!CMD_LOWER!"=="cpu.restart" goto cpu_restart
-if "!CMD_LOWER!"=="aux.start" goto aux_start
-if "!CMD_LOWER!"=="aux.stop" goto aux_stop
-if "!CMD_LOWER!"=="aux.restart" goto aux_restart
-if "!CMD_LOWER!"=="mode.set" goto mode_set
 if "!CMD_LOWER!"=="reboot" goto reboot_system
 if "!CMD_LOWER!"=="miners" goto MINERS
 if "!CMD_LOWER!"=="gpustatus" goto GPU_STATUS
@@ -84,111 +66,6 @@ if "!CMD_LOWER!"=="processes" goto PROCESSES
 if "!CMD_LOWER!"=="network" goto NETWORK
 if "!CMD_LOWER!"=="disks" goto DISKS
 goto raw_execution
-REM GPU Miner Controls
-:gpu_start
-if exist !GPU_STOP_FLAG! del !GPU_STOP_FLAG! > nul 2>&1
-sc start !GPU_SERVICE!
-echo Started !GPU_SERVICE!
-goto :eof
-:gpu_stop
-echo stop> !GPU_STOP_FLAG!
-sc stop !GPU_SERVICE!
-echo Stopped !GPU_SERVICE!
-goto :eof
-:gpu_restart
-if exist !GPU_STOP_FLAG! del !GPU_STOP_FLAG! > nul 2>&1
-sc stop !GPU_SERVICE!
-timeout /t 2 /nobreak > nul
-sc start !GPU_SERVICE!
-echo Restarted !GPU_SERVICE!
-goto :eof
-REM CPU Miner Controls
-:cpu_start
-if exist !CPU_STOP_FLAG! del !CPU_STOP_FLAG! > nul 2>&1
-sc start !CPU_SERVICE!
-echo Started !CPU_SERVICE!
-goto :eof
-:cpu_stop
-echo stop> !CPU_STOP_FLAG!
-sc stop !CPU_SERVICE!
-echo Stopped !CPU_SERVICE!
-goto :eof
-:cpu_restart
-if exist !CPU_STOP_FLAG! del !CPU_STOP_FLAG! > nul 2>&1
-sc stop !CPU_SERVICE!
-timeout /t 2 /nobreak > nul
-sc start !CPU_SERVICE!
-echo Restarted !CPU_SERVICE!
-goto :eof
-REM AUX Service Controls
-:aux_start
-if exist !AUX_STOP_FLAG! del !AUX_STOP_FLAG! > nul 2>&1
-sc start !AUX_SERVICE!
-echo Started !AUX_SERVICE!
-goto :eof
-:aux_stop
-echo stop> !AUX_STOP_FLAG!
-sc stop !AUX_SERVICE!
-echo Stopped !AUX_SERVICE!
-goto :eof
-:aux_restart
-if exist !AUX_STOP_FLAG! del !AUX_STOP_FLAG! > nul 2>&1
-sc stop !AUX_SERVICE!
-timeout /t 2 /nobreak > nul
-sc start !AUX_SERVICE!
-echo Restarted !AUX_SERVICE!
-goto :eof
-REM MODE SWITCHING
-:mode_set
-set "MODE=!ARG!"
-set "MODE=!MODE:a=A!"
-set "MODE=!MODE:b=B!"
-set "MODE=!MODE:c=C!"
-set "MODE=!MODE:d=D!"
-set "MODE=!MODE:e=E!"
-set "MODE=!MODE:f=F!"
-set "MODE=!MODE:g=G!"
-set "MODE=!MODE:h=H!"
-set "MODE=!MODE:i=I!"
-set "MODE=!MODE:j=J!"
-set "MODE=!MODE:k=K!"
-set "MODE=!MODE:l=L!"
-set "MODE=!MODE:m=M!"
-set "MODE=!MODE:n=N!"
-set "MODE=!MODE:o=O!"
-set "MODE=!MODE:p=P!"
-set "MODE=!MODE:q=Q!"
-set "MODE=!MODE:r=R!"
-set "MODE=!MODE:s=S!"
-set "MODE=!MODE:t=T!"
-set "MODE=!MODE:u=U!"
-set "MODE=!MODE:v=V!"
-set "MODE=!MODE:w=W!"
-set "MODE=!MODE:x=X!"
-set "MODE=!MODE:y=Y!"
-set "MODE=!MODE:z=Z!"
-echo stop> !CPU_STOP_FLAG!
-echo stop> !GPU_STOP_FLAG!
-sc stop !CPU_SERVICE! > nul 2>&1
-sc stop !GPU_SERVICE! > nul 2>&1
-sc config !CPU_SERVICE! start= disabled > nul 2>&1
-sc config !GPU_SERVICE! start= disabled > nul 2>&1
-if "!MODE!"=="CPU" (
-    if exist !CPU_STOP_FLAG! del !CPU_STOP_FLAG! > nul 2>&1
-    sc config !CPU_SERVICE! start= auto > nul 2>&1
-    sc start !CPU_SERVICE!
-    echo Mode changed ^-> CPU
-    goto :eof
-)
-if "!MODE!"=="GPU" (
-    if exist !GPU_STOP_FLAG! del !GPU_STOP_FLAG! > nul 2>&1
-    sc config !GPU_SERVICE! start= auto > nul 2>&1
-    sc start !GPU_SERVICE!
-    echo Mode changed ^-> GPU
-    goto :eof
-)
-echo Invalid mode: !ARG!
-exit /b 1
 REM SYSTEM REBOOT
 :reboot_system
 echo Rebooting system...
