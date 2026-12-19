@@ -262,7 +262,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0, "backups": {}}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0, "backups": {}, "wallets": {}}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
 profit_keys: dict = {}
@@ -2545,6 +2545,11 @@ def load_all_settings():
                     coin_profit["backups"] = _cp.get("backups") or {}
                 except ValueError as e:
                     log(f"[CoinProfit] Backup sources in the config ignored: {e}")
+                try:
+                    validate_coin_wallets(_cp.get("wallets") or {})
+                    coin_profit["wallets"] = _cp.get("wallets") or {}
+                except ValueError as e:
+                    log(f"[CoinProfit] Coin wallets in the config ignored: {e}")
             action_notices[:] = [n for n in (config.get("action_notices") or []) if isinstance(n, dict) and n.get("text")][-20:]
             if not isinstance(miner_version_check.get("latest"), dict):
                 miner_version_check["latest"] = {}
@@ -3801,7 +3806,7 @@ def profit_fetch(sub, key):
         res["message"] = _profit_redact(f"Request failed: {e}", key)
     return res
 def _coin_profit_config():
-    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"], "backups": coin_profit.get("backups") or {}}
+    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"], "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}}
     if coins_in_config:
         d["coins"] = coin_profit["coins"]
     return d
@@ -3878,20 +3883,53 @@ def validate_coin_backups(b):
                 lab = f"backups {sym}.{key}[{n}]"
                 if not isinstance(sp, dict) or not ("value" in sp or ("url" in sp and "path" in sp)):
                     raise ValueError(f"{lab} needs value, or url and path")
-                if "url" in sp and not _coin_url_ok(sp["url"]):
+                if "url" in sp and not _coin_url_ok(str(sp["url"]).replace("{wallet}", "wallet")):
                     raise ValueError(f"{lab}.url must be a public http / https address")
                 for mk in ("multiplier", "divisor"):
                     if mk in sp and (isinstance(sp[mk], bool) or not isinstance(sp[mk], (int, float)) or sp[mk] <= 0):
                         raise ValueError(f"{lab}.{mk} must be a number above 0")
-def _coin_reward_factor(c):
-    """Manual adjustment of the miner reward: reward_percent ( 100 = unchanged ) and / or reward_multiplier ( times ), for coins like Keryx where the miner share depends on what you hold"""
+COIN_WALLET_SOURCES = False
+def validate_coin_wallets(w):
+    """Wallet address per coin symbol, only used to fill {wallet} in a coin source address ( kept on the server, never in coins.json )"""
+    if not isinstance(w, dict):
+        raise ValueError("wallets must be an object ( symbol: address )")
+    for sym, a in w.items():
+        if not re.match(r"^[A-Za-z0-9._-]{1,12}$", str(sym)):
+            raise ValueError(f"wallets {sym}: the symbol must be 1-12 letters / digits")
+        if not isinstance(a, str) or not re.match(r"^[A-Za-z0-9:._-]{6,160}$", a.strip()):
+            raise ValueError(f"wallets {sym}: the address must be 6-160 letters / digits / : . _ -")
+def _coin_with_wallet(spec, wallet):
+    """A source spec with {wallet} in its address replaced ( url encoded ), a clear error when there is no wallet"""
+    if isinstance(spec, dict) and "{wallet}" in str(spec.get("url") or ""):
+        if not wallet:
+            raise ValueError("the address has {wallet} but no wallet is set for this coin ( Settings > Coins > Wallets )")
+        from urllib.parse import quote
+        spec = dict(spec)
+        spec["url"] = spec["url"].replace("{wallet}", quote(str(wallet).strip(), safe=""))
+    return spec
+def _coin_reward_factor(c, cache=None, wallet=""):
+    """Manual adjustment of the miner reward: reward_percent ( 100 = unchanged, a number or a source {url, path, multiplier, fallback} such as a holder share read for your wallet ) and / or reward_multiplier ( times ), for coins like Keryx where the miner share depends on what you hold"""
     f = 1.0
-    if isinstance(c.get("reward_percent"), (int, float)) and not isinstance(c.get("reward_percent"), bool):
-        f *= c["reward_percent"] / 100.0
+    rp = c.get("reward_percent")
+    if isinstance(rp, dict):
+        v = None
+        try:
+            v = _coin_source_value(_coin_with_wallet(rp, wallet), cache if cache is not None else {})
+        except Exception:
+            if not isinstance(rp.get("fallback"), (int, float)) or isinstance(rp.get("fallback"), bool):
+                raise
+        if v is None:
+            if isinstance(rp.get("fallback"), (int, float)) and not isinstance(rp.get("fallback"), bool):
+                v = rp["fallback"]
+            else:
+                raise ValueError("reward_percent: the source gave no number")
+        f *= v / 100.0
+    elif isinstance(rp, (int, float)) and not isinstance(rp, bool):
+        f *= rp / 100.0
     if isinstance(c.get("reward_multiplier"), (int, float)) and not isinstance(c.get("reward_multiplier"), bool):
         f *= c["reward_multiplier"]
     return f
-def _coin_resolve(defs, cache, backup=None):
+def _coin_resolve(defs, cache, backup=None, wallet=""):
     """Network hashrate, block time, reward ( coins ) and price of one coin, every value from the first source spec of its list that gives a number"""
     c = defs[0]
     src = c.get("sources") or {}
@@ -3903,7 +3941,7 @@ def _coin_resolve(defs, cache, backup=None):
         extra = _coin_specs((backup or {}).get(bkey)) if isinstance(backup, dict) and (backup or {}).get(bkey) is not None else []
         for i, spec in enumerate([x for x in _coin_specs(specs) if x is not None] + extra):
             try:
-                v = _coin_source_value(spec, cache)
+                v = _coin_source_value(_coin_with_wallet(spec, wallet), cache)
                 if v is not None and key == "reward_coins":
                     div = float((spec.get("divisor") if isinstance(spec, dict) and spec.get("divisor") else c.get("reward_divisor")) or 1)
                     v = v / div if div else None
@@ -3916,7 +3954,13 @@ def _coin_resolve(defs, cache, backup=None):
                     used.append(f"{key} from backup {i}")
                 break
         if key == "reward_coins" and val is not None:
-            val = val * _coin_reward_factor(c)
+            try:
+                fac = _coin_reward_factor(c, cache, wallet)
+                out["reward_factor"] = fac
+                val = val * fac
+            except Exception as e:
+                val = None
+                errs.append(f"reward_percent: {str(e)[:150]}")
         out[key] = val
         if val is None and last is not None:
             errs.append((f"price: {str(last)[:150]}" if key == "price_usd" else str(last)[:150]))
@@ -3949,7 +3993,7 @@ def validate_coin_profit_coins(coins):
                     lab = f"sources.{need}" if not isinstance(lst, list) else f"sources.{need}[{n}]"
                     if not isinstance(s, dict) or not ("value" in s or ("url" in s and "path" in s)):
                         raise ValueError(f"{sym}: {lab} needs value, or url and path")
-                    if "url" in s and not _coin_url_ok(s["url"]):
+                    if "url" in s and not _coin_url_ok(str(s["url"]).replace("{wallet}", "wallet")):
                         raise ValueError(f"{sym}: {lab}.url must be a public http / https address")
                     for mk in ("multiplier", "divisor"):
                         if mk in s and (isinstance(s[mk], bool) or not isinstance(s[mk], (int, float)) or s[mk] <= 0):
@@ -3960,13 +4004,22 @@ def validate_coin_profit_coins(coins):
             for n, p in enumerate(_coin_specs(plist)):
                 lab = "price_usd" if not isinstance(plist, list) else f"price_usd[{n}]"
                 if isinstance(p, dict):
-                    if "url" in p and not _coin_url_ok(p["url"]):
+                    if "url" in p and not _coin_url_ok(str(p["url"]).replace("{wallet}", "wallet")):
                         raise ValueError(f"{sym}: {lab}.url must be a public http / https address")
                 elif p is not None and not isinstance(p, (int, float)):
                     raise ValueError(f"{sym}: {lab} must be a number, a source object or null")
-            for k in ("reward_percent", "reward_multiplier"):
-                if k in c and (isinstance(c[k], bool) or not isinstance(c[k], (int, float)) or c[k] <= 0):
-                    raise ValueError(f"{sym}: {k} must be a number above 0")
+            rp = c.get("reward_percent")
+            if not COIN_WALLET_SOURCES and (isinstance(rp, dict) or "{wallet}" in json.dumps(c)):
+                raise ValueError(f"{sym}: reward_percent from a source and {{wallet}} are switched off for now, use a number ( or reward_multiplier )")
+            if isinstance(rp, dict):
+                if not ("value" in rp or ("url" in rp and "path" in rp)):
+                    raise ValueError(f"{sym}: reward_percent as a source needs value, or url and path")
+                if "url" in rp and not _coin_url_ok(str(rp["url"]).replace("{wallet}", "wallet")):
+                    raise ValueError(f"{sym}: reward_percent.url must be a public http / https address")
+            elif "reward_percent" in c and (isinstance(rp, bool) or not isinstance(rp, (int, float)) or rp <= 0):
+                raise ValueError(f"{sym}: reward_percent must be a number above 0 or a source {{url, path}}")
+            if "reward_multiplier" in c and (isinstance(c["reward_multiplier"], bool) or not isinstance(c["reward_multiplier"], (int, float)) or c["reward_multiplier"] <= 0):
+                raise ValueError(f"{sym}: reward_multiplier must be a number above 0")
             for k in ("reward_divisor", "pool_fee_pct"):
                 if k in c and not isinstance(c[k], (int, float)):
                     raise ValueError(f"{sym}: {k} must be a number")
@@ -4541,7 +4594,7 @@ def coin_profit_refresh_sync():
     for sym, c in (coin_profit.get("coins") or {}).items():
         st = {"fetched": time.time(), "error": ""}
         try:
-            res, errs, used = _coin_resolve(_coin_defs(c), cache, (coin_profit.get("backups") or {}).get(sym))
+            res, errs, used = _coin_resolve(_coin_defs(c), cache, (coin_profit.get("backups") or {}).get(sym), (coin_profit.get("wallets") or {}).get(sym, ""))
             st.update(res)
             st["backup_used"] = used
             if None in (res["network_hashrate_hs"], res["block_time_s"], res["reward_coins"]) and not any(not e.startswith("price:") for e in errs):
@@ -4558,7 +4611,7 @@ def coin_profit_payload():
     for sym, c in (coin_profit.get("coins") or {}).items():
         st = coin_profit_state.get(sym) or {}
         c = _coin_defs(c)[0]
-        coins[sym] = {"reward_factor": _coin_reward_factor(c), "backup_used": st.get("backup_used") or [], "name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
+        coins[sym] = {"reward_factor": st.get("reward_factor") if isinstance(st.get("reward_factor"), (int, float)) else 1, "backup_used": st.get("backup_used") or [], "name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
                       "pool_fee_pct": float(c.get("pool_fee_pct") or 0),
                       "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
@@ -5917,7 +5970,7 @@ async def get_coin_profit():
     return coin_profit_payload()
 @router.get("/api/coin-profit/config")
 async def get_coin_profit_config():
-    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {},
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {},
             "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
 @router.put("/api/coin-profit/config")
 async def put_coin_profit_config(payload: dict):
@@ -5927,6 +5980,9 @@ async def put_coin_profit_config(payload: dict):
         backups = payload.get("backups")
         if backups is not None:
             validate_coin_backups(backups)
+        wallets = payload.get("wallets")
+        if wallets is not None:
+            validate_coin_wallets(wallets)
         minutes = int(payload.get("refresh_minutes") or 10)
         power = _coin_power_clean(payload)
     except (ValueError, TypeError) as e:
@@ -5944,6 +6000,8 @@ async def put_coin_profit_config(payload: dict):
     coin_profit["coins"] = coins
     if backups is not None:
         coin_profit["backups"] = backups
+    if wallets is not None:
+        coin_profit["wallets"] = wallets
     coin_profit.update(power)
     coin_profit["last_run"] = 0
     await save_all_settings_async()
@@ -5979,9 +6037,13 @@ async def evaluate_coin_profit(payload: dict):
     def run():
         defs = _coin_defs(coin)
         bk = (payload or {}).get("backup")
-        out, errs, used = _coin_resolve(defs, {}, bk if isinstance(bk, dict) else None)
+        wl = (coin_profit.get("wallets") or {}).get(str((payload or {}).get("symbol") or ""), "")
+        out, errs, used = _coin_resolve(defs, {}, bk if isinstance(bk, dict) else None, wl)
         out["pool_fee_pct"] = float(defs[0].get("pool_fee_pct") or 0)
-        out["reward_factor"] = _coin_reward_factor(defs[0])
+        out.setdefault("reward_factor", 1)
+        for e in errs:
+            if e.startswith("reward_percent:"):
+                out["reward_error"] = e
         if used:
             out["backup_used"] = used
         if out.get("price_usd") is None and any(e.startswith("price:") for e in errs):

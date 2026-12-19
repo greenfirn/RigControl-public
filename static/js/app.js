@@ -10325,6 +10325,8 @@ async function loadCoinsConfig() {
         document.getElementById("coins-json").value = JSON.stringify(cfg.coins || {}, null, 2);
         const bj = document.getElementById("coins-backup-json");
         if (bj) bj.value = JSON.stringify(cfg.backups || {}, null, 2);
+        const wj = document.getElementById("coins-wallets-json");
+        if (wj) wj.value = JSON.stringify(cfg.wallets || {}, null, 2);
         document.getElementById("coins-cpu-watts").value = JSON.stringify(cfg.cpu_watts || {}, null, 2);
         document.getElementById("coins-cpu-default").value = cfg.cpu_default_watts || 0;
         coinsFillCpuPick();
@@ -10335,8 +10337,9 @@ async function loadCoinsConfig() {
     }
 }
 async function saveCoinsConfig() {
-    let coins, cpuWatts, backups;
+    let coins, cpuWatts, backups, wallets;
     try {
+        wallets = JSON.parse(document.getElementById("coins-wallets-json")?.value || "{}");
         backups = JSON.parse(document.getElementById("coins-backup-json")?.value || "{}");
         coins = JSON.parse(document.getElementById("coins-json").value);
         cpuWatts = JSON.parse(document.getElementById("coins-cpu-watts").value || "{}");
@@ -10348,7 +10351,7 @@ async function saveCoinsConfig() {
         const res = await fetch(`${API}/api/coin-profit/config`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, backups, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
+            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, backups, wallets, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
@@ -10546,9 +10549,15 @@ function coinsAddCheck() {
                 return { error: `${sym}: ${lab} must be a number, a source object or null` };
             }
         }
-        for (const k of ["reward_percent", "reward_multiplier"]) {
-            if (k in c && (typeof c[k] !== "number" || !(c[k] > 0))) return { error: `${sym}: ${k} must be a number above 0` };
+        if ((c.reward_percent && typeof c.reward_percent === "object") || JSON.stringify(c).includes("{wallet}")) return { error: `${sym}: reward_percent from a source and {wallet} are switched off for now, use a number ( or reward_multiplier )` };
+        if (c.reward_percent && typeof c.reward_percent === "object" && !Array.isArray(c.reward_percent)) {
+            const rp = c.reward_percent;
+            if (!("value" in rp || ("url" in rp && "path" in rp))) return { error: `${sym}: reward_percent as a source needs value, or url and path` };
+            if ("url" in rp && !isUrl(String(rp.url).replace("{wallet}", "wallet"))) return { error: `${sym}: reward_percent.url must be an http / https address` };
+        } else if ("reward_percent" in c && (typeof c.reward_percent !== "number" || !(c.reward_percent > 0))) {
+            return { error: `${sym}: reward_percent must be a number above 0 or a source {url, path}` };
         }
+        if ("reward_multiplier" in c && (typeof c.reward_multiplier !== "number" || !(c.reward_multiplier > 0))) return { error: `${sym}: reward_multiplier must be a number above 0` };
         for (const k of ["reward_divisor", "pool_fee_pct"]) {
             if (k in c && typeof c[k] !== "number") return { error: `${sym}: ${k} must be a number` };
         }
@@ -10835,7 +10844,7 @@ async function coinsAddTry() {
     if (btn) btn.disabled = true;
     out.textContent = "Reading the sources ...";
     try {
-        const res = await fetch(`${API}/api/coin-profit/evaluate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coin: obj[sym], backup: (coinsBackupMap(true) || {})[sym] }) });
+        const res = await fetch(`${API}/api/coin-profit/evaluate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coin: obj[sym], symbol: sym, backup: (coinsBackupMap(true) || {})[sym] }) });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
         const net = body.network_hashrate_hs, bt = body.block_time_s, rw = body.reward_coins, price = body.price_usd, fee = body.pool_fee_pct || 0;
@@ -11022,13 +11031,16 @@ function coinsAddApplyFactor() {
     [["coins-add-reward-pct", "reward_percent"], ["coins-add-reward-mult", "reward_multiplier"]].forEach(([id, key]) => {
         const raw = (document.getElementById(id)?.value || "").trim();
         const v = Number(raw);
+        if (obj[sym][key] && typeof obj[sym][key] === "object" && !raw) return;
         if (raw && v > 0) obj[sym][key] = v; else delete obj[sym][key];
     });
     document.getElementById("coins-add-text").value = JSON.stringify(obj, null, 2);
 }
 function coinsAddFillFactor(coin) {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v > 0 ? String(v) : ""; };
-    set("coins-add-reward-pct", coin ? Number(coin.reward_percent) : 0);
+    set("coins-add-reward-pct", coin && typeof coin.reward_percent === "number" ? coin.reward_percent : 0);
+    const pctEl = document.getElementById("coins-add-reward-pct");
+    if (pctEl) pctEl.placeholder = coin && coin.reward_percent && typeof coin.reward_percent === "object" ? "from source" : "100";
     set("coins-add-reward-mult", coin ? Number(coin.reward_multiplier) : 0);
 }
 function coinsAddSyncDivisor() {
