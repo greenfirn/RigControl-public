@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner update message: yellow dismiss x
+
+- **What:** a yellow "x" now sits after the clear x of the action output, visible only while the pinned "Workers need a miner update ..." ( or "Templates have available updates" ) line is shown. Clicking it hides that line in this browser only ( localStorage `rigcontrol_miner_updates_dismissed` holds the hidden text ). The line comes back when the list of outdated workers / templates changes ( a different text ); it is not tied to a timer. The normal clear x does not touch the setting. `index.html`, `app.js`, `app.css`.
+- **Verified:** `node --check`; jsdom: button hidden without a message, shown with it, click hides both, same list stays hidden, changed list shows again, empty list hides the button. Not seen in a browser ( colour / position ).
+
 ## kill-service.bat: stops the miners cleanly through the agent, then the service
 
 - **What:** `kill-service.bat` used to force-kill every miner ( `Stop-Process -Force` ). It now first stops the service in the background and writes `miners` into `stop.request`; the agent ( `stop_request_watch` ) then stops every running miner gracefully in parallel ( Ctrl+C, 10 s wait, then kill, and the GPU reset of flightsheets with reset_oc ), logs "Miners stopped: ...", and exits. The slots stay "should run", so `start-service.bat` starts them again. `kill-service.bat` waits up to 45 s for the agent to be gone, then the old force-kill part still runs for anything left ( miners, fan curve, agents in a window ), the fans go back to automatic and the service stays disabled as before. New `shutdown_all()` and `stop_slot(slot, keep_desired=True)` in the miner control; `README-windows-services.txt` line updated. `update.bat` still writes plain `stop.request` ( the miners keep running ).

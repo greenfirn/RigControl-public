@@ -8585,10 +8585,22 @@ function flagActionOutputNew(el, fail, sev) {
     actionOutputNewTimer = setTimeout(() => el.classList.remove("has-new", "has-new-fail", "sev-flash", ...ACTION_OUTPUT_SEV_ORDER.map(x => "fsev-" + x)), ACTION_OUTPUT_NEW_MS);
 }
 let minerUpdatesState = { updates: [] };
+const MINER_UPDATES_DISMISS_KEY = "rigcontrol_miner_updates_dismissed";
+let minerUpdatesText = "";
+function minerUpdatesDismissed() {
+    try { return localStorage.getItem(MINER_UPDATES_DISMISS_KEY) || ""; } catch (e) { return ""; }
+}
+function dismissMinerUpdatesNotice() {
+    try { localStorage.setItem(MINER_UPDATES_DISMISS_KEY, minerUpdatesText); } catch (e) {}
+    renderMinerUpdatesNotice();
+}
 function renderMinerUpdatesNotice() {
     const el = document.getElementById("action-output");
     if (!el) return;
     el.querySelector(".action-output-pinned")?.remove();
+    const dismissBtn = document.getElementById("btn-action-output-dismiss-updates");
+    if (dismissBtn) dismissBtn.hidden = true;
+    minerUpdatesText = "";
     const ups = (minerUpdatesState && minerUpdatesState.updates) || [];
     const tps = (minerUpdatesState && minerUpdatesState.templates) || [];
     if (!ups.length && !tps.length) return;
@@ -8599,9 +8611,12 @@ function renderMinerUpdatesNotice() {
     if (ups.length) parts.push(`Workers need a miner update: ${ups.map((u) => `${u.name} ${u.latest}: ${(u.workers || []).map((w) => `${w.rig} ${w.current || "-"}`).join(", ")}`).join(" | ")} ( with MINER_LATEST_VERSIONS on restart miners to update )`);
     if (tps.length) parts.push("Templates have available updates");
     const text = parts.join(" || ");
+    minerUpdatesText = text;
+    if (minerUpdatesDismissed() === text) return;
     row.textContent = text;
     row.title = text;
     el.insertBefore(row, el.firstChild);
+    if (dismissBtn) dismissBtn.hidden = false;
 }
 function setMinerUpdates(state) {
     minerUpdatesState = state || { updates: [] };
@@ -24873,6 +24888,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             actionBox.title = "Click to expand";
         });
     }
+    document.getElementById("btn-action-output-dismiss-updates")?.addEventListener("click", dismissMinerUpdatesNotice);
     document.getElementById("btn-action-output-clear")?.addEventListener("mousedown", (ev) => {
         ev.preventDefault();
     });

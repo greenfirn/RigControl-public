@@ -939,6 +939,13 @@ h1 {
     border-color: var(--button-danger-hover-border);
     color: var(--button-danger-text);
 }
+.action-output-dismiss-btn { color: var(--text-warning); }
+.action-output-dismiss-btn[hidden] { display: none; }
+.action-output-dismiss-btn:hover {
+    background: var(--text-warning);
+    border-color: var(--text-warning);
+    color: #000;
+}
 .action-output {
     width: var(--worker-list-width, var(--action-output-width, 100%));
     max-width: 100%;
