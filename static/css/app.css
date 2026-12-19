@@ -915,11 +915,16 @@ h1 {
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 6px;
     box-sizing: border-box;
     padding: 0;
     border-bottom: 1px solid var(--border-header);
+}
+.action-status::before {
+    content: "";
+    flex: 0 1 30px;
+    min-width: 0;
 }
 .action-output-clear-btn {
     flex: 0 0 auto;
@@ -948,9 +953,9 @@ h1 {
 }
 .action-output {
     width: auto;
-    flex: 0 1 auto;
-    min-width: min(100%, 320px);
-    max-width: 100%;
+    flex: 0 0 auto;
+    min-width: min(calc(100% - 52px), 320px);
+    max-width: calc(100% - 52px);
     min-height: 28px;
     max-height: 28px;
     padding: 6px 14px;

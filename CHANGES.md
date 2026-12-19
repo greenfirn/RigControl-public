@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output left aligned, 30 px from the left edge
+
+- **What:** the action output ( with its clear x and the yellow x ) is left aligned instead of centred, with a 30 px gap before it. The gap is a flex spacer ( `.action-status::before`, basis 30 px ) that shrinks to 0 first when the line needs the room; if the line is still too long it is cut with an ellipsis at the page width minus 52 px, so the clear x stays on screen. The 30 px is measured from the left edge of the page content area ( the body keeps its own side padding ), not from the browser window edge.
+- **Verified:** CSS only, not seen in a browser ( the 52 px reserve for the buttons is an estimate ).
+
 ## Action output width: visible line when collapsed, longest line when expanded
 
 - **What:** refines the entry below. Collapsed, only the first ( visible ) row counts for the width: the other rows are `display: none` while collapsed ( the box only has room for one line anyway ), so a long older row no longer widens it. Expanded, every row counts, the box is as wide as its longest line ( at most the page width ). `app.css` only.
