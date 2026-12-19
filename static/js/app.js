@@ -10879,14 +10879,14 @@ function coinsAddTypedName() {
     const sel = document.getElementById("coins-add-select");
     const name = (document.getElementById("coins-add-name")?.value || "").trim();
     const ticker = (document.getElementById("coins-add-ticker")?.value || "").trim().replace(/[^A-Za-z0-9._-]/g, "").toUpperCase().slice(0, 12);
-    if ((!name && !ticker) || (sel && sel.value)) return;
+    if (sel && sel.value) return;
     let obj;
     try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (err) { return; }
     const old = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
-    if (!old || !obj[old] || typeof obj[old] !== "object") return;
+    if (old === null || old === undefined || !obj[old] || typeof obj[old] !== "object") return;
     const coin = obj[old];
-    if (name) coin.name = name;
-    document.getElementById("coins-add-text").value = JSON.stringify({ [ticker || old]: coin }, null, 2);
+    coin.name = name;
+    document.getElementById("coins-add-text").value = JSON.stringify({ [ticker]: coin }, null, 2);
 }
 function coinsAddOpen() {
     coinsScanCandidates = [];

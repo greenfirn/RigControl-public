@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Add coin: clearing the name / ticker box leaves it empty in the JSON
+
+- What: in the Add/Edit coin popup (new coin), cutting or deleting the coin name or ticker left the last typed value in the JSON. Now an empty name box gives `"name": ""` and an empty ticker box gives an empty key `""` ( fill it in before Test / Apply ). Front end only.
+- Verified: `node --check` only. Not run in a browser.
+
 ## Workers tile format: `# - # / #`
 
 - What: the Workers tile value is now `workers - CPUs / GPUs` (was `workers ( CPUs / GPUs )`); tooltip wording adjusted. Front end only.
