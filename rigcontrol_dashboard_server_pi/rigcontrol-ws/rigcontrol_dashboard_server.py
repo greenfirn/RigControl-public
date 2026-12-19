@@ -4301,9 +4301,20 @@ def coin_scan_site(site, coin="", name="", hints=None):
             if apib not in bases:
                 bases.append(apib)
         rel_paths.sort(key=lambda r: 0 if re.search(r"hash|stat|network|analytic|market|price|block|info|chain", r, re.I) else 1)
-        for rp in rel_paths[:12]:
+        prefixes = []
+        for t in texts:
+            for m in re.finditer(r"[\"'`](/(?:web|api|rest|public|v\d+|api/v\d+))/?[\"'`]", t):
+                if m.group(1) not in prefixes:
+                    prefixes.append(m.group(1))
+        pre_list = prefixes[:3] if prefixes else ["/web", "/api"]
+        for rp in rel_paths[:10]:
             for b in bases[:2] + [origin]:
                 add(b + rp)
+                if not any(rp == q or rp.startswith(q + "/") for q in pre_list + ["/web", "/api"]):
+                    for q in pre_list:
+                        add(b + q + rp)
+        if prefixes:
+            notes.append("Path prefixes read from the scripts: " + ", ".join(prefixes[:3]))
         if rel_paths or bases:
             notes.append("Read from the page scripts: " + (f"paths {', '.join(rel_paths[:6])}" if rel_paths else "no API paths") + "; " + (f"API hosts {', '.join(bases[:3])}" if bases else "no API hosts"))
         elif scripts:
@@ -4327,7 +4338,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
     fetched = []
     tried = 0
     for u in urls:
-        if tried >= 50 or time.time() - start > 55:
+        if tried >= 70 or time.time() - start > 60:
             notes.append("Stopped early ( request or time limit )")
             break
         if u not in kw_urls:
