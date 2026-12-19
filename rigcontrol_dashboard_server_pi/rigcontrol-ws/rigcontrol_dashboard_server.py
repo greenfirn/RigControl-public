@@ -4201,8 +4201,11 @@ def coin_scan_site(site, coin="", name="", hints=None):
     def _depth(c):
         p = c.get("path")
         return 99 if p is None else p.count(".") + p.count("[")
+    def _name_score(c):
+        toks = set(re.split(r"[^a-z0-9]+", str(c.get("path") or "").lower()))
+        return len(toks & {"node", "pool", "miner", "miners", "worker", "workers", "local", "my", "own", "peer", "peers", "share", "shares", "window", "avg", "average"}) - len(toks & {"network", "net", "global", "current"})
     def _key(c):
-        return (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, 0 if (kw_on and _kw(c)) else 1, _depth(c), len(_coin_scan_name(c.get("path"))))
+        return (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, 0 if (kw_on and _kw(c)) else 1, _name_score(c), _depth(c), len(_coin_scan_name(c.get("path"))))
     candidates.sort(key=_key)
     others.sort(key=_key)
     merged = []

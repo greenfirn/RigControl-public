@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: names with network win, node / pool / miner / worker names lose
+
+- **What:** In the order of the found numbers, after the hint, chain address and keyword rules and before the level and name length, a name with `network`, `net`, `global` or `current` in its path scores better, one with `node`, `pool`, `miner`, `worker`, `local`, `my`, `own`, `peer`, `share`, `window`, `avg` or `average` scores worse. `network_hashrate` now comes before `node_hashes_per_second` and `hashrate_now`. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( `network_hashrate` first ). Not run against a real explorer.
+
 ## Scan site: simplest name at the lowest level is the best match
 
 - **What:** The order of the found numbers ( closest to your hint, chain info address, coin keywords, lowest level ) now ends with the shortest key name, so among the same level the simplest name wins ( `hashrate_now` before `network_hashrate` ). The first entry is what the scan selects in each pick list and writes into the JSON, the list shows it as the selected entry ( a line that already has a source keeps "keep as it is" unless the best entry is a close match to a typed hint ). Both servers.
