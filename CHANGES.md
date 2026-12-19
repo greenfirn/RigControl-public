@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Settings > Coins options in a bordered area at the top
+
+**What:** All the options and buttons of the Coins tab are in one grey bordered area at the top, in horizontal groups: Coin panels ( on, refresh ), Actions ( Save, Add/Edit coin, fees, Refresh now, hardware prices ), Power and cost ( default CPU watts, idle CPU, electricity ), CPU watts per model, Hardware ( system price ). The help texts and JSON boxes follow below. No ids changed.
+
+**Verified:** all the element ids checked still present once in index.html. NOT seen in a browser, the layout is unchecked.
+
 ## 2026-12-19 - Simple info panel tooltips
 
 **What:** Tooltips of the coin / earnings / watts / ROI tiles are short now: the tile's numbers in the secondary currency ( only when one is selected ) plus the power cost, the miner / pool fees and the total cost ( power + fees ) of that tile, always shown ( primary, with the secondary in brackets when selected ). The day tile shows only day, the month tile only month ( no more day and month on both ), per coin panels show their own day / week / month. The ROI tile tooltip is "GPU's / system" plus the workers / models without a price. The long detail text was removed.
