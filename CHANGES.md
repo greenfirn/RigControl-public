@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Remove wallpaper X after the WP button
+
+**What:** In the Themes footer the X that removes the main background wallpaper is right after the WP button, it was at the end of the row after BG.
+
+**Verified:** `btn-wallpaper-clear-themes` still once in the page. NOT seen in a browser.
+
 ## 2026-12-19 - Lock icons on its own line
 
 **What:** The "Lock icons ( themes won't change these )" checkbox in the Themes toolbar icons group is on its own line below the other buttons.
