@@ -223,6 +223,22 @@ def resolve_miner(doc):
                 _log(f"[MinerControl] latest version check: {name} GitHub not reachable, using {version or 'nothing'}" )
         else:
             version = fallback
+    elif (not version or version == "0") and MINER_LATEST_VERSIONS:
+        fixed = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/", url)
+        if fixed:
+            old_tag = urllib.parse.unquote(fixed.group(2))
+            tag = _latest_release_tag(fixed.group(1))
+            old_ver = re.sub(r"^[vV]", "", old_tag)
+            new_ver = re.sub(r"^[vV]", "", tag)
+            if not tag:
+                _log(f"[MinerControl] latest version check: {name} GitHub not reachable, keeping {old_tag} from the install link")
+            elif new_ver == old_ver:
+                _log(f"[MinerControl] latest version check: {name} install link {old_tag}, latest on GitHub {tag}: up to date")
+            elif old_ver:
+                url = url.replace(old_ver, new_ver)
+                sha_url = sha_url.replace(old_ver, new_ver)
+                version = new_ver
+                _log(f"[MinerControl] latest version check: {name} install link {old_tag}, latest on GitHub {tag}: installing the latest")
     if version:
         url = url.replace("%VERSION%", version)
         sha_url = sha_url.replace("%VERSION%", version)
