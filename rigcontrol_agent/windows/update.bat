@@ -269,7 +269,7 @@ if errorlevel 1 (
     exit /b 1
 )
 :svcstopped
-del /q "%HERE%stop.request" "%HERE%netstop.log" >nul 2>&1
+del /q "%HERE%stop.request" >nul 2>&1
 echo Stopping the agent...
 powershell -NoProfile -Command "$me=$PID; $run='*'+'%HERE%'+'run.bat*'; $f={ @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -and ( $_.CommandLine -like '*rigcontrol_agent_win.py*' -or ( $_.Name -eq 'cmd.exe' -and $_.CommandLine -like $run ) ) }) }; for($i=0;$i -lt 6;$i++){ $p=& $f; if(-not $p){break}; foreach($x in $p){ try{ Stop-Process -Id $x.ProcessId -Force -ErrorAction Stop; Write-Host ('stopped '+$x.Name+' pid '+$x.ProcessId) }catch{ Write-Host ('could not stop '+$x.Name+' pid '+$x.ProcessId+': '+$_.Exception.Message) } }; Start-Sleep -Seconds 1 }; if(& $f){ exit 1 }"
 if errorlevel 1 (

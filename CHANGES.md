@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## update.bat: shows what net stop says and the service state
 
-- **What:** a real run showed the service still not stopped 15 s after the agent processes were ended, so the stop is stuck in NSSM / the service, not in the agent. `net stop` output was hidden. Now its output goes to `netstop.log` in the agent folder, and `update.bat` prints it together with the service STATE line 3 s into the wait and again before it ends the service process ( the log is removed when the stop is done ).
+- **What:** a real run showed the service still not stopped 15 s after the agent processes were ended, so the stop is stuck in NSSM / the service, not in the agent. `net stop` output was hidden. Now its output goes to `netstop.log` in the agent folder, and `update.bat` prints it together with the service STATE line 3 s into the wait and again before it ends the service process ( the log stays in the agent folder after the run and is overwritten by the next one ).
 - **Verified:** batch read through, not run ( no Windows here ). The `^>` / `2^>^&1` escapes in the `start` line are the usual cmd way, untested here. Hashed file: rerun `tools\make-sha256sums.bat`, push, `get-update.bat`, `update.bat`.
 
 ## update.bat: ends the agent process after 5 s instead of waiting 20 s
