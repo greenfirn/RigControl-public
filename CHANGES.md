@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner version check log line says what is installed
+
+- **What:** for a flightsheet with a fixed GitHub install link the line read "install link 1.0.13, latest on GitHub 1.0.14: installing the latest" even when 1.0.14 was already installed ( it compared the link with GitHub, not with the installed version; the download itself was skipped because the folder was there ). The line now includes the installed version: "install link 1.0.13, installed 1.0.14, latest on GitHub 1.0.14: up to date", or "installing the latest" only when the installed version differs. Log text only, nothing is installed differently.
+- **Verified:** `py_compile` only. Hashed file: rerun `tools\make-sha256sums.bat`, push, `update.bat`.
+
 ## get-update.bat: timeout 10 at the end
 
 - **What:** `get-update.bat` ends with `timeout /t 10` ( also before each error exit ) so the window stays 10 seconds and then closes; no "Press any key". Run by the dashboard ( no keyboard ) `timeout` returns at once.

@@ -238,7 +238,8 @@ def resolve_miner(doc):
                 url = url.replace(old_ver, new_ver)
                 sha_url = sha_url.replace(old_ver, new_ver)
                 version = new_ver
-                _log(f"[MinerControl] latest version check: {name} install link {old_tag}, latest on GitHub {tag}: installing the latest")
+                had = _installed_version(name)
+                _log(f"[MinerControl] latest version check: {name} install link {old_tag}, installed {had or 'none'}, latest on GitHub {tag}" + ( ": up to date" if had == new_ver else ": installing the latest" ))
     if version:
         url = url.replace("%VERSION%", version)
         sha_url = sha_url.replace("%VERSION%", version)
