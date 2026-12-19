@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU Estimates rows: no idle watts
+
+- What: The starred "( your workers )" rows on CPU Estimates now use only the CPU model watts, no idle system watts. GPU rows unchanged.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## GPU Estimates: rows for your own GPU workers (coins.json coins)
+
+- What: Same starred rows as the CPU tab, on Profitability > GPU Estimates: one "<GPU model(s)> ( your workers )" row per GPU model set on your workers, best coin from coins.json by profit / revenue per day from the measured hashrate (net of fees), GPU power draw (+ idle system watts) and your kWh price, so you can compare the * row with hashrate.no's estimate for the same GPU. Only coins whose worker types include gpu and that the worker is mining now.
+- Verified: `node --check static/js/app.js` only. Not run in a browser or against a real worker.
+
+## CPU Estimates: rows for your own CPU workers (coins.json coins)
+
+- What: On Profitability > CPU Estimates, one starred row per CPU model on your workers ( "<CPU> ( your workers )" ) shows the best coin from coins.json (e.g. ZMR) by profit and by revenue per day. Computed from the workers' measured CPU hashrate (net of miner/pool fees), the coin's network data and price, CPU model watts + idle watts and your electricity price. Needs Coin profit enabled and the worker mining on CPU now. Table header now says "CPU" on this tab. Click a row for the coin ranking.
+- Verified: `node --check static/js/app.js` only. Not run in a browser or against a real worker.
+
 ## 2026-12-19 - Coins sub tab named Coins Estimate
 
 **What:** The Profitability Coins sub tab ( tab button and heading ) is named "Coins Estimate" in `profitability.json`.
