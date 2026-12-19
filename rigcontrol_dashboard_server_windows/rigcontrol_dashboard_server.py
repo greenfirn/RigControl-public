@@ -3927,7 +3927,7 @@ def _coin_scan_get(url, limit=1_000_000, timeout=8):
                 raise
             url = urljoin(url, loc)
     raise ValueError("too many redirects")
-def _coin_scan_flatten(obj, prefix="", depth=0, out=None, coin=()):
+def _coin_scan_flatten(obj, prefix="", depth=0, out=None, coin=(), sel=()):
     """( path, number ) for every numeric value, paths use the same a.b[0].c form as the coin sources, a list item that mentions the coin text gets a [key=text] path"""
     if out is None:
         out = []
@@ -3937,20 +3937,29 @@ def _coin_scan_flatten(obj, prefix="", depth=0, out=None, coin=()):
         for k, v in obj.items():
             if re.search(r"[.\[\]]", str(k)):
                 continue
-            _coin_scan_flatten(v, f"{prefix}.{k}" if prefix else str(k), depth + 1, out, coin)
+            _coin_scan_flatten(v, f"{prefix}.{k}" if prefix else str(k), depth + 1, out, coin, sel)
     elif isinstance(obj, list):
         hit = set()
-        if coin:
+        if sel:
+            for i, v in enumerate(obj[:2000]):
+                if isinstance(v, dict):
+                    for sk, sv in sel:
+                        v2 = v.get(sk)
+                        if isinstance(v2, str) and not re.search(r"[\[\]]", v2) and (sv in v2.lower() if sv else any(t in v2.lower() for t in coin)):
+                            hit.add(i)
+                            _coin_scan_flatten(v, f"{prefix}[{sk}={v2}]", depth + 1, out, coin, sel)
+                            break
+        elif coin:
             for i, v in enumerate(obj[:2000]):
                 if isinstance(v, dict):
                     for k2, v2 in v.items():
                         if isinstance(v2, str) and any(t in v2.lower() for t in coin) and not re.search(r"[\[\]]", v2) and not re.search(r"[\[\]=]", str(k2)):
                             hit.add(i)
-                            _coin_scan_flatten(v, f"{prefix}[{k2}={v2}]", depth + 1, out, coin)
+                            _coin_scan_flatten(v, f"{prefix}[{k2}={v2}]", depth + 1, out, coin, sel)
                             break
         for i, v in enumerate(obj[:5]):
             if i not in hit:
-                _coin_scan_flatten(v, f"{prefix}[{i}]", depth + 1, out, coin)
+                _coin_scan_flatten(v, f"{prefix}[{i}]", depth + 1, out, coin, sel)
     elif isinstance(obj, bool) or obj is None:
         pass
     elif isinstance(obj, (int, float)):
@@ -4041,6 +4050,17 @@ def coin_scan_site(site, coin="", name="", hints=None):
     except ValueError:
         height = None
     height_urls = {}
+    sel = []
+    kw_fields = []
+    for tok in re.split(r"[\s,;]+", str((hints or {}).get("price_keys") or "").strip()):
+        if not tok:
+            continue
+        if "=" in tok:
+            sk, _, sv = tok.partition("=")
+            if sk:
+                sel.append((sk, sv.lower()))
+        else:
+            kw_fields.append(tok.lower())
     notes = []
     start = time.time()
     import urllib.error
@@ -4145,7 +4165,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
                 j = json.loads(raw.decode("utf-8", "replace"))
         except Exception:
             continue
-        leaves = _coin_scan_flatten(j, coin=coin)
+        leaves = _coin_scan_flatten(j, coin=coin, sel=tuple(sel))
         if not leaves:
             continue
         fetched.append(u)
@@ -4157,6 +4177,10 @@ def coin_scan_site(site, coin="", name="", hints=None):
             nr = _coin_scan_near(v, hint_nums) if hint_nums else None
             if nr:
                 candidates.append({"kind": nr[0], "url": u, "path": path, "value": v, "near": round(nr[1], 4), "scale": nr[2]})
+                continue
+            lastkey = ([x for x in re.split(r"[.\[\]]+", path) if x and not x.isdigit() and "=" not in x] or [""])[-1].lower()
+            if kw_fields and v > 0 and any(fld == lastkey or fld in lastkey for fld in kw_fields):
+                candidates.append({"kind": "price", "url": u, "path": path, "value": v, "keyfield": True})
                 continue
             for kind, rx in COIN_SCAN_KINDS:
                 if rx.search(_coin_scan_name(path)) and (kind != "price" or v > 0):
@@ -4212,6 +4236,8 @@ def coin_scan_site(site, coin="", name="", hints=None):
     kw_on = bool(coin) and any(_kw(c) for c in candidates + others)
     if coin and not kw_on:
         notes.append("The coin name / ticker did not match anything useful, so it was ignored")
+    elif coin:
+        notes.append("Keywords used: " + ", ".join(coin))
     def _depth(c):
         p = c.get("path")
         return 99 if p is None else p.count(".") + p.count("[")
@@ -4227,10 +4253,13 @@ def coin_scan_site(site, coin="", name="", hints=None):
         segs = [x for x in re.split(r"[.\[\]]+", str(c.get("path") or "")) if x and not x.isdigit() and "=" not in x]
         last = segs[-1].lower() if segs else ""
         return 0 if last in {"hashrate": ("hashrate", "network_hashrate"), "block_time": ("block_time", "blocktime", "block_time_s"), "reward": ("block_reward", "reward"), "price": ("price", "price_usd", "last_price")}.get(c.get("kind"), ()) else 1
+    def _keyrank(c):
+        hit_sel = any(f"[{sk}=" in str(c.get("path") or "") for sk, _ in sel)
+        return 0 if c.get("keyfield") and hit_sel else (1 if c.get("keyfield") or hit_sel else 2)
     def _current(c):
         return 0 if "current" in set(re.split(r"[^a-z0-9]+", str(c.get("path") or "").lower())) else 1
     def _key(c):
-        return (0 if "near" in c else 1, c.get("near", 9), 0 if c.get("chain") else 1, _current(c), _plain(c), 0 if (kw_on and _kw(c)) else 1, _name_score(c), _depth(c), len(_coin_scan_name(c.get("path"))))
+        return (0 if "near" in c else 1, c.get("near", 9), _keyrank(c), 0 if c.get("chain") else 1, _current(c), _plain(c), 0 if (kw_on and _kw(c)) else 1, _name_score(c), _depth(c), len(_coin_scan_name(c.get("path"))))
     candidates.sort(key=_key)
     others.sort(key=_key)
     merged = []
@@ -5731,7 +5760,7 @@ async def scan_coin_site(payload: dict):
         raise HTTPException(502, f"Could not read that page ( {e} )")
     if price_url:
         try:
-            pr = await asyncio.to_thread(coin_scan_site, price_url, coin, name, {"price": (hints or {}).get("price")})
+            pr = await asyncio.to_thread(coin_scan_site, price_url, coin, name, {"price": (hints or {}).get("price"), "price_keys": (hints or {}).get("price_keys")})
         except Exception as e:
             res["notes"].append(f"Price site: could not read it ( {e} )")
             pr = None

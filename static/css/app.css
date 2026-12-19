@@ -11388,7 +11388,7 @@ body #templates-coin-modal .cmd-btn.cancel:hover {
     background: var(--button-close-qa-hover-bg);
 }
 .coins-add-textarea {
-    min-height: 320px;
+    min-height: 150px;
 }
 .coins-add-site {
     flex: 1 1 auto;
@@ -11414,10 +11414,17 @@ body #templates-coin-modal .cmd-btn.cancel:hover {
     text-transform: uppercase;
 }
 body #coins-add-modal .cmd-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(70vw, 1000px);
+    max-width: 95vw;
     min-width: 520px;
-    min-height: 380px;
+    max-height: 86vh;
+    min-height: 300px;
 }
 body #coins-add-modal .cmd-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
 }
 .coins-add-hint {

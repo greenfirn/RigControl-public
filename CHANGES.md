@@ -1,5 +1,30 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan: a later scan replaces an earlier automatic pick
+
+- **What:** A first scan ( before the ticker / keywords were typed ) picked `[0].last_price` by itself; a second scan with the ticker listed `[ticker_id=ZMR_USDT].last_price` first but kept the first pick, because the line already had a source ( only a close match to a hint could replace it ). Now a pick the scan made itself is replaced by the next scan's best entry, as long as you did not change that list yourself ( a pick you made, or the source of an existing coin, is still kept unless the best entry is a close match to a typed hint ). Applies to Scan site and Scan price site.
+- **Verified:** `node --check`; jsdom run ( first price scan picks `[0].last_price`, the second scan with the ZMR row first replaces it ). Not looked at in a browser.
+
+## Add/Edit coin popup opens smaller
+
+- **What:** With all the scan rows the Add/Edit coin popup opened taller than the screen. It now opens at most 86% of the window height ( header and buttons stay in view, the middle part scrolls ), 70% of the window width ( at most 1000 px ), and the JSON box has a 150 px minimum instead of 320 px. The corner sizer still works.
+- **Verified:** CSS only, not looked at in a browser.
+
+## Price site scan: ticker / coin name hints and the Price keys reach the price site scan
+
+- **What:** The scan of the Price site always got the coin ticker and name as keywords, but the new **Price keys** words only reached the explorer scan, not the price site scan ( in the scan request the price address was scanned with the price hint only ). Now the price site scan gets the Price keys too, and the scan notes say which keywords were used ( "Keywords used: zmr, zecnero" ), or that they matched nothing and were ignored. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake ticker list with ticker `zmr` and name `zecnero` ( the ZMR row found by its `ticker_id`, note shows the keywords ). Not run against a real exchange.
+
+## Price scan: keywords like `ticker_id= last_price`
+
+- **What:** New **Price keys** box ( Add/Edit coin popup, under the Price site ) with words that help to find the price, separated by spaces: `key=` picks the list entry whose key holds the coin ticker / name ( `ticker_id=` ), `key=TEXT` picks the entry holding that text ( `ticker_id=ZMR_USDT` ), a plain word is the name of the field with the price ( `last_price`, also found when it is part of a longer name ). Entries found by both the entry key and the field name are listed first, then either one, before the other rules. Used by Scan site and Scan price site. Picking an existing coin fills the box from its price path ( ZMR: `ticker_id= last_price` ). Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake ticker list ( `ticker_id=ZMR last_price`, `last_price`, `ticker_id=` all list `tickers[ticker_id=ZMR_USDT].last_price` first ); jsdom run ( prefill from ZMR, sent with both scan buttons ). Not run against a real exchange or in a browser.
+
+## Add/Edit coin: Scan price site button
+
+- **What:** New **Scan price site** button beside the Price site box. It scans only that address ( a web page or an API address, the same scanner as the explorer scan, with the ticker / name keywords and the price hint ) and updates only the Price list: the other lists and their picks stay as they are, older price site entries are replaced, the best price is picked when the price line is not set yet or the best entry is a close match to the price hint. The button is disabled in view-only mode. No server change ( the scan endpoint already took a price address alone ).
+- **Verified:** `node --check`; jsdom run ( explorer scan then two price site scans: only the Price list changes, the hashrate source stays, the price is picked ). Not run against a real exchange or in a browser.
+
 ## Open dashboard pages offer a reload after an update
 
 - **What:** The server can not clear a browser's cache ( the static files are already sent with no-cache, so a reload loads the new ones ), but an already open page keeps running the old code. New `GET /api/build` ( both servers ) returns a short id made from the size and change time of `index.html`, `js/app.js` and `css/app.css`. The page reads it at load, again every 60 seconds and whenever the WebSocket reconnects ( for example after the server restarted ); when it differs a yellow line **The dashboard was updated: click here to reload the page** is pinned at the top of the action output. Clicking it reloads the page. It never reloads by itself, so a dialog or an unsaved edit is not lost.

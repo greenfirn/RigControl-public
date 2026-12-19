@@ -907,6 +907,12 @@
                 <div class="settings-row-horizontal templates-miner-select-row">
                     <label for="coins-add-price-site">Price site</label>
                     <input type="text" id="coins-add-price-site" class="fs-field-input coins-add-site" placeholder="optional, a different site for the price ( an exchange or price page )" spellcheck="false" title="The price is often not on the explorer: give an exchange or price page here, Scan site reads it too and lists its price numbers in the Price list ( the coin ticker and the price hint help to pick the right one ). With the Explorer box empty only this site is scanned">
+                    <button class="cmd-btn secondary" id="btn-coins-add-scanprice" title="Scans only the price site ( a web page or an API address ) and updates the Price list, the other lists stay as they are">Scan price site</button>
+                </div>
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="coins-add-price-keys">Price keys</label>
+                    <input type="text" id="coins-add-price-keys" class="fs-field-input coins-add-site" placeholder="keywords for the price, like  ticker_id=  last_price" spellcheck="false" title="Words to find the price by, separated by spaces: key= picks the list entry whose key holds the coin ticker / name ( ticker_id= ), key=TEXT picks the entry holding that text ( ticker_id=ZMR_USDT ), a plain word is the name of the field with the price ( last_price ). Used by Scan site and Scan price site">
+
                 </div>
                 <div id="coins-add-scan" class="coins-add-scan hidden">
                     <div class="input-help" id="coins-add-scan-info"></div>
