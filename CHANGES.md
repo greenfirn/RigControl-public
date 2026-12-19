@@ -4,6 +4,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **What:** Settings > Coins has a Hardware prices box (`{ "gpus": { "text in GPU name": price }, "cpus": { ... } }`, longest match, case ignored) and a System price per worker, in the primary currency (saved with the currency code). New tile after Earnings | profit: Estimated ROI ( days ) = `GPU's | system`, hardware cost / current profit per day ( earnings after fees minus electricity ). The system side is CPU prices + system price, against the CPU-mining profit. The tooltip says GPU's / system, lists per-worker costs and models without a price. Needs coin prices and an electricity price set. Server: `hardware` saved in `rigcontrol_config.json`, in config GET / PUT, both servers.
 
+A GPU, CPU or system price of 0 means paid off: that side shows 0 days ( "--" only when no price is set or the profit is not positive ).
+
 **Verified:** `py_compile` both servers, `node --check app.js`, node test of the price matching. NOT run on a real server, browser or with real workers.
 
 ## 2026-12-19 - Primary / secondary currency and electricity currency

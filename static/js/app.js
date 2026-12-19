@@ -8473,7 +8473,7 @@ function hwPriceFor(map, name) {
 function hardwareCost(rigNames) {
     const hw = (coinProfit && coinProfit.hardware) || {};
     const rate = coinFxRate(hw.currency || "USD") || 1;
-    const out = { gpu: 0, cpu: 0, sys: 0, missing: [], lines: [] };
+    const out = { gpu: 0, cpu: 0, sys: 0, gpuN: 0, cpuN: 0, missing: [], lines: [] };
     rigNames.forEach((name) => {
         const d = rigsState[name]?.data;
         if (!d) return;
@@ -8483,13 +8483,13 @@ function hardwareCost(rigNames) {
         gpus.forEach((x) => {
             const n = DataHelper.getGpuName(x);
             const pr = hwPriceFor(hw.gpus, n);
-            if (pr === null) out.missing.push(`${name}: GPU ${n || "unknown"}`); else g += pr / rate;
+            if (pr === null) out.missing.push(`${name}: GPU ${n || "unknown"}`); else { g += pr / rate; out.gpuN++; }
         });
         const ci = wdCpuInfo(d);
         let c = 0;
         if (ci && ci.brand) {
             const pr = hwPriceFor(hw.cpus, ci.brand);
-            if (pr === null) out.missing.push(`${name}: CPU ${ci.brand}`); else c = pr * Math.max(1, Number(d.cpu_info && d.cpu_info.sockets) || 1) / rate;
+            if (pr === null) out.missing.push(`${name}: CPU ${ci.brand}`); else { out.cpuN++; c = pr * Math.max(1, Number(d.cpu_info && d.cpu_info.sockets) || 1) / rate; }
         }
         const sy = (Number(hw.system) || 0) / rate;
         out.gpu += g; out.cpu += c; out.sys += sy;
@@ -8555,11 +8555,12 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     }
     const hwc = hardwareCost(rigNames);
     const sysCost = hwc.cpu + hwc.sys;
-    if (anyPrice && keWh > 0 && (hwc.gpu > 0 || sysCost > 0)) {
+    const hasGpuSide = hwc.gpuN > 0, hasSysSide = hwc.cpuN > 0 || hwc.sys > 0;
+    if (anyPrice && keWh > 0 && (hasGpuSide || hasSysSide)) {
         const profGpu = usdType.gpu - (wattsType.gpu / 1000) * 24 * keWh;
         const profSys = usdType.cpu - (wattsType.cpu / 1000) * 24 * keWh;
-        const days = (cost, prof) => (cost > 0 && prof > 0 ? `${Math.ceil(cost / prof)}` : "--");
-        const dG = days(hwc.gpu, profGpu), dS = days(sysCost, profSys);
+        const days = (has, cost, prof) => (!has ? "--" : cost <= 0 ? "0" : prof > 0 ? `${Math.ceil(cost / prof)}` : "--");
+        const dG = days(hasGpuSide, hwc.gpu, profGpu), dS = days(hasSysSide, sysCost, profSys);
         const roiTip = `Estimated ROI, days to earn the hardware back from the current profit per day ( earnings after fees minus electricity ), ${rigNames.length} selected worker(s)\nGPU's / system: ${dG} / ${dS} days\nGPU's: cost ${fmtCoinUsd(hwc.gpu)}, profit ${fmtCoinUsd(profGpu)} per day\nSystem ( CPU ${fmtCoinUsd(hwc.cpu)} + system ${fmtCoinUsd(hwc.sys)} ): cost ${fmtCoinUsd(sysCost)}, profit ${fmtCoinUsd(profSys)} per day ( CPU mining )\nPrices are set in Settings, Coins${hwc.lines.length ? `\n${hwc.lines.join("\n")}` : ""}${hwc.missing.length ? `\nNo price for:\n${hwc.missing.join("\n")}` : ""}${fxLine()}`;
         out.push(`
         <div class="stat-panel" title="${escapeHtml(roiTip)}">
