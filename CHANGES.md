@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes > Colors and sizes: "Text" group moved to the bottom right
+
+- **What:** the "Text" box moved from the top of the left column to the bottom of the right column, under "Worker list". Contents and ids unchanged. Markup move only.
+- **Verified:** jsdom: the Text group is in the last column after "Worker list", all its inputs still exist once. Not seen in a browser.
+
+## Themes > Colors and sizes: background / frame rows moved to "Page and tabs"
+
+- **What:** All Backgrounds, Flat Panel Background, Tab Frame Border and Tab Frame Background moved from "Popouts and modules" to the end of the "Page and tabs" box. Same ids, so saving, themes and the All Backgrounds behaviour are unchanged. Markup move only.
+- **Verified:** jsdom: each id exists once and sits in the "Page and tabs" group, none left in "Popouts and modules". Not seen in a browser.
+
 ## Themes > Colors and sizes: new "Popouts" group
 
 - **What:** the popout related rows moved out of "Popouts and modules" into a new "Popouts" box right under it: Docker/Miner Popout, Docker Detail Boxes, Miner Details Bg, Docker Header Text, Miner Details Text, Popout Border. Same input ids, so saving, themes and the colour/size mapping are unchanged; "Popouts and modules" keeps the list, background, frame, Input and Editor rows. Markup move only.

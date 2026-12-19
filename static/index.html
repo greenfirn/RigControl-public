@@ -1403,38 +1403,6 @@
                 <div class="color-scheme-scroll-wrap">
                 <div class="color-scheme-boxes">
                     <div class="color-scheme-col">
-<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
-                        <div class="color-scheme-group-title">Text</div>
-<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
-                        <div class="color-picker-row">
-<label for="color-text-primary">Primary Text</label>
-<span class="size-cell"><input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text size (Input Text): Text box input text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-primary" class="color-picker-input" title="Primary text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-secondary">Secondary Text</label>
-<span class="size-cell"><input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Text size (Labels): Field label text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-secondary" class="color-picker-input" title="Secondary / muted text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-accent">Accent Text</label>
-<span class="size-cell"><input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Text size (Section Headers): Section header text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-accent" class="color-picker-input" title="Accent (links, highlights) text color">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-text-muted">Muted Text</label>
-<span class="size-cell"><input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Text size (Hint Text): Hint / help text size"></span>
-<span class="color-cell">
-<input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
-</span>
-</div>
-                    </div>
 <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3">
                         <div class="color-scheme-group-title">Page and tabs</div>
 <span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
@@ -1491,6 +1459,34 @@
 <span class="size-cell"><input type="number" id="size-tab" class="size-picker-input" min="8" max="24" step="1" title="Text size (Tabs): Side panel tab text size"></span>
 <span class="color-cell"><span class="color-pick"><span class="color-pick-cap">Color</span><input type="color" id="color-nav-tab-text" class="color-picker-input" title="Tab text colour ( inactive tabs )"></span><span class="color-pick"><span class="color-pick-cap">Active</span><input type="color" id="color-nav-tab-text-active" class="color-picker-input" title="Tab text colour ( selected tab )"></span><span class="color-pick"><span class="color-pick-cap">Hover</span><input type="color" id="color-nav-tab-text-hover" class="color-picker-input" title="Tab text colour ( on hover )"></span></span>
 </div>
+                        <div class="color-picker-row">
+<label for="color-bg-all">All Backgrounds</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-bg-all" class="color-picker-input" title="One colour for Info Panels, Module Backgrounds and Flat Panel Background together. It replaces the three values; changing one of them afterwards still works.">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-surface-flat">Flat Panel Background</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-surface-flat" class="color-picker-input" title="Dark background inside the tab panels, Overview / GPU's / CPU's and popups">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-border-frame">Tab Frame Border</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-border-frame" class="color-picker-input" title="Grey frame line around the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules ( Send Cmd, Logs / Configs, Quick Actions, updates, Color Scheme and the popups ). Follows Popout Border until you change it">
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-frame-fill">Tab Frame Background</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input type="color" id="color-frame-fill" class="color-picker-input" title="The grey band of the frame around the dark area in the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules. Follows Module Backgrounds until you change it">
+</span>
+</div>
                     </div>
 <div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
                         <div class="color-scheme-group-title">Watchdog and status</div>
@@ -1537,38 +1533,10 @@
 <span class="color-cell"><input type="color" id="color-list-item-title-text" class="color-picker-input" title="Text colour of the list titles in windows"></span>
 </div>
                         <div class="color-picker-row">
-<label for="color-bg-all">All Backgrounds</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-bg-all" class="color-picker-input" title="One colour for Info Panels, Module Backgrounds and Flat Panel Background together. It replaces the three values; changing one of them afterwards still works.">
-</span>
-</div>
-                        <div class="color-picker-row">
 <label for="color-surface-modal">Module Backgrounds</label>
 <span class="size-cell"></span>
 <span class="color-cell">
 <input type="color" id="color-surface-modal" class="color-picker-input" title="Modal / module dialog background">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-surface-flat">Flat Panel Background</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-surface-flat" class="color-picker-input" title="Dark background inside the tab panels, Overview / GPU's / CPU's and popups">
-</span>
-</div>
-                        <div class="color-picker-row">
-<label for="color-border-frame">Tab Frame Border</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-border-frame" class="color-picker-input" title="Grey frame line around the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules ( Send Cmd, Logs / Configs, Quick Actions, updates, Color Scheme and the popups ). Follows Popout Border until you change it">
-</span>
-</div>
-<div class="color-picker-row">
-<label for="color-frame-fill">Tab Frame Background</label>
-<span class="size-cell"></span>
-<span class="color-cell">
-<input type="color" id="color-frame-fill" class="color-picker-input" title="The grey band of the frame around the dark area in the tab panels ( Overview, GPU's, CPU's, Worker details, Stats, Wallets, Flight Sheets, Overclocking, Watchdog, Status Log, Settings ) and the floating modules. Follows Module Backgrounds until you change it">
 </span>
 </div>
 <div class="color-picker-row">
@@ -1693,6 +1661,38 @@
 <span class="size-cell"></span>
 <span class="color-cell">
 <input type="color" id="color-list-item-selected" class="color-picker-input" title="Background of the selected worker / list item">
+</span>
+</div>
+                    </div>
+<div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:2">
+                        <div class="color-scheme-group-title">Text</div>
+<span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span>
+                        <div class="color-picker-row">
+<label for="color-text-primary">Primary Text</label>
+<span class="size-cell"><input type="number" id="size-input" class="size-picker-input" min="8" max="24" step="1" title="Text size (Input Text): Text box input text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-primary" class="color-picker-input" title="Primary text color">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-text-secondary">Secondary Text</label>
+<span class="size-cell"><input type="number" id="size-label" class="size-picker-input" min="8" max="24" step="1" title="Text size (Labels): Field label text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-secondary" class="color-picker-input" title="Secondary / muted text color">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-text-accent">Accent Text</label>
+<span class="size-cell"><input type="number" id="size-section-header" class="size-picker-input" min="8" max="24" step="1" title="Text size (Section Headers): Section header text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-accent" class="color-picker-input" title="Accent (links, highlights) text color">
+</span>
+</div>
+                        <div class="color-picker-row">
+<label for="color-text-muted">Muted Text</label>
+<span class="size-cell"><input type="number" id="size-hint" class="size-picker-input" min="8" max="24" step="1" title="Text size (Hint Text): Hint / help text size"></span>
+<span class="color-cell">
+<input type="color" id="color-text-muted" class="color-picker-input" title="Muted text color (GPU table header/vendor, hints, etc.)">
 </span>
 </div>
                     </div>
