@@ -8579,21 +8579,21 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     `);
     }
     const hwc = hardwareCost(rigNames);
-    const sysCost = hwc.cpu + hwc.sys;
-    const hasGpuSide = hwc.gpuN > 0, hasSysSide = hwc.cpuN > 0 || hwc.sysN > 0;
-    if (anyPrice && keWh > 0 && (hasGpuSide || hasSysSide)) {
-        const profGpu = usdType.gpu - (wattsType.gpu / 1000) * 24 * keWh;
-        const profSys = usdType.cpu - (wattsType.cpu / 1000) * 24 * keWh;
-        const days = (has, cost, prof) => (!has ? "--" : cost <= 0 ? "0" : prof > 0 ? `${Math.ceil(cost / prof)}` : "--");
-        const dG = days(hasGpuSide, hwc.gpu, profGpu), dS = days(hasSysSide, sysCost, profSys);
+    const totalHw = hwc.gpu + hwc.cpu + hwc.sys;
+    if (anyPrice && keWh > 0 && (hwc.gpuN > 0 || hwc.cpuN > 0 || hwc.sysN > 0)) {
+        const profitDay = usdDay - (cost !== null ? cost : 0);
+        const partDays = (c) => (c <= 0 ? "0" : profitDay > 0 ? `${Math.ceil(c / profitDay)}` : "--");
+        const dTotal = totalHw <= 0 ? "0" : profitDay > 0 ? `${Math.ceil(totalHw / profitDay)}` : "--";
         const roiTip = tipLines(
-            hasGpuSide ? `GPU's: ${fmtCoinUsd(hwc.gpu)} / ${fmtCoinUsd(profGpu)} per day = ${dG} days` : "",
-            hasSysSide ? `System: ${fmtCoinUsd(sysCost)} ( CPU ${fmtCoinUsd(hwc.cpu)} + system ${fmtCoinUsd(hwc.sys)} ) / ${fmtCoinUsd(profSys)} per day = ${dS} days` : "",
+            `Total cost ${fmtCoinUsd(totalHw)} / total profit ${fmtCoinUsd(profitDay)} per day = ${dTotal} days`,
+            `GPU's ${fmtCoinUsd(hwc.gpu)} = ${partDays(hwc.gpu)} days`,
+            `CPU's ${fmtCoinUsd(hwc.cpu)} = ${partDays(hwc.cpu)} days`,
+            `System ${fmtCoinUsd(hwc.sys)} = ${partDays(hwc.sys)} days`,
             "Profit per day = earnings after fees - electricity",
             hwc.missing.length ? `No price for:\n${hwc.missing.join("\n")}` : "");
         out.push(`
         <div class="stat-panel" title="${escapeHtml(roiTip)}">
-            <div class="stat-panel-value">${escapeHtml(`${dG} | ${dS}`)}</div>
+            <div class="stat-panel-value">${escapeHtml(dTotal)}</div>
             <div class="stat-panel-label">Estimated ROI ( days )</div>
         </div>
     `);

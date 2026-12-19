@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - ROI is one total
+
+**What:** The Estimated ROI tile is one number now: total hardware cost ( GPU + CPU + system prices ) / total profit per day ( earnings after fees - electricity, all selected workers ) in days. The tooltip shows the total cost, the total profit per day, the days for the GPU's, CPU's and system cost each ( each cost / the same total profit per day ) and the models without a price. 0 total cost shows 0 days, no profit shows "--".
+
+**Verified:** `node --check app.js`. NOT seen in a browser.
+
 ## 2026-12-19 - ROI tooltip shows the calculation
 
 **What:** The Estimated ROI tooltip shows the values used, in the primary currency: GPU's hardware cost / profit per day = days, system ( CPU + system prices ) cost / profit per day = days, and the workers / models without a price.
