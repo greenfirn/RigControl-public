@@ -255,7 +255,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0, "backups": {}}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
 profit_keys: dict = {}
@@ -2526,6 +2526,11 @@ def load_all_settings():
                 coin_profit["refresh_minutes"] = max(1, min(1440, int(_cp.get("refresh_minutes") or 10)))
                 coin_profit.update(_coin_power_clean(_cp))
                 coins_legacy_from_config = _cp.get("coins")
+                try:
+                    validate_coin_backups(_cp.get("backups") or {})
+                    coin_profit["backups"] = _cp.get("backups") or {}
+                except ValueError as e:
+                    log(f"[CoinProfit] Backup sources in the config ignored: {e}")
             action_notices[:] = [n for n in (config.get("action_notices") or []) if isinstance(n, dict) and n.get("text")][-20:]
             if not isinstance(miner_version_check.get("latest"), dict):
                 miner_version_check["latest"] = {}
@@ -3614,6 +3619,8 @@ def load_coin_profit_coins():
             if sym not in merged:
                 merged[sym] = fc
                 continue
+            if not isinstance(fc, dict) or not isinstance(merged[sym], dict):
+                continue
             for k, v in fc.items():
                 if merged[sym].get(k) is None:
                     merged[sym][k] = v
@@ -3780,7 +3787,7 @@ def profit_fetch(sub, key):
         res["message"] = _profit_redact(f"Request failed: {e}", key)
     return res
 def _coin_profit_config():
-    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"]}
+    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"], "backups": coin_profit.get("backups") or {}}
     if coins_in_config:
         d["coins"] = coin_profit["coins"]
     return d
@@ -3832,41 +3839,110 @@ def _coin_fetch_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "RigControl-dashboard", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read(2_000_000).decode("utf-8"))
+def _coin_defs(c):
+    return [c]
+def _coin_specs(spec):
+    """A source is one spec, or a list of specs: the first is the main one, the others are backups tried in that order"""
+    if isinstance(spec, list):
+        return spec
+    return [spec]
+_COIN_BACKUP_KEYS = ("network_hashrate_hs", "block_time_s", "reward", "price_usd")
+def validate_coin_backups(b):
+    """Backup sources: { SYM: { network_hashrate_hs | block_time_s | reward | price_usd: [ {value} or {url, path}, ... ] } }, tried in order after the main source in coins.json"""
+    if not isinstance(b, dict):
+        raise ValueError("backups must be an object ( symbol: { source: [ ... ] } )")
+    for sym, srcs in b.items():
+        if not isinstance(srcs, dict):
+            raise ValueError(f"backups {sym}: must be an object")
+        for key, lst in srcs.items():
+            if key not in _COIN_BACKUP_KEYS:
+                raise ValueError(f"backups {sym}: {key} is not one of {', '.join(_COIN_BACKUP_KEYS)}")
+            specs = _coin_specs(lst)
+            if not specs:
+                raise ValueError(f"backups {sym}.{key}: the list is empty")
+            for n, sp in enumerate(specs):
+                lab = f"backups {sym}.{key}[{n}]"
+                if not isinstance(sp, dict) or not ("value" in sp or ("url" in sp and "path" in sp)):
+                    raise ValueError(f"{lab} needs value, or url and path")
+                if "url" in sp and not _coin_url_ok(sp["url"]):
+                    raise ValueError(f"{lab}.url must be a public http / https address")
+                for mk in ("multiplier", "divisor"):
+                    if mk in sp and (isinstance(sp[mk], bool) or not isinstance(sp[mk], (int, float)) or sp[mk] <= 0):
+                        raise ValueError(f"{lab}.{mk} must be a number above 0")
+def _coin_resolve(defs, cache, backup=None):
+    """Network hashrate, block time, reward ( coins ) and price of one coin, every value from the first source spec of its list that gives a number"""
+    c = defs[0]
+    src = c.get("sources") or {}
+    out, errs, used = {}, [], []
+    for key, specs in (("network_hashrate_hs", src.get("network_hashrate_hs")), ("block_time_s", src.get("block_time_s")),
+                       ("reward_coins", src.get("reward")), ("price_usd", c.get("price_usd"))):
+        val, last = None, None
+        bkey = "reward" if key == "reward_coins" else key
+        extra = _coin_specs((backup or {}).get(bkey)) if isinstance(backup, dict) and (backup or {}).get(bkey) is not None else []
+        for i, spec in enumerate([x for x in _coin_specs(specs) if x is not None] + extra):
+            try:
+                v = _coin_source_value(spec, cache)
+                if v is not None and key == "reward_coins":
+                    div = float((spec.get("divisor") if isinstance(spec, dict) and spec.get("divisor") else c.get("reward_divisor")) or 1)
+                    v = v / div if div else None
+            except Exception as e:
+                last = e
+                continue
+            if v is not None:
+                val = v
+                if i:
+                    used.append(f"{key} from backup {i}")
+                break
+        out[key] = val
+        if val is None and last is not None:
+            errs.append((f"price: {str(last)[:150]}" if key == "price_usd" else str(last)[:150]))
+    return out, errs, used
 def validate_coin_profit_coins(coins):
     """Raises ValueError with a readable message when the coin JSON is not usable"""
     if not isinstance(coins, dict):
         raise ValueError("coins must be an object ( symbol: {...} )")
-    for sym, c in coins.items():
-        if not re.match(r"^[A-Za-z0-9._-]{1,12}$", str(sym)):
-            raise ValueError(f"{sym}: the symbol must be 1-12 letters / digits")
-        if not isinstance(c, dict):
-            raise ValueError(f"{sym}: must be an object")
-        algos = c.get("algos")
-        if not isinstance(algos, list) or not algos or not all(isinstance(a, str) and a.strip() for a in algos):
-            raise ValueError(f"{sym}: algos must be a list of algorithm names")
-        wt = c.get("worker_types", ["cpu", "gpu"])
-        if not isinstance(wt, list) or not wt or not all(t in ("cpu", "gpu") for t in wt):
-            raise ValueError(f"{sym}: worker_types must be a list of cpu / gpu")
-        src = c.get("sources")
-        if not isinstance(src, dict):
-            raise ValueError(f"{sym}: sources must be an object")
-        for need in ("network_hashrate_hs", "block_time_s", "reward"):
-            s = src.get(need)
-            if not isinstance(s, dict) or not ("value" in s or ("url" in s and "path" in s)):
-                raise ValueError(f"{sym}: sources.{need} needs value, or url and path")
-            if "url" in s and not _coin_url_ok(s["url"]):
-                raise ValueError(f"{sym}: sources.{need}.url must be a public http / https address")
-            if "multiplier" in s and (isinstance(s["multiplier"], bool) or not isinstance(s["multiplier"], (int, float)) or s["multiplier"] <= 0):
-                raise ValueError(f"{sym}: sources.{need}.multiplier must be a number above 0")
-        p = c.get("price_usd")
-        if isinstance(p, dict):
-            if "url" in p and not _coin_url_ok(p["url"]):
-                raise ValueError(f"{sym}: price_usd.url must be a public http / https address")
-        elif p is not None and not isinstance(p, (int, float)):
-            raise ValueError(f"{sym}: price_usd must be a number, a source object or null")
-        for k in ("reward_divisor", "pool_fee_pct"):
-            if k in c and not isinstance(c[k], (int, float)):
-                raise ValueError(f"{sym}: {k} must be a number")
+    for sym0, call in coins.items():
+        if not re.match(r"^[A-Za-z0-9._-]{1,12}$", str(sym0)):
+            raise ValueError(f"{sym0}: the symbol must be 1-12 letters / digits")
+        for idx, c in enumerate(_coin_defs(call)):
+            sym = sym0 if idx == 0 else f"{sym0} ( backup {idx} )"
+            if not isinstance(c, dict):
+                raise ValueError(f"{sym}: must be an object ( backups are lists inside sources, like sources.reward: [ {{main}}, {{backup}} ] )")
+            algos = c.get("algos")
+            if not isinstance(algos, list) or not algos or not all(isinstance(a, str) and a.strip() for a in algos):
+                raise ValueError(f"{sym}: algos must be a list of algorithm names")
+            wt = c.get("worker_types", ["cpu", "gpu"])
+            if not isinstance(wt, list) or not wt or not all(t in ("cpu", "gpu") for t in wt):
+                raise ValueError(f"{sym}: worker_types must be a list of cpu / gpu")
+            src = c.get("sources")
+            if not isinstance(src, dict):
+                raise ValueError(f"{sym}: sources must be an object")
+            for need in ("network_hashrate_hs", "block_time_s", "reward"):
+                lst = src.get(need)
+                if isinstance(lst, list) and not lst:
+                    raise ValueError(f"{sym}: sources.{need} is an empty list ( the first is the main source, the others are backups )")
+                for n, s in enumerate(_coin_specs(lst)):
+                    lab = f"sources.{need}" if not isinstance(lst, list) else f"sources.{need}[{n}]"
+                    if not isinstance(s, dict) or not ("value" in s or ("url" in s and "path" in s)):
+                        raise ValueError(f"{sym}: {lab} needs value, or url and path")
+                    if "url" in s and not _coin_url_ok(s["url"]):
+                        raise ValueError(f"{sym}: {lab}.url must be a public http / https address")
+                    for mk in ("multiplier", "divisor"):
+                        if mk in s and (isinstance(s[mk], bool) or not isinstance(s[mk], (int, float)) or s[mk] <= 0):
+                            raise ValueError(f"{sym}: {lab}.{mk} must be a number above 0")
+            plist = c.get("price_usd")
+            if isinstance(plist, list) and not plist:
+                raise ValueError(f"{sym}: price_usd is an empty list ( the first is the main source, the others are backups )")
+            for n, p in enumerate(_coin_specs(plist)):
+                lab = "price_usd" if not isinstance(plist, list) else f"price_usd[{n}]"
+                if isinstance(p, dict):
+                    if "url" in p and not _coin_url_ok(p["url"]):
+                        raise ValueError(f"{sym}: {lab}.url must be a public http / https address")
+                elif p is not None and not isinstance(p, (int, float)):
+                    raise ValueError(f"{sym}: {lab} must be a number, a source object or null")
+            for k in ("reward_divisor", "pool_fee_pct"):
+                if k in c and not isinstance(c[k], (int, float)):
+                    raise ValueError(f"{sym}: {k} must be a number")
 COIN_SCAN_PATHS = ["/api/v1/difficulty", "/api/v1/supply", "/api/v1/stats", "/api/v1/info", "/api/v1/network", "/api/stats", "/api/info", "/api/status", "/api/network", "/api/getinfo", "/api/getmininginfo", "/api/getnetworkhashps", "/api/getdifficulty", "/api/summary", "/api/supply", "/api/v1/tickers", "/api/tickers", "/api/ticker", "/api/v1/ticker", "/api/markets", "/ext/summary", "/ext/getsummary", "/api/pool/stats"]
 COIN_SCAN_REL = ["difficulty", "supply", "stats", "info", "status", "network", "chain", "mining", "getinfo", "getmininginfo", "getnetworkhashps", "getdifficulty", "summary", "hashrate", "price", "ticker", "tickers", "blocks/latest"]
 COIN_SCAN_KINDS = [
@@ -4404,25 +4480,18 @@ def _coin_source_value(spec, cache):
         v = v * mult
     return v
 def coin_profit_refresh_sync():
-    """Fetches every coin's sources once ( a URL used by several sources is fetched once ) and keeps the result in coin_profit_state"""
+    """Fetches every coin's sources once ( a URL used by several sources is fetched once ) and keeps the result in coin_profit_state, a coin with backup definitions uses them in order for every value the earlier ones could not give"""
     cache = {}
     new_state = {}
     for sym, c in (coin_profit.get("coins") or {}).items():
         st = {"fetched": time.time(), "error": ""}
         try:
-            src = c.get("sources") or {}
-            st["network_hashrate_hs"] = _coin_source_value(src.get("network_hashrate_hs"), cache)
-            st["block_time_s"] = _coin_source_value(src.get("block_time_s"), cache)
-            reward = _coin_source_value(src.get("reward"), cache)
-            div = float(c.get("reward_divisor") or 1)
-            st["reward_coins"] = reward / div if reward is not None and div else None
-            try:
-                st["price_usd"] = _coin_source_value(c.get("price_usd"), cache)
-            except Exception as e:
-                st["price_usd"] = None
-                st["error"] = f"price: {e}"
-            if None in (st["network_hashrate_hs"], st["block_time_s"], st["reward_coins"]):
-                st["error"] = (st["error"] + "; " if st["error"] else "") + "a source did not return a number"
+            res, errs, used = _coin_resolve(_coin_defs(c), cache, (coin_profit.get("backups") or {}).get(sym))
+            st.update(res)
+            st["backup_used"] = used
+            if None in (res["network_hashrate_hs"], res["block_time_s"], res["reward_coins"]) and not any(not e.startswith("price:") for e in errs):
+                errs.append("a source did not return a number")
+            st["error"] = "; ".join(errs)[:300]
         except Exception as e:
             st["error"] = str(e)[:200]
         new_state[sym] = st
@@ -4433,7 +4502,8 @@ def coin_profit_payload():
     coins = {}
     for sym, c in (coin_profit.get("coins") or {}).items():
         st = coin_profit_state.get(sym) or {}
-        coins[sym] = {"name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
+        c = _coin_defs(c)[0]
+        coins[sym] = {"backup_used": st.get("backup_used") or [], "name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
                       "pool_fee_pct": float(c.get("pool_fee_pct") or 0),
                       "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
@@ -5792,13 +5862,16 @@ async def get_coin_profit():
     return coin_profit_payload()
 @router.get("/api/coin-profit/config")
 async def get_coin_profit_config():
-    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {},
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {},
             "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
 @router.put("/api/coin-profit/config")
 async def put_coin_profit_config(payload: dict):
     coins = payload.get("coins")
     try:
         validate_coin_profit_coins(coins)
+        backups = payload.get("backups")
+        if backups is not None:
+            validate_coin_backups(backups)
         minutes = int(payload.get("refresh_minutes") or 10)
         power = _coin_power_clean(payload)
     except (ValueError, TypeError) as e:
@@ -5814,6 +5887,8 @@ async def put_coin_profit_config(payload: dict):
     coin_profit["enabled"] = bool(payload.get("enabled"))
     coin_profit["refresh_minutes"] = minutes
     coin_profit["coins"] = coins
+    if backups is not None:
+        coin_profit["backups"] = backups
     coin_profit.update(power)
     coin_profit["last_run"] = 0
     await save_all_settings_async()
@@ -5842,21 +5917,19 @@ async def evaluate_coin_profit(payload: dict):
     coin = (payload or {}).get("coin")
     try:
         validate_coin_profit_coins({"TEST": coin})
+        if isinstance((payload or {}).get("backup"), dict):
+            validate_coin_backups({"TEST": payload["backup"]})
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e))
     def run():
-        cache = {}
-        src = coin.get("sources") or {}
-        out = {"network_hashrate_hs": _coin_source_value(src.get("network_hashrate_hs"), cache), "block_time_s": _coin_source_value(src.get("block_time_s"), cache)}
-        reward = _coin_source_value(src.get("reward"), cache)
-        div = float(coin.get("reward_divisor") or 1)
-        out["reward_coins"] = reward / div if reward is not None and div else None
-        try:
-            out["price_usd"] = _coin_source_value(coin.get("price_usd"), cache)
-        except Exception as e:
-            out["price_usd"] = None
-            out["price_error"] = str(e)[:150]
-        out["pool_fee_pct"] = float(coin.get("pool_fee_pct") or 0)
+        defs = _coin_defs(coin)
+        bk = (payload or {}).get("backup")
+        out, errs, used = _coin_resolve(defs, {}, bk if isinstance(bk, dict) else None)
+        out["pool_fee_pct"] = float(defs[0].get("pool_fee_pct") or 0)
+        if used:
+            out["backup_used"] = used
+        if out.get("price_usd") is None and any(e.startswith("price:") for e in errs):
+            out["price_error"] = next(e for e in errs if e.startswith("price:"))[7:]
         return out
     try:
         res = await asyncio.to_thread(run)

@@ -306,7 +306,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-backups", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -10323,6 +10323,8 @@ async function loadCoinsConfig() {
         document.getElementById("coins-enabled").checked = !!cfg.enabled;
         document.getElementById("coins-refresh").value = cfg.refresh_minutes || 10;
         document.getElementById("coins-json").value = JSON.stringify(cfg.coins || {}, null, 2);
+        const bj = document.getElementById("coins-backup-json");
+        if (bj) bj.value = JSON.stringify(cfg.backups || {}, null, 2);
         document.getElementById("coins-cpu-watts").value = JSON.stringify(cfg.cpu_watts || {}, null, 2);
         document.getElementById("coins-cpu-default").value = cfg.cpu_default_watts || 0;
         coinsFillCpuPick();
@@ -10333,8 +10335,9 @@ async function loadCoinsConfig() {
     }
 }
 async function saveCoinsConfig() {
-    let coins, cpuWatts;
+    let coins, cpuWatts, backups;
     try {
+        backups = JSON.parse(document.getElementById("coins-backup-json")?.value || "{}");
         coins = JSON.parse(document.getElementById("coins-json").value);
         cpuWatts = JSON.parse(document.getElementById("coins-cpu-watts").value || "{}");
     } catch (err) {
@@ -10345,7 +10348,7 @@ async function saveCoinsConfig() {
         const res = await fetch(`${API}/api/coin-profit/config`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
+            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, backups, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
@@ -10384,6 +10387,9 @@ const COINS_ADD_EXAMPLE = {
 function coinsAddStatus(text) {
     const el = document.getElementById("coins-add-status");
     if (el) el.textContent = text || "";
+}
+function coinsAddSpecs(v) {
+    return Array.isArray(v) ? v : (v === undefined ? [] : [v]);
 }
 function coinsAddMap(quiet) {
     try {
@@ -10437,9 +10443,10 @@ function coinsAddOnSelect() {
     if (!sel || !ta) return;
     const m = coinsAddMap(true) || {};
     const k = sel.value;
-    ta.value = JSON.stringify(k && m[k] ? { [k]: m[k] } : COINS_ADD_EXAMPLE, null, 2);
+    const mv = k && m[k] ? m[k] : null;
+    ta.value = JSON.stringify(mv ? { [k]: mv } : COINS_ADD_EXAMPLE, null, 2);
     coinsAddPrefillHints(k);
-    coinsAddFillAlgos(k && m[k] ? m[k] : null);
+    coinsAddFillAlgos(mv);
     coinsAddSyncDivisor();
     const nm = document.getElementById("coins-add-name");
     const tk = document.getElementById("coins-add-ticker");
@@ -10447,21 +10454,21 @@ function coinsAddOnSelect() {
     if (tk) tk.value = k || "";
     const site = document.getElementById("coins-add-site");
     if (k && m[k] && site && !site.value.trim()) {
-        const src = m[k].sources || {};
+        const src = mv.sources || {};
         const u = ["network_hashrate_hs", "block_time_s", "reward"].map((n) => src[n] && src[n].url).find(Boolean);
         try { if (u) site.value = new URL(u).origin; } catch (e) { /* leave empty */ }
     }
     const pk = document.getElementById("coins-add-price-keys");
     if (pk) {
         pk.value = "";
-        const pp = k && m[k] && m[k].price_usd && m[k].price_usd.path ? String(m[k].price_usd.path) : "";
+        const pp = mv && mv.price_usd && mv.price_usd.path ? String(mv.price_usd.path) : "";
         const sm = pp.match(/\[([^=\]]+)=[^\]]*\]/);
         const fm = pp.match(/([A-Za-z0-9_]+)\s*$/);
         pk.value = [sm ? `${sm[1]}=` : "", fm && !/^\d+$/.test(fm[1]) ? fm[1] : ""].filter(Boolean).join(" ");
     }
     const ps = document.getElementById("coins-add-price-site");
-    if (k && m[k] && ps && !ps.value.trim() && m[k].price_usd && m[k].price_usd.url) {
-        try { ps.value = new URL(m[k].price_usd.url).origin; } catch (e) { /* leave empty */ }
+    if (mv && ps && !ps.value.trim() && mv.price_usd && mv.price_usd.url) {
+        try { ps.value = new URL(mv.price_usd.url).origin; } catch (e) { /* leave empty */ }
     }
 }
 function coinsAddCheck() {
@@ -10473,27 +10480,40 @@ function coinsAddCheck() {
     }
     if (!obj || typeof obj !== "object" || Array.isArray(obj) || !Object.keys(obj).length) return { error: "Needs an object like { \"SYM\": { ... } }" };
     const isUrl = (u) => /^https?:\/\/[^/\s]+/i.test(String(u || ""));
-    for (const [sym, c] of Object.entries(obj)) {
-        if (!/^[A-Za-z0-9._-]{1,12}$/.test(sym)) return { error: `${sym}: the symbol must be 1-12 letters / digits` };
+    for (const [sym0, cAll] of Object.entries(obj)) {
+        if (!/^[A-Za-z0-9._-]{1,12}$/.test(sym0)) return { error: `${sym0}: the symbol must be 1-12 letters / digits` };
+        for (const [idx, c] of [cAll].entries()) {
+        const sym = sym0;
         if (!c || typeof c !== "object" || Array.isArray(c)) return { error: `${sym}: must be an object` };
         if (!Array.isArray(c.algos) || !c.algos.length || !c.algos.every((a) => typeof a === "string" && a.trim())) return { error: `${sym}: algos must be a list of algorithm names` };
         const wt = c.worker_types === undefined ? ["cpu", "gpu"] : c.worker_types;
         if (!Array.isArray(wt) || !wt.length || !wt.every((t) => t === "cpu" || t === "gpu")) return { error: `${sym}: worker_types must be a list of cpu / gpu` };
         if (!c.sources || typeof c.sources !== "object" || Array.isArray(c.sources)) return { error: `${sym}: sources must be an object` };
         for (const need of ["network_hashrate_hs", "block_time_s", "reward"]) {
-            const s = c.sources[need];
-            if (!s || typeof s !== "object" || !("value" in s || ("url" in s && "path" in s))) return { error: `${sym}: sources.${need} needs value, or url and path` };
-            if ("url" in s && !isUrl(s.url)) return { error: `${sym}: sources.${need}.url must be an http / https address` };
-            if ("multiplier" in s && (typeof s.multiplier !== "number" || !(s.multiplier > 0))) return { error: `${sym}: sources.${need}.multiplier must be a number above 0` };
+            const lst = c.sources[need];
+            if (Array.isArray(lst) && !lst.length) return { error: `${sym}: sources.${need} is an empty list ( the first is the main source, the others are backups )` };
+            for (const [n, sp] of coinsAddSpecs(lst).entries()) {
+                const lab = Array.isArray(lst) ? `sources.${need}[${n}]` : `sources.${need}`;
+                if (!sp || typeof sp !== "object" || !("value" in sp || ("url" in sp && "path" in sp))) return { error: `${sym}: ${lab} needs value, or url and path` };
+                if ("url" in sp && !isUrl(sp.url)) return { error: `${sym}: ${lab}.url must be an http / https address` };
+                for (const mk of ["multiplier", "divisor"]) {
+                    if (mk in sp && (typeof sp[mk] !== "number" || !(sp[mk] > 0))) return { error: `${sym}: ${lab}.${mk} must be a number above 0` };
+                }
+            }
         }
-        const p = c.price_usd;
-        if (p && typeof p === "object") {
-            if ("url" in p && !isUrl(p.url)) return { error: `${sym}: price_usd.url must be an http / https address` };
-        } else if (p !== undefined && p !== null && typeof p !== "number") {
-            return { error: `${sym}: price_usd must be a number, a source object or null` };
+        const plist = c.price_usd;
+        if (Array.isArray(plist) && !plist.length) return { error: `${sym}: price_usd is an empty list ( the first is the main source, the others are backups )` };
+        for (const [n, p] of coinsAddSpecs(plist).entries()) {
+            const lab = Array.isArray(plist) ? `price_usd[${n}]` : "price_usd";
+            if (p && typeof p === "object") {
+                if ("url" in p && !isUrl(p.url)) return { error: `${sym}: ${lab}.url must be an http / https address` };
+            } else if (p !== undefined && p !== null && typeof p !== "number") {
+                return { error: `${sym}: ${lab} must be a number, a source object or null` };
+            }
         }
         for (const k of ["reward_divisor", "pool_fee_pct"]) {
             if (k in c && typeof c[k] !== "number") return { error: `${sym}: ${k} must be a number` };
+        }
         }
     }
     return { obj };
@@ -10513,6 +10533,49 @@ function coinsAddApply() {
     coinsAddPopulate(names.length === 1 ? names[0] : "");
     coinsAddStatus(`Applied: ${names.join(", ")} ( not saved on the server yet, press Save in the tab )`);
     coinsStatus("Coin JSON changed, press Save to store it");
+}
+function coinsBackupMap(quiet) {
+    try {
+        const b = JSON.parse(document.getElementById("coins-backup-json").value || "{}");
+        if (!b || typeof b !== "object" || Array.isArray(b)) throw new Error("not an object");
+        return b;
+    } catch (err) {
+        if (!quiet) coinsAddStatus(`The backup sources JSON in the tab is not valid ( ${err.message} ), fix it first`);
+        return null;
+    }
+}
+function coinsAddBackup() {
+    if (!(document.getElementById("coins-add-select")?.value)) { coinsAddStatus("Pick the coin the backups are for first"); return; }
+    const r = coinsAddCheck();
+    if (r.error) { coinsAddStatus(r.error); return; }
+    const m = coinsAddMap();
+    const b = coinsBackupMap();
+    if (!m || !b) return;
+    const sources = [["network hashrate", "network_hashrate_hs"], ["block time", "block_time_s"], ["reward", "reward"], ["price", "price_usd"]];
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const done = [], missing = [];
+    Object.entries(r.obj).forEach(([k, c]) => {
+        const main = m[k];
+        if (!main || typeof main !== "object") { missing.push(k); return; }
+        sources.forEach(([label, key]) => {
+            const nv = key === "price_usd" ? c.price_usd : (c.sources || {})[key];
+            if (nv === undefined || nv === null) return;
+            const mainSpecs = coinsAddSpecs(key === "price_usd" ? main.price_usd : (main.sources || {})[key]);
+            b[k] = b[k] && typeof b[k] === "object" ? b[k] : {};
+            const list = coinsAddSpecs(b[k][key]);
+            const spec = JSON.parse(JSON.stringify(nv));
+            if (key === "reward" && spec && typeof spec === "object" && !spec.divisor && Number(c.reward_divisor) > 0 && Number(c.reward_divisor) !== (Number(main.reward_divisor) || 1)) spec.divisor = Number(c.reward_divisor);
+            if (mainSpecs.concat(list).some((x) => same(x, spec) || same(x, nv))) return;
+            b[k][key] = list.concat([spec]);
+            done.push(`${k} ${label}`);
+        });
+        if (b[k] && !Object.keys(b[k]).length) delete b[k];
+    });
+    if (missing.length) { coinsAddStatus(`${missing.join(", ")}: not in the coin JSON yet, press Apply first, then add backups`); return; }
+    if (!done.length) { coinsAddStatus("Nothing new to add: every source here is already in the coin or its backups"); return; }
+    document.getElementById("coins-backup-json").value = JSON.stringify(b, null, 2);
+    coinsAddStatus(`Added to the backup sources: ${done.join(", ")} ( not saved on the server yet, press Save in the tab )`);
+    coinsStatus("Backup sources changed, press Save to store them");
 }
 function coinsAddDelete() {
     const sel = document.getElementById("coins-add-select");
@@ -10555,7 +10618,8 @@ function coinsAddCurrentSpec(kind) {
     const sym = obj && typeof obj === "object" ? Object.keys(obj)[0] : null;
     const coin = sym ? obj[sym] : null;
     if (!coin || typeof coin !== "object") return "";
-    const spec = kind === "price" ? coin.price_usd : (coin.sources || {})[{ hashrate: "network_hashrate_hs", block_time: "block_time_s", reward: "reward" }[kind]];
+    let spec = kind === "price" ? coin.price_usd : (coin.sources || {})[{ hashrate: "network_hashrate_hs", block_time: "block_time_s", reward: "reward" }[kind]];
+    if (Array.isArray(spec)) spec = spec[0];
     if (spec === null || spec === undefined) return "not set";
     const unit = { hashrate: " H/s", block_time: " s", reward: " ( smallest unit, / reward_divisor )", price: " USD" }[kind] || "";
     if (typeof spec === "number") return `value ${spec}${unit}`;
@@ -10685,7 +10749,7 @@ async function coinsAddTry() {
     if (btn) btn.disabled = true;
     out.textContent = "Reading the sources ...";
     try {
-        const res = await fetch(`${API}/api/coin-profit/evaluate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coin: obj[sym] }) });
+        const res = await fetch(`${API}/api/coin-profit/evaluate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coin: obj[sym], backup: (coinsBackupMap(true) || {})[sym] }) });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
         const net = body.network_hashrate_hs, bt = body.block_time_s, rw = body.reward_coins, price = body.price_usd, fee = body.pool_fee_pct || 0;
@@ -10903,7 +10967,8 @@ function coinsAddTypedName() {
     coin.name = name;
     document.getElementById("coins-add-text").value = JSON.stringify({ [ticker]: coin }, null, 2);
 }
-function coinsAddOpen() {
+function coinsAddOpen(backupMode) {
+    coinsAddSetMode(backupMode === true);
     coinsScanCandidates = [];
     coinsAutoPick = {};
     const nm = document.getElementById("coins-add-name");
@@ -10925,6 +10990,30 @@ function coinsAddOpen() {
     coinsAddPopulate("");
     coinsAddStatus("");
     document.getElementById("coins-add-modal")?.classList.remove("hidden");
+}
+function coinsAddSetMode(backup) {
+    const dlg = document.getElementById("coins-add-modal");
+    if (!dlg) return;
+    dlg.dataset.mode = backup ? "backup" : "coin";
+    const t = document.getElementById("coins-add-title");
+    if (t) t.textContent = backup ? "Add/Edit backups" : "Add/Edit coin";
+    const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle("hidden", !on); };
+    show("btn-coins-add-apply", !backup);
+    show("btn-coins-add-delete", !backup);
+    show("btn-coins-add-backup", backup);
+    show("btn-coins-add-rmbackup", backup);
+}
+function coinsAddRemoveBackups() {
+    const k = document.getElementById("coins-add-select")?.value || "";
+    if (!k) { coinsAddStatus("Pick a coin first"); return; }
+    const b = coinsBackupMap();
+    if (!b) return;
+    if (!b[k]) { coinsAddStatus(`${k} has no backup sources`); return; }
+    if (!confirm(`Remove all backup sources of "${k}"? ( press Save in the tab to store it on the server )`)) return;
+    delete b[k];
+    document.getElementById("coins-backup-json").value = JSON.stringify(b, null, 2);
+    coinsAddStatus(`Removed the backup sources of ${k} ( not saved on the server yet )`);
+    coinsStatus("Backup sources changed, press Save to store them");
 }
 function coinsAddClose() {
     document.getElementById("coins-add-modal")?.classList.add("hidden");
@@ -25395,10 +25484,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-miner-check-save")?.addEventListener("click", saveMinerVersionCheck);
     document.getElementById("btn-miner-check-token-save")?.addEventListener("click", saveMinerCheckToken);
     document.getElementById("btn-coins-save")?.addEventListener("click", saveCoinsConfig);
-    document.getElementById("btn-coins-add")?.addEventListener("click", coinsAddOpen);
+    document.getElementById("btn-coins-add")?.addEventListener("click", () => coinsAddOpen(false));
+    document.getElementById("btn-coins-backups")?.addEventListener("click", () => coinsAddOpen(true));
+    document.getElementById("btn-coins-add-rmbackup")?.addEventListener("click", coinsAddRemoveBackups);
     document.getElementById("coins-add-select")?.addEventListener("change", coinsAddOnSelect);
     document.getElementById("btn-coins-add-test")?.addEventListener("click", coinsAddTest);
     document.getElementById("btn-coins-add-apply")?.addEventListener("click", coinsAddApply);
+    document.getElementById("btn-coins-add-backup")?.addEventListener("click", coinsAddBackup);
     document.getElementById("btn-coins-add-delete")?.addEventListener("click", coinsAddDelete);
     document.getElementById("btn-coins-add-scan")?.addEventListener("click", coinsAddScan);
     document.getElementById("btn-coins-add-findhints")?.addEventListener("click", coinsAddFindHints);
