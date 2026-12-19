@@ -5644,6 +5644,18 @@ async def put_miner_version_check(payload: dict):
     await save_all_settings_async()
     log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}, automatic template update {'on' if miner_version_check['auto_update'] else 'off'}")
     return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "check_templates": miner_version_check["check_templates"], "time": t}
+@router.get("/api/build")
+async def get_dashboard_build():
+    """A short id of the dashboard files ( size and change time of the page, script and style ), an open page compares it to its own to offer a reload after an update"""
+    import hashlib
+    parts = []
+    for rel in ("index.html", "js/app.js", "css/app.css"):
+        try:
+            st = (STATIC_DIR / rel).stat()
+            parts.append(f"{rel}:{st.st_size}:{int(st.st_mtime)}")
+        except OSError:
+            parts.append(f"{rel}:missing")
+    return JSONResponse({"build": hashlib.sha1("|".join(parts).encode()).hexdigest()[:12]}, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 @router.get("/api/coin-profit")
 async def get_coin_profit():
     return coin_profit_payload()

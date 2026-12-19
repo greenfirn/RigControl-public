@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Open dashboard pages offer a reload after an update
+
+- **What:** The server can not clear a browser's cache ( the static files are already sent with no-cache, so a reload loads the new ones ), but an already open page keeps running the old code. New `GET /api/build` ( both servers ) returns a short id made from the size and change time of `index.html`, `js/app.js` and `css/app.css`. The page reads it at load, again every 60 seconds and whenever the WebSocket reconnects ( for example after the server restarted ); when it differs a yellow line **The dashboard was updated: click here to reload the page** is pinned at the top of the action output. Clicking it reloads the page. It never reloads by itself, so a dialog or an unsaved edit is not lost.
+- **Verified:** `py_compile` both servers, `node --check`, jsdom run of the check ( no notice at first load or with the same id, one notice after the id changes, not duplicated ). The endpoint code was not run against the real server and nothing was looked at in a browser. A browser that cached the old `app.js` from before this change has no check yet, it needs one Ctrl+F5 first.
+
 ## Scan site: current wins over the plain name for every value
 
 - **What:** The "current beats the plain name" rule is not only for the reward: a path with `current` now comes before the plain name in the hashrate, block time, price ( and every other ) list too. Order: close to your hint, chain info address, current, plain name, coin keywords, name score, level, name length. Both servers.

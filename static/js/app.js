@@ -5204,6 +5204,7 @@ function initWebSocket() {
         ws = new WebSocket(wsUrl);
         ws.onopen = function() {
             console.log('WebSocket: Connected');
+            checkDashboardBuild();
             if (wsReconnectTimer) {
                 clearTimeout(wsReconnectTimer);
                 wsReconnectTimer = null;
@@ -8595,10 +8596,33 @@ function dismissMinerUpdatesNotice() {
     try { localStorage.setItem(MINER_UPDATES_DISMISS_KEY, minerUpdatesText); } catch (e) {}
     renderMinerUpdatesNotice();
 }
+let dashboardBuild = null;
+function showDashboardReloadNotice() {
+    const el = document.getElementById("action-output");
+    if (!el || el.querySelector(".action-output-reload")) return;
+    const row = document.createElement("div");
+    row.className = "action-output-row single-line action-output-pinned action-output-reload";
+    row.dataset.severity = "warn";
+    row.textContent = "The dashboard was updated: click here to reload the page";
+    row.title = "The server has newer dashboard files than this open page. Click to reload ( Ctrl+F5 for a full refresh )";
+    row.style.cursor = "pointer";
+    row.addEventListener("click", () => location.reload());
+    el.insertBefore(row, el.firstChild);
+}
+async function checkDashboardBuild() {
+    try {
+        const res = await fetch(`${API}/api/build`, { cache: "no-store" });
+        if (!res.ok) return;
+        const build = (await res.json()).build;
+        if (!build) return;
+        if (dashboardBuild === null) { dashboardBuild = build; return; }
+        if (build !== dashboardBuild) showDashboardReloadNotice();
+    } catch (e) { /* server restarting, the next check tries again */ }
+}
 function renderMinerUpdatesNotice() {
     const el = document.getElementById("action-output");
     if (!el) return;
-    el.querySelector(".action-output-pinned")?.remove();
+    el.querySelector(".action-output-pinned:not(.action-output-reload)")?.remove();
     const dismissBtn = document.getElementById("btn-action-output-dismiss-updates");
     if (dismissBtn) dismissBtn.hidden = true;
     minerUpdatesText = "";
@@ -8616,7 +8640,8 @@ function renderMinerUpdatesNotice() {
     if (minerUpdatesDismissed() === text) return;
     row.textContent = text;
     row.title = text;
-    el.insertBefore(row, el.firstChild);
+    const reloadRow = el.querySelector(".action-output-reload");
+    el.insertBefore(row, reloadRow ? reloadRow.nextSibling : el.firstChild);
     if (dismissBtn) dismissBtn.hidden = false;
 }
 function setMinerUpdates(state) {
@@ -8631,7 +8656,8 @@ function prependActionOutputRow(rowEl, fail, sev) {
     stamp.className = "action-output-timestamp";
     stamp.textContent = new Date().toLocaleTimeString();
     rowEl.insertBefore(stamp, rowEl.firstChild);
-    const pinned = el.querySelector(".action-output-pinned");
+    const pinnedAll = el.querySelectorAll(".action-output-pinned");
+    const pinned = pinnedAll.length ? pinnedAll[pinnedAll.length - 1] : null;
     el.insertBefore(rowEl, pinned ? pinned.nextSibling : el.firstChild);
     const rows = el.querySelectorAll(".action-output-row:not(.action-output-pinned)");
     if (rows.length > MAX_ACTION_OUTPUT_ROWS) {
@@ -24189,6 +24215,8 @@ function syncOpenModulesToSelection() {
     }
 }
 document.addEventListener("DOMContentLoaded", async () => {
+    checkDashboardBuild();
+    setInterval(checkDashboardBuild, 60000);
     initStatusTimestamps();
     setupHeaderBarHeightSync();
     setupActionOutputWidthSync();
