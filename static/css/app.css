@@ -11535,3 +11535,4 @@ button.fs-raw-label-clickable.coins-raw-sep { flex: 1 1 auto; width: auto; min-w
 button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, inherit); text-decoration: none; }
 .fs-raw-label-row:has(.coins-raw-sep) { flex-wrap: wrap; align-items: center; }
 .fs-raw-label-row .coins-raw-sep { flex: 1 1 100%; }
+.miner-check-box > .coins-raw-sep, .miner-check-box > #coins-raw-group { align-self: stretch; width: 100%; box-sizing: border-box; }

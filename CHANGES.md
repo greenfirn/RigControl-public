@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-19 - Save at the end of the dialog buttons
+
+**What:** The Coins Save button is the last button in the second bordered area, after the three dialog buttons, the "Dialogs" title and the separate Save group are gone.
+
+**Verified:** `btn-coins-save` still once in the page. NOT seen in a browser.
+
+## 2026-12-19 - Coins Raw Content line full width
+
+**What:** The Raw Content line in Settings > Coins stretches over the full width ( line, arrow, label, arrow, line centered ) like the other tabs, it was shrunk to its content inside the coins box.
+
+**Verified:** CSS rule added. NOT seen in a browser.
+
 ## 2026-12-19 - ROI is one total
 
 **What:** The Estimated ROI tile is one number now: total hardware cost ( GPU + CPU + system prices ) / total profit per day ( earnings after fees - electricity, all selected workers ) in days. The tooltip shows the total cost, the total profit per day, how long each of the GPU's, CPU's and system cost takes to pay off ( each cost / the same total profit per day, shown as years / months / days ) and the models without a price. 0 total cost shows 0 days, no profit shows "--".
