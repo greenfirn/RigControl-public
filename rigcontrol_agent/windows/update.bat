@@ -221,7 +221,9 @@ if errorlevel 1 (
 )
 echo Stopping the %SVCNAME% service...
 if exist "%HERE%nssm.exe" "%HERE%nssm.exe" set %SVCNAME% AppStopMethodConsole 4000 >nul 2>&1
-net stop %SVCNAME% >nul 2>&1
+start "" /b cmd /c "net stop %SVCNAME% >nul 2>&1"
+timeout /t 2 /nobreak >nul
+echo stop> "%HERE%stop.request"
 set "WAITN=0"
 :waitsvc
 sc query %SVCNAME% | find "STOPPED" >nul
@@ -244,6 +246,7 @@ if errorlevel 1 (
     exit /b 1
 )
 :svcstopped
+del /q "%HERE%stop.request" >nul 2>&1
 echo Stopping the agent...
 powershell -NoProfile -Command "$me=$PID; $run='*'+'%HERE%'+'run.bat*'; $f={ @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $me -and $_.CommandLine -and ( $_.CommandLine -like '*rigcontrol_agent_win.py*' -or ( $_.Name -eq 'cmd.exe' -and $_.CommandLine -like $run ) ) }) }; for($i=0;$i -lt 6;$i++){ $p=& $f; if(-not $p){break}; foreach($x in $p){ try{ Stop-Process -Id $x.ProcessId -Force -ErrorAction Stop; Write-Host ('stopped '+$x.Name+' pid '+$x.ProcessId) }catch{ Write-Host ('could not stop '+$x.Name+' pid '+$x.ProcessId+': '+$_.Exception.Message) } }; Start-Sleep -Seconds 1 }; if(& $f){ exit 1 }"
 if errorlevel 1 (

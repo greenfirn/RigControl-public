@@ -931,6 +931,28 @@ def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
     else:
         log("MQTT disconnected gracefully")
 # MAIN
+STOP_REQUEST_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stop.request")
+def stop_request_watch():
+    """update.bat creates stop.request to stop the agent cleanly: under NSSM the Ctrl+C of net stop does not reach the agent, so the
+    service stop always ran into its timeout. The miners keep running ( the next agent run adopts them )"""
+    try:
+        os.remove(STOP_REQUEST_FILE)
+    except OSError:
+        pass
+    while True:
+        time.sleep(1)
+        if os.path.exists(STOP_REQUEST_FILE):
+            log("Stop requested ( stop.request ), the agent exits now, the miners keep running")
+            try:
+                os.remove(STOP_REQUEST_FILE)
+            except OSError:
+                pass
+            try:
+                mqtt_client.disconnect()
+            except Exception:
+                pass
+            time.sleep(0.5)
+            os._exit(0)
 def main():
     """Main synchronous entry point"""
     global mqtt_client
@@ -979,6 +1001,7 @@ def main():
         except Exception as e:
             log(f"TLS configuration failed: {e}")
     threading.Thread(target=stats_db_periodic_loop, daemon=True).start()
+    threading.Thread(target=stop_request_watch, daemon=True).start()
     if MINER_CONTROL_AVAILABLE:
         threading.Thread(target=miner_control.autostart, args=(socket.gethostname(),), daemon=True).start()
     if FAN_CONTROL_AVAILABLE:
