@@ -10357,6 +10357,10 @@ function coinsAddOnSelect() {
         const u = ["network_hashrate_hs", "block_time_s", "reward"].map((n) => src[n] && src[n].url).find(Boolean);
         try { if (u) site.value = new URL(u).origin; } catch (e) { /* leave empty */ }
     }
+    const ps = document.getElementById("coins-add-price-site");
+    if (k && m[k] && ps && !ps.value.trim() && m[k].price_usd && m[k].price_usd.url) {
+        try { ps.value = new URL(m[k].price_usd.url).origin; } catch (e) { /* leave empty */ }
+    }
 }
 function coinsAddCheck() {
     let obj;
@@ -10422,6 +10426,18 @@ function coinsAddDelete() {
     coinsStatus("Coin JSON changed, press Save to store it");
 }
 let coinsScanCandidates = [];
+function coinsAddHintNumber(kind) {
+    const raw = (document.getElementById(`coins-add-hint-${kind}`)?.value || "").trim();
+    const m = raw.match(/^\$?([\d][\d.,]*)\s*([KMGTPE]?)(?:H\s*\/?\s*s)?$/i);
+    if (!m) return null;
+    let v = Number(m[1].replace(/,/g, ""));
+    if (!(v > 0)) return null;
+    if (kind === "hashrate") {
+        const unit = (m[2] || document.getElementById("coins-add-hint-hashrate-unit")?.value || "").toUpperCase();
+        v *= { "": 1, K: 1e3, M: 1e6, G: 1e9, T: 1e12, P: 1e15, E: 1e18 }[unit] || 1;
+    }
+    return v;
+}
 function coinsAddCurrentSpec(kind) {
     let obj;
     try { obj = JSON.parse(document.getElementById("coins-add-text").value); } catch (e) { return ""; }
@@ -10435,7 +10451,9 @@ function coinsAddCurrentSpec(kind) {
     let host = "";
     try { host = spec.url ? new URL(spec.url).pathname : ""; } catch (e) { host = spec.url || ""; }
     const mult = spec.multiplier ? `, multiplier ${spec.multiplier}` : "";
-    return spec.url ? `${spec.path} ( ${host}${mult} )` : `value ${spec.value}${mult}`;
+    if (!spec.url) return `value ${spec.value}${mult}`;
+    const seen = coinsScanCandidates.find((c) => c.url === spec.url && c.path === spec.path);
+    return `${spec.path}${seen ? ` [${seen.value}]` : ""} ( ${host}${mult} )`;
 }
 function coinsAddKeepLabels() {
     ["hashrate", "block_time", "reward", "price"].forEach((kind) => {
@@ -10453,9 +10471,9 @@ function coinsAddFillPick(kind) {
         let path = "";
         try { path = c.url ? new URL(c.url).pathname : ""; } catch (e) { path = c.url; }
         const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}${c.derived ? " ( difficulty / block time )" : ""}`);
-        const chain = c.chain ? " [ chain info address ]" : "";
+        const chain = (c.chain ? " [ chain info address ]" : "") + (c.site === "price" ? " [ price site ]" : "");
         const near = c.near === undefined ? (scaleNote ? `  [ ${scaleNote.replace(/^, /, "")} ]` : "") : `  [ ${(c.near * 100).toFixed(1)}% off your number${scaleNote} ]`;
-        return (c.url ? `${c.path} = ${c.value}  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`) + near + chain;
+        return (c.url ? `${c.path} [${c.value}]  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`) + near + chain;
     };
     const mk = (text, value) => {
         const o = document.createElement("option");
@@ -10467,6 +10485,8 @@ function coinsAddFillPick(kind) {
     const keep = mk("", "");
     if (!matches.length) keep.dataset.nothing = "1";
     sel.appendChild(keep);
+    const hv = coinsAddHintNumber(kind);
+    if (hv !== null) sel.appendChild(mk(`use your number: ${hv} ( a fixed value )`, "hint"));
     matches.forEach(([c, i]) => sel.appendChild(mk(label(c), String(i))));
     const others = coinsScanCandidates.map((c, i) => [c, i]).filter(([c]) => c.kind === "other");
     if (others.length) {
@@ -10478,14 +10498,16 @@ function coinsAddFillPick(kind) {
 }
 async function coinsAddScan() {
     const site = (document.getElementById("coins-add-site")?.value || "").trim();
-    if (!site) { coinsAddStatus("Enter the explorer web address first"); return; }
+    const priceSite = (document.getElementById("coins-add-price-site")?.value || "").trim();
+    if (!site && !priceSite) { coinsAddStatus("Enter the explorer web address first"); return; }
     const btn = document.getElementById("btn-coins-add-scan");
     if (btn) btn.disabled = true;
     coinsAddStatus("Scanning, this can take up to a minute ...");
     try {
-        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, hints: Object.assign({ hashrate_unit: document.getElementById("coins-add-hint-hashrate-unit")?.value || "" }, Object.fromEntries(["hashrate", "block_time", "reward", "price", "difficulty", "height"].map((k) => {
+        const res = await fetch(`${API}/api/coin-profit/scan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: site, price_url: priceSite, hints: Object.assign({ hashrate_unit: document.getElementById("coins-add-hint-hashrate-unit")?.value || "", reward_unit: document.getElementById("coins-add-hint-reward-unit")?.value || "" }, Object.fromEntries(["hashrate", "block_time", "reward", "price", "difficulty", "height"].map((k) => {
             let v = (document.getElementById(`coins-add-hint-${k}`)?.value || "").trim();
             if (k === "hashrate" && /^[\d.,]+$/.test(v)) v += ` ${document.getElementById("coins-add-hint-hashrate-unit")?.value || ""}H/s`;
+            if (k === "difficulty" && /^[\d.,]+$/.test(v)) v += ` ${document.getElementById("coins-add-hint-difficulty-unit")?.value || ""}`;
             return [k, v];
         }))), coin: (document.getElementById("coins-add-ticker")?.value || "").trim(), name: (document.getElementById("coins-add-name")?.value || "").trim() }) });
         const body = await res.json().catch(() => ({}));
@@ -10517,6 +10539,7 @@ function coinsAddUsePicked(live) {
     };
     const pick = (kind) => {
         const v = document.getElementById(`coins-add-pick-${kind}`)?.value;
+        if (v === "hint") return { kind, value: coinsAddHintNumber(kind), url: null, scale: 1 };
         return v ? coinsScanCandidates[Number(v)] : null;
     };
     const map = { hashrate: "network_hashrate_hs", block_time: "block_time_s", reward: "reward" };
@@ -10550,9 +10573,15 @@ function coinsAddOpen() {
     coinsScanCandidates = [];
     const nm = document.getElementById("coins-add-name");
     if (nm) nm.value = "";
+    const ps = document.getElementById("coins-add-price-site");
+    if (ps) ps.value = "";
     ["hashrate", "block_time", "reward", "price", "difficulty", "height"].forEach((k) => { const h = document.getElementById(`coins-add-hint-${k}`); if (h) h.value = ""; });
     const hu = document.getElementById("coins-add-hint-hashrate-unit");
     if (hu) hu.value = "";
+    const ru = document.getElementById("coins-add-hint-reward-unit");
+    if (ru) ru.value = "";
+    const du = document.getElementById("coins-add-hint-difficulty-unit");
+    if (du) du.value = "";
     const tk = document.getElementById("coins-add-ticker");
     if (tk) tk.value = "";
     document.getElementById("coins-add-scan")?.classList.add("hidden");
@@ -11962,6 +11991,14 @@ function runUpdateAgent(kind) {
     sendDirect(command);
 }
 function handleUpdateServerClick(e) {
+    if (e && e.shiftKey && !e.ctrlKey) {
+        let saved = "";
+        try { saved = localStorage.getItem(UPDATE_SERVER_WORKER_KEY) || ""; } catch (err) {}
+        if (saved && Object.prototype.hasOwnProperty.call(rigsState || {}, saved)) {
+            startServerUpdate(saved, [], false);
+            return;
+        }
+    }
     if (e && e.ctrlKey) {
         let saved = "";
         try { saved = localStorage.getItem(UPDATE_SERVER_WORKER_KEY) || ""; } catch (err) {}
@@ -12020,6 +12057,9 @@ function runUpdateServer() {
     try { localStorage.setItem(UPDATE_SERVER_WORKER_KEY, rig); } catch (e) {}
     const flags = Array.from(document.querySelectorAll("#update-server-modal .update-server-opt:checked"))
         .map(cb => cb.value).filter(v => UPDATE_SERVER_FLAGS.includes(v));
+    startServerUpdate(rig, flags, true);
+}
+function startServerUpdate(rig, flags, ask) {
     let command = getUpdateCommand("server_update");
     if (!command) {
         alert("No server update command in templates.json (updates.server_update)");
@@ -12031,7 +12071,7 @@ function runUpdateServer() {
     }
     const recreate = flags.filter(f => f === "--caddy" || f === "--mos");
     const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
-    if (!confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`)) return;
+    if (ask && !confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`)) return;
     closeUpdateServerModal();
     setActionOutputLabel(`Updating the server on ${rig}`);
     cmdModalRigOverride = [rig];

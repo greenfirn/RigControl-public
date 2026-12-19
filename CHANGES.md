@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: the found value in brackets after the key name
+
+- **What:** In the pick lists the found value is now written in brackets right after the key name ( `network.hashrate [123456]  ( /api/v1/stats )` instead of `= 123456` ). "Keep as it is" does the same for the current source: when the scan saw that field its value is shown after the key name ( `hashrate[2].hashes_per_second [4.1e9]  ( /api/v1/difficulty )` ), a fixed value shows `value 60`.
+- **Verified:** `node --check`, jsdom run ( labels show `path [value]`, keep line shows the value when the scan listed that field ). Not looked at in a browser. The keep line has no value for a field the scan did not list ( the scan lists only the numbers it classed or saw, up to 200 others ).
+
+## Scan site: "use your number" entry for a typed hint
+
+- **What:** The hints only searched, they never wrote anything, so with a reward hint of 6.25 and nothing found the JSON kept the example's `reward: {value: 1}` ( shown as "keep as it is: value 1" ). Each pick list ( hashrate, block time, reward, price ) now has a second entry **use your number: 6.25 ( a fixed value )** when a hint is typed; picking it writes `{value: 6.25}` into the source ( the hashrate in H/s with the unit applied ). The scan matches are listed after it.
+- **Verified:** `node --check`; jsdom run ( reward hint 6.25 and hashrate 1.5 GH/s typed, nothing found: the lists offer the fixed value, picking writes `{"value":6.25}` and `{"value":1500000000}` ). Not looked at in a browser.
+
+## Scan site: a different site for the price
+
+- **What:** New **Price site** box in the Add/Edit coin popup ( an exchange or price page ). Scan site reads it too, with the coin ticker / name and the price hint, and lists its price numbers in the Price list marked "price site" ( other numbers from it go to the Other numbers group ); the explorer's own price entries are replaced by the price site's. With the Explorer box empty only the price site is scanned. Picking an existing coin fills the Price site box from its price address. New usual ticker paths are tried too ( `/api/v1/tickers`, `/api/tickers`, `/api/ticker`, `/api/v1/ticker`, `/api/markets` ). The scan request has a new `price_url`, both servers.
+- **Verified:** `py_compile` both servers; the endpoint logic run with a stubbed scanner ( price site entries merged and marked, explorer price dropped, price-only scan works ); jsdom run ( price site prefilled from ZMR, sent as `price_url`, list shows the price-site entry ). Not run against a real exchange / explorer or in a browser.
+
+## Scan site: block reward hint with a unit
+
+- **What:** The block reward hint box got a unit list ( coins, 1e4, 1e6, 1e8, 1e9, 1e12, 1e18 ) for sites that show the reward in a smaller unit ( satoshi / piconero style ). With no reward number typed, the numbers whose name says reward are listed with that divisor and picking one sets `reward_divisor`. With a number typed ( in coins ) the scan finds it in any of those units as before ( 1e-10, 1e-11, 1e-4 and 1e-18 added ), and a number found directly in coins wins: the other-unit entries are dropped from the reward list. Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( reward 500000000 with unit 1e8 listed with scale 1e-8; typed 5 matches the plain 5 and drops the 1e8 one ); `node --check`. Not run against a real explorer or in a browser.
+
+## Scan site: difficulty hint with units
+
+- **What:** The difficulty hint takes a unit like the hashrate hint: type `3 M`, `3 MH`, `3 MH/s` ( K, M, G, T, P ), or a plain number plus the new unit list beside the box. The scan also finds the difficulty when the site shows it in K / M / G / T units; the derived hashrate entry then gets the multiplier unit / block time ( for example 1000000 / 60 ). Both servers.
+- **Verified:** `py_compile` both servers; scanner run against a fake API ( difficulty 3 on the site, hint `3 MH`, block time 60: listed as hashrate with multiplier 16666.67 ); `node --check`. Not run against a real explorer or in a browser.
+
+## Server update: Shift+click for a quick update
+
+- **What:** Shift+click on the toolbar Update server button updates the saved server worker at once with the plain update command: no popup, no confirm. If no server worker is saved yet the normal popup opens. The normal click ( popup with the options and the confirm ) and Ctrl+click ( compare ) are unchanged. The button tooltip mentions it.
+- **Verified:** `node --check` and a read of the code path. Not run in a browser or against a real server.
+
 ## Scan site: "keep as it is" shows what it keeps
 
 - **What:** The first entry of each pick list ( hashrate, block time, reward, price ) said only "- keep as it is -". It now shows what is kept: the current field of that line in the coin JSON ( `path ( address )`, or `value 60`, with the multiplier when there is one, or `not set` ) plus ", nothing matched" when the scan found nothing for that line. It updates when you pick something.

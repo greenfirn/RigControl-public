@@ -3881,7 +3881,7 @@ def validate_coin_profit_coins(coins):
         for k in ("reward_divisor", "pool_fee_pct"):
             if k in c and not isinstance(c[k], (int, float)):
                 raise ValueError(f"{sym}: {k} must be a number")
-COIN_SCAN_PATHS = ["/api/v1/difficulty", "/api/v1/supply", "/api/v1/stats", "/api/v1/info", "/api/v1/network", "/api/stats", "/api/info", "/api/status", "/api/network", "/api/getinfo", "/api/getmininginfo", "/api/getnetworkhashps", "/api/getdifficulty", "/api/summary", "/api/supply", "/ext/summary", "/ext/getsummary", "/api/pool/stats"]
+COIN_SCAN_PATHS = ["/api/v1/difficulty", "/api/v1/supply", "/api/v1/stats", "/api/v1/info", "/api/v1/network", "/api/stats", "/api/info", "/api/status", "/api/network", "/api/getinfo", "/api/getmininginfo", "/api/getnetworkhashps", "/api/getdifficulty", "/api/summary", "/api/supply", "/api/v1/tickers", "/api/tickers", "/api/ticker", "/api/v1/ticker", "/api/markets", "/ext/summary", "/ext/getsummary", "/api/pool/stats"]
 COIN_SCAN_REL = ["difficulty", "supply", "stats", "info", "status", "network", "chain", "mining", "getinfo", "getmininginfo", "getnetworkhashps", "getdifficulty", "summary", "hashrate", "price", "ticker", "tickers", "blocks/latest"]
 COIN_SCAN_KINDS = [
     ("hashrate", re.compile(r"hash.?rate|hashes.?per.?second|networkhashps|net.?hash", re.I)),
@@ -3957,10 +3957,10 @@ def _coin_scan_flatten(obj, prefix="", depth=0, out=None, coin=()):
         out.append((prefix, float(obj)))
     return out
 COIN_SCAN_TOL = {"hashrate": 0.30, "block_time": 0.10, "price": 0.20, "reward": 0.05, "difficulty": 0.30}
-COIN_SCAN_SCALES = {"difficulty": (1,), "hashrate": (1, 1e3, 1e6, 1e9, 1e12), "block_time": (1,), "price": (1,), "reward": (1, 1e-6, 1e-8, 1e-9, 1e-12)}
+COIN_SCAN_SCALES = {"difficulty": (1, 1e3, 1e6, 1e9, 1e12), "hashrate": (1, 1e3, 1e6, 1e9, 1e12), "block_time": (1,), "price": (1,), "reward": (1, 1e-4, 1e-6, 1e-8, 1e-9, 1e-10, 1e-11, 1e-12, 1e-18)}
 def _coin_scan_hint_num(text, kind):
     """A typed hint like 1.5 GH/s, 120, 0.07 as a number ( hashrate in H/s ), None when empty or not a number"""
-    m = re.match(r"^\s*\$?([\d][\d.,]*(?:e[+-]?\d+)?)\s*([KMGTPE]?)(?:H\s*/?\s*s)?\s*$", str(text or ""), re.I)
+    m = re.match(r"^\s*\$?([\d][\d.,]*(?:e[+-]?\d+)?)\s*([KMGTPE]?)(?:H(?:\s*/?\s*s)?)?\s*$", str(text or ""), re.I)
     if not m:
         return None
     try:
@@ -4155,6 +4155,16 @@ def coin_scan_site(site, coin="", name="", hints=None):
                 if len(others) < 200:
                     others.append({"kind": "other", "url": u, "path": path, "value": v})
     unit_mult = {"K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15}.get(str((hints or {}).get("hashrate_unit") or "").strip().upper()[:1], 1)
+    try:
+        reward_exp = int(str((hints or {}).get("reward_unit") or "0").strip() or 0)
+    except ValueError:
+        reward_exp = 0
+    if 0 < reward_exp <= 18 and "reward" not in hint_nums:
+        for c in candidates:
+            if c.get("kind") == "reward" and c.get("url") and "near" not in c:
+                c["scale"] = 10.0 ** -reward_exp
+    if any(c.get("kind") == "reward" and c.get("near") is not None and c.get("scale") == 1 for c in candidates):
+        candidates = [c for c in candidates if not (c.get("kind") == "reward" and c.get("near") is not None and c.get("scale") != 1)]
     if unit_mult != 1 and "hashrate" not in hint_nums:
         for c in candidates:
             if c.get("kind") == "hashrate" and c.get("url") and "near" not in c:
@@ -4165,7 +4175,7 @@ def coin_scan_site(site, coin="", name="", hints=None):
         candidates = [c for c in candidates if c.get("kind") != "difficulty"]
         if diff_c and bt:
             for c in diff_c:
-                candidates.append({"kind": "hashrate", "url": c["url"], "path": c["path"], "value": c["value"], "near": c["near"], "scale": 1.0 / bt, "derived": "difficulty"})
+                candidates.append({"kind": "hashrate", "url": c["url"], "path": c["path"], "value": c["value"], "near": c["near"], "scale": c["scale"] / bt, "derived": "difficulty"})
             notes.append("Hashrate entries marked difficulty are the difficulty divided by the block time ( right for CryptoNote / RandomX style coins, a Bitcoin style difficulty needs another factor )")
         elif diff_c:
             notes.append(f"A number close to your difficulty was found ( {diff_c[0]['path']} ) but it needs a block time hint to be used as the hashrate")
@@ -5645,17 +5655,49 @@ async def run_coin_profit():
     return coin_profit_payload()
 @router.post("/api/coin-profit/scan")
 async def scan_coin_site(payload: dict):
-    """Looks at an explorer web page and lists the API fields / page numbers that look like network hashrate, block time, reward and price"""
-    url = str((payload or {}).get("url") or "").strip()
-    if not re.match(r"^https?://", url, re.I):
-        url = "https://" + url
-    if not _coin_url_ok(url):
-        raise HTTPException(400, "The address must be a public http / https address")
+    """Looks at an explorer web page ( and optionally a different price site ) and lists the API fields / page numbers that look like network hashrate, block time, reward and price"""
+    payload = payload or {}
+    def norm(u):
+        u = str(u or "").strip()
+        if not u:
+            return ""
+        if not re.match(r"^https?://", u, re.I):
+            u = "https://" + u
+        if not _coin_url_ok(u):
+            raise HTTPException(400, "The address must be a public http / https address")
+        return u
+    url = norm(payload.get("url"))
+    price_url = norm(payload.get("price_url"))
+    if not url and not price_url:
+        raise HTTPException(400, "Give an explorer address, a price site address, or both")
+    coin = str(payload.get("coin") or "")
+    name = str(payload.get("name") or "")
+    hints = payload.get("hints") if isinstance(payload.get("hints"), dict) else {}
     try:
-        res = await asyncio.to_thread(coin_scan_site, url, str((payload or {}).get("coin") or ""), str((payload or {}).get("name") or ""), (payload or {}).get("hints") if isinstance((payload or {}).get("hints"), dict) else {})
+        res = await asyncio.to_thread(coin_scan_site, url, coin, name, hints) if url else {"site": "", "fetched": [], "tried": 0, "candidates": [], "others": [], "notes": []}
     except Exception as e:
         raise HTTPException(502, f"Could not read that page ( {e} )")
-    log(f"[CoinProfit] Scanned {res['site']}: {len(res['fetched'])} JSON address(es), {len(res['candidates'])} candidate(s)")
+    if price_url:
+        try:
+            pr = await asyncio.to_thread(coin_scan_site, price_url, coin, name, {"price": (hints or {}).get("price")})
+        except Exception as e:
+            res["notes"].append(f"Price site: could not read it ( {e} )")
+            pr = None
+        if pr:
+            if url:
+                res["candidates"] = [c for c in res["candidates"] if c.get("kind") != "price"]
+            for c in pr["candidates"] + pr["others"]:
+                c["site"] = "price"
+                if c.get("kind") != "price":
+                    c["kind"] = "other"
+            res["candidates"] += [c for c in pr["candidates"] if c.get("kind") == "price"]
+            res["others"] = (res["others"] + [c for c in pr["candidates"] if c.get("kind") != "price"] + pr["others"])[:300]
+            res["fetched"] = res["fetched"] + pr["fetched"]
+            res["tried"] += pr["tried"]
+            res["notes"] += ["Price site: " + n for n in pr["notes"]]
+            if not url:
+                res["site"] = pr["site"]
+    log(f"[CoinProfit] Scanned {res['site'] or price_url}: {len(res['fetched'])} JSON address(es), {len(res['candidates'])} candidate(s)")
     return res
 @router.get("/api/github-latest-tag")
 async def get_github_latest_tag(repo: str):
