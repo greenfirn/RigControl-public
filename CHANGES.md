@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output width: visible line when collapsed, longest line when expanded
+
+- **What:** refines the entry below. Collapsed, only the first ( visible ) row counts for the width: the other rows are `display: none` while collapsed ( the box only has room for one line anyway ), so a long older row no longer widens it. Expanded, every row counts, the box is as wide as its longest line ( at most the page width ). `app.css` only.
+- **Verified:** CSS only, not seen in a browser ( the width change on expand / collapse and its transition were not checked ).
+
+## Action output sizes to its longest line
+
+- **What:** the action output box no longer takes the worker list width ( `--worker-list-width` ): it is as wide as its longest line of content ( every row counts, also rows not visible while it is collapsed ), at least 320 px and at most the page width, then lines are cut with an ellipsis as before. The clear x and the yellow dismiss x sit right after it. `app.css` only.
+- **Verified:** CSS only, not seen in a browser ( how it looks when collapsed with a long hidden row, and the expanded 200 px state, were not checked ).
+
 ## Action output stays visible on every tab
 
 - **What:** on the tabs without the toolbars ( everything except Overview, GPU's, CPU's ) the whole top block `#sticky-top-wrap` was hidden, which hid the action output with it. Now only the info panels ( `#action-stats-bar` ) and the tab rows are hidden there; the action output ( and the view-only banner ) stay. The `--header-bar-height: 0px` override for these tabs is removed, since the header bar keeps its height.

@@ -947,7 +947,9 @@ h1 {
     color: #000;
 }
 .action-output {
-    width: var(--worker-list-width, var(--action-output-width, 100%));
+    width: auto;
+    flex: 0 1 auto;
+    min-width: min(100%, 320px);
     max-width: 100%;
     min-height: 28px;
     max-height: 28px;
@@ -1048,6 +1050,9 @@ h1 {
 .action-output.collapsed {
     min-height: 28px;
     max-height: 28px;
+}
+.action-output.collapsed .action-output-row:not(:first-child) {
+    display: none;
 }
 .action-output.expanded {
     min-height: 28px;
