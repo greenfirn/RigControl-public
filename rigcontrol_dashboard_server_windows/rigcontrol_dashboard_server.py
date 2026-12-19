@@ -262,7 +262,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0, "backups": {}, "wallets": {}}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "kwh_price_usd": 0, "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
 profit_keys: dict = {}
@@ -2546,6 +2546,11 @@ def load_all_settings():
                 except ValueError as e:
                     log(f"[CoinProfit] Backup sources in the config ignored: {e}")
                 try:
+                    validate_coin_fees(_cp.get("fees") or {"miners": {}, "pools": {}})
+                    coin_profit["fees"] = _cp.get("fees") or {"miners": {}, "pools": {}}
+                except ValueError as e:
+                    log(f"[CoinProfit] Fees in the config ignored: {e}")
+                try:
                     validate_coin_wallets(_cp.get("wallets") or {})
                     coin_profit["wallets"] = _cp.get("wallets") or {}
                 except ValueError as e:
@@ -3806,7 +3811,7 @@ def profit_fetch(sub, key):
         res["message"] = _profit_redact(f"Request failed: {e}", key)
     return res
 def _coin_profit_config():
-    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"], "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}}
+    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "kwh_price_usd": coin_profit["kwh_price_usd"], "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}}
     if coins_in_config:
         d["coins"] = coin_profit["coins"]
     return d
@@ -3888,6 +3893,33 @@ def validate_coin_backups(b):
                 for mk in ("multiplier", "divisor"):
                     if mk in sp and (isinstance(sp[mk], bool) or not isinstance(sp[mk], (int, float)) or sp[mk] <= 0):
                         raise ValueError(f"{lab}.{mk} must be a number above 0")
+def validate_coin_fees(f):
+    """Fees used in the profit numbers: { "miners": { miner name: { algo: fee % } }, "pools": { text in the pool address: fee % } }"""
+    if not isinstance(f, dict):
+        raise ValueError("fees must be an object ( miners, pools )")
+    for k in f:
+        if k not in ("miners", "pools"):
+            raise ValueError(f"fees: {k} is not miners or pools")
+    def pct(v, lab):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 100:
+            raise ValueError(f"{lab}: the fee must be a number from 0 to 100")
+    miners = f.get("miners", {})
+    if not isinstance(miners, dict):
+        raise ValueError("fees.miners must be an object ( miner name: { algo: fee % } )")
+    for name, algos in miners.items():
+        if not str(name).strip() or not isinstance(algos, dict):
+            raise ValueError(f"fees.miners {name}: must be an object { '{' }algo: fee %{ '}' }")
+        for algo, v in algos.items():
+            if not str(algo).strip():
+                raise ValueError(f"fees.miners {name}: an algo name is empty")
+            pct(v, f"fees.miners {name}.{algo}")
+    pools = f.get("pools", {})
+    if not isinstance(pools, dict):
+        raise ValueError("fees.pools must be an object ( text in the pool address: fee % )")
+    for text, v in pools.items():
+        if not str(text).strip():
+            raise ValueError("fees.pools: a pool text is empty")
+        pct(v, f"fees.pools {text}")
 COIN_WALLET_SOURCES = False
 def validate_coin_wallets(w):
     """Wallet address per coin symbol, only used to fill {wallet} in a coin source address ( kept on the server, never in coins.json )"""
@@ -4616,7 +4648,7 @@ def coin_profit_payload():
                       "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
                       "fetched": st.get("fetched") or 0, "error": st.get("error") or ("not fetched yet" if not st else "")}
-    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins,
+    return {"fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins,
             "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
 async def coin_profit_loop():
     """Refreshes the coin numbers every refresh_minutes while the feature is on"""
@@ -5970,7 +6002,7 @@ async def get_coin_profit():
     return coin_profit_payload()
 @router.get("/api/coin-profit/config")
 async def get_coin_profit_config():
-    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {},
+    return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}},
             "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "kwh_price_usd": coin_profit.get("kwh_price_usd") or 0}
 @router.put("/api/coin-profit/config")
 async def put_coin_profit_config(payload: dict):
@@ -5983,6 +6015,9 @@ async def put_coin_profit_config(payload: dict):
         wallets = payload.get("wallets")
         if wallets is not None:
             validate_coin_wallets(wallets)
+        fees = payload.get("fees")
+        if fees is not None:
+            validate_coin_fees(fees)
         minutes = int(payload.get("refresh_minutes") or 10)
         power = _coin_power_clean(payload)
     except (ValueError, TypeError) as e:
@@ -6002,6 +6037,8 @@ async def put_coin_profit_config(payload: dict):
         coin_profit["backups"] = backups
     if wallets is not None:
         coin_profit["wallets"] = wallets
+    if fees is not None:
+        coin_profit["fees"] = fees
     coin_profit.update(power)
     coin_profit["last_run"] = 0
     await save_all_settings_async()

@@ -10470,6 +10470,7 @@ body #gpu-clocks-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
 body #coins-add-modal .cmd-dialog,
+body #coins-fee-modal .cmd-dialog,
 body #fs-miner-config-modal .fs-miner-config-dialog,
 body #fs-pools-modal .fs-pools-dialog {
     border-color: var(--border-frame);
@@ -10491,6 +10492,7 @@ body #color-scheme-json-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
 body #coins-add-modal .cmd-dialog,
+body #coins-fee-modal .cmd-dialog,
 body #fs-miner-config-modal .fs-miner-config-dialog,
 body #fs-pools-modal .fs-pools-dialog {
     border-width: 0.5px;
@@ -10529,6 +10531,7 @@ body #fs-miner-config-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
 body #coins-add-modal .cmd-dialog,
+body #coins-fee-modal .cmd-dialog,
 body #update-agent-modal .cmd-dialog,
 body #update-server-modal .cmd-dialog,
 body #wd-timing-modal .cmd-dialog,
@@ -10560,12 +10563,15 @@ body #fs-miner-config-modal .cmd-body,
 body #templates-miner-modal .cmd-header,
 body #templates-coin-modal .cmd-header,
 body #coins-add-modal .cmd-header,
+body #coins-fee-modal .cmd-header,
 body #templates-miner-modal .cmd-footer,
 body #templates-coin-modal .cmd-footer,
 body #coins-add-modal .cmd-footer,
+body #coins-fee-modal .cmd-footer,
 body #templates-miner-modal .cmd-body,
 body #templates-coin-modal .cmd-body,
 body #coins-add-modal .cmd-body,
+body #coins-fee-modal .cmd-body,
 body #update-agent-modal .cmd-header,
 body #gpu-reset-modal .cmd-header,
 body #update-agent-modal .cmd-footer,
@@ -10600,6 +10606,7 @@ body #fs-miner-config-modal .cmd-body,
 body #templates-miner-modal .cmd-body,
 body #templates-coin-modal .cmd-body,
 body #coins-add-modal .cmd-body,
+body #coins-fee-modal .cmd-body,
 body #update-agent-modal .cmd-body,
 body #gpu-reset-modal .cmd-body,
 body #update-server-modal .cmd-body,
@@ -10630,6 +10637,7 @@ body #fs-miner-config-modal .cmd-dialog,
 body #templates-miner-modal .cmd-dialog,
 body #templates-coin-modal .cmd-dialog,
 body #coins-add-modal .cmd-dialog,
+body #coins-fee-modal .cmd-dialog,
 body #update-agent-modal .cmd-dialog,
 body #update-server-modal .cmd-dialog,
 body #wd-timing-modal .cmd-dialog,
@@ -11367,16 +11375,19 @@ body.bars-hidden { --header-bar-height: 0px; --action-bar-height: 0px; --action-
 
 /* Add/Edit algo coin popup and the Coins tab Add/Edit coin popup: Apply and Close use the same theme colours as the other grey popups ( Quick Actions / Update Agent ), Test / Reset / Delete keep the normal button colours */
 body #coins-add-modal .cmd-btn.send-it,
+body #coins-fee-modal .cmd-btn.send-it,
 body #templates-coin-modal .cmd-btn.send-it {
     border-color: var(--button-apply-qa-border);
     color: var(--button-apply-qa-text);
     background: var(--button-apply-qa-bg);
 }
 body #coins-add-modal .cmd-btn.send-it:hover,
+body #coins-fee-modal .cmd-btn.send-it:hover,
 body #templates-coin-modal .cmd-btn.send-it:hover {
     background: var(--button-apply-qa-hover-bg);
 }
 body #coins-add-modal .cmd-btn.cancel,
+body #coins-fee-modal .cmd-btn.cancel,
 body #templates-coin-modal .cmd-btn.cancel {
     border-color: var(--button-close-qa-border);
     color: var(--button-close-qa-text);
@@ -11384,6 +11395,7 @@ body #templates-coin-modal .cmd-btn.cancel {
     opacity: 1;
 }
 body #coins-add-modal .cmd-btn.cancel:hover,
+body #coins-fee-modal .cmd-btn.cancel:hover,
 body #templates-coin-modal .cmd-btn.cancel:hover {
     background: var(--button-close-qa-hover-bg);
 }
@@ -11413,7 +11425,8 @@ body #templates-coin-modal .cmd-btn.cancel:hover {
     width: 110px;
     text-transform: uppercase;
 }
-body #coins-add-modal .cmd-dialog {
+body #coins-add-modal .cmd-dialog,
+body #coins-fee-modal .cmd-dialog {
     display: flex;
     flex-direction: column;
     width: min(70vw, 1000px);
@@ -11422,7 +11435,8 @@ body #coins-add-modal .cmd-dialog {
     max-height: 86vh;
     min-height: 300px;
 }
-body #coins-add-modal .cmd-body {
+body #coins-add-modal .cmd-body,
+body #coins-fee-modal .cmd-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
@@ -11441,3 +11455,7 @@ body #coins-add-modal .cmd-body {
 }
 #coins-add-modal .cmd-footer { flex-wrap: wrap; }
 #coins-add-modal .cmd-footer .cmd-btn { white-space: nowrap; flex: 0 0 auto; width: auto; }
+body #coins-fee-modal .cmd-dialog { width: min(620px, 94vw); max-height: 86vh; }
+#coins-fee-modal .cmd-body { overflow: auto; }
+#coins-fee-modal .cmd-footer { flex-wrap: wrap; }
+#coins-fee-modal .cmd-footer .cmd-btn { white-space: nowrap; flex: 0 0 auto; width: auto; }
