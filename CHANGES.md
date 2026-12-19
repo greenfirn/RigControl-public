@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action output stays visible on every tab
+
+- **What:** on the tabs without the toolbars ( everything except Overview, GPU's, CPU's ) the whole top block `#sticky-top-wrap` was hidden, which hid the action output with it. Now only the info panels ( `#action-stats-bar` ) and the tab rows are hidden there; the action output ( and the view-only banner ) stay. The `--header-bar-height: 0px` override for these tabs is removed, since the header bar keeps its height.
+- **Verified:** CSS only, not seen in a browser ( sticky offset of the panels below the header bar was not checked ).
+
+## One-off remove-old-*.bat files no longer in the zip
+
+- **What:** `remove-old-windows-launchers.bat`, `remove-old-miner-control-file.bat` and `remove-old-fan-files.bat` are taken out of the delivered files ( they were one-time cleanups, they delete themselves when run ). If the three launcher files ( `start-logs.bat`, `start-quanpool-miner.bat`, `start-neb-log-output.bat` in `rigcontrol_agent\windows` ) are still in your repo, delete them by hand. Agent scripts such as `remove-service.bat` stay.
+- **Verified:** zip listing only.
+
 ## Miner update message: yellow dismiss x
 
 - **What:** a yellow "x" now sits after the clear x of the action output, visible only while the pinned "Workers need a miner update ..." ( or "Templates have available updates" ) line is shown. Clicking it hides that line in this browser only ( localStorage `rigcontrol_miner_updates_dismissed` holds the hidden text ). The line comes back when the list of outdated workers / templates changes ( a different text ); it is not tied to a timer. The normal clear x does not touch the setting. `index.html`, `app.js`, `app.css`.
