@@ -8271,10 +8271,20 @@ function tipLine2(a, b) {
 function tipLines(...l) {
     return l.filter((x) => x).join("\n");
 }
-function feeTipLine(feeUsd) {
-    if (!(feeUsd > 0)) return "";
-    const sec = secFmt(feeUsd);
-    return `Fees ${fmtCoinUsd(feeUsd)}${sec ? ` ( ${sec} )` : ""}`;
+function dualFmt(v) {
+    const sec = secFmt(v);
+    return `${fmtCoinUsd(v)}${sec ? ` ( ${sec} )` : ""}`;
+}
+function feeTipLine(minerUsd, poolUsd) {
+    if (!(minerUsd > 0) && !(poolUsd > 0)) return "";
+    return `Fees: miner ${dualFmt(minerUsd || 0)}, pool ${dualFmt(poolUsd || 0)}`;
+}
+function totalCostLine(cost, minerUsd, poolUsd) {
+    const t = (cost > 0 ? cost : 0) + (minerUsd > 0 ? minerUsd : 0) + (poolUsd > 0 ? poolUsd : 0);
+    return t > 0 ? `Total cost ${dualFmt(t)}` : "";
+}
+function powerTipLine(cost) {
+    return cost !== null && cost !== undefined && cost > 0 ? `Power cost ${dualFmt(cost)}` : "";
 }
 function kwhTyped() {
     const v = coinProfit && coinProfit.kwh_price;
@@ -8431,7 +8441,7 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames, algoEntries) {
         const tip = `${sym}: numbers not available${c.error ? ` ( ${c.error} )` : ""}`;
         const keWh = Number(coinProfit.kwh_price_usd || 0);
         const pw = coinPowerWatts(type, keys, rigNames);
-        const feeCoinsUnit = ok ? (minerLossHs + poolLossHs) * feeUnit : 0;
+        const feeMinerUnit = ok ? minerLossHs * feeUnit : 0, feePoolUnit = ok ? poolLossHs * feeUnit : 0;
         const noteTip = ok ? "" : tip;
         for (const [label, mult] of [["day", 1], ["week", 7], ["month", 30]]) {
             const short = label === "month" ? "mo" : label === "week" ? "wk" : "day";
@@ -8449,7 +8459,7 @@ function buildCoinPanels(type, algoTotals, algoIsCpu, rigNames, algoEntries) {
             const profitRight = amt !== null && price && cost !== null ? fmtCoinUsd(amt * price - cost) : "--";
             const earnUsd = amt !== null && price ? amt * price : null;
             const secLine = secFmt(earnUsd) || secFmt(cost) ? `${secFmt(earnUsd) || "--"} | ${secFmt(cost) || "--"} | profit ${earnUsd !== null && cost !== null ? secFmt(earnUsd - cost) : "--"}` : "";
-            const periodTip = tipLines(noteTip, secLine, price ? feeTipLine(feeCoinsUnit * mult * price) : "");
+            const periodTip = tipLines(noteTip, secLine, powerTipLine(cost), price ? feeTipLine(feeMinerUnit * mult * price, feePoolUnit * mult * price) : "", price ? totalCostLine(cost, feeMinerUnit * mult * price, feePoolUnit * mult * price) : "");
             out.push(`
             <div class="stat-panel" title="${escapeHtml(periodTip)}">
                 ${coinRow(coinLeft, coinRight)}
@@ -8516,7 +8526,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     const out = [];
     if (!coinProfit || !coinProfit.enabled) return out;
     const keWh = Number(coinProfit.kwh_price_usd || 0);
-    let usdDay = 0, feeUsdDay = 0, wattsAll = 0, anyPrice = false, anyCoin = false;
+    let usdDay = 0, feeMinerUsdDay = 0, feePoolUsdDay = 0, wattsAll = 0, anyPrice = false, anyCoin = false;
     const usdType = { gpu: 0, cpu: 0 }, wattsType = { gpu: 0, cpu: 0 };
     const noPrice = [];
     const cpuFirst = (k) => ((coinProfit.coins[k] && coinProfit.coins[k].worker_types) || []).includes("cpu") ? 0 : 1;
@@ -8524,7 +8534,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
         const c = coinProfit.coins[sym];
         if (!c) continue;
         const keys = new Set((c.algos || []).map(coinAlgoKey));
-        let perDay = 0, watts = 0, any = false, feeCoinsDay = 0;
+        let perDay = 0, watts = 0, any = false, feeMinerCoinsDay = 0, feePoolCoinsDay = 0;
         const lines = [];
         for (const type of (c.worker_types || [])) {
             const matched = Object.keys(algoTotals).filter((n) => keys.has(coinAlgoKey(n)) && algoTotals[n] > 0 && !!algoIsCpu[n] === (type === "cpu"));
@@ -8538,7 +8548,8 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
             const netHs = fee.gross > 0 ? fee.net : hs * (1 - (c.pool_fee_pct || 0) / 100);
             perDay += netHs * unit;
             if (typeof c.price_usd === "number" && c.price_usd > 0) usdType[type === "cpu" ? "cpu" : "gpu"] += netHs * unit * c.price_usd;
-            feeCoinsDay += (fee.gross > 0 ? fee.minerLossHs + fee.poolLossHs : hs * (c.pool_fee_pct || 0) / 100) * unit;
+            feeMinerCoinsDay += (fee.gross > 0 ? fee.minerLossHs : 0) * unit;
+            feePoolCoinsDay += (fee.gross > 0 ? fee.poolLossHs : hs * (c.pool_fee_pct || 0) / 100) * unit;
             const pw = coinPowerWatts(type, keys, rigNames);
             watts += pw.total;
             wattsType[type === "cpu" ? "cpu" : "gpu"] += pw.total;
@@ -8548,8 +8559,8 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
         anyCoin = true;
         wattsAll += watts;
         const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
-        if (price) { usdDay += perDay * price; feeUsdDay += feeCoinsDay * price; anyPrice = true; } else noPrice.push(sym);
-        const tip = tipLines(price ? secFmt(perDay * price) : "", price ? feeTipLine(feeCoinsDay * price) : "");
+        if (price) { usdDay += perDay * price; feeMinerUsdDay += feeMinerCoinsDay * price; feePoolUsdDay += feePoolCoinsDay * price; anyPrice = true; } else noPrice.push(sym);
+        const tip = tipLines(price ? secFmt(perDay * price) : "", price ? feeTipLine(feeMinerCoinsDay * price, feePoolCoinsDay * price) : "");
         out.push(`
             <div class="stat-panel" title="${escapeHtml(tip)}">
                 ${coinRow(`${fmtCoinAmount(perDay)} ${sym}`, price ? fmtCoinUsd(perDay * price) : "--")}
@@ -8561,7 +8572,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     const cost = wattsAll > 0 && keWh > 0 ? (wattsAll / 1000) * 24 * keWh : null;
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
-        <div class="stat-panel" title="${escapeHtml(tipLines(anyPrice ? tipLine2(usdDay * mult, cost !== null ? (usdDay - cost) * mult : null) : "", anyPrice ? feeTipLine(feeUsdDay * mult) : ""))}">
+        <div class="stat-panel" title="${escapeHtml(tipLines(anyPrice ? tipLine2(usdDay * mult, cost !== null ? (usdDay - cost) * mult : null) : "", anyPrice ? powerTipLine(cost !== null ? cost * mult : null) : "", anyPrice ? feeTipLine(feeMinerUsdDay * mult, feePoolUsdDay * mult) : "", anyPrice ? totalCostLine(cost !== null ? cost * mult : null, feeMinerUsdDay * mult, feePoolUsdDay * mult) : ""))}">
             <div class="stat-panel-value">${escapeHtml(`${anyPrice ? fmtCoinUsd(usdDay * mult) : "--"} | ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
             <div class="stat-panel-label">Earnings | profit / ${label}</div>
         </div>

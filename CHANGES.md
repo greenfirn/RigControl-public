@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-19 - Simple info panel tooltips
 
-**What:** Tooltips of the coin / earnings / watts / ROI tiles are short now: the tile's numbers in the secondary currency ( only when one is selected ) plus the fees cost of that tile, which is always shown ( primary, with the secondary in brackets when selected ). The day tile shows only day, the month tile only month ( no more day and month on both ), per coin panels show their own day / week / month. The ROI tile tooltip is "GPU's / system" plus the workers / models without a price. The long detail text was removed.
+**What:** Tooltips of the coin / earnings / watts / ROI tiles are short now: the tile's numbers in the secondary currency ( only when one is selected ) plus the power cost, the miner / pool fees and the total cost ( power + fees ) of that tile, always shown ( primary, with the secondary in brackets when selected ). The day tile shows only day, the month tile only month ( no more day and month on both ), per coin panels show their own day / week / month. The ROI tile tooltip is "GPU's / system" plus the workers / models without a price. The long detail text was removed.
 
 **Verified:** `node --check app.js`, node test of the tooltip helpers. NOT seen in a browser.
 
