@@ -10503,7 +10503,15 @@ function coinsAddFillPick(kind) {
         const scaleNote = !c.scale || c.scale === 1 ? "" : (c.kind === "reward" ? `, divisor ${Math.round(1 / c.scale)}` : `, multiplier ${c.scale}${c.derived ? " ( difficulty / block time )" : ""}`);
         const chain = (c.chain ? " [ chain info address ]" : "") + (c.site === "price" ? " [ price site ]" : "");
         const near = c.near === undefined ? (scaleNote ? `  [ ${scaleNote.replace(/^, /, "")} ]` : "") : `  [ ${(c.near * 100).toFixed(1)}% off your number${scaleNote} ]`;
-        return (c.url ? `${c.path} [${c.value}]  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`) + near + chain;
+        const sc = c.scale || 1;
+        let now = String(c.value);
+        if (c.kind === "hashrate") now = coinsAddFmtHs(c.value * sc);
+        else if (c.kind === "block_time") now = `${c.value} s`;
+        else if (c.kind === "reward") now = `${Number((c.value * sc).toPrecision(6))} coins`;
+        else if (c.kind === "price") now = `${c.value} USD`;
+        if (sc !== 1 && c.kind !== "reward") now += ` ( raw ${c.value} )`;
+        else if (sc !== 1) now += ` ( raw ${c.value} )`;
+        return (c.url ? `${c.path} [now ${now}]  ( ${path} )` : `${c.value}  ( page text: ${c.label || ""}, a fixed number )`) + near + chain;
     };
     const mk = (text, value) => {
         const o = document.createElement("option");

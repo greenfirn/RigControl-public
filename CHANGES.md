@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Scan site: every found number shows `[now ...]` with its unit
+
+- **What:** In the pick lists every found number now shows its actual value as `[now ...]` after the key name, converted the way the coin panels will use it: the hashrate with a fitting unit ( `[now 1.48 GH/s]` ), block time in `s`, reward in `coins` ( after the divisor ), price in `USD`, other numbers as they are. When a multiplier or divisor changes the number the raw value is added ( `[now 1.48 GH/s ( raw 1480 )]` ).
+- **Verified:** `node --check`; jsdom run ( labels for hashrate with multiplier, block time, reward with divisor, price and other numbers ). Not looked at in a browser.
+
 ## Add/Edit coin: the network hashrate value in "keep as it is"
 
 - **What:** The "keep as it is" line of a source that reads a field from an address showed only the key name when the scan had not listed that field. For an existing coin it now also shows the value the dashboard last fetched, marked `now`: `hashrate[2].hashes_per_second [now 4.123 GH/s]`, `[now 60 s]`, `[now 6.25 coins]`, `[now 0.0712 USD]` ( the values after the multiplier / divisor, as the coin panels use them ). A field the scan did list shows its raw value, and the hashrate with a multiplier also its result in H/s ( `1480 = 1.48 GH/s` ).
