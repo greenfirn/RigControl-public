@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tray: left click pins the status popup
+- What: a plain left click on the tray icon opens the status popup ( the default menu item, was already wired but only like a hover ) and now pins it: it stays open when the mouse leaves, until you click the popup or the icon again. Hover still shows it temporarily. Update with `update-files.bat` then `update-tray.bat`.
+- Verified: py_compile only, NOT run on Windows. If left click does nothing tell me, pystray default-item handling is unverified here.
+
 ## update-files.bat: get the latest files, restart nothing
 - What: `update-files.bat` ( no admin ) uses the same logic as `update.bat`: curl.exe downloads of the same file list into `update\`, certutil check against SHA256SUMS ( any failure = nothing copied ), flags-merge of your `rigcontrol_telemetry.py` flags, then copies only files that differ, old ones to `backup\<time>`. Differences: the service / agent / miners / tray are not stopped or restarted, no pip install, your `rigcontrol_agent.conf` settings are merged into the new conf like update.bat ( `settings-merge` ), `start-*.bat` launchers are kept ( `start-service.bat` is updated ), itself saved as `update-files.bat.new` when changed. Old code keeps running until `restart-service.bat` / `update-tray.bat`. Rewritten from an inline-PowerShell version that built wrong URLs.
 - Verified: not run ( no Windows ), logic copied from the working update.bat.

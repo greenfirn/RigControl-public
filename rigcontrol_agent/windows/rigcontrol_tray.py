@@ -118,7 +118,7 @@ def slot_item(label, line):
 
 def build_menu():
     return pystray.Menu(
-        pystray.MenuItem("Show status", lambda _i, _t: popup_req.set(), default=True, visible=False),
+        pystray.MenuItem("Show status", lambda _i, _t: popup_click.set(), default=True, visible=False),
         pystray.MenuItem("Miner console", pystray.Menu(
             pystray.MenuItem("CPU", lambda _i, _t: console_req.append("cpu")),
             pystray.MenuItem("GPU", lambda _i, _t: console_req.append("gpu")),
@@ -139,6 +139,7 @@ def build_menu():
 STATUS_FILE = os.path.join(DIR, "tray-status.json")
 popup_req = threading.Event()   # set to show the popup ( hover or left click )
 popup_hover = {"on": False}
+popup_click = threading.Event()   # left click on the icon: toggles a pinned popup
 console_req = []   # slots whose console window should open
 
 
@@ -282,7 +283,7 @@ def open_console(root, slot):
 
 
 def popup_loop():
-    """tkinter lives in this one thread. Popup closes when the cursor leaves it and the icon ( hover ) or on a click elsewhere ( left click )"""
+    """tkinter lives in this one thread. Hover popup closes when the cursor leaves it and the icon. A left click on the icon pins it ( stays until you click the popup or the icon again )"""
     root = tk.Tk()
     root.withdraw()
     win = None
@@ -294,9 +295,19 @@ def popup_loop():
         if win is not None:
             win.destroy()
             win = None
+        pinned["on"] = False
+
+    pinned = {"on": False}
 
     def tick():
         nonlocal win, label, opened
+        if popup_click.is_set():
+            popup_click.clear()
+            if win is not None and pinned["on"]:
+                close()
+            else:
+                pinned["on"] = True
+                popup_req.set()
         if popup_req.is_set():
             popup_req.clear()
             if win is None:
@@ -305,6 +316,7 @@ def popup_loop():
                 win.attributes("-topmost", True)
                 label = tk.Label(win, justify="left", anchor="nw", font=("Consolas", 9), bg="#1b1f27", fg="#e6e6e6", padx=10, pady=8, bd=1, relief="solid")
                 label.pack()
+                label.bind("<Button-1>", lambda _e: close())
                 opened = time.time()
         while console_req:
             open_console(root, console_req.pop(0))
@@ -319,7 +331,7 @@ def popup_loop():
             win.geometry(f"+{max(0, min(sw - w - 4, ax - w // 2))}+{max(0, min(sh - h - 4, ay - h))}")
             in_icon = bool(rc) and rc[0] <= cx <= rc[2] and rc[1] <= cy <= rc[3]
             in_win = win.winfo_rootx() <= cx <= win.winfo_rootx() + w and win.winfo_rooty() <= cy <= win.winfo_rooty() + h
-            if time.time() - opened > 0.5 and not in_icon and not in_win:
+            if time.time() - opened > 0.5 and not in_icon and not in_win and not pinned["on"]:
                 close()
         root.after(1000 if win is not None else 150, tick)
     tick()
