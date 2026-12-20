@@ -11620,3 +11620,38 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
     padding: 8px;
     box-sizing: border-box;
 }
+
+#profit-coins-panel .color-scheme-style-row,
+#profit-coins-panel .color-scheme-style-row > .color-scheme-group,
+#profit-coins-panel .miner-check-box {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    align-items: stretch;
+    gap: 12px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+}
+#profit-coins-panel .coins-options-area {
+    margin-bottom: 0;
+}
+
+.profit-upper-frame .profit-upper-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.profit-upper-frame .profit-upper-extra:empty {
+    display: none;
+}
+.profit-upper-frame .profit-detail,
+.profit-upper-frame .profit-table-frame {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+}

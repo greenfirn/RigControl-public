@@ -22820,6 +22820,7 @@ function profitRenderCoins(sub, panel, view, found) {
     frame.className = "wdconfig-table-wrap profit-table-frame";
     frame.appendChild(table);
     view.appendChild(frame);
+    profitSplitView(panel, view);
 }
 const profitLhDone = new Set();
 let profitLhLast = 0;
@@ -22984,11 +22985,25 @@ function profitOwnCpuRows(rows, device) {
             yield: best.yield, rcoin: `${bestRev.ticker} *`, rprofit: bestRev.profit, own: true });
     });
 }
+function profitSplitView(panel, view) {
+    const upper = panel.querySelector(".profit-upper-frame");
+    if (!upper) return;
+    let extra = upper.querySelector(".profit-upper-extra");
+    if (!extra) {
+        extra = document.createElement("div");
+        extra.className = "profit-upper-extra";
+        upper.appendChild(extra);
+    }
+    extra.innerHTML = "";
+    if (!view) return;
+    [...view.children].forEach((ch) => { if (!ch.classList.contains("profit-table-frame")) extra.appendChild(ch); });
+}
 function profitRenderView(sub) {
     const panel = profitPanel(sub.id);
     if (!panel) return;
     const view = panel.querySelector(".profit-view");
     view.innerHTML = "";
+    profitSplitView(panel, null);
     const data = profitData[sub.id];
     const found = data !== undefined && data !== null ? profitFindList(data, sub.name_fields) : null;
     if (found && found.map && found.list.some((x) => x.price && x.estimate && x.network)) {
@@ -23155,6 +23170,7 @@ function profitRenderView(sub) {
     frame.className = "wdconfig-table-wrap profit-table-frame";
     frame.appendChild(table);
     view.appendChild(frame);
+    profitSplitView(panel, view);
 }
 function profitShowResult(sub, info) {
     const panel = profitPanel(sub.id);

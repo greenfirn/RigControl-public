@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability estimate tabs: only two frames
+
+- What: On the GPU / CPU / Coins Estimate tabs everything above the main list ( title, link, note, API key row, filter row, the options bar, the coin / GPU details and the custom hashrate section ) is now inside the one upper frame and the main list is the only other frame; the frames inside ( details, custom table ) are drawn without their own border. The view parts are moved into the upper frame after every render.
+- Verified: `node --check static/js/app.js`, CSS. Not run in a browser.
+
+## Coin Profit Panels: no extra frame / padding around the framed areas
+
+- What: The panel was still wrapped in the Settings tab's containers ( `color-scheme-style-row` > `color-scheme-group` with its own border and 10px / 14px padding, plus `miner-check-box` padding ). Inside the Coin Profit Panels tab those wrappers now have no border, padding or margin, so the groups frame, the toolbar frame and the Raw Content reach the edge like the other main tabs.
+- Verified: CSS only, not run in a browser.
+
 ## Coin Profit Panels: rows, blue titles
 
 - What: "CPU watts per model" and "Hardware" are now each on their own full-width row ( Hardware last ) in the groups frame, separated by a divider line. The group titles use the same style as the other tabs' section headers ( section header font size, bold, upper case, accent blue ).
