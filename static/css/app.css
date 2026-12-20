@@ -609,6 +609,22 @@ h1 {
     width: 54px;
     height: 54px;
 }
+#action-stats-bar.stat-panels-ring .stat-panel-ringed .stat-panel-row {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    width: auto;
+    text-align: center;
+    font-size: calc(var(--font-size-status-value-lg) * 0.7);
+    line-height: 1.1;
+    text-shadow: 0 0 3px var(--surface-panel), 0 0 3px var(--surface-panel);
+}
+#action-stats-bar.stat-panels-ring .stat-panel-ringed .stat-panel-row .stat-row-right {
+    margin-left: 0;
+    text-align: center;
+}
 #action-stats-bar.stat-panels-ring .stat-panel-ringed .stat-panel-value {
     grid-area: 1 / 1;
     white-space: nowrap;

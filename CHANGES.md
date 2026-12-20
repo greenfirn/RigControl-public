@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## AUX Services tile reads mining / active like CPU and GPU
+- What: the AUX Services tile value is `mining / active` ( was only the active number ): mining = workers whose AUX miner ( the custom log aux miner ) reports a hashrate and whose service is not waiting for a container, active = workers with the AUX service active. The ring is mining ( green ) and active-only ( yellow ) out of all workers like CPU / GPU Services, the tooltip lists the active AUX services and the waiting ones.
+- Verified: `node --check` only, not seen in a browser. The aux "mining" test is the custom log aux miner having a hashrate; an aux miner that reports no hashrate counts as not mining.
+
+## CPU / GPU Services tiles back to mining / active
+- What: the CPU Services and GPU Services tile value is `mining / active` again ( the active / mining order of the entry below is undone ), tooltip header "Mining / Active Service".
+- Verified: `node --check` only.
+
+## CPU / GPU Services tiles read active / mining
+- What: the CPU Services and GPU Services tile value is `active services / mining` ( was mining / active ), the tooltip header "Active Service / Mining". Rings unchanged.
+- Verified: `node --check` only, not seen in a browser.
+
+## Tile order: Docker running / total, Workers GPUs / CPUs
+- What: the Docker tile reads `workers with containers / total workers` ( was total first ) and the Workers tile `GPUs / CPUs` ( was CPUs / GPUs ). The tooltips are unchanged.
+- Verified: `node --check` only, not seen in a browser.
+
+## Rings: coin / day tiles
+- What: with Rings on each `<coin> / day` tile in the totals row gets a ring: this coin's USD per day as a share of the earnings of all coins ( one coin = full ring, no price = empty ring ), each coin its own color. The value is unchanged.
+- Verified: `node --check` only, not seen in a browser.
+
 ## Busy CPU watts for: tooltip wording
 - What: the tooltip of the select now says a rental is a worker with a container running that reports no mining, and that a worker that reports mining is never a rental. No logic change.
 - Verified: text only.

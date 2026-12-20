@@ -8591,6 +8591,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     if (!coinProfit || !coinProfit.enabled) return out;
     const keWh = Number(coinProfit.kwh_price_usd || 0);
     let usdDay = 0, feeMinerUsdDay = 0, feePoolUsdDay = 0, wattsAll = 0, anyPrice = false, anyCoin = false;
+    const coinUsdBySym = {};
     const usdType = { gpu: 0, cpu: 0 }, wattsType = { gpu: 0, cpu: 0 };
     const noPrice = [];
     const cpuFirst = (k) => ((coinProfit.coins[k] && coinProfit.coins[k].worker_types) || []).includes("cpu") ? 0 : 1;
@@ -8625,12 +8626,21 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
         const price = typeof c.price_usd === "number" && c.price_usd > 0 ? c.price_usd : null;
         if (price) { usdDay += perDay * price; feeMinerUsdDay += feeMinerCoinsDay * price; feePoolUsdDay += feePoolCoinsDay * price; anyPrice = true; } else noPrice.push(sym);
         const tip = tipLines(price ? secFmt(perDay * price) : "", price ? feeTipLine(feeMinerCoinsDay * price, feePoolCoinsDay * price) : "");
+        coinUsdBySym[sym] = price ? perDay * price : 0;
         out.push(`
-            <div class="stat-panel" title="${escapeHtml(tip)}">
+            <div class="stat-panel"\u0001RING:${sym}\u0001 title="${escapeHtml(tip)}">
                 ${coinRow(`${fmtCoinAmount(perDay)} ${sym}`, price ? fmtCoinUsd(perDay * price) : "--")}
                 <div class="stat-panel-label">${escapeHtml(`${c.name || sym} / day`)}</div>
             </div>
         `);
+    }
+    const coinRingColors = ["coin0", "coin1", "coin2", "coin3", "coin4"];
+    const coinRingSyms = Object.keys(coinUsdBySym);
+    for (let oi = 0; oi < out.length; oi++) {
+        out[oi] = out[oi].replace(/\u0001RING:([^\u0001]*)\u0001/, (m, sym) => {
+            const v = coinUsdBySym[sym] || 0;
+            return ringAttr(usdDay > 0 && v > 0 ? [[v / usdDay, coinRingColors[coinRingSyms.indexOf(sym) % coinRingColors.length]]] : []);
+        });
     }
     let gpuW = 0;
     rigNames.forEach((name) => { const d = rigsState[name]?.data; if (d && !d.exclude_from_totals) gpuW += DataHelper.getTotalGpuPower(d) || 0; });
@@ -8675,7 +8685,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     }
     return out;
 }
-const RING_COLORS = { ok: "#639922", yellow: "#D4A017", orange: "#E0782B", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
+const RING_COLORS = { coin0: "#378ADD", coin1: "#1D9E75", coin2: "#7F77DD", coin3: "#D85A30", coin4: "#D4537E", ok: "#639922", yellow: "#D4A017", orange: "#E0782B", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
 function ringAttr(parts) {
     const out = (parts || []).filter((p) => Number.isFinite(p[0]) && p[0] > 0).map((p) => `${Math.min(1, p[0]).toFixed(4)}:${p[1]}`);
     return ` data-ring="${out.join(",")}"`;
@@ -8684,7 +8694,7 @@ function decorateStatRings(bar) {
     if (!bar || !bar.classList.contains("stat-panels-ring")) return;
     const R = 44, C = 2 * Math.PI * R;
     bar.querySelectorAll(".stat-panel[data-ring]").forEach((panel) => {
-        const v = panel.querySelector(".stat-panel-value");
+        const v = panel.querySelector(".stat-panel-value, .stat-panel-row");
         if (!v || v.parentNode.classList.contains("stat-ring-box")) return;
         let start = 0;
         let arcs = "";
@@ -8715,6 +8725,7 @@ function updateActionStats() {
     let activeCpuServiceRigs = 0;
     let activeGpuServiceRigs = 0;
     let activeAuxServiceRigs = 0;
+    let miningAuxRigs = 0;
     const auxActiveEntries = [];
     const waitingSvcEntries = [];
     const algoTotals = {};
@@ -8742,9 +8753,11 @@ function updateActionStats() {
         const algorithms = DataHelper.getAllAlgorithms(d);
         let rigHasActiveCpuMiner = false;
         let rigHasActiveGpuMiner = false;
+        let rigHasActiveAuxMiner = false;
         algorithms.forEach(algo => {
             const algoName = DataHelper.getAlgorithmName(algo);
             const hashrate = DataHelper.getTotalHashrateHS(algo);
+            if (hashrate > 0 && algo.minerKey === "miner_custom_log_aux") rigHasActiveAuxMiner = true;
             if (hashrate > 0) {
                 if (!algoTotals[algoName]) {
                     algoTotals[algoName] = 0;
@@ -8788,6 +8801,8 @@ function updateActionStats() {
         const auxService = DataHelper.getServiceStatus(d, "aux_service");
         if (auxService.isActive) {
             activeAuxServiceRigs++;
+            if (rigHasActiveAuxMiner && auxService.mcMode !== "waiting") miningAuxRigs++;
+            if (auxService.mcMode === "waiting") waitingSvcEntries.push(`${name} AUX`);
             auxActiveEntries.push(`${name} (${auxService.name || "unknown service"})`);
         }
     });
@@ -8810,10 +8825,10 @@ function updateActionStats() {
     const hiddenInfoPanels = loadHiddenInfoPanels();
     const pushPanel = (key, html) => { if (!hiddenInfoPanels.has(key)) panels.push(html); };
     const hw = workerHwCounts(rigNames);
-    const hwTip = `Total workers - total CPUs / total GPUs, of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
+    const hwTip = `Total GPUs / total CPUs, of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
     pushPanel("workers", `
         <div class="stat-panel" id="stat-workers-panel"${ringAttr(hw.cpuAll + hw.gpuAll > 0 ? [[(hw.cpuOn + hw.gpuOn) / (hw.cpuAll + hw.gpuAll), "ok"]] : [])} title="${escapeHtml(hwTip)}">
-            <div class="stat-panel-value" id="stat-workers">${hw.cpuAll} / ${hw.gpuAll}</div>
+            <div class="stat-panel-value" id="stat-workers">${hw.gpuAll} / ${hw.cpuAll}</div>
             <div class="stat-panel-label">Workers</div>
         </div>
     `);
@@ -8825,7 +8840,7 @@ function updateActionStats() {
         : "No containers running";
     pushPanel("docker", `
         <div class="stat-panel" id="stat-docker-count-panel"${ringAttr(hw.workersAll > 0 ? [[activeDockerCount / hw.workersAll, "ok"]] : [])} title="${escapeHtml(dockerTooltip)}">
-            <div class="stat-panel-value" id="stat-docker-count">${hw.workersAll} / ${activeDockerCount}</div>
+            <div class="stat-panel-value" id="stat-docker-count">${activeDockerCount} / ${hw.workersAll}</div>
             <div class="stat-panel-label">Docker</div>
         </div>
     `);
@@ -8842,11 +8857,11 @@ function updateActionStats() {
         </div>
     `);
     const auxTooltip = auxActiveEntries.length > 0
-        ? `Active AUX Service:\n${auxActiveEntries.sort().join("\n")}`
+        ? `Mining / Active Service\nActive AUX Service:\n${auxActiveEntries.sort().join("\n")}${waitingSvcEntries.some((x) => x.endsWith(" AUX")) ? `\nActive but waiting for a container ( not mining ):\n${waitingSvcEntries.filter((x) => x.endsWith(" AUX")).join("\n")}` : ""}`
         : "No AUX service active";
     pushPanel("aux-services", `
-        <div class="stat-panel" id="stat-aux-services-panel"${ringAttr(hw.workersAll > 0 ? [[activeAuxServiceRigs / hw.workersAll, "ok"]] : [])} title="${escapeHtml(auxTooltip)}">
-            <div class="stat-panel-value" id="stat-aux-services">${activeAuxServiceRigs}</div>
+        <div class="stat-panel" id="stat-aux-services-panel"${ringAttr(hw.workersAll > 0 ? [[miningAuxRigs / hw.workersAll, "ok"], [Math.max(0, activeAuxServiceRigs - miningAuxRigs) / hw.workersAll, "yellow"]] : [])} title="${escapeHtml(auxTooltip)}">
+            <div class="stat-panel-value" id="stat-aux-services">${miningAuxRigs} / ${activeAuxServiceRigs}</div>
             <div class="stat-panel-label">AUX Services</div>
         </div>
     `);
