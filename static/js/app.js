@@ -23210,20 +23210,19 @@ function profitPlaceKeyRow(sid) {
     const slot = document.getElementById("profit-key-slot");
     if (!slot) return;
     document.querySelectorAll("#profit-sub-panels .profit-sub-panel").forEach((pn) => {
-        const r = pn._keyRow;
-        if (r && r.parentNode === slot) {
-            const upper = pn.querySelector(".profit-upper-frame");
-            const frowEl = upper.querySelector(".profit-filter-row");
-            upper.insertBefore(r, frowEl);
-            upper.insertBefore(pn._info, frowEl);
-        }
+        const upper = pn.querySelector(".profit-upper-frame");
+        const frowEl = upper.querySelector(".profit-filter-row");
+        [pn._keyRow, pn._info].forEach((el) => { if (el && el.parentNode === slot) upper.insertBefore(el, frowEl); });
     });
-    const panel = sid === "__coins" ? null : profitPanel(sid);
-    if (panel && panel._keyRow) {
-        slot.appendChild(panel._keyRow);
-        slot.appendChild(panel._info);
-        slot.classList.remove("hidden");
-    } else slot.classList.add("hidden");
+    const sel = sid === "__coins" ? null : profitTabs.find((t) => t.id === sid);
+    const panel = sel ? profitPanel(sid) : null;
+    if (!panel) { slot.classList.add("hidden"); return; }
+    const grp = profitTabs.filter((t) => (t.group || t.id) === (sel.group || sel.id));
+    const owner = grp.find((t) => !t.shares) || sel;
+    const ownerPanel = profitPanel(owner.id) || panel;
+    if (ownerPanel._keyRow) slot.appendChild(ownerPanel._keyRow);
+    if (panel._info) slot.appendChild(panel._info);
+    slot.classList.remove("hidden");
 }
 function profitSelectSub(sid) {
     profitPlaceKeyRow(sid);

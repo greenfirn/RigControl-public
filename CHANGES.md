@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Estimate tab notes: no API key text
+
+- What: The notes of the GPU, CPU and Coins Estimate sub tabs ( `profitability.json` ) no longer mention the API key ( where to get it, where it is saved, "uses the key / call count of another tab" ); they keep the Refresh / call limit / electricity price text. Needs the profitability.json replace-curl on the server.
+- Verified: JSON valid. Not run in a browser.
+
+## Profitability: the API key row stays, only the fetched line changes per tab
+
+- What: The electricity / API key row above the hashrate.no sub tabs is now the same row for every sub tab of the group ( the key owner's row, GPU Estimates ) and stays when you switch between GPU / CPU / Coins Estimate; only the "Fetched ... Calls used" line below it changes with the selected sub tab.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
 ## Coin Profit Panels: Power and cost on its own row
 
 - What: "Power and cost" now sits on its own full-width row under "Coin panels" ( it was next to it ), so every group of the tab is one row: Coin panels, Power and cost, CPU watts per model, Hardware.
