@@ -2,49 +2,200 @@
 title RigControl Agent - get the latest files ^( nothing is restarted ^)
 cd /d "%~dp0"
 set "HERE=%~dp0"
-set "HERE=%HERE:~0,-1%"
-set "TMP_DIR=%HERE%\update-files"
+set "UPD=%~dp0update"
+set "FAIL=0"
 set "NOPAUSE="
 if /i "%~1"=="--nopause" set "NOPAUSE=1"
+set "BASE=https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
 
-rem Downloads the newest agent files ( the same list as update.bat, verified against SHA256SUMS ) and copies them over, old copies go to backup\<time>.
-rem Nothing is stopped or restarted: the agent, miners and tray keep running their old code until you restart them ( restart-service.bat, update-tray.bat ).
-rem Kept as they are: rigcontrol_agent.conf ( your settings ), start-*.bat ( your miner launchers ). update.bat is replaced, update-files.bat itself is saved as update-files.bat.new.
+rem Same download, SHA256SUMS check and copy as update.bat, but the service, agent, miners and tray are NOT stopped or restarted and pip is not run.
+rem The old code keeps running until restart-service.bat / update-tray.bat. Your rigcontrol_agent.conf settings are merged into the new one ( settings-merge ), start-*.bat launchers are kept.
+rem update.bat is replaced, update-files.bat itself is saved as update-files.bat.new when it changed.
 
-if exist "%HERE%\.venv\Scripts\python.exe" ( set "PY=%HERE%\.venv\Scripts\python.exe" ) else ( set "PY=python" )
+if exist ".venv\Scripts\python.exe" (
+    set "PY=.venv\Scripts\python.exe"
+) else (
+    py -3.11 --version >nul 2>&1
+    if not errorlevel 1 (
+        set "PY=py -3.11"
+    ) else (
+        set "PY=python"
+    )
+)
 
-rmdir /s /q "%TMP_DIR%" >nul 2>&1
-mkdir "%TMP_DIR%" >nul 2>&1
-echo == downloading the newest files ==
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $b='https://raw.githubusercontent.com/greenfirn/RigControl-public/main'; $t='%TMP_DIR%'; $sums=@{}; try { (Invoke-WebRequest -UseBasicParsing \"$b/SHA256SUMS\").Content -split \"`n\" | ForEach-Object { $x=$_.Trim() -split '\s+'; if ($x.Count -ge 2) { $sums[$x[1].TrimStart('*')]=$x[0] } } } catch { Write-Host 'WARNING: SHA256SUMS not downloaded, files are not verified.' }; $files=@(); foreach ($n in 'rigcontrol_agent_win.py','rigcontrol_telemetry.py','requirements.txt','rigcontrol_cmd.bat','run.bat','get-client-cert.bat','command-signing-set.ps1','update_merge.py','install-service.bat','remove-service.bat','kill-service.bat','kill-miners-fans.bat','start-service.bat','stop-service.bat','restart-service.bat','build-tray.bat','update-tray.bat','tray-version.txt','rigcontrol_tray.py','rigcontrol_tray.ico','update.bat','update-files.bat') { $files += ,@($n,('rigcontrol_agent/windows/'+$n),$n) }; $files += ,@('rigcontrol_miner_control_win.py','rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py','miner-control/rigcontrol_miner_control_win.py'); foreach ($n in 'rigcontrol_fan_control_win.py','rigcontrol_fan_curve_win.py') { $files += ,@($n,('rigcontrol_agent/windows/fan/'+$n),('fan/'+$n)) }; $files += ,@('py-nvtool.py','py-nvtool/py-nvtool.py','py-nvtool.py'); $bad=0; foreach ($f in $files) { $dst=Join-Path $t $f[2]; New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; try { $ok=$false; for ($try=0; $try -lt 3 -and -not $ok; $try++) { Invoke-WebRequest -UseBasicParsing \"$b/$($f[1])?nocache=$([DateTime]::UtcNow.Ticks)\" -OutFile $dst -Headers @{'Cache-Control'='no-cache'}; $h=(Get-FileHash $dst -Algorithm SHA256).Hash.ToLower(); if ($sums.ContainsKey($f[1]) -and $sums[$f[1]] -ne $h) { if ($try -lt 2) { Start-Sleep -Seconds 3 } else { Write-Host \"FAILED $($f[0]) does not match SHA256SUMS: listed $($sums[$f[1]]) got $h\"; $bad=1 } } else { $ok=$true; Write-Host \"downloaded $($f[0])\" } } } catch { Write-Host \"FAILED to download $($f[0])\"; $bad=1 } }; if ($bad) { exit 1 }"
+curl.exe --version >nul 2>&1
 if errorlevel 1 (
-    echo ERROR: download failed or a file does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment.
-    rmdir /s /q "%TMP_DIR%" >nul 2>&1
+    echo ERROR: curl.exe not found, it comes with Windows 10 and later. Nothing was changed.
+    if not defined NOPAUSE timeout /t 30
+    exit /b 1
+)
+echo == downloading the files from GitHub into the update folder ==
+rmdir /s /q "%UPD%" >nul 2>&1
+mkdir "%UPD%" >nul 2>&1
+set "DLFAIL=0"
+set "SUMS_OK=0"
+curl.exe -fsSL "%BASE%/SHA256SUMS" -o "%UPD%\SHA256SUMS"
+if not errorlevel 1 set "SUMS_OK=1"
+for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py install-service.bat remove-service.bat kill-service.bat kill-miners-fans.bat start-service.bat stop-service.bat restart-service.bat build-tray.bat update-tray.bat update-files.bat tray-version.txt rigcontrol_tray.py rigcontrol_tray.ico update.bat) do (
+    curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
+    if errorlevel 1 (
+        echo FAILED to download %%N
+        set "DLFAIL=1"
+    ) else (
+        call :verify "%%N"
+        if errorlevel 1 set "DLFAIL=1"
+    )
+)
+mkdir "%UPD%\miner-control" >nul 2>&1
+curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py" -o "%UPD%\miner-control\rigcontrol_miner_control_win.py"
+if errorlevel 1 (
+    echo FAILED to download miner-control\rigcontrol_miner_control_win.py
+    set "DLFAIL=1"
+) else (
+    call :verify "miner-control\rigcontrol_miner_control_win.py" "rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py"
+    if errorlevel 1 set "DLFAIL=1"
+)
+mkdir "%UPD%\fan" >nul 2>&1
+for %%N in (rigcontrol_fan_control_win.py rigcontrol_fan_curve_win.py) do (
+    curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/fan/%%N" -o "%UPD%\fan\%%N"
+    if errorlevel 1 (
+        echo FAILED to download fan\%%N
+        set "DLFAIL=1"
+    ) else (
+        call :verify "fan\%%N" "rigcontrol_agent/windows/fan/%%N"
+        if errorlevel 1 set "DLFAIL=1"
+    )
+)
+curl.exe -fsSL "%BASE%/py-nvtool/py-nvtool.py" -o "%UPD%\py-nvtool.py"
+if errorlevel 1 (
+    echo FAILED to download py-nvtool.py
+    set "DLFAIL=1"
+) else (
+    call :verify "py-nvtool.py" "py-nvtool/py-nvtool.py"
+    if errorlevel 1 set "DLFAIL=1"
+)
+if "%DLFAIL%"=="1" (
+    echo ERROR: download failed or a file does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment ^( SHA256SUMS is made by tools\make-sha256sums.bat ^).
     if not defined NOPAUSE timeout /t 30
     exit /b 1
 )
 
-if exist "%TMP_DIR%\rigcontrol_telemetry.py" if exist "%HERE%\rigcontrol_telemetry.py" if exist "%TMP_DIR%\update_merge.py" (
+set "MERGE=%UPD%\update_merge.py"
+if exist "%UPD%\rigcontrol_agent.conf" if exist "%HERE%rigcontrol_agent.conf" (
+    echo == applying your current settings to the new rigcontrol_agent.conf ==
+    %PY% "%MERGE%" settings-merge "%HERE%rigcontrol_agent.conf" "%UPD%\rigcontrol_agent.conf"
+    if errorlevel 1 (
+        echo ERROR: could not apply your current settings to the new config, nothing was changed.
+        if not defined NOPAUSE timeout /t 30
+        exit /b 1
+    )
+)
+if exist "%UPD%\rigcontrol_telemetry.py" if exist "%HERE%rigcontrol_telemetry.py" (
     echo == applying your flags to the new rigcontrol_telemetry.py ==
-    "%PY%" "%TMP_DIR%\update_merge.py" flags-merge "%HERE%\rigcontrol_telemetry.py" "%TMP_DIR%\rigcontrol_telemetry.py"
+    %PY% "%MERGE%" flags-merge "%HERE%rigcontrol_telemetry.py" "%UPD%\rigcontrol_telemetry.py"
     if errorlevel 1 (
         echo ERROR: could not apply your flags to the new rigcontrol_telemetry.py, nothing was changed.
-        rmdir /s /q "%TMP_DIR%" >nul 2>&1
         if not defined NOPAUSE timeout /t 30
         exit /b 1
     )
 )
 
-echo == copying, old versions go to backup ==
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$h='%HERE%'; $t='%TMP_DIR%'; $bak=Join-Path $h ('backup\'+(Get-Date -Format yyyyMMdd-HHmmss)); $fail=0; Get-ChildItem $t -Recurse -File | ForEach-Object { $rel=$_.FullName.Substring($t.Length+1); $dst=Join-Path $h $rel; if ($rel -eq 'update-files.bat') { if ((Test-Path $dst) -and ((Get-FileHash $dst).Hash -ne (Get-FileHash $_.FullName).Hash)) { Copy-Item $_.FullName ($dst+'.new') -Force; Write-Host 'A newer update-files.bat was saved as update-files.bat.new, replace it after this run.' } elseif (-not (Test-Path $dst)) { Copy-Item $_.FullName $dst -Force }; return }; if ((Test-Path $dst) -and ((Get-FileHash $dst).Hash -eq (Get-FileHash $_.FullName).Hash)) { return }; try { if (Test-Path $dst) { $bd=Join-Path $bak (Split-Path $rel); New-Item -ItemType Directory -Force -Path $bd | Out-Null; Copy-Item $dst $bd -Force }; New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; Copy-Item $_.FullName $dst -Force -ErrorAction Stop; Write-Host ('Updated '+$rel) } catch { Write-Host ('FAILED to copy '+$rel+': '+$_.Exception.Message); $fail=1 } }; if (-not (Test-Path (Join-Path $h 'rigcontrol_agent.conf'))) { Write-Host 'Note: no rigcontrol_agent.conf here, use update.bat --install for a new install.' }; if ($fail) { exit 1 }"
-set "RC=%errorlevel%"
-rmdir /s /q "%TMP_DIR%" >nul 2>&1
-if not "%RC%"=="0" (
-    echo Finished with errors, see above.
+for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "STAMP=%%T"
+set "BAK=%HERE%backup\%STAMP%"
+mkdir "%BAK%" >nul 2>&1
+
+echo Copying files, old versions go to %BAK%
+for %%F in ("%UPD%\*") do call :one "%%F"
+if exist "%UPD%\miner-control\*" (
+    mkdir "%HERE%miner-control" >nul 2>&1
+    mkdir "%BAK%\miner-control" >nul 2>&1
+    for %%F in ("%UPD%\miner-control\*") do call :onesub "miner-control" "%%F"
+)
+if exist "%UPD%\fan\*" (
+    mkdir "%HERE%fan" >nul 2>&1
+    mkdir "%BAK%\fan" >nul 2>&1
+    for %%F in ("%UPD%\fan\*") do call :onesub "fan" "%%F"
+)
+echo.
+if "%FAIL%"=="1" (
+    echo Finished with errors, see above ^( a running program can lock its file ^).
     if not defined NOPAUSE timeout /t 30
     exit /b 1
 )
-echo.
 echo Done. Nothing was restarted: restart-service.bat applies agent changes, update-tray.bat the tray app, rerun install-service.bat if it changed.
 if not defined NOPAUSE timeout /t 30
 exit /b 0
+
+:one
+set "NAME=%~nx1"
+if /i "%NAME%"=="SHA256SUMS" goto :eof
+if /i "%NAME%"=="update-files.bat" (
+    fc /b "%~1" "%HERE%update-files.bat" >nul 2>&1
+    if errorlevel 1 (
+        copy /y "%~1" "%HERE%update-files.bat.new" >nul
+        echo A newer update-files.bat was saved as update-files.bat.new, replace update-files.bat with it after this run.
+    )
+    goto :eof
+)
+if /i "%NAME:~0,6%"=="start-" if /i not "%NAME:~0,13%"=="start-service" (
+    echo Skipped %NAME%, your miner launcher stays as it is
+    goto :eof
+)
+if exist "%HERE%%NAME%" (
+    fc /b "%~1" "%HERE%%NAME%" >nul 2>&1
+    if not errorlevel 1 goto :eof
+    copy /y "%HERE%%NAME%" "%BAK%\" >nul
+)
+copy /y "%~1" "%HERE%%NAME%" >nul
+if errorlevel 1 (
+    echo FAILED to copy %NAME%
+    set "FAIL=1"
+) else (
+    echo Updated %NAME%
+)
+goto :eof
+
+:onesub
+set "SUB=%~1"
+set "NAME=%~nx2"
+if exist "%HERE%%SUB%\%NAME%" (
+    fc /b "%~2" "%HERE%%SUB%\%NAME%" >nul 2>&1
+    if not errorlevel 1 goto :eof
+    copy /y "%HERE%%SUB%\%NAME%" "%BAK%\%SUB%\" >nul
+)
+copy /y "%~2" "%HERE%%SUB%\%NAME%" >nul
+if errorlevel 1 (
+    echo FAILED to copy %SUB%\%NAME%
+    set "FAIL=1"
+) else (
+    echo Updated %SUB%\%NAME%
+)
+goto :eof
+
+:verify
+set "VF=%~1"
+set "VP=%~2"
+if not defined VP set "VP=rigcontrol_agent/windows/%~1"
+set "WANT="
+set "GOT="
+if "%SUMS_OK%"=="0" (
+    echo downloaded %VF%, not verified ^( SHA256SUMS not available ^)
+    exit /b 0
+)
+for /f "tokens=1,2" %%A in ('type "%UPD%\SHA256SUMS"') do if "%%B"=="%VP%" set "WANT=%%A"
+if not defined WANT (
+    echo downloaded %VF%, not verified ^( not listed in SHA256SUMS ^)
+    exit /b 0
+)
+for /f "skip=1 tokens=*" %%H in ('certutil -hashfile "%UPD%\%VF%" SHA256') do if not defined GOT set "GOT=%%H"
+if not defined GOT (
+    echo downloaded %VF%, not verified ^( certutil failed ^)
+    exit /b 0
+)
+set "GOT=%GOT: =%"
+if /i "%GOT%"=="%WANT%" (
+    echo downloaded %VF%, sha256 ok
+    exit /b 0
+)
+echo FAILED %VF% does not match SHA256SUMS
+exit /b 1
