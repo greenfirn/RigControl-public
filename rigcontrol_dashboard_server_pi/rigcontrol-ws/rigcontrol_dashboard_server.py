@@ -4679,14 +4679,10 @@ def _coin_kwh_usd():
     rate = (coin_fx.get("rates") or {}).get(cur)
     return typed / rate if rate else typed
 def coin_profit_refresh_sync():
-    """Fetches every coin's sources once ( a URL used by several sources is fetched once ) and keeps the result in coin_profit_state, a coin with backup definitions uses them in order for every value the earlier ones could not give"""
+    """Fetches every coin's sources once ( a URL used by several sources is fetched once ) and keeps the result in coin_profit_state, a coin with backup definitions uses them in order for every value the earlier ones could not give. The coins and the exchange rates are fetched at the same time so one slow site does not hold up the others"""
+    from concurrent.futures import ThreadPoolExecutor
     cache = {}
-    new_state = {}
-    try:
-        _coin_fx_refresh()
-    except Exception:
-        pass
-    for sym, c in (coin_profit.get("coins") or {}).items():
+    def one(sym, c):
         st = {"fetched": time.time(), "error": ""}
         try:
             res, errs, used = _coin_resolve(_coin_defs(c), cache, (coin_profit.get("backups") or {}).get(sym), (coin_profit.get("wallets") or {}).get(sym, ""))
@@ -4697,7 +4693,21 @@ def coin_profit_refresh_sync():
             st["error"] = "; ".join(errs)[:300]
         except Exception as e:
             st["error"] = str(e)[:200]
-        new_state[sym] = st
+        return sym, st
+    def fx():
+        try:
+            _coin_fx_refresh()
+        except Exception:
+            pass
+    coins = list((coin_profit.get("coins") or {}).items())
+    new_state = {}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        fxf = pool.submit(fx)
+        futs = [pool.submit(one, sym, c) for sym, c in coins]
+        for f in futs:
+            sym, st = f.result()
+            new_state[sym] = st
+        fxf.result()
     coin_profit_state.clear()
     coin_profit_state.update(new_state)
     coin_profit["last_run"] = time.time()

@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin refresh runs in parallel
+
+- What: The coin refresh ( server start, Refresh now, every refresh interval ) used to fetch the exchange rates and each coin one after another, so one slow or dead site ( 15 s timeout, plus every backup source ) held up everything behind it. The rates and all coins are now fetched at the same time ( up to 8 at once, a URL used by several sources can occasionally be fetched twice ), so a refresh takes about as long as the slowest coin instead of the sum.
+- Verified: `py_compile` of both servers only. Not run against real coin sites or a real restart. Needs `--update --all` on the server. ( The coin cache file idea was dropped, the faster refresh makes it unnecessary. )
+
 ## Profit / ROI electricity cost = Total Watts, mining or not
 
 - What: The Earnings | profit tiles and the ROI now always take their electricity cost from the same watts as the Total Watts tile ( GPU watts + CPU Watts tile, following the idle / busy toggle ), whether or not a coin is mined and whatever the workers are mining. Profit = earnings - Total Watts cost. Replaces the earlier "only when no coin is mined" rule and the idle-of-online-workers addition. Per-coin tiles keep their own coin power.
