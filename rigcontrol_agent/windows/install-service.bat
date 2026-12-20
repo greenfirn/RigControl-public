@@ -102,7 +102,8 @@ if defined TRAYRUNCMD (
     echo == installing the tray icon ^( a startup app: Task Manager, Startup apps, can disable it ^) ==
     if not exist "%TRAYEXE%" "%DIR%\.venv\Scripts\python.exe" -m pip install pystray Pillow >nul 2>&1
     powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ( $_.CommandLine -like '*rigcontrol_tray.py*' -or $_.Name -eq 'RigControl Tray.exe' ) -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
-    reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /t REG_SZ /d "%TRAYRUNCMD%" /f >nul
+    reg delete "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /f >nul 2>&1
+    reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /t REG_SZ /d "%TRAYRUNCMD%" /f >nul
     if errorlevel 1 ( echo WARNING: could not add the tray icon to the startup apps. ) else ( if exist "%TRAYEXE%" ( explorer.exe "%TRAYEXE%" ) else ( start "" %TRAYRUNCMD% ) )
     if not exist "%TRAYEXE%" echo Tip: build-tray.bat makes "RigControl Tray.exe" so Windows shows that name instead of "python" in the tray settings.
 )

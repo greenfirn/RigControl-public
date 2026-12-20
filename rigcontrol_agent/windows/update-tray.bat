@@ -34,19 +34,22 @@ if errorlevel 1 (
     if not defined NOPAUSE timeout /t 10
     exit /b 1
 )
-if exist "%TRAYEXE%" (
-    reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" 2>nul | find /i "RigControl Tray.exe" >nul
-    if errorlevel 1 (
-        reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
-        if not errorlevel 1 (
-            reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /t REG_SZ /d "\"%TRAYEXE%\"" /f >nul 2>&1
-            if errorlevel 1 (
-                echo NOTE: the startup entry still starts the python script ^( "pythonw.exe" in Task Manager ^), run update-tray.bat or install-service.bat as administrator once to point it at RigControl Tray.exe.
-            ) else (
-                echo The startup entry now starts RigControl Tray.exe.
-            )
-        )
+set "RUNCMD="
+if exist "%TRAYEXE%" set "RUNCMD=\"%TRAYEXE%\""
+if not defined RUNCMD if exist "%DIR%\rigcontrol_tray.py" if exist "%TRAYPYW%" set "RUNCMD=\"%TRAYPYW%\" \"%DIR%\rigcontrol_tray.py\""
+set "HAVEENTRY="
+reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+if not errorlevel 1 set "HAVEENTRY=1"
+reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+if not errorlevel 1 set "HAVEENTRY=1"
+if defined HAVEENTRY if defined RUNCMD (
+    reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /t REG_SZ /d "%RUNCMD%" /f >nul 2>&1
+    reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+    if not errorlevel 1 (
+        reg delete "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /f >nul 2>&1
+        if errorlevel 1 echo NOTE: the old startup entry in HKLM could not be removed ^( needs administrator, once ^), until then it also starts the tray at logon ^( only one runs ^).
     )
+    echo The startup entry ^( your user, Task Manager ^> Startup apps ^) starts %RUNCMD%
 )
 echo == starting the tray app ==
 if exist "%TRAYEXE%" (
@@ -58,6 +61,7 @@ if exist "%TRAYEXE%" (
     if not defined NOPAUSE timeout /t 10
     exit /b 1
 )
-echo Done. The service and the startup entry are untouched.
+if not exist "%TRAYEXE%" echo NOTE: there is no RigControl Tray.exe, the tray runs as the python script ^( "pythonw.exe" in Task Manager and the startup apps ^). Run build-tray.bat once to make the exe, then update-tray.bat as administrator points the startup entry at it.
+echo Done. The service is untouched.
 if not defined NOPAUSE timeout /t 10
 exit /b 0

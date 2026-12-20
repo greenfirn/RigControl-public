@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tray startup entry moved to the current user ( HKCU Run )
+- What: "RigControl Tray" is now a per-user startup entry ( `HKCU\...\Run` ), so `update-tray.bat` can point it at `RigControl Tray.exe` without administrator. `install-service.bat` writes the HKCU entry and removes the old HKLM one; `remove-service.bat` deletes both; `kill-service.bat` / `start-service.bat` look in HKCU then HKLM ( to choose on demand vs disabled ); `update-tray.bat` ( when an entry exists in either ) writes the HKCU entry for the exe ( else the pythonw script ) and tries to delete the old HKLM one ( that part needs administrator once, else a NOTE; the single-instance guard stops a double tray meanwhile ). Only the user who installed gets the tray at logon ( was: any user ).
+- Verified: not run ( no Windows ).
+
+## update-tray.bat: says when there is no exe
+- What: without `RigControl Tray.exe` the startup entry step was skipped silently; it now prints a NOTE to run `build-tray.bat` first ( the entry is only pointed at the exe when the exe exists ). Final line no longer claims the startup entry is untouched.
+- Verified: not run ( no Windows ).
+
 ## update-tray.bat: startup entry points at RigControl Tray.exe
 - What: the startup entry ( HKLM Run "RigControl Tray" ) is written by `install-service.bat` and used `pythonw.exe` because no exe existed yet then, so Task Manager > Startup showed pythonw.exe. `update-tray.bat` now rewrites that entry to `RigControl Tray.exe` when the exe exists and the entry points elsewhere ( HKLM needs administrator: without it it says to run once as administrator, or run `install-service.bat` again ). No entry is created when there was none.
 - Verified: not run ( no Windows ).

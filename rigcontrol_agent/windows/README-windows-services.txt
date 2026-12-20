@@ -25,8 +25,8 @@ restart-service.bat stops it if it runs and starts it again ( the start type is 
 Tray icon ( rigcontrol_tray.py )
 -----------------------------
 A service has no desktop, so the tray icon is a small separate program: install-service.bat adds it to the Windows startup apps
-( the registry Run key HKLM\...\CurrentVersion\Run, entry "RigControl Tray": it shows in Task Manager > Startup apps where you can enable or
-disable it, runs .venv\Scripts\pythonw.exe rigcontrol_tray.py without a window at logon of any user ), starts it now and
+( the registry Run key HKCU\...\CurrentVersion\Run of the user who ran install-service.bat ( no administrator needed to change it ), entry "RigControl Tray": it shows in Task Manager > Startup apps where you can enable or
+disable it, runs .venv\Scripts\pythonw.exe rigcontrol_tray.py without a window at logon of that user ), starts it now and
 installs pystray and Pillow into the .venv ( they are in requirements.txt too ). remove-service.bat removes the entry. You can also just run it
 by hand:  .venv\Scripts\pythonw.exe rigcontrol_tray.py   ( or python rigcontrol_tray.py to see errors ). The icon is the dashboard's favicon
 ( rigcontrol_tray.ico ) with a dot: green = the service runs, red = stopped, grey = not installed. Right click menu:

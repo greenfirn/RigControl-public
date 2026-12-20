@@ -21,7 +21,8 @@ sc query %SVC% >nul 2>&1
 if not errorlevel 1 set "SVCINST=1"
 if "%SVCINST%"=="0" echo the service %SVC% is not installed, stopping what is running anyway
 set "TRAYRUN="
-reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+if errorlevel 1 reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
 if not errorlevel 1 set "TRAYRUN=1"
 if "%SVCINST%"=="1" if defined TRAYRUN sc config %SVC% start= demand
 if "%SVCINST%"=="1" if not defined TRAYRUN sc config %SVC% start= disabled
