@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tray popup: 30 s on hover, higher above the icon
+- What: a popup opened by hovering stays open 30 s whatever the mouse does ( click on the popup or the icon closes / pins it as before ); the popup sits 45 px ( about 3 text lines ) higher so Windows' own tray tooltip with the app name doesn't cover it. Update with `update-tray.bat`.
+- Verified: py_compile only, NOT run on Windows; 45 px is a guess, say if it needs more / less.
+
 ## Tray menu: "Exit tray only"
 - What: new last menu item "Exit tray only" closes the tray app and nothing else ( service, agent and miners keep running ), separated from "Kill and exit". Update with `update-files.bat` then `update-tray.bat`.
 - Verified: py_compile only, NOT run on Windows.

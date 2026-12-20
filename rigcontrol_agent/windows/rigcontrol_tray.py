@@ -249,6 +249,7 @@ def hover_loop():
             if not shown and now - since > 0.4:
                 shown = True
                 popup_anchor["pos"] = hover["pos"]
+                popup_hover["on"] = True
                 popup_req.set()
         else:
             since = None
@@ -327,6 +328,7 @@ def popup_loop():
 
     pinned = {"on": False}
     anchor = {"pos": None}
+    hold = {"until": 0.0}   # a hover popup stays open this long, whatever the mouse does
 
     def tick():
         nonlocal win, label, opened
@@ -339,6 +341,9 @@ def popup_loop():
                 popup_req.set()
         if popup_req.is_set():
             popup_req.clear()
+            if popup_hover["on"]:
+                popup_hover["on"] = False
+                hold["until"] = time.time() + 30
             if win is None:
                 win = tk.Toplevel(root)
                 win.overrideredirect(True)
@@ -365,12 +370,12 @@ def popup_loop():
             wb = work_bottom()
             if wb and ay > wb:
                 ay = wb
-            win.geometry(f"+{max(0, min(sw - w - 4, ax - w // 2))}+{max(0, min(sh - h - 4, ay - h))}")
+            win.geometry(f"+{max(0, min(sw - w - 4, ax - w // 2))}+{max(0, min(sh - h - 4, ay - h - 45))}")
             ap = popup_anchor["pos"]
             in_icon = (bool(rc) and rc[0] <= cx <= rc[2] and rc[1] <= cy <= rc[3]) or time.time() - hover["t"] < 0.7 \
                 or (ap is not None and abs(cx - ap[0]) <= 24 and abs(cy - ap[1]) <= 24)
             in_win = win.winfo_rootx() <= cx <= win.winfo_rootx() + w and win.winfo_rooty() <= cy <= win.winfo_rooty() + h
-            if time.time() - opened > 0.5 and not in_icon and not in_win and not pinned["on"]:
+            if time.time() - opened > 0.5 and not in_icon and not in_win and not pinned["on"] and time.time() > hold["until"]:
                 close()
         root.after(400 if win is not None else 150, tick)
     tick()
