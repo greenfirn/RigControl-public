@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability tab: no extra frame around all the sub tabs
+
+- What: The outer frame around the Profitability sub tab bar and its content ( 2px border + padding ) is removed, so the new Coin Profit Panels frames ( and the estimate tabs' content ) reach the edge like on the other main tabs. Only the outer frame; the inner frames keep their borders.
+- Verified: CSS only, not run in a browser.
+
 ## Coin Profit Panels: Raw Content inside the toolbar frame
 
 - What: The "Raw Content" line and the JSON boxes it shows / hides now sit at the bottom of the bordered toolbar frame ( under the Add/Edit buttons and Save ), not below it. Ids unchanged ( compared before / after ).
