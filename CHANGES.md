@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels: Electricity on its own line, above Default CPU watts
+
+- What: In Power and cost the "Electricity ( USD per kWh, currency set in Settings > Server )" field is on its own line, above the Default CPU watts / Idle CPU line. Ids unchanged.
+- Verified: HTML only ( ids compared before / after ), not run in a browser.
+
 ## Profitability: API key row and fetched line without a frame
 
 - What: The API key / electricity row and the fetched line above the sub tabs have no border or padding any more ( less space used ), only a small gap below.
