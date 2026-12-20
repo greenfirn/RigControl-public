@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Refresh button tooltip on the hashrate.no tabs
+
+- What: The Refresh button tooltip reads "Refresh data, adds to the API call count".
+- Verified: `node --check static/js/app.js` only.
+
 ## Fetched line: date and "ok" + calls used; no electricity note
 
 - What: The line below the API key row now reads "Fetched <date> ok. Calls used: N of 100 this month." when the fetch worked ( the server message is only shown when it failed ), and the tab notes no longer mention the electricity price ( `profitability.json`, needs the replace-curl on the server ).

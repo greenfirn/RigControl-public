@@ -23314,7 +23314,7 @@ function profitBuildPanel(sub) {
     const refresh = document.createElement("button");
     refresh.className = "cmd-btn secondary profit-refresh";
     refresh.textContent = "Refresh";
-    refresh.title = "Ask the service for the data now and show the answer below";
+    refresh.title = "Refresh data, adds to the API call count";
     const fLabel = document.createElement("label");
     fLabel.className = "fs-slot-writes-label profit-gpu-label";
     fLabel.textContent = `${sub.filter_label}:`;
