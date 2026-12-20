@@ -8690,7 +8690,7 @@ function ringAttr(parts) {
     const out = (parts || []).filter((p) => Number.isFinite(p[0]) && p[0] > 0).map((p) => `${Math.min(1, p[0]).toFixed(4)}:${p[1]}`);
     return ` data-ring="${out.join(",")}"`;
 }
-const RING_SHORT_LABELS = { "Earnings | profit / day": "Earn | profit /d", "Earnings | profit / month": "Earn | profit /mo", "GPU Services": "GPU svc", "CPU Services": "CPU svc", "AUX Services": "AUX svc", "Total Watts": "Total W", "GPU Watts": "GPU W", "CPU Watts": "CPU W", "ROI ( days )": "ROI days" };
+const RING_SHORT_LABELS = { "Earnings | profit / day": "Day", "Earnings | profit / month": "Month", "GPU Services": "GPU svc", "CPU Services": "CPU svc", "AUX Services": "AUX svc", "Total Watts": "Total W", "GPU Watts": "GPU W", "CPU Watts": "CPU W", "ROI ( days )": "ROI days" };
 function ringShortLabel(text) {
     const t = String(text || "").trim();
     if (RING_SHORT_LABELS[t]) return RING_SHORT_LABELS[t];

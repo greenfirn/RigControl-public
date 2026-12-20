@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Rings: Earnings | profit title is just Day / Month
+- What: inside the ring the Earnings | profit tiles are titled "Day" and "Month" ( were "Earn | profit /d" and "/mo" ).
+- Verified: `node --check` only.
+
 ## Rings: filled circle with value and title inside ( design 3 )
 - What: with Rings on a ringed tile is a 96 px filled circle with a thin colored ring around its edge, the value and the title are inside the circle. Long values wrap to two lines at the first " | " or " / ", long titles are shortened: "Earn | profit /d" ( /mo ), "GPU svc", "CPU svc", "AUX svc", "Total W", "GPU W", "CPU W", "ROI days", "<coin> /d" ( /mo ), other titles are cut with an ellipsis at the circle's width. The Title top / bottom option does not apply to ringed tiles.
 - Verified: `node --check` only, not seen in a browser. Sizes and the short titles are guesses, tell me what to adjust.
