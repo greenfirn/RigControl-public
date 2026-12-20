@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## CPU Watts tile: one click toggle for system watts in all info panel calculations
 
-- What: Click the CPU Watts info panel to include / exclude system ( idle CPU ) watts everywhere: CPU Watts, Total Watts and the coin / profit / ROI info panel power costs. Remembered in this browser ( default: included, as before ). When excluded the tile text is a few shades lighter ( `brightness(1.45)` ) and its border a few shades lighter ( 35% white mixed in ), via class `stat-panel-sys-off` in app.css. Only this tile is clickable; no title suffix. The tooltip shows the state and per-worker lines.
+- What: Click the CPU Watts info panel to include / exclude system ( idle CPU ) watts everywhere: CPU Watts, Total Watts and the coin / profit / ROI info panel power costs. Remembered in this browser ( default: included, as before ). When excluded the tile text is a few shades lighter ( `brightness(1.45)` ) and its border a few shades lighter ( 35% white mixed in ), via class `stat-panel-sys-off` in app.css. Only this tile is clickable; no title suffix. The tooltip is just the secondary currency value ( if one is selected ) and a line "with idle watts" / "without idle watts".
 - Verified: `node --check static/js/app.js` only. Not run in a browser.
 
 ## Starred CPU rows: short CPU names

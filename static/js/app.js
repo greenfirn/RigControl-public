@@ -8769,9 +8769,7 @@ function updateActionStats() {
     const cpuInclSys = cpuWattsIncludeSystem();
     const cpuShown = cpuW.total;
     const cpuCostDay = cpuShown > 0 && kwhPrice > 0 ? cpuShown / 1000 * 24 * kwhPrice : null;
-    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "")
-        + `\nSystem watts ( idle CPU ) in all info panel calculations: ${cpuInclSys ? "included" : "not included"} - click to ${cpuInclSys ? "exclude" : "include"}`
-        + (cpuW.lines.length ? "\n" + cpuW.lines.join("\n") : "");
+    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "") + `\n${cpuInclSys ? "with idle watts" : "without idle watts"}`;
     pushPanel("cpu-watts", `
         <div class="stat-panel${cpuInclSys ? "" : " stat-panel-sys-off"}" id="stat-cpu-watts-panel" style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
             <div class="stat-panel-value" id="stat-cpu-watts">${cpuShown > 0 ? cpuShown.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
