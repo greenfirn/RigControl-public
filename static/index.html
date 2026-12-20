@@ -3642,13 +3642,6 @@
                                 </div>
                             </div>
                             <div class="coins-opt-group">
-                                <div class="coins-opt-title">Hardware</div>
-                                <div class="coins-opt-row">
-                                    <label for="coins-hw-system" id="coins-hw-system-label">System ( default per worker )</label>
-                                    <input type="number" id="coins-hw-system" class="fs-field-input" min="0" max="10000000" step="1" value="0" style="width: 100px;" title="Price of the rest of the worker ( board, PSU, RAM, case ), one per worker, added to the CPU side of the ROI tile">
-                                </div>
-                            </div>
-                            <div class="coins-opt-group">
                                 <div class="coins-opt-title">CPU watts per model</div>
                                 <div class="coins-opt-row">
                                     <label for="coins-cpu-pick">CPU</label>
@@ -3656,6 +3649,13 @@
                                     <label for="coins-cpu-pick-watts">Watts</label>
                                     <input type="number" id="coins-cpu-pick-watts" class="fs-field-input" min="0" max="5000" step="1" style="width: 80px;">
                                     <button type="button" class="cmd-btn" id="btn-coins-cpu-apply" title="Put the watts for the chosen CPU into the list below, press Save to store it on the server">Apply</button>
+                                </div>
+                            </div>
+                            <div class="coins-opt-group">
+                                <div class="coins-opt-title">Hardware</div>
+                                <div class="coins-opt-row">
+                                    <label for="coins-hw-system" id="coins-hw-system-label">System ( default per worker )</label>
+                                    <input type="number" id="coins-hw-system" class="fs-field-input" min="0" max="10000000" step="1" value="0" style="width: 100px;" title="Price of the rest of the worker ( board, PSU, RAM, case ), one per worker, added to the CPU side of the ROI tile">
                                 </div>
                             </div>
                             </div>

@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels: CPU watts per model before Hardware
+
+- What: In the Coin Profit Panels tab the groups are now Coin panels, Power and cost, CPU watts per model ( its own box ), Hardware last. Content and ids unchanged ( ids compared before / after ).
+- Verified: HTML only, not run in a browser.
+
 ## Coin Profit Panels tab: same button fonts as the Settings tabs
 
 - What: The buttons of the moved Coin Profit Panels panel had lost the Settings dialog's button rules ( `#refresh-modal .cmd-btn.secondary` font size, padding, opacity ) because they were scoped to the Settings dialog; the same rules now also apply inside `#profit-coins-panel`. Input, text area and hint fonts already come from shared rules.
