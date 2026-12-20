@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panel option: Scale ( 75% - 175% )
+- What: new **Scale** select ( 75, 90, 100, 110, 125, 150, 175 %, default 100 ) next to Rows: sizes the info panels' text, padding and rings together ( CSS `zoom` on the panels, saved with the panel style and in themes, `infoPanelScale` ).
+- Verified: `node --check` only, not seen in a browser. `zoom` needs Chrome / Edge or Firefox 126+.
+
 ## Info panel option: Rows ( Grouped / Single row, wraps )
 - What: new **Rows** select next to Rings in the info panel style fields ( saved with the panel style and in themes, `infoPanelFlow` ). Grouped ( default ): as before, the counts / watts tiles are the first row and the hashrate, efficiency and coin tiles start a new row. Single row, wraps: that forced row break is dropped, all the tiles flow as one row and wrap to the next line only when it is full. Works with and without Rings.
 - Verified: `node --check` only, not seen in a browser.
