@@ -8616,7 +8616,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
         <div class="stat-panel" title="${escapeHtml(tipLines(anyPrice ? tipLine2(usdDay * mult, cost !== null ? (usdDay - cost) * mult : null) : "", anyPrice ? powerTipLine(cost !== null ? cost * mult : null) : "", anyPrice ? feeTipLine(feeMinerUsdDay * mult, feePoolUsdDay * mult) : "", anyPrice ? totalCostLine(cost !== null ? cost * mult : null, feeMinerUsdDay * mult, feePoolUsdDay * mult) : ""))}">
-            <div class="stat-panel-value">${escapeHtml(`${anyPrice ? fmtCoinUsd(usdDay * mult) : "--"} | ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
+            <div class="stat-panel-value">${escapeHtml(`${anyPrice && anyCoin ? fmtCoinUsd(usdDay * mult) : "--"} | ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
             <div class="stat-panel-label">Earnings | profit / ${label}</div>
         </div>
     `);

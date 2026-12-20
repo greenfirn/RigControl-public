@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Earnings tile shows -- when no coin could be matched
+
+- What: When no coin from coins.json matches what the workers mine ( or its network data / price is unresolved ) the Earnings | profit tiles now show "--" for earnings instead of $0.0000; profit still shows the electricity cost as a loss.
+- Verified: `node --check static/js/app.js` only.
+
 ## Every online worker counts its idle watts once
 
 - What: With system watts included ( CPU Watts click toggle ), every online selected worker adds its idle CPU watts exactly once, whatever it is mining: CPU Watts tile = CPU model watts of CPU-mining workers + idle of all online workers; Total Watts = GPU watts + CPU Watts tile; Earnings | profit / ROI electricity = coin power + idle of all online workers ( no longer added per coin ). Workers excluded from totals are skipped. The per-coin tiles are unchanged.
