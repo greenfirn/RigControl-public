@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Workers panel shows CPUs / GPUs only
+- What: the Workers panel value was `workers - CPUs / GPUs`, the total workers part is gone: it shows `CPUs / GPUs` ( totals of the selected workers ). The tooltip still lists the workers and what is online. With Rings on the ring is the online share of those CPUs + GPUs.
+- Verified: `node --check` only, not seen in a browser.
+
+## Info panel Rings option ( one ring in the panels where it means something )
+- What: new **Rings** select ( Off / On, default Off ) next to the other info panel style fields, saved with the panel style and in themes ( `infoPanelRing` ). On: the panels keep their label and value text, the value sits inside a 112 px ring ( label above / below as the Title option says ). Ring meaning: Workers = online CPUs + GPUs of all, CPU / GPU Services = mining of active, GPU Watts and CPU Watts = share of Total Watts, Total Watts = GPU and CPU split, per-algo hashrate panels = current vs the algorithm's **peak** ( green from 85%, amber from 50%, red below ), Earnings | profit = profit kept ( green ) and electricity ( amber ) of earnings, a full red ring when electricity is above earnings or nothing is earned. No ring on Docker, AUX Services, ROI, efficiency and the per-coin panels. Peak: one per algorithm, all workers combined, kept by the server ( `coin_profit.algo_peaks` in rigcontrol_config.json, only ever raised, `PUT /api/coin-profit/peak-hashrate`, in the coin profit payload as `algo_peaks` ); the dashboard reports a higher combined total when no worker is selected ( at most every 30 s ), also with Rings off. The algo panel tooltip shows the peak and the percentage. Both servers changed ( `--update --all` ), then Ctrl+F5.
+- Verified: `node --check`, `py_compile` of both servers, `ringAttr` run in node. NOT seen in a browser: the ring layout / font sizes, and no real server run ( peak write and reload ). A single bogus high reading sets the peak until the file is edited ( no reset button yet ).
+
+## ROI tile label shortened
+- What: the tile label "Estimated ROI ( days )" is now "ROI ( days )" ( `static/js/app.js` ).
+- Verified: `node --check` only, not seen in a browser.
+
 ## build-tray.bat: absolute paths ( build failed: icon not found )
 - What: PyInstaller resolves `--icon`, `--add-data`, `--version-file` and the script relative to `--specpath` ( `build-tray\` ), so the build failed with "Unable to find ...\build-tray\rigcontrol_tray.ico". All four are now absolute paths in the agent folder.
 - Verified: not run ( no Windows ), fix from the exact error.

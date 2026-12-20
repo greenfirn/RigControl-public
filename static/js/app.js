@@ -756,7 +756,7 @@ function nudgeWorkerListOpacity(delta) {
     try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
 }
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
-const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top" };
+const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
 const STAT_PANEL_SIZE_METRICS = {
     compact: { paddingY: "6px", paddingX: "10px", minWidth: "70px", gap: "2px" },
@@ -790,6 +790,10 @@ function applyStatPanelStyle(settings) {
     root.style.setProperty("--stat-panel-gap", metrics.gap);
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-horizontal", layout === "horizontal");
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-title-top", title === "top");
+    const ring = settings?.ring === "on" ? "on" : "off";
+    document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-ring", ring === "on");
+    const ringSelect = document.getElementById("info-panel-ring-select");
+    if (ringSelect) ringSelect.value = ring;
     const shapeSelect = document.getElementById("info-panel-shape-select");
     if (shapeSelect) shapeSelect.value = shape;
     const sizeSelect = document.getElementById("info-panel-size-select");
@@ -800,13 +804,14 @@ function applyStatPanelStyle(settings) {
     if (titleSelect) titleSelect.value = title;
 }
 function applyThemeDataStatPanelStyle(data) {
-    if (!data || ((data.infoPanelShape ?? data.statPanelShape) === undefined && (data.infoPanelSize ?? data.statPanelSize) === undefined && (data.infoPanelLayout ?? data.statPanelLayout) === undefined && data.infoPanelTitle === undefined)) return;
+    if (!data || ((data.infoPanelShape ?? data.statPanelShape) === undefined && (data.infoPanelSize ?? data.statPanelSize) === undefined && (data.infoPanelLayout ?? data.statPanelLayout) === undefined && data.infoPanelTitle === undefined && data.infoPanelRing === undefined)) return;
     const existing = loadStatPanelStyle();
     const settings = {
         shape: typeof (data.infoPanelShape ?? data.statPanelShape) === "string" ? (data.infoPanelShape ?? data.statPanelShape) : existing.shape,
         size: typeof (data.infoPanelSize ?? data.statPanelSize) === "string" ? (data.infoPanelSize ?? data.statPanelSize) : existing.size,
         layout: typeof (data.infoPanelLayout ?? data.statPanelLayout) === "string" ? (data.infoPanelLayout ?? data.statPanelLayout) : existing.layout,
         title: typeof data.infoPanelTitle === "string" ? data.infoPanelTitle : existing.title,
+        ring: typeof data.infoPanelRing === "string" ? data.infoPanelRing : existing.ring,
     };
     applyStatPanelStyle(settings);
     saveStatPanelStyle(settings);
@@ -3900,6 +3905,7 @@ function initStatPanelStyleControls() {
             size: document.getElementById("info-panel-size-select")?.value || STAT_PANEL_STYLE_DEFAULT.size,
             layout: document.getElementById("info-panel-layout-select")?.value || STAT_PANEL_STYLE_DEFAULT.layout,
             title: document.getElementById("info-panel-title-select")?.value || STAT_PANEL_STYLE_DEFAULT.title,
+            ring: document.getElementById("info-panel-ring-select")?.value || STAT_PANEL_STYLE_DEFAULT.ring,
         };
         applyStatPanelStyle(settings);
         saveStatPanelStyle(settings);
@@ -3908,6 +3914,7 @@ function initStatPanelStyleControls() {
     document.getElementById("info-panel-size-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-layout-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-title-select")?.addEventListener("change", readAndApply);
+    document.getElementById("info-panel-ring-select")?.addEventListener("change", () => { readAndApply(); updateActionStats(); });
     applyStatPanelStyle(loadStatPanelStyle());
 }
 const PAGE_ALIGN_STORAGE_KEY = "rigcontrol_page_align";
@@ -4626,6 +4633,7 @@ function buildCurrentColorSchemeData() {
     data.infoPanelSize = panelStyle.size;
     data.infoPanelLayout = panelStyle.layout;
     data.infoPanelTitle = panelStyle.title;
+    data.infoPanelRing = panelStyle.ring;
     const toolbarBtnStyle = loadToolbarBtnStyle();
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;
@@ -8626,9 +8634,14 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     if (!anyCoin && !(wattsAll > 0)) return out;
     if (!anyCoin) anyPrice = true;
     const cost = wattsAll > 0 && keWh > 0 ? (wattsAll / 1000) * 24 * keWh : null;
+    const ringParts = (() => {
+        if (cost === null) return [];
+        if (!(anyCoin && anyPrice) || usdDay <= 0 || cost >= usdDay) return cost > 0 ? [[1, "bad"]] : [];
+        return [[(usdDay - cost) / usdDay, "profit"], [cost / usdDay, "cost"]];
+    })();
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
-        <div class="stat-panel" title="${escapeHtml(tipLines(anyPrice ? tipLine2(usdDay * mult, cost !== null ? (usdDay - cost) * mult : null) : "", anyPrice ? powerTipLine(cost !== null ? cost * mult : null) : "", anyPrice ? feeTipLine(feeMinerUsdDay * mult, feePoolUsdDay * mult) : "", anyPrice ? totalCostLine(cost !== null ? cost * mult : null, feeMinerUsdDay * mult, feePoolUsdDay * mult) : ""))}">
+        <div class="stat-panel"${ringAttr(ringParts)} title="${escapeHtml(tipLines(anyPrice ? tipLine2(usdDay * mult, cost !== null ? (usdDay - cost) * mult : null) : "", anyPrice ? powerTipLine(cost !== null ? cost * mult : null) : "", anyPrice ? feeTipLine(feeMinerUsdDay * mult, feePoolUsdDay * mult) : "", anyPrice ? totalCostLine(cost !== null ? cost * mult : null, feeMinerUsdDay * mult, feePoolUsdDay * mult) : ""))}">
             <div class="stat-panel-value">${escapeHtml(`${anyPrice && anyCoin ? fmtCoinUsd(usdDay * mult) : "--"} | ${anyPrice && cost !== null ? fmtCoinUsd((usdDay - cost) * mult) : "--"}`)}</div>
             <div class="stat-panel-label">Earnings | profit / ${label}</div>
         </div>
@@ -8650,11 +8663,52 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
         out.push(`
         <div class="stat-panel" title="${escapeHtml(roiTip)}">
             <div class="stat-panel-value">${escapeHtml(dTotal)}</div>
-            <div class="stat-panel-label">Estimated ROI ( days )</div>
+            <div class="stat-panel-label">ROI ( days )</div>
         </div>
     `);
     }
     return out;
+}
+const RING_COLORS = { ok: "#639922", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
+function ringAttr(parts) {
+    const out = (parts || []).filter((p) => Number.isFinite(p[0]) && p[0] > 0).map((p) => `${Math.min(1, p[0]).toFixed(4)}:${p[1]}`);
+    return out.length ? ` data-ring="${out.join(",")}"` : "";
+}
+function decorateStatRings(bar) {
+    if (!bar || !bar.classList.contains("stat-panels-ring")) return;
+    const R = 44, C = 2 * Math.PI * R;
+    bar.querySelectorAll(".stat-panel[data-ring]").forEach((panel) => {
+        const v = panel.querySelector(".stat-panel-value");
+        if (!v || v.parentNode.classList.contains("stat-ring-box")) return;
+        let start = 0;
+        let arcs = "";
+        String(panel.dataset.ring || "").split(",").forEach((seg) => {
+            const [f, k] = seg.split(":");
+            const len = Math.min(C - start, Math.max(0, Number(f) || 0) * C);
+            if (len <= 0) return;
+            arcs += `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${RING_COLORS[k] || "#378ADD"}" stroke-width="8" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-start).toFixed(2)}" transform="rotate(-90 50 50)"/>`;
+            start += len;
+        });
+        const box = document.createElement("div");
+        box.className = "stat-ring-box";
+        box.innerHTML = `<svg class="stat-ring-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(128,128,128,0.3)" stroke-width="8"/>${arcs}</svg>`;
+        v.parentNode.insertBefore(box, v);
+        box.appendChild(v);
+        panel.classList.add("stat-panel-ringed");
+    });
+}
+let algoPeakLast = 0;
+function profitSendPeaks(totals) {
+    if (!coinProfit || coinProfit.enabled === false) return;
+    const peaks = coinProfit.algo_peaks || (coinProfit.algo_peaks = {});
+    const values = {};
+    Object.keys(totals || {}).forEach((a) => { const hs = totals[a]; if (hs > 0 && !(hs <= (peaks[a] || 0))) values[a] = hs; });
+    if (!Object.keys(values).length || Date.now() - algoPeakLast < 30000) return;
+    algoPeakLast = Date.now();
+    fetch(`${API}/api/coin-profit/peak-hashrate`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values }) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => { if (j && j.algo_peaks) coinProfit.algo_peaks = j.algo_peaks; })
+        .catch(() => {});
 }
 function updateActionStats() {
     const statsBar = document.getElementById("action-stats-bar");
@@ -8741,11 +8795,13 @@ function updateActionStats() {
         if (aCpu !== bCpu) return aCpu - bCpu;
         return algoTotals[b] - algoTotals[a];
     });
+    if (selectedRigs.size === 0) profitSendPeaks(algoTotals);
     const viewTab = currentViewTabName();
     if (viewTab === "gpus" || viewTab === "cpus") {
         const coinPanels = buildCoinPanels(viewTab === "cpus" ? "cpu" : "gpu", algoTotals, algoIsCpu, rigNames, algoEntries);
         if (coinPanels.length) {
             statsBar.innerHTML = coinPanels.join("");
+            decorateStatRings(statsBar);
             return;
         }
     }
@@ -8755,8 +8811,8 @@ function updateActionStats() {
     const hw = workerHwCounts(rigNames);
     const hwTip = `Total workers - total CPUs / total GPUs, of the selected workers, all workers when none is selected ( a dual CPU board counts as 2 )\nOnline: ${hw.cpuOn} CPUs, ${hw.gpuOn} GPUs ( ${hw.workersOn} of ${hw.workersAll} workers )${hw.offline.length ? `\nOffline: ${hw.offline.join(", ")}` : ""}`;
     pushPanel("workers", `
-        <div class="stat-panel" id="stat-workers-panel" title="${escapeHtml(hwTip)}">
-            <div class="stat-panel-value" id="stat-workers">${hw.workersAll} - ${hw.cpuAll} / ${hw.gpuAll}</div>
+        <div class="stat-panel" id="stat-workers-panel"${ringAttr(hw.cpuAll + hw.gpuAll > 0 ? [[(hw.cpuOn + hw.gpuOn) / (hw.cpuAll + hw.gpuAll), "ok"]] : [])} title="${escapeHtml(hwTip)}">
+            <div class="stat-panel-value" id="stat-workers">${hw.cpuAll} / ${hw.gpuAll}</div>
             <div class="stat-panel-label">Workers</div>
         </div>
     `);
@@ -8773,13 +8829,13 @@ function updateActionStats() {
         </div>
     `);
     pushPanel("cpu-services", `
-        <div class="stat-panel" id="stat-cpu-services-panel" title="Mining / Active Service">
+        <div class="stat-panel" id="stat-cpu-services-panel"${ringAttr(activeCpuServiceRigs > 0 ? [[miningCpuRigs / activeCpuServiceRigs, "ok"]] : [])} title="Mining / Active Service">
             <div class="stat-panel-value" id="stat-cpu-services">${miningCpuRigs} / ${activeCpuServiceRigs}</div>
             <div class="stat-panel-label">CPU Services</div>
         </div>
     `);
     pushPanel("gpu-services", `
-        <div class="stat-panel" id="stat-gpu-services-panel" title="Mining / Active Service">
+        <div class="stat-panel" id="stat-gpu-services-panel"${ringAttr(activeGpuServiceRigs > 0 ? [[miningGpuRigs / activeGpuServiceRigs, "ok"]] : [])} title="Mining / Active Service">
             <div class="stat-panel-value" id="stat-gpu-services">${miningGpuRigs} / ${activeGpuServiceRigs}</div>
             <div class="stat-panel-label">GPU Services</div>
         </div>
@@ -8797,10 +8853,11 @@ function updateActionStats() {
     const cpuW = cpuMiningWatts(rigNames);
     const cpuInclSys = cpuWattsIncludeSystem();
     const cpuShown = cpuW.total;
+    const wSum = totalWatts + cpuShown;
     const cpuCostDay = cpuShown > 0 && kwhPrice > 0 ? cpuShown / 1000 * 24 * kwhPrice : null;
     const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "") + `\n${{ idle: "with idle watts", off: "without idle watts", usage: "with busy CPU watts" }[cpuWattsMode()]}`;
     pushPanel("cpu-watts", `
-        <div class="stat-panel" id="stat-cpu-watts-panel" style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
+        <div class="stat-panel" id="stat-cpu-watts-panel"${ringAttr(wSum > 0 ? [[cpuShown / wSum, "cpu"]] : [])} style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
             <div class="stat-panel-value" id="stat-cpu-watts">${cpuShown > 0 ? cpuShown.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
             <div class="stat-panel-label">CPU Watts</div>
         </div>
@@ -8808,7 +8865,7 @@ function updateActionStats() {
     const wattsCostDay = totalWatts > 0 && kwhPrice > 0 ? totalWatts / 1000 * 24 * kwhPrice : null;
     const wattsTip = tipLines(wattsCostDay !== null ? secFmt(wattsCostDay) : "");
     pushPanel("gpu-watts", `
-        <div class="stat-panel" id="stat-gpu-watts-panel" title="${escapeHtml(wattsTip)}">
+        <div class="stat-panel" id="stat-gpu-watts-panel"${ringAttr(wSum > 0 ? [[totalWatts / wSum, "gpu"]] : [])} title="${escapeHtml(wattsTip)}">
             <div class="stat-panel-value" id="stat-gpu-watts">${totalWatts > 0 ? totalWatts.toFixed(0) : "--"} / ${wattsCostDay !== null ? fmtCoinUsd(wattsCostDay) : "--"}</div>
             <div class="stat-panel-label">GPU Watts</div>
         </div>
@@ -8818,7 +8875,7 @@ function updateActionStats() {
     const allTip = tipLines(allCostDay !== null ? secFmt(allCostDay) : "")
 ;
     pushPanel("total-watts", `
-        <div class="stat-panel" id="stat-total-watts-panel" title="${escapeHtml(allTip)}">
+        <div class="stat-panel" id="stat-total-watts-panel"${ringAttr(wSum > 0 ? [[totalWatts / wSum, "gpu"], [cpuShown / wSum, "cpu"]] : [])} title="${escapeHtml(allTip)}">
             <div class="stat-panel-value" id="stat-total-watts">${allWatts > 0 ? allWatts.toFixed(0) : "--"} / ${allCostDay !== null ? fmtCoinUsd(allCostDay) : "--"}</div>
             <div class="stat-panel-label">Total Watts</div>
         </div>
@@ -8828,8 +8885,11 @@ function updateActionStats() {
         const totalHashrate = algoTotals[algoName];
         if (totalHashrate <= 0) return;
         const shares = algoShares[algoName] || { accepted: 0, rejected: 0 };
+        const peak = coinProfit && coinProfit.algo_peaks ? Number(coinProfit.algo_peaks[algoName]) || 0 : 0;
+        const peakRatio = coinProfit && coinProfit.enabled !== false ? (peak > 0 ? Math.min(1, totalHashrate / peak) : 1) : null;
+        const peakTip = peak > 0 ? `\nPeak ${fmtRateHs(peak, "")}, now ${Math.round(totalHashrate / peak * 100)}% of it` : "";
         panels.push(`
-            <div class="stat-panel" title="Accepted/Rejected: ${shares.accepted}/${shares.rejected}">
+            <div class="stat-panel"${ringAttr(peakRatio === null ? [] : [[peakRatio, peakRatio >= 0.85 ? "ok" : peakRatio >= 0.5 ? "warn" : "bad"]])} title="${escapeHtml(`Accepted/Rejected: ${shares.accepted}/${shares.rejected}${peakTip}`)}">
                 <div class="stat-panel-value">${fmtRateHs(totalHashrate, "")}</div>
                 <div class="stat-panel-label">${escapeHtml(algoName)}</div>
             </div>
@@ -8847,6 +8907,7 @@ function updateActionStats() {
     if (viewTab !== "gpus" && viewTab !== "cpus") panels.push(...buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries));
     if (panels.length > firstRowCount && firstRowCount > 0) panels.splice(firstRowCount, 0, '<div class="stat-panels-break"></div>');
     statsBar.innerHTML = panels.join("");
+    decorateStatRings(statsBar);
 }
 function getSelectAllEligibleRigNames() {
     return getVisibleRigNames().filter(name => !rigsState[name]?.data?.exclude_from_totals);
