@@ -262,7 +262,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
 profit_keys: dict = {}
@@ -3610,6 +3610,10 @@ def _coin_power_clean(src):
                 raise ValueError(f"cpu_watts: '{k}' needs a number of watts ( 0 - 5000 )")
             clean[str(k).strip()] = v
         out["cpu_watts"] = clean
+    if "cpu_busy_scope" in src:
+        if src.get("cpu_busy_scope") not in ("rentals", "all"):
+            raise ValueError("cpu_busy_scope must be rentals or all")
+        out["cpu_busy_scope"] = src["cpu_busy_scope"]
     for key, hi in (("cpu_default_watts", 5000), ("cpu_idle_watts", 5000), ("kwh_price_usd", 100)):
         if key in src:
             v = src.get(key)
@@ -3820,7 +3824,7 @@ def profit_fetch(sub, key):
         res["message"] = _profit_redact(f"Request failed: {e}", key)
     return res
 def _coin_profit_config():
-    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": coin_profit["kwh_price_usd"], "currency_primary": coin_profit.get("currency_primary", "USD"), "currency_secondary": coin_profit.get("currency_secondary", ""), "kwh_currency": coin_profit.get("kwh_currency", "USD"), "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw()}
+    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_busy_scope": coin_profit.get("cpu_busy_scope", "rentals"), "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": coin_profit["kwh_price_usd"], "currency_primary": coin_profit.get("currency_primary", "USD"), "currency_secondary": coin_profit.get("currency_secondary", ""), "kwh_currency": coin_profit.get("kwh_currency", "USD"), "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw()}
     if coins_in_config:
         d["coins"] = coin_profit["coins"]
     return d
@@ -4736,7 +4740,7 @@ def coin_profit_payload():
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
                       "fetched": st.get("fetched") or 0, "error": st.get("error") or ("not fetched yet" if not st else "")}
     return {"currencies": COIN_CURRENCY_NAMES, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}, "kwh_price": coin_profit.get("kwh_price_usd") or 0, "fx": dict(coin_fx), "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw(), "enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins,
-            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_busy_scope": coin_profit.get("cpu_busy_scope", "rentals"), "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
 async def coin_profit_loop():
     """Refreshes the coin numbers every refresh_minutes while the feature is on"""
     log("[CoinProfit] Loop started")
@@ -6090,7 +6094,7 @@ async def get_coin_profit():
 @router.get("/api/coin-profit/config")
 async def get_coin_profit_config():
     return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw(),
-            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_busy_scope": coin_profit.get("cpu_busy_scope", "rentals"), "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
 @router.put("/api/coin-profit/config")
 async def put_coin_profit_config(payload: dict):
     coins = payload.get("coins")

@@ -3649,6 +3649,11 @@
                                     <input type="number" id="coins-cpu-default" class="fs-field-input" min="0" max="5000" step="1" value="0" style="width: 80px;">
                                     <label for="coins-cpu-idle">Idle CPU ( system watts )</label>
                                     <input type="number" id="coins-cpu-idle" class="fs-field-input" min="0" max="5000" step="1" value="85" style="width: 80px;" title="Idle watts of a worker's CPU, one value per worker: added to the Total Watts tile and to the power of the coin panels for every online worker. A worker whose CPU is mining gets the CPU model watts plus this idle value, a worker whose CPU is not mining only this value. Default 85, 0 = off">
+                                    <label for="coins-cpu-busy-scope">Busy CPU watts for</label>
+                                    <select id="coins-cpu-busy-scope" class="cmd-select" title="Used by the CPU Watts tile when it is set to busy CPU watts ( click the tile to cycle ): the CPU usage share of the CPU model watts is added to the idle watts of a worker that is not mining on CPU. Rentals: only a worker with a docker container running that reports no mining ( a rental ), a worker that reports mining is never a rental, so the agent or a remote desktop using a few % on an idle PC adds nothing. Any worker not mining: every worker that does not report CPU mining.">
+                                        <option value="rentals">Rentals ( containers running )</option>
+                                        <option value="all">Any worker not mining</option>
+                                    </select>
                                 </div>
                             </div>
                             <div class="coins-opt-group coins-opt-full">

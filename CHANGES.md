@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Busy CPU watts for: tooltip wording
+- What: the tooltip of the select now says a rental is a worker with a container running that reports no mining, and that a worker that reports mining is never a rental. No logic change.
+- Verified: text only.
+
+## Rental = containers running and no mining stats
+- What: for "Busy CPU watts for: Rentals" a worker is a rental only while it has a docker container running AND reports no mining stats at all ( no algorithm with a hashrate, CPU or GPU ). A worker that reports mining stats, also from a container, is not a rental and gets just the idle watts ( or the model watts when it mines on CPU ). The "Any worker not mining" option is unchanged.
+- Verified: `node --check` only, not seen in a browser.
+
+## Setting: Busy CPU watts for ( rentals / any worker not mining )
+- What: new select **Busy CPU watts for** in Profitability > Coin Profit Panels > Power and cost ( next to Idle CPU ), stored on the server ( `coin_profit.cpu_busy_scope`, `rentals` default or `all` ). Rentals: the busy CPU watts mode of the CPU Watts tile adds the CPU usage share only for a worker with a docker container running that is not mining on CPU ( the previous entry ). Any worker not mining: every online worker that does not report CPU mining gets it ( the earlier behaviour ). Press Save in the tab to store it. Both servers changed ( `--update --all` ), then Ctrl+F5.
+- Verified: `node --check`, `py_compile` of both servers. Not seen in a browser, not run on a real server.
+
+## Busy CPU watts only for rentals ( containers running )
+- What: in the CPU Watts "busy CPU watts" mode the CPU usage share of the model watts is only added for a worker that is not mining on CPU AND has a docker container running ( a rental ). A worker with no container ( idle PC, the agent / tray / remote desktop using a few %, or a plain idle machine ) keeps just the idle watts. A rental that switches to mining on CPU still gets the model watts instead.
+- Verified: `node --check` only, not seen in a browser.
+
 ## Services rings: mining and active-only of all workers
 - What: the CPU and GPU Services rings are now out of all the selected workers ( like Docker ): green = workers whose service is active and mining, yellow = workers whose service is active but not mining ( waiting for a container, idle ), the grey rest has no active service. The value is unchanged ( mining / active ). AUX Services gets a ring too: workers with the service active out of all workers.
 - Verified: `node --check` only, not seen in a browser.

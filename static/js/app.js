@@ -8313,7 +8313,9 @@ function cpuIdleWattsOf(name) {
     if (!d || per <= 0 || st.online === false || d.offline) return null;
     const cpuMining = (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getMiningType(a) === "CPU" && DataHelper.getTotalHashrateHS(a) > 0);
     let watts = per;
-    if (!cpuMining && cpuWattsMode() === "usage") {
+    const reportsMining = (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getTotalHashrateHS(a) > 0);
+    const isRental = DataHelper.getDockerContainers(d).length > 0 && !reportsMining;
+    if (!cpuMining && cpuWattsMode() === "usage" && ((coinProfit && coinProfit.cpu_busy_scope) === "all" || isRental)) {
         const usage = Number(d.cpu_usage);
         const w = cpuWattsFor((wdCpuInfo(d) || {}).brand || "Unknown CPU");
         if (w && w.watts > 0 && usage > 0) watts += w.watts * Math.min(usage, 100) / 100;
@@ -10702,6 +10704,8 @@ async function loadCoinsConfig() {
         document.getElementById("coins-cpu-default").value = cfg.cpu_default_watts || 0;
         const idleEl = document.getElementById("coins-cpu-idle");
         if (idleEl) idleEl.value = cfg.cpu_idle_watts === undefined || cfg.cpu_idle_watts === null ? 85 : cfg.cpu_idle_watts;
+        const busyEl = document.getElementById("coins-cpu-busy-scope");
+        if (busyEl) busyEl.value = cfg.cpu_busy_scope === "all" ? "all" : "rentals";
         coinsFillCpuPick();
         document.getElementById("coins-kwh").value = cfg.kwh_price_usd || 0;
         coinsKwhLabel();
@@ -10728,7 +10732,7 @@ async function saveCoinsConfig() {
         const res = await fetch(`${API}/api/coin-profit/config`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, backups, wallets, fees, hardware, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, cpu_idle_watts: (document.getElementById("coins-cpu-idle")?.value || "") === "" ? 85 : Number(document.getElementById("coins-cpu-idle").value),  kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
+            body: JSON.stringify({ enabled: document.getElementById("coins-enabled").checked, refresh_minutes: Number(document.getElementById("coins-refresh").value) || 10, coins, backups, wallets, fees, hardware, cpu_watts: cpuWatts, cpu_default_watts: Number(document.getElementById("coins-cpu-default").value) || 0, cpu_idle_watts: (document.getElementById("coins-cpu-idle")?.value || "") === "" ? 85 : Number(document.getElementById("coins-cpu-idle").value), cpu_busy_scope: document.getElementById("coins-cpu-busy-scope")?.value === "all" ? "all" : "rentals",  kwh_price_usd: Number(document.getElementById("coins-kwh").value) || 0 })
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
