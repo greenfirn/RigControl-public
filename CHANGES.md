@@ -1,9 +1,14 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Starred CPU / GPU rows keep coins the worker mined before
+## Hashrate columns on the GPU / CPU Estimates tables
 
-- What: The starred rows on CPU / GPU Estimates are no longer only for what a worker mines right now. While a CPU / GPU model mines an algorithm the dashboard remembers its hashrate per single unit ( and the watts ) in this browser ( localStorage `profitLastHsCpu` / `profitLastHsGpu` ); a worker that stops ( or switches to another coin, or is rented out ) keeps its starred rows for every algorithm it was seen mining, using the remembered hashrate and watts. Only for CPU / GPU models that are on your workers now. A brand-new browser has nothing remembered until the worker has mined once while the dashboard is open.
-- Verified: `node --check static/js/app.js` only. Not run in a browser.
+- What: Two new columns after "Best coin": "Hashrate" = the hashrate hashrate.no's answer gives for the best coin ( read from the best-profit object's `hashrate` / `hashRate` / `hash_rate`, shown as H/s, blank when the answer has none ) and "My hashrate" = the hashrate per single CPU / GPU used for the starred rows ( measured now, or the last known one from coins.json ). The Coins Estimate tab already has "Your hashrate".
+- Verified: `node --check static/js/app.js` only. NOT checked against a real hashrate.no answer ( API key needed ): the field names and the H/s unit are assumptions, if the column stays empty or the unit looks wrong tell me the field name / unit from a trimmed answer.
+
+## coins.json: last_hashrate per coin and CPU / GPU model
+
+- What: Each coin in coins.json can now have a `last_hashrate` section: `{ "<model>": <H/s per single CPU / GPU> }` ( e.g. "Ryzen 9 7950X3D": 5200000 ). The dashboard reports the hashrate it measures per single unit while a worker mines the coin ( `PUT /api/coin-profit/last-hashrate`, at most once a minute, only changed values ); the server writes a value only when the model has none yet or the new value differs from the stored one by a full unit ( the scale of the stored value: 1 H/s, 1 kH/s, 1 MH/s ... , up or down ). The starred rows on CPU / GPU Estimates use it for models that are not mining the coin now ( replaces the browser-only hashrate memory; the remembered watts per model stay in the browser ). The section is shown and editable in the coins JSON; the reports only happen while a dashboard page is open. Needs `--update --all` on the server.
+- Verified: `py_compile` of both servers, `node --check app.js`, the unit rule checked with sample numbers. Not run against a real server, browser or coins.json.
 
 ## Coin refresh runs in parallel
 

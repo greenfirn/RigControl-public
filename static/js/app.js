@@ -22790,6 +22790,41 @@ function profitRenderCoins(sub, panel, view, found) {
     frame.appendChild(table);
     view.appendChild(frame);
 }
+const profitLhSent = new Map();
+let profitLhLast = 0;
+function profitSendLastHashrate(report) {
+    const values = {};
+    let any = false;
+    Object.keys(report).forEach((sym) => {
+        Object.keys(report[sym]).forEach((model) => {
+            const hs = report[sym][model];
+            const k = `${sym}|${model}`;
+            const sent = profitLhSent.get(k);
+            const stored = Number(coinProfit && coinProfit.coins && coinProfit.coins[sym] && coinProfit.coins[sym].last_hashrate && coinProfit.coins[sym].last_hashrate[model]);
+            if (sent !== undefined && Math.abs(hs - sent) < Math.max(sent, 1) * 0.01) return;
+            if (stored > 0 && Math.abs(hs - stored) < Math.max(stored, 1) * 0.01) { profitLhSent.set(k, hs); return; }
+            (values[sym] || (values[sym] = {}))[model] = hs;
+            any = true;
+        });
+    });
+    if (!any || Date.now() - profitLhLast < 60000) return;
+    profitLhLast = Date.now();
+    fetch(`${API}/api/coin-profit/last-hashrate`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values }) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+            if (!j) return;
+            Object.keys(values).forEach((sym) => Object.keys(values[sym]).forEach((m) => {
+                profitLhSent.set(`${sym}|${m}`, values[sym][m]);
+                const c = coinProfit && coinProfit.coins && coinProfit.coins[sym];
+                if (c) { c.last_hashrate = c.last_hashrate || {}; if (!(c.last_hashrate[m] > 0) || Math.abs(values[sym][m] - c.last_hashrate[m]) >= _lhUnit(c.last_hashrate[m])) c.last_hashrate[m] = values[sym][m]; }
+            }));
+        })
+        .catch(() => {});
+}
+function _lhUnit(v) {
+    for (const u of [1e18, 1e15, 1e12, 1e9, 1e6, 1e3]) if (v >= u) return u;
+    return 1;
+}
 function profitOwnCpuRows(rows, device) {
     const isCpu = device === "cpu";
     if (!coinProfit || !coinProfit.enabled) return;
@@ -22799,6 +22834,7 @@ function profitOwnCpuRows(rows, device) {
     let store = {};
     try { store = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch (e) { store = {}; }
     let storeDirty = false;
+    const report = {};
     Object.keys(rigsState).filter((n) => n !== "rigs").forEach((name) => {
         const d = rigsState[name]?.data;
         if (!d || d.exclude_from_totals) return;
@@ -22844,17 +22880,25 @@ function profitOwnCpuRows(rows, device) {
         });
         units.forEach((u) => {
         const brand = u.brand;
-        let ents = entries, fr = u.frac, watts = u.watts;
-        const mem = store[brand] || (store[brand] = { watts: 0, algos: {} });
+        let ents = entries.slice(), watts = u.watts;
+        const mem = store[brand] || (store[brand] = { watts: 0 });
         if (entries.length) {
-            entries.forEach((e) => { mem.algos[coinAlgoKey(e.algo)] = { algo: e.algo, hs: e.hs * u.frac / u.cnt, miner: e.miner, pool: e.pool }; });
-            if (u.watts > 0) mem.watts = u.watts / u.cnt;
-            storeDirty = true;
-        } else {
-            ents = Object.values(mem.algos).map((e) => ({ algo: e.algo, hs: e.hs * u.cnt, miner: e.miner, pool: e.pool, cpu: isCpu }));
-            fr = 1;
-            if (mem.watts > 0) watts = mem.watts * u.cnt;
-        }
+            if (u.watts > 0) { mem.watts = u.watts / u.cnt; storeDirty = true; }
+        } else if (mem.watts > 0) watts = mem.watts * u.cnt;
+        const typeName = isCpu ? "cpu" : "gpu";
+        Object.keys(coinProfit.coins || {}).forEach((sym) => {
+            const c0 = coinProfit.coins[sym];
+            if (!c0 || !(c0.worker_types || []).includes(typeName)) return;
+            const keys0 = new Set((c0.algos || []).map(coinAlgoKey));
+            const cur = entries.filter((e) => keys0.has(coinAlgoKey(e.algo)));
+            if (cur.length) {
+                const per = cur.reduce((a2, e) => a2 + e.hs, 0) * u.frac / u.cnt;
+                if (per > 0) { const r = report[sym] || (report[sym] = {}); r[brand] = Math.max(r[brand] || 0, per); }
+                return;
+            }
+            const lh = Number(c0.last_hashrate && c0.last_hashrate[brand]);
+            if (lh > 0 && (c0.algos || []).length) ents.push({ algo: c0.algos[0], hs: lh * u.cnt, miner: "", pool: "", cpu: isCpu, st: true });
+        });
         if (!ents.length) return;
         const b = byBrand.get(brand) || { brand, workers: [], coins: new Map(), n: 0 };
         b.workers.push(name);
@@ -22864,27 +22908,29 @@ function profitOwnCpuRows(rows, device) {
             if (!c || !(c.worker_types || []).includes(isCpu ? "cpu" : "gpu") || !(c.network_hashrate_hs > 0) || !(c.block_time_s > 0) || !(c.reward_coins >= 0) || !(c.price_usd > 0)) return;
             const keys = new Set((c.algos || []).map(coinAlgoKey));
             if (!ents.some((e) => keys.has(coinAlgoKey(e.algo)))) return;
-            const net = coinFeeNet(c, keys, isCpu, ents).net * fr;
+            const net = coinFeeNet(c, keys, isCpu, ents.filter((e) => !e.st)).net * u.frac + coinFeeNet(c, keys, isCpu, ents.filter((e) => e.st)).net;
             if (!(net > 0)) return;
             const coinsDay = (86400 / c.block_time_s) * c.reward_coins * net / c.network_hashrate_hs;
             const rev = coinsDay * c.price_usd;
             const cost = (watts / 1000) * 24 * kwh;
-            const e = b.coins.get(sym) || { coinsDay: 0, rev: 0, cost: 0 };
+            const e = b.coins.get(sym) || { coinsDay: 0, rev: 0, cost: 0, hs: 0 };
             e.coinsDay += coinsDay; e.rev += rev; e.cost += cost;
+            e.hs += coinFeeNet(c, keys, isCpu, ents.filter((x) => !x.st)).gross * u.frac + coinFeeNet(c, keys, isCpu, ents.filter((x) => x.st)).gross;
             b.coins.set(sym, e);
         });
         byBrand.set(brand, b);
         });
     });
+    profitSendLastHashrate(report);
     if (storeDirty) { try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ } }
     byBrand.forEach((b) => {
         const n = Math.max(1, b.n);
-        const list = [...b.coins.entries()].map(([sym, e]) => ({ ticker: sym, revenue: e.rev / n, profit: (e.rev - e.cost) / n, yield: e.coinsDay / n })).sort((x, y) => y.profit - x.profit);
+        const list = [...b.coins.entries()].map(([sym, e]) => ({ ticker: sym, revenue: e.rev / n, profit: (e.rev - e.cost) / n, yield: e.coinsDay / n, hashrate: e.hs / n })).sort((x, y) => y.profit - x.profit);
         if (!list.length) return;
         const best = list[0];
         const bestRev = [...list].sort((x, y) => y.revenue - x.revenue)[0];
         const it = { profit: best, revenue: bestRev, device: { brand: "" } };
-        rows.push({ i: -1, it, name: `${b.brand} ( ${isCpu ? "your CPU" : "your GPU"} )`, brand: "", mine: b.n, coin: `${best.ticker} *`, profit: best.profit, revenue: best.revenue,
+        rows.push({ i: -1, it, name: `${b.brand} ( ${isCpu ? "your CPU" : "your GPU"} )`, brand: "", mine: b.n, coin: `${best.ticker} *`, hs: NaN, myhs: best.hashrate, profit: best.profit, revenue: best.revenue,
             yield: best.yield, rcoin: `${bestRev.ticker} *`, rprofit: bestRev.profit, own: true });
     });
 }
@@ -22912,7 +22958,7 @@ function profitRenderView(sub) {
         const p = it.profit || {};
         const r = it.revenue || {};
         return { i, it, name: profitItemName(it, sub.name_fields), brand: (it.device && it.device.brand) || "", mine: mine.get(i) ? mine.get(i).count : 0,
-            coin: p.ticker || "", profit: Number(p.profit), revenue: Number(p.revenue), yield: Number(p.yield), rcoin: r.ticker || "", rprofit: Number(r.profit) };
+            coin: p.ticker || "", hs: Number(p.hashrate ?? p.hashRate ?? p.hash_rate ?? it.hashrate ?? it.hashRate), myhs: NaN, profit: Number(p.profit), revenue: Number(p.revenue), yield: Number(p.yield), rcoin: r.ticker || "", rprofit: Number(r.profit) };
     });
     profitOwnCpuRows(rows, sub.device === "cpu" ? "cpu" : "gpu");
     const bar = document.createElement("div");
@@ -23014,7 +23060,7 @@ function profitRenderView(sub) {
     }
     const table = document.createElement("table");
     table.className = "wdconfig-table profit-table";
-    const cols = [["name", sub.device === "cpu" ? "CPU" : "GPU"], ["brand", "Brand"], ["mine", "Mine"], ["coin", "Best coin"], ["profit", "Profit"], ["revenue", "Revenue"], ["yield", "Yield"], ["rcoin", "Revenue coin"], ["rprofit", "Its profit"]];
+    const cols = [["name", sub.device === "cpu" ? "CPU" : "GPU"], ["brand", "Brand"], ["mine", "Mine"], ["coin", "Best coin"], ["hs", "Hashrate"], ["myhs", "My hashrate"], ["profit", "Profit"], ["revenue", "Revenue"], ["yield", "Yield"], ["rcoin", "Revenue coin"], ["rprofit", "Its profit"]];
     const thead = document.createElement("thead");
     const htr = document.createElement("tr");
     cols.forEach(([k, label]) => {
@@ -23040,6 +23086,8 @@ function profitRenderView(sub) {
         profitCell(tr, x.brand);
         profitCell(tr, x.mine ? `${x.mine}x` : "");
         profitCell(tr, x.coin);
+        profitCell(tr, Number.isFinite(x.hs) && x.hs > 0 ? fmtRateHs(x.hs, "") : "");
+        profitCell(tr, Number.isFinite(x.myhs) && x.myhs > 0 ? fmtRateHs(x.myhs, "") : "");
         profitCell(tr, profitNum(x.profit, "usd"), x.profit < 0 ? "profit-neg" : "profit-pos");
         profitCell(tr, profitNum(x.revenue, "usd"));
         profitCell(tr, profitNum(x.yield));

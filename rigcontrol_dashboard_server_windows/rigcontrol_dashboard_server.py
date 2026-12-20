@@ -4730,7 +4730,7 @@ def coin_profit_payload():
     for sym, c in (coin_profit.get("coins") or {}).items():
         st = coin_profit_state.get(sym) or {}
         c = _coin_defs(c)[0]
-        coins[sym] = {"reward_factor": st.get("reward_factor") if isinstance(st.get("reward_factor"), (int, float)) else 1, "backup_used": st.get("backup_used") or [], "name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"],
+        coins[sym] = {"reward_factor": st.get("reward_factor") if isinstance(st.get("reward_factor"), (int, float)) else 1, "backup_used": st.get("backup_used") or [], "name": c.get("name") or sym, "algos": c.get("algos") or [], "worker_types": c.get("worker_types") or ["cpu", "gpu"], "last_hashrate": c.get("last_hashrate") if isinstance(c.get("last_hashrate"), dict) else {},
                       "pool_fee_pct": float(c.get("pool_fee_pct") or 0),
                       "network_hashrate_hs": st.get("network_hashrate_hs"), "block_time_s": st.get("block_time_s"),
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
@@ -6149,6 +6149,49 @@ async def put_coin_profit_kwh(payload: dict):
     await save_all_settings_async()
     log(f"[CoinProfit] Electricity price set to {power['kwh_price_usd']} {coin_profit.get('kwh_currency', 'USD')} per kWh")
     return coin_profit_payload()
+COIN_LH_LOCK = threading.Lock()
+def _coin_hs_unit(v):
+    """One step of the scale a hashrate is shown in ( 1 H/s, 1 kH/s, 1 MH/s ... ) for a value in H/s"""
+    for u in (1e18, 1e15, 1e12, 1e9, 1e6, 1e3):
+        if v >= u:
+            return u
+    return 1.0
+def _coin_last_hashrate_apply(values):
+    """values: { SYM: { model: H/s per single CPU / GPU } }. A model's last known hashrate in coins.json is only written when it is new or differs from the stored one by a full unit ( the scale of the stored value, up or down ). Returns how many values were written"""
+    changed = 0
+    with COIN_LH_LOCK:
+        coins = coin_profit.get("coins") or {}
+        for sym, models in (values or {}).items():
+            c = coins.get(sym)
+            if not isinstance(c, dict) or not isinstance(models, dict):
+                continue
+            lh = c.get("last_hashrate")
+            for model, hs in models.items():
+                model = str(model).strip()[:80]
+                if not model or isinstance(hs, bool) or not isinstance(hs, (int, float)) or not (0 < float(hs) < 1e24):
+                    continue
+                hs = round(float(hs), 3)
+                if not isinstance(lh, dict):
+                    lh = {}
+                old = lh.get(model)
+                if isinstance(old, (int, float)) and not isinstance(old, bool) and old > 0 and abs(hs - old) < _coin_hs_unit(old):
+                    continue
+                lh[model] = hs
+                c["last_hashrate"] = lh
+                changed += 1
+        if changed:
+            try:
+                write_coins_file(coins)
+            except OSError as e:
+                log(f"[CoinProfit] Could not write the last known hashrates to coins.json: {e}")
+    return changed
+@router.put("/api/coin-profit/last-hashrate")
+async def put_coin_profit_last_hashrate(payload: dict):
+    """The dashboard sends the hashrate per single CPU / GPU model it measures on the workers, the server keeps it in coins.json ( last_hashrate ) under the coin"""
+    n = await asyncio.to_thread(_coin_last_hashrate_apply, (payload or {}).get("values") or {})
+    if n:
+        log(f"[CoinProfit] Last known hashrate: {n} value(s) updated in coins.json")
+    return {"status": "success", "updated": n}
 @router.put("/api/coin-profit/currency")
 async def put_coin_profit_currency(payload: dict):
     """Primary currency ( the dashboard values ), secondary currency ( shown next to it in the tooltips, empty = none ) and the currency the electricity price is typed in"""
