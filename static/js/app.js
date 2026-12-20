@@ -8365,8 +8365,22 @@ function workerHwCounts(names) {
     if (changed) { try { localStorage.setItem(WORKER_HW_KEY, JSON.stringify(cache)); } catch (e) { /* storage full or blocked */ } }
     return res;
 }
+function cpuWattsIncludeSystem() {
+    return localStorage.getItem("cpuWattsIncludeSystem") !== "0";
+}
+function toggleCpuWattsSystem() {
+    localStorage.setItem("cpuWattsIncludeSystem", cpuWattsIncludeSystem() ? "0" : "1");
+    updateActionStats();
+}
+function totalWattsIncludeSystem() {
+    return localStorage.getItem("totalWattsIncludeSystem") !== "0";
+}
+function toggleTotalWattsSystem() {
+    localStorage.setItem("totalWattsIncludeSystem", totalWattsIncludeSystem() ? "0" : "1");
+    updateActionStats();
+}
 function cpuMiningWatts(rigNames) {
-    let total = 0;
+    let total = 0, idleSum = 0;
     const lines = [], missing = [];
     rigNames.forEach((name) => {
         const d = rigsState[name]?.data;
@@ -8379,9 +8393,9 @@ function cpuMiningWatts(rigNames) {
         if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
         else missing.push(`${name}: ${brand}`);
         const idleC = cpuIdleWattsOf(name);
-        if (idleC) { total += idleC.watts; lines.push(`${name}: + idle CPU ( system watts ) ${idleC.watts} W`); }
+        if (idleC) { total += idleC.watts; idleSum += idleC.watts; lines.push(`${name}: + idle CPU ( system watts ) ${idleC.watts} W`); }
     });
-    return { total, lines, missing };
+    return { total, idle: idleSum, lines, missing };
 }
 function coinFeeMinerPct(fees, minerName, algoName) {
     const m = (fees && fees.miners) || {};
@@ -8758,12 +8772,16 @@ function updateActionStats() {
     `);
     const kwhPrice = Number(coinProfit && coinProfit.kwh_price_usd) || 0;
     const cpuW = cpuMiningWatts(rigNames);
-    const cpuCostDay = cpuW.total > 0 && kwhPrice > 0 ? cpuW.total / 1000 * 24 * kwhPrice : null;
-    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "");
+    const cpuInclSys = cpuWattsIncludeSystem();
+    const cpuShown = cpuInclSys ? cpuW.total : cpuW.total - cpuW.idle;
+    const cpuCostDay = cpuShown > 0 && kwhPrice > 0 ? cpuShown / 1000 * 24 * kwhPrice : null;
+    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "")
+        + `\nSystem watts ( idle CPU ): ${cpuInclSys ? "included" : "not included"} - click to ${cpuInclSys ? "exclude" : "include"}`
+        + (cpuW.lines.length ? "\n" + cpuW.lines.filter((l) => cpuInclSys || !l.includes("+ idle CPU")).join("\n") : "");
     pushPanel("cpu-watts", `
-        <div class="stat-panel" id="stat-cpu-watts-panel" title="${escapeHtml(cpuTip)}">
-            <div class="stat-panel-value" id="stat-cpu-watts">${cpuW.total > 0 ? cpuW.total.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
-            <div class="stat-panel-label">CPU Watts</div>
+        <div class="stat-panel" id="stat-cpu-watts-panel" style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
+            <div class="stat-panel-value" id="stat-cpu-watts">${cpuShown > 0 ? cpuShown.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
+            <div class="stat-panel-label">CPU Watts${cpuInclSys ? " +Sys" : ""}</div>
         </div>
     `);
     const wattsCostDay = totalWatts > 0 && kwhPrice > 0 ? totalWatts / 1000 * 24 * kwhPrice : null;
@@ -8775,13 +8793,17 @@ function updateActionStats() {
         </div>
     `);
     const idleCpu = cpuIdleTotal(rigNames);
-    const allWatts = totalWatts + cpuW.total + idleCpu.total;
+    const totInclSys = totalWattsIncludeSystem();
+    const sysWatts = cpuW.idle + idleCpu.total;
+    const allWatts = totalWatts + cpuW.total - cpuW.idle + (totInclSys ? sysWatts : 0);
     const allCostDay = allWatts > 0 && kwhPrice > 0 ? allWatts / 1000 * 24 * kwhPrice : null;
-    const allTip = tipLines(allCostDay !== null ? secFmt(allCostDay) : "");
+    const allTip = tipLines(allCostDay !== null ? secFmt(allCostDay) : "")
+        + `\nSystem watts ( idle CPU ): ${totInclSys ? "included" : "not included"} ( ${sysWatts.toFixed(0)} W ) - click to ${totInclSys ? "exclude" : "include"}`
+        + (totInclSys && idleCpu.lines && idleCpu.lines.length ? "\n" + idleCpu.lines.join("\n") : "");
     pushPanel("total-watts", `
-        <div class="stat-panel" id="stat-total-watts-panel" title="${escapeHtml(allTip)}">
+        <div class="stat-panel" id="stat-total-watts-panel" style="cursor:pointer" onclick="toggleTotalWattsSystem()" title="${escapeHtml(allTip)}">
             <div class="stat-panel-value" id="stat-total-watts">${allWatts > 0 ? allWatts.toFixed(0) : "--"} / ${allCostDay !== null ? fmtCoinUsd(allCostDay) : "--"}</div>
-            <div class="stat-panel-label">Total Watts</div>
+            <div class="stat-panel-label">Total Watts${totInclSys ? " +Sys" : ""}</div>
         </div>
     `);
     const firstRowCount = panels.length;

@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## "+Sys" on the CPU / Total Watts titles
+
+- What: The CPU Watts and Total Watts info panel titles show " +Sys" while system ( idle CPU ) watts are included.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## Total Watts tile: click to include / exclude system watts
+
+- What: Click the Total Watts info panel to toggle whether all idle CPU ( system watts ) is part of the total watts and cost. Remembered in this browser ( default: included, as before ), independent of the CPU Watts tile toggle. The tooltip shows the state and the system watts amount.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## CPU Watts tile: click to include / exclude system watts
+
+- What: Click the CPU Watts info panel to toggle whether the idle CPU ( system watts ) of the mining workers is part of its watts and cost. Remembered in this browser ( default: included, as before ). The tooltip shows the state and the per-worker lines. Total Watts always includes system watts.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
 ## Starred CPU rows: short CPU names
 
 - What: Starred CPU rows show the model starting at the family ( e.g. "Ryzen 9 7950X3D" ) without AMD / Intel, "16-Core Processor" or clock text. The CPU watts lookup still uses the full reported name.
