@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels: Power and cost on its own row
+
+- What: "Power and cost" now sits on its own full-width row under "Coin panels" ( it was next to it ), so every group of the tab is one row: Coin panels, Power and cost, CPU watts per model, Hardware.
+- Verified: HTML only, not run in a browser.
+
 ## Coin Profit Panels: bigger spin arrows on the number boxes
 
 - What: The number boxes of the Coin Profit Panels tab ( Electricity per kWh, Default / Idle CPU watts, refresh minutes, CPU watts, system price ... ) are 34px high with the larger input font, and their up / down spin buttons are 30px high and 22px wide ( were the browser's small default ).
