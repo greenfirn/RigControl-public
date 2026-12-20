@@ -1,18 +1,8 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## "+Sys" on the CPU / Total Watts titles
+## CPU Watts tile: one click toggle for system watts in all info panel calculations
 
-- What: The CPU Watts and Total Watts info panel titles show " +Sys" while system ( idle CPU ) watts are included.
-- Verified: `node --check static/js/app.js` only. Not run in a browser.
-
-## Total Watts tile: click to include / exclude system watts
-
-- What: Click the Total Watts info panel to toggle whether all idle CPU ( system watts ) is part of the total watts and cost. Remembered in this browser ( default: included, as before ), independent of the CPU Watts tile toggle. The tooltip shows the state and the system watts amount.
-- Verified: `node --check static/js/app.js` only. Not run in a browser.
-
-## CPU Watts tile: click to include / exclude system watts
-
-- What: Click the CPU Watts info panel to toggle whether the idle CPU ( system watts ) of the mining workers is part of its watts and cost. Remembered in this browser ( default: included, as before ). The tooltip shows the state and the per-worker lines. Total Watts always includes system watts.
+- What: Click the CPU Watts info panel to include / exclude system ( idle CPU ) watts everywhere: CPU Watts, Total Watts and the coin / profit / ROI info panel power costs. Remembered in this browser ( default: included, as before ). When excluded the tile text is a few shades lighter ( `brightness(1.45)` ) and its border a few shades lighter ( 35% white mixed in ), via class `stat-panel-sys-off` in app.css. Only this tile is clickable; no title suffix. The tooltip shows the state and per-worker lines.
 - Verified: `node --check static/js/app.js` only. Not run in a browser.
 
 ## Starred CPU rows: short CPU names

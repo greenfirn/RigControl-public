@@ -8297,6 +8297,7 @@ function coinRow(left, right) {
     return `<div class="stat-panel-value stat-panel-row"><span class="stat-row-left">${escapeHtml(left)}</span><span class="stat-row-right">${escapeHtml(right)}</span></div>`;
 }
 function cpuIdleWattsOf(name) {
+    if (!cpuWattsIncludeSystem()) return null;
     const st = rigsState[name];
     const d = st && st.data;
     const per = Number(coinProfit && coinProfit.cpu_idle_watts === undefined ? 85 : coinProfit && coinProfit.cpu_idle_watts) || 0;
@@ -8370,13 +8371,6 @@ function cpuWattsIncludeSystem() {
 }
 function toggleCpuWattsSystem() {
     localStorage.setItem("cpuWattsIncludeSystem", cpuWattsIncludeSystem() ? "0" : "1");
-    updateActionStats();
-}
-function totalWattsIncludeSystem() {
-    return localStorage.getItem("totalWattsIncludeSystem") !== "0";
-}
-function toggleTotalWattsSystem() {
-    localStorage.setItem("totalWattsIncludeSystem", totalWattsIncludeSystem() ? "0" : "1");
     updateActionStats();
 }
 function cpuMiningWatts(rigNames) {
@@ -8773,15 +8767,15 @@ function updateActionStats() {
     const kwhPrice = Number(coinProfit && coinProfit.kwh_price_usd) || 0;
     const cpuW = cpuMiningWatts(rigNames);
     const cpuInclSys = cpuWattsIncludeSystem();
-    const cpuShown = cpuInclSys ? cpuW.total : cpuW.total - cpuW.idle;
+    const cpuShown = cpuW.total;
     const cpuCostDay = cpuShown > 0 && kwhPrice > 0 ? cpuShown / 1000 * 24 * kwhPrice : null;
     const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "")
-        + `\nSystem watts ( idle CPU ): ${cpuInclSys ? "included" : "not included"} - click to ${cpuInclSys ? "exclude" : "include"}`
-        + (cpuW.lines.length ? "\n" + cpuW.lines.filter((l) => cpuInclSys || !l.includes("+ idle CPU")).join("\n") : "");
+        + `\nSystem watts ( idle CPU ) in all info panel calculations: ${cpuInclSys ? "included" : "not included"} - click to ${cpuInclSys ? "exclude" : "include"}`
+        + (cpuW.lines.length ? "\n" + cpuW.lines.join("\n") : "");
     pushPanel("cpu-watts", `
-        <div class="stat-panel" id="stat-cpu-watts-panel" style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
+        <div class="stat-panel${cpuInclSys ? "" : " stat-panel-sys-off"}" id="stat-cpu-watts-panel" style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
             <div class="stat-panel-value" id="stat-cpu-watts">${cpuShown > 0 ? cpuShown.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
-            <div class="stat-panel-label">CPU Watts${cpuInclSys ? " +Sys" : ""}</div>
+            <div class="stat-panel-label">CPU Watts</div>
         </div>
     `);
     const wattsCostDay = totalWatts > 0 && kwhPrice > 0 ? totalWatts / 1000 * 24 * kwhPrice : null;
@@ -8793,17 +8787,14 @@ function updateActionStats() {
         </div>
     `);
     const idleCpu = cpuIdleTotal(rigNames);
-    const totInclSys = totalWattsIncludeSystem();
-    const sysWatts = cpuW.idle + idleCpu.total;
-    const allWatts = totalWatts + cpuW.total - cpuW.idle + (totInclSys ? sysWatts : 0);
+    const allWatts = totalWatts + cpuW.total + idleCpu.total;
     const allCostDay = allWatts > 0 && kwhPrice > 0 ? allWatts / 1000 * 24 * kwhPrice : null;
     const allTip = tipLines(allCostDay !== null ? secFmt(allCostDay) : "")
-        + `\nSystem watts ( idle CPU ): ${totInclSys ? "included" : "not included"} ( ${sysWatts.toFixed(0)} W ) - click to ${totInclSys ? "exclude" : "include"}`
-        + (totInclSys && idleCpu.lines && idleCpu.lines.length ? "\n" + idleCpu.lines.join("\n") : "");
+;
     pushPanel("total-watts", `
-        <div class="stat-panel" id="stat-total-watts-panel" style="cursor:pointer" onclick="toggleTotalWattsSystem()" title="${escapeHtml(allTip)}">
+        <div class="stat-panel" id="stat-total-watts-panel" title="${escapeHtml(allTip)}">
             <div class="stat-panel-value" id="stat-total-watts">${allWatts > 0 ? allWatts.toFixed(0) : "--"} / ${allCostDay !== null ? fmtCoinUsd(allCostDay) : "--"}</div>
-            <div class="stat-panel-label">Total Watts${totInclSys ? " +Sys" : ""}</div>
+            <div class="stat-panel-label">Total Watts</div>
         </div>
     `);
     const firstRowCount = panels.length;
