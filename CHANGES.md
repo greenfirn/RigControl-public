@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panel option: Titles ( Short / Full ), default Short
+- What: new **Titles** select next to Scale ( saved with the panel style and in themes, `infoPanelNames` ). Short ( default ): the info panel titles are shortened with or without Rings: GPU svc, CPU svc, AUX svc, Total W, GPU W, CPU W, ROI days, Day / Month ( Earnings | profit ), `<coin> /d`. Full: the whole titles ( in the circles they are cut with an ellipsis ). Titles of the algo, efficiency and coin hashrate tiles are unchanged.
+- Verified: `node --check` only, not seen in a browser.
+
 ## Rings: circle background uses the flat surface color
 - What: the filled circle behind the value and title uses `--surface-flat` ( the theme's `color-surface-flat`, the flat dark background ) instead of the panel surface, so a theme changes it.
 - Verified: `node --check` only, not seen in a browser.
