@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panel defaults: single row, Workers and AUX Services hidden
+- What: defaults for a browser with nothing saved yet: **Rows** = Single row, wraps, and the Workers and AUX Services tiles are hidden ( tick them again in the info panels list ). A browser that already saved its info panel style keeps its Rows value only if it had saved one ( an older save without Rows now gets Single ); a saved hidden-tiles list is kept as it is, so already set up browsers don't change their tiles.
+- Verified: `node --check` only, not seen in a browser.
+
 ## Info panel option: Scale ( 75% - 175% )
 - What: new **Scale** select ( 75, 90, 100, 110, 125, 150, 175 %, default 100 ) next to Rows: sizes the info panels' text, padding and rings together ( CSS `zoom` on the panels, saved with the panel style and in themes, `infoPanelScale` ).
 - Verified: `node --check` only, not seen in a browser. `zoom` needs Chrome / Edge or Firefox 126+.
