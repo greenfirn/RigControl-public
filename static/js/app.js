@@ -11712,9 +11712,6 @@ function switchSettingsMainTab(tabName) {
     if (tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
-    if (tabName === "coins") {
-        loadCoinsConfig();
-    }
     if (tabName === "docs") {
         docsEnsureLoaded();
     }
@@ -23191,6 +23188,18 @@ function profitStatus(text) {
     if (el) el.textContent = text;
 }
 function profitSelectSub(sid) {
+    const coinsPanel = document.getElementById("profit-coins-panel");
+    if (sid === "__coins") {
+        document.querySelectorAll("#profit-sub-tabs .wdconfig-main-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tabPanel === "__coins"));
+        const bar2c = document.getElementById("profit-sub-tabs-2");
+        if (bar2c) { bar2c.innerHTML = ""; bar2c.classList.add("hidden"); }
+        document.querySelectorAll("#profit-sub-panels .profit-sub-panel").forEach((pn) => pn.classList.add("hidden"));
+        if (coinsPanel) coinsPanel.classList.remove("hidden");
+        localStorage.setItem("profitSubTab", sid);
+        loadCoinsConfig();
+        return;
+    }
+    if (coinsPanel) coinsPanel.classList.add("hidden");
     const sel = profitTabs.find((t) => t.id === sid);
     const gk = sel ? (sel.group || sel.id) : sid;
     const grp = profitGroups.find((g) => g.key === gk);
@@ -23278,7 +23287,7 @@ function profitBuildPanel(sub) {
     const kwhLabel = document.createElement("label");
     kwhLabel.className = "fs-slot-writes-label";
     kwhLabel.textContent = `Electricity ${coinCurrencySel().kwh} per kWh:`;
-    kwhLabel.title = "One electricity price for the whole dashboard: the same value as Settings > Coins / Profit. It is used for the power cost of the coin panels and sent as the power cost to the sub tabs.";
+    kwhLabel.title = "One electricity price for the whole dashboard: the same value as Profitability > Coins. It is used for the power cost of the coin panels and sent as the power cost to the sub tabs.";
     const kwh = document.createElement("input");
     kwh.type = "number";
     kwh.min = "0";
@@ -23290,7 +23299,7 @@ function profitBuildPanel(sub) {
     const kwhSave = document.createElement("button");
     kwhSave.className = "cmd-btn profit-kwh-save";
     kwhSave.textContent = "Save";
-    kwhSave.title = "Save the electricity price on the server ( the same value as Settings > Coins / Profit )";
+    kwhSave.title = "Save the electricity price on the server ( the same value as Profitability > Coins )";
     kwhSave.addEventListener("click", () => saveProfitKwh(kwh));
     keyLabel.style.marginLeft = "18px";
     if (sub.shares) {
@@ -23414,6 +23423,15 @@ async function loadProfitability() {
         if (!g.logo && sub.logo_url) g.logo = sub.logo_url;
         g.subs.push(sub);
     });
+    const coinsBtn = document.createElement("button");
+    coinsBtn.type = "button";
+    coinsBtn.className = "wdconfig-main-tab-btn";
+    coinsBtn.dataset.tabPanel = "__coins";
+    coinsBtn.innerHTML = '<svg class="profit-tab-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="5" width="8" height="4"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg>';
+    coinsBtn.appendChild(document.createTextNode("Coins"));
+    coinsBtn.title = "The coins, fees, hardware prices, CPU watts and the other coin profit settings";
+    coinsBtn.addEventListener("click", () => profitSelectSub("__coins"));
+    bar.appendChild(coinsBtn);
     profitGroups.forEach((g) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -23449,7 +23467,7 @@ async function loadProfitability() {
         profitShowResult(sub, sub);
     });
     const want = localStorage.getItem("profitSubTab");
-    profitSelectSub(profitTabs.some((t) => t.id === want) ? want : profitTabs[0].id);
+    profitSelectSub(want === "__coins" || profitTabs.some((t) => t.id === want) ? want : "__coins");
 }
 async function saveProfitKey(sub) {
     const keyEl = profitPanel(sub.id).querySelector(".profit-key-input");

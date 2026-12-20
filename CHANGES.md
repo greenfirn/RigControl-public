@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Calculator icon on the Profitability > Coins tab
+
+- What: The "Coins" tab button has a small calculator icon ( inline SVG, uses the button's text colour ) before its text.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## Coins settings moved to Profitability > Coins ( first tab )
+
+- What: The Settings > Coins / Profit tab is now the first tab of the Profitability tab, named "Coins" ( before the hashrate.no tabs ), with the same content ( coin panels, power and cost, hardware, CPU watts, the Add/Edit coin, fees and hardware dialogs, Save, Raw Content ). The Settings tab is gone. Profitability opens on the tab you used last, "Coins" the first time. Its status text shows in the Profitability header. Tooltips and the GPU / CPU Estimates notes now say "Profitability > Coins" ( the notes are in `profitability.json`: replace it on the server with the replace-curl, as before ). All element ids kept ( checked ).
+- Verified: `node --check static/js/app.js`, JSON valid, element ids before / after compared ( only the old Settings tab button id is gone ). Not run in a browser: layout of the moved panel inside the Profitability tab is unchecked. If the Profitability list of sub tabs can not load ( bad `profitability.json` ) the Coins tab is not reachable.
+
 ## last_hashrate is written on every miner start
 
 - What: The save rule of `last_hashrate` changed again ( see the coins.json last_hashrate entry below ): each time a miner ( re )starts and has been up for 1 minute the dashboard sends the measured per-unit hashrate once and the server replaces the model's value in coins.json with it ( nothing is written when it is the same ), so it stays current but is written only once per miner start. Starting the dashboard while a miner is already up counts as one send. Both servers + the dashboard; needs `--update --all`.
