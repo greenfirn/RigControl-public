@@ -360,6 +360,11 @@ def popup_loop():
         while console_req:
             open_console(root, console_req.pop(0))
         if win is not None:
+            try:
+                with open(os.path.join(DIR, "tray-watch-stats.flag"), "a"):
+                    os.utime(os.path.join(DIR, "tray-watch-stats.flag"), None)
+            except OSError:
+                pass
             label.config(text="\n".join(status_lines()))
             win.update_idletasks()
             w, h = win.winfo_reqwidth(), win.winfo_reqheight()

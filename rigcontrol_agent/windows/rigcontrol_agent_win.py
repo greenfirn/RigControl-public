@@ -1086,6 +1086,12 @@ def tray_console_feed():
     miner ( the service runs in session 0, its miner windows can not show on the desktop ) is then written to tray-console-<slot>.txt"""
     while True:
         time.sleep(2)
+        try:
+            sf = os.path.join(TRAY_DIR, "tray-watch-stats.flag")
+            if os.path.exists(sf) and time.time() - os.path.getmtime(sf) < 8:
+                publish_status("tray")   # the status popup is open: a fresh pull ( at most every MIN_TELEMETRY_PULL_INTERVAL_SECONDS ), it also writes tray-status.json
+        except Exception as e:
+            log(f"Tray stats pull: {e}")
         if not MINER_CONTROL_AVAILABLE:
             continue
         for sl in ("cpu", "gpu", "aux"):

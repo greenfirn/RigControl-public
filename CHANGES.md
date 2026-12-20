@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tray: popup data keeps updating, no elevated second tray
+- What: ( 1 ) the agent only pulled telemetry when something asked ( the dashboard ), so `tray-status.json` went stale and the popup's age counted up. While the popup is open the tray touches `tray-watch-stats.flag`, the agent ( `tray_console_feed` ) then runs `publish_status("tray")` every 2 s ( the usual 5 s minimum between pulls applies, it also publishes to MQTT like any pull ). ( 2 ) two trays: the one started by `install-service.bat` ran elevated ( it was started from the administrator window ) and a normal `update-tray.bat` can't end it. `install-service.bat` now starts the exe through `explorer.exe` ( not elevated ), and `update-tray.bat` refuses to start a second tray when it can't end the old one and says to run it once as administrator or end it in Task Manager.
+- Verified: py_compile only, NOT run on Windows. The elevated-tray cause is a likely guess. Needs `update.bat` ( agent file changed ) or `update-files.bat` + `restart-service.bat`, and `update-tray.bat`; end both running trays first ( Task Manager, or an administrator `taskkill /f /t /im "RigControl Tray.exe"` ).
+
+## IMPORTANT-UPDATES.md: Dec 20 entry for the Windows tray app
+- What: new top entry describing the tray app ( menu, hover / click stats popup, miner console windows, startup / on demand service ), the new .bat files ( `update-files.bat`, `update-tray.bat`, `stop-service.bat`, `restart-service.bat`, `build-tray.bat` ) and what to update ( Windows workers only ).
+- Verified: text only, nothing run.
+
 ## Tray popup: 30 s on hover, higher above the icon
 - What: a popup opened by hovering stays open 30 s whatever the mouse does ( click on the popup or the icon closes / pins it as before ); the popup sits 45 px ( about 3 text lines ) higher so Windows' own tray tooltip with the app name doesn't cover it. Update with `update-tray.bat`.
 - Verified: py_compile only, NOT run on Windows; 45 px is a guess, say if it needs more / less.

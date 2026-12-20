@@ -28,6 +28,12 @@ if exist "%TRAYEXE%" (
     timeout /t 2 /nobreak >nul
 )
 
+powershell -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { ( $_.CommandLine -like '*rigcontrol_tray.py*' -or $_.Name -eq 'RigControl Tray.exe' ) -and $_.ProcessId -ne $PID }) { exit 1 }"
+if errorlevel 1 (
+    echo ERROR: a tray app is still running and could not be ended ^( it was started as administrator, the install-service.bat one is^). Run update-tray.bat as administrator once, or end it in Task Manager. Not starting a second one.
+    if not defined NOPAUSE timeout /t 10
+    exit /b 1
+)
 echo == starting the tray app ==
 if exist "%TRAYEXE%" (
     start "" "%TRAYEXE%"
