@@ -11519,6 +11519,13 @@ body #coins-hw-modal .cmd-dialog { width: min(620px, 94vw); max-height: 86vh; }
     margin-top: 0;
     margin-bottom: 10px;
 }
+.coins-options-area.tab-toolbar-frame > .coins-raw-sep,
+.coins-options-area.tab-toolbar-frame > #coins-raw-group {
+    flex: 0 0 100%;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 8px;
+}
 .coins-opt-title {
     font-size: 11px;
     opacity: 0.7;

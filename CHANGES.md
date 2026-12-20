@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels: Raw Content inside the toolbar frame
+
+- What: The "Raw Content" line and the JSON boxes it shows / hides now sit at the bottom of the bordered toolbar frame ( under the Add/Edit buttons and Save ), not below it. Ids unchanged ( compared before / after ).
+- Verified: HTML / CSS only, not run in a browser.
+
 ## Coin Profit Panels: frames like the Overclocking / Fan / Flightsheet tabs
 
 - What: The box with the groups ( Coin panels, Power and cost, CPU watts per model, Hardware ) now uses the same frame as the upper area of the other tabs ( `tab-upper-frame`: 2px `--border-frame`, rounded ) and the row of buttons ( Add/Edit coin, fees, hardware prices, Save ) the same frame as their toolbars ( `tab-toolbar-frame` ). The dividers between the groups stay.
