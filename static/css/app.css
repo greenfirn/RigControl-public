@@ -589,6 +589,13 @@ h1 {
     text-align: center;
     min-width: 128px;
 }
+#action-stats-bar.stat-panels-ring .stat-panel.stat-panel-ringed {
+    background: transparent;
+    border-color: transparent;
+}
+#action-stats-bar.stat-panels-ring .stat-panel.stat-panel-ringed::before {
+    display: none;
+}
 .stat-ring-box {
     position: relative;
     flex: none;

@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Rings: circles without the panel rectangle
+- What: with Rings on, a panel that has a ring loses its background, border and background image, only the ring, value and label show. Panels without a ring look as before.
+- Verified: CSS only, not seen in a browser.
+
 ## Workers panel shows CPUs / GPUs only
 - What: the Workers panel value was `workers - CPUs / GPUs`, the total workers part is gone: it shows `CPUs / GPUs` ( totals of the selected workers ). The tooltip still lists the workers and what is online. With Rings on the ring is the online share of those CPUs + GPUs.
 - Verified: `node --check` only, not seen in a browser.
