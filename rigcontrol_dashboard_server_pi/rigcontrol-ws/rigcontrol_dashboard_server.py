@@ -255,7 +255,7 @@ scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
 coin_profit_task: asyncio.Task | None = None
-coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "algo_peaks": {}, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
+coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
 coins_legacy_from_config = None
 profit_keys: dict = {}
@@ -2525,8 +2525,6 @@ def load_all_settings():
                 coin_profit["enabled"] = bool(_cp.get("enabled", True))
                 coin_profit["refresh_minutes"] = max(1, min(1440, int(_cp.get("refresh_minutes") or 10)))
                 coin_profit.update(_coin_power_clean(_cp))
-                if isinstance(_cp.get("algo_peaks"), dict):
-                    coin_profit["algo_peaks"] = {str(k)[:60]: round(float(v), 3) for k, v in _cp["algo_peaks"].items() if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < float(v) < 1e24}
                 coins_legacy_from_config = _cp.get("coins")
                 try:
                     validate_coin_backups(_cp.get("backups") or {})
@@ -3808,7 +3806,7 @@ def profit_fetch(sub, key):
         res["message"] = _profit_redact(f"Request failed: {e}", key)
     return res
 def _coin_profit_config():
-    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "algo_peaks": coin_profit.get("algo_peaks") or {}, "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": coin_profit["kwh_price_usd"], "currency_primary": coin_profit.get("currency_primary", "USD"), "currency_secondary": coin_profit.get("currency_secondary", ""), "kwh_currency": coin_profit.get("kwh_currency", "USD"), "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw()}
+    d = {"enabled": coin_profit["enabled"], "refresh_minutes": coin_profit["refresh_minutes"], "cpu_watts": coin_profit["cpu_watts"], "cpu_default_watts": coin_profit["cpu_default_watts"], "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": coin_profit["kwh_price_usd"], "currency_primary": coin_profit.get("currency_primary", "USD"), "currency_secondary": coin_profit.get("currency_secondary", ""), "kwh_currency": coin_profit.get("kwh_currency", "USD"), "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw()}
     if coins_in_config:
         d["coins"] = coin_profit["coins"]
     return d
@@ -4724,7 +4722,7 @@ def coin_profit_payload():
                       "reward_coins": st.get("reward_coins"), "price_usd": st.get("price_usd"),
                       "fetched": st.get("fetched") or 0, "error": st.get("error") or ("not fetched yet" if not st else "")}
     return {"currencies": COIN_CURRENCY_NAMES, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}, "kwh_price": coin_profit.get("kwh_price_usd") or 0, "fx": dict(coin_fx), "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw(), "enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coins,
-            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "algo_peaks": coin_profit.get("algo_peaks") or {}, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
 async def coin_profit_loop():
     """Refreshes the coin numbers every refresh_minutes while the feature is on"""
     log("[CoinProfit] Loop started")
@@ -6078,7 +6076,7 @@ async def get_coin_profit():
 @router.get("/api/coin-profit/config")
 async def get_coin_profit_config():
     return {"enabled": bool(coin_profit.get("enabled")), "refresh_minutes": coin_profit.get("refresh_minutes"), "coins": coin_profit.get("coins") or {}, "backups": coin_profit.get("backups") or {}, "wallets": coin_profit.get("wallets") or {}, "fees": coin_profit.get("fees") or {"miners": {}, "pools": {}}, "hardware": _coin_hw(),
-            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "algo_peaks": coin_profit.get("algo_peaks") or {}, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
+            "cpu_watts": coin_profit.get("cpu_watts") or {}, "cpu_default_watts": coin_profit.get("cpu_default_watts") or 0, "cpu_idle_watts": coin_profit.get("cpu_idle_watts", 85), "kwh_price_usd": _coin_kwh_usd(), "kwh_price": coin_profit.get("kwh_price_usd") or 0, "currency": {"primary": coin_profit.get("currency_primary", "USD"), "secondary": coin_profit.get("currency_secondary", ""), "kwh": coin_profit.get("kwh_currency", "USD")}}
 @router.put("/api/coin-profit/config")
 async def put_coin_profit_config(payload: dict):
     coins = payload.get("coins")
@@ -6166,33 +6164,6 @@ def _coin_last_hashrate_apply(values):
             except OSError as e:
                 log(f"[CoinProfit] Could not write the last known hashrates to coins.json: {e}")
     return changed
-ALGO_PEAK_LOCK = threading.Lock()
-def _algo_peaks_apply(values):
-    """values: { algo: H/s }, the combined hashrate of the dashboard's workers per algorithm. Only a higher value than the kept peak is written ( rigcontrol_config.json ). Returns how many peaks were raised"""
-    changed = 0
-    with ALGO_PEAK_LOCK:
-        peaks = coin_profit.get("algo_peaks")
-        if not isinstance(peaks, dict):
-            peaks = coin_profit["algo_peaks"] = {}
-        for algo, hs in (values or {}).items():
-            algo = str(algo).strip()[:60]
-            if not algo or isinstance(hs, bool) or not isinstance(hs, (int, float)) or not (0 < float(hs) < 1e24):
-                continue
-            old = peaks.get(algo)
-            if isinstance(old, (int, float)) and float(hs) <= old:
-                continue
-            peaks[algo] = round(float(hs), 3)
-            changed += 1
-        if changed:
-            save_all_settings()
-    return changed
-@router.put("/api/coin-profit/peak-hashrate")
-async def put_coin_profit_peak_hashrate(payload: dict):
-    """The dashboard sends the combined hashrate per algorithm when it is above the peak it knows, the server keeps the highest ( one peak per algorithm, all workers combined )"""
-    n = await asyncio.to_thread(_algo_peaks_apply, (payload or {}).get("values") or {})
-    if n:
-        log(f"[CoinProfit] Peak hashrate: {n} algorithm peak(s) raised")
-    return {"status": "success", "updated": n, "algo_peaks": coin_profit.get("algo_peaks") or {}}
 @router.put("/api/coin-profit/last-hashrate")
 async def put_coin_profit_last_hashrate(payload: dict):
     """The dashboard sends the hashrate per single CPU / GPU model it measures on the workers, the server keeps it in coins.json ( last_hashrate ) under the coin"""

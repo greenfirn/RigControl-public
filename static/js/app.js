@@ -8545,7 +8545,7 @@ function hwEntry(map, name) {
 function hardwareCost(rigNames) {
     const hw = (coinProfit && coinProfit.hardware) || {};
     const rate = coinFxRate(hw.currency || "USD") || 1;
-    const out = { gpu: 0, cpu: 0, sys: 0, gpuN: 0, cpuN: 0, sysN: 0, missing: [], lines: [] };
+    const out = { gpu: 0, cpu: 0, sys: 0, list: 0, gpuN: 0, cpuN: 0, sysN: 0, missing: [], lines: [] };
     const units = { gpus: {}, cpus: {} };
     const note = (kind, e) => {
         const u = units[kind][e.key] || (units[kind][e.key] = { n: 0, price: e.price, paid: e.paid });
@@ -8577,6 +8577,7 @@ function hardwareCost(rigNames) {
             const u = units[kind][k];
             const pay = Math.max(0, u.n - u.paid);
             out[key] += (pay * u.price) / rate;
+            out.list += (u.n * u.price) / rate;
             out.lines.push(`${k}: ${u.n} x ${fmtCoinUsd(u.price / rate)}${u.paid ? `, ${Math.min(u.paid, u.n)} paid off` : ""}`);
         });
     });
@@ -8653,7 +8654,9 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
         const profitDay = usdDay - (cost !== null ? cost : 0);
         const partDays = (c) => (c <= 0 ? 0 : profitDay > 0 ? Math.ceil(c / profitDay) : NaN);
         const dTotal = totalHw <= 0 ? "0" : profitDay > 0 ? `${Math.ceil(totalHw / profitDay)}` : "--";
+        const listAll = hwc.list + hwc.sys;
         const roiTip = tipLines(
+            listAll > 0 ? `Paid off: ${Math.round(Math.max(0, 1 - totalHw / listAll) * 100)}% of the hardware cost ( prices marked paid off, 0 or already paid models )` : "",
             `Total cost ${fmtCoinUsd(totalHw)} / total profit ${fmtCoinUsd(profitDay)} per day = ${fmtDuration(partDays(totalHw))}`,
             `GPU's ${fmtCoinUsd(hwc.gpu)} paid off in ${fmtDuration(partDays(hwc.gpu))}`,
             `CPU's ${fmtCoinUsd(hwc.cpu)} paid off in ${fmtDuration(partDays(hwc.cpu))}`,
@@ -8661,7 +8664,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
             "Profit per day = earnings after fees - electricity",
             hwc.missing.length ? `No price for:\n${hwc.missing.join("\n")}` : "");
         out.push(`
-        <div class="stat-panel" title="${escapeHtml(roiTip)}">
+        <div class="stat-panel"${ringAttr([[listAll > 0 ? Math.max(0, Math.min(1, 1 - totalHw / listAll)) : 0, "profit"]])} title="${escapeHtml(roiTip)}">
             <div class="stat-panel-value">${escapeHtml(dTotal)}</div>
             <div class="stat-panel-label">ROI ( days )</div>
         </div>
@@ -8672,7 +8675,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
 const RING_COLORS = { ok: "#639922", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
 function ringAttr(parts) {
     const out = (parts || []).filter((p) => Number.isFinite(p[0]) && p[0] > 0).map((p) => `${Math.min(1, p[0]).toFixed(4)}:${p[1]}`);
-    return out.length ? ` data-ring="${out.join(",")}"` : "";
+    return ` data-ring="${out.join(",")}"`;
 }
 function decorateStatRings(bar) {
     if (!bar || !bar.classList.contains("stat-panels-ring")) return;
@@ -8696,19 +8699,6 @@ function decorateStatRings(bar) {
         box.appendChild(v);
         panel.classList.add("stat-panel-ringed");
     });
-}
-let algoPeakLast = 0;
-function profitSendPeaks(totals) {
-    if (!coinProfit || coinProfit.enabled === false) return;
-    const peaks = coinProfit.algo_peaks || (coinProfit.algo_peaks = {});
-    const values = {};
-    Object.keys(totals || {}).forEach((a) => { const hs = totals[a]; if (hs > 0 && !(hs <= (peaks[a] || 0))) values[a] = hs; });
-    if (!Object.keys(values).length || Date.now() - algoPeakLast < 30000) return;
-    algoPeakLast = Date.now();
-    fetch(`${API}/api/coin-profit/peak-hashrate`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values }) })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => { if (j && j.algo_peaks) coinProfit.algo_peaks = j.algo_peaks; })
-        .catch(() => {});
 }
 function updateActionStats() {
     const statsBar = document.getElementById("action-stats-bar");
@@ -8795,7 +8785,6 @@ function updateActionStats() {
         if (aCpu !== bCpu) return aCpu - bCpu;
         return algoTotals[b] - algoTotals[a];
     });
-    if (selectedRigs.size === 0) profitSendPeaks(algoTotals);
     const viewTab = currentViewTabName();
     if (viewTab === "gpus" || viewTab === "cpus") {
         const coinPanels = buildCoinPanels(viewTab === "cpus" ? "cpu" : "gpu", algoTotals, algoIsCpu, rigNames, algoEntries);
@@ -8823,7 +8812,7 @@ function updateActionStats() {
             .join("\n")}`
         : "No containers running";
     pushPanel("docker", `
-        <div class="stat-panel" id="stat-docker-count-panel" title="${escapeHtml(dockerTooltip)}">
+        <div class="stat-panel" id="stat-docker-count-panel"${ringAttr(hw.workersAll > 0 ? [[activeDockerCount / hw.workersAll, "ok"]] : [])} title="${escapeHtml(dockerTooltip)}">
             <div class="stat-panel-value" id="stat-docker-count">${activeDockerCount}</div>
             <div class="stat-panel-label">Docker</div>
         </div>
@@ -8885,11 +8874,8 @@ function updateActionStats() {
         const totalHashrate = algoTotals[algoName];
         if (totalHashrate <= 0) return;
         const shares = algoShares[algoName] || { accepted: 0, rejected: 0 };
-        const peak = coinProfit && coinProfit.algo_peaks ? Number(coinProfit.algo_peaks[algoName]) || 0 : 0;
-        const peakRatio = coinProfit && coinProfit.enabled !== false ? (peak > 0 ? Math.min(1, totalHashrate / peak) : 1) : null;
-        const peakTip = peak > 0 ? `\nPeak ${fmtRateHs(peak, "")}, now ${Math.round(totalHashrate / peak * 100)}% of it` : "";
         panels.push(`
-            <div class="stat-panel"${ringAttr(peakRatio === null ? [] : [[peakRatio, peakRatio >= 0.85 ? "ok" : peakRatio >= 0.5 ? "warn" : "bad"]])} title="${escapeHtml(`Accepted/Rejected: ${shares.accepted}/${shares.rejected}${peakTip}`)}">
+            <div class="stat-panel"${ringAttr(shares.accepted + shares.rejected > 0 ? [[shares.accepted / (shares.accepted + shares.rejected), "ok"], [shares.rejected / (shares.accepted + shares.rejected), "bad"]] : [])} title="${escapeHtml(`Accepted/Rejected: ${shares.accepted}/${shares.rejected}`)}">
                 <div class="stat-panel-value">${fmtRateHs(totalHashrate, "")}</div>
                 <div class="stat-panel-label">${escapeHtml(algoName)}</div>
             </div>

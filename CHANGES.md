@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Rings: peak hashrate recording removed
+- What: the per-algorithm peak is gone again: the dashboard no longer sends it, the server has no `PUT /api/coin-profit/peak-hashrate`, no `algo_peaks` in rigcontrol_config.json or the coin profit payload, and the algo panel tooltip has no peak line. An `algo_peaks` key a server already saved is ignored and dropped at its next settings save. The algo panel ring stays accepted vs rejected ( the older Rings entries still mention the peak, they are history ). Both servers changed ( `--update --all` ), then Ctrl+F5.
+- Verified: `node --check`, `py_compile` of both servers, no `algo_peak` left in the code. Not run on a real server / browser.
+
+## Rings: algo panels
+- What: the ring on the per-algorithm hashrate panels is now accepted ( green ) against rejected ( red ) shares, a grey empty ring while no share has been counted. It replaces the current vs peak ring; the peak ( kept by the server, per algorithm ) is still reported and shown as a line in the panel tooltip.
+- Verified: `node --check` only, not seen in a browser.
+
+## Rings: ROI panel
+- What: with Rings on the ROI panel gets a ring: the share of the hardware cost that is already paid off ( models with a 0 price or a paid-off count in Hardware prices ), so nothing marked paid = an empty ring, everything paid = a full one. It is not a running count of earned money. The tooltip gets a "Paid off: N%" line. The value ( days ) is unchanged.
+- Verified: `node --check` only, not seen in a browser.
+
+## Rings: empty rings are drawn too
+- What: a ring panel with nothing to fill ( for example CPU Services with 0 mining of 0 or 2 active, a zero share ) showed no ring at all because the ring was only drawn when a part was above 0. Now the panels that have a ring always draw at least the grey track, so CPU / GPU Services, Workers, Docker, watts and Earnings | profit keep their ring.
+- Verified: `node --check` only, not seen in a browser.
+
+## Rings: Docker panel
+- What: with Rings on the Docker panel gets a ring: workers running docker containers out of all the selected workers ( the value is unchanged, still the number of workers with containers ).
+- Verified: `node --check` only, not seen in a browser.
+
 ## Rings: much smaller, value over the ring
 - What: the ring is 54 px ( was 112 ) and the value is drawn over it on one line, with a small halo so it stays readable, the panel is as wide as the value. Rings still only show with Rings on.
 - Verified: CSS only, not seen in a browser; font size and ring size are guesses, tell me what to change.
@@ -13,7 +33,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 - Verified: `node --check` only, not seen in a browser.
 
 ## Info panel Rings option ( one ring in the panels where it means something )
-- What: new **Rings** select ( Off / On, default Off ) next to the other info panel style fields, saved with the panel style and in themes ( `infoPanelRing` ). On: the panels keep their label and value text, the value sits inside a 112 px ring ( label above / below as the Title option says ). Ring meaning: Workers = online CPUs + GPUs of all, CPU / GPU Services = mining of active, GPU Watts and CPU Watts = share of Total Watts, Total Watts = GPU and CPU split, per-algo hashrate panels = current vs the algorithm's **peak** ( green from 85%, amber from 50%, red below ), Earnings | profit = profit kept ( green ) and electricity ( amber ) of earnings, a full red ring when electricity is above earnings or nothing is earned. No ring on Docker, AUX Services, ROI, efficiency and the per-coin panels. Peak: one per algorithm, all workers combined, kept by the server ( `coin_profit.algo_peaks` in rigcontrol_config.json, only ever raised, `PUT /api/coin-profit/peak-hashrate`, in the coin profit payload as `algo_peaks` ); the dashboard reports a higher combined total when no worker is selected ( at most every 30 s ), also with Rings off. The algo panel tooltip shows the peak and the percentage. Both servers changed ( `--update --all` ), then Ctrl+F5.
+- What: new **Rings** select ( Off / On, default Off ) next to the other info panel style fields, saved with the panel style and in themes ( `infoPanelRing` ). On: the panels keep their label and value text, the value sits inside a 112 px ring ( label above / below as the Title option says ). Ring meaning: Workers = online CPUs + GPUs of all, CPU / GPU Services = mining of active, GPU Watts and CPU Watts = share of Total Watts, Total Watts = GPU and CPU split, per-algo hashrate panels = accepted ( green ) vs rejected ( red ) shares ( see the entry "Rings: algo panels" ), the peak is only in the tooltip, Earnings | profit = profit kept ( green ) and electricity ( amber ) of earnings, a full red ring when electricity is above earnings or nothing is earned. No ring on Docker, AUX Services, ROI, efficiency and the per-coin panels. Peak: one per algorithm, all workers combined, kept by the server ( `coin_profit.algo_peaks` in rigcontrol_config.json, only ever raised, `PUT /api/coin-profit/peak-hashrate`, in the coin profit payload as `algo_peaks` ); the dashboard reports a higher combined total when no worker is selected ( at most every 30 s ), also with Rings off. The algo panel tooltip shows the peak and the percentage. Both servers changed ( `--update --all` ), then Ctrl+F5.
 - Verified: `node --check`, `py_compile` of both servers, `ringAttr` run in node. NOT seen in a browser: the ring layout / font sizes, and no real server run ( peak write and reload ). A single bogus high reading sets the peak until the file is edited ( no reset button yet ).
 
 ## ROI tile label shortened
