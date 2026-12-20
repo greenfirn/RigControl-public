@@ -8828,13 +8828,13 @@ function updateActionStats() {
         </div>
     `);
     pushPanel("cpu-services", `
-        <div class="stat-panel" id="stat-cpu-services-panel"${ringAttr(activeCpuServiceRigs > 0 ? [[miningCpuRigs / activeCpuServiceRigs, "ok"]] : [])} title="${escapeHtml("Mining / Active Service" + (waitingSvcEntries.some((x) => x.endsWith(" CPU")) ? `\nActive but waiting for a container ( not mining ):\n${waitingSvcEntries.filter((x) => x.endsWith(" CPU")).join("\n")}` : ""))}">
+        <div class="stat-panel" id="stat-cpu-services-panel"${ringAttr(hw.workersAll > 0 ? [[miningCpuRigs / hw.workersAll, "ok"], [Math.max(0, activeCpuServiceRigs - miningCpuRigs) / hw.workersAll, "yellow"]] : [])} title="${escapeHtml("Mining / Active Service" + (waitingSvcEntries.some((x) => x.endsWith(" CPU")) ? `\nActive but waiting for a container ( not mining ):\n${waitingSvcEntries.filter((x) => x.endsWith(" CPU")).join("\n")}` : ""))}">
             <div class="stat-panel-value" id="stat-cpu-services">${miningCpuRigs} / ${activeCpuServiceRigs}</div>
             <div class="stat-panel-label">CPU Services</div>
         </div>
     `);
     pushPanel("gpu-services", `
-        <div class="stat-panel" id="stat-gpu-services-panel"${ringAttr(activeGpuServiceRigs > 0 ? [[miningGpuRigs / activeGpuServiceRigs, "ok"]] : [])} title="${escapeHtml("Mining / Active Service" + (waitingSvcEntries.some((x) => x.endsWith(" GPU")) ? `\nActive but waiting for a container ( not mining ):\n${waitingSvcEntries.filter((x) => x.endsWith(" GPU")).join("\n")}` : ""))}">
+        <div class="stat-panel" id="stat-gpu-services-panel"${ringAttr(hw.workersAll > 0 ? [[miningGpuRigs / hw.workersAll, "ok"], [Math.max(0, activeGpuServiceRigs - miningGpuRigs) / hw.workersAll, "yellow"]] : [])} title="${escapeHtml("Mining / Active Service" + (waitingSvcEntries.some((x) => x.endsWith(" GPU")) ? `\nActive but waiting for a container ( not mining ):\n${waitingSvcEntries.filter((x) => x.endsWith(" GPU")).join("\n")}` : ""))}">
             <div class="stat-panel-value" id="stat-gpu-services">${miningGpuRigs} / ${activeGpuServiceRigs}</div>
             <div class="stat-panel-label">GPU Services</div>
         </div>
@@ -8843,7 +8843,7 @@ function updateActionStats() {
         ? `Active AUX Service:\n${auxActiveEntries.sort().join("\n")}`
         : "No AUX service active";
     pushPanel("aux-services", `
-        <div class="stat-panel" id="stat-aux-services-panel" title="${escapeHtml(auxTooltip)}">
+        <div class="stat-panel" id="stat-aux-services-panel"${ringAttr(hw.workersAll > 0 ? [[activeAuxServiceRigs / hw.workersAll, "ok"]] : [])} title="${escapeHtml(auxTooltip)}">
             <div class="stat-panel-value" id="stat-aux-services">${activeAuxServiceRigs}</div>
             <div class="stat-panel-label">AUX Services</div>
         </div>

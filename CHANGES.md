@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Services rings: mining and active-only of all workers
+- What: the CPU and GPU Services rings are now out of all the selected workers ( like Docker ): green = workers whose service is active and mining, yellow = workers whose service is active but not mining ( waiting for a container, idle ), the grey rest has no active service. The value is unchanged ( mining / active ). AUX Services gets a ring too: workers with the service active out of all workers.
+- Verified: `node --check` only, not seen in a browser.
+
 ## Overview CPU / GPU / AUX columns: waiting services in yellow
 - What: in the Overview CPU, GPU and AUX columns a service that is active but waiting for a container ( miner-control `mc_mode` = waiting, the miner is stopped ) is drawn in yellow ( `service-wait`, the warning text color ) with "waiting for a container, miner stopped" added to the tooltip; an active service stays green, an inactive one red as before. While a miner has shares the column still shows the shares as before.
 - Verified: `node --check` only, not seen in a browser. Needs the new miner-control + telemetry on the workers ( entry "miner-control reports waiting" ).
