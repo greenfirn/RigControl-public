@@ -8620,10 +8620,11 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
             </div>
         `);
     }
-    const idleExtra = cpuIdleAll(rigNames).total;
-    if (!anyCoin && !(idleExtra > 0)) return out;
+    let gpuW = 0;
+    rigNames.forEach((name) => { const d = rigsState[name]?.data; if (d && !d.exclude_from_totals) gpuW += DataHelper.getTotalGpuPower(d) || 0; });
+    wattsAll = gpuW + cpuMiningWatts(rigNames).total;
+    if (!anyCoin && !(wattsAll > 0)) return out;
     if (!anyCoin) anyPrice = true;
-    wattsAll += idleExtra;
     const cost = wattsAll > 0 && keWh > 0 ? (wattsAll / 1000) * 24 * keWh : null;
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
