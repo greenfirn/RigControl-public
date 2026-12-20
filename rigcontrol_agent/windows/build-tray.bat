@@ -33,8 +33,8 @@ timeout /t 2 /nobreak >nul
 
 echo == building "RigControl Tray.exe" ^( a minute or two ^) ==
 set "VERARG="
-if exist "%DIR%\tray-version.txt" set "VERARG=--version-file tray-version.txt"
-"%PY%" -m PyInstaller --noconfirm --clean --noconsole --onefile --name "RigControl Tray" --icon rigcontrol_tray.ico --add-data "rigcontrol_tray.ico;." %VERARG% --distpath "%DIR%" --workpath "%DIR%\build-tray" --specpath "%DIR%\build-tray" rigcontrol_tray.py
+if exist "%DIR%\tray-version.txt" set "VERARG=--version-file "%DIR%\tray-version.txt""
+"%PY%" -m PyInstaller --noconfirm --clean --noconsole --onefile --name "RigControl Tray" --icon "%DIR%\rigcontrol_tray.ico" --add-data "%DIR%\rigcontrol_tray.ico;." %VERARG% --distpath "%DIR%" --workpath "%DIR%\build-tray" --specpath "%DIR%\build-tray" "%DIR%\rigcontrol_tray.py"
 if errorlevel 1 (
     echo ERROR: the build failed, the python script version still works ^( install-service.bat uses it when there is no exe ^).
     if not defined NOPAUSE timeout /t 10

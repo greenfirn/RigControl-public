@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## build-tray.bat: absolute paths ( build failed: icon not found )
+- What: PyInstaller resolves `--icon`, `--add-data`, `--version-file` and the script relative to `--specpath` ( `build-tray\` ), so the build failed with "Unable to find ...\build-tray\rigcontrol_tray.ico". All four are now absolute paths in the agent folder.
+- Verified: not run ( no Windows ), fix from the exact error.
+
+## update-tray.bat: always builds RigControl Tray.exe
+- What: it only rebuilt the exe when one already existed, so the first exe never got built. Now after downloading the tray files it always runs `build-tray.bat --nopause` ( when the `.venv` exists ), then ends any running tray and starts the new exe, then points the startup entry at it. A failed build or no `.venv` falls back to the python script. Takes a minute or two.
+- Verified: not run ( no Windows ).
+
 ## Tray startup entry moved to the current user ( HKCU Run )
 - What: "RigControl Tray" is now a per-user startup entry ( `HKCU\...\Run` ), so `update-tray.bat` can point it at `RigControl Tray.exe` without administrator. `install-service.bat` writes the HKCU entry and removes the old HKLM one; `remove-service.bat` deletes both; `kill-service.bat` / `start-service.bat` look in HKCU then HKLM ( to choose on demand vs disabled ); `update-tray.bat` ( when an entry exists in either ) writes the HKCU entry for the exe ( else the pythonw script ) and tries to delete the old HKLM one ( that part needs administrator once, else a NOTE; the single-instance guard stops a double tray meanwhile ). Only the user who installed gets the tray at logon ( was: any user ).
 - Verified: not run ( no Windows ).

@@ -14,19 +14,18 @@ if errorlevel 1 (
     echo Some files were not updated, continuing with what is here.
 )
 
-rem rebuild the exe when there is one ( the exe holds a copy of rigcontrol_tray.py ), this also stops the running tray
-if exist "%TRAYEXE%" (
+rem build RigControl Tray.exe from the new rigcontrol_tray.py ( also the first time ), build-tray.bat stops the running tray first.
+rem If there is no .venv or the build fails the python script version is used
+set "BUILT=0"
+if exist "%DIR%\.venv\Scripts\python.exe" (
     call "%DIR%\build-tray.bat" --nopause
-    if errorlevel 1 (
-        if not defined NOPAUSE timeout /t 10
-        exit /b 1
-    )
-) else (
-    echo == stopping the running tray app ==
-    taskkill /f /t /im "RigControl Tray.exe" >nul 2>&1
-    powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ( $_.CommandLine -like '*rigcontrol_tray.py*' -or $_.Name -eq 'RigControl Tray.exe' ) -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
-    timeout /t 2 /nobreak >nul
+    if not errorlevel 1 set "BUILT=1"
 )
+if "%BUILT%"=="0" echo The exe was not built, the tray runs as the python script.
+echo == stopping the running tray app ==
+taskkill /f /t /im "RigControl Tray.exe" >nul 2>&1
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ( $_.CommandLine -like '*rigcontrol_tray.py*' -or $_.Name -eq 'RigControl Tray.exe' ) -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+timeout /t 2 /nobreak >nul
 
 powershell -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { ( $_.CommandLine -like '*rigcontrol_tray.py*' -or $_.Name -eq 'RigControl Tray.exe' ) -and $_.ProcessId -ne $PID }) { exit 1 }"
 if errorlevel 1 (
