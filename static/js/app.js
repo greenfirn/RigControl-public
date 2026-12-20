@@ -1923,6 +1923,7 @@ const DataHelper = {
             isActive: serviceData?.state === "active",
             uptime: serviceData?.uptime || 0,
             name: serviceData?.service || "",
+            mcMode: serviceData?.mc_mode || "",
             wdMode: serviceData?.wd_mode || "",
             wdNote: serviceData?.wd_note || ""
         };
@@ -2311,10 +2312,10 @@ const DataHelper = {
         const label = serviceType.toUpperCase();
         return {
             text: label,
-            class: serviceStatus.isActive ? "service-ok" : "service-bad",
-            tooltip: serviceStatus.name
+            class: serviceStatus.isActive ? (serviceStatus.mcMode === "waiting" ? "service-wait" : "service-ok") : "service-bad",
+            tooltip: (serviceStatus.name
                 ? `${label} service: ${serviceStatus.name} (${serviceStatus.state})`
-                : `${label} service (${serviceStatus.state})`
+                : `${label} service (${serviceStatus.state})`) + (serviceStatus.isActive && serviceStatus.mcMode === "waiting" ? ", waiting for a container, miner stopped" : "")
         };
     },
     getFormattedVersion: (version) => {
@@ -8672,7 +8673,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     }
     return out;
 }
-const RING_COLORS = { ok: "#639922", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
+const RING_COLORS = { ok: "#639922", yellow: "#D4A017", orange: "#E0782B", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
 function ringAttr(parts) {
     const out = (parts || []).filter((p) => Number.isFinite(p[0]) && p[0] > 0).map((p) => `${Math.min(1, p[0]).toFixed(4)}:${p[1]}`);
     return ` data-ring="${out.join(",")}"`;
@@ -8713,6 +8714,7 @@ function updateActionStats() {
     let activeGpuServiceRigs = 0;
     let activeAuxServiceRigs = 0;
     const auxActiveEntries = [];
+    const waitingSvcEntries = [];
     const algoTotals = {};
     const algoEntries = [];
     const algoIsCpu = {};
@@ -8764,15 +8766,23 @@ function updateActionStats() {
         const effAlgo = singleGpuAlgoOf(d);
         const effWatts = DataHelper.getTotalGpuPower(d);
         if (effAlgo && effAlgo.hs > 0 && effWatts > 0) {
-            if (!effTotals[effAlgo.name]) effTotals[effAlgo.name] = { hs: 0, watts: 0, rigs: 0 };
+            if (!effTotals[effAlgo.name]) effTotals[effAlgo.name] = { hs: 0, watts: 0, rigs: 0, best: 0 };
+            effTotals[effAlgo.name].best = Math.max(effTotals[effAlgo.name].best, effAlgo.hs / effWatts);
             effTotals[effAlgo.name].hs += effAlgo.hs;
             effTotals[effAlgo.name].watts += effWatts;
             effTotals[effAlgo.name].rigs++;
         }
-        if (rigHasActiveCpuMiner) miningCpuRigs++;
-        if (rigHasActiveGpuMiner) miningGpuRigs++;
-        if (DataHelper.getServiceStatus(d, "cpu_service").isActive) activeCpuServiceRigs++;
-        if (DataHelper.getServiceStatus(d, "gpu_service").isActive) activeGpuServiceRigs++;
+        const cpuSvc = DataHelper.getServiceStatus(d, "cpu_service");
+        const gpuSvc = DataHelper.getServiceStatus(d, "gpu_service");
+        const cpuWait = cpuSvc.isActive && cpuSvc.mcMode === "waiting";
+        const gpuWait = gpuSvc.isActive && gpuSvc.mcMode === "waiting";
+        if (cpuWait) waitingSvcEntries.push(`${name} CPU`);
+        if (gpuWait) waitingSvcEntries.push(`${name} GPU`);
+        const rigHasContainers = dockerContainers.length > 0;
+        if (rigHasActiveCpuMiner && !cpuWait && (cpuSvc.isActive || !rigHasContainers)) miningCpuRigs++;
+        if (rigHasActiveGpuMiner && !gpuWait && (gpuSvc.isActive || !rigHasContainers)) miningGpuRigs++;
+        if (cpuSvc.isActive) activeCpuServiceRigs++;
+        if (gpuSvc.isActive) activeGpuServiceRigs++;
         const auxService = DataHelper.getServiceStatus(d, "aux_service");
         if (auxService.isActive) {
             activeAuxServiceRigs++;
@@ -8813,18 +8823,18 @@ function updateActionStats() {
         : "No containers running";
     pushPanel("docker", `
         <div class="stat-panel" id="stat-docker-count-panel"${ringAttr(hw.workersAll > 0 ? [[activeDockerCount / hw.workersAll, "ok"]] : [])} title="${escapeHtml(dockerTooltip)}">
-            <div class="stat-panel-value" id="stat-docker-count">${activeDockerCount}</div>
+            <div class="stat-panel-value" id="stat-docker-count">${hw.workersAll} / ${activeDockerCount}</div>
             <div class="stat-panel-label">Docker</div>
         </div>
     `);
     pushPanel("cpu-services", `
-        <div class="stat-panel" id="stat-cpu-services-panel"${ringAttr(activeCpuServiceRigs > 0 ? [[miningCpuRigs / activeCpuServiceRigs, "ok"]] : [])} title="Mining / Active Service">
+        <div class="stat-panel" id="stat-cpu-services-panel"${ringAttr(activeCpuServiceRigs > 0 ? [[miningCpuRigs / activeCpuServiceRigs, "ok"]] : [])} title="${escapeHtml("Mining / Active Service" + (waitingSvcEntries.some((x) => x.endsWith(" CPU")) ? `\nActive but waiting for a container ( not mining ):\n${waitingSvcEntries.filter((x) => x.endsWith(" CPU")).join("\n")}` : ""))}">
             <div class="stat-panel-value" id="stat-cpu-services">${miningCpuRigs} / ${activeCpuServiceRigs}</div>
             <div class="stat-panel-label">CPU Services</div>
         </div>
     `);
     pushPanel("gpu-services", `
-        <div class="stat-panel" id="stat-gpu-services-panel"${ringAttr(activeGpuServiceRigs > 0 ? [[miningGpuRigs / activeGpuServiceRigs, "ok"]] : [])} title="Mining / Active Service">
+        <div class="stat-panel" id="stat-gpu-services-panel"${ringAttr(activeGpuServiceRigs > 0 ? [[miningGpuRigs / activeGpuServiceRigs, "ok"]] : [])} title="${escapeHtml("Mining / Active Service" + (waitingSvcEntries.some((x) => x.endsWith(" GPU")) ? `\nActive but waiting for a container ( not mining ):\n${waitingSvcEntries.filter((x) => x.endsWith(" GPU")).join("\n")}` : ""))}">
             <div class="stat-panel-value" id="stat-gpu-services">${miningGpuRigs} / ${activeGpuServiceRigs}</div>
             <div class="stat-panel-label">GPU Services</div>
         </div>
@@ -8883,8 +8893,11 @@ function updateActionStats() {
     });
     if (!hiddenInfoPanels.has("efficiency")) Object.keys(effTotals).sort((a, b) => effTotals[b].hs - effTotals[a].hs).forEach(algoName => {
         const e = effTotals[algoName];
+        const effRatio = e.best > 0 ? Math.min(1, (e.hs / e.watts) / e.best) : 0;
+        const effColor = effRatio >= 0.9 ? "ok" : effRatio >= 0.75 ? "yellow" : effRatio >= 0.55 ? "orange" : "bad";
+        const effTip = `Hashrate per GPU watt of the ${e.rigs} selected worker(s) mining only ${algoName} on the GPUs, workers with more than one GPU algo are not counted\nBest worker: ${fmtEfficiency(e.best, "")}, the ring is ${Math.round(effRatio * 100)}% of it`;
         panels.push(`
-            <div class="stat-panel" title="Hashrate per GPU watt of the ${e.rigs} selected worker(s) mining only ${escapeHtml(algoName)} on the GPUs, workers with more than one GPU algo are not counted">
+            <div class="stat-panel"${ringAttr([[effRatio, effColor]])} title="${escapeHtml(effTip)}">
                 <div class="stat-panel-value">${fmtEfficiency(e.hs / e.watts, "")}</div>
                 <div class="stat-panel-label">${escapeHtml(algoName)}</div>
             </div>

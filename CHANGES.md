@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overview CPU / GPU / AUX columns: waiting services in yellow
+- What: in the Overview CPU, GPU and AUX columns a service that is active but waiting for a container ( miner-control `mc_mode` = waiting, the miner is stopped ) is drawn in yellow ( `service-wait`, the warning text color ) with "waiting for a container, miner stopped" added to the tooltip; an active service stays green, an inactive one red as before. While a miner has shares the column still shows the shares as before.
+- Verified: `node --check` only, not seen in a browser. Needs the new miner-control + telemetry on the workers ( entry "miner-control reports waiting" ).
+
+## Services panels: a waiting service is still active
+- What: correction of the entry below: a CPU / GPU service that is running but `waiting` for a container is counted as active again ( the second number ), only the mining number leaves it out. Tooltip header: "Active but waiting for a container ( not mining )".
+- Verified: `node --check` only, not seen in a browser.
+
+## miner-control reports "waiting" ( container running ), the Services panels skip it
+- What: `miner-control.sh` writes `/run/rigcontrol/<cpu|gpu|aux>_mc_mode`: `mining` when it starts the miner, `waiting` when it stops it ( waiting for the container to stop; the service itself stays active ). The Ubuntu and Raspberry Pi telemetry add it to the service dict as `mc_mode` ( only while the service is active ). The CPU / GPU Services panels no longer count a service in `waiting` as mining ( it still counts as active: the service is running, active and mining are two different things ), the tooltip lists the workers that are waiting; on top of the earlier rule, a worker with containers and no active service is not counted as mining. Windows workers and agents without `mc_mode` count as before.
+- Verified: `node --check`, bash scripts not run ( the telemetry files are Python inside, checked only by reading ), nothing run on a worker. To apply: update the agents ( the new telemetry ) AND the miner-control script ( update the miner scripts, stop the services first as usual ), `--update` the server, Ctrl+F5. The miner-control that is already running keeps writing nothing until it is restarted.
+
+## CPU / GPU Services: container miners are not counted as mining services
+- What: the "mining" number of CPU Services and GPU Services counted every worker with a running miner, also one whose miner runs in a docker container while its CPU / GPU service is not active ( the panel is about the services ). Now a worker with docker containers running counts as mining there only when its service is active; workers without containers count as before ( Windows workers have no systemd service state ). The "active" number is unchanged.
+- Verified: `node --check` only, not seen in a browser. A guess from "container miners counted as active services": the active number comes from the service state alone, so if it is still wrong tell me what the worker's service shows.
+
+## Docker panel: total workers / workers with containers
+- What: the Docker panel value is now `total workers / workers with containers running` ( was only the second number ), with or without Rings. The tooltip still lists the running containers.
+- Verified: `node --check` only, not seen in a browser.
+
+## Rings: efficiency panels
+- What: with Rings on the efficiency panels ( hash per GPU watt per algo ) get a ring: the selected workers' combined efficiency for the algo as a share of the most efficient single worker running it ( 1:1 = as good as the best ). Green from 90%, yellow from 75%, orange from 55%, red below; one worker is always full green. The tooltip gets a "Best worker" line. The value is unchanged.
+- Verified: `node --check` only, not seen in a browser. Thresholds are a guess.
+
 ## Rings: peak hashrate recording removed
 - What: the per-algorithm peak is gone again: the dashboard no longer sends it, the server has no `PUT /api/coin-profit/peak-hashrate`, no `algo_peaks` in rigcontrol_config.json or the coin profit payload, and the algo panel tooltip has no peak line. An `algo_peaks` key a server already saved is ignored and dropped at its next settings save. The algo panel ring stays accepted vs rejected ( the older Rings entries still mention the peak, they are history ). Both servers changed ( `--update --all` ), then Ctrl+F5.
 - Verified: `node --check`, `py_compile` of both servers, no `algo_peak` left in the code. Not run on a real server / browser.

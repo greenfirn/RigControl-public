@@ -888,6 +888,7 @@ _call_ok() {
     return 0
 }
 start_miner() {
+    _st_set mode mining
     _st_set miner_stop_calls 0; _st_set oc_stop_calls 0; _st_set script_stop_calls 0
     _st_set custom started
     if _call_ok script_start_calls "$SCRIPT_START_CALL_LIMIT"; then
@@ -932,6 +933,7 @@ start_miner() {
     return 0
 }
 stop_miner() {
+    _st_set mode waiting
     _st_set miner_start_calls 0; _st_set oc_start_calls 0; _st_set fan_start_calls 0; _st_set script_start_calls 0
     if [[ "${MINER_START_STOP,,}" == "true" ]]; then
         if _call_ok miner_stop_calls "$MINER_STOP_CALL_LIMIT"; then

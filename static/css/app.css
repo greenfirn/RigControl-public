@@ -5117,6 +5117,9 @@ h1 {
 .service-bad {
     color: var(--text-dim);
 }
+.service-wait {
+    color: var(--text-warning);
+}
 .shares-perfect { color: var(--status-shares-perfect-text); }
 .shares-good { color: var(--status-shares-good-text); }
 .shares-warning { color: var(--status-warning-text); }
@@ -8277,6 +8280,7 @@ body.tabs-top .view-tabs .view-tab {
 #cpus-tab-info .status-hot { color: var(--text-danger); }
 #cpus-tab-info .service-ok { color: var(--text-success); }
 #cpus-tab-info .service-bad { color: var(--text-dim); }
+#cpus-tab-info .service-wait { color: var(--text-warning); }
 
 .wd-grid.wd-grid-line.wd-grid-line-gpu {
     grid-template-columns: minmax(120px, 1.2fr) minmax(90px, 0.8fr) minmax(110px, 0.9fr) minmax(100px, 0.9fr) minmax(130px, 1.1fr) minmax(80px, 0.7fr) minmax(90px, 1fr) minmax(110px, 1.3fr) minmax(90px, 0.8fr) minmax(130px, 1.4fr);
@@ -8352,6 +8356,7 @@ body.tabs-top .view-tabs .view-tab {
     color: var(--console-text);
 }
 .rig-row .metric .status-good, .rig-row .metric .service-ok { color: var(--text-success); }
+.rig-row .metric .service-wait { color: var(--text-warning); }
 .rig-row .metric .status-warm { color: var(--text-warning); }
 .rig-row .metric .status-orange { color: var(--text-orange); }
 .rig-row .metric .status-hot, .rig-row .metric .service-bad { color: var(--text-danger); }

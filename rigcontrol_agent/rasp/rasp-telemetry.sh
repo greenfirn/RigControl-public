@@ -330,6 +330,17 @@ def collect_service_uptime(service):
         }
     except:
         return {"state": "unknown", "enabled": "unknown", "uptime_seconds": 0}
+def with_mc_mode(sv, kind):
+    """miner-control writes /run/rigcontrol/<cpu|gpu|aux>_mc_mode: mining, or waiting ( its miner is stopped while it waits for a container to stop ); added to the service dict as mc_mode"""
+    try:
+        if isinstance(sv, dict) and sv.get("state") == "active":
+            with open(f"/run/rigcontrol/{kind}_mc_mode") as f:
+                m = f.read().strip()
+            if m in ("mining", "waiting"):
+                sv["mc_mode"] = m
+    except Exception:
+        pass
+    return sv
 def collect_watchdog_service(service):
     """Service state plus what the watchdog's mining check is doing ( wd_mode / wd_note ), read from the state file the watchdog writes"""
     sv = collect_service_uptime(service)
@@ -419,9 +430,9 @@ def collect_full_stats(visible_groups=None):
         "docker": collect_docker_containers(),
         "lan_ip": collect_lan_ip(),
         "cpu_info": collect_cpu_info(),
-        "cpu_service": collect_service_uptime(CPU_SERVICE_NAME),
-        "gpu_service": collect_service_uptime(GPU_SERVICE_NAME),
-        "aux_service": collect_service_uptime(AUX_SERVICE_NAME),
+        "cpu_service": with_mc_mode(collect_service_uptime(CPU_SERVICE_NAME), "cpu"),
+        "gpu_service": with_mc_mode(collect_service_uptime(GPU_SERVICE_NAME), "gpu"),
+        "aux_service": with_mc_mode(collect_service_uptime(AUX_SERVICE_NAME), "aux"),
         "watchdog_service": collect_watchdog_service(WATCHDOG_SERVICE_NAME),
         "telemetry_filtered": False,
     })

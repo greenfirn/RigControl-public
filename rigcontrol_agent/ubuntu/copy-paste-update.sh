@@ -1088,6 +1088,17 @@ def collect_service_uptime(service):
         }
     except Exception:
         return {"state": "unknown", "enabled": "unknown", "uptime_seconds": 0, "service": service}
+def with_mc_mode(sv, kind):
+    """miner-control writes /run/rigcontrol/<cpu|gpu|aux>_mc_mode: mining, or waiting ( its miner is stopped while it waits for a container to stop ); added to the service dict as mc_mode"""
+    try:
+        if isinstance(sv, dict) and sv.get("state") == "active":
+            with open(f"/run/rigcontrol/{kind}_mc_mode") as f:
+                m = f.read().strip()
+            if m in ("mining", "waiting"):
+                sv["mc_mode"] = m
+    except Exception:
+        pass
+    return sv
 def collect_watchdog_service(service):
     """Service state plus what the watchdog's mining check is doing ( wd_mode / wd_note ), read from the state file the watchdog writes"""
     sv = collect_service_uptime(service)
@@ -4104,9 +4115,9 @@ def _collect_full_stats(visible_groups=None):
         stats["host_info"] = collect_host_info(allow_smi=not _gpu_blocked and not _osn_primary)
     except Exception as e:
         print(f"[Telemetry] host info failed: {e}")
-    stats["cpu_service"] = collect_service_uptime(CPU_SERVICE_NAME) if "cpu_service" in active_groups else None
-    stats["gpu_service"] = collect_service_uptime(GPU_SERVICE_NAME) if "gpu_service" in active_groups else None
-    stats["aux_service"] = collect_service_uptime(AUX_SERVICE_NAME) if "aux_service" in active_groups else None
+    stats["cpu_service"] = with_mc_mode(collect_service_uptime(CPU_SERVICE_NAME), "cpu") if "cpu_service" in active_groups else None
+    stats["gpu_service"] = with_mc_mode(collect_service_uptime(GPU_SERVICE_NAME), "gpu") if "gpu_service" in active_groups else None
+    stats["aux_service"] = with_mc_mode(collect_service_uptime(AUX_SERVICE_NAME), "aux") if "aux_service" in active_groups else None
     stats["watchdog_service"] = collect_watchdog_service(WATCHDOG_SERVICE_NAME) if "watchdog_service" in active_groups else None
     try:
         stats["flightsheets"] = collect_active_flightsheets()
