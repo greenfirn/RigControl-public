@@ -586,12 +586,14 @@ h1 {
 }
 #action-stats-bar.stat-panels-ring .stat-panel[data-ring] {
     align-items: center;
+    justify-content: center;
     text-align: center;
     min-width: 0;
 }
 #action-stats-bar.stat-panels-ring .stat-panel.stat-panel-ringed {
     background: transparent;
     border-color: transparent;
+    padding: 4px;
 }
 #action-stats-bar.stat-panels-ring .stat-panel.stat-panel-ringed::before {
     display: none;
@@ -602,36 +604,50 @@ h1 {
     display: grid;
     align-items: center;
     justify-items: center;
+    width: 96px;
+    height: 96px;
     z-index: 1;
 }
 .stat-ring-svg {
     grid-area: 1 / 1;
-    width: 54px;
-    height: 54px;
+    width: 96px;
+    height: 96px;
 }
-#action-stats-bar.stat-panels-ring .stat-panel-ringed .stat-panel-row {
+.stat-ring-text {
     grid-area: 1 / 1;
+    display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0;
+    gap: 1px;
+    max-width: 74px;
+    text-align: center;
+    z-index: 1;
+}
+#action-stats-bar.stat-panels-ring .stat-ring-text .stat-panel-value,
+#action-stats-bar.stat-panels-ring .stat-ring-text .stat-panel-row {
+    display: block;
+    white-space: normal;
+    text-align: center;
+    font-size: calc(var(--font-size-status-value-lg) * 0.78);
+    line-height: 1.1;
     width: auto;
-    text-align: center;
-    font-size: calc(var(--font-size-status-value-lg) * 0.7);
-    line-height: 1.1;
-    text-shadow: 0 0 3px var(--surface-panel), 0 0 3px var(--surface-panel);
+    word-break: break-word;
 }
-#action-stats-bar.stat-panels-ring .stat-panel-ringed .stat-panel-row .stat-row-right {
-    margin-left: 0;
+#action-stats-bar.stat-panels-ring .stat-ring-text .stat-panel-row .stat-row-left,
+#action-stats-bar.stat-panels-ring .stat-ring-text .stat-panel-row .stat-row-right {
+    display: block;
+    margin: 0;
     text-align: center;
 }
-#action-stats-bar.stat-panels-ring .stat-panel-ringed .stat-panel-value {
-    grid-area: 1 / 1;
-    white-space: nowrap;
-    text-align: center;
-    font-size: calc(var(--font-size-status-value-lg) * 0.85);
+#action-stats-bar.stat-panels-ring .stat-ring-text .stat-panel-label {
+    order: 0;
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 9px;
+    letter-spacing: 0;
     line-height: 1.1;
-    text-shadow: 0 0 3px var(--surface-panel), 0 0 3px var(--surface-panel);
 }
 #action-bar {
     display: flex;

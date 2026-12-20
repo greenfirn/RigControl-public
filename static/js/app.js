@@ -8690,26 +8690,41 @@ function ringAttr(parts) {
     const out = (parts || []).filter((p) => Number.isFinite(p[0]) && p[0] > 0).map((p) => `${Math.min(1, p[0]).toFixed(4)}:${p[1]}`);
     return ` data-ring="${out.join(",")}"`;
 }
+const RING_SHORT_LABELS = { "Earnings | profit / day": "Earn | profit /d", "Earnings | profit / month": "Earn | profit /mo", "GPU Services": "GPU svc", "CPU Services": "CPU svc", "AUX Services": "AUX svc", "Total Watts": "Total W", "GPU Watts": "GPU W", "CPU Watts": "CPU W", "ROI ( days )": "ROI days" };
+function ringShortLabel(text) {
+    const t = String(text || "").trim();
+    if (RING_SHORT_LABELS[t]) return RING_SHORT_LABELS[t];
+    return t.replace(/ \/ day$/, " /d").replace(/ \/ month$/, " /mo");
+}
 function decorateStatRings(bar) {
     if (!bar || !bar.classList.contains("stat-panels-ring")) return;
-    const R = 44, C = 2 * Math.PI * R;
+    const R = 43, C = 2 * Math.PI * R;
     bar.querySelectorAll(".stat-panel[data-ring]").forEach((panel) => {
         const v = panel.querySelector(".stat-panel-value, .stat-panel-row");
-        if (!v || v.parentNode.classList.contains("stat-ring-box")) return;
+        if (!v || panel.classList.contains("stat-panel-ringed")) return;
+        const label = panel.querySelector(".stat-panel-label");
         let start = 0;
         let arcs = "";
         String(panel.dataset.ring || "").split(",").forEach((seg) => {
             const [f, k] = seg.split(":");
             const len = Math.min(C - start, Math.max(0, Number(f) || 0) * C);
             if (len <= 0) return;
-            arcs += `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${RING_COLORS[k] || "#378ADD"}" stroke-width="8" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-start).toFixed(2)}" transform="rotate(-90 50 50)"/>`;
+            arcs += `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${RING_COLORS[k] || "#378ADD"}" stroke-width="6" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-start).toFixed(2)}" transform="rotate(-90 50 50)"/>`;
             start += len;
         });
+        if (!v.classList.contains("stat-panel-row") && v.textContent.length > 9) {
+            const m = v.textContent.match(/^(.+?) [|\/] (.+)$/);
+            if (m) { v.textContent = ""; v.append(m[1], document.createElement("br"), m[2]); }
+        }
         const box = document.createElement("div");
         box.className = "stat-ring-box";
-        box.innerHTML = `<svg class="stat-ring-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(128,128,128,0.3)" stroke-width="8"/>${arcs}</svg>`;
+        box.innerHTML = `<svg class="stat-ring-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="var(--surface-panel)" stroke="rgba(128,128,128,0.25)" stroke-width="6"/>${arcs}</svg>`;
+        const text = document.createElement("div");
+        text.className = "stat-ring-text";
         v.parentNode.insertBefore(box, v);
-        box.appendChild(v);
+        box.appendChild(text);
+        text.appendChild(v);
+        if (label) { label.textContent = ringShortLabel(label.textContent); text.appendChild(label); }
         panel.classList.add("stat-panel-ringed");
     });
 }

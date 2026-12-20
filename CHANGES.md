@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Rings: filled circle with value and title inside ( design 3 )
+- What: with Rings on a ringed tile is a 96 px filled circle with a thin colored ring around its edge, the value and the title are inside the circle. Long values wrap to two lines at the first " | " or " / ", long titles are shortened: "Earn | profit /d" ( /mo ), "GPU svc", "CPU svc", "AUX svc", "Total W", "GPU W", "CPU W", "ROI days", "<coin> /d" ( /mo ), other titles are cut with an ellipsis at the circle's width. The Title top / bottom option does not apply to ringed tiles.
+- Verified: `node --check` only, not seen in a browser. Sizes and the short titles are guesses, tell me what to adjust.
+
 ## AUX Services tile reads mining / active like CPU and GPU
 - What: the AUX Services tile value is `mining / active` ( was only the active number ): mining = workers whose AUX miner ( the custom log aux miner ) reports a hashrate and whose service is not waiting for a container, active = workers with the AUX service active. The ring is mining ( green ) and active-only ( yellow ) out of all workers like CPU / GPU Services, the tooltip lists the active AUX services and the waiting ones.
 - Verified: `node --check` only, not seen in a browser. The aux "mining" test is the custom log aux miner having a hashrate; an aux miner that reports no hashrate counts as not mining.
