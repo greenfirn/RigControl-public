@@ -1081,6 +1081,25 @@ def tray_request_watch():
                 continue
             if line.strip():
                 threading.Thread(target=tray_run_request, args=(line,), daemon=True).start()
+def tray_console_feed():
+    """While the tray app has a miner console window open it touches tray-watch-<slot>.flag every 2 s: the console text of that
+    miner ( the service runs in session 0, its miner windows can not show on the desktop ) is then written to tray-console-<slot>.txt"""
+    while True:
+        time.sleep(2)
+        if not MINER_CONTROL_AVAILABLE:
+            continue
+        for sl in ("cpu", "gpu", "aux"):
+            try:
+                flag = os.path.join(TRAY_DIR, f"tray-watch-{sl}.flag")
+                if not os.path.exists(flag) or time.time() - os.path.getmtime(flag) > 8:
+                    continue
+                txt = miner_control.console_tail(sl, 60)
+                out = os.path.join(TRAY_DIR, f"tray-console-{sl}.txt")
+                with open(out + ".tmp", "w", encoding="utf-8") as f:
+                    f.write(txt if txt is not None else "( miner not running or its console can not be read )")
+                os.replace(out + ".tmp", out)
+            except Exception as e:
+                log(f"Tray console feed {sl}: {e}")
 def main():
     """Main synchronous entry point"""
     global mqtt_client
@@ -1131,6 +1150,7 @@ def main():
     threading.Thread(target=stats_db_periodic_loop, daemon=True).start()
     threading.Thread(target=stop_request_watch, daemon=True).start()
     threading.Thread(target=tray_request_watch, daemon=True).start()
+    threading.Thread(target=tray_console_feed, daemon=True).start()
     threading.Thread(target=update_task_cleanup, daemon=True).start()
     if MINER_CONTROL_AVAILABLE:
         threading.Thread(target=miner_control.autostart, args=(socket.gethostname(),), daemon=True).start()

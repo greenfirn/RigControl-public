@@ -119,6 +119,12 @@ def slot_item(label, line):
 def build_menu():
     return pystray.Menu(
         pystray.MenuItem("Show status", lambda _i, _t: popup_req.set(), default=True, visible=False),
+        pystray.MenuItem("Miner console", pystray.Menu(
+            pystray.MenuItem("CPU", lambda _i, _t: console_req.append("cpu")),
+            pystray.MenuItem("GPU", lambda _i, _t: console_req.append("gpu")),
+            pystray.MenuItem("AUX", lambda _i, _t: console_req.append("aux")),
+        )),
+        pystray.Menu.SEPARATOR,
         slot_item("Stop CPU", "cpu.stop"), slot_item("Stop GPU", "gpu.stop"), slot_item("Stop AUX", "aux.stop"),
         pystray.Menu.SEPARATOR,
         slot_item("Restart CPU", "cpu.restart"), slot_item("Restart GPU", "gpu.restart"), slot_item("Restart AUX", "aux.restart"),
@@ -133,6 +139,7 @@ def build_menu():
 STATUS_FILE = os.path.join(DIR, "tray-status.json")
 popup_req = threading.Event()   # set to show the popup ( hover or left click )
 popup_hover = {"on": False}
+console_req = []   # slots whose console window should open
 
 
 def fmt_hs(v):
@@ -219,6 +226,61 @@ def hover_loop():
             shown = False
 
 
+consoles = {}
+
+
+def open_console(root, slot):
+    """live window with the console text of a miner ( the agent writes tray-console-<slot>.txt while tray-watch-<slot>.flag is touched )"""
+    if slot in consoles:
+        try:
+            consoles[slot].deiconify()
+            consoles[slot].lift()
+            return
+        except Exception:
+            consoles.pop(slot, None)
+    w = tk.Toplevel(root)
+    w.title(f"RigControl {slot.upper()} miner console")
+    w.geometry("900x420")
+    txt = tk.Text(w, bg="#0c0c0c", fg="#cccccc", font=("Consolas", 9), wrap="none", bd=0)
+    sb = tk.Scrollbar(w, command=txt.yview)
+    txt.config(yscrollcommand=sb.set)
+    sb.pack(side="right", fill="y")
+    txt.pack(side="left", fill="both", expand=True)
+    consoles[slot] = w
+    flag = os.path.join(DIR, f"tray-watch-{slot}.flag")
+    out = os.path.join(DIR, f"tray-console-{slot}.txt")
+    last = {"data": None}
+
+    def closed():
+        consoles.pop(slot, None)
+        try:
+            os.remove(flag)
+        except OSError:
+            pass
+        w.destroy()
+    w.protocol("WM_DELETE_WINDOW", closed)
+
+    def refresh():
+        if slot not in consoles:
+            return
+        try:
+            with open(flag, "a"):
+                os.utime(flag, None)
+            with open(out, "r", encoding="utf-8", errors="replace") as f:
+                data = f.read()
+            if data != last["data"]:
+                last["data"] = data
+                atbottom = txt.yview()[1] >= 0.99
+                txt.delete("1.0", "end")
+                txt.insert("end", data)
+                if atbottom:
+                    txt.see("end")
+        except OSError:
+            pass
+        w.after(2000, refresh)
+    refresh()
+
+
 def popup_loop():
     """tkinter lives in this one thread. Popup closes when the cursor leaves it and the icon ( hover ) or on a click elsewhere ( left click )"""
     root = tk.Tk()
@@ -244,6 +306,8 @@ def popup_loop():
                 label = tk.Label(win, justify="left", anchor="nw", font=("Consolas", 9), bg="#1b1f27", fg="#e6e6e6", padx=10, pady=8, bd=1, relief="solid")
                 label.pack()
                 opened = time.time()
+        while console_req:
+            open_console(root, console_req.pop(0))
         if win is not None:
             label.config(text="\n".join(status_lines()))
             win.update_idletasks()
