@@ -518,13 +518,6 @@ h1 {
     border: 1px solid var(--border-panel);
     border-radius: var(--stat-panel-radius, 10px);
 }
-.stat-panel.stat-panel-sys-off {
-    border-color: color-mix(in srgb, var(--border-panel) 65%, white);
-}
-.stat-panel.stat-panel-sys-off .stat-panel-value,
-.stat-panel.stat-panel-sys-off .stat-panel-label {
-    filter: brightness(1.45);
-}
 .stat-panel::before {
     content: "";
     position: absolute;

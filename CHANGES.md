@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU Watts toggle: third option, busy CPU watts
+
+- What: The CPU Watts tile click now cycles: with idle watts -> without idle watts -> with idle watts + CPU usage watts -> ... In the third mode a worker that is NOT mining on CPU ( no regular mining watts ) adds its idle watts plus its CPU model watts x the reported CPU usage % ( `cpu_usage` ). Workers mining on CPU are unchanged ( model watts + idle ). Applies to all info panel calculations like the other modes; tooltip shows "with busy CPU watts". Remembered in this browser ( stored value 0 = without, 1 = idle, 2 = usage; old settings keep working ).
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
 ## Earnings tile shows -- when no coin could be matched
 
 - What: When no coin from coins.json matches what the workers mine ( or its network data / price is unresolved ) the Earnings | profit tiles now show "--" for earnings instead of $0.0000; profit still shows the electricity cost as a loss.
@@ -17,7 +22,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## CPU Watts tile: one click toggle for system watts in all info panel calculations
 
-- What: Click the CPU Watts info panel to include / exclude system ( idle CPU ) watts everywhere: CPU Watts, Total Watts and the coin / profit / ROI info panel power costs. Remembered in this browser ( default: included, as before ). When excluded the tile text is a few shades lighter ( `brightness(1.45)` ) and its border a few shades lighter ( 35% white mixed in ), via class `stat-panel-sys-off` in app.css. Only this tile is clickable; no title suffix. The tooltip is just the secondary currency value ( if one is selected ) and a line "with idle watts" / "without idle watts".
+- What: Click the CPU Watts info panel to include / exclude system ( idle CPU ) watts everywhere: CPU Watts, Total Watts and the coin / profit / ROI info panel power costs. Remembered in this browser ( default: included, as before ). No style change on the tile ( the lighter text / border styling was removed ). Only this tile is clickable; no title suffix. The tooltip is just the secondary currency value ( if one is selected ) and a line "with idle watts" / "without idle watts".
 - Verified: `node --check static/js/app.js` only. Not run in a browser.
 
 ## Starred CPU rows: short CPU names

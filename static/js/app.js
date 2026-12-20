@@ -8302,7 +8302,14 @@ function cpuIdleWattsOf(name) {
     const d = st && st.data;
     const per = Number(coinProfit && coinProfit.cpu_idle_watts === undefined ? 85 : coinProfit && coinProfit.cpu_idle_watts) || 0;
     if (!d || per <= 0 || st.online === false || d.offline) return null;
-    return { watts: per, cpuMining: (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getMiningType(a) === "CPU" && DataHelper.getTotalHashrateHS(a) > 0) };
+    const cpuMining = (DataHelper.getAllAlgorithms(d) || []).some((a) => DataHelper.getMiningType(a) === "CPU" && DataHelper.getTotalHashrateHS(a) > 0);
+    let watts = per;
+    if (!cpuMining && cpuWattsMode() === "usage") {
+        const usage = Number(d.cpu_usage);
+        const w = cpuWattsFor((wdCpuInfo(d) || {}).brand || "Unknown CPU");
+        if (w && w.watts > 0 && usage > 0) watts += w.watts * Math.min(usage, 100) / 100;
+    }
+    return { watts, cpuMining };
 }
 function cpuIdleTotal(rigNames) {
     let total = 0;
@@ -8377,11 +8384,16 @@ function workerHwCounts(names) {
     if (changed) { try { localStorage.setItem(WORKER_HW_KEY, JSON.stringify(cache)); } catch (e) { /* storage full or blocked */ } }
     return res;
 }
+function cpuWattsMode() {
+    const v = localStorage.getItem("cpuWattsIncludeSystem");
+    return v === "0" ? "off" : v === "2" ? "usage" : "idle";
+}
 function cpuWattsIncludeSystem() {
-    return localStorage.getItem("cpuWattsIncludeSystem") !== "0";
+    return cpuWattsMode() !== "off";
 }
 function toggleCpuWattsSystem() {
-    localStorage.setItem("cpuWattsIncludeSystem", cpuWattsIncludeSystem() ? "0" : "1");
+    const next = { idle: "0", off: "2", usage: "1" }[cpuWattsMode()];
+    localStorage.setItem("cpuWattsIncludeSystem", next);
     updateActionStats();
 }
 function cpuMiningWatts(rigNames) {
@@ -8785,9 +8797,9 @@ function updateActionStats() {
     const cpuInclSys = cpuWattsIncludeSystem();
     const cpuShown = cpuW.total;
     const cpuCostDay = cpuShown > 0 && kwhPrice > 0 ? cpuShown / 1000 * 24 * kwhPrice : null;
-    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "") + `\n${cpuInclSys ? "with idle watts" : "without idle watts"}`;
+    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "") + `\n${{ idle: "with idle watts", off: "without idle watts", usage: "with busy CPU watts" }[cpuWattsMode()]}`;
     pushPanel("cpu-watts", `
-        <div class="stat-panel${cpuInclSys ? "" : " stat-panel-sys-off"}" id="stat-cpu-watts-panel" style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
+        <div class="stat-panel" id="stat-cpu-watts-panel" style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
             <div class="stat-panel-value" id="stat-cpu-watts">${cpuShown > 0 ? cpuShown.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
             <div class="stat-panel-label">CPU Watts</div>
         </div>
