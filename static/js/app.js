@@ -756,7 +756,7 @@ function nudgeWorkerListOpacity(delta) {
     try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
 }
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
-const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off" };
+const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off", flow: "grouped" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
 const STAT_PANEL_SIZE_METRICS = {
     compact: { paddingY: "6px", paddingX: "10px", minWidth: "70px", gap: "2px" },
@@ -794,6 +794,10 @@ function applyStatPanelStyle(settings) {
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-ring", ring === "on");
     const ringSelect = document.getElementById("info-panel-ring-select");
     if (ringSelect) ringSelect.value = ring;
+    const flow = settings?.flow === "single" ? "single" : "grouped";
+    document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-single", flow === "single");
+    const flowSelect = document.getElementById("info-panel-flow-select");
+    if (flowSelect) flowSelect.value = flow;
     const shapeSelect = document.getElementById("info-panel-shape-select");
     if (shapeSelect) shapeSelect.value = shape;
     const sizeSelect = document.getElementById("info-panel-size-select");
@@ -804,7 +808,7 @@ function applyStatPanelStyle(settings) {
     if (titleSelect) titleSelect.value = title;
 }
 function applyThemeDataStatPanelStyle(data) {
-    if (!data || ((data.infoPanelShape ?? data.statPanelShape) === undefined && (data.infoPanelSize ?? data.statPanelSize) === undefined && (data.infoPanelLayout ?? data.statPanelLayout) === undefined && data.infoPanelTitle === undefined && data.infoPanelRing === undefined)) return;
+    if (!data || ((data.infoPanelShape ?? data.statPanelShape) === undefined && (data.infoPanelSize ?? data.statPanelSize) === undefined && (data.infoPanelLayout ?? data.statPanelLayout) === undefined && data.infoPanelTitle === undefined && data.infoPanelRing === undefined && data.infoPanelFlow === undefined)) return;
     const existing = loadStatPanelStyle();
     const settings = {
         shape: typeof (data.infoPanelShape ?? data.statPanelShape) === "string" ? (data.infoPanelShape ?? data.statPanelShape) : existing.shape,
@@ -812,6 +816,7 @@ function applyThemeDataStatPanelStyle(data) {
         layout: typeof (data.infoPanelLayout ?? data.statPanelLayout) === "string" ? (data.infoPanelLayout ?? data.statPanelLayout) : existing.layout,
         title: typeof data.infoPanelTitle === "string" ? data.infoPanelTitle : existing.title,
         ring: typeof data.infoPanelRing === "string" ? data.infoPanelRing : existing.ring,
+        flow: typeof data.infoPanelFlow === "string" ? data.infoPanelFlow : existing.flow,
     };
     applyStatPanelStyle(settings);
     saveStatPanelStyle(settings);
@@ -3907,6 +3912,7 @@ function initStatPanelStyleControls() {
             layout: document.getElementById("info-panel-layout-select")?.value || STAT_PANEL_STYLE_DEFAULT.layout,
             title: document.getElementById("info-panel-title-select")?.value || STAT_PANEL_STYLE_DEFAULT.title,
             ring: document.getElementById("info-panel-ring-select")?.value || STAT_PANEL_STYLE_DEFAULT.ring,
+            flow: document.getElementById("info-panel-flow-select")?.value || STAT_PANEL_STYLE_DEFAULT.flow,
         };
         applyStatPanelStyle(settings);
         saveStatPanelStyle(settings);
@@ -3916,6 +3922,7 @@ function initStatPanelStyleControls() {
     document.getElementById("info-panel-layout-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-title-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-ring-select")?.addEventListener("change", () => { readAndApply(); updateActionStats(); });
+    document.getElementById("info-panel-flow-select")?.addEventListener("change", readAndApply);
     applyStatPanelStyle(loadStatPanelStyle());
 }
 const PAGE_ALIGN_STORAGE_KEY = "rigcontrol_page_align";
@@ -4635,6 +4642,7 @@ function buildCurrentColorSchemeData() {
     data.infoPanelLayout = panelStyle.layout;
     data.infoPanelTitle = panelStyle.title;
     data.infoPanelRing = panelStyle.ring;
+    data.infoPanelFlow = panelStyle.flow;
     const toolbarBtnStyle = loadToolbarBtnStyle();
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;

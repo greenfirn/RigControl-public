@@ -497,6 +497,7 @@ h1 {
 }
 #header-bar { border-bottom: 0; }
 .stat-panels-break { flex: 0 0 100%; height: 0; }
+#action-stats-bar.stat-panels-single .stat-panels-break { display: none; }
 #action-stats-bar {
     display: flex;
     flex-wrap: wrap;
