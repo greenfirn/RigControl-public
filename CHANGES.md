@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## last_hashrate is written on every miner start
+
+- What: The save rule of `last_hashrate` changed again ( see the coins.json last_hashrate entry below ): each time a miner ( re )starts and has been up for 1 minute the dashboard sends the measured per-unit hashrate once and the server replaces the model's value in coins.json with it ( nothing is written when it is the same ), so it stays current but is written only once per miner start. Starting the dashboard while a miner is already up counts as one send. Both servers + the dashboard; needs `--update --all`.
+- Verified: `py_compile` of both servers, `node --check app.js`. Not run against a real server or browser.
+
+## Coins Estimate: Custom profit / day column removed
+
+- What: The "Custom profit / day" column of the Coins Estimate table is gone ( the custom row already fills the Your hashrate / revenue / profit columns ). The custom rows and their own table below are unchanged.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
 ## Coins Estimate: a custom row fills the "Your ..." columns
 
 - What: A coin with a "Custom hashrate and power" row now shows that row's numbers in the table's "Your hashrate" ( marked "( custom )" ), "Your revenue / day" and "Your profit / day" columns too ( instead of what your workers mine / last known ), as well as in "Custom profit / day". Remove the custom row to see your own numbers again. The detail panel of the coin uses the same numbers.
@@ -22,8 +32,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## coins.json: last_hashrate per coin and CPU / GPU model
 
-- What: Each coin in coins.json can now have a `last_hashrate` section: `{ "<model>": <H/s per single CPU / GPU> }` ( e.g. "Ryzen 9 7950X3D": 5200000 ). The dashboard reports the hashrate it measures per single unit while a worker mines the coin ( `PUT /api/coin-profit/last-hashrate`, at most once a minute, only changed values ); the server writes a value only when the model has none yet or the new value differs from the stored one by a full unit ( the scale of the stored value: 1 H/s, 1 kH/s, 1 MH/s ... , up or down ). The starred rows on CPU / GPU Estimates use it for models that are not mining the coin now ( replaces the browser-only hashrate memory; the remembered watts per model stay in the browser ). The section is shown and editable in the coins JSON; the reports only happen while a dashboard page is open. Needs `--update --all` on the server.
-- Verified: `py_compile` of both servers, `node --check app.js`, the unit rule checked with sample numbers. Not run against a real server, browser or coins.json.
+- What: Each coin in coins.json can have a `last_hashrate` section: `{ "<model>": <H/s per single CPU / GPU> }` ( e.g. "Ryzen 9 7950X3D": 5200000 ). The value is replaced on every miner start: once the miner mining that coin on that model has been up for 1 minute the dashboard sends the measured per-unit hashrate ( `PUT /api/coin-profit/last-hashrate` ) once and the server writes it ( nothing when it is the same ). You can edit a value in the coins JSON, the next miner start replaces it again. The starred rows on CPU / GPU Estimates and the "( last )" values on the Coins Estimate tab use it for models that are not mining the coin now. The reports only happen while a dashboard page is open. Needs `--update --all` on the server.
+- Verified: `py_compile` of both servers, `node --check app.js`. Not run against a real server, browser or coins.json.
 
 ## Coin refresh runs in parallel
 

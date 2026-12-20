@@ -22689,7 +22689,7 @@ function profitRenderCoins(sub, panel, view, found) {
     const ch = document.createElement("div");
     ch.className = "section-header";
     ch.textContent = "Custom hashrate and power";
-    ch.title = "Try a coin with a hashrate and power of your own ( a rig you do not have yet, a tuned card ). Saved in this browser. The result also shows in the Custom profit column of the table.";
+    ch.title = "Try a coin with a hashrate and power of your own ( a rig you do not have yet, a tuned card ). Saved in this browser. The numbers also fill the Your hashrate / revenue / profit columns of the table.";
     csec.appendChild(ch);
     const addRow = document.createElement("div");
     addRow.className = "fs-slot-writes fs-install-services profit-filter-row";
@@ -22780,7 +22780,7 @@ function profitRenderCoins(sub, panel, view, found) {
     view.appendChild(csec);
     const table = document.createElement("table");
     table.className = "wdconfig-table profit-table";
-    const cols = [["name", "Coin"], ["algo", "Algo"], ["price", "Price"], ["d1", "24h"], ["d7", "7d"], ["d30", "30d"], ["netHs", "Network"], ["revHs", "Revenue / unit / day"], ["myHs", "Your hashrate"], ["myRev", "Your revenue / day"], ["myProfit", "Your profit / day"], ["cust", "Custom profit / day"]];
+    const cols = [["name", "Coin"], ["algo", "Algo"], ["price", "Price"], ["d1", "24h"], ["d7", "7d"], ["d30", "30d"], ["netHs", "Network"], ["revHs", "Revenue / unit / day"], ["myHs", "Your hashrate"], ["myRev", "Your revenue / day"], ["myProfit", "Your profit / day"]];
     const htr = document.createElement("tr");
     cols.forEach(([k, label]) => {
         const th = document.createElement("th");
@@ -22811,7 +22811,6 @@ function profitRenderCoins(sub, panel, view, found) {
         profitCell(tr, x.myHs > 0 ? fmtRateHs(x.myHs, "") + (x.myCustom ? " ( custom )" : x.myLast ? " ( last )" : "") : "-");
         profitCell(tr, Number.isFinite(x.myRev) ? profitUsd(x.myRev) : "-");
         profitCell(tr, Number.isFinite(x.myProfit) ? profitUsd(x.myProfit) : "-", Number.isFinite(x.myProfit) ? (x.myProfit < 0 ? "profit-neg" : "profit-pos") : "");
-        profitCell(tr, Number.isFinite(x.cust) ? profitUsd(x.cust) : "-", Number.isFinite(x.cust) ? (x.cust < 0 ? "profit-neg" : "profit-pos") : "");
         tr.addEventListener("click", () => {
             if (profitPicked[sub.id] === x.name) delete profitPicked[sub.id];
             else profitPicked[sub.id] = x.name;
@@ -22825,40 +22824,32 @@ function profitRenderCoins(sub, panel, view, found) {
     frame.appendChild(table);
     view.appendChild(frame);
 }
-const profitLhSent = new Map();
+const profitLhDone = new Set();
 let profitLhLast = 0;
 function profitSendLastHashrate(report) {
+    const keys = report._keys || [];
+    delete report._keys;
     const values = {};
     let any = false;
     Object.keys(report).forEach((sym) => {
         Object.keys(report[sym]).forEach((model) => {
-            const hs = report[sym][model];
-            const k = `${sym}|${model}`;
-            const sent = profitLhSent.get(k);
-            const stored = Number(coinProfit && coinProfit.coins && coinProfit.coins[sym] && coinProfit.coins[sym].last_hashrate && coinProfit.coins[sym].last_hashrate[model]);
-            if (sent !== undefined && Math.abs(hs - sent) < Math.max(sent, 1) * 0.01) return;
-            if (stored > 0 && Math.abs(hs - stored) < Math.max(stored, 1) * 0.01) { profitLhSent.set(k, hs); return; }
-            (values[sym] || (values[sym] = {}))[model] = hs;
+            (values[sym] || (values[sym] = {}))[model] = report[sym][model];
             any = true;
         });
     });
-    if (!any || Date.now() - profitLhLast < 60000) return;
+    if (!any || Date.now() - profitLhLast < 30000) return;
     profitLhLast = Date.now();
     fetch(`${API}/api/coin-profit/last-hashrate`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values }) })
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {
             if (!j) return;
+            keys.forEach((k) => profitLhDone.add(k));
             Object.keys(values).forEach((sym) => Object.keys(values[sym]).forEach((m) => {
-                profitLhSent.set(`${sym}|${m}`, values[sym][m]);
                 const c = coinProfit && coinProfit.coins && coinProfit.coins[sym];
-                if (c) { c.last_hashrate = c.last_hashrate || {}; if (!(c.last_hashrate[m] > 0) || Math.abs(values[sym][m] - c.last_hashrate[m]) >= _lhUnit(c.last_hashrate[m])) c.last_hashrate[m] = values[sym][m]; }
+                if (c) { c.last_hashrate = c.last_hashrate || {}; c.last_hashrate[m] = Math.round(values[sym][m] * 1000) / 1000; }
             }));
         })
         .catch(() => {});
-}
-function _lhUnit(v) {
-    for (const u of [1e18, 1e15, 1e12, 1e9, 1e6, 1e3]) if (v >= u) return u;
-    return 1;
 }
 function profitShortCpu(rawCpu) {
     rawCpu = String(rawCpu || "");
@@ -22935,7 +22926,7 @@ function profitOwnCpuRows(rows, device) {
             const hs = DataHelper.getTotalHashrateHS(a);
             if (!(hs > 0) || (DataHelper.getMiningType(a) === "CPU") !== isCpu) return;
             const algo = DataHelper.getAlgorithmName(a);
-            entries.push({ algo, hs, miner: a.minerName || "", pool: `${a.pool || ""} ${a.pool_url || ""}`.trim(), cpu: isCpu });
+            entries.push({ algo, hs, miner: a.minerName || "", pool: `${a.pool || ""} ${a.pool_url || ""}`.trim(), cpu: isCpu, up: Number(a.minerUptime) || 0 });
             algoTotals[algo] = (algoTotals[algo] || 0) + hs;
         });
         units.forEach((u) => {
@@ -22953,7 +22944,9 @@ function profitOwnCpuRows(rows, device) {
             const cur = entries.filter((e) => keys0.has(coinAlgoKey(e.algo)));
             if (cur.length) {
                 const per = cur.reduce((a2, e) => a2 + e.hs, 0) * u.frac / u.cnt;
-                if (per > 0) { const r = report[sym] || (report[sym] = {}); r[brand] = Math.max(r[brand] || 0, per); }
+                const lk = `${sym}|${brand}|${name}`;
+                if (cur.some((e) => e.up < 60)) profitLhDone.delete(lk);
+                else if (per > 0 && !profitLhDone.has(lk)) { const r = report[sym] || (report[sym] = {}); r[brand] = Math.max(r[brand] || 0, per); (report._keys || (report._keys = [])).push(lk); }
                 return;
             }
             const lh = Number(c0.last_hashrate && c0.last_hashrate[brand]);

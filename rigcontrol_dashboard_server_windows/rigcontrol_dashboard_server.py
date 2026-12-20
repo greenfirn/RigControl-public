@@ -6150,14 +6150,8 @@ async def put_coin_profit_kwh(payload: dict):
     log(f"[CoinProfit] Electricity price set to {power['kwh_price_usd']} {coin_profit.get('kwh_currency', 'USD')} per kWh")
     return coin_profit_payload()
 COIN_LH_LOCK = threading.Lock()
-def _coin_hs_unit(v):
-    """One step of the scale a hashrate is shown in ( 1 H/s, 1 kH/s, 1 MH/s ... ) for a value in H/s"""
-    for u in (1e18, 1e15, 1e12, 1e9, 1e6, 1e3):
-        if v >= u:
-            return u
-    return 1.0
 def _coin_last_hashrate_apply(values):
-    """values: { SYM: { model: H/s per single CPU / GPU } }. A model's last known hashrate in coins.json is only written when it is new or differs from the stored one by a full unit ( the scale of the stored value, up or down ). Returns how many values were written"""
+    """values: { SYM: { model: H/s per single CPU / GPU } }. A model's last known hashrate in coins.json is replaced with the new value ( the dashboard sends it once per miner start, after the miner has been up for a minute ), nothing is written when the value is the same. Returns how many values were written"""
     changed = 0
     with COIN_LH_LOCK:
         coins = coin_profit.get("coins") or {}
@@ -6170,13 +6164,12 @@ def _coin_last_hashrate_apply(values):
                 model = str(model).strip()[:80]
                 if not model or isinstance(hs, bool) or not isinstance(hs, (int, float)) or not (0 < float(hs) < 1e24):
                     continue
-                hs = round(float(hs), 3)
                 if not isinstance(lh, dict):
                     lh = {}
                 old = lh.get(model)
-                if isinstance(old, (int, float)) and not isinstance(old, bool) and old > 0 and abs(hs - old) < _coin_hs_unit(old):
+                if isinstance(old, (int, float)) and not isinstance(old, bool) and old == round(float(hs), 3):
                     continue
-                lh[model] = hs
+                lh[model] = round(float(hs), 3)
                 c["last_hashrate"] = lh
                 changed += 1
         if changed:
