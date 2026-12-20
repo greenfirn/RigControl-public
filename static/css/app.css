@@ -11655,3 +11655,11 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
     border-radius: 0;
     padding: 0;
 }
+
+.profit-key-slot {
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+.profit-key-slot.hidden {
+    display: none;
+}

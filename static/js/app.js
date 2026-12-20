@@ -23176,8 +23176,8 @@ function profitShowResult(sub, info) {
     const panel = profitPanel(sub.id);
     if (!panel) return;
     const out = panel.querySelector(".profit-out");
-    const infoEl = panel.querySelector(".profit-info");
-    const keyEl = panel.querySelector(".profit-key-input");
+    const infoEl = panel._info;
+    const keyEl = profitKeyEl(panel);
     const last = info && info.last;
     keyEl.placeholder = info && info.key_set ? PROFIT_KEY_SAVED_HINT : (sub.key_placeholder || "paste the API key");
     delete profitData[sub.id];
@@ -23203,7 +23203,30 @@ function profitStatus(text) {
     const el = document.getElementById("profit-status");
     if (el) el.textContent = text;
 }
+function profitKeyEl(panel) {
+    return (panel._keyRow || panel).querySelector(".profit-key-input");
+}
+function profitPlaceKeyRow(sid) {
+    const slot = document.getElementById("profit-key-slot");
+    if (!slot) return;
+    document.querySelectorAll("#profit-sub-panels .profit-sub-panel").forEach((pn) => {
+        const r = pn._keyRow;
+        if (r && r.parentNode === slot) {
+            const upper = pn.querySelector(".profit-upper-frame");
+            const frowEl = upper.querySelector(".profit-filter-row");
+            upper.insertBefore(r, frowEl);
+            upper.insertBefore(pn._info, frowEl);
+        }
+    });
+    const panel = sid === "__coins" ? null : profitPanel(sid);
+    if (panel && panel._keyRow) {
+        slot.appendChild(panel._keyRow);
+        slot.appendChild(panel._info);
+        slot.classList.remove("hidden");
+    } else slot.classList.add("hidden");
+}
 function profitSelectSub(sid) {
+    profitPlaceKeyRow(sid);
     const coinsPanel = document.getElementById("profit-coins-panel");
     if (sid === "__coins") {
         document.querySelectorAll("#profit-sub-tabs .wdconfig-main-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tabPanel === "__coins"));
@@ -23327,14 +23350,16 @@ function profitBuildPanel(sub) {
         const ownerNote = document.createElement("span");
         ownerNote.className = "fs-slot-writes-label";
         ownerNote.textContent = `Uses the API key and the call count of ${owner ? owner.label : sub.shares}`;
-        row.append(ownerNote);
+        if (sub.id !== "coins") row.append(ownerNote);
     }
-    if (sub.shares && !Object.values(sub.params || {}).some((v) => String(v).includes("%KWH%"))) [kwhLabel, kwh, kwhSave].forEach((el) => el.classList.add("hidden"));
+    if (sub.shares) [kwhLabel, kwh, kwhSave].forEach((el) => el.classList.add("hidden"));
     row.append(kwhLabel, kwh, kwhSave, keyLabel, key, save);
     upper.appendChild(row);
+    panel._keyRow = row;
     const info = document.createElement("div");
     info.className = "input-help profit-info";
     upper.appendChild(info);
+    panel._info = info;
     const frow = document.createElement("div");
     frow.className = "fs-slot-writes fs-install-services profit-filter-row";
     frow.append(fLabel, filter, refresh);
@@ -23420,8 +23445,10 @@ async function loadProfitability() {
     const bar = document.getElementById("profit-sub-tabs");
     const panels = document.getElementById("profit-sub-panels");
     if (!bar || !panels) return;
+    const keySlotEl = document.getElementById("profit-key-slot");
     const typed = {};
-    panels.querySelectorAll(".profit-sub-panel").forEach((pn) => { typed[pn.dataset.sid] = pn.querySelector(".profit-key-input").value; });
+    panels.querySelectorAll(".profit-sub-panel").forEach((pn) => { typed[pn.dataset.sid] = profitKeyEl(pn).value; });
+    if (keySlotEl) keySlotEl.innerHTML = "";
     bar.innerHTML = "";
     panels.innerHTML = "";
     if (!profitTabs.length) {
@@ -23482,14 +23509,14 @@ async function loadProfitability() {
     profitTabs.forEach((sub) => {
         const panel = profitBuildPanel(sub);
         panels.appendChild(panel);
-        if (typed[sub.id]) panel.querySelector(".profit-key-input").value = typed[sub.id];
+        if (typed[sub.id]) profitKeyEl(panel).value = typed[sub.id];
         profitShowResult(sub, sub);
     });
     const want = localStorage.getItem("profitSubTab");
     profitSelectSub(want === "__coins" || profitTabs.some((t) => t.id === want) ? want : "__coins");
 }
 async function saveProfitKey(sub) {
-    const keyEl = profitPanel(sub.id).querySelector(".profit-key-input");
+    const keyEl = profitKeyEl(profitPanel(sub.id));
     const key = (keyEl.value || "").trim();
     const info = profitTabs.find((t) => t.id === sub.id);
     if (!key) {

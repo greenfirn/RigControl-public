@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability: one fetched message line below the API key row
+
+- What: The "Fetched ... Calls used ..." line of the selected hashrate.no sub tab now sits in the frame above the sub tabs, directly below the electricity / API key row ( the same element, moved along with the row ), so there is one such line, not one inside each tab.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## Coins Estimate tab: no "Uses the API key and the call count of ..." note
+
+- What: The Coins Estimate tab no longer shows the "Uses the API key and the call count of GPU Estimates" text ( the CPU Estimates tab keeps it ).
+- Verified: `node --check static/js/app.js` only.
+
+## Electricity price shown once on the Profitability sub tabs
+
+- What: The electricity price box is no longer repeated on the sub tabs that share another tab's key ( CPU Estimates, Coins Estimate ); it shows only on the first hashrate.no tab ( GPU Estimates ). It is still one price for the whole dashboard and still sent as the power cost to every tab.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## Profitability: API key / electricity row above the sub tabs
+
+- What: The row with the electricity price and the API key ( Save ) of the selected hashrate.no sub tab is now in its own frame above the GPU / CPU / Coins Estimate sub tab bar ( not inside the tab's content ); it follows the selected sub tab ( the same elements are moved, nothing is rebuilt ) and is hidden on the Coin Profit Panels tab. The filter row and Refresh stay in the tab.
+- Verified: `node --check static/js/app.js`, CSS. Not run in a browser.
+
 ## Profitability estimate tabs: only two frames
 
 - What: On the GPU / CPU / Coins Estimate tabs everything above the main list ( title, link, note, API key row, filter row, the options bar, the coin / GPU details and the custom hashrate section ) is now inside the one upper frame and the main list is the only other frame; the frames inside ( details, custom table ) are drawn without their own border. The view parts are moved into the upper frame after every render.
