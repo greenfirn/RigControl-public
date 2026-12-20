@@ -37,7 +37,10 @@ same, then the tray icon exits too ). Kill needs administrator rights: a startup
 exit. With the tray icon installed the service is set to start on demand, not at boot: the tray app starts it when it starts at logon ( the
 service ACL lets logged in users start / stop it ), so if you disable "RigControl Tray" in Task Manager > Startup apps the service does not start by
 itself. A kill leaves it on demand ( it starts again at the next logon through the tray ); without the tray icon installed the service
-still starts at boot and a kill disables it ( start-service.bat enables and starts it again ). Not tested on a real rig.
+still starts at boot and a kill disables it ( start-service.bat enables and starts it again ). Windows names a tray icon after the program
+that runs it, so the script shows as "python" in the tray icon settings: build-tray.bat ( as a normal user or administrator, once, and after a
+tray update ) builds "RigControl Tray.exe" with PyInstaller ( no console, the favicon, name RigControl Tray ), then run install-service.bat again: the
+startup entry uses the exe when it exists and the python script when not. Not tested on a real rig.
 
 Only the agent is the service, the miners and the fan curve are started by the agent as before. A service has no desktop, so the
 miner consoles are not visible: the agent still reads them for the dashboard's miner log view, or set MINER_CONSOLE=0 in

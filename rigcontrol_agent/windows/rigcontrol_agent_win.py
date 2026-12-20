@@ -409,6 +409,7 @@ def publish_status(reason="request"):
             payload["stats_db_interval_seconds"] = STATS_DB_INTERVAL_SECONDS
             if STATS_DB_ENABLED:
                 threading.Thread(target=save_stats_locally, args=(payload,)).start()
+            write_tray_status(payload)
             result = mqtt_client.publish(STATUS_TOPIC, json.dumps(payload))
             if result.rc == mqtt.MQTT_ERR_SUCCESS:
                 log(f"Telemetry sent ({reason})")
@@ -419,6 +420,31 @@ def publish_status(reason="request"):
             log(f"Error publishing status: {e}")
     finally:
         _telemetry_pull_lock.release()
+def write_tray_status(payload):
+    """A small summary of the last telemetry ( hashrates, GPU stats, slot states ) for the tray app's mouse over window, tray-status.json in the agent folder"""
+    try:
+        miners = []
+        for name in payload.get("detected_miners") or []:
+            m = payload.get(f"miner_{name}")
+            if not isinstance(m, dict) or m.get("status") != "ok":
+                continue
+            algos = [{"algo": a.get("algorithm"), "hs": a.get("hashrate_hs"), "type": a.get("mining_type")} for a in (m.get("algorithms") or []) if isinstance(a, dict)]
+            gh = {}
+            for g in (m.get("gpus") or []):
+                if isinstance(g, dict) and isinstance(g.get("hashrate_hs"), (int, float)):
+                    gh[str(g.get("index"))] = g.get("hashrate_hs")
+            miners.append({"miner": m.get("miner") or name, "total_hs": m.get("total_hashrate_hs"), "uptime_s": m.get("uptime_s"), "algos": algos, "gpu_hs": gh})
+        gpus = []
+        for g in payload.get("gpus") or []:
+            if isinstance(g, dict):
+                gpus.append({k: g.get(k) for k in ("index", "name", "temp", "util", "power_watts", "fan_percent", "sm_clock", "mem_clock")})
+        data = {"ts": int(time.time()), "rig": RIG_NAME, "cpu_usage": payload.get("cpu_usage"), "cpu_temp": payload.get("cpu_temp"), "miners": miners, "gpus": gpus}
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tray-status.json")
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.replace(path + ".tmp", path)
+    except Exception as e:
+        log(f"Tray status not written: {e}")
 def publish_check():
     payload = {
         "rig": RIG_NAME,

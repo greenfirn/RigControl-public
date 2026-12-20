@@ -2,16 +2,20 @@
 Run it with the agent's python ( pythonw.exe: no console window ): .venv\\Scripts\\pythonw.exe rigcontrol_tray.py
 install-service.bat starts it at logon through a scheduled task. The slot commands are written as tray-*.request files that the agent picks up"""
 import ctypes
+import json
 import os
 import subprocess
 import sys
 import threading
 import time
+import tkinter as tk
+from ctypes import wintypes
 
 import pystray
 from PIL import Image, ImageDraw
 
-DIR = os.path.dirname(os.path.abspath(__file__))
+FROZEN = bool(getattr(sys, "frozen", False))
+DIR = os.path.dirname(os.path.abspath(sys.executable)) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 SERVICE = "rigcontrol-agent"
 NO_WINDOW = 0x08000000
 
@@ -30,7 +34,7 @@ def service_state():
     return "unknown"
 
 
-ICO_PATH = os.path.join(DIR, "rigcontrol_tray.ico")
+ICO_PATH = os.path.join(getattr(sys, "_MEIPASS", DIR), "rigcontrol_tray.ico")
 
 
 def make_icon(color):
@@ -114,6 +118,7 @@ def slot_item(label, line):
 
 def build_menu():
     return pystray.Menu(
+        pystray.MenuItem("Show status", lambda _i, _t: popup_req.set(), default=True, visible=False),
         slot_item("Stop CPU", "cpu.stop"), slot_item("Stop GPU", "gpu.stop"), slot_item("Stop AUX", "aux.stop"),
         pystray.Menu.SEPARATOR,
         slot_item("Restart CPU", "cpu.restart"), slot_item("Restart GPU", "gpu.restart"), slot_item("Restart AUX", "aux.restart"),
@@ -123,6 +128,138 @@ def build_menu():
         pystray.MenuItem("Kill service", lambda _icon, _item: threading.Thread(target=do_kill, args=(False,), daemon=True).start()),
         pystray.MenuItem("Kill and exit", lambda _icon, _item: threading.Thread(target=do_kill, args=(True,), daemon=True).start()),
     )
+
+
+STATUS_FILE = os.path.join(DIR, "tray-status.json")
+popup_req = threading.Event()   # set to show the popup ( hover or left click )
+popup_hover = {"on": False}
+
+
+def fmt_hs(v):
+    if not isinstance(v, (int, float)):
+        return "--"
+    for unit, div in (("PH/s", 1e15), ("TH/s", 1e12), ("GH/s", 1e9), ("MH/s", 1e6), ("kH/s", 1e3)):
+        if v >= div:
+            return f"{v / div:.2f} {unit}"
+    return f"{v:.0f} H/s"
+
+
+def status_lines():
+    try:
+        with open(STATUS_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return ["No status yet ( agent not running or no telemetry pulled )"]
+    age = int(time.time() - d.get("ts", 0))
+    out = [f"{d.get('rig', '')}   ( {age}s ago )" if age < 600 else f"{d.get('rig', '')}   ( stale: {age // 60} min old )"]
+    for m in d.get("miners") or []:
+        out.append("")
+        out.append(f"{m.get('miner')}   {fmt_hs(m.get('total_hs'))}")
+        for a in m.get("algos") or []:
+            out.append(f"   {a.get('algo')} {a.get('type') or ''}: {fmt_hs(a.get('hs'))}")
+    gp = d.get("gpus") or []
+    if gp:
+        out.append("")
+    gh = {}
+    for m in d.get("miners") or []:
+        for k, v in (m.get("gpu_hs") or {}).items():
+            gh[k] = gh.get(k, 0) + v
+    for g in gp:
+        hs = gh.get(str(g.get("index")))
+        out.append(f"GPU{g.get('index')} {g.get('temp')}C  {g.get('power_watts') or 0:.0f}W  fan {g.get('fan_percent')}%  util {g.get('util')}%"
+                   + (f"  {fmt_hs(hs)}" if hs is not None else ""))
+    cu, ct = d.get("cpu_usage"), d.get("cpu_temp")
+    if cu is not None:
+        out.append(f"CPU {cu}%" + (f"  {ct}C" if ct is not None else ""))
+    return out
+
+
+def icon_rect():
+    """screen rect of the tray icon ( left, top, right, bottom ) or None. Uses pystray's window handle and icon id"""
+    try:
+        class GUID(ctypes.Structure):
+            _fields_ = [("a", ctypes.c_ulong), ("b", ctypes.c_ushort), ("c", ctypes.c_ushort), ("d", ctypes.c_ubyte * 8)]
+
+        class NID(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("hWnd", wintypes.HWND), ("uID", wintypes.UINT), ("guidItem", GUID)]
+        nid = NID(ctypes.sizeof(NID), icon._hwnd, id(icon), GUID())
+        r = wintypes.RECT()
+        if ctypes.windll.shell32.Shell_NotifyIconGetRect(ctypes.byref(nid), ctypes.byref(r)) != 0:
+            return None
+        return r.left, r.top, r.right, r.bottom
+    except Exception:
+        return None
+
+
+def cursor_pos():
+    pt = wintypes.POINT()
+    ctypes.windll.user32.GetCursorPos(ctypes.byref(pt))
+    return pt.x, pt.y
+
+
+def hover_loop():
+    """polls the cursor: on the tray icon for ~0.4 s shows the popup. If the icon rect can not be read, left click still works"""
+    inside_since = None
+    shown = False
+    while True:
+        time.sleep(0.15)
+        rc = icon_rect() if icon is not None else None
+        if not rc:
+            continue
+        x, y = cursor_pos()
+        inside = rc[0] <= x <= rc[2] and rc[1] <= y <= rc[3]
+        if inside:
+            inside_since = inside_since or time.time()
+            if not shown and time.time() - inside_since > 0.4:
+                shown = True
+                popup_hover["on"] = True
+                popup_req.set()
+        else:
+            inside_since = None
+            shown = False
+
+
+def popup_loop():
+    """tkinter lives in this one thread. Popup closes when the cursor leaves it and the icon ( hover ) or on a click elsewhere ( left click )"""
+    root = tk.Tk()
+    root.withdraw()
+    win = None
+    label = None
+    opened = 0
+
+    def close():
+        nonlocal win
+        if win is not None:
+            win.destroy()
+            win = None
+
+    def tick():
+        nonlocal win, label, opened
+        if popup_req.is_set():
+            popup_req.clear()
+            if win is None:
+                win = tk.Toplevel(root)
+                win.overrideredirect(True)
+                win.attributes("-topmost", True)
+                label = tk.Label(win, justify="left", anchor="nw", font=("Consolas", 9), bg="#1b1f27", fg="#e6e6e6", padx=10, pady=8, bd=1, relief="solid")
+                label.pack()
+                opened = time.time()
+        if win is not None:
+            label.config(text="\n".join(status_lines()))
+            win.update_idletasks()
+            w, h = win.winfo_reqwidth(), win.winfo_reqheight()
+            sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+            rc = icon_rect()
+            cx, cy = cursor_pos()
+            ax, ay = (rc[0], rc[1]) if rc else (cx, cy)
+            win.geometry(f"+{max(0, min(sw - w - 4, ax - w // 2))}+{max(0, min(sh - h - 4, ay - h))}")
+            in_icon = bool(rc) and rc[0] <= cx <= rc[2] and rc[1] <= cy <= rc[3]
+            in_win = win.winfo_rootx() <= cx <= win.winfo_rootx() + w and win.winfo_rooty() <= cy <= win.winfo_rooty() + h
+            if time.time() - opened > 0.5 and not in_icon and not in_win:
+                close()
+        root.after(1000 if win is not None else 150, tick)
+    tick()
+    root.mainloop()
 
 
 def status_loop():
@@ -151,6 +288,8 @@ def main():
     def setup(i):
         i.visible = True
         threading.Thread(target=status_loop, daemon=True).start()
+        threading.Thread(target=popup_loop, daemon=True).start()
+        threading.Thread(target=hover_loop, daemon=True).start()
         threading.Thread(target=start_service_once, daemon=True).start()
     icon.run(setup)
 
