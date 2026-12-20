@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tray menu: "Exit tray only"
+- What: new last menu item "Exit tray only" closes the tray app and nothing else ( service, agent and miners keep running ), separated from "Kill and exit". Update with `update-files.bat` then `update-tray.bat`.
+- Verified: py_compile only, NOT run on Windows.
+
+## Tray: only one copy runs
+- What: the tray app takes a named mutex ( `Global\RigControlTrayApp` ) at start and a second copy exits at once, so two icons can't happen. `update-tray.bat` and `build-tray.bat` also `taskkill /f /t /im "RigControl Tray.exe"` ( whole tree, a onefile exe is two processes ) before the existing command-line kill. Cause of the double icon was not pinned down ( probably an exe/pythonw copy the kill pattern missed ); the guard makes it moot. Update with `update-files.bat`; kill the extra one first.
+- Verified: py_compile only, NOT run on Windows.
+
+## Tray popup: hover detection from the icon's own mouse messages
+- What: hover no longer depends on `Shell_NotifyIconGetRect` ( did not work ). pystray's tray window is sent `WM_MOUSEMOVE` while the cursor moves over the icon ( the icon is a legacy callback icon, checked in pystray 0.19.5 source ), the tray wraps pystray's `WM_NOTIFY` handler to note it, shows the popup after ~0.4 s of movement over the icon and anchors it at that spot ( above the taskbar ). It closes when the cursor is away from the icon ( 24 px ) and the popup, unless pinned by a click. Remote desktop only matters if its cursor is not the real one.
+- Verified: py_compile, pystray source read ( handler table, uCallbackMessage ). NOT run on Windows. If still nothing on hover, the mouse over a still icon sends no moves: move it slightly. Update with `update-files.bat` then `update-tray.bat`.
+
 ## Tray popup stays at the icon
 - What: the popup position was recomputed from the cursor on every refresh when the icon rectangle could not be read, so it followed the mouse. It is now placed once when it opens ( icon rect if readable, else the cursor position of the click on the icon ), centered above the icon and just above the taskbar ( work area bottom ), and stays there.
 - Verified: py_compile only, NOT run on Windows. Hover opening needs the icon rect; if hover never opens it, click works. Update with `update-files.bat` then `update-tray.bat`.

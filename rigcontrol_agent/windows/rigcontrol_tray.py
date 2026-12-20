@@ -133,6 +133,8 @@ def build_menu():
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Kill service", lambda _icon, _item: threading.Thread(target=do_kill, args=(False,), daemon=True).start()),
         pystray.MenuItem("Kill and exit", lambda _icon, _item: threading.Thread(target=do_kill, args=(True,), daemon=True).start()),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Exit tray only", lambda _icon, _item: _icon.stop()),
     )
 
 
@@ -216,25 +218,40 @@ def cursor_pos():
     return pt.x, pt.y
 
 
+hover = {"t": 0.0, "pos": None}
+
+
+def hook_mouse(ic):
+    """Windows sends the tray window a WM_MOUSEMOVE ( 0x200 ) while the cursor moves over the icon: pystray ignores it, this notes it"""
+    try:
+        from pystray._util import win32 as pw
+        orig = ic._message_handlers[pw.WM_NOTIFY]
+
+        def handler(wparam, lparam):
+            if lparam == 0x200:
+                hover["t"] = time.time()
+                hover["pos"] = cursor_pos()
+            return orig(wparam, lparam)
+        ic._message_handlers[pw.WM_NOTIFY] = handler
+    except Exception:
+        pass
+
+
 def hover_loop():
-    """polls the cursor: on the tray icon for ~0.4 s shows the popup. If the icon rect can not be read, left click still works"""
-    inside_since = None
+    """the cursor moving over the icon for ~0.4 s shows the popup at the icon, left click works too"""
+    since = None
     shown = False
     while True:
-        time.sleep(0.15)
-        rc = icon_rect() if icon is not None else None
-        if not rc:
-            continue
-        x, y = cursor_pos()
-        inside = rc[0] <= x <= rc[2] and rc[1] <= y <= rc[3]
-        if inside:
-            inside_since = inside_since or time.time()
-            if not shown and time.time() - inside_since > 0.4:
+        time.sleep(0.1)
+        now = time.time()
+        if now - hover["t"] < 0.5:
+            since = since or now
+            if not shown and now - since > 0.4:
                 shown = True
-                popup_hover["on"] = True
+                popup_anchor["pos"] = hover["pos"]
                 popup_req.set()
         else:
-            inside_since = None
+            since = None
             shown = False
 
 
@@ -349,11 +366,13 @@ def popup_loop():
             if wb and ay > wb:
                 ay = wb
             win.geometry(f"+{max(0, min(sw - w - 4, ax - w // 2))}+{max(0, min(sh - h - 4, ay - h))}")
-            in_icon = bool(rc) and rc[0] <= cx <= rc[2] and rc[1] <= cy <= rc[3]
+            ap = popup_anchor["pos"]
+            in_icon = (bool(rc) and rc[0] <= cx <= rc[2] and rc[1] <= cy <= rc[3]) or time.time() - hover["t"] < 0.7 \
+                or (ap is not None and abs(cx - ap[0]) <= 24 and abs(cy - ap[1]) <= 24)
             in_win = win.winfo_rootx() <= cx <= win.winfo_rootx() + w and win.winfo_rooty() <= cy <= win.winfo_rooty() + h
             if time.time() - opened > 0.5 and not in_icon and not in_win and not pinned["on"]:
                 close()
-        root.after(1000 if win is not None else 150, tick)
+        root.after(400 if win is not None else 150, tick)
     tick()
     root.mainloop()
 
@@ -377,12 +396,28 @@ def start_service_once():
         notify("Agent service started" if r.returncode == 0 else "Could not start the agent service ( access denied or disabled )")
 
 
+_mutex = None
+
+
+def already_running():
+    """one tray app only: a named mutex, the second copy exits ( the first one keeps the icon )"""
+    global _mutex
+    try:
+        _mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Global\\RigControlTrayApp")
+        return ctypes.windll.kernel32.GetLastError() == 183
+    except Exception:
+        return False
+
+
 def main():
     global icon
+    if already_running():
+        return
     icon = pystray.Icon("rigcontrol-tray", make_icon(COLORS["unknown"]), "RigControl agent", build_menu())
 
     def setup(i):
         i.visible = True
+        hook_mouse(i)
         threading.Thread(target=status_loop, daemon=True).start()
         threading.Thread(target=popup_loop, daemon=True).start()
         threading.Thread(target=hover_loop, daemon=True).start()

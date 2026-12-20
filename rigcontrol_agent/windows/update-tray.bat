@@ -23,6 +23,7 @@ if exist "%TRAYEXE%" (
     )
 ) else (
     echo == stopping the running tray app ==
+    taskkill /f /t /im "RigControl Tray.exe" >nul 2>&1
     powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ( $_.CommandLine -like '*rigcontrol_tray.py*' -or $_.Name -eq 'RigControl Tray.exe' ) -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
     timeout /t 2 /nobreak >nul
 )
