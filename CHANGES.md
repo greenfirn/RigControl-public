@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Rings: much smaller, value over the ring
+- What: the ring is 54 px ( was 112 ) and the value is drawn over it on one line, with a small halo so it stays readable, the panel is as wide as the value. Rings still only show with Rings on.
+- Verified: CSS only, not seen in a browser; font size and ring size are guesses, tell me what to change.
+
 ## Rings: circles without the panel rectangle
 - What: with Rings on, a panel that has a ring loses its background, border and background image, only the ring, value and label show. Panels without a ring look as before.
 - Verified: CSS only, not seen in a browser.
