@@ -8313,7 +8313,18 @@ function cpuIdleTotal(rigNames) {
     });
     return { total, lines };
 }
-function coinPowerWatts(type, keys, rigNames) {
+function cpuIdleAll(rigNames) {
+    let total = 0;
+    const lines = [];
+    rigNames.forEach((name) => {
+        const d = rigsState[name]?.data;
+        if (!d || d.exclude_from_totals) return;
+        const r = cpuIdleWattsOf(name);
+        if (r) { total += r.watts; lines.push(`${name}: idle CPU ( system watts ) ${r.watts} W`); }
+    });
+    return { total, lines };
+}
+function coinPowerWatts(type, keys, rigNames, noIdle) {
     let total = 0;
     const lines = [], missing = [];
     rigNames.forEach((name) => {
@@ -8328,13 +8339,13 @@ function coinPowerWatts(type, keys, rigNames) {
             if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
             else missing.push(`${name}: ${brand}`);
             const idleC = cpuIdleWattsOf(name);
-            if (idleC) { total += idleC.watts; lines.push(`${name}: + idle CPU ( system watts ) ${idleC.watts} W`); }
+            if (idleC && !noIdle) { total += idleC.watts; lines.push(`${name}: + idle CPU ( system watts ) ${idleC.watts} W`); }
         } else {
             const w = DataHelper.getTotalGpuPower(d);
             if (w > 0) { total += w; lines.push(`${name}: ${Math.round(w)} W`); }
             else missing.push(`${name}: no GPU power reading`);
             const idle = cpuIdleWattsOf(name);
-            if (idle && !idle.cpuMining) { total += idle.watts; lines.push(`${name}: idle CPU ( system watts ) ${idle.watts} W`); }
+            if (idle && !idle.cpuMining && !noIdle) { total += idle.watts; lines.push(`${name}: idle CPU ( system watts ) ${idle.watts} W`); }
         }
     });
     return { total, lines, missing };
@@ -8386,9 +8397,11 @@ function cpuMiningWatts(rigNames) {
         const w = cpuWattsFor(brand);
         if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
         else missing.push(`${name}: ${brand}`);
-        const idleC = cpuIdleWattsOf(name);
-        if (idleC) { total += idleC.watts; idleSum += idleC.watts; lines.push(`${name}: + idle CPU ( system watts ) ${idleC.watts} W`); }
     });
+    const idleAll = cpuIdleAll(rigNames);
+    total += idleAll.total;
+    idleSum = idleAll.total;
+    idleAll.lines.forEach((l) => lines.push(l));
     return { total, idle: idleSum, lines, missing };
 }
 function coinFeeMinerPct(fees, minerName, algoName) {
@@ -8577,7 +8590,7 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
             if (typeof c.price_usd === "number" && c.price_usd > 0) usdType[type === "cpu" ? "cpu" : "gpu"] += netHs * unit * c.price_usd;
             feeMinerCoinsDay += (fee.gross > 0 ? fee.minerLossHs : 0) * unit;
             feePoolCoinsDay += (fee.gross > 0 ? fee.poolLossHs : hs * (c.pool_fee_pct || 0) / 100) * unit;
-            const pw = coinPowerWatts(type, keys, rigNames);
+            const pw = coinPowerWatts(type, keys, rigNames, true);
             watts += pw.total;
             wattsType[type === "cpu" ? "cpu" : "gpu"] += pw.total;
             lines.push(`${type.toUpperCase()}: ${fmtRateHs(hs, "")}, ${Math.round(pw.total)} W${pw.missing.length ? ` ( no watts for ${pw.missing.length} worker(s) )` : ""}`);
@@ -8595,7 +8608,10 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
             </div>
         `);
     }
-    if (!anyCoin) return out;
+    const idleExtra = cpuIdleAll(rigNames).total;
+    if (!anyCoin && !(idleExtra > 0)) return out;
+    if (!anyCoin) anyPrice = true;
+    wattsAll += idleExtra;
     const cost = wattsAll > 0 && keWh > 0 ? (wattsAll / 1000) * 24 * keWh : null;
     for (const [mult, label] of [[1, "day"], [30, "month"]]) {
         out.push(`
@@ -8784,8 +8800,7 @@ function updateActionStats() {
             <div class="stat-panel-label">GPU Watts</div>
         </div>
     `);
-    const idleCpu = cpuIdleTotal(rigNames);
-    const allWatts = totalWatts + cpuW.total + idleCpu.total;
+    const allWatts = totalWatts + cpuW.total;
     const allCostDay = allWatts > 0 && kwhPrice > 0 ? allWatts / 1000 * 24 * kwhPrice : null;
     const allTip = tipLines(allCostDay !== null ? secFmt(allCostDay) : "")
 ;

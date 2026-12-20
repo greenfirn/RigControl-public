@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Every online worker counts its idle watts once
+
+- What: With system watts included ( CPU Watts click toggle ), every online selected worker adds its idle CPU watts exactly once, whatever it is mining: CPU Watts tile = CPU model watts of CPU-mining workers + idle of all online workers; Total Watts = GPU watts + CPU Watts tile; Earnings | profit / ROI electricity = coin power + idle of all online workers ( no longer added per coin ). Workers excluded from totals are skipped. The per-coin tiles are unchanged.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## Idle watts in the coin earnings / profit / ROI tiles when nothing is mining
+
+- What: System ( idle CPU ) watts of selected workers that are online but mining no coin from coins.json are now added to the power cost of the Earnings | profit tiles and the ROI. If nothing is mining at all the day / month tiles still show, as 0 earnings and the idle electricity as a loss. Follows the CPU Watts click toggle. Total Watts already included these.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
 ## CPU Watts tile: one click toggle for system watts in all info panel calculations
 
 - What: Click the CPU Watts info panel to include / exclude system ( idle CPU ) watts everywhere: CPU Watts, Total Watts and the coin / profit / ROI info panel power costs. Remembered in this browser ( default: included, as before ). When excluded the tile text is a few shades lighter ( `brightness(1.45)` ) and its border a few shades lighter ( 35% white mixed in ), via class `stat-panel-sys-off` in app.css. Only this tile is clickable; no title suffix. The tooltip is just the secondary currency value ( if one is selected ) and a line "with idle watts" / "without idle watts".
