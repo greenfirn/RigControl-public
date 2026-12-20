@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Starred CPU / GPU rows keep coins the worker mined before
+
+- What: The starred rows on CPU / GPU Estimates are no longer only for what a worker mines right now. While a CPU / GPU model mines an algorithm the dashboard remembers its hashrate per single unit ( and the watts ) in this browser ( localStorage `profitLastHsCpu` / `profitLastHsGpu` ); a worker that stops ( or switches to another coin, or is rented out ) keeps its starred rows for every algorithm it was seen mining, using the remembered hashrate and watts. Only for CPU / GPU models that are on your workers now. A brand-new browser has nothing remembered until the worker has mined once while the dashboard is open.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
 ## Coin refresh runs in parallel
 
 - What: The coin refresh ( server start, Refresh now, every refresh interval ) used to fetch the exchange rates and each coin one after another, so one slow or dead site ( 15 s timeout, plus every backup source ) held up everything behind it. The rates and all coins are now fetched at the same time ( up to 8 at once, a URL used by several sources can occasionally be fetched twice ), so a refresh takes about as long as the slowest coin instead of the sum.

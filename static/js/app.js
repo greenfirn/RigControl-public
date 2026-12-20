@@ -22795,6 +22795,10 @@ function profitOwnCpuRows(rows, device) {
     if (!coinProfit || !coinProfit.enabled) return;
     const kwh = Number(coinProfit.kwh_price_usd) || 0;
     const byBrand = new Map();
+    const storeKey = isCpu ? "profitLastHsCpu" : "profitLastHsGpu";
+    let store = {};
+    try { store = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch (e) { store = {}; }
+    let storeDirty = false;
     Object.keys(rigsState).filter((n) => n !== "rigs").forEach((name) => {
         const d = rigsState[name]?.data;
         if (!d || d.exclude_from_totals) return;
@@ -22838,10 +22842,20 @@ function profitOwnCpuRows(rows, device) {
             entries.push({ algo, hs, miner: a.minerName || "", pool: `${a.pool || ""} ${a.pool_url || ""}`.trim(), cpu: isCpu });
             algoTotals[algo] = (algoTotals[algo] || 0) + hs;
         });
-        if (!entries.length) return;
         units.forEach((u) => {
         const brand = u.brand;
-        const watts = u.watts;
+        let ents = entries, fr = u.frac, watts = u.watts;
+        const mem = store[brand] || (store[brand] = { watts: 0, algos: {} });
+        if (entries.length) {
+            entries.forEach((e) => { mem.algos[coinAlgoKey(e.algo)] = { algo: e.algo, hs: e.hs * u.frac / u.cnt, miner: e.miner, pool: e.pool }; });
+            if (u.watts > 0) mem.watts = u.watts / u.cnt;
+            storeDirty = true;
+        } else {
+            ents = Object.values(mem.algos).map((e) => ({ algo: e.algo, hs: e.hs * u.cnt, miner: e.miner, pool: e.pool, cpu: isCpu }));
+            fr = 1;
+            if (mem.watts > 0) watts = mem.watts * u.cnt;
+        }
+        if (!ents.length) return;
         const b = byBrand.get(brand) || { brand, workers: [], coins: new Map(), n: 0 };
         b.workers.push(name);
         b.n += u.cnt;
@@ -22849,8 +22863,8 @@ function profitOwnCpuRows(rows, device) {
             const c = coinProfit.coins[sym];
             if (!c || !(c.worker_types || []).includes(isCpu ? "cpu" : "gpu") || !(c.network_hashrate_hs > 0) || !(c.block_time_s > 0) || !(c.reward_coins >= 0) || !(c.price_usd > 0)) return;
             const keys = new Set((c.algos || []).map(coinAlgoKey));
-            if (!entries.some((e) => keys.has(coinAlgoKey(e.algo)))) return;
-            const net = coinFeeNet(c, keys, isCpu, entries).net * u.frac;
+            if (!ents.some((e) => keys.has(coinAlgoKey(e.algo)))) return;
+            const net = coinFeeNet(c, keys, isCpu, ents).net * fr;
             if (!(net > 0)) return;
             const coinsDay = (86400 / c.block_time_s) * c.reward_coins * net / c.network_hashrate_hs;
             const rev = coinsDay * c.price_usd;
@@ -22862,6 +22876,7 @@ function profitOwnCpuRows(rows, device) {
         byBrand.set(brand, b);
         });
     });
+    if (storeDirty) { try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ } }
     byBrand.forEach((b) => {
         const n = Math.max(1, b.n);
         const list = [...b.coins.entries()].map(([sym, e]) => ({ ticker: sym, revenue: e.rev / n, profit: (e.rev - e.cost) / n, yield: e.coinsDay / n })).sort((x, y) => y.profit - x.profit);
