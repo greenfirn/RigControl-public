@@ -3180,14 +3180,20 @@ h1 {
 .quick-actions-row {
     justify-content: flex-start;
 }
-#refresh-modal .cmd-btn.secondary {
+#refresh-modal .cmd-btn.secondary,
+#profit-coins-panel .cmd-btn.secondary {
     min-width: auto;
     padding: 0 0.8em;
     font-size: var(--font-size-btn-secondary);
     opacity: 0.9;
 }
-#refresh-modal .cmd-btn.secondary:hover {
+#refresh-modal .cmd-btn.secondary:hover,
+#profit-coins-panel .cmd-btn.secondary:hover {
     opacity: 1;
+}
+#profit-coins-panel .cmd-btn {
+    width: auto;
+    white-space: nowrap;
 }
 .status-info-horizontal {
     display: flex;

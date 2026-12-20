@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels tab: same button fonts as the Settings tabs
+
+- What: The buttons of the moved Coin Profit Panels panel had lost the Settings dialog's button rules ( `#refresh-modal .cmd-btn.secondary` font size, padding, opacity ) because they were scoped to the Settings dialog; the same rules now also apply inside `#profit-coins-panel`. Input, text area and hint fonts already come from shared rules.
+- Verified: CSS only, not run in a browser. If some other text in the panel still looks a different size, tell me which ( I could not compare it on screen ).
+
 ## Coin Profit Panels title removed inside the tab
 
 - What: The "Coin Profit Panels" group title at the top of the Profitability > Coin Profit Panels tab content is removed ( the tab button already says it ); the box and its options are unchanged.
