@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Plain stop-service.bat and restart-service.bat
+
+- What: New `rigcontrol_agent/windows/stop-service.bat` ( administrator: stops the service rigcontrol-agent, the agent is asked to exit through `stop.request`, ended after 20 s when stuck; the miners keep running, nothing is disabled or changed ) and `restart-service.bat` ( stops the service if it is running, then starts it; the start type is not changed ). Both take `--nopause`, wait 10 s at the end like the other bats. `start-service.bat` stays as it was ( it also sets the start type ). `update.bat` downloads the two files; README-windows-services.txt mentions them.
+- Verified: text only, not run on Windows. Rerun tools\make-sha256sums.bat so they are in SHA256SUMS.
+
+## install-service.bat: replacing an existing service no longer hangs
+
+- What: "The service rigcontrol-agent exists, replacing it" waited on `nssm stop`, which runs into the agent not reacting to the console stop under NSSM. It now stops the service in the background ( `net stop` ), writes `stop.request` ( the agent exits, the miners keep running ), waits up to 20 seconds for the agent process to be gone, ends it if it is still there, then removes the service and installs the new one. Same approach as kill-service.bat / update.bat.
+- Verified: text edit only, not run on Windows. If you are stuck right now: press Ctrl+C, run `sc stop rigcontrol-agent` ( or end the python process of the agent in Task Manager ) and run install-service.bat again.
+
 ## Windows service starts through the tray app ( on demand )
 
 - What: When the tray app is installed ( `install-service.bat` finds `rigcontrol_tray.py` and the .venv's pythonw ) the service `rigcontrol-agent` is set to start on demand instead of at boot, the service ACL lets logged in users start / stop it ( `sc sdset`, interactive users get start / stop / pause ) and the tray app starts the service when it starts ( a startup app, at logon ). Turn "RigControl Tray" off in Task Manager > Startup apps and the service does not start by itself. `kill-service.bat` leaves the service on demand ( not disabled ) when the tray entry exists, `start-service.bat` sets on demand too, so after a kill the service starts again at the next logon through the tray; without the tray installed everything works as before ( auto start, a kill disables ). The tray starts the service only when it is stopped, once, when the app starts. A worker that has no one logging in ( no desktop session ) does not get the service started: keep the old behaviour there by not installing the tray ( delete `rigcontrol_tray.py` before running install-service.bat ).

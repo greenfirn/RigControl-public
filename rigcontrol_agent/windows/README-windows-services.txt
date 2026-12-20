@@ -20,7 +20,8 @@ follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-s
 from the agent's miners folder ), the fan curve and any agent in a window, then sets the fans back to automatic with py-nvtool --setfan 0. It also disables the service so it does not start at boot
 ( to use it again run start-service.bat: it enables the service and starts it ).
 update.bat stops and starts the
-service for you ( run it as administrator ).
+service for you ( run it as administrator ). stop-service.bat only stops the service ( the agent exits, the miners keep running, nothing is disabled ) and
+restart-service.bat stops it if it runs and starts it again ( the start type is not changed ), both as administrator.
 Tray icon ( rigcontrol_tray.py )
 -----------------------------
 A service has no desktop, so the tray icon is a small separate program: install-service.bat adds it to the Windows startup apps

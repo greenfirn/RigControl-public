@@ -41,11 +41,27 @@ if errorlevel 1 (
 )
 
 sc query %SVC% >nul 2>&1
-if not errorlevel 1 (
-    echo The service %SVC% exists, replacing it.
-    "%NSSM%" stop %SVC% >nul 2>&1
-    "%NSSM%" remove %SVC% confirm
-)
+if errorlevel 1 goto svcfree
+echo The service %SVC% exists, replacing it.
+echo == stopping the service ^( the agent is asked to exit, the miners keep running ^) ==
+start "" /b cmd /c "net stop %SVC% >nul 2>&1"
+timeout /t 2 /nobreak >nul
+echo.> "%DIR%\stop.request"
+set "WAITN=0"
+:waitold
+powershell -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rigcontrol_agent_win.py*' -and $_.ProcessId -ne $PID -and $_.Name -notlike 'nssm*' }) { exit 1 }"
+if not errorlevel 1 goto oldgone
+set /a WAITN+=1
+if %WAITN% GEQ 20 goto oldstuck
+timeout /t 1 /nobreak >nul
+goto waitold
+:oldstuck
+echo the agent did not exit in 20 seconds, ending it ...
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rigcontrol_agent_win.py*' -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+:oldgone
+del /q "%DIR%\stop.request" >nul 2>&1
+"%NSSM%" remove %SVC% confirm
+:svcfree
 
 mkdir "%DIR%\logs" >nul 2>&1
 "%NSSM%" install %SVC% "%PY%" rigcontrol_agent_win.py
