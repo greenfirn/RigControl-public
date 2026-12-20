@@ -11532,11 +11532,19 @@ body #coins-hw-modal .cmd-dialog { width: min(620px, 94vw); max-height: 86vh; }
     padding: 0 8px;
 }
 .coins-opt-title {
-    font-size: 11px;
-    opacity: 0.7;
-    margin-bottom: 4px;
+    font-size: var(--font-size-section-header);
+    font-weight: 600;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: var(--text-accent);
+    margin-bottom: 6px;
+}
+.coins-options-area .coins-opt-group.coins-opt-full {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    border-left: 0;
+    border-top: 1px solid var(--border-modal);
+    padding-top: 8px;
 }
 .coins-opt-row {
     display: flex;
@@ -11597,3 +11605,18 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 .color-scheme-style-scroll-wrap > .color-scheme-style-row > .color-scheme-group { flex: 0 1 auto; max-width: 100%; }
 .toolbar-icon-row > .toolbar-style-lock-field { flex: 0 0 100%; }
 .color-scheme-group-panel-style .stat-panel-style-field:has(#info-panel-image-fit-select) { grid-column: 2 / -1; }
+
+.profit-sub-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.profit-sub-panel.hidden {
+    display: none;
+}
+.profit-sub-panel .profit-table-frame {
+    border: 2px solid var(--border-frame);
+    border-radius: 6px;
+    padding: 8px;
+    box-sizing: border-box;
+}

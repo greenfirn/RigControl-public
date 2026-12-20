@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels: rows, blue titles
+
+- What: "CPU watts per model" and "Hardware" are now each on their own full-width row ( Hardware last ) in the groups frame, separated by a divider line. The group titles use the same style as the other tabs' section headers ( section header font size, bold, upper case, accent blue ).
+- Verified: HTML / CSS only, not run in a browser. The other font complaint ( "looks un styled" ) is not identified yet: tell me which text.
+
+## Profitability estimate tabs: upper content and list each in a frame
+
+- What: On the hashrate.no sub tabs ( GPU / CPU / Coins Estimate ) the content above the list ( title, link, note, API key row, info line, filter row ) is now in one frame ( `tab-upper-frame` ) and the list table in its own frame ( 2px `--border-frame`, rounded, 8px padding ) like the lists of the Overclocking / Fan / Flightsheet tabs. The details / custom sections between them are unchanged.
+- Verified: `node --check static/js/app.js`, CSS. Not run in a browser.
+
 ## Profitability tab: no extra frame around all the sub tabs
 
 - What: The outer frame around the Profitability sub tab bar and its content ( 2px border + padding ) is removed, so the new Coin Profit Panels frames ( and the estimate tabs' content ) reach the edge like on the other main tabs. Only the outer frame; the inner frames keep their borders.

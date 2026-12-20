@@ -23228,10 +23228,13 @@ function profitBuildPanel(sub) {
     const panel = document.createElement("div");
     panel.className = "profit-sub-panel hidden";
     panel.dataset.sid = sub.id;
+    const upper = document.createElement("div");
+    upper.className = "tab-upper-frame profit-upper-frame";
+    panel.appendChild(upper);
     const ph = document.createElement("div");
     ph.className = "section-header";
     ph.textContent = sub.title || sub.label;
-    panel.appendChild(ph);
+    upper.appendChild(ph);
     if (sub.site_url) {
         const site = document.createElement("a");
         site.href = sub.site_url;
@@ -23240,7 +23243,7 @@ function profitBuildPanel(sub) {
         site.className = "profit-site-link";
         site.textContent = sub.site_label || `${sub.label} website \u2197`;
         site.title = `Open ${sub.site_url} in a new tab`;
-        panel.appendChild(site);
+        upper.appendChild(site);
     }
     const note = document.createElement("div");
     note.className = "input-help";
@@ -23253,7 +23256,7 @@ function profitBuildPanel(sub) {
         a.textContent = " ( docs )";
         note.appendChild(a);
     }
-    panel.appendChild(note);
+    upper.appendChild(note);
     const row = document.createElement("div");
     row.className = "fs-slot-writes fs-install-services profit-key-row";
     const keyLabel = document.createElement("label");
@@ -23312,14 +23315,14 @@ function profitBuildPanel(sub) {
     }
     if (sub.shares && !Object.values(sub.params || {}).some((v) => String(v).includes("%KWH%"))) [kwhLabel, kwh, kwhSave].forEach((el) => el.classList.add("hidden"));
     row.append(kwhLabel, kwh, kwhSave, keyLabel, key, save);
-    panel.appendChild(row);
+    upper.appendChild(row);
     const info = document.createElement("div");
     info.className = "input-help profit-info";
-    panel.appendChild(info);
+    upper.appendChild(info);
     const frow = document.createElement("div");
     frow.className = "fs-slot-writes fs-install-services profit-filter-row";
     frow.append(fLabel, filter, refresh);
-    panel.appendChild(frow);
+    upper.appendChild(frow);
     const view = document.createElement("div");
     view.className = "profit-view hidden";
     panel.appendChild(view);
