@@ -11669,3 +11669,26 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 .profit-key-slot.hidden {
     display: none;
 }
+
+#profit-modal input[type="number"]::-webkit-outer-spin-button,
+#profit-modal input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: auto !important;
+    opacity: 1 !important;
+    margin: 0;
+    height: 22px;
+}
+#profit-modal input[type="number"]::-moz-number-spin-box {
+    display: block !important;
+    opacity: 1 !important;
+}
+#profit-modal input[type="number"] {
+    -moz-appearance: number-input;
+}
+#profit-coins-panel .coins-opt-row > label,
+#profit-coins-panel .checkbox-label,
+#profit-coins-panel .input-help {
+    font-weight: 400;
+}
+#profit-coins-panel .coins-opt-row > label {
+    font-size: var(--font-size-input);
+}

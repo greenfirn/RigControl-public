@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels: normal-weight text, bigger number spin arrows
+
+- What: In the Profitability dialog the number boxes get the same large up / down spin buttons as the number boxes in Settings ( `-webkit-appearance: auto`, 22px high ), and the labels, checkbox texts and hint lines of the Coin Profit Panels tab are set to normal weight with the input font size. The section titles stay bold ( blue ).
+- Verified: CSS only, not run in a browser. I could not find a rule that makes the rest of the text bold, so if something is still bold tell me which text ( a screenshot helps ).
+
 ## Coin Profit Panels: Electricity on its own line, above Default CPU watts
 
 - What: In Power and cost the "Electricity ( USD per kWh, currency set in Settings > Server )" field is on its own line, above the Default CPU watts / Idle CPU line. Ids unchanged.
