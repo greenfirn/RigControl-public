@@ -34,6 +34,20 @@ if errorlevel 1 (
     if not defined NOPAUSE timeout /t 10
     exit /b 1
 )
+if exist "%TRAYEXE%" (
+    reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" 2>nul | find /i "RigControl Tray.exe" >nul
+    if errorlevel 1 (
+        reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+        if not errorlevel 1 (
+            reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /t REG_SZ /d "\"%TRAYEXE%\"" /f >nul 2>&1
+            if errorlevel 1 (
+                echo NOTE: the startup entry still starts the python script ^( "pythonw.exe" in Task Manager ^), run update-tray.bat or install-service.bat as administrator once to point it at RigControl Tray.exe.
+            ) else (
+                echo The startup entry now starts RigControl Tray.exe.
+            )
+        )
+    )
+)
 echo == starting the tray app ==
 if exist "%TRAYEXE%" (
     start "" "%TRAYEXE%"
