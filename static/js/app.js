@@ -8736,7 +8736,7 @@ function decorateStatRings(bar) {
         }
         const box = document.createElement("div");
         box.className = "stat-ring-box";
-        box.innerHTML = `<svg class="stat-ring-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="var(--surface-panel)" stroke="rgba(128,128,128,0.25)" stroke-width="6"/>${arcs}</svg>`;
+        box.innerHTML = `<svg class="stat-ring-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="var(--surface-flat)" stroke="rgba(128,128,128,0.25)" stroke-width="6"/>${arcs}</svg>`;
         const text = document.createElement("div");
         text.className = "stat-ring-text";
         v.parentNode.insertBefore(box, v);

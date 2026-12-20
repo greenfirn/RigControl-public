@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Rings: circle background uses the flat surface color
+- What: the filled circle behind the value and title uses `--surface-flat` ( the theme's `color-surface-flat`, the flat dark background ) instead of the panel surface, so a theme changes it.
+- Verified: `node --check` only, not seen in a browser.
+
 ## Info panel defaults: single row, Workers and AUX Services hidden
 - What: defaults for a browser with nothing saved yet: **Rows** = Single row, wraps, and the Workers and AUX Services tiles are hidden ( tick them again in the info panels list ). A browser that already saved its info panel style keeps its Rows value only if it had saved one ( an older save without Rows now gets Single ); a saved hidden-tiles list is kept as it is, so already set up browsers don't change their tiles.
 - Verified: `node --check` only, not seen in a browser.
