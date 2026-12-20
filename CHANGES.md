@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability: API key row and fetched line without a frame
+
+- What: The API key / electricity row and the fetched line above the sub tabs have no border or padding any more ( less space used ), only a small gap below.
+- Verified: HTML / CSS only, not run in a browser.
+
 ## Profitability: one fetched message line below the API key row
 
 - What: The "Fetched ... Calls used ..." line of the selected hashrate.no sub tab now sits in the frame above the sub tabs, directly below the electricity / API key row ( the same element, moved along with the row ), so there is one such line, not one inside each tab.

@@ -11657,8 +11657,14 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 }
 
 .profit-key-slot {
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+}
+.profit-key-slot .profit-key-row,
+.profit-key-slot .profit-info {
     margin-top: 0;
-    margin-bottom: 12px;
+    margin-bottom: 4px;
 }
 .profit-key-slot.hidden {
     display: none;
