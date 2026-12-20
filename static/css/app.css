@@ -11692,3 +11692,19 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 #profit-coins-panel .coins-opt-row > label {
     font-size: var(--font-size-input);
 }
+
+#profit-coins-panel input[type="number"] {
+    font-size: var(--font-size-input-lg);
+    padding: 6px 4px 6px 8px;
+    height: 34px;
+    box-sizing: border-box;
+}
+#profit-coins-panel input[type="number"]::-webkit-outer-spin-button,
+#profit-coins-panel input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: auto !important;
+    opacity: 1 !important;
+    margin: 0;
+    height: 30px;
+    width: 22px;
+    cursor: pointer;
+}

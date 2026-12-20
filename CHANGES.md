@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coin Profit Panels: bigger spin arrows on the number boxes
+
+- What: The number boxes of the Coin Profit Panels tab ( Electricity per kWh, Default / Idle CPU watts, refresh minutes, CPU watts, system price ... ) are 34px high with the larger input font, and their up / down spin buttons are 30px high and 22px wide ( were the browser's small default ).
+- Verified: CSS only, not run in a browser ( spin button sizing differs by browser: Chromium honours the size, Firefox keeps its own, tell me which one you use if it is still small ).
+
 ## Coin Profit Panels: normal-weight text, bigger number spin arrows
 
 - What: In the Profitability dialog the number boxes get the same large up / down spin buttons as the number boxes in Settings ( `-webkit-appearance: auto`, 22px high ), and the labels, checkbox texts and hint lines of the Coin Profit Panels tab are set to normal weight with the input font size. The section titles stay bold ( blue ).
