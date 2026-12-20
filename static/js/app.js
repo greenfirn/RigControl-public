@@ -22589,6 +22589,19 @@ function profitRenderCoins(sub, panel, view, found) {
         r.myHs = m.reduce((a, w) => a + w.hs, 0);
         r.watts = m.reduce((a, w) => a + w.watts, 0);
         r.rigs = [...new Set(m.flatMap((w) => [...w.rigs]))];
+        r.myLast = false;
+        const cdef = coinProfit && coinProfit.coins && coinProfit.coins[r.ticker];
+        if (!(r.myHs > 0) && cdef && cdef.last_hashrate) {
+            let lhs = 0, lw = 0;
+            const lrigs = new Set();
+            profitSavedUnits().forEach((u) => {
+                if (!(cdef.worker_types || []).includes(u.type)) return;
+                const v = Number(cdef.last_hashrate[u.model]);
+                if (!(v > 0)) return;
+                lhs += v * u.cnt; lw += u.watts * u.cnt; lrigs.add(u.rig);
+            });
+            if (lhs > 0) { r.myHs = lhs; r.watts = lw; r.rigs = [...lrigs]; r.myLast = true; }
+        }
         r.myRev = r.myHs > 0 && Number.isFinite(r.revHs) ? r.myHs * r.revHs : NaN;
         const cost = r.watts > 0 ? (r.watts / 1000) * 24 * kwh : NaN;
         r.cost = cost;
@@ -22607,6 +22620,20 @@ function profitRenderCoins(sub, panel, view, found) {
         const e = custom.find((x) => x.ticker === r.ticker);
         const c = e ? custCalc(e, r) : null;
         r.cust = c ? c.profit : NaN;
+        r.myCustom = false;
+        if (e) {
+            const chs = Number(e.hs) * ((PROFIT_UNITS.find((u) => u[0] === e.unit) || PROFIT_UNITS[0])[1]);
+            if (chs > 0) {
+                r.myHs = chs;
+                r.watts = Number(e.watts) > 0 ? Number(e.watts) : 0;
+                r.rigs = [];
+                r.myLast = false;
+                r.myCustom = true;
+                r.myRev = c.rev;
+                r.cost = c.cost;
+                r.myProfit = c.profit;
+            }
+        }
     });
     const vh = document.createElement("div");
     vh.className = "profit-view-bar";
@@ -22686,7 +22713,15 @@ function profitRenderCoins(sub, panel, view, found) {
     addBtn.addEventListener("click", () => {
         if (!addSel.value) return;
         const list = profitCustomLoad(sub.id);
-        list.push({ ticker: addSel.value, hs: "", unit: "MH/s", watts: "" });
+        const mr = rows.find((x) => x.ticker === addSel.value);
+        let fhs = "", funit = "MH/s", fw = "";
+        if (mr && mr.myHs > 0) {
+            const un = PROFIT_UNITS.slice().reverse().find((u) => mr.myHs >= u[1]) || PROFIT_UNITS[0];
+            funit = un[0];
+            fhs = String(Math.round((mr.myHs / un[1]) * 1000) / 1000);
+            if (mr.watts > 0) fw = String(Math.round(mr.watts));
+        }
+        list.push({ ticker: addSel.value, hs: fhs, unit: funit, watts: fw });
         profitCustomSave(sub.id, list);
         profitRenderView(sub);
     });
@@ -22773,7 +22808,7 @@ function profitRenderCoins(sub, panel, view, found) {
         [x.d1, x.d7, x.d30].forEach((v) => profitCell(tr, profitPct(v), profitSignClass(v)));
         profitCell(tr, Number.isFinite(x.netHs) ? fmtRateHs(x.netHs, "") : "-");
         profitCell(tr, profitPerUnit(x.revHs));
-        profitCell(tr, x.myHs > 0 ? fmtRateHs(x.myHs, "") : "-");
+        profitCell(tr, x.myHs > 0 ? fmtRateHs(x.myHs, "") + (x.myCustom ? " ( custom )" : x.myLast ? " ( last )" : "") : "-");
         profitCell(tr, Number.isFinite(x.myRev) ? profitUsd(x.myRev) : "-");
         profitCell(tr, Number.isFinite(x.myProfit) ? profitUsd(x.myProfit) : "-", Number.isFinite(x.myProfit) ? (x.myProfit < 0 ? "profit-neg" : "profit-pos") : "");
         profitCell(tr, Number.isFinite(x.cust) ? profitUsd(x.cust) : "-", Number.isFinite(x.cust) ? (x.cust < 0 ? "profit-neg" : "profit-pos") : "");
@@ -22825,6 +22860,34 @@ function _lhUnit(v) {
     for (const u of [1e18, 1e15, 1e12, 1e9, 1e6, 1e3]) if (v >= u) return u;
     return 1;
 }
+function profitShortCpu(rawCpu) {
+    rawCpu = String(rawCpu || "");
+    const rm = rawCpu.match(/(Ryzen\s+(?:Threadripper\s+(?:PRO\s+)?|AI\s+)?(?:[3579]\s+)?(?:PRO\s+)?[A-Za-z]*\d{3,5}[A-Za-z0-9]*)|(EPYC\s+\w+)|(Core\(TM\)\s*(?:Ultra\s+\d\s+)?i?\d?-?\w+)|(Xeon[^@]*?\w*-?\d{4}\w*)/i);
+    let brand = rm ? rm[0].replace(/\(TM\)|\(R\)/g, "").replace(/\s+/g, " ").trim() : rawCpu.replace(/\(TM\)|\(R\)|\bCPU\b|\bProcessor\b|\d+-Core|@.*$|^(AMD|Intel)\s+/gi, "").replace(/\s+/g, " ").trim();
+    if (/^Core\s+i/i.test(brand) === false && /^i\d-/i.test(brand)) brand = "Core " + brand;
+    return brand;
+}
+function profitShortGpu(full) {
+    full = String(full || "").trim();
+    const mm = full.match(/\b(RTX|GTX|GT|RX|Arc|Radeon\s+VII|Titan)\s*([A-Z]?\d{3,4}[A-Za-z]?)(\s+(?:Ti|SUPER|XTX|XT|GRE))*(?:\s+Ti)?/i);
+    return mm ? mm[0].replace(/\s+/g, " ").trim() : full;
+}
+function profitSavedUnits() {
+    const out = [];
+    Object.keys(rigsState).filter((n) => n !== "rigs").forEach((name) => {
+        const d = rigsState[name]?.data;
+        if (!d || d.exclude_from_totals) return;
+        const rawCpu = (wdCpuInfo(d) || {}).brand || "";
+        const cpu = profitShortCpu(rawCpu);
+        if (cpu) { const w = cpuWattsFor(rawCpu); out.push({ model: cpu, type: "cpu", cnt: 1, watts: w ? w.watts : 0, rig: name }); }
+        let g = DataHelper.getGpus(d);
+        if (!g || !g.length) g = DataHelper.getAllGpus(d) || [];
+        const cnt = new Map();
+        g.forEach((x) => { const m = profitShortGpu(DataHelper.getGpuName(x)); if (m) cnt.set(m, (cnt.get(m) || 0) + 1); });
+        cnt.forEach((n, m) => out.push({ model: m, type: "gpu", cnt: n, watts: 0, rig: name }));
+    });
+    return out;
+}
 function profitOwnCpuRows(rows, device) {
     const isCpu = device === "cpu";
     if (!coinProfit || !coinProfit.enabled) return;
@@ -22841,9 +22904,7 @@ function profitOwnCpuRows(rows, device) {
         const units = [];
         if (isCpu) {
             const rawCpu = (wdCpuInfo(d) || {}).brand || "";
-            const rm = rawCpu.match(/(Ryzen\s+(?:Threadripper\s+(?:PRO\s+)?|AI\s+)?(?:[3579]\s+)?(?:PRO\s+)?[A-Za-z]*\d{3,5}[A-Za-z0-9]*)|(EPYC\s+\w+)|(Core\(TM\)\s*(?:Ultra\s+\d\s+)?i?\d?-?\w+)|(Xeon[^@]*?\w*-?\d{4}\w*)/i);
-            let brand = rm ? rm[0].replace(/\(TM\)|\(R\)/g, "").replace(/\s+/g, " ").trim() : rawCpu.replace(/\(TM\)|\(R\)|\bCPU\b|\bProcessor\b|\d+-Core|@.*$|^(AMD|Intel)\s+/gi, "").replace(/\s+/g, " ").trim();
-            if (/^Core\s+i/i.test(brand) === false && /^i\d-/i.test(brand)) brand = "Core " + brand;
+            const brand = profitShortCpu(rawCpu);
             if (brand) { const w0 = cpuWattsFor(rawCpu); units.push({ brand, frac: 1, watts: w0 ? w0.watts : 0, cnt: 1 }); }
         } else {
             let g = DataHelper.getGpus(d);
@@ -22853,8 +22914,7 @@ function profitOwnCpuRows(rows, device) {
             const models = new Map();
             g.forEach((x, i) => {
                 const full = String(DataHelper.getGpuName(x) || "").trim();
-                const mm = full.match(/\b(RTX|GTX|GT|RX|Arc|Radeon\s+VII|Titan)\s*([A-Z]?\d{3,4}[A-Za-z]?)(\s+(?:Ti|SUPER|XTX|XT|GRE))*(?:\s+Ti)?/i);
-                const m = mm ? mm[0].replace(/\s+/g, " ").trim() : full;
+                const m = profitShortGpu(full);
                 if (!m) return;
                 const idx = x.index ?? i;
                 const u = models.get(m) || { brand: m, hr: 0, watts: 0, cnt: 0 };

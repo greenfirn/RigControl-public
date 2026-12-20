@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Coins Estimate: a custom row fills the "Your ..." columns
+
+- What: A coin with a "Custom hashrate and power" row now shows that row's numbers in the table's "Your hashrate" ( marked "( custom )" ), "Your revenue / day" and "Your profit / day" columns too ( instead of what your workers mine / last known ), as well as in "Custom profit / day". Remove the custom row to see your own numbers again. The detail panel of the coin uses the same numbers.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## Coins Estimate custom row starts with your numbers
+
+- What: "+ Add" in "Custom hashrate and power" now fills the new row's hashrate ( in a fitting unit ) and power W with your own numbers for that coin ( live hashrate and watts of the workers mining it, or the last known hashrate x your CPUs / GPUs, same as the "Your hashrate" column ). Blank when you have no numbers for the coin; you can still edit both.
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
+## Coins Estimate: your hashrate from the last known hashrate when not mining
+
+- What: A coin on the Coins Estimate tab that none of your workers mines right now now shows "Your hashrate" ( marked "( last )" ), revenue and profit from the last known per-model hashrate in coins.json ( `last_hashrate` ) times the number of those CPUs / GPUs on your workers ( offline ones included ). Power is the CPU model watts for CPUs ( GPUs: none known, so no power cost counted for them ); idle watts are not added. Coins mined right now still use the live hashrate. The CPU / GPU short model names are now shared helpers ( same names as before ).
+- Verified: `node --check static/js/app.js` only. Not run in a browser.
+
 ## Hashrate columns on the GPU / CPU Estimates tables
 
 - What: Two new columns after "Best coin": "Hashrate" = the hashrate hashrate.no's answer gives for the best coin ( read from the best-profit object's `hashrate` / `hashRate` / `hash_rate`, shown as H/s, blank when the answer has none ) and "My hashrate" = the hashrate per single CPU / GPU used for the starred rows ( measured now, or the last known one from coins.json ). The Coins Estimate tab already has "Your hashrate".
