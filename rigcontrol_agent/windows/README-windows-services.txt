@@ -21,6 +21,23 @@ from the agent's miners folder ), the fan curve and any agent in a window, then 
 ( to use it again run start-service.bat: it enables the service and starts it ).
 update.bat stops and starts the
 service for you ( run it as administrator ).
+Tray icon ( rigcontrol_tray.py )
+-----------------------------
+A service has no desktop, so the tray icon is a small separate program: install-service.bat adds it to the Windows startup apps
+( the registry Run key HKLM\...\CurrentVersion\Run, entry "RigControl Tray": it shows in Task Manager > Startup apps where you can enable or
+disable it, runs .venv\Scripts\pythonw.exe rigcontrol_tray.py without a window at logon of any user ), starts it now and
+installs pystray and Pillow into the .venv ( they are in requirements.txt too ). remove-service.bat removes the entry. You can also just run it
+by hand:  .venv\Scripts\pythonw.exe rigcontrol_tray.py   ( or python rigcontrol_tray.py to see errors ). The icon is the dashboard's favicon
+( rigcontrol_tray.ico ) with a dot: green = the service runs, red = stopped, grey = not installed. Right click menu:
+Stop CPU / GPU / AUX, Restart CPU / GPU / AUX ( the same as cpu.stop / cpu.restart ... from the dashboard: they are written as tray-*.request
+files in the agent folder that the agent runs ), Stop all ( stops the three slots ), Kill service ( asks first, then runs kill-service.bat:
+the miners are stopped, the service is stopped and disabled, the fans are set back to automatic, the tray icon stays ) and Kill and exit ( the
+same, then the tray icon exits too ). Kill needs administrator rights: a startup app runs without them, so Windows asks ( UAC ) when you pick Kill service / Kill and
+exit. With the tray icon installed the service is set to start on demand, not at boot: the tray app starts it when it starts at logon ( the
+service ACL lets logged in users start / stop it ), so if you disable "RigControl Tray" in Task Manager > Startup apps the service does not start by
+itself. A kill leaves it on demand ( it starts again at the next logon through the tray ); without the tray icon installed the service
+still starts at boot and a kill disables it ( start-service.bat enables and starts it again ). Not tested on a real rig.
+
 Only the agent is the service, the miners and the fan curve are started by the agent as before. A service has no desktop, so the
 miner consoles are not visible: the agent still reads them for the dashboard's miner log view, or set MINER_CONSOLE=0 in
 rigcontrol_agent.conf and the miner output goes to miner-control\logs\miner-<slot>.log. Stopping the service may stop the miners with

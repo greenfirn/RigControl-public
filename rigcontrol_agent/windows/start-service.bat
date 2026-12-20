@@ -17,7 +17,8 @@ if errorlevel 1 (
 )
 
 echo == enabling the %SVC% service ^( starts at boot ^) ==
-sc config %SVC% start= auto
+reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+if errorlevel 1 ( sc config %SVC% start= auto ) else ( sc config %SVC% start= demand )
 if errorlevel 1 (
     echo ERROR: could not enable the service.
     pause

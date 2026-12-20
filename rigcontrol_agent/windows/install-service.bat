@@ -57,7 +57,9 @@ if errorlevel 1 (
 "%NSSM%" set %SVC% AppDirectory "%DIR%"
 "%NSSM%" set %SVC% DisplayName "RigControl Agent"
 "%NSSM%" set %SVC% Description "RigControl worker agent: telemetry, miner control, fan curve"
-"%NSSM%" set %SVC% Start SERVICE_AUTO_START
+set "TRAYOK=0"
+if exist "%DIR%\rigcontrol_tray.py" if exist "%DIR%\.venv\Scripts\pythonw.exe" set "TRAYOK=1"
+if "%TRAYOK%"=="1" ( "%NSSM%" set %SVC% Start SERVICE_DEMAND_START ) else ( "%NSSM%" set %SVC% Start SERVICE_AUTO_START )
 "%NSSM%" set %SVC% AppEnvironmentExtra PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
 "%NSSM%" set %SVC% AppStdout "%DIR%\logs\agent.log"
 "%NSSM%" set %SVC% AppStderr "%DIR%\logs\agent.log"
@@ -69,9 +71,19 @@ if errorlevel 1 (
 "%NSSM%" set %SVC% AppThrottle 10000
 "%NSSM%" set %SVC% AppStopMethodConsole 4000
 "%NSSM%" start %SVC%
+if "%TRAYOK%"=="1" sc sdset %SVC% "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)S:(AU;FA;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;WD)" >nul
 echo.
-echo Service %SVC% installed and started ^( starts at boot, restarts 5 seconds after the agent exits ^).
+echo Service %SVC% installed and started ^( restarts 5 seconds after the agent exits; with the tray icon app it starts at logon through the tray app, not at boot by itself, disable the tray in Task Manager ^> Startup apps and it does not start ^).
 echo Log:  %DIR%\logs\agent.log    follow it with:  powershell Get-Content "%DIR%\logs\agent.log" -Wait -Tail 50
+
+set "TRAYPYW=%DIR%\.venv\Scripts\pythonw.exe"
+if exist "%DIR%\rigcontrol_tray.py" if exist "%TRAYPYW%" (
+    echo == installing the tray icon ^( a startup app: Task Manager, Startup apps, can disable it ^) ==
+    "%DIR%\.venv\Scripts\python.exe" -m pip install pystray Pillow >nul 2>&1
+    powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rigcontrol_tray.py*' -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+    reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /t REG_SZ /d "\"%TRAYPYW%\" \"%DIR%\rigcontrol_tray.py\"" /f >nul
+    if errorlevel 1 ( echo WARNING: could not add the tray icon to the startup apps. ) else ( start "" "%TRAYPYW%" "%DIR%\rigcontrol_tray.py" )
+)
 echo Stop / start:  net stop %SVC%   /   net start %SVC%      Remove: remove-service.bat
 echo update.bat stops and starts the service for you ^( run it as administrator ^).
 echo The miners are started by the service too ^( no window you can see, set MINER_CONSOLE=0 in rigcontrol_agent.conf to write their output to miner-control\logs\miner-^<slot^>.log ^).

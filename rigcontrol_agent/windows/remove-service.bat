@@ -28,6 +28,8 @@ if errorlevel 1 (
 )
 "%NSSM%" stop %SVC%
 "%NSSM%" remove %SVC% confirm
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rigcontrol_tray.py*' -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+reg delete "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" /f >nul 2>&1
 echo Service removed. Start the agent with run.bat again if you want it in a window. The logs folder is kept.
 pause
 exit /b 0

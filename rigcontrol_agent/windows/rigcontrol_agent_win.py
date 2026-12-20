@@ -1016,6 +1016,45 @@ def stop_request_watch():
                 pass
             time.sleep(0.5)
             os._exit(0)
+TRAY_DIR = os.path.dirname(os.path.abspath(__file__))
+def tray_run_request(line):
+    """One request of the tray app ( rigcontrol_tray.py ): "cpu|gpu|aux|all" + "." + "stop|restart|start". Like the dashboard's slot commands"""
+    slot, _, action = line.strip().lower().partition(".")
+    if not MINER_CONTROL_AVAILABLE or action not in ("stop", "restart", "start"):
+        log(f"Tray request ignored: {line.strip()}")
+        return
+    host = socket.gethostname()
+    slots = list(getattr(miner_control, "SLOTS", ("cpu", "gpu", "aux"))) if slot == "all" else [slot]
+    def one(sl):
+        try:
+            r = miner_control.control(sl, action, host)
+            log(f"Tray request {sl}.{action}: {r if r is not None else 'no flightsheet from this agent for the slot'}")
+        except Exception as e:
+            log(f"Tray request {sl}.{action} failed: {e}")
+    ts = [threading.Thread(target=one, args=(sl,), daemon=True) for sl in slots]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join(90)
+def tray_request_watch():
+    """The tray app writes tray-*.request files ( one line each ) into the agent folder, they are run in order and removed"""
+    import glob
+    for f in glob.glob(os.path.join(TRAY_DIR, "tray-*.request")):
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    while True:
+        time.sleep(1)
+        for f in sorted(glob.glob(os.path.join(TRAY_DIR, "tray-*.request"))):
+            try:
+                with open(f, "r", encoding="utf-8", errors="replace") as fh:
+                    line = fh.readline()
+                os.remove(f)
+            except OSError:
+                continue
+            if line.strip():
+                threading.Thread(target=tray_run_request, args=(line,), daemon=True).start()
 def main():
     """Main synchronous entry point"""
     global mqtt_client
@@ -1065,6 +1104,7 @@ def main():
             log(f"TLS configuration failed: {e}")
     threading.Thread(target=stats_db_periodic_loop, daemon=True).start()
     threading.Thread(target=stop_request_watch, daemon=True).start()
+    threading.Thread(target=tray_request_watch, daemon=True).start()
     threading.Thread(target=update_task_cleanup, daemon=True).start()
     if MINER_CONTROL_AVAILABLE:
         threading.Thread(target=miner_control.autostart, args=(socket.gethostname(),), daemon=True).start()

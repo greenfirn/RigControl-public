@@ -1,6 +1,8 @@
 @echo off
 title RigControl Agent - stop everything
 cd /d "%~dp0"
+set "NOPAUSE="
+if /i "%~1"=="--nopause" set "NOPAUSE=1"
 set "DIR=%~dp0"
 set "DIR=%DIR:~0,-1%"
 set "SVC=rigcontrol-agent"
@@ -9,7 +11,7 @@ set "PY=%DIR%\.venv\Scripts\python.exe"
 net session >nul 2>&1
 if errorlevel 1 (
     echo ERROR: run this as administrator ^( right click, Run as administrator ^).
-    pause
+    if not defined NOPAUSE pause
     exit /b 1
 )
 
@@ -18,7 +20,11 @@ set "SVCINST=0"
 sc query %SVC% >nul 2>&1
 if not errorlevel 1 set "SVCINST=1"
 if "%SVCINST%"=="0" echo the service %SVC% is not installed, stopping what is running anyway
-if "%SVCINST%"=="1" sc config %SVC% start= disabled
+set "TRAYRUN="
+reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Tray" >nul 2>&1
+if not errorlevel 1 set "TRAYRUN=1"
+if "%SVCINST%"=="1" if defined TRAYRUN sc config %SVC% start= demand
+if "%SVCINST%"=="1" if not defined TRAYRUN sc config %SVC% start= disabled
 if "%SVCINST%"=="1" start "" /b cmd /c "net stop %SVC% >nul 2>&1"
 timeout /t 2 /nobreak >nul
 echo miners> "%DIR%\stop.request"
@@ -50,5 +56,5 @@ if exist "%PY%" if exist "%DIR%\py-nvtool.py" (
 echo.
 echo Done. The miners, the fan curve and the agent are stopped, the fans are on automatic control and the service is disabled ^( it does not start at boot ^).
 echo To use it again run start-service.bat ^( it enables the service and starts it, the slots that were running are started again ^)
-pause
+if not defined NOPAUSE pause
 exit /b 0
