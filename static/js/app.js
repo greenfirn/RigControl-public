@@ -23427,8 +23427,8 @@ async function loadProfitability() {
     coinsBtn.type = "button";
     coinsBtn.className = "wdconfig-main-tab-btn";
     coinsBtn.dataset.tabPanel = "__coins";
-    coinsBtn.innerHTML = '<svg class="profit-tab-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="5" width="8" height="4"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg>';
-    coinsBtn.appendChild(document.createTextNode("Coins"));
+    coinsBtn.innerHTML = '<svg class="profit-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>';
+    coinsBtn.appendChild(document.createTextNode("Coin Profit Panels"));
     coinsBtn.title = "The coins, fees, hardware prices, CPU watts and the other coin profit settings";
     coinsBtn.addEventListener("click", () => profitSelectSub("__coins"));
     bar.appendChild(coinsBtn);

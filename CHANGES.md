@@ -1,8 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Calculator icon on the Profitability > Coins tab
+## Coin Profit Panels title removed inside the tab
 
-- What: The "Coins" tab button has a small calculator icon ( inline SVG, uses the button's text colour ) before its text.
+- What: The "Coin Profit Panels" group title at the top of the Profitability > Coin Profit Panels tab content is removed ( the tab button already says it ); the box and its options are unchanged.
+- Verified: HTML only, no ids touched. Not run in a browser.
+
+## Profitability > Coins tab renamed "Coin Profit Panels", green profit arrow icon
+
+- What: The first Profitability tab is now named "Coin Profit Panels" and has a green rising ( bending up ) profit arrow icon instead of the calculator icon ( replaces the calculator entry ).
 - Verified: `node --check static/js/app.js` only. Not run in a browser.
 
 ## Coins settings moved to Profitability > Coins ( first tab )
