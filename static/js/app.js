@@ -23190,7 +23190,7 @@ function profitShowResult(sub, info) {
         profitRenderView(sub);
         return;
     }
-    infoEl.textContent = `${last.ok ? "Fetched" : "Failed"} ${new Date((last.fetched || 0) * 1000).toLocaleString()}: ${last.message || ""}.${callsText}`;
+    infoEl.textContent = last.ok ? `Fetched ${new Date((last.fetched || 0) * 1000).toLocaleString()} ok.${callsText}` : `Failed ${new Date((last.fetched || 0) * 1000).toLocaleString()}: ${last.message || ""}.${callsText}`;
     if (last.ok) {
         try { profitData[sub.id] = JSON.parse(last.content); } catch (e) { /* shown as text below */ }
     }

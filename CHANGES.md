@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fetched line: date and "ok" + calls used; no electricity note
+
+- What: The line below the API key row now reads "Fetched <date> ok. Calls used: N of 100 this month." when the fetch worked ( the server message is only shown when it failed ), and the tab notes no longer mention the electricity price ( `profitability.json`, needs the replace-curl on the server ).
+- Verified: `node --check static/js/app.js`, JSON valid. Not run in a browser.
+
 ## Estimate tab notes: no API key text
 
 - What: The notes of the GPU, CPU and Coins Estimate sub tabs ( `profitability.json` ) no longer mention the API key ( where to get it, where it is saved, "uses the key / call count of another tab" ); they keep the Refresh / call limit / electricity price text. Needs the profitability.json replace-curl on the server.
