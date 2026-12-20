@@ -21,7 +21,14 @@ if errorlevel 1 (
 )
 
 sc query %SVC% | find "RUNNING" >nul
-if not errorlevel 1 call "%DIR%\stop-service.bat" --nopause
+if not errorlevel 1 (
+    call "%DIR%\stop-service.bat" --nopause
+    if errorlevel 1 (
+        echo The service did not stop, not starting it.
+        if not defined NOPAUSE timeout /t 10
+        exit /b 1
+    )
+)
 
 echo == starting the %SVC% service ==
 net start %SVC%

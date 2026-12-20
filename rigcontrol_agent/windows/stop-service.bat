@@ -37,6 +37,26 @@ echo the agent did not exit in 20 seconds, ending it ...
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rigcontrol_agent_win.py*' -and $_.ProcessId -ne $PID } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 :agentgone
 del /q "%DIR%\stop.request" >nul 2>&1
+set "WAITN=0"
+:waitsvc
+sc query %SVC% | find "STOPPED" >nul
+if not errorlevel 1 goto svcgone
+set /a WAITN+=1
+if %WAITN% GEQ 10 goto svcstuck
+if %WAITN% EQU 4 net stop %SVC% >nul 2>&1
+timeout /t 1 /nobreak >nul
+goto waitsvc
+:svcstuck
+echo the service did not reach STOPPED, ending its process ^( the miners keep running ^) ...
+for /f "tokens=3" %%P in ('sc queryex %SVC% ^| find "PID"') do if not "%%P"=="0" taskkill /f /t /pid %%P >nul 2>&1
+timeout /t 3 /nobreak >nul
+sc query %SVC% | find "STOPPED" >nul
+if errorlevel 1 (
+    echo ERROR: the service is still not stopped, check it with: sc queryex %SVC%
+    if not defined NOPAUSE timeout /t 10
+    exit /b 1
+)
+:svcgone
 echo.
 echo The service is stopped. The miners were not touched ^( stop them with the tray icon or kill-service.bat ^). Start it again with restart-service.bat.
 if not defined NOPAUSE timeout /t 10

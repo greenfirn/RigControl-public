@@ -118,7 +118,7 @@ def slot_item(label, line):
 
 def build_menu():
     return pystray.Menu(
-        pystray.MenuItem("Show status", lambda _i, _t: popup_click.set(), default=True, visible=False),
+        pystray.MenuItem("Show status", lambda _i, _t: (popup_anchor.update(pos=cursor_pos()), popup_click.set()), default=True, visible=False),
         pystray.MenuItem("Miner console", pystray.Menu(
             pystray.MenuItem("CPU", lambda _i, _t: console_req.append("cpu")),
             pystray.MenuItem("GPU", lambda _i, _t: console_req.append("gpu")),
@@ -139,6 +139,7 @@ def build_menu():
 STATUS_FILE = os.path.join(DIR, "tray-status.json")
 popup_req = threading.Event()   # set to show the popup ( hover or left click )
 popup_hover = {"on": False}
+popup_anchor = {"pos": None}   # where the popup sits: the tray icon ( its rect, else the cursor at the moment it was opened )
 popup_click = threading.Event()   # left click on the icon: toggles a pinned popup
 console_req = []   # slots whose console window should open
 
@@ -195,6 +196,16 @@ def icon_rect():
         if ctypes.windll.shell32.Shell_NotifyIconGetRect(ctypes.byref(nid), ctypes.byref(r)) != 0:
             return None
         return r.left, r.top, r.right, r.bottom
+    except Exception:
+        return None
+
+
+def work_bottom():
+    """bottom edge of the desktop without the taskbar ( the popup sits just above a taskbar at the bottom ), None if unknown"""
+    try:
+        r = wintypes.RECT()
+        ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)
+        return r.bottom
     except Exception:
         return None
 
@@ -298,6 +309,7 @@ def popup_loop():
         pinned["on"] = False
 
     pinned = {"on": False}
+    anchor = {"pos": None}
 
     def tick():
         nonlocal win, label, opened
@@ -316,6 +328,11 @@ def popup_loop():
                 win.attributes("-topmost", True)
                 label = tk.Label(win, justify="left", anchor="nw", font=("Consolas", 9), bg="#1b1f27", fg="#e6e6e6", padx=10, pady=8, bd=1, relief="solid")
                 label.pack()
+                rc0 = icon_rect()
+                if rc0:
+                    anchor["pos"] = ((rc0[0] + rc0[2]) // 2, rc0[1])
+                else:
+                    anchor["pos"] = popup_anchor["pos"] or cursor_pos()
                 label.bind("<Button-1>", lambda _e: close())
                 opened = time.time()
         while console_req:
@@ -327,7 +344,10 @@ def popup_loop():
             sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
             rc = icon_rect()
             cx, cy = cursor_pos()
-            ax, ay = (rc[0], rc[1]) if rc else (cx, cy)
+            ax, ay = anchor["pos"]
+            wb = work_bottom()
+            if wb and ay > wb:
+                ay = wb
             win.geometry(f"+{max(0, min(sw - w - 4, ax - w // 2))}+{max(0, min(sh - h - 4, ay - h))}")
             in_icon = bool(rc) and rc[0] <= cx <= rc[2] and rc[1] <= cy <= rc[3]
             in_win = win.winfo_rootx() <= cx <= win.winfo_rootx() + w and win.winfo_rooty() <= cy <= win.winfo_rooty() + h

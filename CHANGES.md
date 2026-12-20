@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tray popup stays at the icon
+- What: the popup position was recomputed from the cursor on every refresh when the icon rectangle could not be read, so it followed the mouse. It is now placed once when it opens ( icon rect if readable, else the cursor position of the click on the icon ), centered above the icon and just above the taskbar ( work area bottom ), and stays there.
+- Verified: py_compile only, NOT run on Windows. Hover opening needs the icon rect; if hover never opens it, click works. Update with `update-files.bat` then `update-tray.bat`.
+
+## stop-service.bat / restart-service.bat: no more stuck service
+- What: after the agent exited, `stop-service.bat` now waits up to 10 s for the service to reach STOPPED ( repeating `net stop` once ), and if it is still stuck ( STOP_PENDING ) kills the service process by PID from `sc queryex` ( like update.bat does ), the miners keep running. It exits 1 when the service still isn't stopped; `restart-service.bat` then does not try to start it. Update with `update-files.bat`.
+- Verified: not run ( no Windows ), logic copied from update.bat's stuck-service handling.
+
 ## Tray: left click pins the status popup
 - What: a plain left click on the tray icon opens the status popup ( the default menu item, was already wired but only like a hover ) and now pins it: it stays open when the mouse leaves, until you click the popup or the icon again. Hover still shows it temporarily. Update with `update-files.bat` then `update-tray.bat`.
 - Verified: py_compile only, NOT run on Windows. If left click does nothing tell me, pystray default-item handling is unverified here.
