@@ -11508,6 +11508,17 @@ body #coins-hw-modal .cmd-dialog { width: min(620px, 94vw); max-height: 86vh; }
     min-width: 0;
 }
 .coins-opt-group:first-child { border-left: 0; }
+.coins-options-area.tab-upper-frame,
+.coins-options-area.tab-toolbar-frame {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px 0;
+    border: 2px solid var(--border-frame);
+    border-radius: 6px;
+    padding: 8px 4px;
+    margin-top: 0;
+    margin-bottom: 10px;
+}
 .coins-opt-title {
     font-size: 11px;
     opacity: 0.7;
