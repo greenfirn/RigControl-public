@@ -49,7 +49,13 @@ echo.
 echo Done: %DIR%\RigControl Notifier.exe
 echo Set the dashboard address in its Settings. "Start with Windows" in its menu turns the startup entry on or off.
 echo.
-choice /c YN /n /m "Start RigControl Notifier now? ( Y / N ) "
+choice /c YN /n /m "Use copy-notifier.bat now ( copies the exe to C:\rigcontrol\RigControl Notifier and starts it from there )? ( Y / N ) "
+if errorlevel 2 goto ASK_START
+call "%DIR%\copy-notifier.bat"
+exit /b 0
+
+:ASK_START
+choice /c YN /n /m "Start RigControl Notifier from here now? ( Y / N ) "
 if errorlevel 2 exit /b 0
 start "" explorer.exe "%DIR%\RigControl Notifier.exe"
 exit /b 0

@@ -5565,9 +5565,8 @@ const COLUMN_TELEMETRY_GROUPS = {
     11: "gpu",
     12: "gpu",
     13: "gpu",
-    14: "gpu",
-    15: "miner",
-    16: "docker",
+    14: "miner",
+    15: "docker",
 };
 const ALWAYS_VISIBLE_TELEMETRY_GROUPS = ["cpu_service", "gpu_service", "aux_service", "watchdog_service"];
 function getVisibleTelemetryGroups() {
@@ -5659,7 +5658,7 @@ function saveColumnState() {
 }
 function loadColumnState() {
     const saved = localStorage.getItem('hiddenColumns');
-    if (!saved) localStorage.setItem('hiddenColumnsLayout', '2');
+    if (!saved) localStorage.setItem('hiddenColumnsLayout', '3');
     if (!saved) {
         hiddenColumns.add(3);
         localStorage.setItem('hiddenColumns', JSON.stringify([3]));
@@ -5667,14 +5666,19 @@ function loadColumnState() {
     if (saved) {
         try {
             let state = JSON.parse(saved);
-            if (localStorage.getItem('hiddenColumnsLayout') !== '2') {
+            const layout = localStorage.getItem('hiddenColumnsLayout');
+            if (layout !== '2' && layout !== '3') {
                 state = state.map(col => (col >= 13 ? col + 1 : col));
-                localStorage.setItem('hiddenColumns', JSON.stringify(state));
             }
-            localStorage.setItem('hiddenColumnsLayout', '2');
+            if (layout !== '3') {
+                // layout 3: the empty "Mem" column ( position 7 ) is gone, the columns after it moved one place to the left
+                state = state.filter(col => col !== 7).map(col => (col > 7 ? col - 1 : col));
+            }
+            localStorage.setItem('hiddenColumns', JSON.stringify(state));
+            localStorage.setItem('hiddenColumnsLayout', '3');
             hiddenColumns.clear();
             state.forEach(col => {
-                if (col >= 1 && col <= 17) {
+                if (col >= 1 && col <= 16) {
                     hiddenColumns.add(col);
                 }
             });
@@ -6432,7 +6436,6 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
             `<div class="metric">${(ramStr === "--" || !ramStr) ? "--" : ramStr + " GB"}</div>`,
             `<div class="metric"><span class="${uptimeClass}">${uptimeStr}</span></div>`,
             `<div class="metric"><span class="${gpuTempClass}">${gpuTempStr === "--" ? "--" : gpuTempStr + "\u00b0C"}</span> / <span class="${gpuMemTempClass}">${gpuMemTempStr === "--" ? "--" : gpuMemTempStr + "\u00b0C"}</span></div>`,
-            `<div class="metric column-merged"></div>`,
             `<div class="metric">${(gpuUtil === "--" || gpuUtil === null || gpuUtil === undefined) ? "--" : gpuUtil + "%"}</div>`,
             `<div class="metric"><span class="${powerLoadClass(gpuAgg.power, gpuAgg.powerLimit)}">${gpuPower}</span></div>`,
             `<div class="metric"><span class="${fanClass}">${(gpuFan === "--" || gpuFan === null || gpuFan === undefined) ? "--" : gpuFan + "%"}</span></div>`,
@@ -6450,7 +6453,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
                 : `<div class="metric metric-left"${rowFsTitle}>${finalMinerSummary}</div>`
         ];
         main.insertAdjacentHTML("beforeend", columnHTMLs.join(''));
-        for (let colIndex = 1; colIndex <= 17; colIndex++) {
+        for (let colIndex = 1; colIndex <= 16; colIndex++) {
             const cell = main.children[colIndex];
             if (cell && hiddenColumns.has(colIndex)) {
                 cell.classList.add('column-hidden');
@@ -6562,7 +6565,7 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
     syncOpenModulesToSelection();
 }
 const RIG_AUTOSIZE_COL_START = 0;
-const RIG_AUTOSIZE_COL_END = 18;
+const RIG_AUTOSIZE_COL_END = 17;
 const RIG_AUTOSIZE_PADDING_PX = 2;
 function setRigColsTemplate(value) {
     document.documentElement.style.setProperty("--rig-cols", value);
@@ -6574,7 +6577,7 @@ function autoSizeRigColumns() {
     const rows = Array.from(document.querySelectorAll('.rig-main'));
     const visible = [];
     for (let i = RIG_AUTOSIZE_COL_START; i <= RIG_AUTOSIZE_COL_END; i++) {
-        if (headerGrid.children[i] && !hiddenColumns.has(i) && i !== 7) visible.push(i);
+        if (headerGrid.children[i] && !hiddenColumns.has(i)) visible.push(i);
     }
     if (visible.length === 0) return;
     setRigColsTemplate(`repeat(${visible.length}, max-content)`);
@@ -7154,7 +7157,7 @@ function renderColPickerMenu() {
         const headerGrid = document.querySelector(".rig-header-grid");
         if (headerGrid) {
             Array.from(headerGrid.children).forEach((cell, i) => {
-                if (i === 0 || i === 7 || i === headerGrid.children.length - 1) return;
+                if (i === 0 || i === headerGrid.children.length - 1) return;
                 items.push({ id: String(i), label: cell.textContent.replace("\u27f3", "").trim(), on: !hiddenColumns.has(i) });
             });
         }

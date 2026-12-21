@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier build: offers copy-notifier.bat first
+
+- **What:** at the end `build-notifier.bat` asks "Use copy-notifier.bat now?". Yes: it calls `copy-notifier.bat` ( copy to `C:\rigcontrol\RigControl Notifier`, startup entry, start from there ) and exits. No: it asks "Start RigControl Notifier from here now?".
+- **Verified:** not run ( no Windows here ). The `goto` is not inside a parenthesized block.
+
+## Overview: the hidden "Mem" column is removed
+
+- **What:** the Overview had a "Mem" column ( GPU memory temperature ) that was always empty and hidden by CSS; the value is in "Core / Mem". Removed it everywhere: the header cell in `index.html`, the empty row cell in `app.js`, the `column-merged` / `nth-child(8)` hide rule, and every position-based rule after it ( the `nth-child` width rules 9-18 are now 8-17, the Overview dialog right-align list 9 / 11 are now 8 / 10, `repeat(19` is `repeat(18` ), `COLUMN_TELEMETRY_GROUPS` ( the same groups, one position lower ), the autosize end column ( 18 to 17 ), the two `7` special cases ( autosize skip, column picker skip ) and the two `17` limits ( now 16, the last column stays not hideable ). **Saved column choices:** a one-time migration ( `hiddenColumnsLayout` 3 ) drops a saved position 7 and moves the later saved positions down by one, so what you had hidden stays hidden.
+- **Verified:** `node --check`; the index.html id list before and after is identical; the header has 18 cells; the CSS `nth-child` rule numbers read back 2-17; `loadColumnState()` run in node with a fake localStorage: fresh install ( [3], layout 3 ), layout 2 `[3,7,9,12,16,17,18]` to `[3,8,11,15,16]`, a pre-layout-2 `[13,3]` to `[3,13]`, layout 3 left alone. NOT run in a browser: check the Overview ( all columns lined up under their headers, hidden columns still the ones you chose ), the GPU's and CPU's tabs, and the column picker after Ctrl+F5.
+
 ## Notifier status window: exactly the Overview columns
 
 - **What:** the status window now has the dashboard Overview columns, in the same order and formats, each as wide as its longest text: Name ( red when offline ), CPU, CPU usage, Load 1m / 5m / 15m, Memory, Uptime, Core / Mem, Usage, Power / limit, Fan, VRAM, Core clock, Offset, Mem clock, CPU | GPU | AUX ( shares `accepted/rejected` when the miner reports them, else the service label coloured: green running, yellow miner-control waiting, red not active ), D ( docker containers ), Efficiency, Miner ( rate per miner, CPU miners first, XMRig in kH/s; for a worker with containers and no miner stats the container name / image like the dashboard ). The calculations follow `getGpuAggregate`, `getTotalGpuPower`, `getCpuShares` / `getGpuShares` / `getAuxShares`, `singleGpuAlgoOf` and the row template of `app.js`. The earlier state / updated / hashrate-per-algo columns are gone ( the counters stay in the top lines ). Horizontal scroll bar added.

@@ -5074,23 +5074,23 @@ h1 {
 }
 .rig-header-grid > div:nth-child(8),
 .rig-main > div:nth-child(8) {
-    min-width: 30px;
-    flex: 0 1 30px;
-}
-.rig-header-grid > div:nth-child(9),
-.rig-main > div:nth-child(9) {
     min-width: 40px;
     flex: 0 1 40px;
 }
-.rig-header-grid > div:nth-child(10),
-.rig-main > div:nth-child(10) {
+.rig-header-grid > div:nth-child(9),
+.rig-main > div:nth-child(9) {
     min-width: 25px;
     flex: 0 1 25px;
 }
-.rig-header-grid > div:nth-child(11),
-.rig-main > div:nth-child(11) {
+.rig-header-grid > div:nth-child(10),
+.rig-main > div:nth-child(10) {
     min-width: 45px;
     flex: 0 1 45px;
+}
+.rig-header-grid > div:nth-child(11),
+.rig-main > div:nth-child(11) {
+    min-width: 40px;
+    flex: 0 1 40px;
 }
 .rig-header-grid > div:nth-child(12),
 .rig-main > div:nth-child(12) {
@@ -5104,26 +5104,21 @@ h1 {
 }
 .rig-header-grid > div:nth-child(14),
 .rig-main > div:nth-child(14) {
-    min-width: 40px;
-    flex: 0 1 40px;
-}
-.rig-header-grid > div:nth-child(15),
-.rig-main > div:nth-child(15) {
     min-width: 85px;
     flex: 0 1 85px;
 }
-.rig-header-grid > div:nth-child(16),
-.rig-main > div:nth-child(16) {
+.rig-header-grid > div:nth-child(15),
+.rig-main > div:nth-child(15) {
     width: 20px;
     flex: 0 0 20px;
 }
-.rig-header-grid > div:nth-child(17),
-.rig-main > div:nth-child(17) {
+.rig-header-grid > div:nth-child(16),
+.rig-main > div:nth-child(16) {
     min-width: 60px;
     flex: 0 1 140px;
 }
-.rig-header-grid > div:nth-child(18),
-.rig-main > div:nth-child(18) {
+.rig-header-grid > div:nth-child(17),
+.rig-main > div:nth-child(17) {
     min-width: 60px;
     flex: 0 1 220px;
 }
@@ -8423,7 +8418,7 @@ body.tabs-top .view-tabs .view-tab {
 .rig-header-grid,
 .rig-main {
     display: grid;
-    grid-template-columns: var(--rig-cols, repeat(19, max-content));
+    grid-template-columns: var(--rig-cols, repeat(18, max-content));
     gap: 6px 12px;
     align-items: center;
     justify-content: stretch;
@@ -8628,11 +8623,6 @@ body.layout-left #overview-dialog {
     padding: var(--worker-row-pad-y) 0;
 }
 
-.rig-main > div.column-merged,
-.rig-header-grid > div:nth-child(8) {
-    display: none !important;
-}
-
 #overview-dialog .rig-row .rig-name,
 #overview-dialog .rig-row .rig-name span {
     font-size: inherit;
@@ -8650,13 +8640,13 @@ body.layout-left #overview-dialog {
 #overview-dialog .rig-main > div:nth-child(2),
 #overview-dialog .rig-main > div:nth-child(3),
 #overview-dialog .rig-main > div:nth-child(7),
-#overview-dialog .rig-main > div:nth-child(9),
-#overview-dialog .rig-main > div:nth-child(11),
+#overview-dialog .rig-main > div:nth-child(8),
+#overview-dialog .rig-main > div:nth-child(10),
 #overview-dialog .rig-header-grid > div:nth-child(2),
 #overview-dialog .rig-header-grid > div:nth-child(3),
 #overview-dialog .rig-header-grid > div:nth-child(7),
-#overview-dialog .rig-header-grid > div:nth-child(9),
-#overview-dialog .rig-header-grid > div:nth-child(11),
+#overview-dialog .rig-header-grid > div:nth-child(8),
+#overview-dialog .rig-header-grid > div:nth-child(10),
 #gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(3),
 #gpus-tab-info .wd-grid-line-gpu > .wd-field:nth-child(4),
 #cpus-tab-info .wd-grid-line > .wd-field:nth-child(2),
