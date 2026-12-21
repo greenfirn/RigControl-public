@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Renamed `christmas - *` themes to `[Christmas] *`
+
+- **What:** `christmas - candy cane`, `colors`, `santa clause` are now `[Christmas] candy cane`, `[Christmas] colors`, `[Christmas] santa clause` (file names and the theme name inside). Contents unchanged. The old `christmas - *.json` files must be deleted by hand in the repo (a zip cannot delete them).
+- **Verified:** JSON written with the new keys; not loaded in a browser.
+
+## New `[Christmas]` GIF themes + WallpaperHub source
+
+- **What:** 8 themes `[Christmas] ...` in `themes/`, each using an animated GIF from wallpaperhub.github.io/christmas/desktop-christmas-wallpaper-gif (colours from `christmas - colors`, wallpaper opacity 0.6, snow effect off, transparent app/header). Two Pinterest GIFs are named "Gif 1/2" and Gifer "Gifer" because I could not see what they show. The two non-GIF images (jpeg) were skipped. WallpaperHub added to the wallpaper sources table in `themes/README.md`.
+- **Verified:** JSON parses; not loaded in a browser, GIF links not checked (no network from sandbox beyond the page fetch).
+
 ## Theme list dropdown: floats on top like the other selectors
 
 - **What:** The theme list dropdown (Theme colours dialog) now opens through `positionFloatingList` (fixed, up/down where there is room, z-index 2000). Already top-level: info panels list, apply-to lists, icon picker, schedule day lists, rig filter menu (z 3000).
