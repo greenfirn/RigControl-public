@@ -1618,15 +1618,16 @@ def run_app():
             sep,
             pystray.MenuItem("Reboot / shut down workers...", on_ui(open_power)),
             sep,
-            pystray.MenuItem("Sleep ( close the connection to the dashboard )", toggle_sleep, checked=lambda item: core.sleeping),
             pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),
-            pystray.MenuItem("Server: full refresh with no dashboard open ( off = only the offline ping )", toggle_full_refresh, checked=lambda item: core.full_refresh is not False, enabled=lambda item: core.full_refresh is not None and not core.sleeping),
             pystray.MenuItem("Alerts", pystray.Menu(*alerts)),
             pystray.MenuItem("Early warning: worker did not reply to a refresh", toggle_alert("noreply"), checked=lambda item: cfg["alerts"].get("noreply", False)),
             pystray.MenuItem("Mute all alerts", toggle_mute, checked=lambda item: bool(cfg.get("mute"))),
             sep,
             pystray.MenuItem("Settings...", on_ui(open_settings)),
             pystray.MenuItem("Start with Windows", toggle_startup, checked=lambda item: startup_enabled()),
+            sep,
+            pystray.MenuItem("Sleep ( close the connection to the dashboard )", toggle_sleep, checked=lambda item: core.sleeping),
+            pystray.MenuItem("Server: full refresh with no dashboard open ( off = only the offline ping )", toggle_full_refresh, checked=lambda item: core.full_refresh is not False, enabled=lambda item: core.full_refresh is not None and not core.sleeping),
             sep,
             pystray.MenuItem(bold_text("Open dashboard in browser"), open_browser),
             pystray.MenuItem("Exit ( restores the dashboard refresh )", do_exit),
@@ -1657,9 +1658,13 @@ def run_app():
         core.check_noreply()
         with core.lock:
             off = sum(1 for v in core.rigs.values() if not v["online"])
-        key = (core.connected, off)
+        key = (core.connected, off, core.full_refresh, core.sleeping)
         if key != state["last"]:
             state["last"] = key
+            try:
+                icon.update_menu()      # the tray menu keeps the greyed / ticked state it was built with
+            except Exception:
+                pass
             icon.icon = make_icon((61, 220, 132, 255) if core.connected and not off else (230, 80, 80, 255) if core.connected else (200, 170, 60, 255))
             icon.title = f"{APP_NAME}: {core.state_text}" + (f", {off} offline" if off else "")
         root.after(300, tick)

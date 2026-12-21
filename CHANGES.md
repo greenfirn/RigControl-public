@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier: Sleep and Server full refresh moved above Open dashboard
+
+**What:** Tray menu now ends with Settings / Start with Windows, divider, Sleep / Server full refresh, divider, Open dashboard in browser (bold), Exit.
+**Verified:** `py_compile` only. NOT run on Windows.
+
+## 2026-12-21 - Notifier: tray menu refreshed when the server setting or sleep state changes
+
+**What:** The "Server: full refresh..." item stayed greyed after start until some other menu click, because the tray menu keeps the state it was built with (the setting is read only after connecting). The tick loop now calls `icon.update_menu()` when the connection, offline count, full-refresh setting or sleep state changes.
+**Verified:** `py_compile` only. NOT run on Windows.
+
 ## 2026-12-21 - Notifier: Sleep toggle and server full refresh / offline ping toggle
 
 **What:** Two tray menu ticks. "Sleep" restores the dashboard refresh the app had set, closes the websocket and stays disconnected (no alerts, no reconnect) until unticked, then reconnects and sets its chosen refresh again. "Server: full refresh with no dashboard open" shows and changes the server setting through `POST /api/set-full-refresh` (read from `/api/config` `full_refresh`); unticked = only the offline ping. Greyed out while the setting is unknown or the app sleeps. No server change.
