@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier: double click on the tray icon opens the dashboard, the status window closes after it
+
+**What:** Tray icon: one left click opens the status window at once; a second click within the Windows double-click time ( `GetDoubleClickTime` ) opens the dashboard in the browser ( with the login in the link when that setting is on ) and closes the status window 1.5 s later ( covers a slow double click that opened both ). The status window is NOT closed automatically otherwise ( no idle timeout, no click delay; earlier versions of this entry had both, removed ).
+**Verified:** `py_compile`; grep for leftovers of the removed auto-close code. NOT run on Windows ( pystray calls the default action once per left click, so a double click arrives as two calls: from its source, not tested here ).
+
 ## 2026-12-21 - Dashboard: local copy of Chart.js ( download script + CDN fallback )
 
 **What:** `index.html` loads `./static/js/chart.umd.min.js` first; if it is missing ( `window.Chart` not set ) it writes the old jsdelivr script tag, so nothing breaks before the file exists. New `tools/get-chartjs.bat` downloads Chart.js 4.4.0 ( the same version as before ) into that path with `curl.exe`, checks that it contains "Chart.js v4.4.0" and is over 100000 bytes, and only then moves it into place. IMPORTANT-UPDATES has the steps. The file itself is NOT in this zip: this environment has no internet access to download it, and retyping a 200 KB minified file by hand would risk errors.

@@ -1551,6 +1551,35 @@ def run_app():
     def on_ui(fn):
         return lambda icon, item: ui.put(fn)
 
+    # --- tray icon click: one click = status window, double click = the dashboard in the browser ---
+    # Windows sends the left click twice for a double click: the first click opens the status window, the second one opens the browser.
+    # The status window is then closed after DOUBLE_CLICK_CLOSE_DELAY ( only after a double click, otherwise it stays until you close it ).
+    DOUBLE_CLICK_CLOSE_DELAY = 1.5
+    click_state = {"t": 0.0}
+
+    def double_click_seconds():
+        try:
+            return ctypes.windll.user32.GetDoubleClickTime() / 1000.0
+        except Exception:
+            return 0.5
+
+    def close_status():
+        w = status_win["w"]
+        if w and w.winfo_exists():
+            w.destroy()
+
+    def on_tray_click(icon, item):
+        now = time.time()
+        if click_state["t"] and now - click_state["t"] <= double_click_seconds():
+            click_state["t"] = 0.0
+            open_browser(icon, item)
+            tm = threading.Timer(DOUBLE_CLICK_CLOSE_DELAY, lambda: ui.put(close_status))
+            tm.daemon = True
+            tm.start()
+        else:
+            click_state["t"] = now
+            ui.put(open_status)
+
     def toggle_alert(kind):
         def f(icon, item):
             cfg["alerts"][kind] = not cfg["alerts"].get(kind, True)
@@ -1634,7 +1663,7 @@ def run_app():
 
         sep = pystray.Menu.SEPARATOR
         return pystray.Menu(
-            pystray.MenuItem("Status", on_ui(open_status), default=True),
+            pystray.MenuItem("Status", on_tray_click, default=True),
             pystray.MenuItem("Log window", on_ui(open_log)),
             pystray.MenuItem("Columns ( status window )", pystray.Menu(*cols)),
             sep,
