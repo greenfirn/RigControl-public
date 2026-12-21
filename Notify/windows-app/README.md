@@ -18,4 +18,4 @@ Changing the refresh interval needs write access: use the LAN address of the das
 
 ## Build
 
-Double click `build-notifier.bat` (creates its own `.venv`, installs the packages, builds `RigControl Notifier.exe` with the dashboard icon, adds it to the Windows startup apps for the current user, and starts it; run it again to update the app). Or `run-notifier.bat` for the python version after the build script has created the `.venv`. Settings are stored in `%APPDATA%\RigControlNotifier\config.json`.
+Double click `build-notifier.bat` (creates its own `.venv`, installs the packages, builds `RigControl Notifier.exe` with the dashboard icon, adds it to the Windows startup apps for the current user, and asks at the end if it should start it now; run it again to update the app). Or `run-notifier.bat` for the python version after the build script has created the `.venv`. Settings are stored in `%APPDATA%\RigControlNotifier\config.json`.

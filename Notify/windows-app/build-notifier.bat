@@ -45,10 +45,11 @@ if not exist "%DIR%\RigControl Notifier.exe" (
 echo == adding it to the Windows startup apps ^( current user, no administrator needed ^) ==
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Notifier" /t REG_SZ /d "\"%DIR%\RigControl Notifier.exe\"" /f >nul
 if errorlevel 1 ( echo WARNING: could not write the startup entry, use "Start with Windows" in the app menu. ) else ( echo startup entry written )
-echo == starting the app ==
-start "" explorer.exe "%DIR%\RigControl Notifier.exe"
 echo.
 echo Done: %DIR%\RigControl Notifier.exe
 echo Set the dashboard address in its Settings. "Start with Windows" in its menu turns the startup entry on or off.
-pause
+echo.
+choice /c YN /n /m "Start RigControl Notifier now? ( Y / N ) "
+if errorlevel 2 exit /b 0
+start "" explorer.exe "%DIR%\RigControl Notifier.exe"
 exit /b 0

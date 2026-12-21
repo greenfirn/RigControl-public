@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier build: asks before starting the app
+
+- **What:** `build-notifier.bat` ends with "Start RigControl Notifier now? ( Y / N )" instead of starting it straight away. The startup entry is still written.
+- **Verified:** not run (no Windows here); `choice` and `errorlevel` as in other batch files.
+
 ## Notifier: popups sit above the tray icon
 
 - **What:** The popup stack is now placed just above the tray icon, 45 px higher than the bottom of the work area so it clears the icon's hover title, centred on the icon (clamped to the screen). The icon position comes from `Shell_NotifyIconGetRect`, else from the last time the cursor was on the icon (hover / click, same hook the tray app uses), else the bottom right corner as before. An icon hidden in the ^ overflow area cannot be located: until you hover or click it once the popups use the bottom right corner.
