@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier status window: exactly the Overview columns
+
+- **What:** the status window now has the dashboard Overview columns, in the same order and formats, each as wide as its longest text: Name ( red when offline ), CPU, CPU usage, Load 1m / 5m / 15m, Memory, Uptime, Core / Mem, Usage, Power / limit, Fan, VRAM, Core clock, Offset, Mem clock, CPU | GPU | AUX ( shares `accepted/rejected` when the miner reports them, else the service label coloured: green running, yellow miner-control waiting, red not active ), D ( docker containers ), Efficiency, Miner ( rate per miner, CPU miners first, XMRig in kH/s; for a worker with containers and no miner stats the container name / image like the dashboard ). The calculations follow `getGpuAggregate`, `getTotalGpuPower`, `getCpuShares` / `getGpuShares` / `getAuxShares`, `singleGpuAlgoOf` and the row template of `app.js`. The earlier state / updated / hashrate-per-algo columns are gone ( the counters stay in the top lines ). Horizontal scroll bar added.
+- **Differences from the dashboard:** no colour thresholds ( temperatures, fan, power ), approximate share colours, SRBMiner shown as one rate, no per-user column hiding ( all columns shown ), the unused merged "Mem" column is left out.
+- **Verified:** `py_compile`; the cell builder ran on fake workers ( two GPUs, CPU + GPU miners, waiting service, container only, offline ): values and formats checked by hand against the JS. NOT run: the window, real telemetry.
+
 ## Notifier status window: opens as big as the list needs
 
 - **What:** when the status window opens it draws the list once with every hashrate on the worker's line, measures the longest line and the number of lines ( font metrics ) and sizes the window to that, still above the tray icon; if that is more than the screen allows ( work area minus margins ) the screen is the limit. Minimum 560 x 260. Only the opening size is automatic, you can resize it afterwards.

@@ -96,61 +96,258 @@ def save_cfg(cfg):
         pass
 
 
-# ---------- what the status window shows of a worker ( the same fields the dashboard reads ) ----------
-HASH_UNITS = [(1e15, "PH/s"), (1e12, "TH/s"), (1e9, "GH/s"), (1e6, "MH/s"), (1e3, "kH/s"), (1, "H/s")]
+# ---------- what the status window shows of a worker: the dashboard's Overview columns, same fields and formats ----------
+MINER_NAMES = {"miner_bzminer": "BzMiner", "miner_xmrig": "XMRig", "miner_rabid_miner_cpu": "rabid-miner-cpu", "miner_rigel": "Rigel",
+               "miner_lolminer": "lolMiner", "miner_srbminer": "SRBMiner", "miner_wildrig": "WildRig", "miner_wildrig_ng": "WildRig-NG",
+               "miner_onezerominer": "OneZeroMiner", "miner_gminer": "GMiner", "miner_teamredminer": "TeamRedMiner", "miner_trex": "T-Rex",
+               "miner_peakminer": "PeakMiner"}
+COLUMNS = ["Name", "CPU", "CPU usage", "Load 1m / 5m / 15m", "Memory", "Uptime", "Core / Mem", "Usage", "Power / limit", "Fan", "VRAM",
+           "Core clock", "Offset", "Mem clock", "CPU | GPU | AUX", "D", "Efficiency", "Miner"]
 
 
-def fmt_hs(v):
-    for mult, unit in HASH_UNITS:
+def fmt_hs(v, khz_label="kH/s"):
+    for mult, unit in ((1e15, "PH/s"), (1e12, "TH/s"), (1e9, "GH/s"), (1e6, "MH/s"), (1e3, khz_label)):
         if v >= mult:
             return f"{v / mult:.2f} {unit}"
-    return "0 H/s"
+    return f"{v:.0f} H/s"
 
 
 def _num(v):
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and v != -1 else None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
+
+
+def _gv(v):
+    """a value the dashboard treats as missing: -1"""
+    return None if v is None or v == -1 or v == "-1" else v
+
+
+def _first(*vals):
+    for v in vals:
+        v = _gv(v)
+        if v is not None:
+            return v
+    return None
+
+
+def fmt_share_count(n):
+    if not isinstance(n, (int, float)):
+        return str(n)
+    if abs(n) < 1e6:
+        return str(int(n))
+    for mult, suf in ((1e12, "T"), (1e9, "B"), (1e6, "M")):
+        if abs(n) >= mult:
+            return f"{n / mult:.2f}{suf}"
+    return str(n)
+
+
+def fmt_uptime_sys(sec):
+    if not sec:
+        return "--"
+    if sec < 60:
+        return "0m"
+    d, h, m = int(sec // 86400), int(sec % 86400 // 3600), int(sec % 3600 // 60)
+    if d:
+        return f"{d}d {h}h" if h else f"{d}d"
+    if h:
+        return f"{h}h {m}m" if m else f"{h}h"
+    return f"{m}m"
+
+
+def fmt_uptime_short(sec):
+    if not sec or sec <= 0:
+        return "--"
+    sec = int(sec)
+    d, h, m = sec // 86400, sec % 86400 // 3600, sec % 3600 // 60
+    return f"{d}d {h}h" if d else f"{h}h {m}m" if h else f"{m}m"
+
+
+def is_cpu_key(k):
+    return k in ("miner_xmrig", "miner_rabid_miner_cpu")
+
+
+def miner_name(key, miner):
+    if key in MINER_NAMES:
+        return MINER_NAMES[key]
+    if isinstance(miner.get("miner"), str) and miner["miner"].strip():
+        return miner["miner"]
+    return key.replace("miner_", "")
+
+
+def all_algos(data):
+    out = []
+    for key, miner in data.items():
+        if key.startswith("miner_") and isinstance(miner, dict) and miner.get("status") == "ok" and miner.get("algorithms"):
+            for a in miner["algorithms"]:
+                if isinstance(a, dict):
+                    out.append(dict(a, minerKey=key, minerName=miner_name(key, miner), minerUptime=miner.get("uptime_s") or 0, minerVersion=miner.get("miner_version")))
+    return out
+
+
+def algo_hs(a):
+    hs = _num(a.get("hashrate_hs")) or 0.0
+    if hs > 0:
+        return hs
+    return (_num(a.get("cpu_hashrate_hs")) or 0.0) + (_num(a.get("gpu_hashrate_hs")) or 0.0)
+
+
+def shares_of(algos, kind):
+    acc = rej = 0
+    for a in algos:
+        k = a["minerKey"]
+        if kind == "cpu":
+            if not (is_cpu_key(k) or (k in ("miner_srbminer", "miner_bzminer") and a.get("mining_type") == "CPU")):
+                continue
+        elif kind == "gpu":
+            if is_cpu_key(k) or (k in ("miner_srbminer", "miner_bzminer") and a.get("mining_type") != "GPU") or (k.startswith("miner_custom_log_") and k != "miner_custom_log_gpu"):
+                continue
+        elif k != "miner_custom_log_aux":
+            continue
+        acc += a.get("accepted_shares") or 0
+        rej += a.get("rejected_shares") or 0
+    return acc, rej
 
 
 def gpu_power(g):
     for key in ("power_watts", "power_usage", "power", "Power"):
-        v = _num(g.get(key))
-        if v is not None:
-            return v
+        if g.get(key) is not None:
+            v = _num(g.get(key))
+            return v if v is not None and v > 0 else 0.0
     pc = g.get("power_consumption")
     if isinstance(pc, dict):
-        return _num(pc.get("watt")) or 0.0
+        v = _num(pc.get("watt"))
+        return v if v is not None and v > 0 else 0.0
     return 0.0
 
 
-def service_text(data, key):
-    sv = data.get(key)
-    if not isinstance(sv, dict) or not sv.get("state"):
-        return "--"
-    if sv.get("state") != "active":
-        return "off"
-    return "wait" if sv.get("mc_mode") == "waiting" else "on"
-
-
-def summarize(name, info, online):
-    """One worker for the status window: services, hashrate per algorithm, GPU watts and the hottest temperatures"""
-    data = info.get("data") if isinstance(info, dict) and isinstance(info.get("data"), dict) else {}
-    algos = {}
-    for key, miner in data.items():
-        if key.startswith("miner_") and isinstance(miner, dict) and miner.get("status") == "ok":
-            for a in miner.get("algorithms") or []:
-                if not isinstance(a, dict):
-                    continue
-                hs = _num(a.get("hashrate_hs")) or 0.0
-                if hs <= 0:
-                    hs = (_num(a.get("cpu_hashrate_hs")) or 0.0) + (_num(a.get("gpu_hashrate_hs")) or 0.0)
-                algos[str(a.get("algorithm") or "--")] = algos.get(str(a.get("algorithm") or "--"), 0.0) + hs
+def gpu_aggregate(data, algos):
     gpus = [g for g in (data.get("gpus") or []) if isinstance(g, dict)]
-    temps = [t for t in ((_num(g.get("temp")) if _num(g.get("temp")) is not None else _num(g.get("temperature"))) for g in gpus) if t is not None]
-    return {"name": name, "online": online,
-            "cpu": service_text(data, "cpu_service"), "gpu": service_text(data, "gpu_service"), "aux": service_text(data, "aux_service"),
-            "algos": {k: v for k, v in algos.items() if v > 0},
-            "watts": sum(gpu_power(g) for g in gpus) if gpus else None,
-            "gpu_temp": max(temps) if temps else None, "cpu_temp": _num(data.get("cpu_temp"))}
+    # power: the system GPU value, else what the miner reports for that GPU index; miner-only GPUs are added
+    miner_power = {}
+    for key, miner in data.items():
+        if key.startswith("miner_") and isinstance(miner, dict) and miner.get("status") == "ok" and miner.get("algorithms"):
+            for i, g in enumerate(miner.get("gpus") or []):
+                if isinstance(g, dict):
+                    idx = g.get("index", g.get("id", g.get("gpu_id", i)))
+                    p = gpu_power(g)
+                    if p > 0:
+                        miner_power[idx] = miner_power.get(idx, 0.0) + p
+    total, used = 0.0, set()
+    for i, g in enumerate(gpus):
+        idx = g.get("index", i)
+        used.add(idx)
+        sp = gpu_power(g)
+        total += sp if sp > 0 else miner_power.get(idx, 0.0)
+    total += sum(v for k, v in miner_power.items() if k not in used)
+    if not gpus:
+        return {"power": total, "limit": 0.0}
+    def mx(vals):
+        nums = [float(v) for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        return max(nums) if nums else None
+    offs = []
+    for g in gpus:
+        v = _num(g.get("coreoffset"))
+        if v is not None and v not in offs:
+            offs.append(v)
+    vram, best = "--", None
+    for g in gpus:
+        if g.get("vram_used") is not None and g.get("vram_total") is not None and g.get("vram_used") != -1 and g.get("vram_total") != -1:
+            used_gb = g["vram_used"] / 1024
+            if best is None or used_gb > best:
+                best, vram = used_gb, f"{used_gb:.1f} / {g['vram_total'] / 1024:.1f}"
+    return {"power": total, "limit": sum(g["power_limit"] for g in gpus if isinstance(g.get("power_limit"), (int, float)) and g["power_limit"] > 0),
+            "temp": mx([_first(g.get("temp"), g.get("temperature")) for g in gpus]),
+            "mem_temp": mx([_first(g.get("mem_temp"), g.get("memory_temperature")) for g in gpus]),
+            "util": mx([_first(g.get("util"), g.get("utilization")) for g in gpus]),
+            "fan": mx([_first(g.get("fan_percent"), g.get("fan_speed")) for g in gpus]),
+            "core": mx([_first(g.get("sm_clock"), g.get("core_clock")) for g in gpus]),
+            "mem": mx([_first(g.get("mem_clock"), g.get("memory_clock")) for g in gpus]),
+            "offset": "/".join((f"+{int(v)}" if v > 0 else str(int(v))) for v in offs) if offs else "--", "vram": vram}
+
+
+def fmt_efficiency(per_w, name):
+    if not per_w > 0:
+        return "--"
+    rate = fmt_hs(per_w).strip() if per_w >= 1 else f"{per_w:.2f} H/s"
+    return f"{rate}/W {name or ''}".strip()
+
+
+def miner_text(algos):
+    """The Miner column: one rate per miner ( CPU miners first ), like the dashboard"""
+    by = {}
+    for a in algos:
+        e = by.setdefault((a["minerName"], a.get("minerVersion")), {"name": a["minerName"], "hs": 0.0, "cpu": []})
+        e["hs"] += algo_hs(a)
+        e["cpu"].append(a.get("mining_type") == "CPU")
+    items = sorted(by.values(), key=lambda e: 0 if e["cpu"] and any(e["cpu"]) else 1)
+    parts = []
+    for e in items:
+        if e["hs"] > 0:
+            parts.append(f"{e['hs'] / 1e3:.1f} kH/s XMRig" if e["name"] == "XMRig" else f"{fmt_hs(e['hs'])} {e['name']}")
+    return " | ".join(parts)
+
+
+def share_tag(acc, rej):
+    rate = rej / (acc + rej) if (acc + rej) else 0
+    return "good" if rate == 0 else "warn" if rate < 0.05 else "bad"
+
+
+def overview_cells(name, info, online):
+    """One worker as the dashboard Overview columns: {column: [( text, tag ), ...]}"""
+    data = info.get("data") if isinstance(info, dict) and isinstance(info.get("data"), dict) else {}
+    algos = all_algos(data)
+    agg = gpu_aggregate(data, algos)
+    dash = [("--", "dim")]
+
+    def txt(t, tag=""):
+        return [(t, tag)]
+
+    def temp(v):
+        return f"{v:.0f}\u00b0C" if isinstance(v, (int, float)) else "--"
+    cpu_t = _num(data.get("cpu_temp"))
+    use = data.get("cpu_usage")
+    load = data.get("load") if isinstance(data.get("load"), dict) else {}
+    mem = data.get("memory") if isinstance(data.get("memory"), dict) else {}
+    memory = f"{mem['used_mb'] / 1024:.1f} / {mem['total_mb'] / 1024:.1f} GB" if mem.get("total_mb") and mem.get("used_mb") is not None else "--"
+    power = agg["power"]
+    power_txt = (f"{power:.0f} / {agg['limit']:.0f} W" if agg["limit"] > 0 else f"{power:.0f} W") if power > 0 else "--"
+
+    def val(v, suffix):
+        return "--" if v is None else f"{v:.0f}{suffix}"
+    svc_cells = []
+    for kind, key, label in (("cpu", "cpu_service", "CPU"), ("gpu", "gpu_service", "GPU"), ("aux", "aux_service", "AUX")):
+        acc, rej = shares_of(algos, kind)
+        if acc > 0 or rej > 0:
+            svc_cells.append((f"{fmt_share_count(acc)}/{fmt_share_count(rej)}", share_tag(acc, rej)))
+        else:
+            sv = data.get(key) if isinstance(data.get(key), dict) else {}
+            svc_cells.append((label, ("warn" if sv.get("mc_mode") == "waiting" else "good") if sv.get("state") == "active" else "bad"))
+    cells = []
+    for i, c in enumerate(svc_cells):
+        if i:
+            cells.append(("|", "dim"))
+        cells.append(c)
+    docker = [c for c in (data.get("docker") or []) if isinstance(c, dict)]
+    miner_str = miner_text(algos)
+    no_stats = bool(docker) and not miner_str and not data.get("exclude_from_totals")
+    first_up = fmt_uptime_short(docker[0].get("uptime_seconds")) if docker else "--"
+    more = lambda n: f" +{n - 1}" if n > 1 else ""
+    images = list(dict.fromkeys(c.get("image") for c in docker if c.get("image")))
+    gpu_algos = [a for a in algos if not (is_cpu_key(a["minerKey"]) or a.get("mining_type") == "CPU" or (a["minerKey"].startswith("miner_custom_log_") and a["minerKey"] != "miner_custom_log_gpu"))]
+    names = list(dict.fromkeys(str(a.get("algorithm") or "--") for a in gpu_algos if str(a.get("algorithm") or "--") != "--"))
+    single_hs = sum((_num(a.get("gpu_hashrate_hs")) or 0.0) or (_num(a.get("hashrate_hs")) or 0.0) for a in gpu_algos)
+    eff = fmt_efficiency(single_hs / power, names[0]) if len(names) == 1 and single_hs > 0 and power > 0 else "--"
+    if no_stats:
+        eff = (docker[0].get("name") or "") + (f" ({first_up})" if first_up != "--" else "") + more(len(docker))
+        miner_str = (images[0] if images else "") + more(len(images))
+    return {"Name": txt(name, "" if online else "bad"),
+            "CPU": txt(temp(cpu_t)), "CPU usage": txt("--" if use in (None, "--", "") else f"{use}%"),
+            "Load 1m / 5m / 15m": txt(" / ".join(str(load.get(k, "--")) for k in ("1m", "5m", "15m"))),
+            "Memory": txt(memory), "Uptime": txt(fmt_uptime_sys(data.get("system_uptime_seconds"))),
+            "Core / Mem": txt(f"{temp(agg.get('temp'))} / {temp(agg.get('mem_temp'))}"),
+            "Usage": txt(val(agg.get("util"), "%")), "Power / limit": txt(power_txt), "Fan": txt(val(agg.get("fan"), "%")),
+            "VRAM": txt(agg.get("vram", "--") + (" GB" if agg.get("vram", "--") != "--" else "")),
+            "Core clock": txt(val(agg.get("core"), " MHz")), "Offset": txt(str(agg.get("offset", "--"))), "Mem clock": txt(val(agg.get("mem"), " MHz")),
+            "CPU | GPU | AUX": cells, "D": txt(str(len(docker))), "Efficiency": txt(eff), "Miner": txt(miner_str, "good" if miner_str else "")}
 
 
 # ---------- the dashboard connection and the alert logic ( no GUI in here ) ----------
@@ -368,14 +565,9 @@ class Core:
 
     def overview(self):
         """Rows for the status window: offline workers first, then by name"""
-        now = time.time()
         with self.lock:
-            rows = []
-            for name, st in self.rigs.items():
-                row = summarize(name, self.rig_info.get(name) or {}, st["online"])
-                row["age"] = (now - self.data_ts[name]) if name in self.data_ts else None
-                rows.append(row)
-        rows.sort(key=lambda r: (r["online"], r["name"].lower()))
+            rows = [(name, st["online"], overview_cells(name, self.rig_info.get(name) or {}, st["online"])) for name, st in self.rigs.items()]
+        rows.sort(key=lambda r: (r[1], r[0].lower()))
         return rows
 
     def check_noreply(self):
@@ -700,11 +892,14 @@ def run_app():
         place_above_icon(w, 760, 520)
         head = tk.Label(w, font=("Segoe UI", 9, "bold"), anchor="w", justify="left", padx=8, pady=4)
         head.pack(fill="x")
+        xsb = tk.Scrollbar(w, orient="horizontal")
+        xsb.pack(side="bottom", fill="x")
         frame = tk.Frame(w)
         frame.pack(fill="both", expand=True)
         txt = tk.Text(frame, font=("Consolas", 9), wrap="none", bg="#14181f", fg="#d8dee9", relief="flat")
         sb = tk.Scrollbar(frame, command=txt.yview)
-        txt.configure(yscrollcommand=sb.set)
+        xsb.configure(command=txt.xview)
+        txt.configure(yscrollcommand=sb.set, xscrollcommand=xsb.set)
         sb.pack(side="right", fill="y")
         txt.pack(side="left", fill="both", expand=True)
         for tag, col in (("bad", "#ff7b7b"), ("good", "#6fe09a"), ("warn", "#f0c85a"), ("head", "#8fb8ff"), ("dim", "#8a93a3")):
@@ -717,41 +912,32 @@ def run_app():
                 return "--"
             return f"{int(sec)}s" if sec < 120 else f"{int(sec // 60)}m"
 
-        def svc_tag(v):
-            return "good" if v == "on" else "warn" if v == "wait" else "dim"
-
         def redraw(room_override=None):
             pos = txt.yview()[0]
+            xpos = txt.xview()[0]
             txt.configure(state="normal")
             txt.delete("1.0", "end")
             rows = core.overview()
-            off = sum(1 for r in rows if not r["online"])
+            off = sum(1 for _, online, _ in rows if not online)
             with core.lock:
                 miner = list(core.miner)
                 recent = list(core.recent)
-            txt.insert("end", f"Workers: {len(rows) - off} online, {off} offline\n", "head")
-            import tkinter.font as tkfont
-            cw = max(1, tkfont.Font(font=txt.cget("font")).measure("0"))
-            room = room_override or max(60, (txt.winfo_width() - 24) // cw)       # characters that fit in a line
-            txt.insert("end", f"{'worker':<22}{'state':<9}{'updated':<9}{'CPU':<6}{'GPU':<6}{'AUX':<6}{'GPU W':>7}{'GPU C':>7}{'CPU C':>7}   hashrate\n", "dim")
-            for r in rows:
-                watts = f"{r['watts']:.0f}" if r["watts"] is not None else "--"
-                gt = f"{r['gpu_temp']:.0f}" if r["gpu_temp"] is not None else "--"
-                ct = f"{r['cpu_temp']:.0f}" if r["cpu_temp"] is not None else "--"
-                txt.insert("end", f"{r['name'][:21]:<22}", "bad" if not r["online"] else "")
-                txt.insert("end", f"{'online' if r['online'] else 'OFFLINE':<9}", "good" if r["online"] else "bad")
-                txt.insert("end", f"{age_text(r['age']):<9}", "dim")
-                for k in ("cpu", "gpu", "aux"):
-                    txt.insert("end", f"{r[k]:<6}", svc_tag(r[k]))
-                txt.insert("end", f"{watts:>7}{gt:>7}{ct:>7}")
-                hs = "   ".join(f"{a} {fmt_hs(v)}" for a, v in sorted(r["algos"].items()))
-                fixed = 22 + 9 + 9 + 18 + 21
-                if hs and fixed + 3 + len(hs) <= room:
-                    txt.insert("end", "   " + hs + "\n", "good")          # room left: on the same line
-                else:
-                    txt.insert("end", "\n")
-                    if hs:
-                        txt.insert("end", "    " + hs + "\n", "good")     # no room: on the next line
+            txt.insert("end", f"Workers: {len(rows) - off} online, {off} offline   ( the columns of the dashboard Overview, red name = offline )\n", "head")
+            # every column is as wide as its longest text
+            widths = {c: len(c) for c in COLUMNS}
+            for _, _, cells in rows:
+                for c in COLUMNS:
+                    widths[c] = max(widths[c], sum(len(t) for t, _ in cells.get(c, [])))
+            txt.insert("end", "  ".join(f"{c:<{widths[c]}}" for c in COLUMNS).rstrip() + "\n", "dim")
+            for _, online, cells in rows:
+                for ci, c in enumerate(COLUMNS):
+                    used = 0
+                    for t, tag in cells.get(c, []):
+                        txt.insert("end", t, tag)
+                        used += len(t)
+                    if ci < len(COLUMNS) - 1:
+                        txt.insert("end", " " * (widths[c] - used + 2))
+                txt.insert("end", "\n")
             txt.insert("end", "\nMiner updates\n", "head")
             if not miner:
                 txt.insert("end", "  none\n", "dim")
@@ -764,6 +950,7 @@ def run_app():
                 txt.insert("end", f"  {time.strftime('%H:%M:%S', time.localtime(ts))}  {title}\n", {"bad": "bad", "good": "good", "warn": "warn"}.get(lvl, "dim"))
             txt.configure(state="disabled")
             txt.yview_moveto(pos)
+            txt.xview_moveto(xpos)
 
         def fit_to_content():
             """first open: as wide and high as the list needs, if that fits on the screen ( else the screen is the limit )"""
