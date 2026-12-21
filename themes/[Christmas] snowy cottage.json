@@ -1,0 +1,39 @@
+{
+  "[Christmas] snowy cottage": {
+    "color-wallpaper-backdrop": "#798697",
+    "wallpaperUrl": "https://i.pinimg.com/originals/e8/75/67/e8756701e66b7f30a5df3cccd62ad056.jpg",
+    "wallpaperOpacity": 1,
+    "wallpaperFit": true,
+    "wallpaperTile": true,
+    "workerListOpacity": 0.2,
+    "starfield": true,
+    "starfieldSpeed": 5,
+    "starfieldCount": 300,
+    "starfieldDirection": "snow",
+    "starfieldAnimate": true,
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelTitle": "top",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "toolbarBtnShape": "rounded",
+    "toolbarBtnSize": "compact",
+    "actionOutputIndicatorOff": false,
+    "tabLayout": "top",
+    "subTabStyle": "underline",
+    "infoLabelStyle": "default",
+    "infoLabelBorder": "none",
+    "pageAlign": "centered",
+    "tabAlign": "centered",
+    "toolbarAlign": "centered",
+    "workersAlign": "centered",
+    "infoAlign": "centered",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
+  }
+}

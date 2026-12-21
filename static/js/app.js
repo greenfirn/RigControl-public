@@ -10045,9 +10045,16 @@ function initRefreshTimer() {
     console.log(`Refresh timer initialized with interval: ${currentInterval}s`);
 }
 function setupRefreshTimerEventListeners() {
-    document.getElementById("btn-color-scheme")?.addEventListener("click", openColorSchemeModal);
+    document.getElementById("btn-color-scheme")?.addEventListener("click", () => {
+        document.getElementById("active-wp-modal")?.classList.add("hidden");
+        openColorSchemeModal();
+    });
     document.getElementById("btn-active-wp")?.addEventListener("click", () => {
-        document.getElementById("active-wp-modal")?.classList.toggle("hidden");
+        const wp = document.getElementById("active-wp-modal");
+        if (!wp) return;
+        const opening = wp.classList.contains("hidden");
+        if (opening && !document.getElementById("color-scheme-modal")?.classList.contains("hidden")) closeColorSchemeModal();
+        wp.classList.toggle("hidden");
     });
     document.getElementById("btn-active-wp-close")?.addEventListener("click", () => {
         document.getElementById("active-wp-modal")?.classList.add("hidden");

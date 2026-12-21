@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes and Active WP menus close each other
+
+- **What:** Opening Themes closes the Active wallpaper menu, and opening Active WP closes the Themes dialog.
+- **Verified:** `node --check` only; not tried in a browser.
+
+## Added `[Christmas] snowy cottage` theme
+
+- **What:** Added your updated `themes/[Christmas] snowy cottage.json` unchanged.
+- **Verified:** JSON parses, theme name matches the file name; not loaded in a browser.
+
 ## Renamed `christmas - *` themes to `[Christmas] *`
 
 - **What:** `christmas - candy cane`, `colors`, `santa clause` are now `[Christmas] candy cane`, `[Christmas] colors`, `[Christmas] santa clause` (file names and the theme name inside). Contents unchanged. The old `christmas - *.json` files must be deleted by hand in the repo (a zip cannot delete them).
