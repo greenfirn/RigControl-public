@@ -589,7 +589,7 @@ class Core:
                         out.setdefault(name, []).append(kind)
         return out
 
-    def container_targets(self, only_behind=True):
+    def container_targets(self, only_behind=True, kinds=("cpu", "gpu")):
         """EXPERIMENTAL. {worker: [container names]}: Linux workers that mine from a container: online, miner stats reported, no native CPU / GPU miner
         service running ( not active, or miner-control waiting ) and containers listed. A worker without miner stats is a rental, left alone"""
         ok_name = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
@@ -605,7 +605,14 @@ class Core:
                 native = any(isinstance(data.get(f"{k}_service"), dict) and data[f"{k}_service"].get("state") == "active" and data[f"{k}_service"].get("mc_mode") != "waiting" for k in ("cpu", "gpu", "aux"))
                 if native or not all_algos(data):
                     continue
-                names = [str(c.get("name")) for c in (data.get("docker") or []) if isinstance(c, dict) and ok_name.match(str(c.get("name") or ""))]
+                names = []
+                for c in (data.get("docker") or []):
+                    if not isinstance(c, dict) or not ok_name.match(str(c.get("name") or "")):
+                        continue
+                    # same rule as the dashboard: xmrig / rabid-miner-cpu in image or name = CPU container, every other = GPU
+                    kind = "cpu" if re.search(r"xmrig|rabid-miner-cpu", f"{c.get('image') or ''} {c.get('name') or ''}", re.I) else "gpu"
+                    if kind in kinds:
+                        names.append(str(c.get("name")))
                 if names:
                     out[name] = names
         return out
@@ -1094,7 +1101,8 @@ def run_app():
             return core.restart_targets(kinds, v_behind.get()) if kinds else {}
 
         def cont_targets():
-            return core.container_targets(v_behind.get()) if v_cont.get() else {}
+            kinds = tuple(k for k, v in (("cpu", v_cpu), ("gpu", v_gpu)) if v.get())
+            return core.container_targets(v_behind.get(), kinds) if v_cont.get() and kinds else {}
 
         def refresh(*_):
             if not w.winfo_exists():

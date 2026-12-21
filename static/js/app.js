@@ -13496,7 +13496,7 @@ function actionShutdown() {
     setActionOutputLabel("Shutting down {n}");
     sendCommandToSelectedRigs("shutdown now");
 }
-function containerRestartTargets() {
+function containerRestartTargets(mode) {
     const ok = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
     const out = {};
     Array.from(selectedRigs).sort((x, y) => x.localeCompare(y)).forEach((rig) => {
@@ -13509,13 +13509,15 @@ function containerRestartTargets() {
         let algos = [];
         try { algos = DataHelper.getAllAlgorithms(d) || []; } catch (e) { algos = []; }
         if (!algos.length) return;
-        const names = (Array.isArray(d.docker) ? d.docker : []).map((c) => String(c?.name || "")).filter((n) => ok.test(n));
+        const names = (Array.isArray(d.docker) ? d.docker : [])
+            .filter((c) => c && (mode === "cpu" ? dockerIsCpuContainer(c) : mode === "gpu" ? !dockerIsCpuContainer(c) : true))
+            .map((c) => String(c.name || "")).filter((n) => ok.test(n));
         if (names.length) out[rig] = names;
     });
     return out;
 }
-function restartContainersExperimental() {
-    const targets = containerRestartTargets();
+function restartContainersExperimental(mode) {
+    const targets = containerRestartTargets(mode);
     const rigs = Object.keys(targets);
     if (!rigs.length) return;
     const lines = rigs.slice(0, 10).map((r) => `${r}: ${targets[r].join(", ")}`);
@@ -13550,7 +13552,7 @@ function actionRestart() {
         cpuRestart();
         gpuRestart();
     }
-    if (currentActionMode === "cpu" || currentActionMode === "gpu" || currentActionMode === "all") restartContainersExperimental();
+    if (currentActionMode === "cpu" || currentActionMode === "gpu" || currentActionMode === "all") restartContainersExperimental(currentActionMode);
 }
 async function gpuStart() {
     setActionOutputLabel("Starting GPU miners on {n}");

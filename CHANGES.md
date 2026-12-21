@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Container restart follows the CPU / GPU choice
+
+**What:** Container miners are now split like the dashboard does it (`dockerIsCpuContainer`: xmrig / rabid-miner-cpu in image or name = CPU, every other container = GPU). Dashboard Restart: CPU mode restarts CPU containers, GPU mode GPU containers, ALL both. Notifier restart dialog: the CPU miners / GPU miners ticks pick the containers the same way. A container is classified by its name/image only, so an unusually named CPU container counts as GPU.
+**Verified:** `node --check`, `py_compile`. NOT run in a browser, on Windows or on real workers.
+
 ## 2026-12-21 - Restart button also restarts container miners (experimental)
 
 **What:** The existing Restart button (CPU / GPU / ALL toggles, not AUX or watchdog) now also offers to restart container miners. After the normal confirm, workers that are Linux, online, report miner stats, have no native CPU/GPU/AUX service running and list docker containers get a second popup marked EXPERIMENTAL listing worker: container names; OK sends `sudo docker restart <names>` per worker, Cancel skips. No new button. Containers are not split by CPU or GPU (all listed containers restart in each of the three modes).
