@@ -100,12 +100,15 @@ not part of the default setup, nothing for it is in `.env.example`, `docker-comp
        network_mode: host
    ```
 
-4. add this block to the end of `caddy/Caddyfile`. it marks everything coming in here as remote (view-only) and uses the same secret as the other listeners. The login is the Google login of the dashboard server ([google-login.md](google-login.md)):
+4. add this block to the end of `caddy/Caddyfile`. it marks everything coming in here as remote (view-only) and uses the same login (`CADDY_AUTH_USER` / `CADDY_AUTH_HASH`) and secret as the other listeners:
 
    ```
    {$CADDY_DOMAIN} {
        redir /dashboard /dashboard/ 302
        handle /dashboard/* {
+           basic_auth {
+               {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
+           }
            reverse_proxy 127.0.0.1:8765 {
                header_up X-RigControl-Access remote
                header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}

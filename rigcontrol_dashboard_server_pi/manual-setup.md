@@ -82,9 +82,15 @@ cd ~/rigcontrol-server
 cp .env.example .env
 ```
 
-### B. make the secret
+### B. make the two values
 
-the file needs a random secret. run this command and copy the value into your notes for later, you paste it into the file in the next part:
+the file needs a password hash and a random secret. run these two commands and copy each value into your notes for later, you paste both into the file in the next part:
+
+```
+docker run --rm -it caddy caddy hash-password
+```
+
+it asks for a password twice, then prints a long line starting with `$2a$`. that line is the hash of the password. it is the login for the dashboard, on the local network and for remote access through Tailscale. it still has to be set, the server will not start with the placeholder.
 
 ```
 openssl rand -hex 32
@@ -98,13 +104,12 @@ this prints a long random text. it is a secret shared by the web server and the 
 nano .env
 ```
 
-update these three values in `.env` (save in nano with ctrl+o, enter, then exit with ctrl+x):
+update these four values in `.env` (save in nano with ctrl+o, enter, then exit with ctrl+x):
 
 * `MQTT_HOST` = the Pi's IP
 * `MQTT_PASS` = the broker password from step 3
+* `CADDY_AUTH_HASH` = the hash from B, but write every `$` in it as `$$` (for example `$2a$14$abc` becomes `$$2a$$14$$abc`)
 * `RIGCONTROL_PROXY_SECRET` = the random secret from B
-
-remote access (Tailscale) signs in with Google, there is no password for it in this file: set it up with [guides/google-login.md](guides/google-login.md) when you want remote access ( `REQUIRE_GOOGLE_LOGIN=true` ), until then remote requests are refused.
 
 for email notifications and the emailed unlock code (2FA for remote view-only mode), also set your Gmail details in the same file. skip them if you do not need email:
 
@@ -137,7 +142,7 @@ the first log should show `Opening ipv4 listen socket on port 8883`, the second 
 
 ## 8. Open the dashboard
 
-in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. there is no login on the local network. the browser warns about the certificate (it does not know your CA yet): click Advanced and continue. to remove the warning install the CA, see the [browser certificate guide](guides/browser-certificate.md).
+in a browser on your PC: `https://10.10.0.10:8081/dashboard/`. it asks for the dashboard login (`CADDY_AUTH_USER` from `.env`, default `admin`, and your login password). the browser warns about the certificate (it does not know your CA yet): click Advanced and continue. to remove the warning install the CA, see the [browser certificate guide](guides/browser-certificate.md).
 
 if the page says `Forbidden`, your PC's network is not allowed yet: open `caddy/Caddyfile`, change the `remote_ip` lines under `@lan_only` to your network (for example `192.168.1.0/24`), then restart caddy:
 

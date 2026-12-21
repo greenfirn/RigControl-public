@@ -3,7 +3,7 @@
 #    auto_https off
 #}
 ########################################
-# LOCAL — HTTPS (broker server cert), LAN ONLY, NO AUTH
+# LOCAL — HTTPS (broker server cert), LAN ONLY, AUTH
 ########################################
 :8081 {
     # HTTPS (and so wss:// for the dashboard websocket) with the broker's server
@@ -29,9 +29,15 @@
             reverse_proxy 127.0.0.1:8766
         }
         #uri strip_prefix /dashboard
-        reverse_proxy 127.0.0.1:8765 {
-            header_up X-RigControl-Access local
-            header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}
+        # everything else: the dashboard login ( CADDY_AUTH_USER / CADDY_AUTH_HASH in .env )
+        handle {
+            basic_auth {
+                {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
+            }
+            reverse_proxy 127.0.0.1:8765 {
+                header_up X-RigControl-Access local
+                header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}
+            }
         }
     }
     ####################################
@@ -42,13 +48,16 @@
     }
 }
 ########################################
-# TAILSCALE — local plain HTTP behind `tailscale serve`, Google login ( checked by the dashboard server, GOOGLE_LOGIN_EMAILS in .env )
+# TAILSCALE — local plain HTTP behind `tailscale serve`, AUTH
 ########################################
 http://:8082 {
     bind 127.0.0.1
     redir / /dashboard/ 302
     redir /dashboard /dashboard/ 302
     handle /dashboard/* {
+        basic_auth {
+            {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
+        }
         reverse_proxy 127.0.0.1:8765 {
             header_up X-RigControl-Access remote
             header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}

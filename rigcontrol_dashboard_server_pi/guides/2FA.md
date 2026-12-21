@@ -10,7 +10,7 @@ With the Pi setup (`TRUST_PROXY_HEADERS=true`) the decision is made by **which C
 
 | Listener | Who can reach it | `X-RigControl-Access` |
 |---|---|---|
-| `:8081` | LAN subnets listed in `@lan_only` (everything else gets `403`) | `local` (full access, no login) |
+| `:8081` | LAN subnets listed in `@lan_only` (everything else gets `403`) | `local` (full access, behind the dashboard login) |
 | `:8082` | `tailscale serve` only (bound to `127.0.0.1`), Caddy basic-auth login | `remote` (view-only until unlocked) |
 | optional DuckDNS block ([README](../README.md)) | the internet, Caddy login | `remote` |
 

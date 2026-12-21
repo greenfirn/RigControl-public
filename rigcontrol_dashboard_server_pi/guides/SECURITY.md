@@ -84,7 +84,6 @@ site block.
 
 ## Layer 3 — Authentication (Caddy `basic_auth`)
 
-> **Replaced:** the Caddy `basic_auth` login described below is no longer used. The dashboard server checks a Google login for every request ( LAN and remote ), see [google-login.md](google-login.md). The text below is kept as the history of the old setup.
 
 - All routes under `/dashboard/*` — dashboard UI, REST API, and WebSocket
   — sit behind a single `basic_auth` block using a bcrypt-hashed password.

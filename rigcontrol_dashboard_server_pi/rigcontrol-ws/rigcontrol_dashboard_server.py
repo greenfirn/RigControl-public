@@ -1,7 +1,4 @@
 import errno
-import base64
-import urllib.parse
-import urllib.request
 import os
 import asyncio
 import ipaddress
@@ -7100,153 +7097,6 @@ async def logout_unlock(request: Request, response: Response):
     response.delete_cookie(key=UNLOCK_COOKIE_NAME, httponly=True, secure=True, samesite="lax")
     log(f"[ViewOnly] Logged out {_client_ip(request)}")
     return {"status": "logged_out"}
-# ---------- Google login ( LAN :8081 and remote :8082 ) ----------
-# REQUIRE_GOOGLE_LOGIN=true switches it on ( off by default ): a browser, on the LAN or remote, has to sign in with a Google account from GOOGLE_LOGIN_EMAILS ( comma separated ).
-# Remote requests are refused while it is off ( the Caddy basic auth login is gone ). Apps ( the Windows Notifier ) use APP_LOGIN_USER / APP_LOGIN_PASSWORD as basic auth.
-GOOGLE_LOGIN_REQUIRED = os.getenv("REQUIRE_GOOGLE_LOGIN", "false").strip().lower() == "true"     # off by default
-GOOGLE_LOGIN_EMAILS = {e.strip().lower() for e in os.getenv("GOOGLE_LOGIN_EMAILS", "").split(",") if e.strip()}
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
-GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
-GOOGLE_REDIRECT_URL = os.getenv("GOOGLE_REDIRECT_URL", "").strip()
-try:
-    GOOGLE_SESSION_TTL_SECONDS = max(60, int(os.getenv("GOOGLE_SESSION_TTL_SECONDS", "43200")))
-except ValueError:
-    GOOGLE_SESSION_TTL_SECONDS = 43200
-GOOGLE_COOKIE_NAME = "rigcontrol_google"
-APP_LOGIN_USER = os.getenv("APP_LOGIN_USER", "").strip()
-APP_LOGIN_PASSWORD = os.getenv("APP_LOGIN_PASSWORD", "")
-_google_sessions: Dict[str, Tuple[float, str]] = {}     # session token -> ( expires, email ), kept in memory like the unlock tokens
-_google_states: Dict[str, Tuple[float, str]] = {}       # login state -> ( expires, page to go back to )
-_google_lock = threading.Lock()
-if GOOGLE_LOGIN_REQUIRED:
-    log(f"[GoogleLogin] on for the LAN and remote listeners, {len(GOOGLE_LOGIN_EMAILS)} allowed email(s)"
-        + ("" if GOOGLE_LOGIN_EMAILS else " - GOOGLE_LOGIN_EMAILS is empty, nobody can sign in")
-        + ("" if (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) else " - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are missing, the dashboard stays locked"))
-else:
-    log("[GoogleLogin] off ( REQUIRE_GOOGLE_LOGIN is not true ): the LAN dashboard is open to the LAN, remote requests are refused")
-def _google_session_ok(token: str) -> bool:
-    if not token:
-        return False
-    with _google_lock:
-        item = _google_sessions.get(token)
-        if not item:
-            return False
-        if time.time() > item[0]:
-            _google_sessions.pop(token, None)
-            return False
-    return True
-def _app_login_ok(auth_header: str) -> bool:
-    if not APP_LOGIN_USER or not APP_LOGIN_PASSWORD or not auth_header.lower().startswith("basic "):
-        return False
-    try:
-        user, _, pw = base64.b64decode(auth_header[6:].strip()).decode("utf-8").partition(":")
-    except Exception:
-        return False
-    return secrets.compare_digest(user, APP_LOGIN_USER) and secrets.compare_digest(pw, APP_LOGIN_PASSWORD)
-def _google_next(value: str) -> str:
-    home = f"{BASE_PATH}/"
-    if not value or not value.startswith("/") or value.startswith("//") or "\\" in value:
-        return home
-    return value
-def _google_redirect_uri(request: Request) -> str:
-    if GOOGLE_REDIRECT_URL:
-        return GOOGLE_REDIRECT_URL
-    return f"https://{request.headers.get('host', '')}{BASE_PATH}/auth/google/callback"
-def _google_page(title: str, message: str, status: int = 200, retry: bool = True) -> Response:
-    import html as _html
-    link = f'<p><a href="{BASE_PATH}/auth/google/login">Sign in with Google</a></p>' if retry else ""
-    body = f"<!doctype html><meta charset=\"utf-8\"><title>{_html.escape(title)}</title><body style=\"font-family:Segoe UI,Arial,sans-serif;background:#14181f;color:#d8dee9;max-width:520px;margin:12vh auto;padding:0 16px\"><h2>{_html.escape(title)}</h2><p>{_html.escape(message)}</p>{link}</body>"
-    return Response(content=body, status_code=status, media_type="text/html", headers={"Cache-Control": "no-store"})
-def _google_exchange(code: str, redirect_uri: str) -> dict:
-    data = urllib.parse.urlencode({
-        "code": code, "client_id": GOOGLE_CLIENT_ID, "client_secret": GOOGLE_CLIENT_SECRET,
-        "redirect_uri": redirect_uri, "grant_type": "authorization_code",
-    }).encode()
-    req = urllib.request.Request("https://oauth2.googleapis.com/token", data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        tok = json.loads(r.read().decode("utf-8"))
-    req2 = urllib.request.Request("https://openidconnect.googleapis.com/v1/userinfo", headers={"Authorization": "Bearer " + str(tok.get("access_token", ""))})
-    with urllib.request.urlopen(req2, timeout=10) as r:
-        return json.loads(r.read().decode("utf-8"))
-@router.get("/auth/google/login")
-async def google_login(request: Request, next: str = ""):
-    if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
-        return _google_page("Google login is not set up", "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are missing in the server .env.", 503, retry=False)
-    now = time.time()
-    state = secrets.token_urlsafe(24)
-    with _google_lock:
-        for k in [k for k, v in _google_states.items() if v[0] < now]:
-            _google_states.pop(k, None)
-        _google_states[state] = (now + 600, _google_next(next))
-    query = urllib.parse.urlencode({
-        "client_id": GOOGLE_CLIENT_ID, "redirect_uri": _google_redirect_uri(request), "response_type": "code",
-        "scope": "openid email", "state": state, "prompt": "select_account", "access_type": "online",
-    })
-    return Response(status_code=302, headers={"Location": "https://accounts.google.com/o/oauth2/v2/auth?" + query, "Cache-Control": "no-store"})
-@router.get("/auth/google/callback")
-async def google_callback(request: Request, code: str = "", state: str = "", error: str = ""):
-    if error:
-        return _google_page("Google login cancelled", f"Google answered: {error}", 400)
-    with _google_lock:
-        item = _google_states.pop(state, None)
-    if not item or time.time() > item[0] or not code:
-        return _google_page("Sign-in expired", "The sign-in took too long or was already used. Try again.", 400)
-    try:
-        info = await asyncio.to_thread(_google_exchange, code, _google_redirect_uri(request))
-    except Exception as e:
-        log(f"[GoogleLogin] code exchange failed: {e}")
-        return _google_page("Google login failed", "The server could not finish the sign-in with Google ( check GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET and the redirect address ).", 502)
-    email = str(info.get("email") or "").strip().lower()
-    if not email or info.get("email_verified") is not True or email not in GOOGLE_LOGIN_EMAILS:
-        log(f"[GoogleLogin] refused {email or 'unknown account'} from {_client_ip(request)}")
-        return _google_page("Not allowed", f"{email or 'This Google account'} is not on the list of allowed accounts.", 403)
-    token = secrets.token_urlsafe(32)
-    with _google_lock:
-        _google_sessions[token] = (time.time() + GOOGLE_SESSION_TTL_SECONDS, email)
-    log(f"[GoogleLogin] {email} signed in from {_client_ip(request)}")
-    response = Response(status_code=302, headers={"Location": item[1], "Cache-Control": "no-store"})
-    response.set_cookie(key=GOOGLE_COOKIE_NAME, value=token, max_age=GOOGLE_SESSION_TTL_SECONDS, httponly=True, secure=True, samesite="lax", path="/")
-    return response
-@router.get("/auth/google/logout")
-async def google_logout(request: Request):
-    token = request.cookies.get(GOOGLE_COOKIE_NAME)
-    if token:
-        with _google_lock:
-            _google_sessions.pop(token, None)
-    response = _google_page("Signed out", "You are signed out of the dashboard.")
-    response.delete_cookie(key=GOOGLE_COOKIE_NAME, path="/", httponly=True, secure=True, samesite="lax")
-    return response
-class GoogleLoginGate:
-    """pure ASGI ( also covers the websocket ). With REQUIRE_GOOGLE_LOGIN=true every request needs a Google session cookie or the
-    APP_LOGIN_USER / APP_LOGIN_PASSWORD basic auth. With it off ( default ) the LAN stays open as before and a remote request is refused."""
-    def __init__(self, app):
-        self.app = app
-    async def __call__(self, scope, receive, send):
-        if scope["type"] not in ("http", "websocket"):
-            return await self.app(scope, receive, send)
-        path = scope.get("path", "")
-        if path.startswith(f"{BASE_PATH}/auth/google/") or path == "/favicon.ico" or scope.get("method") == "OPTIONS":
-            return await self.app(scope, receive, send)
-        from starlette.requests import HTTPConnection
-        request = HTTPConnection(scope)     # works for http and websocket scopes
-        if not GOOGLE_LOGIN_REQUIRED:
-            if is_local_request(request):
-                return await self.app(scope, receive, send)
-            if scope["type"] == "websocket":
-                return await send({"type": "websocket.close", "code": 1008})
-            response = JSONResponse(status_code=403, content={"error": "remote_login_not_set_up", "detail": "Remote access needs the Google login: set REQUIRE_GOOGLE_LOGIN=true, GOOGLE_LOGIN_EMAILS and the Google client in the server .env."})
-            return await response(scope, receive, send)
-        if _google_session_ok(request.cookies.get(GOOGLE_COOKIE_NAME, "")) or _app_login_ok(request.headers.get("authorization", "")):
-            return await self.app(scope, receive, send)
-        if scope["type"] == "websocket":
-            return await send({"type": "websocket.close", "code": 1008})
-        login = f"{BASE_PATH}/auth/google/login"
-        if scope.get("method") == "GET" and "text/html" in request.headers.get("accept", ""):
-            target = path + (("?" + scope["query_string"].decode("latin-1")) if scope.get("query_string") else "")
-            response = Response(status_code=302, headers={"Location": login + "?next=" + urllib.parse.quote(target, safe=""), "Cache-Control": "no-store"})
-        else:
-            response = JSONResponse(status_code=401, content={"error": "google_login_required", "login_url": login})
-        await response(scope, receive, send)
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -7254,7 +7104,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.add_middleware(GoogleLoginGate)
 @app.middleware("http")
 async def view_only_gate(request: Request, call_next):
     if request.method in VIEW_ONLY_MUTATING_METHODS:

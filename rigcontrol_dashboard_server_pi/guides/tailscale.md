@@ -23,7 +23,7 @@ in the admin console, [DNS page](https://login.tailscale.com/admin/dns): enable 
 
 ## 4. Publish the dashboard with `tailscale serve`
 
-point serve at Caddy's Tailscale listener `127.0.0.1:8082` (in `caddy/Caddyfile`, local only; the login is the Google login of the dashboard server, see [google-login.md](google-login.md)). restart Caddy first so it picks up the listener:
+point serve at Caddy's Tailscale listener `127.0.0.1:8082` (in `caddy/Caddyfile`, local only, asks for the dashboard login `CADDY_AUTH_USER` / `CADDY_AUTH_HASH` from `.env`). restart Caddy first so it picks up the listener:
 
 ```
 cd ~/rigcontrol-server && sudo docker compose restart caddy
@@ -73,7 +73,7 @@ tailscale status              # devices on your tailnet
 ## Keep it private
 
 - use `tailscale serve`, **not** `tailscale funnel`. Funnel puts the dashboard on the public internet.
-- the dashboard login is the Google login ([google-login.md](google-login.md)), checked by the dashboard server for every request that comes through `:8082`. Register `https://YOUR_PI_NAME.YOUR_TAILNET.ts.net/dashboard/auth/google/callback` as a redirect address in Google. Remote requests are refused until `REQUIRE_GOOGLE_LOGIN=true` and `GOOGLE_LOGIN_EMAILS` are set. pointing serve straight at `8765` is refused too ( it does not carry the Caddy secret ).
+- the dashboard login (Caddy basic auth) is asked on the `:8082` listener. pointing serve straight at `8765` skips it, Tailscale then only controls who can reach it.
 - view-only / emailed unlock behaviour ([2FA.md](2FA.md)) depends on how the request reaches the server, test it once from your phone after setup.
 - restrict which devices/users can reach the Pi with Tailscale ACLs if you share your tailnet.
 - DuckDNS is no longer part of this setup. if you used it before, stop and remove the `duckdns` container (`sudo docker compose rm -sf duckdns`) and remove the router forwards for ports 80 and 443.

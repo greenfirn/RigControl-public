@@ -67,7 +67,7 @@ def unprotect_text(text):
 
 
 # ---------- settings ----------
-DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "mute": False,
+DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "open_with_login": True, "mute": False,
                "alerts": {k: k not in ALERT_DEFAULT_OFF for k, _ in ALERT_KINDS}, "seen_miner": [], "hidden_cols": ["Load 1m / 5m / 15m", "Memory", "VRAM"]}
 
 
@@ -403,6 +403,18 @@ class Core:
 
     def base_url(self):
         return (self.cfg.get("url") or "").strip().rstrip("/")
+
+    def browser_url(self):
+        """the address for 'Open dashboard in browser': with the user and password in the link when that setting is on ( the default ),
+        so the browser does not ask for the login. Chrome / Edge strip it from the address bar and keep the login for the site"""
+        url = self.base_url() + "/"
+        user = self.cfg.get("user") or ""
+        pw = unprotect_text(self.cfg.get("password") or "")
+        if not self.cfg.get("open_with_login", True) or not (user or pw) or not self.base_url():
+            return url
+        u = urllib.parse.urlsplit(url)
+        host = u.netloc.rsplit("@", 1)[-1]
+        return urllib.parse.urlunsplit((u.scheme, f"{urllib.parse.quote(user, safe='')}:{urllib.parse.quote(pw, safe='')}@{host}", u.path, u.query, u.fragment))
 
     def http(self, path, payload=None, timeout=10):
         req = urllib.request.Request(self.base_url() + path, method="POST" if payload is not None else "GET")
@@ -1511,9 +1523,11 @@ def run_app():
             vars_[key] = v
         ign = tk.BooleanVar(value=bool(cfg.get("ignore_cert")))
         tk.Checkbutton(w, text="Ignore certificate errors ( self-signed address )", variable=ign).grid(row=3, column=1, sticky="w", padx=8)
-        tk.Label(w, text="Use the same address as in the browser, for example https://host/dashboard/", fg="#666666", anchor="w").grid(row=4, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
+        owl = tk.BooleanVar(value=bool(cfg.get("open_with_login", True)))
+        tk.Checkbutton(w, text="Open dashboard in browser with the login in the link ( no login prompt )", variable=owl).grid(row=4, column=1, sticky="w", padx=8)
+        tk.Label(w, text="Use the same address as in the browser, for example https://host/dashboard/", fg="#666666", anchor="w").grid(row=5, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
         msg = tk.Label(w, text="", fg="#aa3333", anchor="w")
-        msg.grid(row=5, column=0, columnspan=2, sticky="w", padx=8)
+        msg.grid(row=6, column=0, columnspan=2, sticky="w", padx=8)
 
         def save():
             url = vars_["url"].get().strip()
@@ -1524,12 +1538,13 @@ def run_app():
             cfg["user"] = vars_["user"].get().strip()
             cfg["password"] = protect_text(vars_["password"].get())
             cfg["ignore_cert"] = bool(ign.get())
+            cfg["open_with_login"] = bool(owl.get())
             save_cfg(cfg)
             core.restore_interval()
             core.base_interval = None
             core.reconnect()
             w.destroy()
-        tk.Button(w, text="Save", width=10, command=save).grid(row=6, column=1, sticky="e", padx=8, pady=8)
+        tk.Button(w, text="Save", width=10, command=save).grid(row=7, column=1, sticky="e", padx=8, pady=8)
         center_window(w)
 
     # --- tray menu ---
@@ -1597,7 +1612,7 @@ def run_app():
 
     def open_browser(icon, item):
         if core.base_url():
-            webbrowser.open(core.base_url() + "/")
+            webbrowser.open(core.browser_url())
 
     def do_exit(icon, item):
         def work():
