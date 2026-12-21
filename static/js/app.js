@@ -8880,12 +8880,13 @@ function updateActionStats() {
             <div class="stat-panel-label">Workers</div>
         </div>
     `);
+    const dockerHead = `${activeDockerCount} of ${hw.workersAll} workers have containers running ( workers with containers / total workers )`;
     const dockerTooltip = runningDockerEntries.size > 0
-        ? `Running containers:\n${Array.from(runningDockerEntries.entries())
+        ? `${dockerHead}\nRunning containers:\n${Array.from(runningDockerEntries.entries())
             .sort((a, b) => a[0].localeCompare(b[0]))
             .map(([entry, count]) => `${entry} (${count})`)
             .join("\n")}`
-        : "No containers running";
+        : `${dockerHead}\nNo containers running`;
     pushPanel("docker", `
         <div class="stat-panel" id="stat-docker-count-panel"${ringAttr(hw.workersAll > 0 ? [[activeDockerCount / hw.workersAll, "ok"]] : [])} title="${escapeHtml(dockerTooltip)}">
             <div class="stat-panel-value" id="stat-docker-count">${activeDockerCount} / ${hw.workersAll}</div>

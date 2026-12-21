@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docker tooltip explains the numbers
+- What: the Docker tile tooltip starts with "N of M workers have containers running ( workers with containers / total workers )", then the running containers as before.
+- Verified: `node --check` only.
+
 ## New "Sys W" tile: idle / system watts apart from CPU Watts
 - What: new info panel **Sys W** ( before Total Watts, can be hidden in the info panels list ): the idle / system watts of the online workers ( plus the busy CPU watts part in that mode ) with its cost per day. **CPU Watts** now shows only the CPU model watts of the workers mining on CPU, no idle watts. The click that cycles idle watts / off / busy CPU watts moved from CPU Watts to Sys W ( its tooltip says which mode is on ); in off mode Sys W shows `--`. Total Watts, the Earnings | profit cost and ROI are unchanged ( GPU + CPU + Sys ). Rings: Sys W is its slice of the total, Total Watts splits GPU / CPU / Sys.
 - Verified: `node --check` only, not seen in a browser. Hidden tiles lists saved earlier don't hide it: it appears right away.
