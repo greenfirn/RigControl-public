@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: popups sit above the tray icon
+
+- **What:** The popup stack is now placed just above the tray icon, 45 px higher than the bottom of the work area so it clears the icon's hover title, centred on the icon (clamped to the screen). The icon position comes from `Shell_NotifyIconGetRect`, else from the last time the cursor was on the icon (hover / click, same hook the tray app uses), else the bottom right corner as before. An icon hidden in the ^ overflow area cannot be located: until you hover or click it once the popups use the bottom right corner.
+- **Verified:** `py_compile` only. The tray app notes that `Shell_NotifyIconGetRect` did not work on your PC, so expect the hover/click fallback; not run on Windows.
+
+## IMPORTANT-UPDATES: Notifier app note
+
+- **What:** "Dec 21, 2026" entry: what the Notifier is, build with `build-notifier.bat`, copy the exe out of the repo folders and re-tick Start with Windows, don't commit the exe or `.venv`, how to update it.
+- **Verified:** text only.
+
+## Notifier: build-notifier.bat also registers the startup entry
+
+- **What:** `build-notifier.bat` now writes the per-user startup entry (`HKCU\...\Run`, "RigControl Notifier", shown in Windows Startup apps) after the build and starts the exe. A version file (`notifier-version.txt`) gives the exe its name in Task Manager / Startup apps, like the tray app. The app's "Start with Windows" menu item uses the same entry.
+- **Verified:** not run (no Windows here); the batch uses the same commands as `update-tray.bat`.
+
+## New: RigControl Notifier (Windows taskbar app) in `Notify/windows-app/`
+
+- **What:** `rigcontrol_notifier.py` (+ `build-notifier.bat`, `run-notifier.bat`, README, icon copied from `static/favicon.ico`). Runs on any Windows PC, keeps a websocket open to the dashboard (counts as an open dashboard, like a browser tab) and opens a popup that stays until clicked for: worker offline / back online, Action Output messages (red when failed), watchdog events (Status Log events that are not `[HISTORY]` replies), new miner versions. Tray menu: Status window, open dashboard, Refresh (this app only: Dashboard setting, 5, 10, 15, 20, 25, 30, 60, 120 s), alert toggles, mute, Settings (address, optional user/password kept with DPAPI, ignore certificate errors), Start with Windows (HKCU), Exit. The refresh choice calls the existing `/api/set-interval` and the original value is put back on Exit (it is a server-wide setting, so it applies to every open dashboard while the app runs; if the app is killed it is not restored). History the server resends when a client connects (old notices) is not shown as popups; miner versions already alerted on are remembered in the app's config.
+- **Verified:** `py_compile`; the alert logic (`Core.handle`) ran against a fake feed: offline, back online, first-snapshot summary, duplicate and replayed notices ignored, `[HISTORY]` ignored, failed notice red, watchdog critical, new miner version only once, alert toggle, external interval change, websocket URL building. NOT run: the GUI (tkinter and Windows are not in the sandbox), the real websocket (`websocket-client` could not be installed here), pystray menu, DPAPI, the PyInstaller build, the real dashboard login. The websocket path follows the dashboard's own `getWebSocketUrl()`.
+
 ## Info panels image remove button asks first
 
 - **What:** The Info Panels image ✕ now asks "Remove the info panels background image?" before clearing it.

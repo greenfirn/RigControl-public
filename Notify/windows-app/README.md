@@ -1,0 +1,21 @@
+# RigControl Notifier (Windows)
+
+A taskbar icon app for any Windows PC. It stays connected to the dashboard like an open browser tab and shows a popup (bottom right) that **stays until you click it** for:
+
+- a worker going offline, and back online
+- Action Output messages (red when the action failed)
+- watchdog events (the Status Log entries, not the command replies)
+- new miner versions
+
+Left click the icon for the status window (connection, workers online/offline, miner updates, latest alerts). Right click for the menu:
+
+- **Refresh (this app only)**: Dashboard setting, 5, 10, 15, 20, 25, 30, 60, 120 s. Sets the dashboard's refresh interval while the app runs, **the original value is put back when you use Exit**. The interval is a server setting, so while the app runs it applies to every open dashboard. If the app is killed or the PC crashes the value stays where it was set, pick Dashboard setting or change it in Server settings.
+- **Alerts**: turn each kind of popup on or off. **Mute all alerts**.
+- **Settings**: dashboard address (same as in the browser, for example `https://host/dashboard/`), optional user and password (kept with Windows DPAPI, only this Windows user can read it), ignore certificate errors for a self-signed address.
+- **Start with Windows**: per user startup entry, no administrator needed.
+
+Changing the refresh interval needs write access: use the LAN address of the dashboard. A view-only connection shows a message instead.
+
+## Build
+
+Double click `build-notifier.bat` (creates its own `.venv`, installs the packages, builds `RigControl Notifier.exe` with the dashboard icon, adds it to the Windows startup apps for the current user, and starts it; run it again to update the app). Or `run-notifier.bat` for the python version after the build script has created the `.venv`. Settings are stored in `%APPDATA%\RigControlNotifier\config.json`.

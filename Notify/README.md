@@ -6,3 +6,4 @@
 - windows: [notify.bat](notify.bat) "Email only message - windows"
 - see [notify.py](notify.py) for examples
 - set .env options in [install - notify.py](install%20-%20notify.py) for ubuntu server setup
+- windows taskbar app that shows popups for offline workers, action output, watchdog events and miner updates: [windows-app](windows-app/README.md)

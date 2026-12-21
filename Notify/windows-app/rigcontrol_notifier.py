@@ -1,0 +1,700 @@
+"""RigControl Notifier: a taskbar icon app for any Windows PC. It stays connected to the dashboard like an open browser
+tab and opens a popup that stays until it is clicked for: a worker going offline / back online, Action Output messages,
+watchdog events ( the Status Log ) and new miner versions. Its refresh menu sets the dashboard's refresh interval only
+while the app runs, the original value is put back when the app is closed."""
+import base64
+import ctypes
+import json
+import os
+import queue
+import ssl
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from ctypes import wintypes
+
+APP_NAME = "RigControl Notifier"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+INTERVALS = [5, 10, 15, 20, 25, 30, 60, 120]
+ALERT_KINDS = [("offline", "Worker offline / online"), ("notice", "Action output messages"), ("watchdog", "Watchdog events"), ("miner", "Miner version updates")]
+COLORS = {"bad": "#7a1f1f", "good": "#1f6a3a", "warn": "#7a5f12", "info": "#1f4a7a"}
+DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+ICO_PATH = os.path.join(getattr(sys, "_MEIPASS", DIR), "rigcontrol_notifier.ico")
+CFG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "RigControlNotifier")
+CFG_PATH = os.path.join(CFG_DIR, "config.json")
+
+
+# ---------- the password is kept with Windows DPAPI ( only this Windows user can read it ) ----------
+class _Blob(ctypes.Structure):
+    _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+
+def _dpapi(data, protect):
+    buf = ctypes.create_string_buffer(data, len(data))
+    inp = _Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+    out = _Blob()
+    fn = ctypes.windll.crypt32.CryptProtectData if protect else ctypes.windll.crypt32.CryptUnprotectData
+    if not fn(ctypes.byref(inp), None, None, None, None, 0, ctypes.byref(out)):
+        raise OSError("DPAPI failed")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+def protect_text(text):
+    if not text:
+        return ""
+    try:
+        return "dpapi:" + base64.b64encode(_dpapi(text.encode("utf-8"), True)).decode("ascii")
+    except Exception:
+        return ""
+
+
+def unprotect_text(text):
+    if not text or not text.startswith("dpapi:"):
+        return ""
+    try:
+        return _dpapi(base64.b64decode(text[6:]), False).decode("utf-8")
+    except Exception:
+        return ""
+
+
+# ---------- settings ----------
+DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "mute": False,
+               "alerts": {k: True for k, _ in ALERT_KINDS}, "seen_miner": []}
+
+
+def load_cfg():
+    cfg = json.loads(json.dumps(DEFAULT_CFG))
+    try:
+        with open(CFG_PATH, "r", encoding="utf-8") as f:
+            saved = json.load(f)
+        for k, v in saved.items():
+            if k == "alerts" and isinstance(v, dict):
+                cfg["alerts"].update({a: bool(b) for a, b in v.items() if a in cfg["alerts"]})
+            elif k in cfg:
+                cfg[k] = v
+    except Exception:
+        pass
+    return cfg
+
+
+def save_cfg(cfg):
+    try:
+        os.makedirs(CFG_DIR, exist_ok=True)
+        tmp = CFG_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+        os.replace(tmp, CFG_PATH)
+    except Exception:
+        pass
+
+
+# ---------- the dashboard connection and the alert logic ( no GUI in here ) ----------
+class Core:
+    def __init__(self, cfg, emit):
+        self.cfg = cfg
+        self.emit = emit                # emit(kind, level, title, body): the GUI shows the popup
+        self.lock = threading.RLock()
+        self.rigs = {}                  # name -> {"online": bool, "updated": ts}
+        self.rig_known = False          # first snapshot of this connection seen
+        self.miner = []                 # [{"name","latest","workers":[...]}]
+        self.recent = []                # last alerts: (time, level, title)
+        self.connected = False
+        self.state_text = "Not connected"
+        self.base_interval = None       # the dashboard's own refresh interval, put back at exit
+        self.applied = None             # interval set by this app, None = the dashboard's own
+        self.can_write = True
+        self.seen_notice = set()
+        self.stop = False
+        self.ws = None
+        self.generation = 0
+
+    # --- http ---
+    def _ctx(self):
+        if self.cfg.get("ignore_cert"):
+            c = ssl.create_default_context()
+            c.check_hostname = False
+            c.verify_mode = ssl.CERT_NONE
+            return c
+        return None
+
+    def _auth_header(self):
+        user = self.cfg.get("user") or ""
+        pw = unprotect_text(self.cfg.get("password") or "")
+        if not user and not pw:
+            return None
+        return "Basic " + base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
+
+    def base_url(self):
+        return (self.cfg.get("url") or "").strip().rstrip("/")
+
+    def http(self, path, payload=None, timeout=10):
+        req = urllib.request.Request(self.base_url() + path, method="POST" if payload is not None else "GET")
+        h = self._auth_header()
+        if h:
+            req.add_header("Authorization", h)
+        data = None
+        if payload is not None:
+            data = json.dumps(payload).encode("utf-8")
+            req.add_header("Content-Type", "application/json")
+        with urllib.request.urlopen(req, data=data, timeout=timeout, context=self._ctx()) as r:
+            return json.loads(r.read().decode("utf-8") or "{}")
+
+    def ws_url(self):
+        u = urllib.parse.urlparse(self.base_url())
+        scheme = "wss" if u.scheme == "https" else "ws"
+        return f"{scheme}://{u.netloc}{u.path.rstrip('/')}/ws"
+
+    # --- refresh interval ( this app only, the dashboard's own value is restored at exit ) ---
+    def set_interval(self, seconds):
+        """seconds: a number, or None for the dashboard's own value. Returns an error text or ''"""
+        if seconds is None:
+            target = self.base_interval
+            if target is None:
+                self.applied = None
+                return ""
+        else:
+            target = seconds
+        try:
+            self.http("/api/set-interval", {"interval_seconds": float(target)})
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                self.can_write = False
+                return "The dashboard does not allow changes from this connection ( view only ). Use the LAN address of the dashboard."
+            return f"The dashboard answered {e.code}"
+        except Exception as e:
+            return f"Could not reach the dashboard: {e}"
+        self.applied = None if seconds is None else float(seconds)
+        return ""
+
+    def restore_interval(self):
+        if self.applied is not None and self.base_interval is not None:
+            try:
+                self.http("/api/set-interval", {"interval_seconds": float(self.base_interval)}, timeout=5)
+            except Exception:
+                pass
+            self.applied = None
+
+    # --- alerts ---
+    def alert(self, kind, level, title, body):
+        with self.lock:
+            self.recent.append((time.time(), level, title))
+            del self.recent[:-30]
+        if self.cfg.get("mute") or not self.cfg.get("alerts", {}).get(kind, True):
+            return
+        self.emit(kind, level, title, body)
+
+    def handle(self, msg):
+        """One message from the dashboard's websocket"""
+        if not isinstance(msg, dict):
+            return
+        if "rigs" in msg and isinstance(msg["rigs"], dict):
+            self._rigs(msg["rigs"])
+        if msg.get("action_notice"):
+            self._notice(msg)
+        if "miner_updates" in msg:
+            self._miner(msg.get("miner_updates"))
+        if isinstance(msg.get("status_log_event"), dict):
+            self._status_event(msg["status_log_event"])
+        if msg.get("interval_changed"):
+            try:
+                new = float(msg.get("new_interval"))
+            except Exception:
+                return
+            if self.applied is None or abs(new - self.applied) > 0.01:
+                self.base_interval = new     # somebody else changed it: that is now the dashboard's own value
+                self.applied = None
+
+    def _rigs(self, rigs):
+        first = not self.rig_known
+        went_off, came_on = [], []
+        with self.lock:
+            for name, info in rigs.items():
+                if not isinstance(info, dict):
+                    continue
+                data = info.get("data") if isinstance(info.get("data"), dict) else {}
+                online = bool(info.get("online", True)) and not data.get("offline")
+                old = self.rigs.get(name)
+                self.rigs[name] = {"online": online, "updated": info.get("updated") or 0}
+                if old is None:
+                    if not online:
+                        went_off.append(name)
+                elif old["online"] and not online:
+                    went_off.append(name)
+                elif not old["online"] and online:
+                    came_on.append(name)
+            self.rig_known = True
+        if first and went_off:
+            self.alert("offline", "bad", f"{len(went_off)} worker{'s' if len(went_off) != 1 else ''} offline", ", ".join(sorted(went_off)))
+        else:
+            for n in went_off:
+                self.alert("offline", "bad", f"{n} is offline", "No telemetry from this worker for longer than the offline threshold.")
+        for n in came_on:
+            self.alert("offline", "good", f"{n} is back online", "The worker is reporting again.")
+
+    def _notice(self, msg):
+        key = (msg.get("ts"), msg.get("action_notice"))
+        if key in self.seen_notice:
+            return
+        self.seen_notice.add(key)
+        if not self.rig_known:
+            return                      # the notices the server resends when a dashboard connects are history
+        fail = bool(msg.get("fail"))
+        self.alert("notice", "bad" if fail else "info", "Action output", str(msg.get("action_notice")))
+
+    def _status_event(self, ev):
+        title = str(ev.get("title") or "")
+        if "[HISTORY]" in title or not self.rig_known:
+            return
+        level = "bad" if "[CRITICAL]" in title else "warn"
+        self.alert("watchdog", level, f"Watchdog: {ev.get('rig') or 'worker'}", title)
+
+    def _miner(self, payload):
+        ups = []
+        if isinstance(payload, dict):
+            ups = [u for u in (payload.get("updates") or []) if isinstance(u, dict)]
+        with self.lock:
+            self.miner = ups
+            seen = set(self.cfg.get("seen_miner") or [])
+            fresh = []
+            for u in ups:
+                key = f"{u.get('name')}={u.get('latest')}"
+                if key not in seen:
+                    seen.add(key)
+                    fresh.append(u)
+            self.cfg["seen_miner"] = sorted(seen)[-200:]
+        if fresh:
+            save_cfg(self.cfg)
+            for u in fresh:
+                workers = ", ".join(str(w.get("rig")) for w in (u.get("workers") or []) if isinstance(w, dict))
+                self.alert("miner", "warn", f"Miner update: {u.get('name')} {u.get('latest')}", f"Workers behind: {workers or 'none listed'}")
+
+    # --- websocket loop ---
+    def start(self):
+        self.generation += 1
+        gen = self.generation
+        threading.Thread(target=self._run, args=(gen,), daemon=True).start()
+
+    def reconnect(self):
+        self.generation += 1
+        try:
+            if self.ws:
+                self.ws.close()
+        except Exception:
+            pass
+        self.start()
+
+    def shutdown(self):
+        self.stop = True
+        self.generation += 1
+        self.restore_interval()
+        try:
+            if self.ws:
+                self.ws.close()
+        except Exception:
+            pass
+
+    def _run(self, gen):
+        try:
+            import websocket        # websocket-client
+        except Exception:
+            self.state_text = "Missing package: websocket-client"
+            return
+        wait = 5
+        while not self.stop and gen == self.generation:
+            if not self.base_url():
+                self.state_text = "Set the dashboard address in Settings"
+                time.sleep(2)
+                continue
+            try:
+                self.state_text = "Connecting..."
+                cfgj = self.http("/api/config")
+                if self.base_interval is None or self.applied is None:
+                    try:
+                        self.base_interval = float(cfgj.get("broadcast_interval"))
+                    except Exception:
+                        pass
+                self.can_write = not cfgj.get("view_only", False)
+                hdr = []
+                h = self._auth_header()
+                if h:
+                    hdr.append("Authorization: " + h)
+                opts = {"cert_reqs": ssl.CERT_NONE, "check_hostname": False} if self.cfg.get("ignore_cert") else {}
+                self.rig_known = False
+                self.seen_notice = set()
+
+                def on_open(ws):
+                    self.connected = True
+                    self.state_text = "Connected"
+                    wait_reset()
+
+                def on_message(ws, text):
+                    try:
+                        self.handle(json.loads(text))
+                    except Exception:
+                        pass
+
+                def wait_reset():
+                    nonlocal wait
+                    wait = 5
+                self.ws = websocket.WebSocketApp(self.ws_url(), header=hdr, on_open=on_open, on_message=on_message)
+                self.ws.run_forever(sslopt=opts, ping_interval=30, ping_timeout=10)
+            except urllib.error.HTTPError as e:
+                self.state_text = "Login refused ( check the user and password )" if e.code == 401 else f"Dashboard answered {e.code}"
+            except Exception as e:
+                self.state_text = f"Not connected: {str(e)[:80]}"
+            self.connected = False
+            if self.stop or gen != self.generation:
+                break
+            if self.rig_known or self.connected:
+                self.state_text = "Connection lost, trying again"
+            for _ in range(int(wait * 2)):
+                if self.stop or gen != self.generation:
+                    break
+                time.sleep(0.5)
+            wait = min(60, wait * 2)
+
+
+# ---------- Windows: startup entry, single copy ----------
+def startup_command():
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}"'
+    pyw = sys.executable.replace("python.exe", "pythonw.exe")
+    return f'"{pyw}" "{os.path.abspath(__file__)}"'
+
+
+def startup_enabled():
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            winreg.QueryValueEx(k, APP_NAME)
+        return True
+    except Exception:
+        return False
+
+
+def set_startup(on):
+    import winreg
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+        if on:
+            winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, startup_command())
+        else:
+            try:
+                winreg.DeleteValue(k, APP_NAME)
+            except FileNotFoundError:
+                pass
+
+
+_mutex = None
+
+
+def already_running():
+    global _mutex
+    try:
+        _mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\RigControlNotifierApp")
+        return ctypes.windll.kernel32.GetLastError() == 183
+    except Exception:
+        return False
+
+
+def work_area():
+    r = wintypes.RECT()
+    try:
+        ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)    # SPI_GETWORKAREA
+        return r.left, r.top, r.right, r.bottom
+    except Exception:
+        return 0, 0, 1920, 1040
+
+
+# ---------- the GUI ----------
+def run_app():
+    import tkinter as tk
+    import webbrowser
+    import pystray
+    from PIL import Image, ImageDraw
+
+    if already_running():
+        return
+    cfg = load_cfg()
+    ui = queue.Queue()
+    root = tk.Tk()
+    root.withdraw()
+    popups = []
+    icon_seen = {"x": None, "y": None}
+    status_win = {"w": None}
+
+    def beep():
+        try:
+            import winsound
+            winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+        except Exception:
+            pass
+
+    def icon_rect():
+        """screen rect of the tray icon ( left, top, right, bottom ) or None ( pystray's window handle and icon id )"""
+        try:
+            class GUID(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_ulong), ("b", ctypes.c_ushort), ("c", ctypes.c_ushort), ("d", ctypes.c_ubyte * 8)]
+
+            class NID(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("hWnd", wintypes.HWND), ("uID", wintypes.UINT), ("guidItem", GUID)]
+            nid = NID(ctypes.sizeof(NID), icon._hwnd, id(icon), GUID())
+            r = wintypes.RECT()
+            if ctypes.windll.shell32.Shell_NotifyIconGetRect(ctypes.byref(nid), ctypes.byref(r)) != 0:
+                return None
+            return r.left, r.top, r.right, r.bottom
+        except Exception:
+            return None
+
+    def hook_mouse(ic):
+        """the cursor moving over the icon sends the tray window WM_MOUSEMOVE ( 0x200 ): pystray ignores it, this notes where the icon is"""
+        try:
+            from pystray._util import win32 as pw
+            orig = ic._message_handlers[pw.WM_NOTIFY]
+
+            def handler(wparam, lparam):
+                if lparam in (0x200, 0x201, 0x205):
+                    pt = wintypes.POINT()
+                    ctypes.windll.user32.GetCursorPos(ctypes.byref(pt))
+                    icon_seen["x"], icon_seen["y"] = pt.x, pt.y
+                return orig(wparam, lparam)
+            ic._message_handlers[pw.WM_NOTIFY] = handler
+        except Exception:
+            pass
+
+    def layout_popups():
+        """the stack sits just above the tray icon, higher than the icon's hover title ( 45 px ), the newest at the bottom"""
+        l, t, r, b = work_area()
+        rc = icon_rect()
+        if rc:
+            cx = (rc[0] + rc[2]) // 2
+        elif icon_seen["x"] is not None:
+            cx = icon_seen["x"]
+        else:
+            cx = None
+        y = b - 45
+        for p in list(popups):
+            p.update_idletasks()
+            h, w = p.winfo_height(), p.winfo_width()
+            y -= h
+            x = r - w - 12 if cx is None else max(l + 4, min(cx - w // 2, r - w - 4))
+            p.geometry(f"+{x}+{max(t, y)}")
+            y -= 8
+
+    def show_popup(kind, level, title, body):
+        w = tk.Toplevel(root)
+        w.overrideredirect(True)
+        w.attributes("-topmost", True)
+        bg = COLORS.get(level, COLORS["info"])
+        w.configure(bg=bg, highlightthickness=2, highlightbackground="#dddddd")
+        tk.Label(w, text=title, bg=bg, fg="white", font=("Segoe UI", 11, "bold"), anchor="w", justify="left", wraplength=360).pack(fill="x", padx=12, pady=(10, 2))
+        tk.Label(w, text=body, bg=bg, fg="white", font=("Segoe UI", 9), anchor="w", justify="left", wraplength=360).pack(fill="x", padx=12)
+        tk.Label(w, text=time.strftime("%H:%M:%S") + "   ( click to close )", bg=bg, fg="#dddddd", font=("Segoe UI", 8), anchor="w").pack(fill="x", padx=12, pady=(4, 8))
+
+        def close(_e=None):
+            if w in popups:
+                popups.remove(w)
+            w.destroy()
+            layout_popups()
+        w.bind("<Button-1>", close)
+        for c in w.winfo_children():
+            c.bind("<Button-1>", close)
+        popups.append(w)
+        layout_popups()
+        beep()
+
+    core = Core(cfg, lambda *a: ui.put(lambda: show_popup(*a)))
+
+    # --- status window ---
+    def open_status():
+        if status_win["w"] and status_win["w"].winfo_exists():
+            status_win["w"].lift()
+            return
+        w = tk.Toplevel(root)
+        w.title(APP_NAME)
+        w.attributes("-topmost", True)
+        w.geometry("420x460")
+        txt = tk.Text(w, font=("Consolas", 9), wrap="word", bg="#14181f", fg="#d8dee9", relief="flat")
+        txt.pack(fill="both", expand=True)
+        for tag, col in (("bad", "#ff7b7b"), ("good", "#6fe09a"), ("warn", "#f0c85a"), ("head", "#8fb8ff"), ("dim", "#8a93a3")):
+            txt.tag_configure(tag, foreground=col)
+        status_win["w"] = w
+
+        def refresh():
+            if not w.winfo_exists():
+                return
+            txt.configure(state="normal")
+            txt.delete("1.0", "end")
+            iv = core.applied if core.applied is not None else core.base_interval
+            txt.insert("end", f"{core.state_text}\n", "good" if core.connected else "warn")
+            txt.insert("end", f"{core.base_url() or 'no dashboard address'}\n", "dim")
+            txt.insert("end", f"Refresh: {int(iv) if iv else '?'} s" + ( " ( set by this app )" if core.applied is not None else " ( dashboard setting )") + "\n\n", "dim")
+            with core.lock:
+                rigs = sorted(core.rigs.items(), key=lambda kv: (kv[1]["online"], kv[0].lower()))
+                miner = list(core.miner)
+                recent = list(core.recent)
+            off = sum(1 for _, v in rigs if not v["online"])
+            txt.insert("end", f"Workers: {len(rigs) - off} online, {off} offline\n", "head")
+            for n, v in rigs:
+                txt.insert("end", f"  {'online ' if v['online'] else 'OFFLINE'}  {n}\n", "good" if v["online"] else "bad")
+            txt.insert("end", "\nMiner updates\n", "head")
+            if not miner:
+                txt.insert("end", "  none\n", "dim")
+            for u in miner:
+                txt.insert("end", f"  {u.get('name')} {u.get('latest')}  ( {len(u.get('workers') or [])} workers behind )\n", "warn")
+            txt.insert("end", "\nLatest alerts\n", "head")
+            if not recent:
+                txt.insert("end", "  none yet\n", "dim")
+            for ts, lvl, title in reversed(recent[-12:]):
+                txt.insert("end", f"  {time.strftime('%H:%M:%S', time.localtime(ts))}  {title}\n", {"bad": "bad", "good": "good", "warn": "warn"}.get(lvl, "dim"))
+            txt.configure(state="disabled")
+            w.after(2000, refresh)
+        refresh()
+
+    # --- settings window ---
+    def open_settings():
+        w = tk.Toplevel(root)
+        w.title(APP_NAME + " settings")
+        w.attributes("-topmost", True)
+        w.resizable(False, False)
+        rows = [("Dashboard address", "url", ""), ("User ( optional )", "user", ""), ("Password ( optional )", "password", "*")]
+        vars_ = {}
+        for i, (label, key, show) in enumerate(rows):
+            tk.Label(w, text=label, anchor="w").grid(row=i, column=0, sticky="w", padx=8, pady=4)
+            v = tk.StringVar(value=unprotect_text(cfg.get("password", "")) if key == "password" else cfg.get(key, ""))
+            tk.Entry(w, textvariable=v, width=46, show=show).grid(row=i, column=1, padx=8, pady=4)
+            vars_[key] = v
+        ign = tk.BooleanVar(value=bool(cfg.get("ignore_cert")))
+        tk.Checkbutton(w, text="Ignore certificate errors ( self-signed address )", variable=ign).grid(row=3, column=1, sticky="w", padx=8)
+        tk.Label(w, text="Use the same address as in the browser, for example https://host/dashboard/", fg="#666666", anchor="w").grid(row=4, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
+        msg = tk.Label(w, text="", fg="#aa3333", anchor="w")
+        msg.grid(row=5, column=0, columnspan=2, sticky="w", padx=8)
+
+        def save():
+            url = vars_["url"].get().strip()
+            if url and not url.lower().startswith(("http://", "https://")):
+                msg.config(text="The address must start with http:// or https://")
+                return
+            cfg["url"] = url
+            cfg["user"] = vars_["user"].get().strip()
+            cfg["password"] = protect_text(vars_["password"].get())
+            cfg["ignore_cert"] = bool(ign.get())
+            save_cfg(cfg)
+            core.restore_interval()
+            core.base_interval = None
+            core.reconnect()
+            w.destroy()
+        tk.Button(w, text="Save", width=10, command=save).grid(row=6, column=1, sticky="e", padx=8, pady=8)
+        if not cfg.get("url"):
+            w.lift()
+
+    # --- tray menu ---
+    def on_ui(fn):
+        return lambda icon, item: ui.put(fn)
+
+    def toggle_alert(kind):
+        def f(icon, item):
+            cfg["alerts"][kind] = not cfg["alerts"].get(kind, True)
+            save_cfg(cfg)
+        return f
+
+    def choose_interval(sec):
+        def f(icon, item):
+            def work():
+                err = core.set_interval(sec)
+                if err:
+                    ui.put(lambda: show_popup("notice", "bad", "Refresh not changed", err))
+            threading.Thread(target=work, daemon=True).start()
+        return f
+
+    def interval_checked(sec):
+        return lambda item: (core.applied is None) if sec is None else (core.applied is not None and abs(core.applied - sec) < 0.01)
+
+    def toggle_mute(icon, item):
+        cfg["mute"] = not cfg.get("mute")
+        save_cfg(cfg)
+
+    def toggle_startup(icon, item):
+        try:
+            set_startup(not startup_enabled())
+        except Exception as e:
+            ui.put(lambda: show_popup("notice", "bad", "Startup entry failed", str(e)))
+
+    def open_browser(icon, item):
+        if core.base_url():
+            webbrowser.open(core.base_url() + "/")
+
+    def do_exit(icon, item):
+        def work():
+            core.shutdown()
+            icon.stop()
+            ui.put(root.quit)
+        threading.Thread(target=work, daemon=True).start()
+
+    def build_menu():
+        iv = [pystray.MenuItem(lambda i: f"Dashboard setting ( {int(core.base_interval)} s )" if core.base_interval else "Dashboard setting", choose_interval(None), checked=interval_checked(None), radio=True)]
+        iv += [pystray.MenuItem(f"{s} s", choose_interval(s), checked=interval_checked(s), radio=True) for s in INTERVALS]
+        alerts = [pystray.MenuItem(label, toggle_alert(k), checked=(lambda item, k=k: cfg["alerts"].get(k, True))) for k, label in ALERT_KINDS]
+        return pystray.Menu(
+            pystray.MenuItem("Status", on_ui(open_status), default=True),
+            pystray.MenuItem("Open dashboard in browser", open_browser),
+            pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),
+            pystray.MenuItem("Alerts", pystray.Menu(*alerts)),
+            pystray.MenuItem("Mute all alerts", toggle_mute, checked=lambda item: bool(cfg.get("mute"))),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Settings...", on_ui(open_settings)),
+            pystray.MenuItem("Start with Windows", toggle_startup, checked=lambda item: startup_enabled()),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Exit ( restores the dashboard refresh )", do_exit),
+        )
+
+    def make_icon(color):
+        try:
+            img = Image.open(ICO_PATH)
+            try:
+                img.size = max(img.ico.sizes(), key=lambda s: s[0])
+            except Exception:
+                pass
+            img = img.convert("RGBA").resize((64, 64))
+        except Exception:
+            img = Image.new("RGBA", (64, 64), (30, 34, 44, 255))
+        ImageDraw.Draw(img).ellipse((38, 38, 62, 62), fill=color, outline=(20, 20, 20, 255), width=3)
+        return img
+
+    icon = pystray.Icon("rigcontrol-notifier", make_icon((200, 170, 60, 255)), APP_NAME, build_menu())
+    state = {"last": None}
+
+    def tick():
+        try:
+            while True:
+                ui.get_nowait()()
+        except queue.Empty:
+            pass
+        with core.lock:
+            off = sum(1 for v in core.rigs.values() if not v["online"])
+        key = (core.connected, off)
+        if key != state["last"]:
+            state["last"] = key
+            icon.icon = make_icon((61, 220, 132, 255) if core.connected and not off else (230, 80, 80, 255) if core.connected else (200, 170, 60, 255))
+            icon.title = f"{APP_NAME}: {core.state_text}" + (f", {off} offline" if off else "")
+        root.after(300, tick)
+
+    hook_mouse(icon)
+    icon.run_detached()
+    core.start()
+    if not cfg.get("url"):
+        root.after(500, open_settings)
+    root.after(300, tick)
+    try:
+        root.mainloop()
+    finally:
+        core.shutdown()
+
+
+if __name__ == "__main__":
+    run_app()
