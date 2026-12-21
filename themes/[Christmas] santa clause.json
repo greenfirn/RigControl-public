@@ -169,6 +169,8 @@
     "starfield": true,
     "starfieldDirection": "snow",
     "starfieldSpeed": 4,
-    "starfieldCount": 250
+    "starfieldCount": 250,
+    "wallpaperFit": true,
+    "wallpaperTile": true
   }
 }

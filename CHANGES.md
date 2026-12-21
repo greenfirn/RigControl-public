@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## `[Christmas]` themes: fit + tile
+
+- **What:** Set `wallpaperFit` and `wallpaperTile` to true on every `[Christmas]` theme that has a wallpaper (same as snowy cottage). `[Christmas] colors` has no wallpaper, so it is unchanged.
+- **Verified:** JSON written; not loaded in a browser.
+
 ## Themes and Active WP menus close each other
 
 - **What:** Opening Themes closes the Active wallpaper menu, and opening Active WP closes the Themes dialog.

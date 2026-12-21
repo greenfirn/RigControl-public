@@ -169,6 +169,8 @@
     "starfieldSpeed": 4,
     "starfieldCount": 250,
     "wallpaperUrl": "https://i.pinimg.com/originals/67/30/fc/6730fc7891a55b15eae25a341b0bd4ec.gif",
-    "wallpaperOpacity": 0.6
+    "wallpaperOpacity": 0.6,
+    "wallpaperFit": true,
+    "wallpaperTile": true
   }
 }

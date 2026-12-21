@@ -169,6 +169,8 @@
     "starfieldSpeed": 4,
     "starfieldCount": 250,
     "wallpaperUrl": "https://www.kapwing.com/resources/content/images/2020/12/desktop-background.gif",
-    "wallpaperOpacity": 0.6
+    "wallpaperOpacity": 0.6,
+    "wallpaperFit": true,
+    "wallpaperTile": true
   }
 }
