@@ -1,3 +1,10 @@
+// Opened with user:password@ in the address ( the Notifier's "open with login" ): the browser already sent the login for this page and keeps it
+// for the site, but fetch() refuses relative addresses of a page whose address carries a login. Drop it from the address bar before anything loads.
+try {
+    if (location.username || location.password) {
+        history.replaceState(null, "", location.pathname + location.search + location.hash);
+    }
+} catch (e) { /* not possible: the dashboard then loads as before */ }
 function svcRef(svc) {
     return `"\${${svc.toUpperCase()}_SERVICE_NAME:-miner-control_${svc}.service}"`;
 }

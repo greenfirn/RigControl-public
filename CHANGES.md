@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Dashboard: works when opened with user:password@ in the address
+
+**What:** The Notifier's "open dashboard with the login in the link" made the page's own `fetch()` calls fail ("Request cannot be constructed from a URL that includes credentials": templates.json, miners.json, mappings.json, /api/config, coin profit ...), because relative addresses inherit the login in the page address. `app.js` now starts with a small block that, when `location.username` / `location.password` is set, replaces the address with the same path without the login (`history.replaceState`) before anything loads. The browser keeps sending the login it was given for the site. If that does not work in a browser, untick the Notifier Settings option.
+**Verified:** `node --check` only. NOT run in a browser ( the error text is from the console screenshot, the fix relies on `replaceState` being allowed for the same origin ).
+
 ## 2026-12-21 - Notifier: open the dashboard with the login in the link ( on by default )
 
 **What:** New Settings tick "Open dashboard in browser with the login in the link" ( `open_with_login`, default on, also for existing configs ). The tray item then opens `https://user:password@host/dashboard/` ( user and password URL-encoded ) so the browser does not show the login prompt; no user / password set, or tick off = the plain address as before. Downside noted in the README: the password is visible in the browser command line and may be stored by the browser.
