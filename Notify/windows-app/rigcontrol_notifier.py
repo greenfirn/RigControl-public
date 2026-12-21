@@ -1089,8 +1089,18 @@ def run_app():
         w.title(APP_NAME)
         w.attributes("-topmost", True)
         place_above_icon(w, 760, 520)
-        head = tk.Label(w, font=("Segoe UI", 9, "bold"), anchor="w", justify="left", padx=8, pady=4)
-        head.pack(fill="x")
+        topbar = tk.Frame(w)
+        topbar.pack(fill="x")
+        def dismiss_all():
+            close_combo()
+            with core.lock:
+                core.recent.clear()
+            if status_win.get("redraw"):
+                status_win["redraw"]()
+        dismiss = tk.Button(topbar, text="Dismiss alerts", command=dismiss_all, relief="groove", padx=8)
+        dismiss.pack(side="right", padx=6, pady=4)
+        head = tk.Label(topbar, font=("Segoe UI", 9, "bold"), anchor="w", justify="left", padx=8, pady=4)
+        head.pack(side="left", fill="x", expand=True)
         xsb = tk.Scrollbar(w, orient="horizontal")
         xsb.pack(side="bottom", fill="x")
         frame = tk.Frame(w)

@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier: Dismiss alerts also clears the Latest alerts list
+
+**What:** The status window's Dismiss alerts button now also empties the "Latest alerts" list and redraws the window.
+**Verified:** `py_compile` only. NOT run on Windows.
+
+## 2026-12-21 - Notifier: "Dismiss alerts" button in the status window
+
+**What:** The status window has a Dismiss alerts button (top right) that closes the open alert popup window with all its alerts at once.
+**Verified:** `py_compile` only. NOT run on Windows.
+
 ## 2026-12-21 - Notifier: Sleep and Server full refresh moved above Open dashboard
 
 **What:** Tray menu now ends with Settings / Start with Windows, divider, Sleep / Server full refresh, divider, Open dashboard in browser (bold), Exit.
