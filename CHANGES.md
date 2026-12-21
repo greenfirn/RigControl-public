@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Dashboard: /api/config is the first network call of the page
+
+**What:** the only other network call that ran at script load, `loadTemplatesConfig()` ( templates.json / miners.json / mappings.json ), moved to right after `/api/config` in the `DOMContentLoaded` handler. `/api/config` ( view-only / LAN vs remote, root path, server settings ) is now the first request the page's own code makes; the rest of the top-level code only reads localStorage and applies styles.
+**Verified:** `node --check`; grep of the top-level statements ( no other fetch at script load ). NOT run in a browser.
+
+## 2026-12-21 - Dashboard: the server config loads first and gives the page its root path
+
+**What:** `loadConfig()` (`/api/config`: base path, view-only, intervals, server settings) is now awaited at the very start of the `DOMContentLoaded` handler, before `checkDashboardBuild()`, the coin profit call and the rest of the start-up, so `API` ( the root path ) is known before any call uses it. If the config can not be loaded the error is kept and thrown at the old place of the call, so the page stops there as before ( the interface listeners already exist ). The `API || BASE_PATH` fallbacks from the previous entry stay as a safety net.
+**Verified:** `node --check` only. NOT run in a browser.
+
+## 2026-12-21 - Dashboard: coin profit and build calls no longer 404 when they run before the config loads
+
+**What:** `loadCoinProfit()` (first call at page start) and the `/api/build` check used `${API}`, which is still empty until `/api/config` has answered, so a slow start ( for example the first request that has to do the login ) sent them to `/api/coin-profit` / `/api/build` without the `/dashboard` prefix: 404 in the console, coin profit missing until the 60 s refresh. Both now use `${API || BASE_PATH}`.
+**Verified:** `node --check` only. NOT run in a browser.
+
 ## 2026-12-21 - Dashboard: works when opened with user:password@ in the address
 
 **What:** The Notifier's "open dashboard with the login in the link" made the page's own `fetch()` calls fail ("Request cannot be constructed from a URL that includes credentials": templates.json, miners.json, mappings.json, /api/config, coin profit ...), because relative addresses inherit the login in the page address. A first fix (`history.replaceState`) did not help in the browser. `app.js` now starts by testing `new Request("./")`: when that throws (the login is in the address) it reloads the same page with `location.replace()` at the plain address (origin + path + query + hash) and stops the script. The browser keeps sending the login it was given for the site, so there should be no prompt. No loop: at the plain address `new Request("./")` works. If it still prompts or fails, untick the Notifier Settings option.

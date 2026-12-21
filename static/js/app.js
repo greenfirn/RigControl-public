@@ -272,7 +272,6 @@ async function loadTemplatesConfig() {
         console.error("Failed to load mappings.json, using built-in defaults", err);
     }
 }
-loadTemplatesConfig();
 let rigsState = {};
 let popoverState = {};
 let lastUpdateTs = 0;
@@ -8225,7 +8224,7 @@ function currentViewTabName() {
 }
 async function loadCoinProfit() {
     try {
-        const res = await fetch(`${API}/api/coin-profit`);
+        const res = await fetch(`${API || BASE_PATH}/api/coin-profit`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         coinProfit = await res.json();
         updateActionStats();
@@ -9122,7 +9121,7 @@ function showDashboardReloadNotice() {
 }
 async function checkDashboardBuild() {
     try {
-        const res = await fetch(`${API}/api/build`, { cache: "no-store" });
+        const res = await fetch(`${API || BASE_PATH}/api/build`, { cache: "no-store" });
         if (!res.ok) return;
         const build = (await res.json()).build;
         if (!build) return;
@@ -25748,6 +25747,15 @@ function syncOpenModulesToSelection() {
     }
 }
 document.addEventListener("DOMContentLoaded", async () => {
+    // the server config comes first: it tells the page its root path ( API ) and the server settings before any other start-up call runs
+    let configLoadError = null;
+    try {
+        await loadConfig();
+    } catch (e) {
+        configLoadError = e;
+        console.error("Failed to load the server config", e);
+    }
+    loadTemplatesConfig();
     checkDashboardBuild();
     setInterval(checkDashboardBuild, 60000);
     initStatusTimestamps();
@@ -26923,7 +26931,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         fetch(`${API}/api/action-notices`, { method: "DELETE" }).catch(() => {});
     });
     setActionMode(currentActionMode);
-    await loadConfig();
+    if (configLoadError) throw configLoadError;
     syncTelemetryColumnsToServer();
     applyViewOnlyMode();
     loadQuickActionsConfig().then(updateQuickActionTooltips);
