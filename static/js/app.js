@@ -3840,6 +3840,7 @@ function initWallpaperControls() {
         nudgeOpacity(-WALLPAPER_OPACITY_STEP);
     });
     document.getElementById("btn-wallpaper-clear-themes")?.addEventListener("click", () => {
+        if (!confirm("Remove the main background wallpaper?")) return;
         applyWallpaperSettings(null);
         localStorage.removeItem(WALLPAPER_STORAGE_KEY);
         clearColorSchemeOverride("color-wallpaper-backdrop");
@@ -3894,6 +3895,7 @@ function initWallpaperControls() {
     document.getElementById("btn-worker-list-opacity-up")?.addEventListener("click", () => nudgeWorkerListOpacity(WORKER_LIST_OPACITY_STEP));
     document.getElementById("btn-worker-list-opacity-down")?.addEventListener("click", () => nudgeWorkerListOpacity(-WORKER_LIST_OPACITY_STEP));
     document.getElementById("btn-info-panel-image-clear")?.addEventListener("click", () => {
+        if (!confirm("Remove the info panels background image?")) return;
         applyStatPanelImageSettings(null);
         localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);
     });

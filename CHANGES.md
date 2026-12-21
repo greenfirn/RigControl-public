@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panels image remove button asks first
+
+- **What:** The Info Panels image ✕ now asks "Remove the info panels background image?" before clearing it.
+- **Verified:** `node --check` only; not tried in a browser.
+
+## Wallpaper remove button asks first
+
+- **What:** The ✕ next to the WP button now asks "Remove the main background wallpaper?" before clearing it. The Info Panels image ✕ is unchanged.
+- **Verified:** `node --check` only; not tried in a browser.
+
 ## Theme list dropdown: stays on screen with many themes
 
 - **What:** The list was placed before the saved themes finished loading, so with many themes it grew past the bottom of the screen. It is now placed again after the list is filled. Also `box-sizing: border-box` on the list, because its padding and border were added on top of the maximum height, which pushed the opened-upward list about a third of a text line above the top.
