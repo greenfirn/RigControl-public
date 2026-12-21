@@ -13511,7 +13511,8 @@ function containerRestartTargets(mode) {
         if (!algos.length) return;
         const names = (Array.isArray(d.docker) ? d.docker : [])
             .filter((c) => c && (mode === "cpu" ? dockerIsCpuContainer(c) : mode === "gpu" ? !dockerIsCpuContainer(c) : true))
-            .map((c) => String(c.name || "")).filter((n) => ok.test(n));
+            .filter((c) => ok.test(String(c.name || "")))
+            .map((c) => ({ name: String(c.name), image: String(c.image || "") }));
         if (names.length) out[rig] = names;
     });
     return out;
@@ -13520,13 +13521,13 @@ function restartContainersExperimental(mode) {
     const targets = containerRestartTargets(mode);
     const rigs = Object.keys(targets);
     if (!rigs.length) return;
-    const lines = rigs.slice(0, 10).map((r) => `${r}: ${targets[r].join(", ")}`);
+    const lines = rigs.slice(0, 10).map((r) => `${r}: ${targets[r].map((c) => c.image ? `${c.name} ( ${c.image} )` : c.name).join(", ")}`);
     if (rigs.length > 10) lines.push(`+${rigs.length - 10} more`);
     if (!window.confirm(`EXPERIMENTAL: container miners\n\nThese workers mine from docker containers. Restart them with "sudo docker restart"?\n\n${lines.join("\n")}\n\nOK = continue, Cancel = skip the containers.`)) return;
     setActionOutputLabel("Restarting container miners on {n}");
     rigs.forEach((rig) => {
         cmdModalRigOverride = [rig];
-        sendCommandToSelectedRigs("sudo docker restart " + targets[rig].join(" "));
+        sendCommandToSelectedRigs("sudo docker restart " + targets[rig].map((c) => c.name).join(" "));
     });
 }
 function actionRestart() {

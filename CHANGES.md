@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Container restart lists show the image next to the container name
+
+**What:** The container restart confirm (dashboard) and the restart lists / confirm (Notifier) now show `name ( image )` for each container. The command still uses the names only.
+**Verified:** `node --check`, `py_compile`, fake-feed check of the Notifier label. NOT run in a browser or on Windows.
+
 ## 2026-12-21 - Container restart follows the CPU / GPU choice
 
 **What:** Container miners are now split like the dashboard does it (`dockerIsCpuContainer`: xmrig / rabid-miner-cpu in image or name = CPU, every other container = GPU). Dashboard Restart: CPU mode restarts CPU containers, GPU mode GPU containers, ALL both. Notifier restart dialog: the CPU miners / GPU miners ticks pick the containers the same way. A container is classified by its name/image only, so an unusually named CPU container counts as GPU.

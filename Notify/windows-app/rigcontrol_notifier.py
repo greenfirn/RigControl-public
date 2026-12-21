@@ -358,6 +358,7 @@ class Core:
         self.emit = emit                # emit(kind, level, title, body): the GUI shows the popup
         self.lock = threading.RLock()
         self.rigs = {}                  # name -> {"online": bool, "updated": ts}
+        self.container_images = {}      # ( worker, container name ) -> image, for the restart lists
         self.rig_info = {}              # name -> the worker's last snapshot entry ( telemetry )
         self.data_ts = {}               # name -> when this app last saw new telemetry of it
         self.snap_ts = 0.0              # when the last snapshot came
@@ -589,6 +590,10 @@ class Core:
                         out.setdefault(name, []).append(kind)
         return out
 
+    def container_label(self, rig, names):
+        """name ( image ) for each container, for the lists shown to the user"""
+        return ", ".join(f"{n} ( {self.container_images[(rig, n)]} )" if self.container_images.get((rig, n)) else n for n in names)
+
     def container_targets(self, only_behind=True, kinds=("cpu", "gpu")):
         """EXPERIMENTAL. {worker: [container names]}: Linux workers that mine from a container: online, miner stats reported, no native CPU / GPU miner
         service running ( not active, or miner-control waiting ) and containers listed. A worker without miner stats is a rental, left alone"""
@@ -613,6 +618,7 @@ class Core:
                     kind = "cpu" if re.search(r"xmrig|rabid-miner-cpu", f"{c.get('image') or ''} {c.get('name') or ''}", re.I) else "gpu"
                     if kind in kinds:
                         names.append(str(c.get("name")))
+                        self.container_images[(name, str(c.get("name")))] = str(c.get("image") or "")
                 if names:
                     out[name] = names
         return out
@@ -1113,7 +1119,7 @@ def run_app():
             if t:
                 text += f"{n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}:\n" + "\n".join(f"  {r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items()))
             if ct:
-                text += ("\n" if text else "") + f"EXPERIMENTAL, docker restart of {sum(len(v) for v in ct.values())} container{'s' if sum(len(v) for v in ct.values()) != 1 else ''} on {len(ct)} worker{'s' if len(ct) != 1 else ''}:\n" + "\n".join(f"  {r}: {', '.join(v)}" for r, v in sorted(ct.items()))
+                text += ("\n" if text else "") + f"EXPERIMENTAL, docker restart of {sum(len(v) for v in ct.values())} container{'s' if sum(len(v) for v in ct.values()) != 1 else ''} on {len(ct)} worker{'s' if len(ct) != 1 else ''}:\n" + "\n".join(f"  {r}: {core.container_label(r, v)}" for r, v in sorted(ct.items()))
             if not text:
                 text = "Nothing to restart ( offline workers and services waiting for a container are left out )."
             lst.config(text=text)
@@ -1129,7 +1135,7 @@ def run_app():
             if t:
                 msg += f"Restart {n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}?\n" + "\n".join(f"{r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items())) + "\n\n"
             if ct:
-                msg += "EXPERIMENTAL: restart these docker containers ( sudo docker restart ) ?\nThey are taken for miner containers because the worker reports miner stats and no native miner service runs. Check the names.\n" + "\n".join(f"{r}: {', '.join(v)}" for r, v in sorted(ct.items()))
+                msg += "EXPERIMENTAL: restart these docker containers ( sudo docker restart ) ?\nThey are taken for miner containers because the worker reports miner stats and no native miner service runs. Check the names.\n" + "\n".join(f"{r}: {core.container_label(r, v)}" for r, v in sorted(ct.items()))
             if not mb.askyesno(APP_NAME, msg, parent=w):
                 return
             go.config(state="disabled")
