@@ -2682,6 +2682,7 @@ h1 {
 .toolbar-icon-field.toolbar-icon-field-hidden { display: none; }
 .toolbar-icon-field.toolbar-icon-field-managed > label { display: none; }
 .toolbar-icon-field-select { width: auto; min-width: 12em; }
+.icon-picker-block { display: contents; }
 .toolbar-icon-row {
     display: flex;
     flex-wrap: wrap;

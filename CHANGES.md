@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Icons tab moved after Buttons
+- What: the Icons tab button is after Buttons ( order: Page, Tabs, Modules, Toolbars, Buttons, Icons, Status ).
+- Verified: tab button order read from index.html.
+
+## Theme colours: new Icons tab ( tab icons, toolbar button icons, one picker )
+- What: new **Icons** tab ( between Toolbars and Buttons ) holding an Icon picker group ( list, Apply, Load Icon ), the Tab Icons group and the Toolbar Button Icons/Text group ( with its Reset All and Lock icons ). They moved out of the Tabs and Toolbars tabs; the picker no longer moves around ( the entry below is undone ). Same element ids, only one new id for the tab button.
+- Verified: `node --check`; id list of index.html compared ( only the new tab button id added, none lost ), not seen in a browser.
+
+## Theme colours: Tab Icons and Toolbar Button Icons/Text share one icon picker
+- What: the icon picker ( list, Apply, Load Icon ) was only in the Toolbars tab although the Tab Icons fields say "use the icon picker above". It is now one picker that moves to the tab that is open: in the Tabs tab it sits in the Tab Icons group, in the Toolbars tab in the Toolbar Button Icons/Text group. Same element ids and the same Apply ( it fills the field you last clicked in either group ), nothing duplicated.
+- Verified: `node --check` only, not seen in a browser. I read "same selector" as this picker; the per-group "pick which one to edit" selects were already the same.
+
 ## Docker tooltip explains the numbers
 - What: the Docker tile tooltip starts with "N of M workers have containers running ( workers with containers / total workers )", then the running containers as before.
 - Verified: `node --check` only.

@@ -1170,7 +1170,7 @@
 </div>
 <div class="cmd-body color-scheme-4col">
 <div class="color-scheme-tabs" id="color-scheme-tabs">
-<button class="color-scheme-tab-btn active" data-tab-panel="page" id="color-scheme-tab-btn-page" title="Page layout, backgrounds and text colours" type="button">Page</button><button class="color-scheme-tab-btn" data-tab-panel="tabs" id="color-scheme-tab-btn-tabs" title="Tab bar, tab icons, info panels and output" type="button">Tabs</button><button class="color-scheme-tab-btn" data-tab-panel="modules" id="color-scheme-tab-btn-modules" title="Worker list, popouts, inputs and editors" type="button">Modules</button><button class="color-scheme-tab-btn" data-tab-panel="toolbars" id="color-scheme-tab-btn-toolbars" title="Toolbar layout, button icons and text" type="button">Toolbars</button><button class="color-scheme-tab-btn" data-tab-panel="buttons" id="color-scheme-tab-btn-buttons" title="Colours of every dialog button" type="button">Buttons</button><button class="color-scheme-tab-btn" data-tab-panel="status" id="color-scheme-tab-btn-status" title="Status colours and where values turn green, yellow or red" type="button">Status and ranges</button></div>
+<button class="color-scheme-tab-btn active" data-tab-panel="page" id="color-scheme-tab-btn-page" title="Page layout, backgrounds and text colours" type="button">Page</button><button class="color-scheme-tab-btn" data-tab-panel="tabs" id="color-scheme-tab-btn-tabs" title="Tab bar, info panels and output" type="button">Tabs</button><button class="color-scheme-tab-btn" data-tab-panel="modules" id="color-scheme-tab-btn-modules" title="Worker list, popouts, inputs and editors" type="button">Modules</button><button class="color-scheme-tab-btn" data-tab-panel="toolbars" id="color-scheme-tab-btn-toolbars" title="Toolbar layout" type="button">Toolbars</button><button class="color-scheme-tab-btn" data-tab-panel="buttons" id="color-scheme-tab-btn-buttons" title="Colours of every dialog button" type="button">Buttons</button><button class="color-scheme-tab-btn" data-tab-panel="icons" id="color-scheme-tab-btn-icons" title="Tab icons, toolbar button icons and text, one icon picker" type="button">Icons</button><button class="color-scheme-tab-btn" data-tab-panel="status" id="color-scheme-tab-btn-status" title="Status colours and where values turn green, yellow or red" type="button">Status and ranges</button></div>
 <div class="color-scheme-tab-content">
 <div class="color-scheme-tab-panel" data-tab-panel="page"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group"><div class="color-scheme-group-title">Page layout</div><div class="stat-panel-style-row box-grid" style="--cols:2"><span class="stat-panel-style-field">
 <label for="page-align-select">Page Layout</label>
@@ -1424,76 +1424,6 @@
 <input class="color-picker-input" id="color-info-label-border" title="Border colour of the label row" type="color"/>
 </span>
 </div>
-</div><div class="color-scheme-group color-scheme-group-tab-icons">
-<div class="color-scheme-group-title">Tab Icons</div>
-<div class="toolbar-icon-row">
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-workers">Overview</label>
-<input class="toolbar-icon-input" id="tab-icon-input-workers" title="Icon shown before the Overview tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🖥️"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-workers"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-gpus">GPU's</label>
-<input class="toolbar-icon-input" id="tab-icon-input-gpus" title="Icon shown before the GPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🎮"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-gpus"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-cpus">CPU's</label>
-<input class="toolbar-icon-input" id="tab-icon-input-cpus" title="Icon shown before the CPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🧠"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-cpus"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-stats">Stats</label>
-<input class="toolbar-icon-input" id="tab-icon-input-stats" title="Icon shown before the Stats tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📊"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-stats"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-wallets">Wallets</label>
-<input class="toolbar-icon-input" id="tab-icon-input-wallets" title="Icon shown before the Wallets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="💰"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-wallets"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-flightsheets">Flight Sheets</label>
-<input class="toolbar-icon-input" id="tab-icon-input-flightsheets" title="Icon shown before the Flight Sheets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📋"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-flightsheets"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-scheduler">Scheduler</label>
-<input class="toolbar-icon-input" id="tab-icon-input-scheduler" title="Icon shown before the Scheduler tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🕓"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-scheduler"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-overclocking">Overclocking</label>
-<input class="toolbar-icon-input" id="tab-icon-input-overclocking" title="Icon shown before the Overclocking tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="⚡"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-overclocking"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-fan">Fan</label>
-<input class="toolbar-icon-input" id="tab-icon-input-fan" title="Icon shown before the Fan tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🌀"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-fan"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-watchdog">Watchdog</label>
-<input class="toolbar-icon-input" id="tab-icon-input-watchdog" title="Icon shown before the Watchdog tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🐶"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-watchdog"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-profitability">Profitability</label>
-<input class="toolbar-icon-input" id="tab-icon-input-profitability" title="Icon shown before the Profitability tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then pick an icon." type="text" value="💹"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-profitability"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-statuslog">Status Log</label>
-<input class="toolbar-icon-input" id="tab-icon-input-statuslog" title="Icon shown before the Status Log tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📜"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-statuslog"/>
-</span>
-<span class="toolbar-icon-field">
-<label for="tab-icon-input-settings">Settings</label>
-<input class="toolbar-icon-input" id="tab-icon-input-settings" title="Icon shown before the Settings tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="⚙️"/>
-<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-settings"/>
-</span>
-<button class="cmd-btn secondary" id="btn-tab-icons-reset-all" title="Restore every tab icon back to its default" type="button">Reset All</button>
-</div>
 </div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Tab bar colours</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
 <label for="color-surface-tabs">Tab Bar</label>
 <span class="size-cell"></span>
@@ -1696,6 +1626,169 @@
 </select>
 </span>
 </div>
+</div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Toolbar text</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
+<label for="size-toolbar-btn">Toolbar Buttons</label>
+<span class="size-cell"><input class="size-picker-input" id="size-toolbar-btn" max="24" min="8" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-toolbar-btn-text" title="Text colour of the tab buttons in windows and modals ( follows Tab Text until set )" type="color"/></span>
+</div><div class="color-picker-row">
+<label for="size-worker-toolbar">Worker Toolbar</label>
+<span class="size-cell"><input class="size-picker-input" id="size-worker-toolbar" max="24" min="8" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size" type="number"/></span>
+<span class="color-cell"><input class="color-picker-input" id="color-worker-toolbar-text" title="Text colour of the main page worker toolbar buttons ( FS, OC, WD, A/B/C ... )" type="color"/></span>
+</div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box"><div class="color-scheme-group-title">Toolbar buttons</div><div class="btn-color-table" style="--cols:2">
+<div class="btn-color-row btn-color-header">
+<span class="btn-color-name"></span>
+<span class="btn-color-col-label">Txt</span>
+<span class="btn-color-col-label">Bg</span>
+<span class="btn-color-col-label">Brd</span>
+<span class="btn-color-col-label">Hvr</span>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name">Toolbar</span>
+<input class="color-picker-input" id="color-button-text" title="Toolbar icon button text" type="color"/>
+<input class="color-picker-input" id="color-button-bg" title="Toolbar icon button background" type="color"/>
+<input class="color-picker-input" id="color-button-border" title="Toolbar icon button border" type="color"/>
+<input class="color-picker-input" id="color-button-hover-bg" title="Toolbar icon button hover background" type="color"/>
+</div>
+<div class="btn-color-row">
+<span class="btn-color-name" title="Colours of the WD toggle button when active">WD Toggle</span>
+<input class="color-picker-input" id="color-wd-toggle-text" title="Watchdog toggle button text when active" type="color"/>
+<input class="color-picker-input" id="color-wd-toggle-bg" title="Watchdog toggle button background when active" type="color"/>
+<input class="color-picker-input" id="color-wd-toggle-border" title="Watchdog toggle button border when active" type="color"/>
+<input class="color-picker-input" id="color-wd-toggle-hover-bg" title="Watchdog toggle button hover background when active" type="color"/>
+</div>
+</div></div></div><div class="color-scheme-col"></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="icons"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-style-row"><div class="color-scheme-group color-scheme-group-icon-picker">
+<div class="color-scheme-group-title">Icon picker ( for the icons below )</div>
+<div class="toolbar-icon-row">
+<span class="toolbar-icon-field toolbar-icon-picker-field">
+<div class="toolbar-icon-picker-wrap" id="toolbar-icon-picker-wrap">
+<button class="cmd-btn secondary" id="btn-toolbar-icon-picker-toggle" title="Pick an icon, click into a field above, then Apply" type="button">
+<span id="toolbar-icon-picker-selected-label">&gt;_ Terminal</span> ▾
+                                </button>
+<div class="toolbar-icon-picker-list hidden" id="toolbar-icon-picker-list"></div>
+</div>
+<select class="cmd-select" id="toolbar-icon-picker-select" style="display:none" title="Pick an icon, click into a field above, then Apply">
+<option value="&gt;_">&gt;_ Terminal</option>
+<option value="▶">▶ Play</option>
+<option value="■">■ Stop</option>
+<option value="⏸">⏸ Pause</option>
+<option value="↻">↻ Restart / Refresh</option>
+<option value="⟳">⟳ Refresh (alt)</option>
+<option value="⚙">⚙ Gear / Settings</option>
+<option value="🎨">🎨 Palette / Themes</option>
+<option value="⎋">⎋ Eject / Logout</option>
+<option value="✕">✕ Close / X</option>
+<option value="✓">✓ Check</option>
+<option value="⚡">⚡ Lightning / Fast</option>
+<option value="🔒">🔒 Locked</option>
+<option value="🔓">🔓 Unlocked</option>
+<option value="📊">📊 Bar Chart / Stats</option>
+<option value="📁">📁 Folder</option>
+<option value="💾">💾 Save / Disk</option>
+<option value="🖥">🖥 Monitor / Rig</option>
+<option value="🌡">🌡 Thermometer</option>
+<option value="🔔">🔔 Bell / Notify</option>
+<option value="⭐">⭐ Star</option>
+<option value="❤">❤ Heart</option>
+<option value="⚠">⚠ Warning</option>
+<option value="ℹ">ℹ Info</option>
+<option value="➕">➕ Plus</option>
+<option value="➖">➖ Minus</option>
+<option value="↑">↑ Up</option>
+<option value="↓">↓ Down</option>
+<option value="←">← Left</option>
+<option value="→">→ Right</option>
+<option value="⌂">⌂ Home</option>
+<option value="🔍">🔍 Search</option>
+<option value="🖨">🖨 Print</option>
+<option value="📤">📤 Export / Upload</option>
+<option value="📥">📥 Import / Download</option>
+<option value="🔄">🔄 Sync</option>
+<option value="⏱">⏱ Timer</option>
+<option value="🧰">🧰 Toolbox</option>
+<option value="🔗">🔗 Link</option>
+<option value="📌">📌 Pin</option>
+<option value="📋">📋 Flightsheets</option>
+<option value="🚀">🚀 Overclocks</option>
+<option value="👛">👛 Wallet</option>
+<option value="🐕">🐕 Watchdog</option>
+<option value="🎮">🎮 GPU</option>
+<option value="🧠">🧠 CPU</option>
+</select>
+<button class="cmd-btn secondary" id="btn-toolbar-icon-picker-apply" title="Click into one of the fields above first, then Apply to insert the selected icon there" type="button">Apply</button>
+</span>
+<button class="cmd-btn secondary" id="btn-toolbar-icon-load" title="Load an icon image from a URL or your computer and add it to the picker above" type="button">Load Icon</button>
+<input accept="image/*" id="toolbar-icon-file-input" style="display:none" type="file"/>
+</div>
+</div><div class="color-scheme-group color-scheme-group-tab-icons">
+<div class="color-scheme-group-title">Tab Icons</div>
+<div class="toolbar-icon-row">
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-workers">Overview</label>
+<input class="toolbar-icon-input" id="tab-icon-input-workers" title="Icon shown before the Overview tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🖥️"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-workers"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-gpus">GPU's</label>
+<input class="toolbar-icon-input" id="tab-icon-input-gpus" title="Icon shown before the GPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🎮"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-gpus"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-cpus">CPU's</label>
+<input class="toolbar-icon-input" id="tab-icon-input-cpus" title="Icon shown before the CPU's tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🧠"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-cpus"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-stats">Stats</label>
+<input class="toolbar-icon-input" id="tab-icon-input-stats" title="Icon shown before the Stats tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📊"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-stats"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-wallets">Wallets</label>
+<input class="toolbar-icon-input" id="tab-icon-input-wallets" title="Icon shown before the Wallets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="💰"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-wallets"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-flightsheets">Flight Sheets</label>
+<input class="toolbar-icon-input" id="tab-icon-input-flightsheets" title="Icon shown before the Flight Sheets tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📋"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-flightsheets"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-scheduler">Scheduler</label>
+<input class="toolbar-icon-input" id="tab-icon-input-scheduler" title="Icon shown before the Scheduler tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🕓"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-scheduler"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-overclocking">Overclocking</label>
+<input class="toolbar-icon-input" id="tab-icon-input-overclocking" title="Icon shown before the Overclocking tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="⚡"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-overclocking"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-fan">Fan</label>
+<input class="toolbar-icon-input" id="tab-icon-input-fan" title="Icon shown before the Fan tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🌀"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-fan"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-watchdog">Watchdog</label>
+<input class="toolbar-icon-input" id="tab-icon-input-watchdog" title="Icon shown before the Watchdog tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="🐶"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-watchdog"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-profitability">Profitability</label>
+<input class="toolbar-icon-input" id="tab-icon-input-profitability" title="Icon shown before the Profitability tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then pick an icon." type="text" value="💹"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-profitability"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-statuslog">Status Log</label>
+<input class="toolbar-icon-input" id="tab-icon-input-statuslog" title="Icon shown before the Status Log tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="📜"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-statuslog"/>
+</span>
+<span class="toolbar-icon-field">
+<label for="tab-icon-input-settings">Settings</label>
+<input class="toolbar-icon-input" id="tab-icon-input-settings" title="Icon shown before the Settings tab's text - the text itself can't be changed here. Use the icon picker above, click into this field first, then Apply." type="text" value="⚙️"/>
+<img alt="" class="toolbar-icon-input-preview" id="tab-icon-preview-settings"/>
+</span>
+<button class="cmd-btn secondary" id="btn-tab-icons-reset-all" title="Restore every tab icon back to its default" type="button">Reset All</button>
+</div>
 </div><div class="color-scheme-group color-scheme-group-toolbar-icons">
 <div class="color-scheme-group-title">Toolbar Button Icons/Text</div>
 <div class="toolbar-icon-row">
@@ -1774,65 +1867,9 @@
 <input class="toolbar-icon-input" id="toolbar-icon-input-btn-quick-c" title="Custom text/icon for the Quick C button - leave as-is to keep the default" type="text" value="C"/>
 <img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-quick-c"/>
 </span>
-<span class="toolbar-icon-field toolbar-icon-picker-field">
-<div class="toolbar-icon-picker-wrap" id="toolbar-icon-picker-wrap">
-<button class="cmd-btn secondary" id="btn-toolbar-icon-picker-toggle" title="Pick an icon, click into a field above, then Apply" type="button">
-<span id="toolbar-icon-picker-selected-label">&gt;_ Terminal</span> ▾
-                                </button>
-<div class="toolbar-icon-picker-list hidden" id="toolbar-icon-picker-list"></div>
-</div>
-<select class="cmd-select" id="toolbar-icon-picker-select" style="display:none" title="Pick an icon, click into a field above, then Apply">
-<option value="&gt;_">&gt;_ Terminal</option>
-<option value="▶">▶ Play</option>
-<option value="■">■ Stop</option>
-<option value="⏸">⏸ Pause</option>
-<option value="↻">↻ Restart / Refresh</option>
-<option value="⟳">⟳ Refresh (alt)</option>
-<option value="⚙">⚙ Gear / Settings</option>
-<option value="🎨">🎨 Palette / Themes</option>
-<option value="⎋">⎋ Eject / Logout</option>
-<option value="✕">✕ Close / X</option>
-<option value="✓">✓ Check</option>
-<option value="⚡">⚡ Lightning / Fast</option>
-<option value="🔒">🔒 Locked</option>
-<option value="🔓">🔓 Unlocked</option>
-<option value="📊">📊 Bar Chart / Stats</option>
-<option value="📁">📁 Folder</option>
-<option value="💾">💾 Save / Disk</option>
-<option value="🖥">🖥 Monitor / Rig</option>
-<option value="🌡">🌡 Thermometer</option>
-<option value="🔔">🔔 Bell / Notify</option>
-<option value="⭐">⭐ Star</option>
-<option value="❤">❤ Heart</option>
-<option value="⚠">⚠ Warning</option>
-<option value="ℹ">ℹ Info</option>
-<option value="➕">➕ Plus</option>
-<option value="➖">➖ Minus</option>
-<option value="↑">↑ Up</option>
-<option value="↓">↓ Down</option>
-<option value="←">← Left</option>
-<option value="→">→ Right</option>
-<option value="⌂">⌂ Home</option>
-<option value="🔍">🔍 Search</option>
-<option value="🖨">🖨 Print</option>
-<option value="📤">📤 Export / Upload</option>
-<option value="📥">📥 Import / Download</option>
-<option value="🔄">🔄 Sync</option>
-<option value="⏱">⏱ Timer</option>
-<option value="🧰">🧰 Toolbox</option>
-<option value="🔗">🔗 Link</option>
-<option value="📌">📌 Pin</option>
-<option value="📋">📋 Flightsheets</option>
-<option value="🚀">🚀 Overclocks</option>
-<option value="👛">👛 Wallet</option>
-<option value="🐕">🐕 Watchdog</option>
-<option value="🎮">🎮 GPU</option>
-<option value="🧠">🧠 CPU</option>
-</select>
-<button class="cmd-btn secondary" id="btn-toolbar-icon-picker-apply" title="Click into one of the fields above first, then Apply to insert the selected icon there" type="button">Apply</button>
-</span>
-<button class="cmd-btn secondary" id="btn-toolbar-icon-load" title="Load an icon image from a URL or your computer and add it to the picker above" type="button">Load Icon</button>
-<input accept="image/*" id="toolbar-icon-file-input" style="display:none" type="file"/>
+
+
+
 <button class="cmd-btn secondary" id="btn-toolbar-icons-reset-all" title="Restore every toolbar button back to its default text/icon" type="button">Reset All</button>
 <span class="toolbar-icon-field toolbar-style-lock-field">
 <label for="toolbar-style-lock-checkbox" title="When checked, loading/importing a theme will not change these icon/text overrides - your current button icons/text stay as-is. Shape/Size above still follow themes.">
@@ -1841,37 +1878,7 @@
                             </label>
 </span>
 </div>
-</div></div><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-group-tight color-scheme-box color-scheme-box-sizes" style="--cols:3"><div class="color-scheme-group-title">Toolbar text</div><span class="color-scheme-col-caption"></span><span class="color-scheme-col-caption">Size</span><span class="color-scheme-col-caption">Color</span><div class="color-picker-row">
-<label for="size-toolbar-btn">Toolbar Buttons</label>
-<span class="size-cell"><input class="size-picker-input" id="size-toolbar-btn" max="24" min="8" step="1" title="Buttons in windows/modals (Send it, Apply, Close, etc.) text size" type="number"/></span>
-<span class="color-cell"><input class="color-picker-input" id="color-toolbar-btn-text" title="Text colour of the tab buttons in windows and modals ( follows Tab Text until set )" type="color"/></span>
-</div><div class="color-picker-row">
-<label for="size-worker-toolbar">Worker Toolbar</label>
-<span class="size-cell"><input class="size-picker-input" id="size-worker-toolbar" max="24" min="8" step="1" title="Main page worker toolbar (FS, OC, WD, A/B/C, etc.) text size" type="number"/></span>
-<span class="color-cell"><input class="color-picker-input" id="color-worker-toolbar-text" title="Text colour of the main page worker toolbar buttons ( FS, OC, WD, A/B/C ... )" type="color"/></span>
-</div></div></div><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box"><div class="color-scheme-group-title">Toolbar buttons</div><div class="btn-color-table" style="--cols:2">
-<div class="btn-color-row btn-color-header">
-<span class="btn-color-name"></span>
-<span class="btn-color-col-label">Txt</span>
-<span class="btn-color-col-label">Bg</span>
-<span class="btn-color-col-label">Brd</span>
-<span class="btn-color-col-label">Hvr</span>
-</div>
-<div class="btn-color-row">
-<span class="btn-color-name">Toolbar</span>
-<input class="color-picker-input" id="color-button-text" title="Toolbar icon button text" type="color"/>
-<input class="color-picker-input" id="color-button-bg" title="Toolbar icon button background" type="color"/>
-<input class="color-picker-input" id="color-button-border" title="Toolbar icon button border" type="color"/>
-<input class="color-picker-input" id="color-button-hover-bg" title="Toolbar icon button hover background" type="color"/>
-</div>
-<div class="btn-color-row">
-<span class="btn-color-name" title="Colours of the WD toggle button when active">WD Toggle</span>
-<input class="color-picker-input" id="color-wd-toggle-text" title="Watchdog toggle button text when active" type="color"/>
-<input class="color-picker-input" id="color-wd-toggle-bg" title="Watchdog toggle button background when active" type="color"/>
-<input class="color-picker-input" id="color-wd-toggle-border" title="Watchdog toggle button border when active" type="color"/>
-<input class="color-picker-input" id="color-wd-toggle-hover-bg" title="Watchdog toggle button hover background when active" type="color"/>
-</div>
-</div></div></div><div class="color-scheme-col"></div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="buttons"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box">
+</div></div></div></div><div class="color-scheme-tab-panel hidden" data-tab-panel="buttons"><div class="color-scheme-style-scroll-wrap"><div class="color-scheme-boxes"><div class="color-scheme-col"><div class="color-scheme-group color-scheme-box">
 <div class="color-scheme-group-title">Send and unlock</div>
 <div class="btn-color-table" style="--cols:3">
 <div class="btn-color-row btn-color-header">
