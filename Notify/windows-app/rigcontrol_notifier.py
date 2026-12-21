@@ -720,8 +720,7 @@ def run_app():
         def svc_tag(v):
             return "good" if v == "on" else "warn" if v == "wait" else "dim"
 
-        def redraw():
-            at_top = txt.yview()[0] <= 0.01
+        def redraw(room_override=None):
             pos = txt.yview()[0]
             txt.configure(state="normal")
             txt.delete("1.0", "end")
@@ -731,7 +730,10 @@ def run_app():
                 miner = list(core.miner)
                 recent = list(core.recent)
             txt.insert("end", f"Workers: {len(rows) - off} online, {off} offline\n", "head")
-            txt.insert("end", f"{'worker':<22}{'state':<9}{'updated':<9}{'CPU':<6}{'GPU':<6}{'AUX':<6}{'GPU W':>7}{'GPU C':>7}{'CPU C':>7}\n", "dim")
+            import tkinter.font as tkfont
+            cw = max(1, tkfont.Font(font=txt.cget("font")).measure("0"))
+            room = room_override or max(60, (txt.winfo_width() - 24) // cw)       # characters that fit in a line
+            txt.insert("end", f"{'worker':<22}{'state':<9}{'updated':<9}{'CPU':<6}{'GPU':<6}{'AUX':<6}{'GPU W':>7}{'GPU C':>7}{'CPU C':>7}   hashrate\n", "dim")
             for r in rows:
                 watts = f"{r['watts']:.0f}" if r["watts"] is not None else "--"
                 gt = f"{r['gpu_temp']:.0f}" if r["gpu_temp"] is not None else "--"
@@ -741,9 +743,15 @@ def run_app():
                 txt.insert("end", f"{age_text(r['age']):<9}", "dim")
                 for k in ("cpu", "gpu", "aux"):
                     txt.insert("end", f"{r[k]:<6}", svc_tag(r[k]))
-                txt.insert("end", f"{watts:>7}{gt:>7}{ct:>7}\n")
-                if r["algos"]:
-                    txt.insert("end", "    " + "   ".join(f"{a}  {fmt_hs(v)}" for a, v in sorted(r["algos"].items())) + "\n", "good")
+                txt.insert("end", f"{watts:>7}{gt:>7}{ct:>7}")
+                hs = "   ".join(f"{a} {fmt_hs(v)}" for a, v in sorted(r["algos"].items()))
+                fixed = 22 + 9 + 9 + 18 + 21
+                if hs and fixed + 3 + len(hs) <= room:
+                    txt.insert("end", "   " + hs + "\n", "good")          # room left: on the same line
+                else:
+                    txt.insert("end", "\n")
+                    if hs:
+                        txt.insert("end", "    " + hs + "\n", "good")     # no room: on the next line
             txt.insert("end", "\nMiner updates\n", "head")
             if not miner:
                 txt.insert("end", "  none\n", "dim")
@@ -756,6 +764,20 @@ def run_app():
                 txt.insert("end", f"  {time.strftime('%H:%M:%S', time.localtime(ts))}  {title}\n", {"bad": "bad", "good": "good", "warn": "warn"}.get(lvl, "dim"))
             txt.configure(state="disabled")
             txt.yview_moveto(pos)
+
+        def fit_to_content():
+            """first open: as wide and high as the list needs, if that fits on the screen ( else the screen is the limit )"""
+            import tkinter.font as tkfont
+            redraw(room_override=400)
+            f = tkfont.Font(font=txt.cget("font"))
+            lines = txt.get("1.0", "end").rstrip("\n").split("\n")
+            need_w = max(len(x) for x in lines) * f.measure("0") + 48
+            need_h = len(lines) * f.metrics("linespace") + head.winfo_reqheight() + 24
+            l, t, r, b = work_area()
+            width = max(560, min(need_w, r - l - 16))
+            height = max(260, min(need_h, b - t - 80))
+            place_above_icon(w, width, height)
+            w.update_idletasks()
 
         def counters():
             if not w.winfo_exists():
@@ -772,6 +794,7 @@ def run_app():
                 redraw()
             w.after(1000, counters)
         counters()
+        fit_to_content()
 
     # --- log window: every message the app receives and what it did with it ---
     log_win = {"w": None}

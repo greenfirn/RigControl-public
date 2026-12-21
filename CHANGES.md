@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier status window: opens as big as the list needs
+
+- **What:** when the status window opens it draws the list once with every hashrate on the worker's line, measures the longest line and the number of lines ( font metrics ) and sizes the window to that, still above the tray icon; if that is more than the screen allows ( work area minus margins ) the screen is the limit. Minimum 560 x 260. Only the opening size is automatic, you can resize it afterwards.
+- **Verified:** `py_compile` only; the sizing is not run ( no tkinter / Windows here ).
+
+## Notifier status window: hashrates on the worker's line when there is room
+
+- **What:** the hashrates ( per algorithm ) are added to the end of the worker's line when they fit in the window width ( measured from the font and the window width at every redraw ), and go to the line below only when they do not fit. The window is also wide enough ( 760 px ) for about two algorithms on one line.
+- **Verified:** `py_compile` only; the width measurement and the window are not run ( no tkinter / Windows here ).
+
 ## Notifier: copy-notifier.bat target is C:\rigcontrol\RigControl Notifier
 
 - **What:** the default destination of `copy-notifier.bat` is now `C:\rigcontrol\RigControl Notifier` ( named like the Windows agent folder ), changed in the bat, `Notify/windows-app/README.md` and the Dec 21 IMPORTANT-UPDATES note ( which now also points at the bat ).
