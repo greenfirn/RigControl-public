@@ -4393,8 +4393,11 @@ function renderToolbarIconPickerList() {
     });
 }
 function openToolbarIconPickerDropdown() {
-    document.getElementById("toolbar-icon-picker-list")?.classList.remove("hidden");
+    const list = document.getElementById("toolbar-icon-picker-list");
+    if (!list) return;
+    list.classList.remove("hidden");
     renderToolbarIconPickerList();
+    positionFloatingList(list, document.getElementById("btn-toolbar-icon-picker-toggle"), { minWidth: 220 });
 }
 function closeToolbarIconPickerDropdown() {
     document.getElementById("toolbar-icon-picker-list")?.classList.add("hidden");

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Icon picker list: same placement as the other dropdowns
+- What: the icon picker list uses the same `positionFloatingList` as the worker / apply-to selectors: a fixed box that opens down or up wherever there is more room and sits above everything ( z-index 2000 ), replacing the in-page / floating attempts of the entries below.
+- Verified: `node --check`, not seen in a browser.
+
+## Icons tab: the picker list opens in the page, not as a floating box
+- What: the icon picker list in the Icons tab is no longer a floating box ( it was cut off behind the toolbar / the groups below ): it opens right under the picker button and pushes the groups below it down while open, scrolling after 300 px.
+- Verified: CSS only, not seen in a browser.
+
 ## Icons tab: the picker list opens downward, above the groups below
 - What: the icon picker list opened upward ( made for the bottom of the Toolbars tab ), at the top of the Icons tab that put it behind the header. It now opens downward and the picker group sits above the groups under it ( z-index ), so the whole list shows.
 - Verified: CSS only, not seen in a browser.
