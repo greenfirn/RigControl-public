@@ -1,5 +1,9 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Icons tab: groups stacked
+- What: the Icon picker, Tab Icons and Toolbar Button Icons/Text groups of the Icons tab are stacked one below the other ( full width ) instead of side by side.
+- Verified: CSS only, not seen in a browser.
+
 ## Icons tab moved after Buttons
 - What: the Icons tab button is after Buttons ( order: Page, Tabs, Modules, Toolbars, Buttons, Icons, Status ).
 - Verified: tab button order read from index.html.

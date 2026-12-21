@@ -2271,6 +2271,16 @@ h1 {
     flex: 0 1 auto;
     min-width: 0;
 }
+.color-scheme-tab-panel[data-tab-panel="icons"] .color-scheme-style-row {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+}
+.color-scheme-tab-panel[data-tab-panel="icons"] .color-scheme-style-row > .color-scheme-group {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
 .color-scheme-group-toolbar-icons {
     flex: 0 0 auto;
 }
