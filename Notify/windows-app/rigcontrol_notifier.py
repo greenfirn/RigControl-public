@@ -1519,22 +1519,30 @@ def run_app():
         cols.append(pystray.Menu.SEPARATOR)
         cols.append(pystray.MenuItem("Show all columns", show_all_cols))
         alerts = [pystray.MenuItem(label, toggle_alert(k), checked=(lambda item, k=k: cfg["alerts"].get(k, True))) for k, label in ALERT_KINDS if k != "noreply"]
+        def bold_text(t):
+            # a tray menu item can only be bold as its single default item ( Status, the left click ), so this one uses bold letters
+            return "".join(chr(0x1D5D4 + ord(c) - 65) if "A" <= c <= "Z" else chr(0x1D5EE + ord(c) - 97) if "a" <= c <= "z" else c for c in t)
+
+        sep = pystray.Menu.SEPARATOR
         return pystray.Menu(
             pystray.MenuItem("Status", on_ui(open_status), default=True),
+            pystray.MenuItem("Log window", on_ui(open_log)),
             pystray.MenuItem("Columns ( status window )", pystray.Menu(*cols)),
+            sep,
             pystray.MenuItem("Restart miners / update miner versions...", on_ui(open_restart)),
             pystray.MenuItem("Stop miners...", on_ui(open_stop)),
+            sep,
             pystray.MenuItem("Reboot / shut down workers...", on_ui(open_power)),
-            pystray.MenuItem("Log window", on_ui(open_log)),
-            pystray.MenuItem("Open dashboard in browser", open_browser),
+            sep,
             pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),
             pystray.MenuItem("Alerts", pystray.Menu(*alerts)),
             pystray.MenuItem("Early warning: worker did not reply to a refresh", toggle_alert("noreply"), checked=lambda item: cfg["alerts"].get("noreply", False)),
             pystray.MenuItem("Mute all alerts", toggle_mute, checked=lambda item: bool(cfg.get("mute"))),
-            pystray.Menu.SEPARATOR,
+            sep,
             pystray.MenuItem("Settings...", on_ui(open_settings)),
             pystray.MenuItem("Start with Windows", toggle_startup, checked=lambda item: startup_enabled()),
-            pystray.Menu.SEPARATOR,
+            sep,
+            pystray.MenuItem(bold_text("Open dashboard in browser"), open_browser),
             pystray.MenuItem("Exit ( restores the dashboard refresh )", do_exit),
         )
 

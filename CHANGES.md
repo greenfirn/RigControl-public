@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier: bold "Open dashboard in browser" above Exit
+
+**What:** The item moved to just above Exit and is shown in bold letters (Unicode sans-serif bold). A tray menu can only bold its one default item, which stays Status so the left click still opens the status window. If the font lacks those letters Windows falls back to another font.
+**Verified:** `py_compile`; letter mapping printed. NOT run on Windows.
+
+## 2026-12-21 - Notifier: Log window directly below Status
+
+**What:** Tray menu order of the first group is now Status, Log window, Columns, Open dashboard in browser.
+**Verified:** `py_compile` only. NOT run on Windows.
+
+## 2026-12-21 - Notifier: tray menu grouped with dividers
+
+**What:** Tray menu groups, separated by lines: Status / Columns / Log window / Open dashboard; Restart miners and Stop miners; Reboot / shut down workers; Refresh / Alerts / Early warning / Mute; Settings / Start with Windows; Exit. Items unchanged, only reordered (Log window and Open dashboard moved up).
+**Verified:** `py_compile` only. NOT run on Windows.
+
 ## 2026-12-21 - Notifier: waiting filter in Stop miners, Reboot / shut down workers menu
 
 **What:** Stop miners has an "include services waiting for a container" tick, unticked by default (the previous entry listed them always). New tray item "Reboot / shut down workers...": list of online workers (multi-select, Select all), Reboot selected / Shut down selected, each with a warning confirm, sends `reboot now` / `shutdown now` like the dashboard buttons.
