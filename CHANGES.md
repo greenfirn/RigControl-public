@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: copy-notifier.bat target is C:\rigcontrol\RigControl Notifier
+
+- **What:** the default destination of `copy-notifier.bat` is now `C:\rigcontrol\RigControl Notifier` ( named like the Windows agent folder ), changed in the bat, `Notify/windows-app/README.md` and the Dec 21 IMPORTANT-UPDATES note ( which now also points at the bat ).
+- **Verified:** text only; not run.
+
 ## Notifier: copy-notifier.bat
 
 - **What:** `Notify/windows-app/copy-notifier.bat` copies `RigControl Notifier.exe` from its own folder to `C:\miners\RigControl Notifier` ( or the folder given as the first argument ), overwriting, force-stops a running copy first, rewrites the HKCU startup entry to the new path and starts the exe from there.

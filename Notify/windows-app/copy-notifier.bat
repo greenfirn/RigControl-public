@@ -1,7 +1,7 @@
 @echo off
 title RigControl Notifier - copy the built exe out of the repo folder
 set "SRC=%~dp0RigControl Notifier.exe"
-set "DEST=C:\miners\RigControl Notifier"
+set "DEST=C:\rigcontrol\RigControl Notifier"
 if not "%~1"=="" set "DEST=%~1"
 
 if not exist "%SRC%" (
