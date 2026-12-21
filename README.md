@@ -29,6 +29,7 @@ See [FEATURES.md](FEATURES.md).
 
 - [rigcontrol_dashboard_server_pi](rigcontrol_dashboard_server_pi) - raspberry pi, or any docker compatible system
 - [rigcontrol_dashboard_server_windows](rigcontrol_dashboard_server_windows) ( for testing )
+- [Notify/windows-app](Notify/windows-app/README.md) - Windows taskbar app: popups for offline workers, action output, watchdog and miner updates
 - [rigcontrol_agent](rigcontrol_agent)
 - [Miner-scripts](Miner-scripts)
 - [Miner-control](Miner-scripts/Miner-control)

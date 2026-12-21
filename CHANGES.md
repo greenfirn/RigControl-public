@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Main README: link to the Windows Notifier in Get started
+
+**What:** `README.md` "Get started" list has a new line right after the two dashboard server links: `Notify/windows-app` ( the Windows taskbar Notifier app ).
+**Verified:** text change only; the link target exists.
+
 ## 2026-12-21 - IMPORTANT-UPDATES: the built exe may be committed in Notify/windows-app
 
 **What:** The note no longer says "don't commit the exe": `build-notifier.bat` builds `RigControl Notifier.exe` in `Notify\windows-app`, that file can be committed there ( it holds no settings, those are in `%APPDATA%\RigControlNotifier` ) so the exe-only `curl` block in `Notify/README.md` works. Still run the app from `C:\rigcontrol\RigControl Notifier` ( `copy-notifier.bat` ), not from the repo folder. The `.venv` is not committed ( ignored ).
