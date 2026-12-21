@@ -453,7 +453,7 @@ class Core:
             self.log.append((self.log_n, time.time(), text))
 
     # --- alerts ---
-    def alert(self, kind, level, title, body):
+    def alert(self, kind, level, title, body, action=None):
         with self.lock:
             self.recent.append((time.time(), level, title))
             del self.recent[:-30]
@@ -464,7 +464,7 @@ class Core:
             self.note(f"ALERT off ( {kind} is switched off ): {title}")
             return
         self.note(f"ALERT popup: {title}")
-        self.emit(kind, level, title, body)
+        self.emit(kind, level, title, body, action)
 
     def handle(self, msg):
         """One message from the dashboard's websocket"""
@@ -570,6 +570,44 @@ class Core:
         rows.sort(key=lambda r: (r[1], r[0].lower()))
         return rows
 
+    def restart_targets(self, kinds, only_behind=True):
+        """{worker: [kind, ...]}: the workers whose CPU / GPU miner service is active and has a miner running ( miner-control not waiting ).
+        only_behind: only the workers listed in the miner updates"""
+        with self.lock:
+            behind = {str(w.get("rig")) for u in self.miner for w in (u.get("workers") or []) if isinstance(w, dict)}
+            out = {}
+            for name, st in self.rigs.items():
+                if not st["online"] or (only_behind and name not in behind):
+                    continue
+                data = (self.rig_info.get(name) or {}).get("data")
+                if not isinstance(data, dict):
+                    continue
+                for kind in kinds:
+                    sv = data.get(f"{kind}_service")
+                    if isinstance(sv, dict) and sv.get("state") == "active" and sv.get("mc_mode") != "waiting":
+                        out.setdefault(name, []).append(kind)
+        return out
+
+    def send_restart(self, targets):
+        """targets from restart_targets(): sends cpu.restart / gpu.restart like the dashboard buttons. Returns ( sent, error text )"""
+        by_kind = {}
+        for rig, kinds in targets.items():
+            for k in kinds:
+                by_kind.setdefault(k, []).append(rig)
+        sent = 0
+        for kind, rigs in sorted(by_kind.items()):
+            try:
+                self.http("/command", {"rigs": sorted(rigs), "command": f"{kind}.restart"})
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    return sent, "The dashboard does not allow commands from this connection ( view only ). Use the LAN address of the dashboard."
+                return sent, f"The dashboard answered {e.code}"
+            except Exception as e:
+                return sent, f"Could not reach the dashboard: {e}"
+            sent += len(rigs)
+            self.note(f"command {kind}.restart sent to: {', '.join(sorted(rigs))}")
+        return sent, ""
+
     def check_noreply(self):
         """A worker the server has no fresh data of ( it missed a refresh ) is reported once, before it counts as offline.
         The first refresh interval after connecting is not counted: the workers have not had time to answer yet."""
@@ -622,7 +660,7 @@ class Core:
             save_cfg(self.cfg)
             for u in fresh:
                 workers = ", ".join(str(w.get("rig")) for w in (u.get("workers") or []) if isinstance(w, dict))
-                self.alert("miner", "warn", f"Miner update: {u.get('name')} {u.get('latest')}", f"Workers behind: {workers or 'none listed'}")
+                self.alert("miner", "warn", f"Miner update: {u.get('name')} {u.get('latest')}", f"Workers behind: {workers or 'none listed'}", action="restart")
 
     # --- websocket loop ---
     def start(self):
@@ -857,7 +895,7 @@ def run_app():
             p.geometry(f"+{x}+{max(t, y)}")
             y -= 8
 
-    def show_popup(kind, level, title, body):
+    def show_popup(kind, level, title, body, action=None):
         w = tk.Toplevel(root)
         w.overrideredirect(True)
         w.attributes("-topmost", True)
@@ -875,6 +913,11 @@ def run_app():
         w.bind("<Button-1>", close)
         for c in w.winfo_children():
             c.bind("<Button-1>", close)
+        if action == "restart":
+            def restart_click():
+                close()
+                open_restart()
+            tk.Button(w, text="Restart miners...", command=restart_click, bg="#222222", fg="white", relief="flat", padx=8).pack(anchor="w", padx=12, pady=(0, 8))
         popups.append(w)
         layout_popups()
         beep()
@@ -985,6 +1028,75 @@ def run_app():
         counters()
         status_win["redraw"] = redraw
         fit_to_content()
+
+    # --- restart the active miners after a miner update ---
+    restart_win = {"w": None}
+
+    def open_restart():
+        if restart_win["w"] and restart_win["w"].winfo_exists():
+            restart_win["w"].lift()
+            return
+        import tkinter.messagebox as mb
+        w = tk.Toplevel(root)
+        w.title(APP_NAME + " - restart miners")
+        w.attributes("-topmost", True)
+        restart_win["w"] = w
+        ups = list(core.miner)
+        head = "Miner updates: " + (", ".join(f"{u.get('name')} {u.get('latest')}" for u in ups) if ups else "none ( nothing is behind )")
+        tk.Label(w, text=head, anchor="w", justify="left", wraplength=480, font=("Segoe UI", 9, "bold")).pack(fill="x", padx=10, pady=(10, 4))
+        tk.Label(w, text="A restarted miner service installs the latest miner version when it starts ( the default setting of the workers ).", anchor="w", justify="left", wraplength=480, fg="#555555").pack(fill="x", padx=10)
+        v_cpu, v_gpu, v_behind = tk.BooleanVar(value=True), tk.BooleanVar(value=True), tk.BooleanVar(value=True)
+        box = tk.Frame(w)
+        box.pack(fill="x", padx=10, pady=6)
+        lst = tk.Label(w, text="", anchor="w", justify="left", font=("Consolas", 9), wraplength=480)
+        status = tk.Label(w, text="", anchor="w", justify="left", wraplength=480, fg="#aa3333")
+
+        def targets():
+            kinds = [k for k, v in (("cpu", v_cpu), ("gpu", v_gpu)) if v.get()]
+            return core.restart_targets(kinds, v_behind.get()) if kinds else {}
+
+        def refresh(*_):
+            if not w.winfo_exists():
+                return
+            t = targets()
+            n = sum(len(v) for v in t.values())
+            lst.config(text=(f"{n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}:\n" +
+                             "\n".join(f"  {r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items()))) if t else
+                      "No active miner service to restart ( offline workers and services waiting for a container are left out ).")
+            go.config(state="normal" if t else "disabled")
+            w.after(3000, refresh)
+
+        def run():
+            t = targets()
+            if not t:
+                return
+            n = sum(len(v) for v in t.values())
+            if not mb.askyesno(APP_NAME, f"Restart {n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}?\n\n" + "\n".join(f"{r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items())), parent=w):
+                return
+            go.config(state="disabled")
+            status.config(text="Sending...", fg="#555555")
+
+            def work():
+                sent, err = core.send_restart(t)
+                def done():
+                    if not w.winfo_exists():
+                        return
+                    if err:
+                        status.config(text=err, fg="#aa3333")
+                    else:
+                        status.config(text=f"Restart sent to {sent} miner service{'s' if sent != 1 else ''}. The result is in the dashboard Action Output.", fg="#2b8a3e")
+                    go.config(state="normal")
+                ui.put(done)
+            threading.Thread(target=work, daemon=True).start()
+        tk.Checkbutton(box, text="CPU miners", variable=v_cpu, command=refresh).pack(side="left")
+        tk.Checkbutton(box, text="GPU miners", variable=v_gpu, command=refresh).pack(side="left", padx=10)
+        tk.Checkbutton(box, text="only workers behind on a miner update", variable=v_behind, command=refresh).pack(side="left")
+        lst.pack(fill="x", padx=10)
+        go = tk.Button(w, text="Restart these miners", command=run)
+        go.pack(anchor="w", padx=10, pady=8)
+        status.pack(fill="x", padx=10, pady=(0, 10))
+        refresh()
+        center_window(w)
 
     # --- log window: every message the app receives and what it did with it ---
     log_win = {"w": None}
@@ -1154,6 +1266,7 @@ def run_app():
         return pystray.Menu(
             pystray.MenuItem("Status", on_ui(open_status), default=True),
             pystray.MenuItem("Columns ( status window )", pystray.Menu(*cols)),
+            pystray.MenuItem("Restart miners for updates...", on_ui(open_restart)),
             pystray.MenuItem("Log window", on_ui(open_log)),
             pystray.MenuItem("Open dashboard in browser", open_browser),
             pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),

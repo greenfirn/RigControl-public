@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: restart the active miners for a miner update
+
+- **What:** new tray menu item "Restart miners for updates..." and a **Restart miners...** button on the miner update popup. The dialog lists the workers behind on a miner update ( from the `miner_updates` message ) with their active CPU / GPU miner service ( `state` active and miner-control not `waiting`; offline workers are left out ), checkboxes CPU miners / GPU miners / "only workers behind on a miner update" ( untick = every worker with an active service ), a confirm, then `POST /command` `{"rigs": [...], "command": "cpu.restart" | "gpu.restart"}` ( the same request the dashboard Restart buttons send, the Windows and Linux agents both take it ). The log window notes what was sent. Nothing restarts by itself.
+- **Verified:** `py_compile`; `restart_targets()` and `send_restart()` on a fake feed ( active, waiting, inactive, offline workers; only-behind on / off; CPU only; one command per kind with the right rigs; a 403 gives the view-only message ). NOT run: the dialog and the real command ( no tkinter / Windows / worker here ). Whether the miner really updates on restart depends on the worker's `MINER_LATEST_VERSIONS` ( on by default ) and the flightsheet version.
+
 ## Update Agent: "Update all" button
 
 - **What:** the Update Agent dialog has an **Update all** button: it detects the agent of every worker the dashboard knows ( selected or not, same detection as **Update** ), lists the groups in a confirm dialog and, after OK, sends each group its matching update. Offline / no-data workers are listed as skipped. The toolbar button now opens the dialog with nothing selected too ( only Update all and the force buttons make sense then; Update is disabled, the force buttons still ask for a selection ).
