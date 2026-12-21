@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: copy-notifier.bat
+
+- **What:** `Notify/windows-app/copy-notifier.bat` copies `RigControl Notifier.exe` from its own folder to `C:\miners\RigControl Notifier` ( or the folder given as the first argument ), overwriting, force-stops a running copy first, rewrites the HKCU startup entry to the new path and starts the exe from there.
+- **Verified:** not run ( no Windows here ). The force stop skips the app's restore of the dashboard refresh interval, the bat says to use Exit first.
+
 ## Notifier: full overview list in the status window
 
 - **What:** The status window now lists every worker like the dashboard Overview: state, age of its data, CPU / GPU / AUX service ( on, wait = miner-control waiting, off ), GPU watts ( sum of the GPUs ), hottest GPU temperature, CPU temperature, and the hashrate per algorithm ( summed over the miners, same fields the dashboard reads ). Header: connection, "data updated N s ago", the dashboard refresh interval ( marked when this app set it ) and a countdown to the next redraw; the counters tick every second, the list redraws every 5 s.
