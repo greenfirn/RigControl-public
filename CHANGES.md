@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - IMPORTANT-UPDATES: the built exe may be committed in Notify/windows-app
+
+**What:** The note no longer says "don't commit the exe": `build-notifier.bat` builds `RigControl Notifier.exe` in `Notify\windows-app`, that file can be committed there ( it holds no settings, those are in `%APPDATA%\RigControlNotifier` ) so the exe-only `curl` block in `Notify/README.md` works. Still run the app from `C:\rigcontrol\RigControl Notifier` ( `copy-notifier.bat` ), not from the repo folder. The `.venv` is not committed ( ignored ).
+**Verified:** text change only.
+
+## 2026-12-21 - Notify/windows-app/README.md: download blocks for the Windows Notifier
+
+**What:** New "Download" section in `Notify/windows-app/README.md` ( not the python-scripts `Notify/README.md`, which is back to its earlier text plus the existing link ) with two `curl.exe` blocks ( work in PowerShell and cmd, `--create-dirs` makes the folder ): the exe only, into `C:\rigcontrol\RigControl Notifier\` ( needs `Notify/windows-app/RigControl Notifier.exe` committed in the repo, the exe is built on your PC and is not in this zip ), and all the files except the exe of `Notify/windows-app/` into `C:\rigcontrol-notifier-source\` to build it with `build-notifier.bat`.
+**Verified:** the file list was compared with the folder; the curl lines were not run ( no internet access here ).
+
 ## 2026-12-21 - Notifier: double click on the tray icon opens the dashboard, the status window closes after it
 
 **What:** Tray icon: one left click opens the status window at once; a second click within the Windows double-click time ( `GetDoubleClickTime` ) opens the dashboard in the browser ( with the login in the link when that setting is on ) and closes the status window 1.5 s later ( covers a slow double click that opened both ). The status window is NOT closed automatically otherwise ( no idle timeout, no click delay; earlier versions of this entry had both, removed ).
