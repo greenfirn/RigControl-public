@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 20 new `[4K]` themes from wallpaperhub
+
+- **What:** 20 themes `[4K] ...` (landscape, cars, neon, cyberpunk, space, black/OLED, AI art, Mustang, Christmas) using images listed on wallpaperhub.github.io/4k pages. Based on `[Style] Dark` with transparent app/header, wallpaper opacity 0.45, fit on, tile off. Each image URL states a size of 3840x2160 or larger (the Dark Abstract page lists a 3840x2400 variant, I used the 3840x2160 one).
+- **Verified:** JSON parses. The resolution is taken from the file name or URL path only. I could not download the images or read their real pixel size from here, so it is NOT confirmed against the actual files. Not loaded in a browser; links not checked.
+
 ## `[Christmas]` themes: fit, not tiled
 
 - **What:** Corrects the previous entry: every `[Christmas]` theme with a wallpaper now has `wallpaperFit` true and `wallpaperTile` false (snowy cottage included).
