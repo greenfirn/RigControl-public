@@ -67,7 +67,7 @@ def unprotect_text(text):
 
 # ---------- settings ----------
 DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "mute": False,
-               "alerts": {k: k not in ALERT_DEFAULT_OFF for k, _ in ALERT_KINDS}, "seen_miner": []}
+               "alerts": {k: k not in ALERT_DEFAULT_OFF for k, _ in ALERT_KINDS}, "seen_miner": [], "hidden_cols": ["Load 1m / 5m / 15m", "Memory"]}
 
 
 def load_cfg():
@@ -923,19 +923,21 @@ def run_app():
                 miner = list(core.miner)
                 recent = list(core.recent)
             txt.insert("end", f"Workers: {len(rows) - off} online, {off} offline   ( the columns of the dashboard Overview, red name = offline )\n", "head")
-            # every column is as wide as its longest text
-            widths = {c: len(c) for c in COLUMNS}
+            # the columns picked in the Columns menu, every one as wide as its longest text
+            hidden = set(cfg.get("hidden_cols") or [])
+            cols = [c for c in COLUMNS if c == "Name" or c not in hidden]
+            widths = {c: len(c) for c in cols}
             for _, _, cells in rows:
-                for c in COLUMNS:
+                for c in cols:
                     widths[c] = max(widths[c], sum(len(t) for t, _ in cells.get(c, [])))
-            txt.insert("end", "  ".join(f"{c:<{widths[c]}}" for c in COLUMNS).rstrip() + "\n", "dim")
+            txt.insert("end", "  ".join(f"{c:<{widths[c]}}" for c in cols).rstrip() + "\n", "dim")
             for _, online, cells in rows:
-                for ci, c in enumerate(COLUMNS):
+                for ci, c in enumerate(cols):
                     used = 0
                     for t, tag in cells.get(c, []):
                         txt.insert("end", t, tag)
                         used += len(t)
-                    if ci < len(COLUMNS) - 1:
+                    if ci < len(cols) - 1:
                         txt.insert("end", " " * (widths[c] - used + 2))
                 txt.insert("end", "\n")
             txt.insert("end", "\nMiner updates\n", "head")
@@ -981,6 +983,7 @@ def run_app():
                 redraw()
             w.after(1000, counters)
         counters()
+        status_win["redraw"] = redraw
         fit_to_content()
 
     # --- log window: every message the app receives and what it did with it ---
@@ -1101,6 +1104,25 @@ def run_app():
     def interval_checked(sec):
         return lambda item: (core.applied is None) if sec is None else (core.applied is not None and abs(core.applied - sec) < 0.01)
 
+    def toggle_col(col):
+        def f(icon, item):
+            hidden = set(cfg.get("hidden_cols") or [])
+            hidden.symmetric_difference_update({col})
+            cfg["hidden_cols"] = sorted(hidden)
+            save_cfg(cfg)
+            ui.put(redraw_status)
+        return f
+
+    def show_all_cols(icon, item):
+        cfg["hidden_cols"] = []
+        save_cfg(cfg)
+        ui.put(redraw_status)
+
+    def redraw_status():
+        w = status_win["w"]
+        if w and w.winfo_exists() and status_win.get("redraw"):
+            status_win["redraw"]()
+
     def toggle_mute(icon, item):
         cfg["mute"] = not cfg.get("mute")
         save_cfg(cfg)
@@ -1125,9 +1147,13 @@ def run_app():
     def build_menu():
         iv = [pystray.MenuItem(lambda i: f"Dashboard setting ( {int(core.base_interval)} s )" if core.base_interval else "Dashboard setting", choose_interval(None), checked=interval_checked(None), radio=True)]
         iv += [pystray.MenuItem(f"{s} s", choose_interval(s), checked=interval_checked(s), radio=True) for s in INTERVALS]
+        cols = [pystray.MenuItem(c, toggle_col(c), checked=(lambda item, c=c: c not in (cfg.get("hidden_cols") or []))) for c in COLUMNS if c != "Name"]
+        cols.append(pystray.Menu.SEPARATOR)
+        cols.append(pystray.MenuItem("Show all columns", show_all_cols))
         alerts = [pystray.MenuItem(label, toggle_alert(k), checked=(lambda item, k=k: cfg["alerts"].get(k, True))) for k, label in ALERT_KINDS if k != "noreply"]
         return pystray.Menu(
             pystray.MenuItem("Status", on_ui(open_status), default=True),
+            pystray.MenuItem("Columns ( status window )", pystray.Menu(*cols)),
             pystray.MenuItem("Log window", on_ui(open_log)),
             pystray.MenuItem("Open dashboard in browser", open_browser),
             pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),

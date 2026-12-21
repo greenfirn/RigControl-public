@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: Load and Memory hidden by default
+
+- **What:** the default of `hidden_cols` is now "Load 1m / 5m / 15m" and "Memory" ( tick them in the Columns menu to show them ). A `config.json` that already has `hidden_cols` saved keeps its own choice; only a missing key gets the default.
+- **Verified:** `py_compile`; the default loads as those two columns. Not run in the app.
+
+## Notifier: show / hide columns
+
+- **What:** new "Columns ( status window )" submenu in the tray menu: one tick item per Overview column ( Name always shown ) and "Show all columns". The choice is saved in `config.json` ( `hidden_cols`, nothing hidden by default ) and the open status window redraws at once.
+- **Verified:** `py_compile`; the setting default loads as an empty list. NOT run: the menu and the window ( no tkinter / pystray / Windows here ).
+
 ## Notifier build: offers copy-notifier.bat first
 
 - **What:** at the end `build-notifier.bat` asks "Use copy-notifier.bat now?". Yes: it calls `copy-notifier.bat` ( copy to `C:\rigcontrol\RigControl Notifier`, startup entry, start from there ) and exits. No: it asks "Start RigControl Notifier from here now?".
