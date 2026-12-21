@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RigControl - Dashboard</title>
     <link rel="stylesheet" href="./static/css/app.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="./static/js/chart.umd.min.js"></script>
+    <script>
+        // no local copy ( tools/get-chartjs.bat makes it ): load Chart.js from the CDN as before
+        if (!window.Chart) document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"><\/script>');
+    </script>
     <script src="./static/js/app.js"></script>
     <script>
         if ("serviceWorker" in navigator) {

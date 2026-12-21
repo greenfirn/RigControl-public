@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Dashboard: local copy of Chart.js ( download script + CDN fallback )
+
+**What:** `index.html` loads `./static/js/chart.umd.min.js` first; if it is missing ( `window.Chart` not set ) it writes the old jsdelivr script tag, so nothing breaks before the file exists. New `tools/get-chartjs.bat` downloads Chart.js 4.4.0 ( the same version as before ) into that path with `curl.exe`, checks that it contains "Chart.js v4.4.0" and is over 100000 bytes, and only then moves it into place. IMPORTANT-UPDATES has the steps. The file itself is NOT in this zip: this environment has no internet access to download it, and retyping a 200 KB minified file by hand would risk errors.
+**Verified:** the HTML edit ( id list unchanged, one script added ); the .bat read through only. NOT run: the download, Windows, a browser.
+
 ## 2026-12-21 - Dashboard: /api/config is the first network call of the page
 
 **What:** the only other network call that ran at script load, `loadTemplatesConfig()` ( templates.json / miners.json / mappings.json ), moved to right after `/api/config` in the `DOMContentLoaded` handler. `/api/config` ( view-only / LAN vs remote, root path, server settings ) is now the first request the page's own code makes; the rest of the top-level code only reads localStorage and applies styles.
