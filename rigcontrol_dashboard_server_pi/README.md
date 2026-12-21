@@ -61,6 +61,7 @@ See [FEATURES.md](../FEATURES.md).
 * [browser certificate ( install the CA, remove the old one )](guides/browser-certificate.md)
 * [signed commands ( the next step after the advanced TLS guide )](guides/command-signing.md)
 * [remote access with Tailscale](guides/tailscale.md)
+* [Google login for the LAN dashboard](guides/google-login.md)
 * [Home Assistant](ha-docker/README.md)
 
 ## Full install ( certificates and signed commands )

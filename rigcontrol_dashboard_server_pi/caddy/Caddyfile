@@ -42,16 +42,13 @@
     }
 }
 ########################################
-# TAILSCALE — local plain HTTP behind `tailscale serve`, AUTH
+# TAILSCALE — local plain HTTP behind `tailscale serve`, Google login ( checked by the dashboard server, GOOGLE_LOGIN_EMAILS in .env )
 ########################################
 http://:8082 {
     bind 127.0.0.1
     redir / /dashboard/ 302
     redir /dashboard /dashboard/ 302
     handle /dashboard/* {
-        basic_auth {
-            {$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
-        }
         reverse_proxy 127.0.0.1:8765 {
             header_up X-RigControl-Access remote
             header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}

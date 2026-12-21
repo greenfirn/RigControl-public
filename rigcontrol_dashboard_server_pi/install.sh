@@ -10,7 +10,7 @@
 #
 # --ip          the server's static IPv4 address (the certificate is made for it)
 # --pass        MQTT password for the workers and the dashboard
-# --web-pass    login password for remote access through Tailscale (the local network has no login)
+# --web-pass    no longer used ( remote access signs in with Google, see guides/google-login.md ), accepted and ignored
 # --tz          time zone, for example America/Toronto (default: keep the current one)
 # --lan         your local network(s), for example 192.168.1.0/24, several with commas or repeated: --lan 192.168.1.0/24,192.168.20.0/24 (default: the /24 of --ip)
 # --gmail-user  Gmail address that sends the emails      (optional, all three for email)
@@ -37,12 +37,12 @@ MODE=""; ASSUME_YES=0; MERGE_ALL=0; DO_CADDY=0; DO_MOS=0; DO_THEMES=0
 
 usage() {
     cat <<USAGE
-usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt password>] [--web-pass <login password>]
+usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt password>]
        update:       sudo bash install.sh --update
 
   --ip          the server's static IPv4 address, e.g. 10.10.0.10
   --pass        MQTT password (asked if missing)
-  --web-pass    login password for remote access through Tailscale (asked if missing)
+  --web-pass    no longer used (remote access signs in with Google, see guides/google-login.md), ignored
   --tz          time zone, e.g. America/Toronto (default: keep the current one)
   --lan         local network(s) allowed on the dashboard, e.g. 192.168.1.0/24, several (vlans) with commas or repeated:
                 --lan 192.168.1.0/24,192.168.20.0/24 (default: the /24 of --ip, include it when you set your own)
@@ -119,7 +119,6 @@ if [ -n "$LAN_CIDR" ]; then
     for c in "${LAN_LIST[@]}"; do valid_cidr "$c" || errors+=("--lan '$c' is not a network like 192.168.1.0/24"); done
 fi
 [ -n "$MQTT_PASS" ] && ! valid_pass "$MQTT_PASS" && errors+=("--pass must be $PASS_RULE")
-[ -n "$WEB_PASS" ] && ! valid_pass "$WEB_PASS" && errors+=("--web-pass must be $PASS_RULE")
 [ -n "$VIEW_ONLY" ] && [ "$VIEW_ONLY" != "true" ] && [ "$VIEW_ONLY" != "false" ] && errors+=("--view-only must be true or false")
 GMAIL_PASS="${GMAIL_PASS// /}"
 if [ ${#errors[@]} -gt 0 ]; then
@@ -229,7 +228,6 @@ if [ "$MODE" = "new" ]; then
         done
     fi
     [ -z "$MQTT_PASS" ] && { echo "MQTT password (the workers and the dashboard use it, write it down):"; MQTT_PASS="$(read_secret "MQTT password")"; }
-    [ -z "$WEB_PASS" ] && { echo "login password for remote access through Tailscale (the local network has no login):"; WEB_PASS="$(read_secret "login password")"; }
     [ -z "$LAN_CIDR" ] && LAN_CIDR="${IP%.*}.0/24"
     if [ -z "$GMAIL_USER$GMAIL_PASS$EMAIL_TO" ] && ask_optional "set up email notifications and the emailed unlock code (Gmail) now ?"; then
         GMAIL_USER="$(read_line "Gmail address that sends the emails:" "")"
@@ -588,12 +586,9 @@ fi
 step "5/7 settings (.env)"
 [ -f "$ENVFILE" ] && cp -p "$ENVFILE" "$ENVFILE.bak-$STAMP" && echo "  old .env kept as .env.bak-$STAMP"
 cp "$DIR/.env.example" "$ENVFILE"
-HASH="$(docker run --rm caddy:2 caddy hash-password --plaintext "$WEB_PASS" 2>/dev/null | tail -n1)"
-[[ "$HASH" == \$2* ]] || die "could not make the login password hash (docker run caddy:2 caddy hash-password)"
 set_env TZ "$TZ_WANT"
 set_env MQTT_HOST "$IP"
 set_env MQTT_PASS "$MQTT_PASS"
-set_env CADDY_AUTH_HASH "$HASH"
 set_env RIGCONTROL_PROXY_SECRET "$(openssl rand -hex 32)"
 if [ -n "$GMAIL_USER" ]; then
     set_env GMAIL_USERNAME "$GMAIL_USER"

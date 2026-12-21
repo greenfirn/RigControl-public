@@ -82,15 +82,9 @@ cd ~/rigcontrol-server
 cp .env.example .env
 ```
 
-### B. make the two values
+### B. make the secret
 
-the file needs a password hash and a random secret. run these two commands and copy each value into your notes for later, you paste both into the file in the next part:
-
-```
-docker run --rm -it caddy caddy hash-password
-```
-
-it asks for a password twice, then prints a long line starting with `$2a$`. that line is the hash of the password. it is the login for remote access through Tailscale only, the dashboard on your local network has no login. it still has to be set, the server will not start with the placeholder.
+the file needs a random secret. run this command and copy the value into your notes for later, you paste it into the file in the next part:
 
 ```
 openssl rand -hex 32
@@ -104,12 +98,13 @@ this prints a long random text. it is a secret shared by the web server and the 
 nano .env
 ```
 
-update these four values in `.env` (save in nano with ctrl+o, enter, then exit with ctrl+x):
+update these three values in `.env` (save in nano with ctrl+o, enter, then exit with ctrl+x):
 
 * `MQTT_HOST` = the Pi's IP
 * `MQTT_PASS` = the broker password from step 3
-* `CADDY_AUTH_HASH` = the hash from B, but write every `$` in it as `$$` (for example `$2a$14$abc` becomes `$$2a$$14$$abc`)
 * `RIGCONTROL_PROXY_SECRET` = the random secret from B
+
+remote access (Tailscale) signs in with Google, there is no password for it in this file: set it up with [guides/google-login.md](guides/google-login.md) when you want remote access, until then remote requests are refused.
 
 for email notifications and the emailed unlock code (2FA for remote view-only mode), also set your Gmail details in the same file. skip them if you do not need email:
 
