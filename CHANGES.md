@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme list dropdown: floats on top like the other selectors
+
+- **What:** The theme list dropdown (Theme colours dialog) now opens through `positionFloatingList` (fixed, up/down where there is room, z-index 2000). Already top-level: info panels list, apply-to lists, icon picker, schedule day lists, rig filter menu (z 3000).
+- **Verified:** `node --check` only; not tried in a browser.
+
 ## Icon picker list: same placement as the other dropdowns
 - What: the icon picker list uses the same `positionFloatingList` as the worker / apply-to selectors: a fixed box that opens down or up wherever there is more room and sits above everything ( z-index 2000 ), replacing the in-page / floating attempts of the entries below.
 - Verified: `node --check`, not seen in a browser.

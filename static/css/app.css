@@ -2919,7 +2919,7 @@ h1 {
     border: 1px solid var(--button-border);
     border-radius: 5px;
     padding: 4px;
-    z-index: 20;
+    z-index: 2000;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 .color-scheme-list.hidden {

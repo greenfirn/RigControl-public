@@ -4560,7 +4560,9 @@ function renderColorSchemeList() {
     });
 }
 function openColorSchemeListDropdown() {
-    document.getElementById("color-scheme-list")?.classList.remove("hidden");
+    const csList = document.getElementById("color-scheme-list");
+    csList?.classList.remove("hidden");
+    positionFloatingList(csList, document.getElementById("btn-color-scheme-list-toggle"), { minWidth: 200 });
     fetchServerColorSchemes();
 }
 function closeColorSchemeListDropdown() {
