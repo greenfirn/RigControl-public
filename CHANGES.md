@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: VRAM hidden by default too
+
+- **What:** the default of `hidden_cols` is now Load, Memory and VRAM. A saved `hidden_cols` keeps its own choice.
+- **Verified:** `py_compile`; the default loads as those three columns. Not run in the app.
+
 ## Notifier: Load and Memory hidden by default
 
 - **What:** the default of `hidden_cols` is now "Load 1m / 5m / 15m" and "Memory" ( tick them in the Columns menu to show them ). A `config.json` that already has `hidden_cols` saved keeps its own choice; only a missing key gets the default.

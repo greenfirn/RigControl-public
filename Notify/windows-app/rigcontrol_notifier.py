@@ -67,7 +67,7 @@ def unprotect_text(text):
 
 # ---------- settings ----------
 DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "mute": False,
-               "alerts": {k: k not in ALERT_DEFAULT_OFF for k, _ in ALERT_KINDS}, "seen_miner": [], "hidden_cols": ["Load 1m / 5m / 15m", "Memory"]}
+               "alerts": {k: k not in ALERT_DEFAULT_OFF for k, _ in ALERT_KINDS}, "seen_miner": [], "hidden_cols": ["Load 1m / 5m / 15m", "Memory", "VRAM"]}
 
 
 def load_cfg():
