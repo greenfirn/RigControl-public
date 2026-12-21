@@ -13496,6 +13496,37 @@ function actionShutdown() {
     setActionOutputLabel("Shutting down {n}");
     sendCommandToSelectedRigs("shutdown now");
 }
+function containerRestartTargets() {
+    const ok = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+    const out = {};
+    Array.from(selectedRigs).sort((x, y) => x.localeCompare(y)).forEach((rig) => {
+        const st = rigsState?.[rig];
+        const d = st?.data;
+        if (!st || st.online === false || !d || typeof d !== "object" || d.offline || d.no_data) return;
+        if (String(d.platform || "").toLowerCase() === "windows") return;
+        const native = ["cpu", "gpu", "aux"].some((k) => d[`${k}_service`] && d[`${k}_service`].state === "active" && d[`${k}_service`].mc_mode !== "waiting");
+        if (native) return;
+        let algos = [];
+        try { algos = DataHelper.getAllAlgorithms(d) || []; } catch (e) { algos = []; }
+        if (!algos.length) return;
+        const names = (Array.isArray(d.docker) ? d.docker : []).map((c) => String(c?.name || "")).filter((n) => ok.test(n));
+        if (names.length) out[rig] = names;
+    });
+    return out;
+}
+function restartContainersExperimental() {
+    const targets = containerRestartTargets();
+    const rigs = Object.keys(targets);
+    if (!rigs.length) return;
+    const lines = rigs.slice(0, 10).map((r) => `${r}: ${targets[r].join(", ")}`);
+    if (rigs.length > 10) lines.push(`+${rigs.length - 10} more`);
+    if (!window.confirm(`EXPERIMENTAL: container miners\n\nThese workers mine from docker containers. Restart them with "sudo docker restart"?\n\n${lines.join("\n")}\n\nOK = continue, Cancel = skip the containers.`)) return;
+    setActionOutputLabel("Restarting container miners on {n}");
+    rigs.forEach((rig) => {
+        cmdModalRigOverride = [rig];
+        sendCommandToSelectedRigs("sudo docker restart " + targets[rig].join(" "));
+    });
+}
 function actionRestart() {
     if (wdEnabled) {
         const label = "Restart watchdog";
@@ -13519,6 +13550,7 @@ function actionRestart() {
         cpuRestart();
         gpuRestart();
     }
+    if (currentActionMode === "cpu" || currentActionMode === "gpu" || currentActionMode === "all") restartContainersExperimental();
 }
 async function gpuStart() {
     setActionOutputLabel("Starting GPU miners on {n}");

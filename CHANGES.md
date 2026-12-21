@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Restart button also restarts container miners (experimental)
+
+**What:** The existing Restart button (CPU / GPU / ALL toggles, not AUX or watchdog) now also offers to restart container miners. After the normal confirm, workers that are Linux, online, report miner stats, have no native CPU/GPU/AUX service running and list docker containers get a second popup marked EXPERIMENTAL listing worker: container names; OK sends `sudo docker restart <names>` per worker, Cancel skips. No new button. Containers are not split by CPU or GPU (all listed containers restart in each of the three modes).
+**Verified:** `node --check` only. NOT run in a browser or on real workers.
+
+## Notifier: restart container miners ( experimental )
+
+- **What:** the restart dialog has a **Container miners ( experimental )** tick box, off by default. It adds `sudo docker restart <names>` ( one command per worker ) for Linux workers that look like container miners: online, miner stats reported, no native CPU / GPU / AUX miner service active ( not waiting ), containers listed with plain names ( `[A-Za-z0-9_.-]` only ). A worker with no miner stats ( a rental ) and Windows workers are left out. The container names are listed in the dialog and in the confirm, marked EXPERIMENTAL.
+- **Verified:** `py_compile`; `container_targets()` / `send_containers()` on a fake feed: container miner picked ( the name with a `;` dropped ), rental, native-service and Windows workers left out, one docker restart command per worker. NOT run on a real worker. The rule is a guess: all containers of the worker are restarted, it cannot tell which one is the miner.
+
 ## Notifier: restart miners also without a miner update
 
 - **What:** the restart dialog opens with "only workers behind on a miner update" unticked when no miner update is pending, so it lists and restarts every worker's active CPU / GPU miner service ( the tray menu item was already there ). With updates pending the box starts ticked as before.

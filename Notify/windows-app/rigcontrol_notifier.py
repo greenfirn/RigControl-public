@@ -8,6 +8,7 @@ import ctypes
 import json
 import os
 import queue
+import re
 import ssl
 import sys
 import threading
@@ -588,6 +589,43 @@ class Core:
                         out.setdefault(name, []).append(kind)
         return out
 
+    def container_targets(self, only_behind=True):
+        """EXPERIMENTAL. {worker: [container names]}: Linux workers that mine from a container: online, miner stats reported, no native CPU / GPU miner
+        service running ( not active, or miner-control waiting ) and containers listed. A worker without miner stats is a rental, left alone"""
+        ok_name = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+        with self.lock:
+            behind = {str(w.get("rig")) for u in self.miner for w in (u.get("workers") or []) if isinstance(w, dict)}
+            out = {}
+            for name, st in self.rigs.items():
+                if not st["online"] or (only_behind and name not in behind):
+                    continue
+                data = (self.rig_info.get(name) or {}).get("data")
+                if not isinstance(data, dict) or str(data.get("platform") or "").lower() == "windows":
+                    continue
+                native = any(isinstance(data.get(f"{k}_service"), dict) and data[f"{k}_service"].get("state") == "active" and data[f"{k}_service"].get("mc_mode") != "waiting" for k in ("cpu", "gpu", "aux"))
+                if native or not all_algos(data):
+                    continue
+                names = [str(c.get("name")) for c in (data.get("docker") or []) if isinstance(c, dict) and ok_name.match(str(c.get("name") or ""))]
+                if names:
+                    out[name] = names
+        return out
+
+    def send_containers(self, targets):
+        """EXPERIMENTAL: sudo docker restart <names> on each worker. Returns ( sent, error text )"""
+        sent = 0
+        for rig, names in sorted(targets.items()):
+            try:
+                self.http("/command", {"rigs": [rig], "command": "sudo docker restart " + " ".join(names)})
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    return sent, "The dashboard does not allow commands from this connection ( view only ). Use the LAN address of the dashboard."
+                return sent, f"The dashboard answered {e.code}"
+            except Exception as e:
+                return sent, f"Could not reach the dashboard: {e}"
+            sent += len(names)
+            self.note(f"command docker restart sent to {rig}: {', '.join(names)}")
+        return sent, ""
+
     def send_restart(self, targets):
         """targets from restart_targets(): sends cpu.restart / gpu.restart like the dashboard buttons. Returns ( sent, error text )"""
         by_kind = {}
@@ -1045,7 +1083,7 @@ def run_app():
         head = "Miner updates: " + (", ".join(f"{u.get('name')} {u.get('latest')}" for u in ups) if ups else "none, you can still restart the active miners of every worker")
         tk.Label(w, text=head, anchor="w", justify="left", wraplength=480, font=("Segoe UI", 9, "bold")).pack(fill="x", padx=10, pady=(10, 4))
         tk.Label(w, text="A restarted miner service installs the latest miner version when it starts ( the default setting of the workers ).", anchor="w", justify="left", wraplength=480, fg="#555555").pack(fill="x", padx=10)
-        v_cpu, v_gpu, v_behind = tk.BooleanVar(value=True), tk.BooleanVar(value=True), tk.BooleanVar(value=bool(ups))
+        v_cpu, v_gpu, v_behind, v_cont = tk.BooleanVar(value=True), tk.BooleanVar(value=True), tk.BooleanVar(value=bool(ups)), tk.BooleanVar(value=False)
         box = tk.Frame(w)
         box.pack(fill="x", padx=10, pady=6)
         lst = tk.Label(w, text="", anchor="w", justify="left", font=("Consolas", 9), wraplength=480)
@@ -1055,29 +1093,46 @@ def run_app():
             kinds = [k for k, v in (("cpu", v_cpu), ("gpu", v_gpu)) if v.get()]
             return core.restart_targets(kinds, v_behind.get()) if kinds else {}
 
+        def cont_targets():
+            return core.container_targets(v_behind.get()) if v_cont.get() else {}
+
         def refresh(*_):
             if not w.winfo_exists():
                 return
-            t = targets()
+            t, ct = targets(), cont_targets()
             n = sum(len(v) for v in t.values())
-            lst.config(text=(f"{n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}:\n" +
-                             "\n".join(f"  {r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items()))) if t else
-                      "No active miner service to restart ( offline workers and services waiting for a container are left out ).")
-            go.config(state="normal" if t else "disabled")
+            text = ""
+            if t:
+                text += f"{n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}:\n" + "\n".join(f"  {r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items()))
+            if ct:
+                text += ("\n" if text else "") + f"EXPERIMENTAL, docker restart of {sum(len(v) for v in ct.values())} container{'s' if sum(len(v) for v in ct.values()) != 1 else ''} on {len(ct)} worker{'s' if len(ct) != 1 else ''}:\n" + "\n".join(f"  {r}: {', '.join(v)}" for r, v in sorted(ct.items()))
+            if not text:
+                text = "Nothing to restart ( offline workers and services waiting for a container are left out )."
+            lst.config(text=text)
+            go.config(state="normal" if (t or ct) else "disabled")
             w.after(3000, refresh)
 
         def run():
-            t = targets()
-            if not t:
+            t, ct = targets(), cont_targets()
+            if not t and not ct:
                 return
             n = sum(len(v) for v in t.values())
-            if not mb.askyesno(APP_NAME, f"Restart {n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}?\n\n" + "\n".join(f"{r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items())), parent=w):
+            msg = ""
+            if t:
+                msg += f"Restart {n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}?\n" + "\n".join(f"{r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items())) + "\n\n"
+            if ct:
+                msg += "EXPERIMENTAL: restart these docker containers ( sudo docker restart ) ?\nThey are taken for miner containers because the worker reports miner stats and no native miner service runs. Check the names.\n" + "\n".join(f"{r}: {', '.join(v)}" for r, v in sorted(ct.items()))
+            if not mb.askyesno(APP_NAME, msg, parent=w):
                 return
             go.config(state="disabled")
             status.config(text="Sending...", fg="#555555")
 
             def work():
-                sent, err = core.send_restart(t)
+                sent, err = core.send_restart(t) if t else (0, "")
+                csent = 0
+                if not err and ct:
+                    csent, err = core.send_containers(ct)
+                sent += csent
                 def done():
                     if not w.winfo_exists():
                         return
@@ -1091,6 +1146,9 @@ def run_app():
         tk.Checkbutton(box, text="CPU miners", variable=v_cpu, command=refresh).pack(side="left")
         tk.Checkbutton(box, text="GPU miners", variable=v_gpu, command=refresh).pack(side="left", padx=10)
         tk.Checkbutton(box, text="only workers behind on a miner update", variable=v_behind, command=refresh).pack(side="left")
+        box2 = tk.Frame(w)
+        box2.pack(fill="x", padx=10)
+        tk.Checkbutton(box2, text="Container miners ( experimental: docker restart of the containers of workers that mine from a container )", variable=v_cont, command=refresh, fg="#b36b00").pack(side="left")
         lst.pack(fill="x", padx=10)
         go = tk.Button(w, text="Restart these miners", command=run)
         go.pack(anchor="w", padx=10, pady=8)
