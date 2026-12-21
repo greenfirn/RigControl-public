@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: status window opens above the tray icon
+
+- **What:** The status window (left click) opened at the top left of the screen. It now opens just above the tray icon, same placement as the popups (45 px over the work area bottom, centred on the icon, clamped to the screen, bottom right until the icon position is known). The Settings window opens centred on the screen.
+- **Verified:** `py_compile` only; not run on Windows.
+
 ## Notifier build: asks before starting the app
 
 - **What:** `build-notifier.bat` ends with "Start RigControl Notifier now? ( Y / N )" instead of starting it straight away. The startup entry is still written.

@@ -467,6 +467,25 @@ def run_app():
         except Exception:
             pass
 
+    def anchor_x():
+        rc = icon_rect()
+        if rc:
+            return (rc[0] + rc[2]) // 2
+        return icon_seen["x"]
+
+    def place_above_icon(win, w, h):
+        """a window of w x h just above the tray icon ( 45 px over the work area bottom, clear of the hover title ), clamped to the screen"""
+        l, t, r, b = work_area()
+        cx = anchor_x()
+        x = r - w - 12 if cx is None else max(l + 4, min(cx - w // 2, r - w - 4))
+        win.geometry(f"{w}x{h}+{x}+{max(t, b - 45 - h)}")
+
+    def center_window(win):
+        win.update_idletasks()
+        l, t, r, b = work_area()
+        w, h = win.winfo_reqwidth(), win.winfo_reqheight()
+        win.geometry(f"+{l + (r - l - w) // 2}+{t + (b - t - h) // 2}")
+
     def layout_popups():
         """the stack sits just above the tray icon, higher than the icon's hover title ( 45 px ), the newest at the bottom"""
         l, t, r, b = work_area()
@@ -518,7 +537,7 @@ def run_app():
         w = tk.Toplevel(root)
         w.title(APP_NAME)
         w.attributes("-topmost", True)
-        w.geometry("420x460")
+        place_above_icon(w, 420, 460)
         txt = tk.Text(w, font=("Consolas", 9), wrap="word", bg="#14181f", fg="#d8dee9", relief="flat")
         txt.pack(fill="both", expand=True)
         for tag, col in (("bad", "#ff7b7b"), ("good", "#6fe09a"), ("warn", "#f0c85a"), ("head", "#8fb8ff"), ("dim", "#8a93a3")):
@@ -590,8 +609,7 @@ def run_app():
             core.reconnect()
             w.destroy()
         tk.Button(w, text="Save", width=10, command=save).grid(row=6, column=1, sticky="e", padx=8, pady=8)
-        if not cfg.get("url"):
-            w.lift()
+        center_window(w)
 
     # --- tray menu ---
     def on_ui(fn):
