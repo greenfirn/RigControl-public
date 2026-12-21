@@ -96,7 +96,8 @@ services:
       - UNLOCK_CODE_COOLDOWN_SECONDS=${UNLOCK_CODE_COOLDOWN_SECONDS}
       - UNLOCK_TOKEN_TTL_SECONDS=${UNLOCK_TOKEN_TTL_SECONDS}
       - UNLOCK_COOKIE_NAME=${UNLOCK_COOKIE_NAME}
-      # Google login for the LAN ( :8081 ) and remote ( :8082 ) listeners; remote is refused while GOOGLE_LOGIN_EMAILS is empty. See guides/google-login.md
+      # Google login for the LAN ( :8081 ) and remote ( :8082 ) listeners; off by default ( LAN open, remote refused ). See guides/google-login.md
+      - REQUIRE_GOOGLE_LOGIN=${REQUIRE_GOOGLE_LOGIN:-false}
       - GOOGLE_LOGIN_EMAILS=${GOOGLE_LOGIN_EMAILS:-}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}

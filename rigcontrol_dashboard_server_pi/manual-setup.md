@@ -104,7 +104,7 @@ update these three values in `.env` (save in nano with ctrl+o, enter, then exit 
 * `MQTT_PASS` = the broker password from step 3
 * `RIGCONTROL_PROXY_SECRET` = the random secret from B
 
-remote access (Tailscale) signs in with Google, there is no password for it in this file: set it up with [guides/google-login.md](guides/google-login.md) when you want remote access, until then remote requests are refused.
+remote access (Tailscale) signs in with Google, there is no password for it in this file: set it up with [guides/google-login.md](guides/google-login.md) when you want remote access ( `REQUIRE_GOOGLE_LOGIN=true` ), until then remote requests are refused.
 
 for email notifications and the emailed unlock code (2FA for remote view-only mode), also set your Gmail details in the same file. skip them if you do not need email:
 

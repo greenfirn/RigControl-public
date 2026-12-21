@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - REQUIRE_GOOGLE_LOGIN option ( off by default )
+
+**What:** New `.env` / `docker-compose.yml` option `REQUIRE_GOOGLE_LOGIN` (default `false`). Google login is enforced only when it is `true`; `GOOGLE_LOGIN_EMAILS` alone no longer switches it on. Off = the previous state: LAN open to the LAN, remote requests refused (the Caddy password login stays removed). On with an empty email list = nobody can sign in (logged). Guide and notes updated.
+**Verified:** `py_compile`, YAML; gate test re-run with the new switch (off: LAN open / remote 403; on: all earlier login cases). NOT run on the real server, Google, Caddy or docker.
+
 ## 2026-12-21 - Remote access uses the Google login too, Caddy user / password login removed
 
 **What:** The Google login gate now covers the remote listener (:8082, Tailscale) as well as the LAN. With `GOOGLE_LOGIN_EMAILS` set every request needs a Google session or the app basic auth; with it empty the LAN stays open as before and remote requests are refused (403 / websocket closed), there is no password fallback. `basic_auth` is gone from `caddy/Caddyfile`; `CADDY_AUTH_USER` / `CADDY_AUTH_HASH` are gone from `.env.example`; `install.sh` no longer asks for or hashes a web password (`--web-pass` is accepted and ignored). The app login envs were renamed `LAN_API_USER/PASSWORD` -> `APP_LOGIN_USER/PASSWORD` (they now also cover remote addresses, so the Notifier keeps working there). Redirect address: leave `GOOGLE_REDIRECT_URL` empty to build it from the address in the browser (register both the LAN and the `.ts.net` address in Google). Docs: google-login.md, tailscale.md, server-reference.md, manual-setup (both), SECURITY.md note. Remote view-only / emailed unlock is unchanged. Update: `--update --all --caddy` (the Caddyfile is only replaced with `--caddy`), fill in `.env`, recreate `rigcontrol-ws` and `caddy`.

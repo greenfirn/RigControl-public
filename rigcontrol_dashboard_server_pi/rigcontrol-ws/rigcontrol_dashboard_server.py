@@ -7101,8 +7101,9 @@ async def logout_unlock(request: Request, response: Response):
     log(f"[ViewOnly] Logged out {_client_ip(request)}")
     return {"status": "logged_out"}
 # ---------- Google login ( LAN :8081 and remote :8082 ) ----------
-# GOOGLE_LOGIN_EMAILS ( comma separated ) switches it on: a browser, on the LAN or remote, has to sign in with one of those Google accounts first.
+# REQUIRE_GOOGLE_LOGIN=true switches it on ( off by default ): a browser, on the LAN or remote, has to sign in with a Google account from GOOGLE_LOGIN_EMAILS ( comma separated ).
 # Remote requests are refused while it is off ( the Caddy basic auth login is gone ). Apps ( the Windows Notifier ) use APP_LOGIN_USER / APP_LOGIN_PASSWORD as basic auth.
+GOOGLE_LOGIN_REQUIRED = os.getenv("REQUIRE_GOOGLE_LOGIN", "false").strip().lower() == "true"     # off by default
 GOOGLE_LOGIN_EMAILS = {e.strip().lower() for e in os.getenv("GOOGLE_LOGIN_EMAILS", "").split(",") if e.strip()}
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
@@ -7117,10 +7118,12 @@ APP_LOGIN_PASSWORD = os.getenv("APP_LOGIN_PASSWORD", "")
 _google_sessions: Dict[str, Tuple[float, str]] = {}     # session token -> ( expires, email ), kept in memory like the unlock tokens
 _google_states: Dict[str, Tuple[float, str]] = {}       # login state -> ( expires, page to go back to )
 _google_lock = threading.Lock()
-if GOOGLE_LOGIN_EMAILS:
-    log(f"[GoogleLogin] on for the LAN and remote listeners, {len(GOOGLE_LOGIN_EMAILS)} allowed email(s)" + ("" if (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) else " - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are missing, the dashboard stays locked"))
+if GOOGLE_LOGIN_REQUIRED:
+    log(f"[GoogleLogin] on for the LAN and remote listeners, {len(GOOGLE_LOGIN_EMAILS)} allowed email(s)"
+        + ("" if GOOGLE_LOGIN_EMAILS else " - GOOGLE_LOGIN_EMAILS is empty, nobody can sign in")
+        + ("" if (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) else " - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are missing, the dashboard stays locked"))
 else:
-    log("[GoogleLogin] GOOGLE_LOGIN_EMAILS is empty: the LAN dashboard is open to the LAN, remote requests are refused")
+    log("[GoogleLogin] off ( REQUIRE_GOOGLE_LOGIN is not true ): the LAN dashboard is open to the LAN, remote requests are refused")
 def _google_session_ok(token: str) -> bool:
     if not token:
         return False
@@ -7214,8 +7217,8 @@ async def google_logout(request: Request):
     response.delete_cookie(key=GOOGLE_COOKIE_NAME, path="/", httponly=True, secure=True, samesite="lax")
     return response
 class GoogleLoginGate:
-    """pure ASGI ( also covers the websocket ). With GOOGLE_LOGIN_EMAILS set every request needs a Google session cookie or the
-    APP_LOGIN_USER / APP_LOGIN_PASSWORD basic auth. With it empty the LAN stays open as before and a remote request is refused."""
+    """pure ASGI ( also covers the websocket ). With REQUIRE_GOOGLE_LOGIN=true every request needs a Google session cookie or the
+    APP_LOGIN_USER / APP_LOGIN_PASSWORD basic auth. With it off ( default ) the LAN stays open as before and a remote request is refused."""
     def __init__(self, app):
         self.app = app
     async def __call__(self, scope, receive, send):
@@ -7226,12 +7229,12 @@ class GoogleLoginGate:
             return await self.app(scope, receive, send)
         from starlette.requests import HTTPConnection
         request = HTTPConnection(scope)     # works for http and websocket scopes
-        if not GOOGLE_LOGIN_EMAILS:
+        if not GOOGLE_LOGIN_REQUIRED:
             if is_local_request(request):
                 return await self.app(scope, receive, send)
             if scope["type"] == "websocket":
                 return await send({"type": "websocket.close", "code": 1008})
-            response = JSONResponse(status_code=403, content={"error": "remote_login_not_set_up", "detail": "Remote access needs the Google login: set GOOGLE_LOGIN_EMAILS ( and the Google client ) in the server .env."})
+            response = JSONResponse(status_code=403, content={"error": "remote_login_not_set_up", "detail": "Remote access needs the Google login: set REQUIRE_GOOGLE_LOGIN=true, GOOGLE_LOGIN_EMAILS and the Google client in the server .env."})
             return await response(scope, receive, send)
         if _google_session_ok(request.cookies.get(GOOGLE_COOKIE_NAME, "")) or _app_login_ok(request.headers.get("authorization", "")):
             return await self.app(scope, receive, send)

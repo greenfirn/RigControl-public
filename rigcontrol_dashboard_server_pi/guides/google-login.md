@@ -2,8 +2,8 @@
 
 The dashboard signs people in with **Google**, on the LAN ( `https://<server>:8081/dashboard/` ) and remotely ( Tailscale, `:8082` ). The old Caddy user / password login for remote access is gone.
 
-- `GOOGLE_LOGIN_EMAILS` **set**: every browser, LAN or remote, signs in with one of those Google accounts first.
-- `GOOGLE_LOGIN_EMAILS` **empty**: the LAN dashboard stays open to the LAN as before and **remote access is refused** ( there is no password fallback ).
+- `REQUIRE_GOOGLE_LOGIN=true`: every browser, LAN or remote, signs in with one of the `GOOGLE_LOGIN_EMAILS` accounts first.
+- `REQUIRE_GOOGLE_LOGIN=false` ( **the default** ): no Google login. The LAN dashboard stays open to the LAN as before and **remote access is refused** ( there is no password fallback ).
 
 It covers every page, API call and the websocket. Workers ( MQTT ) and enrollment are not affected. Remote browsers are still view-only until unlocked with the emailed code ( [2FA.md](2FA.md) ), Google login only decides who may open the dashboard.
 
@@ -19,6 +19,7 @@ It covers every page, API call and the websocket. Workers ( MQTT ) and enrollmen
 ## Settings in `.env`
 
 ```
+REQUIRE_GOOGLE_LOGIN=true
 GOOGLE_LOGIN_EMAILS=me@gmail.com,partner@gmail.com
 GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=xxxxxxxx
@@ -30,7 +31,7 @@ APP_LOGIN_USER=notifier
 APP_LOGIN_PASSWORD=a-long-random-password
 ```
 
-`GOOGLE_LOGIN_EMAILS` empty = no Google login ( LAN open to the LAN, remote refused ). Update the server with `--update --all --caddy` ( it adds the new lines to `.env` and `docker-compose.yml`, `--caddy` replaces the Caddyfile so the old basic auth is removed ), fill in the values, then:
+`REQUIRE_GOOGLE_LOGIN=false` = no Google login ( LAN open to the LAN, remote refused ). Update the server with `--update --all --caddy` ( it adds the new lines to `.env` and `docker-compose.yml`, `--caddy` replaces the Caddyfile so the old basic auth is removed ), fill in the values, then:
 
 ```
 cd ~/rigcontrol-server
@@ -45,7 +46,7 @@ The Notifier used the old remote user / password for remote addresses, it now ne
 
 ## Notes
 
-- If `GOOGLE_LOGIN_EMAILS` is set but the client ID / secret are missing, the LAN dashboard stays locked and the log says why ( `[GoogleLogin]` lines in `docker logs rigcontrol-ws` ).
+- If `REQUIRE_GOOGLE_LOGIN=true` but the client ID / secret are missing ( or the email list is empty, nobody can sign in ), the LAN dashboard stays locked and the log says why ( `[GoogleLogin]` lines in `docker logs rigcontrol-ws` ).
 - Only accounts with a verified email on the list get in, the check is not case sensitive.
 - When a session ends while a page is open, calls fail until the page is reloaded ( you are then sent to Google again ).
 - `CADDY_AUTH_USER` / `CADDY_AUTH_HASH` in an older `.env` are not used any more, you can delete them.
