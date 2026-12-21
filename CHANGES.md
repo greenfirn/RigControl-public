@@ -2,8 +2,8 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-21 - Dashboard: works when opened with user:password@ in the address
 
-**What:** The Notifier's "open dashboard with the login in the link" made the page's own `fetch()` calls fail ("Request cannot be constructed from a URL that includes credentials": templates.json, miners.json, mappings.json, /api/config, coin profit ...), because relative addresses inherit the login in the page address. `app.js` now starts with a small block that, when `location.username` / `location.password` is set, replaces the address with the same path without the login (`history.replaceState`) before anything loads. The browser keeps sending the login it was given for the site. If that does not work in a browser, untick the Notifier Settings option.
-**Verified:** `node --check` only. NOT run in a browser ( the error text is from the console screenshot, the fix relies on `replaceState` being allowed for the same origin ).
+**What:** The Notifier's "open dashboard with the login in the link" made the page's own `fetch()` calls fail ("Request cannot be constructed from a URL that includes credentials": templates.json, miners.json, mappings.json, /api/config, coin profit ...), because relative addresses inherit the login in the page address. A first fix (`history.replaceState`) did not help in the browser. `app.js` now starts by testing `new Request("./")`: when that throws (the login is in the address) it reloads the same page with `location.replace()` at the plain address (origin + path + query + hash) and stops the script. The browser keeps sending the login it was given for the site, so there should be no prompt. No loop: at the plain address `new Request("./")` works. If it still prompts or fails, untick the Notifier Settings option.
+**Verified:** `node --check` only. NOT run in a browser ( the error text is from the console screenshots; that the browser keeps the login for the plain address is expected behaviour, not tested ).
 
 ## 2026-12-21 - Notifier: open the dashboard with the login in the link ( on by default )
 

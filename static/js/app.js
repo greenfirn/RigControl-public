@@ -1,10 +1,12 @@
 // Opened with user:password@ in the address ( the Notifier's "open with login" ): the browser already sent the login for this page and keeps it
-// for the site, but fetch() refuses relative addresses of a page whose address carries a login. Drop it from the address bar before anything loads.
-try {
-    if (location.username || location.password) {
-        history.replaceState(null, "", location.pathname + location.search + location.hash);
-    }
-} catch (e) { /* not possible: the dashboard then loads as before */ }
+// for the site, but fetch() refuses relative addresses of a page whose address carries a login ( and location.replaceState does not drop it ).
+// Detect that exact case and reload the same page at the plain address: the browser keeps sending the login it was given, there is no prompt.
+var RIG_LOGIN_IN_ADDRESS = false;
+try { new Request("./"); } catch (e) { RIG_LOGIN_IN_ADDRESS = true; }
+if (RIG_LOGIN_IN_ADDRESS) {
+    location.replace(location.origin + location.pathname + location.search + location.hash);
+    throw new Error("reloading the dashboard without the login in the address");
+}
 function svcRef(svc) {
     return `"\${${svc.toUpperCase()}_SERVICE_NAME:-miner-control_${svc}.service}"`;
 }
