@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## New "Sys W" tile: idle / system watts apart from CPU Watts
+- What: new info panel **Sys W** ( before Total Watts, can be hidden in the info panels list ): the idle / system watts of the online workers ( plus the busy CPU watts part in that mode ) with its cost per day. **CPU Watts** now shows only the CPU model watts of the workers mining on CPU, no idle watts. The click that cycles idle watts / off / busy CPU watts moved from CPU Watts to Sys W ( its tooltip says which mode is on ); in off mode Sys W shows `--`. Total Watts, the Earnings | profit cost and ROI are unchanged ( GPU + CPU + Sys ). Rings: Sys W is its slice of the total, Total Watts splits GPU / CPU / Sys.
+- Verified: `node --check` only, not seen in a browser. Hidden tiles lists saved earlier don't hide it: it appears right away.
+
+## Theme colours: unused Size title removed from Status and watchdog
+- What: the "Size" column title of the Status and watchdog box is gone ( its size rows moved to the info panels box ). The column itself stays so the colours keep their place. The Page backgrounds box has the same unused Size title, left as it is.
+- Verified: not seen in a browser.
+
 ## Theme colours: Status Bar Numbers / Labels moved to the info panels group
 - What: the **Status Bar Numbers** and **Status Bar Labels** rows ( size + text colour of the info panel numbers and labels ) moved from the Status tab into the "Info panel and output colours" box, under the Info Panels row. Same element ids, nothing else changed.
 - Verified: id list of index.html identical before and after, not seen in a browser.

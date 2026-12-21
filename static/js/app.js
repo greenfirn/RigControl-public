@@ -8119,6 +8119,7 @@ const INFO_PANEL_OPTIONS = [
     ["aux-services", "AUX Services"],
     ["cpu-watts", "CPU Watts"],
     ["gpu-watts", "GPU Watts"],
+    ["sys-watts", "Sys W"],
     ["total-watts", "Total Watts"],
     ["algos", "Mining algos"],
     ["efficiency", "Efficiency"],
@@ -8447,11 +8448,12 @@ function cpuMiningWatts(rigNames) {
         if (w) { total += w.watts; lines.push(`${name}: ${brand} ${w.watts} W${w.key === "default" ? " ( default )" : ""}`); }
         else missing.push(`${name}: ${brand}`);
     });
+    const mining = total;
     const idleAll = cpuIdleAll(rigNames);
     total += idleAll.total;
     idleSum = idleAll.total;
     idleAll.lines.forEach((l) => lines.push(l));
-    return { total, idle: idleSum, lines, missing };
+    return { total, mining, idle: idleSum, lines, missing };
 }
 function coinFeeMinerPct(fees, minerName, algoName) {
     const m = (fees && fees.miners) || {};
@@ -8711,12 +8713,12 @@ function buildCoinTotalsPanels(algoTotals, algoIsCpu, rigNames, algoEntries) {
     }
     return out;
 }
-const RING_COLORS = { coin0: "#378ADD", coin1: "#1D9E75", coin2: "#7F77DD", coin3: "#D85A30", coin4: "#D4537E", ok: "#639922", yellow: "#D4A017", orange: "#E0782B", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
+const RING_COLORS = { sys: "#378ADD", coin0: "#378ADD", coin1: "#1D9E75", coin2: "#7F77DD", coin3: "#D85A30", coin4: "#D4537E", ok: "#639922", yellow: "#D4A017", orange: "#E0782B", warn: "#BA7517", bad: "#E24B4A", gpu: "#BA7517", cpu: "#7F77DD", profit: "#1D9E75", cost: "#BA7517" };
 function ringAttr(parts) {
     const out = (parts || []).filter((p) => Number.isFinite(p[0]) && p[0] > 0).map((p) => `${Math.min(1, p[0]).toFixed(4)}:${p[1]}`);
     return ` data-ring="${out.join(",")}"`;
 }
-const RING_SHORT_LABELS = { "Earnings | profit / day": "Day", "Earnings | profit / month": "Month", "GPU Services": "GPU svc", "CPU Services": "CPU svc", "AUX Services": "AUX svc", "Total Watts": "Total W", "GPU Watts": "GPU W", "CPU Watts": "CPU W", "ROI ( days )": "ROI days" };
+const RING_SHORT_LABELS = { "Earnings | profit / day": "Day", "Earnings | profit / month": "Month", "GPU Services": "GPU svc", "CPU Services": "CPU svc", "AUX Services": "AUX svc", "Total Watts": "Total W", "GPU Watts": "GPU W", "CPU Watts": "CPU W", "Sys Watts": "Sys W", "ROI ( days )": "ROI days" };
 function ringShortLabel(text) {
     const t = String(text || "").trim();
     if (RING_SHORT_LABELS[t]) return RING_SHORT_LABELS[t];
@@ -8914,12 +8916,15 @@ function updateActionStats() {
     const kwhPrice = Number(coinProfit && coinProfit.kwh_price_usd) || 0;
     const cpuW = cpuMiningWatts(rigNames);
     const cpuInclSys = cpuWattsIncludeSystem();
-    const cpuShown = cpuW.total;
-    const wSum = totalWatts + cpuShown;
+    const cpuShown = cpuW.mining;
+    const sysShown = cpuW.idle;
+    const wSum = totalWatts + cpuShown + sysShown;
     const cpuCostDay = cpuShown > 0 && kwhPrice > 0 ? cpuShown / 1000 * 24 * kwhPrice : null;
-    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "") + `\n${{ idle: "with idle watts", off: "without idle watts", usage: "with busy CPU watts" }[cpuWattsMode()]}`;
+    const cpuTip = tipLines(cpuCostDay !== null ? secFmt(cpuCostDay) : "") + "\nCPU model watts of the workers mining on CPU, idle / system watts are in Sys W";
+    const sysCostDay = sysShown > 0 && kwhPrice > 0 ? sysShown / 1000 * 24 * kwhPrice : null;
+    const sysTip = tipLines(sysCostDay !== null ? secFmt(sysCostDay) : "") + `\n${{ idle: "with idle watts", off: "without idle watts", usage: "with busy CPU watts" }[cpuWattsMode()]}\nClick to change: idle watts, off, busy CPU watts`;
     pushPanel("cpu-watts", `
-        <div class="stat-panel" id="stat-cpu-watts-panel"${ringAttr(wSum > 0 ? [[cpuShown / wSum, "cpu"]] : [])} style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(cpuTip)}">
+        <div class="stat-panel" id="stat-cpu-watts-panel"${ringAttr(wSum > 0 ? [[cpuShown / wSum, "cpu"]] : [])} title="${escapeHtml(cpuTip)}">
             <div class="stat-panel-value" id="stat-cpu-watts">${cpuShown > 0 ? cpuShown.toFixed(0) : "--"} / ${cpuCostDay !== null ? fmtCoinUsd(cpuCostDay) : "--"}</div>
             <div class="stat-panel-label">CPU Watts</div>
         </div>
@@ -8932,12 +8937,18 @@ function updateActionStats() {
             <div class="stat-panel-label">GPU Watts</div>
         </div>
     `);
+    pushPanel("sys-watts", `
+        <div class="stat-panel" id="stat-sys-watts-panel"${ringAttr(wSum > 0 ? [[sysShown / wSum, "sys"]] : [])} style="cursor:pointer" onclick="toggleCpuWattsSystem()" title="${escapeHtml(sysTip)}">
+            <div class="stat-panel-value" id="stat-sys-watts">${sysShown > 0 ? sysShown.toFixed(0) : "--"} / ${sysCostDay !== null ? fmtCoinUsd(sysCostDay) : "--"}</div>
+            <div class="stat-panel-label">Sys W</div>
+        </div>
+    `);
     const allWatts = totalWatts + cpuW.total;
     const allCostDay = allWatts > 0 && kwhPrice > 0 ? allWatts / 1000 * 24 * kwhPrice : null;
     const allTip = tipLines(allCostDay !== null ? secFmt(allCostDay) : "")
 ;
     pushPanel("total-watts", `
-        <div class="stat-panel" id="stat-total-watts-panel"${ringAttr(wSum > 0 ? [[totalWatts / wSum, "gpu"], [cpuShown / wSum, "cpu"]] : [])} title="${escapeHtml(allTip)}">
+        <div class="stat-panel" id="stat-total-watts-panel"${ringAttr(wSum > 0 ? [[totalWatts / wSum, "gpu"], [cpuShown / wSum, "cpu"], [sysShown / wSum, "sys"]] : [])} title="${escapeHtml(allTip)}">
             <div class="stat-panel-value" id="stat-total-watts">${allWatts > 0 ? allWatts.toFixed(0) : "--"} / ${allCostDay !== null ? fmtCoinUsd(allCostDay) : "--"}</div>
             <div class="stat-panel-label">Total Watts</div>
         </div>
