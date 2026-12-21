@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent: "Update all" button
+
+- **What:** the Update Agent dialog has an **Update all** button: it detects the agent of every worker the dashboard knows ( selected or not, same detection as **Update** ), lists the groups in a confirm dialog and, after OK, sends each group its matching update. Offline / no-data workers are listed as skipped. The toolbar button now opens the dialog with nothing selected too ( only Update all and the force buttons make sense then; Update is disabled, the force buttons still ask for a selection ).
+- **Verified:** `node --check`; index.html ids = before + `btn-update-agent-all`. NOT run in a browser or on real workers.
+
+## Update Agent: detects the agent of each selected worker
+
+- **What:** the Update Agent dialog has a new **Update** button. It looks at what each selected worker reports and sends each group the matching update: platform `Windows` ( or a `host_info.os` starting with Windows ) = `agent_update_windows`, a worker with `host_info` ( or `osn_info` ) = the full Linux agent `agent_update`, a worker with neither ( the Pi limited telemetry sends neither ) = `agent_update_pi`. The dialog lists the groups first ( "Windows agent ( 2 ): a, b" ... ), workers that are offline or have no data are listed as skipped, and the three old buttons ( Yes / No / Windows ) stay to force one kind on all selected workers. One command per group, each sent only to that group's workers.
+- **Verified:** `node --check`; index.html id list = before + `btn-update-agent-auto`, `update-agent-groups`; `detectAgentKind` run in node on sample workers ( Windows, Linux with host_info, OctaSpace osn_info, no host_info = Pi, offline, no data, unknown worker ). NOT run in a browser or on real workers. Weak point: a full Linux agent whose host info failed to collect would be taken for a Pi limited agent and get `--pi` ( limited telemetry ), so read the group list in the dialog before pressing Update; use Yes to force the full agent.
+
 ## Notifier: VRAM hidden by default too
 
 - **What:** the default of `hidden_cols` is now Load, Memory and VRAM. A saved `hidden_cols` keeps its own choice.

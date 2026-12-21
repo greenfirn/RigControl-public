@@ -309,7 +309,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
-    "btn-update-agent", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
+    "btn-update-agent", "btn-update-agent-auto", "btn-update-agent-all", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
@@ -13211,22 +13211,87 @@ function actionUpdateAgent(e) {
         runCompareCommand(getUpdateCommand("agent_compare"), null);
         return;
     }
-    if (selectedRigs.size === 0) {
-        alert("No workers selected");
-        return;
-    }
     openUpdateAgentModal();
+}
+const UPDATE_AGENT_KINDS = [
+    ["windows", "Windows agent", "agent_update_windows", "Updating the Windows agent on {n}"],
+    ["full", "Full agent ( Linux )", "agent_update", "Updating the agent on {n}"],
+    ["pi", "Pi limited agent", "agent_update_pi", "Updating the Pi limited agent on {n}"],
+];
+// What a worker reports tells which agent it runs: the Windows agent sends platform "Windows", the full Linux agent sends
+// host_info ( os, arch ), the Pi limited telemetry sends neither. A worker with no data can not be told.
+function detectAgentKind(rigName) {
+    const d = rigsState?.[rigName]?.data;
+    if (!d || typeof d !== "object" || d.offline || d.no_data) return null;
+    const hostOs = d.host_info && typeof d.host_info === "object" ? String(d.host_info.os || "") : "";
+    if (String(d.platform || "").toLowerCase() === "windows" || /^windows/i.test(hostOs)) return "windows";
+    if ((d.host_info && typeof d.host_info === "object" && Object.keys(d.host_info).length) || (d.osn_info && typeof d.osn_info === "object")) return "full";
+    return "pi";
+}
+function groupByAgentKind(names) {
+    const groups = { windows: [], full: [], pi: [], unknown: [] };
+    Array.from(names).sort((a, b) => a.localeCompare(b)).forEach((r) => groups[detectAgentKind(r) || "unknown"].push(r));
+    return groups;
+}
+function groupSelectedByAgentKind() {
+    return groupByAgentKind(selectedRigs);
 }
 function openUpdateAgentModal() {
     const n = selectedRigs.size;
     const text = document.getElementById("update-agent-text");
-    if (text) text.textContent = `Update the agent on ${n} selected worker${n === 1 ? "" : "s"}?`;
+    if (text) text.textContent = n ? `Update the agent on ${n} selected worker${n === 1 ? "" : "s"}?` : "No workers selected. Update all updates every worker the dashboard knows.";
+    const groups = groupSelectedByAgentKind();
+    const list = (names) => names.length > 8 ? `${names.slice(0, 8).join(", ")}, +${names.length - 8} more` : names.join(", ");
+    const lines = UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length).map(([k, label]) => `${label} ( ${groups[k].length} ): ${list(groups[k])}`);
+    if (groups.unknown.length) lines.push(`Not told ( offline, no data ), skipped by Update: ${list(groups.unknown)}`);
+    const box = document.getElementById("update-agent-groups");
+    if (box) {
+        box.textContent = "";
+        lines.forEach((l) => { const div = document.createElement("div"); div.textContent = l; box.appendChild(div); });
+    }
+    const autoBtn = document.getElementById("btn-update-agent-auto");
+    if (autoBtn) autoBtn.disabled = UPDATE_AGENT_KINDS.every(([k]) => !groups[k].length);
     document.getElementById("update-agent-modal")?.classList.remove("hidden");
 }
 function closeUpdateAgentModal() {
     document.getElementById("update-agent-modal")?.classList.add("hidden");
 }
+function runUpdateAgentDetected(all) {
+    if (!all && selectedRigs.size === 0) {
+        alert("No workers selected");
+        return;
+    }
+    const groups = all ? groupByAgentKind(Object.keys(rigsState || {})) : groupSelectedByAgentKind();
+    const todo = UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length);
+    if (!todo.length) {
+        alert("None of the selected workers reported which agent it runs ( offline or no data ). Use Yes, No or Windows to force one.");
+        return;
+    }
+    for (const [, , key] of todo) {
+        if (!getUpdateCommand(key)) {
+            alert(`No agent update command in templates.json (updates.${key})`);
+            return;
+        }
+    }
+    if (all) {
+        const list = (names) => names.length > 10 ? `${names.slice(0, 10).join(", ")}, +${names.length - 10} more` : names.join(", ");
+        const lines = todo.map(([k, label]) => `${label} ( ${groups[k].length} ): ${list(groups[k])}`);
+        if (groups.unknown.length) lines.push(`Skipped ( offline, no data ): ${list(groups.unknown)}`);
+        if (!window.confirm(`Update the agent on ALL workers ( selected or not )?\n\n${lines.join("\n")}\n\nThe agents keep your settings and restart when the update is done.`)) return;
+    }
+    closeUpdateAgentModal();
+    todo.forEach(([k, , key, label]) => {
+        cmdModalRigOverride = groups[k];
+        setActionOutputLabel(label);
+        sendDirect(getUpdateCommand(key), { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
+    });
+    if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
+}
 function runUpdateAgent(kind) {
+    if (kind === "auto" || kind === "all") {
+        runUpdateAgentDetected(kind === "all");
+        return;
+    }
     const pi = kind === "pi", win = kind === "windows";
     const key = win ? "agent_update_windows" : pi ? "agent_update_pi" : "agent_update";
     const command = getUpdateCommand(key);
@@ -25821,6 +25886,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-action-reboot")?.addEventListener("click", actionReboot);
     document.getElementById("btn-action-shutdown")?.addEventListener("click", actionShutdown);
     document.getElementById("btn-update-agent")?.addEventListener("click", actionUpdateAgent);
+    document.getElementById("btn-update-agent-auto")?.addEventListener("click", () => runUpdateAgent("auto"));
+    document.getElementById("btn-update-agent-all")?.addEventListener("click", () => runUpdateAgent("all"));
     document.getElementById("btn-update-agent-yes")?.addEventListener("click", () => runUpdateAgent("full"));
     document.getElementById("btn-update-agent-no")?.addEventListener("click", () => runUpdateAgent("pi"));
     document.getElementById("btn-update-agent-windows")?.addEventListener("click", () => runUpdateAgent("windows"));
