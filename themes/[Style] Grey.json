@@ -35,7 +35,7 @@
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
     "infoPanelTitle": "top",
-    "infoPanelLayout": "horizontal",
+    "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "tabLayout": "top",
@@ -46,10 +46,17 @@
     "toolbarAlign": "centered",
     "workersAlign": "centered",
     "infoAlign": "centered",
-    "infoPanelsHidden": [],
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ],
     "color-bar-btn-bg": "#3a3a3a",
     "color-bar-btn-border": "#4a4a4a",
     "color-panel-btn-bg": "#3a3a3a",
-    "color-panel-btn-border": "#4a4a4a"
+    "color-panel-btn-border": "#4a4a4a",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short"
   }
 }

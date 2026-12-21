@@ -171,6 +171,14 @@
     "starfieldSpeed": 4,
     "starfieldCount": 250,
     "wallpaperFit": true,
-    "wallpaperTile": false
+    "wallpaperTile": false,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

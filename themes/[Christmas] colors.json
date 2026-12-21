@@ -167,6 +167,14 @@
     "starfield": true,
     "starfieldDirection": "snow",
     "starfieldSpeed": 4,
-    "starfieldCount": 250
+    "starfieldCount": 250,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

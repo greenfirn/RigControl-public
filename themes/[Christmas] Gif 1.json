@@ -171,6 +171,14 @@
     "wallpaperUrl": "https://i.pinimg.com/originals/ea/1c/e2/ea1ce2345bfd7c7a91d3df900638661a.gif",
     "wallpaperOpacity": 0.6,
     "wallpaperFit": true,
-    "wallpaperTile": false
+    "wallpaperTile": false,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

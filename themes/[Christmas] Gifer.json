@@ -171,6 +171,14 @@
     "wallpaperUrl": "https://i.gifer.com/NgPd.gif",
     "wallpaperOpacity": 0.6,
     "wallpaperFit": true,
-    "wallpaperTile": false
+    "wallpaperTile": false,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

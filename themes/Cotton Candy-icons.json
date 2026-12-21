@@ -1,5 +1,14 @@
 {
   "Cotton Candy icons": {
+    "infoPanelTitle": "top",
+    "infoPanelsHidden": ["workers", "aux-services"],
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
     "color-surface-app": "transparent",
     "color-surface-header": "transparent",
     "color-surface-panel": "#221830",
@@ -157,10 +166,6 @@
       "btn-quick-b": "\ud83c\udf88B",
       "btn-quick-c": "\ud83c\udf7fC"
     },
-    "infoPanelShape": "rounded",
-    "infoPanelSize": "compact",
-    "infoPanelTitle": "top",
-    "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "wallpaperUrl": "https://i.pinimg.com/originals/95/15/ad/9515adbad7a8f10a0a9ba2ca9a04cead.jpg",

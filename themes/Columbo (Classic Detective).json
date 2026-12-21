@@ -1,5 +1,14 @@
 {
   "Columbo (Classic Detective)": {
+    "infoPanelTitle": "top",
+    "infoPanelsHidden": ["workers", "aux-services"],
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
     "color-surface-app": "transparent",
     "color-wallpaper-backdrop": "#1c1a15",
     "color-action-output-bg": "transparent",
@@ -174,10 +183,6 @@
       "btn-quick-b": "\ud83d\udccbB",
       "btn-quick-c": "\ud83d\udddd\ufe0fC"
     },
-    "infoPanelShape": "rounded",
-    "infoPanelSize": "compact",
-    "infoPanelTitle": "top",
-    "infoPanelLayout": "stacked",
     "wallpaperFit": true,
     "wallpaperTile": false,
     "workerListOpacity": 0.2

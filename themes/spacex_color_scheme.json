@@ -164,6 +164,15 @@
     "infoPanelLayout": "stacked",
     "infoPanelSize": "compact",
     "infoPanelTitle": "top",
-    "workerListOpacity": 0.2
+    "workerListOpacity": 0.2,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelShape": "rounded",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

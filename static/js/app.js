@@ -756,7 +756,7 @@ function nudgeWorkerListOpacity(delta) {
     try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
 }
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
-const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off", flow: "single", scale: "100", names: "short" };
+const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off", flow: "grouped", scale: "100", names: "short" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
 const STAT_PANEL_SIZE_METRICS = {
     compact: { paddingY: "6px", paddingX: "10px", minWidth: "70px", gap: "2px" },
@@ -794,7 +794,7 @@ function applyStatPanelStyle(settings) {
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-ring", ring === "on");
     const ringSelect = document.getElementById("info-panel-ring-select");
     if (ringSelect) ringSelect.value = ring;
-    const flow = settings?.flow === "grouped" ? "grouped" : "single";
+    const flow = settings?.flow === "single" ? "single" : "grouped";
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-single", flow === "single");
     const flowSelect = document.getElementById("info-panel-flow-select");
     if (flowSelect) flowSelect.value = flow;

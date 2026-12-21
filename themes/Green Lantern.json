@@ -162,6 +162,14 @@
     "infoPanelShape": "rounded",
     "wallpaperUrl": "https://i.pinimg.com/originals/bb/71/5f/bb715f4695e0469c9cb298b98677ae55.jpg",
     "wallpaperOpacity": 0.3,
-    "workerListOpacity": 0.2
+    "workerListOpacity": 0.2,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

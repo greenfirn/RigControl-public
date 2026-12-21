@@ -1,5 +1,14 @@
 {
   "THX": {
+    "infoPanelTitle": "top",
+    "infoPanelsHidden": ["workers", "aux-services"],
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
     "color-surface-app": "transparent",
     "color-wallpaper-backdrop": "#000000",
     "color-action-output-bg": "transparent",
@@ -174,10 +183,6 @@
       "btn-quick-b": "\ud83c\udf99\ufe0fB",
       "btn-quick-c": "\ud83c\udfb5C"
     },
-    "infoPanelShape": "square",
-    "infoPanelSize": "compact",
-    "infoPanelTitle": "top",
-    "infoPanelLayout": "stacked",
     "wallpaperFit": false,
     "wallpaperTile": false,
     "workerListOpacity": 0.2

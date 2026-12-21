@@ -1,5 +1,14 @@
 {
   "Alien (Nostromo) - icons": {
+    "infoPanelTitle": "top",
+    "infoPanelsHidden": ["workers", "aux-services"],
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
     "color-surface-app": "transparent",
     "color-surface-header": "transparent",
     "color-surface-panel": "#0c0f0c",
@@ -149,9 +158,6 @@
       "btn-color-scheme": "\ud83c\udfa8",
       "btn-remote-logout": "\u238b"
     },
-    "infoPanelLayout": "stacked",
-    "infoPanelSize": "compact",
-    "infoPanelTitle": "top",
     "workerListOpacity": 0.2
   }
 }

@@ -23,10 +23,18 @@
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
     "infoPanelTitle": "top",
-    "infoPanelLayout": "horizontal",
+    "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "tabLayout": "top",
-    "workerListOpacity": 0.2
+    "workerListOpacity": 0.2,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

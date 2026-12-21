@@ -35,7 +35,7 @@
     "infoPanelShape": "rounded",
     "infoPanelSize": "compact",
     "infoPanelTitle": "top",
-    "infoPanelLayout": "horizontal",
+    "infoPanelLayout": "stacked",
     "toolbarBtnShape": "rounded",
     "toolbarBtnSize": "normal",
     "tabLayout": "top",
@@ -46,7 +46,10 @@
     "toolbarAlign": "centered",
     "workersAlign": "centered",
     "infoAlign": "centered",
-    "infoPanelsHidden": [],
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ],
     "color-bar-btn-bg": "#0f0f0f",
     "color-bar-btn-border": "#2a2a2a",
     "color-panel-btn-bg": "#0f0f0f",
@@ -54,6 +57,10 @@
     "wallpaperUrl": "https://wallpapercat.com/w/full/c/4/f/2615-3840x2160-desktop-4k-cyberpunk-2077-wallpaper-image.jpg",
     "wallpaperOpacity": 0.45,
     "wallpaperFit": true,
-    "wallpaperTile": false
+    "wallpaperTile": false,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short"
   }
 }

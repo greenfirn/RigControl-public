@@ -165,6 +165,14 @@
     "infoPanelImageUrl": "https://images.unsplash.com/photo-1761055473729-5f1dffe62c87?auto=format&fit=crop&w=2400&q=80",
     "infoPanelImageFit": "cover",
     "infoPanelShape": "rounded",
-    "workerListOpacity": 0.2
+    "workerListOpacity": 0.2,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

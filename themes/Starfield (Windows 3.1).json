@@ -164,6 +164,15 @@
     "wallpaperOpacity": 0,
     "starfield": true,
     "starfieldSpeed": 5,
-    "starfieldCount": 300
+    "starfieldCount": 300,
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
+    "infoPanelShape": "rounded",
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ]
   }
 }

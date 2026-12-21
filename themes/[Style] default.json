@@ -16,6 +16,13 @@
     "workersAlign": "centered",
     "infoAlign": "centered",
     "actionOutputIndicatorOff": false,
-    "infoPanelsHidden": []
+    "infoPanelsHidden": [
+      "workers",
+      "aux-services"
+    ],
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short"
   }
 }

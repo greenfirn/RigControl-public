@@ -1,5 +1,14 @@
 {
   "Daffy Duck (Dark)": {
+    "infoPanelTitle": "top",
+    "infoPanelsHidden": ["workers", "aux-services"],
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
     "color-surface-app": "#000000",
     "color-wallpaper-backdrop": "#ffffff",
     "color-action-output-bg": "transparent",
@@ -173,10 +182,6 @@
       "btn-quick-b": "\ud83e\udd86B",
       "btn-quick-c": "\ud83d\udc37C"
     },
-    "infoPanelShape": "rounded",
-    "infoPanelSize": "compact",
-    "infoPanelTitle": "top",
-    "infoPanelLayout": "stacked",
     "wallpaperFit": true,
     "wallpaperTile": false,
     "workerListOpacity": 0.2

@@ -1,5 +1,14 @@
 {
   "Sylvester (Money Pile)": {
+    "infoPanelTitle": "top",
+    "infoPanelsHidden": ["workers", "aux-services"],
+    "infoPanelShape": "rounded",
+    "infoPanelSize": "compact",
+    "infoPanelLayout": "stacked",
+    "infoPanelRing": "off",
+    "infoPanelFlow": "grouped",
+    "infoPanelScale": "100",
+    "infoPanelNames": "short",
     "color-surface-app": "transparent",
     "color-wallpaper-backdrop": "#4a1420",
     "color-surface-header": "transparent",
@@ -176,10 +185,6 @@
       "btn-quick-b": "\ud83e\udd5bB",
       "btn-quick-c": "\ud83d\udc2dC"
     },
-    "infoPanelShape": "rounded",
-    "infoPanelSize": "compact",
-    "infoPanelTitle": "top",
-    "infoPanelLayout": "stacked",
     "workerListOpacity": 0.2
   }
 }

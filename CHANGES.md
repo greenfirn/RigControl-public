@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## All themes: panel titles top, Workers and AUX Services hidden
+
+- **What:** Every theme in `themes/` now sets `infoPanelTitle` top and `infoPanelsHidden` to `["workers", "aux-services"]` (replacing whatever list the theme had, so loading a theme hides exactly those two).
+- **Verified:** all theme JSON parses and has both values; not loaded in a browser.
+
+## All themes: info panels compact, stacked, rounded
+
+- **What:** Every theme in `themes/` now sets `infoPanelShape` rounded, `infoPanelSize` compact and `infoPanelLayout` stacked. Title position untouched.
+- **Verified:** all theme JSON parses and has the three values; not loaded in a browser.
+
+## All themes: Rows grouped, rings off, default scale and names
+
+- **What:** Every theme in `themes/` now sets `infoPanelRing` off, `infoPanelFlow` grouped, `infoPanelScale` 100 and `infoPanelNames` short. Shape, size, layout and title are untouched (they differ per theme on purpose).
+- **Verified:** all theme JSON parses and has the four values; not loaded in a browser.
+
+## Info panels: default Rows = Grouped
+
+- **What:** The default Rows setting is now Grouped (was Single row, wraps). Anyone who already chose Single keeps it, since their choice is saved in the browser or theme.
+- **Verified:** `node --check` only; not tried in a browser.
+
 ## 20 new `[4K]` themes from wallpaperhub
 
 - **What:** 20 themes `[4K] ...` (landscape, cars, neon, cyberpunk, space, black/OLED, AI art, Mustang, Christmas) using images listed on wallpaperhub.github.io/4k pages. Based on `[Style] Dark` with transparent app/header, wallpaper opacity 0.45, fit on, tile off. Each image URL states a size of 3840x2160 or larger (the Dark Abstract page lists a 3840x2400 variant, I used the 3840x2160 one).
