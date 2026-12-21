@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier: waiting filter in Stop miners, Reboot / shut down workers menu
+
+**What:** Stop miners has an "include services waiting for a container" tick, unticked by default (the previous entry listed them always). New tray item "Reboot / shut down workers...": list of online workers (multi-select, Select all), Reboot selected / Shut down selected, each with a warning confirm, sends `reboot now` / `shutdown now` like the dashboard buttons.
+**Verified:** `py_compile`; fake check of the waiting filter. NOT run on Windows or against a real dashboard.
+
+## 2026-12-21 - Notifier Stop miners: services waiting for a container are listed
+
+**What:** The Stop miners list now also shows active services that miner-control has set to waiting, marked `( waiting )`, and Stop sends to them too. (Restart still leaves them out.)
+**Verified:** `py_compile`; fake-worker check. NOT run on Windows.
+
+## 2026-12-21 - Notifier: "Stop miners..." menu
+
+**What:** New tray menu item opens a window with CPU miners and GPU miners ticked and AUX service unticked. Below, a live list (3 s) of the running services: worker, services, Miner column text. "Stop these miners" asks once, then sends `cpu.stop` / `gpu.stop` / `aux.stop` per type to the matching workers. Offline workers and services waiting for a container are left out; containers are not stopped.
+**Verified:** `py_compile`; fake-worker check of the targets and the Miner text. NOT run on Windows or against a real dashboard.
+
+## 2026-12-21 - Notifier: menu item "Restart miners / update miner versions..."
+
+**What:** Tray menu item renamed to "Restart miners / update miner versions..."; README updated.
+**Verified:** `py_compile` only. NOT run on Windows.
+
+## 2026-12-21 - Notifier: menu item renamed "Restart miners..."
+
+**What:** Tray menu item "Restart miners for updates..." is now "Restart miners..." (it also works without updates); README updated.
+**Verified:** `py_compile` only. NOT run on Windows.
+
+## 2026-12-21 - Notifier: no word wrap in the restart dialog
+
+**What:** The "Restart miners" dialog no longer wraps its text; the window grows to the longest line (container lists with images included) and re-centers when its size changes. The alert popups still wrap at 360 px.
+**Verified:** `py_compile` only. NOT run on Windows.
+
 ## 2026-12-21 - Container restart lists show the image next to the container name
 
 **What:** The container restart confirm (dashboard) and the restart lists / confirm (Notifier) now show `name ( image )` for each container. The command still uses the names only.

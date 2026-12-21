@@ -572,7 +572,7 @@ class Core:
         rows.sort(key=lambda r: (r[1], r[0].lower()))
         return rows
 
-    def restart_targets(self, kinds, only_behind=True):
+    def restart_targets(self, kinds, only_behind=True, include_waiting=False):
         """{worker: [kind, ...]}: the workers whose CPU / GPU miner service is active and has a miner running ( miner-control not waiting ).
         only_behind: only the workers listed in the miner updates"""
         with self.lock:
@@ -586,7 +586,7 @@ class Core:
                     continue
                 for kind in kinds:
                     sv = data.get(f"{kind}_service")
-                    if isinstance(sv, dict) and sv.get("state") == "active" and sv.get("mc_mode") != "waiting":
+                    if isinstance(sv, dict) and sv.get("state") == "active" and (include_waiting or sv.get("mc_mode") != "waiting"):
                         out.setdefault(name, []).append(kind)
         return out
 
@@ -639,8 +639,41 @@ class Core:
             self.note(f"command docker restart sent to {rig}: {', '.join(names)}")
         return sent, ""
 
-    def send_restart(self, targets):
-        """targets from restart_targets(): sends cpu.restart / gpu.restart like the dashboard buttons. Returns ( sent, error text )"""
+    def online_workers(self):
+        with self.lock:
+            return sorted(n for n, st in self.rigs.items() if st["online"])
+
+    def send_power(self, rigs, command):
+        """command: 'reboot now' / 'shutdown now', the same text the dashboard buttons send. Returns ( sent, error text )"""
+        try:
+            self.http("/command", {"rigs": sorted(rigs), "command": command})
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                return 0, "The dashboard does not allow commands from this connection ( view only ). Use the LAN address of the dashboard."
+            return 0, f"The dashboard answered {e.code}"
+        except Exception as e:
+            return 0, f"Could not reach the dashboard: {e}"
+        self.note(f"command {command} sent to: {', '.join(sorted(rigs))}")
+        return len(rigs), ""
+
+    def service_waiting(self, name, kind):
+        """True when the service is active but miner-control waits ( for a container )"""
+        with self.lock:
+            sv = ((self.rig_info.get(name) or {}).get("data") or {}).get(f"{kind}_service")
+        return isinstance(sv, dict) and sv.get("mc_mode") == "waiting"
+
+    def miner_detail(self, name):
+        """the Miner column text of one worker, like the dashboard Overview"""
+        with self.lock:
+            info = self.rig_info.get(name) or {}
+        try:
+            cells = overview_cells(name, info, True).get("Miner") or []
+            return cells[0][0] if cells and cells[0][0] != "--" else ""
+        except Exception:
+            return ""
+
+    def send_restart(self, targets, action="restart"):
+        """targets from restart_targets(): sends cpu.restart / gpu.restart ( or .stop ) like the dashboard buttons. Returns ( sent, error text )"""
         by_kind = {}
         for rig, kinds in targets.items():
             for k in kinds:
@@ -648,7 +681,7 @@ class Core:
         sent = 0
         for kind, rigs in sorted(by_kind.items()):
             try:
-                self.http("/command", {"rigs": sorted(rigs), "command": f"{kind}.restart"})
+                self.http("/command", {"rigs": sorted(rigs), "command": f"{kind}.{action}"})
             except urllib.error.HTTPError as e:
                 if e.code in (401, 403):
                     return sent, "The dashboard does not allow commands from this connection ( view only ). Use the LAN address of the dashboard."
@@ -656,7 +689,7 @@ class Core:
             except Exception as e:
                 return sent, f"Could not reach the dashboard: {e}"
             sent += len(rigs)
-            self.note(f"command {kind}.restart sent to: {', '.join(sorted(rigs))}")
+            self.note(f"command {kind}.{action} sent to: {', '.join(sorted(rigs))}")
         return sent, ""
 
     def check_noreply(self):
@@ -968,7 +1001,7 @@ def run_app():
             def restart_click():
                 close()
                 open_restart()
-            tk.Button(w, text="Restart miners...", command=restart_click, bg="#222222", fg="white", relief="flat", padx=8).pack(anchor="w", padx=12, pady=(0, 8))
+            tk.Button(w, text="Restart miners / update miner versions...", command=restart_click, bg="#222222", fg="white", relief="flat", padx=8).pack(anchor="w", padx=12, pady=(0, 8))
         popups.append(w)
         layout_popups()
         beep()
@@ -1094,13 +1127,15 @@ def run_app():
         restart_win["w"] = w
         ups = list(core.miner)
         head = "Miner updates: " + (", ".join(f"{u.get('name')} {u.get('latest')}" for u in ups) if ups else "none, you can still restart the active miners of every worker")
-        tk.Label(w, text=head, anchor="w", justify="left", wraplength=480, font=("Segoe UI", 9, "bold")).pack(fill="x", padx=10, pady=(10, 4))
-        tk.Label(w, text="A restarted miner service installs the latest miner version when it starts ( the default setting of the workers ).", anchor="w", justify="left", wraplength=480, fg="#555555").pack(fill="x", padx=10)
+        tk.Label(w, text=head, anchor="w", justify="left", font=("Segoe UI", 9, "bold")).pack(fill="x", padx=10, pady=(10, 4))
+        tk.Label(w, text="A restarted miner service installs the latest miner version when it starts ( the default setting of the workers ).", anchor="w", justify="left", fg="#555555").pack(fill="x", padx=10)
         v_cpu, v_gpu, v_behind, v_cont = tk.BooleanVar(value=True), tk.BooleanVar(value=True), tk.BooleanVar(value=bool(ups)), tk.BooleanVar(value=False)
         box = tk.Frame(w)
         box.pack(fill="x", padx=10, pady=6)
-        lst = tk.Label(w, text="", anchor="w", justify="left", font=("Consolas", 9), wraplength=480)
-        status = tk.Label(w, text="", anchor="w", justify="left", wraplength=480, fg="#aa3333")
+        lst = tk.Label(w, text="", anchor="w", justify="left", font=("Consolas", 9))
+        status = tk.Label(w, text="", anchor="w", justify="left", fg="#aa3333")
+
+        size_seen = {"wh": None}
 
         def targets():
             kinds = [k for k, v in (("cpu", v_cpu), ("gpu", v_gpu)) if v.get()]
@@ -1123,6 +1158,10 @@ def run_app():
             if not text:
                 text = "Nothing to restart ( offline workers and services waiting for a container are left out )."
             lst.config(text=text)
+            w.update_idletasks()
+            if size_seen["wh"] != (w.winfo_reqwidth(), w.winfo_reqheight()):
+                size_seen["wh"] = (w.winfo_reqwidth(), w.winfo_reqheight())
+                center_window(w)
             go.config(state="normal" if (t or ct) else "disabled")
             w.after(3000, refresh)
 
@@ -1166,6 +1205,151 @@ def run_app():
         lst.pack(fill="x", padx=10)
         go = tk.Button(w, text="Restart these miners", command=run)
         go.pack(anchor="w", padx=10, pady=8)
+        status.pack(fill="x", padx=10, pady=(0, 10))
+        refresh()
+        center_window(w)
+
+    # --- stop miners: the running CPU / GPU / AUX services, with their miner details ---
+    stop_win = {"w": None}
+
+    def open_stop():
+        if stop_win["w"] and stop_win["w"].winfo_exists():
+            stop_win["w"].lift()
+            return
+        import tkinter.messagebox as mb
+        w = tk.Toplevel(root)
+        w.title(APP_NAME + " - stop miners")
+        w.attributes("-topmost", True)
+        stop_win["w"] = w
+        size_seen = {"wh": None}
+        tk.Label(w, text="Stops the running miner services ( cpu.stop / gpu.stop / aux.stop ), like the dashboard Stop buttons. Container miners are not stopped.", anchor="w", justify="left", fg="#555555").pack(fill="x", padx=10, pady=(10, 4))
+        v_cpu, v_gpu, v_aux, v_wait = tk.BooleanVar(value=True), tk.BooleanVar(value=True), tk.BooleanVar(value=False), tk.BooleanVar(value=False)
+        box = tk.Frame(w)
+        box.pack(fill="x", padx=10, pady=6)
+        lst = tk.Label(w, text="", anchor="w", justify="left", font=("Consolas", 9))
+        status = tk.Label(w, text="", anchor="w", justify="left", fg="#aa3333")
+
+        def targets():
+            kinds = [k for k, v in (("cpu", v_cpu), ("gpu", v_gpu), ("aux", v_aux)) if v.get()]
+            return core.restart_targets(kinds, False, v_wait.get()) if kinds else {}
+
+        def lines(t):
+            rows = [(r, "+".join(k.upper() + (" ( waiting )" if core.service_waiting(r, k) else "") for k in sorted(v)), core.miner_detail(r) or "--") for r, v in sorted(t.items())]
+            w1 = max([len(r[0]) for r in rows] + [6])
+            w2 = max([len(r[1]) for r in rows] + [7])
+            return [f"{'Worker':<{w1}}  {'Service':<{w2}}  Miner"] + [f"{a:<{w1}}  {b:<{w2}}  {c}" for a, b, c in rows]
+
+        def refresh(*_):
+            if not w.winfo_exists():
+                return
+            t = targets()
+            n = sum(len(v) for v in t.values())
+            text = f"{n} running miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}:\n" + "\n".join(lines(t)) if t else "No running miner services for the ticked types ( offline workers are left out, tick include services waiting for the ones waiting for a container )."
+            lst.config(text=text)
+            w.update_idletasks()
+            if size_seen["wh"] != (w.winfo_reqwidth(), w.winfo_reqheight()):
+                size_seen["wh"] = (w.winfo_reqwidth(), w.winfo_reqheight())
+                center_window(w)
+            go.config(state="normal" if t else "disabled")
+            w.after(3000, refresh)
+
+        def run():
+            t = targets()
+            if not t:
+                return
+            n = sum(len(v) for v in t.values())
+            if not mb.askyesno(APP_NAME, f"Stop {n} miner service{'s' if n != 1 else ''} on {len(t)} worker{'s' if len(t) != 1 else ''}?\n" + "\n".join(f"{r}: {', '.join(k.upper() for k in sorted(v))}" for r, v in sorted(t.items())), parent=w):
+                return
+            go.config(state="disabled")
+            status.config(text="Sending...", fg="#555555")
+
+            def work():
+                sent, err = core.send_restart(t, "stop")
+
+                def done():
+                    if not w.winfo_exists():
+                        return
+                    if err:
+                        status.config(text=err, fg="#aa3333")
+                    else:
+                        status.config(text=f"Stop sent to {sent} miner service{'s' if sent != 1 else ''}. The result is in the dashboard Action Output.", fg="#2b8a3e")
+                    go.config(state="normal")
+                ui.put(done)
+            threading.Thread(target=work, daemon=True).start()
+        tk.Checkbutton(box, text="CPU miners", variable=v_cpu, command=refresh).pack(side="left")
+        tk.Checkbutton(box, text="GPU miners", variable=v_gpu, command=refresh).pack(side="left", padx=10)
+        tk.Checkbutton(box, text="AUX service", variable=v_aux, command=refresh).pack(side="left")
+        tk.Checkbutton(box, text="include services waiting for a container", variable=v_wait, command=refresh).pack(side="left", padx=10)
+        lst.pack(fill="x", padx=10)
+        go = tk.Button(w, text="Stop these miners", command=run)
+        go.pack(anchor="w", padx=10, pady=8)
+        status.pack(fill="x", padx=10, pady=(0, 10))
+        refresh()
+        center_window(w)
+
+    # --- reboot / shut down workers ---
+    power_win = {"w": None}
+
+    def open_power():
+        if power_win["w"] and power_win["w"].winfo_exists():
+            power_win["w"].lift()
+            return
+        import tkinter.messagebox as mb
+        w = tk.Toplevel(root)
+        w.title(APP_NAME + " - reboot / shut down workers")
+        w.attributes("-topmost", True)
+        power_win["w"] = w
+        tk.Label(w, text="Select the online workers ( Ctrl / Shift click for several ). Reboot stops mining until the workers are back, Shut down needs them turned on by hand.", anchor="w", justify="left", fg="#555555").pack(fill="x", padx=10, pady=(10, 4))
+        fr = tk.Frame(w)
+        fr.pack(fill="both", padx=10)
+        lb = tk.Listbox(fr, selectmode="extended", exportselection=False, font=("Consolas", 10), height=12, width=34)
+        sb = tk.Scrollbar(fr, command=lb.yview)
+        lb.config(yscrollcommand=sb.set)
+        lb.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        names = []
+        status = tk.Label(w, text="", anchor="w", justify="left", fg="#aa3333")
+
+        def refresh():
+            if not w.winfo_exists():
+                return
+            now = core.online_workers()
+            if now != names:
+                keep = {names[i] for i in lb.curselection() if i < len(names)}
+                names[:] = now
+                lb.delete(0, "end")
+                for i, n in enumerate(names):
+                    lb.insert("end", n)
+                    if n in keep:
+                        lb.selection_set(i)
+            w.after(3000, refresh)
+
+        def chosen():
+            return [names[i] for i in lb.curselection() if i < len(names)]
+
+        def go(word, command):
+            sel = chosen()
+            if not sel:
+                status.config(text="No worker selected.", fg="#aa3333")
+                return
+            if not mb.askyesno(APP_NAME, f"{word} {len(sel)} worker{'s' if len(sel) != 1 else ''}?\n" + "\n".join(sel[:15]) + (f"\n+{len(sel) - 15} more" if len(sel) > 15 else ""), parent=w, icon="warning"):
+                return
+            status.config(text="Sending...", fg="#555555")
+
+            def work():
+                sent, err = core.send_power(sel, command)
+
+                def done():
+                    if not w.winfo_exists():
+                        return
+                    status.config(text=err or f"{word} sent to {sent} worker{'s' if sent != 1 else ''}. The result is in the dashboard Action Output.", fg="#aa3333" if err else "#2b8a3e")
+                ui.put(done)
+            threading.Thread(target=work, daemon=True).start()
+        bt = tk.Frame(w)
+        bt.pack(fill="x", padx=10, pady=8)
+        tk.Button(bt, text="Select all", command=lambda: lb.selection_set(0, "end")).pack(side="left")
+        tk.Button(bt, text="Reboot selected", command=lambda: go("Reboot", "reboot now")).pack(side="left", padx=8)
+        tk.Button(bt, text="Shut down selected", command=lambda: go("Shut down", "shutdown now")).pack(side="left")
         status.pack(fill="x", padx=10, pady=(0, 10))
         refresh()
         center_window(w)
@@ -1338,7 +1522,9 @@ def run_app():
         return pystray.Menu(
             pystray.MenuItem("Status", on_ui(open_status), default=True),
             pystray.MenuItem("Columns ( status window )", pystray.Menu(*cols)),
-            pystray.MenuItem("Restart miners for updates...", on_ui(open_restart)),
+            pystray.MenuItem("Restart miners / update miner versions...", on_ui(open_restart)),
+            pystray.MenuItem("Stop miners...", on_ui(open_stop)),
+            pystray.MenuItem("Reboot / shut down workers...", on_ui(open_power)),
             pystray.MenuItem("Log window", on_ui(open_log)),
             pystray.MenuItem("Open dashboard in browser", open_browser),
             pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),
