@@ -171,6 +171,6 @@
     "wallpaperUrl": "https://i.gifer.com/NgPd.gif",
     "wallpaperOpacity": 0.6,
     "wallpaperFit": true,
-    "wallpaperTile": true
+    "wallpaperTile": false
   }
 }

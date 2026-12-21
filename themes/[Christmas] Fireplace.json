@@ -171,6 +171,6 @@
     "wallpaperUrl": "https://media.tenor.com/iq47NthO_R0AAAAM/christmas.gif",
     "wallpaperOpacity": 0.6,
     "wallpaperFit": true,
-    "wallpaperTile": true
+    "wallpaperTile": false
   }
 }

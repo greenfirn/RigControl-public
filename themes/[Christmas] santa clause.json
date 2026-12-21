@@ -171,6 +171,6 @@
     "starfieldSpeed": 4,
     "starfieldCount": 250,
     "wallpaperFit": true,
-    "wallpaperTile": true
+    "wallpaperTile": false
   }
 }

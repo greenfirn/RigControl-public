@@ -171,6 +171,6 @@
     "wallpaperUrl": "https://i.pinimg.com/originals/d1/17/92/d1179229b0e5ddadb821598f786a7d9a.gif",
     "wallpaperOpacity": 0.6,
     "wallpaperFit": true,
-    "wallpaperTile": true
+    "wallpaperTile": false
   }
 }

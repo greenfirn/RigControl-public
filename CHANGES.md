@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## `[Christmas]` themes: fit, not tiled
+
+- **What:** Corrects the previous entry: every `[Christmas]` theme with a wallpaper now has `wallpaperFit` true and `wallpaperTile` false (snowy cottage included).
+- **Verified:** JSON written; not loaded in a browser.
+
 ## `[Christmas]` themes: fit + tile
 
 - **What:** Set `wallpaperFit` and `wallpaperTile` to true on every `[Christmas]` theme that has a wallpaper (same as snowy cottage). `[Christmas] colors` has no wallpaper, so it is unchanged.
