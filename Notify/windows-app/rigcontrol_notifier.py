@@ -1042,10 +1042,10 @@ def run_app():
         w.attributes("-topmost", True)
         restart_win["w"] = w
         ups = list(core.miner)
-        head = "Miner updates: " + (", ".join(f"{u.get('name')} {u.get('latest')}" for u in ups) if ups else "none ( nothing is behind )")
+        head = "Miner updates: " + (", ".join(f"{u.get('name')} {u.get('latest')}" for u in ups) if ups else "none, you can still restart the active miners of every worker")
         tk.Label(w, text=head, anchor="w", justify="left", wraplength=480, font=("Segoe UI", 9, "bold")).pack(fill="x", padx=10, pady=(10, 4))
         tk.Label(w, text="A restarted miner service installs the latest miner version when it starts ( the default setting of the workers ).", anchor="w", justify="left", wraplength=480, fg="#555555").pack(fill="x", padx=10)
-        v_cpu, v_gpu, v_behind = tk.BooleanVar(value=True), tk.BooleanVar(value=True), tk.BooleanVar(value=True)
+        v_cpu, v_gpu, v_behind = tk.BooleanVar(value=True), tk.BooleanVar(value=True), tk.BooleanVar(value=bool(ups))
         box = tk.Frame(w)
         box.pack(fill="x", padx=10, pady=6)
         lst = tk.Label(w, text="", anchor="w", justify="left", font=("Consolas", 9), wraplength=480)

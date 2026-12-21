@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: restart miners also without a miner update
+
+- **What:** the restart dialog opens with "only workers behind on a miner update" unticked when no miner update is pending, so it lists and restarts every worker's active CPU / GPU miner service ( the tray menu item was already there ). With updates pending the box starts ticked as before.
+- **Verified:** `py_compile`; `restart_targets(..., only_behind=False)` was tested in the previous change. Dialog not run.
+
 ## Notifier: restart the active miners for a miner update
 
 - **What:** new tray menu item "Restart miners for updates..." and a **Restart miners...** button on the miner update popup. The dialog lists the workers behind on a miner update ( from the `miner_updates` message ) with their active CPU / GPU miner service ( `state` active and miner-control not `waiting`; offline workers are left out ), checkboxes CPU miners / GPU miners / "only workers behind on a miner update" ( untick = every worker with an active service ), a confirm, then `POST /command` `{"rigs": [...], "command": "cpu.restart" | "gpu.restart"}` ( the same request the dashboard Restart buttons send, the Windows and Linux agents both take it ). The log window notes what was sent. Nothing restarts by itself.
