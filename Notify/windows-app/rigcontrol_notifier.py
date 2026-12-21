@@ -19,7 +19,8 @@ from ctypes import wintypes
 APP_NAME = "RigControl Notifier"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 INTERVALS = [5, 10, 15, 20, 25, 30, 60, 120]
-ALERT_KINDS = [("offline", "Worker offline / online"), ("notice", "Action output messages"), ("watchdog", "Watchdog events"), ("miner", "Miner version updates")]
+ALERT_KINDS = [("offline", "Worker offline / online"), ("noreply", "Worker did not reply to a refresh ( early warning )"), ("notice", "Action output messages"), ("watchdog", "Watchdog events"), ("miner", "Miner version updates")]
+ALERT_DEFAULT_OFF = {"noreply"}
 COLORS = {"bad": "#7a1f1f", "good": "#1f6a3a", "warn": "#7a5f12", "info": "#1f4a7a"}
 DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
 ICO_PATH = os.path.join(getattr(sys, "_MEIPASS", DIR), "rigcontrol_notifier.ico")
@@ -65,7 +66,7 @@ def unprotect_text(text):
 
 # ---------- settings ----------
 DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "mute": False,
-               "alerts": {k: True for k, _ in ALERT_KINDS}, "seen_miner": []}
+               "alerts": {k: k not in ALERT_DEFAULT_OFF for k, _ in ALERT_KINDS}, "seen_miner": []}
 
 
 def load_cfg():
@@ -102,6 +103,8 @@ class Core:
         self.lock = threading.RLock()
         self.rigs = {}                  # name -> {"online": bool, "updated": ts}
         self.rig_known = False          # first snapshot of this connection seen
+        self.conn_ts = 0.0              # when the first snapshot of this connection came
+        self.noreply = {}               # worker -> True once alerted / False while waiting: it did not answer the refresh
         self.miner = []                 # [{"name","latest","workers":[...]}]
         self.recent = []                # last alerts: (time, level, title)
         self.connected = False
@@ -212,13 +215,21 @@ class Core:
 
     def _rigs(self, rigs):
         first = not self.rig_known
-        went_off, came_on = [], []
+        went_off, came_on, replied = [], [], []
         with self.lock:
+            if first:
+                self.conn_ts = time.time()
+                self.noreply = {}
             for name, info in rigs.items():
                 if not isinstance(info, dict):
                     continue
                 data = info.get("data") if isinstance(info.get("data"), dict) else {}
                 online = bool(info.get("online", True)) and not data.get("offline")
+                if online and data.get("no_data"):
+                    self.noreply.setdefault(name, False)
+                elif name in self.noreply:
+                    if self.noreply.pop(name) and online:
+                        replied.append(name)
                 old = self.rigs.get(name)
                 self.rigs[name] = {"online": online, "updated": info.get("updated") or 0}
                 if old is None:
@@ -236,6 +247,24 @@ class Core:
                 self.alert("offline", "bad", f"{n} is offline", "No telemetry from this worker for longer than the offline threshold.")
         for n in came_on:
             self.alert("offline", "good", f"{n} is back online", "The worker is reporting again.")
+        for n in replied:
+            self.alert("noreply", "good", f"{n} replied again", "The worker answered a refresh.")
+        self.check_noreply()
+
+    def check_noreply(self):
+        """A worker the server has no fresh data of ( it missed a refresh ) is reported once, before it counts as offline.
+        The first refresh interval after connecting is not counted: the workers have not had time to answer yet."""
+        if not self.rig_known or not self.noreply:
+            return
+        iv = self.applied if self.applied is not None else (self.base_interval or 10)
+        if time.time() < self.conn_ts + float(iv) + 3:
+            return
+        with self.lock:
+            late = sorted(n for n, done in self.noreply.items() if not done)
+            for n in late:
+                self.noreply[n] = True
+        for n in late:
+            self.alert("noreply", "warn", f"{n} did not reply to the refresh", "No fresh data from this worker, it is not offline yet.")
 
     def _notice(self, msg):
         key = (msg.get("ts"), msg.get("action_notice"))
@@ -693,6 +722,7 @@ def run_app():
                 ui.get_nowait()()
         except queue.Empty:
             pass
+        core.check_noreply()
         with core.lock:
             off = sum(1 for v in core.rigs.values() if not v["online"])
         key = (core.connected, off)

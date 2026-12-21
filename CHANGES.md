@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: early warning when a worker does not reply to a refresh
+
+- **What:** New alert kind "Worker did not reply to a refresh ( early warning )" in the Alerts menu, off by default. The server already marks a worker `no_data` in the snapshot once it missed a refresh while a dashboard is open, long before it counts as offline; the app now pops up once for it, and again ( green ) when the worker answers. The first refresh interval after connecting is skipped, because the server flags every worker `no_data` until it has answered the refresh the new connection triggers.
+- **Verified:** `py_compile`; fake feed: silent inside the first interval, one warning after it, no repeat, a worker that goes silent mid session warns at once, "replied again" when data returns, setting off by default. NOT run against the real server: I read `no_data` from `build_current_snapshot()` and did not watch a live worker miss a refresh.
+
 ## Notifier: status window opens above the tray icon
 
 - **What:** The status window (left click) opened at the top left of the screen. It now opens just above the tray icon, same placement as the popups (45 px over the work area bottom, centred on the icon, clamped to the screen, bottom right until the icon position is known). The Settings window opens centred on the screen.

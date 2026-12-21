@@ -10,7 +10,7 @@ A taskbar icon app for any Windows PC. It stays connected to the dashboard like 
 Left click the icon for the status window (connection, workers online/offline, miner updates, latest alerts). Right click for the menu:
 
 - **Refresh (this app only)**: Dashboard setting, 5, 10, 15, 20, 25, 30, 60, 120 s. Sets the dashboard's refresh interval while the app runs, **the original value is put back when you use Exit**. The interval is a server setting, so while the app runs it applies to every open dashboard. If the app is killed or the PC crashes the value stays where it was set, pick Dashboard setting or change it in Server settings.
-- **Alerts**: turn each kind of popup on or off. **Mute all alerts**.
+- **Alerts**: turn each kind of popup on or off. **Worker did not reply to a refresh** is off by default: it warns once as soon as the dashboard has no fresh data of a worker ( it missed a refresh ), long before the offline threshold. The first refresh interval after the app connects is not counted, the workers have not had time to answer yet. It says when the worker replies again. **Mute all alerts**.
 - **Settings**: dashboard address (same as in the browser, for example `https://host/dashboard/`), optional user and password (kept with Windows DPAPI, only this Windows user can read it), ignore certificate errors for a self-signed address.
 - **Start with Windows**: per user startup entry, no administrator needed.
 
