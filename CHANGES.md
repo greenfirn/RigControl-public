@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier: Sleep toggle and server full refresh / offline ping toggle
+
+**What:** Two tray menu ticks. "Sleep" restores the dashboard refresh the app had set, closes the websocket and stays disconnected (no alerts, no reconnect) until unticked, then reconnects and sets its chosen refresh again. "Server: full refresh with no dashboard open" shows and changes the server setting through `POST /api/set-full-refresh` (read from `/api/config` `full_refresh`); unticked = only the offline ping. Greyed out while the setting is unknown or the app sleeps. No server change.
+**Verified:** `py_compile`; fake-Core test of set_sleep / set_full_refresh with a stubbed http. NOT run on Windows or against a real server.
+
+## 2026-12-21 - Notifier: alerts combined into one popup window
+
+**What:** New alerts no longer open a window each. They are added to one popup window above the tray icon (newest at the bottom, colored by level, each with its own time and the restart button on miner updates). A click on an alert closes just that one, a click on the top line (shown with 2+ alerts) closes all; the window closes when empty. It shows the newest 6, the top line counts older ones.
+**Verified:** `py_compile` only. NOT run on Windows (tkinter GUI not available here).
+
 ## 2026-12-21 - Notifier: bold "Open dashboard in browser" above Exit
 
 **What:** The item moved to just above Exit and is shown in bold letters (Unicode sans-serif bold). A tray menu can only bold its one default item, which stays Status so the left click still opens the status window. If the font lacks those letters Windows falls back to another font.

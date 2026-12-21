@@ -370,6 +370,9 @@ class Core:
         self.connected = False
         self.state_text = "Not connected"
         self.base_interval = None       # the dashboard's own refresh interval, put back at exit
+        self.sleeping = False           # Sleep: no connection to the dashboard, so it counts no open dashboard from this app
+        self.sleep_interval = None      # the interval this app had set, put back when it wakes
+        self.full_refresh = None        # the server setting: full refresh ( True ) or only the offline ping ( False ) with no dashboard open
         self.applied = None             # interval set by this app, None = the dashboard's own
         self.can_write = True
         self.seen_notice = set()
@@ -438,6 +441,43 @@ class Core:
         except Exception as e:
             return f"Could not reach the dashboard: {e}"
         self.applied = None if seconds is None else float(seconds)
+        return ""
+
+    def set_sleep(self, on):
+        """Sleep: restore the dashboard refresh, close the connection, stay off until woken. Returns an error text or ''"""
+        if on == self.sleeping:
+            return ""
+        if on:
+            self.sleep_interval = self.applied
+            self.sleeping = True
+            self.restore_interval()
+            self.note("sleeping: connection to the dashboard closed")
+            try:
+                if self.ws:
+                    self.ws.close()
+            except Exception:
+                pass
+            self.rig_known = False
+            self.connected = False
+            self.state_text = "Sleeping ( not connected to the dashboard )"
+            return ""
+        self.sleeping = False
+        self.note("awake: connecting to the dashboard again")
+        self.reconnect()
+        return ""
+
+    def set_full_refresh(self, enabled):
+        """the server setting for no dashboard open: full refresh, or only the offline ping. Returns an error text or ''"""
+        try:
+            self.http("/api/set-full-refresh", {"enabled": bool(enabled)})
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                return "The dashboard does not allow changes from this connection ( view only ). Use the LAN address of the dashboard."
+            return f"The dashboard answered {e.code}"
+        except Exception as e:
+            return f"Could not reach the dashboard: {e}"
+        self.full_refresh = bool(enabled)
+        self.note(f"server setting changed: no dashboard open uses {'full refresh' if enabled else 'only the offline ping'}")
         return ""
 
     def restore_interval(self):
@@ -779,6 +819,10 @@ class Core:
             return
         wait = 5
         while not self.stop and gen == self.generation:
+            if self.sleeping:
+                self.state_text = "Sleeping ( not connected to the dashboard )"
+                time.sleep(1)
+                continue
             if not self.base_url():
                 self.state_text = "Set the dashboard address in Settings"
                 time.sleep(2)
@@ -792,6 +836,8 @@ class Core:
                     except Exception:
                         pass
                 self.can_write = not cfgj.get("view_only", False)
+                if isinstance(cfgj.get("full_refresh"), bool):
+                    self.full_refresh = cfgj["full_refresh"]
                 hdr = []
                 h = self._auth_header()
                 if h:
@@ -804,6 +850,9 @@ class Core:
                     self.connected = True
                     self.state_text = "Connected"
                     self.note(f"connected to {self.ws_url()}")
+                    if self.sleep_interval is not None:
+                        iv_back, self.sleep_interval = self.sleep_interval, None
+                        threading.Thread(target=lambda: self.set_interval(iv_back), daemon=True).start()
                     wait_reset()
 
                 def on_message(ws, text):
@@ -898,7 +947,6 @@ def run_app():
     ui = queue.Queue()
     root = tk.Tk()
     root.withdraw()
-    popups = []
     icon_seen = {"x": None, "y": None}
     status_win = {"w": None}
 
@@ -960,50 +1008,74 @@ def run_app():
         w, h = win.winfo_reqwidth(), win.winfo_reqheight()
         win.geometry(f"+{l + (r - l - w) // 2}+{t + (b - t - h) // 2}")
 
+    combo = {"w": None, "items": []}
+    COMBO_SHOWN = 6
+
     def layout_popups():
-        """the stack sits just above the tray icon, higher than the icon's hover title ( 45 px ), the newest at the bottom"""
+        """the one alert window sits just above the tray icon, higher than the icon's hover title ( 45 px ), growing upwards"""
+        w = combo["w"]
+        if not w:
+            return
         l, t, r, b = work_area()
-        rc = icon_rect()
-        if rc:
-            cx = (rc[0] + rc[2]) // 2
-        elif icon_seen["x"] is not None:
-            cx = icon_seen["x"]
-        else:
-            cx = None
-        y = b - 45
-        for p in list(popups):
-            p.update_idletasks()
-            h, w = p.winfo_height(), p.winfo_width()
-            y -= h
-            x = r - w - 12 if cx is None else max(l + 4, min(cx - w // 2, r - w - 4))
-            p.geometry(f"+{x}+{max(t, y)}")
-            y -= 8
+        w.update_idletasks()
+        h, wd = w.winfo_reqheight(), w.winfo_reqwidth()
+        cx = anchor_x()
+        x = r - wd - 12 if cx is None else max(l + 4, min(cx - wd // 2, r - wd - 4))
+        w.geometry(f"{wd}x{h}+{x}+{max(t, b - 45 - h)}")
+
+    def close_combo():
+        w = combo["w"]
+        combo["w"] = None
+        combo["items"].clear()
+        if w:
+            w.destroy()
+
+    def draw_combo():
+        """all the open alerts in one window: the newest at the bottom, a click on an alert closes it, a click on the top line closes all"""
+        items = combo["items"]
+        if not items:
+            close_combo()
+            return
+        w = combo["w"]
+        if not w:
+            w = tk.Toplevel(root)
+            w.overrideredirect(True)
+            w.attributes("-topmost", True)
+            w.configure(bg="#222222", highlightthickness=2, highlightbackground="#dddddd")
+            combo["w"] = w
+        for c in w.winfo_children():
+            c.destroy()
+        shown = items[-COMBO_SHOWN:]
+        if len(items) > 1:
+            older = len(items) - len(shown)
+            top = tk.Label(w, text=f"{len(items)} alerts" + (f"   ( {older} older not shown )" if older else "") + "   ( click here to close all, click an alert to close it )", bg="#222222", fg="#dddddd", font=("Segoe UI", 8), anchor="w")
+            top.pack(fill="x", padx=8, pady=(4, 2))
+            top.bind("<Button-1>", lambda e: close_combo())
+        for it in shown:
+            bg = COLORS.get(it["level"], COLORS["info"])
+            f = tk.Frame(w, bg=bg)
+            f.pack(fill="x", padx=2, pady=1)
+            tk.Label(f, text=it["title"], bg=bg, fg="white", font=("Segoe UI", 11, "bold"), anchor="w", justify="left", wraplength=360).pack(fill="x", padx=12, pady=(8, 2))
+            tk.Label(f, text=it["body"], bg=bg, fg="white", font=("Segoe UI", 9), anchor="w", justify="left", wraplength=360).pack(fill="x", padx=12)
+            tk.Label(f, text=it["time"] + "   ( click to close )", bg=bg, fg="#dddddd", font=("Segoe UI", 8), anchor="w").pack(fill="x", padx=12, pady=(4, 6))
+
+            def close(_e=None, it=it):
+                if it in items:
+                    items.remove(it)
+                draw_combo()
+            f.bind("<Button-1>", close)
+            for c in f.winfo_children():
+                c.bind("<Button-1>", close)
+            if it["action"] == "restart":
+                def restart_click(it=it):
+                    close()
+                    open_restart()
+                tk.Button(f, text="Restart miners / update miner versions...", command=restart_click, bg="#222222", fg="white", relief="flat", padx=8).pack(anchor="w", padx=12, pady=(0, 8))
+        layout_popups()
 
     def show_popup(kind, level, title, body, action=None):
-        w = tk.Toplevel(root)
-        w.overrideredirect(True)
-        w.attributes("-topmost", True)
-        bg = COLORS.get(level, COLORS["info"])
-        w.configure(bg=bg, highlightthickness=2, highlightbackground="#dddddd")
-        tk.Label(w, text=title, bg=bg, fg="white", font=("Segoe UI", 11, "bold"), anchor="w", justify="left", wraplength=360).pack(fill="x", padx=12, pady=(10, 2))
-        tk.Label(w, text=body, bg=bg, fg="white", font=("Segoe UI", 9), anchor="w", justify="left", wraplength=360).pack(fill="x", padx=12)
-        tk.Label(w, text=time.strftime("%H:%M:%S") + "   ( click to close )", bg=bg, fg="#dddddd", font=("Segoe UI", 8), anchor="w").pack(fill="x", padx=12, pady=(4, 8))
-
-        def close(_e=None):
-            if w in popups:
-                popups.remove(w)
-            w.destroy()
-            layout_popups()
-        w.bind("<Button-1>", close)
-        for c in w.winfo_children():
-            c.bind("<Button-1>", close)
-        if action == "restart":
-            def restart_click():
-                close()
-                open_restart()
-            tk.Button(w, text="Restart miners / update miner versions...", command=restart_click, bg="#222222", fg="white", relief="flat", padx=8).pack(anchor="w", padx=12, pady=(0, 8))
-        popups.append(w)
-        layout_popups()
+        combo["items"].append({"kind": kind, "level": level, "title": title, "body": body, "action": action, "time": time.strftime("%H:%M:%S")})
+        draw_combo()
         beep()
 
     core = Core(cfg, lambda *a: ui.put(lambda: show_popup(*a)))
@@ -1495,6 +1567,18 @@ def run_app():
         cfg["mute"] = not cfg.get("mute")
         save_cfg(cfg)
 
+    def toggle_sleep(icon, item):
+        core.set_sleep(not core.sleeping)
+
+    def toggle_full_refresh(icon, item):
+        want = not (core.full_refresh is not False)
+
+        def work():
+            err = core.set_full_refresh(want)
+            if err:
+                ui.put(lambda: show_popup("notice", "bad", "Server setting not changed", err))
+        threading.Thread(target=work, daemon=True).start()
+
     def toggle_startup(icon, item):
         try:
             set_startup(not startup_enabled())
@@ -1534,7 +1618,9 @@ def run_app():
             sep,
             pystray.MenuItem("Reboot / shut down workers...", on_ui(open_power)),
             sep,
+            pystray.MenuItem("Sleep ( close the connection to the dashboard )", toggle_sleep, checked=lambda item: core.sleeping),
             pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),
+            pystray.MenuItem("Server: full refresh with no dashboard open ( off = only the offline ping )", toggle_full_refresh, checked=lambda item: core.full_refresh is not False, enabled=lambda item: core.full_refresh is not None and not core.sleeping),
             pystray.MenuItem("Alerts", pystray.Menu(*alerts)),
             pystray.MenuItem("Early warning: worker did not reply to a refresh", toggle_alert("noreply"), checked=lambda item: cfg["alerts"].get("noreply", False)),
             pystray.MenuItem("Mute all alerts", toggle_mute, checked=lambda item: bool(cfg.get("mute"))),
