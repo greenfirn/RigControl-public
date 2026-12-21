@@ -1637,7 +1637,7 @@ def run_app():
             pystray.MenuItem("Start with Windows", toggle_startup, checked=lambda item: startup_enabled()),
             sep,
             pystray.MenuItem("Sleep ( close the connection to the dashboard )", toggle_sleep, checked=lambda item: core.sleeping),
-            pystray.MenuItem("Server: full refresh with no dashboard open ( off = only the offline ping )", toggle_full_refresh, checked=lambda item: core.full_refresh is not False, enabled=lambda item: core.full_refresh is not None and not core.sleeping),
+            pystray.MenuItem("Server: full refresh with no dashboard open ( off = only the offline ping )", toggle_full_refresh, checked=lambda item: core.full_refresh is not False, enabled=lambda item: core.full_refresh is not None),
             sep,
             pystray.MenuItem(bold_text("Open dashboard in browser"), open_browser),
             pystray.MenuItem("Exit ( restores the dashboard refresh )", do_exit),

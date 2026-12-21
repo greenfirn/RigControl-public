@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier: server full refresh item stays usable while sleeping
+
+**What:** The "Server: full refresh..." item was also greyed while Sleep is on. It uses plain HTTP, not the websocket, and the setting matters exactly when no dashboard is open, so it now stays enabled while sleeping. It is greyed only until the setting was read once from the server (first connection).
+**Verified:** `py_compile` only. NOT run on Windows.
+
 ## 2026-12-21 - Notifier: Dismiss alerts also clears the Latest alerts list
 
 **What:** The status window's Dismiss alerts button now also empties the "Latest alerts" list and redraws the window.
