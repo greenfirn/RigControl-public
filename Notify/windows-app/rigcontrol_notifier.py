@@ -96,6 +96,63 @@ def save_cfg(cfg):
         pass
 
 
+# ---------- what the status window shows of a worker ( the same fields the dashboard reads ) ----------
+HASH_UNITS = [(1e15, "PH/s"), (1e12, "TH/s"), (1e9, "GH/s"), (1e6, "MH/s"), (1e3, "kH/s"), (1, "H/s")]
+
+
+def fmt_hs(v):
+    for mult, unit in HASH_UNITS:
+        if v >= mult:
+            return f"{v / mult:.2f} {unit}"
+    return "0 H/s"
+
+
+def _num(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and v != -1 else None
+
+
+def gpu_power(g):
+    for key in ("power_watts", "power_usage", "power", "Power"):
+        v = _num(g.get(key))
+        if v is not None:
+            return v
+    pc = g.get("power_consumption")
+    if isinstance(pc, dict):
+        return _num(pc.get("watt")) or 0.0
+    return 0.0
+
+
+def service_text(data, key):
+    sv = data.get(key)
+    if not isinstance(sv, dict) or not sv.get("state"):
+        return "--"
+    if sv.get("state") != "active":
+        return "off"
+    return "wait" if sv.get("mc_mode") == "waiting" else "on"
+
+
+def summarize(name, info, online):
+    """One worker for the status window: services, hashrate per algorithm, GPU watts and the hottest temperatures"""
+    data = info.get("data") if isinstance(info, dict) and isinstance(info.get("data"), dict) else {}
+    algos = {}
+    for key, miner in data.items():
+        if key.startswith("miner_") and isinstance(miner, dict) and miner.get("status") == "ok":
+            for a in miner.get("algorithms") or []:
+                if not isinstance(a, dict):
+                    continue
+                hs = _num(a.get("hashrate_hs")) or 0.0
+                if hs <= 0:
+                    hs = (_num(a.get("cpu_hashrate_hs")) or 0.0) + (_num(a.get("gpu_hashrate_hs")) or 0.0)
+                algos[str(a.get("algorithm") or "--")] = algos.get(str(a.get("algorithm") or "--"), 0.0) + hs
+    gpus = [g for g in (data.get("gpus") or []) if isinstance(g, dict)]
+    temps = [t for t in ((_num(g.get("temp")) if _num(g.get("temp")) is not None else _num(g.get("temperature"))) for g in gpus) if t is not None]
+    return {"name": name, "online": online,
+            "cpu": service_text(data, "cpu_service"), "gpu": service_text(data, "gpu_service"), "aux": service_text(data, "aux_service"),
+            "algos": {k: v for k, v in algos.items() if v > 0},
+            "watts": sum(gpu_power(g) for g in gpus) if gpus else None,
+            "gpu_temp": max(temps) if temps else None, "cpu_temp": _num(data.get("cpu_temp"))}
+
+
 # ---------- the dashboard connection and the alert logic ( no GUI in here ) ----------
 class Core:
     def __init__(self, cfg, emit):
@@ -103,6 +160,9 @@ class Core:
         self.emit = emit                # emit(kind, level, title, body): the GUI shows the popup
         self.lock = threading.RLock()
         self.rigs = {}                  # name -> {"online": bool, "updated": ts}
+        self.rig_info = {}              # name -> the worker's last snapshot entry ( telemetry )
+        self.data_ts = {}               # name -> when this app last saw new telemetry of it
+        self.snap_ts = 0.0              # when the last snapshot came
         self.rig_known = False          # first snapshot of this connection seen
         self.conn_ts = 0.0              # when the first snapshot of this connection came
         self.noreply = {}               # worker -> True once alerted / False while waiting: it did not answer the refresh
@@ -263,14 +323,23 @@ class Core:
         first = not self.rig_known
         went_off, came_on, replied = [], [], []
         with self.lock:
+            now_ts = time.time()
+            self.snap_ts = now_ts
             if first:
-                self.conn_ts = time.time()
+                self.conn_ts = now_ts
                 self.noreply = {}
             for name, info in rigs.items():
                 if not isinstance(info, dict):
                     continue
                 data = info.get("data") if isinstance(info.get("data"), dict) else {}
                 online = bool(info.get("online", True)) and not data.get("offline")
+                old_info = self.rig_info.get(name)
+                if not data.get("no_data") and not data.get("offline") and (old_info is None or old_info.get("updated") != info.get("updated") or name not in self.data_ts):
+                    self.data_ts[name] = now_ts
+                if not data.get("no_data") and not data.get("offline"):
+                    self.rig_info[name] = info
+                elif name in self.rig_info:
+                    self.rig_info[name] = dict(self.rig_info[name], online=online)
                 if online and data.get("no_data"):
                     self.noreply.setdefault(name, False)
                 elif name in self.noreply:
@@ -296,6 +365,18 @@ class Core:
         for n in replied:
             self.alert("noreply", "good", f"{n} replied again", "The worker answered a refresh.")
         self.check_noreply()
+
+    def overview(self):
+        """Rows for the status window: offline workers first, then by name"""
+        now = time.time()
+        with self.lock:
+            rows = []
+            for name, st in self.rigs.items():
+                row = summarize(name, self.rig_info.get(name) or {}, st["online"])
+                row["age"] = (now - self.data_ts[name]) if name in self.data_ts else None
+                rows.append(row)
+        rows.sort(key=lambda r: (r["online"], r["name"].lower()))
+        return rows
 
     def check_noreply(self):
         """A worker the server has no fresh data of ( it missed a refresh ) is reported once, before it counts as offline.
@@ -608,7 +689,7 @@ def run_app():
 
     core = Core(cfg, lambda *a: ui.put(lambda: show_popup(*a)))
 
-    # --- status window ---
+    # --- status window: the overview list, counters every second, the list every 5 s ---
     def open_status():
         if status_win["w"] and status_win["w"].winfo_exists():
             status_win["w"].lift()
@@ -616,30 +697,53 @@ def run_app():
         w = tk.Toplevel(root)
         w.title(APP_NAME)
         w.attributes("-topmost", True)
-        place_above_icon(w, 420, 460)
-        txt = tk.Text(w, font=("Consolas", 9), wrap="word", bg="#14181f", fg="#d8dee9", relief="flat")
-        txt.pack(fill="both", expand=True)
+        place_above_icon(w, 760, 520)
+        head = tk.Label(w, font=("Segoe UI", 9, "bold"), anchor="w", justify="left", padx=8, pady=4)
+        head.pack(fill="x")
+        frame = tk.Frame(w)
+        frame.pack(fill="both", expand=True)
+        txt = tk.Text(frame, font=("Consolas", 9), wrap="none", bg="#14181f", fg="#d8dee9", relief="flat")
+        sb = tk.Scrollbar(frame, command=txt.yview)
+        txt.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        txt.pack(side="left", fill="both", expand=True)
         for tag, col in (("bad", "#ff7b7b"), ("good", "#6fe09a"), ("warn", "#f0c85a"), ("head", "#8fb8ff"), ("dim", "#8a93a3")):
             txt.tag_configure(tag, foreground=col)
         status_win["w"] = w
+        tick5 = {"t": 0.0}
 
-        def refresh():
-            if not w.winfo_exists():
-                return
+        def age_text(sec):
+            if sec is None:
+                return "--"
+            return f"{int(sec)}s" if sec < 120 else f"{int(sec // 60)}m"
+
+        def svc_tag(v):
+            return "good" if v == "on" else "warn" if v == "wait" else "dim"
+
+        def redraw():
+            at_top = txt.yview()[0] <= 0.01
+            pos = txt.yview()[0]
             txt.configure(state="normal")
             txt.delete("1.0", "end")
-            iv = core.applied if core.applied is not None else core.base_interval
-            txt.insert("end", f"{core.state_text}\n", "good" if core.connected else "warn")
-            txt.insert("end", f"{core.base_url() or 'no dashboard address'}\n", "dim")
-            txt.insert("end", f"Refresh: {int(iv) if iv else '?'} s" + ( " ( set by this app )" if core.applied is not None else " ( dashboard setting )") + "\n\n", "dim")
+            rows = core.overview()
+            off = sum(1 for r in rows if not r["online"])
             with core.lock:
-                rigs = sorted(core.rigs.items(), key=lambda kv: (kv[1]["online"], kv[0].lower()))
                 miner = list(core.miner)
                 recent = list(core.recent)
-            off = sum(1 for _, v in rigs if not v["online"])
-            txt.insert("end", f"Workers: {len(rigs) - off} online, {off} offline\n", "head")
-            for n, v in rigs:
-                txt.insert("end", f"  {'online ' if v['online'] else 'OFFLINE'}  {n}\n", "good" if v["online"] else "bad")
+            txt.insert("end", f"Workers: {len(rows) - off} online, {off} offline\n", "head")
+            txt.insert("end", f"{'worker':<22}{'state':<9}{'updated':<9}{'CPU':<6}{'GPU':<6}{'AUX':<6}{'GPU W':>7}{'GPU C':>7}{'CPU C':>7}\n", "dim")
+            for r in rows:
+                watts = f"{r['watts']:.0f}" if r["watts"] is not None else "--"
+                gt = f"{r['gpu_temp']:.0f}" if r["gpu_temp"] is not None else "--"
+                ct = f"{r['cpu_temp']:.0f}" if r["cpu_temp"] is not None else "--"
+                txt.insert("end", f"{r['name'][:21]:<22}", "bad" if not r["online"] else "")
+                txt.insert("end", f"{'online' if r['online'] else 'OFFLINE':<9}", "good" if r["online"] else "bad")
+                txt.insert("end", f"{age_text(r['age']):<9}", "dim")
+                for k in ("cpu", "gpu", "aux"):
+                    txt.insert("end", f"{r[k]:<6}", svc_tag(r[k]))
+                txt.insert("end", f"{watts:>7}{gt:>7}{ct:>7}\n")
+                if r["algos"]:
+                    txt.insert("end", "    " + "   ".join(f"{a}  {fmt_hs(v)}" for a, v in sorted(r["algos"].items())) + "\n", "good")
             txt.insert("end", "\nMiner updates\n", "head")
             if not miner:
                 txt.insert("end", "  none\n", "dim")
@@ -648,11 +752,26 @@ def run_app():
             txt.insert("end", "\nLatest alerts\n", "head")
             if not recent:
                 txt.insert("end", "  none yet\n", "dim")
-            for ts, lvl, title in reversed(recent[-12:]):
+            for ts, lvl, title in reversed(recent[-10:]):
                 txt.insert("end", f"  {time.strftime('%H:%M:%S', time.localtime(ts))}  {title}\n", {"bad": "bad", "good": "good", "warn": "warn"}.get(lvl, "dim"))
             txt.configure(state="disabled")
-            w.after(2000, refresh)
-        refresh()
+            txt.yview_moveto(pos)
+
+        def counters():
+            if not w.winfo_exists():
+                return
+            now = time.time()
+            iv = core.applied if core.applied is not None else core.base_interval
+            age = (now - core.snap_ts) if core.snap_ts else None
+            head.config(text=f"{core.state_text}   |   {core.base_url() or 'no dashboard address'}\n"
+                             f"data updated {age_text(age)} ago   |   dashboard refresh {int(iv) if iv else '?'} s" + ( " ( set by this app )" if core.applied is not None else "") +
+                             f"   |   list redraws in {max(0, int(5 - (now - tick5['t']) + 0.99))} s",
+                        fg="#2b8a3e" if core.connected else "#b36b00")
+            if now - tick5["t"] >= 5:
+                tick5["t"] = now
+                redraw()
+            w.after(1000, counters)
+        counters()
 
     # --- log window: every message the app receives and what it did with it ---
     log_win = {"w": None}

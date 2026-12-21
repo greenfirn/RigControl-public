@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: full overview list in the status window
+
+- **What:** The status window now lists every worker like the dashboard Overview: state, age of its data, CPU / GPU / AUX service ( on, wait = miner-control waiting, off ), GPU watts ( sum of the GPUs ), hottest GPU temperature, CPU temperature, and the hashrate per algorithm ( summed over the miners, same fields the dashboard reads ). Header: connection, "data updated N s ago", the dashboard refresh interval ( marked when this app set it ) and a countdown to the next redraw; the counters tick every second, the list redraws every 5 s.
+- **Not included:** CPU watts ( the dashboard calculates them from your CPU model settings ), Docker and per-GPU rows.
+- **Verified:** `py_compile`; `summarize()` and `overview()` on a fake worker ( services incl. waiting, GPU watts / temps with -1 values skipped, hashrate summed per algorithm and formatted, offline / no-data workers ). NOT run: the window ( no tkinter / Windows here ), real telemetry.
+
 ## Notifier: early warning option moved to the main menu
 
 - **What:** "Early warning: worker did not reply to a refresh" is now a tick item in the main tray menu, below Alerts, instead of inside the Alerts submenu. Same setting, still off by default; Mute all alerts still silences it.
