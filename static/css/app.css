@@ -2909,6 +2909,7 @@ h1 {
     max-width: 160px;
 }
 .color-scheme-list {
+    box-sizing: border-box;
     position: absolute;
     bottom: calc(100% + 6px);
     left: 0;

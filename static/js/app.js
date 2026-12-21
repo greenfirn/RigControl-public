@@ -4491,6 +4491,9 @@ function renderColorSchemeList() {
     const list = document.getElementById("color-scheme-list");
     if (!list) return;
     list.innerHTML = "";
+    requestAnimationFrame(() => {
+        if (!list.classList.contains("hidden")) positionFloatingList(list, document.getElementById("btn-color-scheme-list-toggle"), { minWidth: 200 });
+    });
     const names = Object.keys(serverColorSchemes).sort((a, b) => a.localeCompare(b));
     if (names.length === 0) {
         const empty = document.createElement("div");
@@ -13315,7 +13318,11 @@ function startServerUpdate(rig, flags, ask) {
     }
     const recreate = flags.filter(f => f === "--caddy" || f === "--mos");
     const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
-    if (ask && !confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\nThe dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`)) return;
+    const themesOnly = flags.length === 1 && flags[0] === "--themes";
+    const confirmBody = themesOnly
+        ? "Only the theme files are copied. The dashboard is not restarted."
+        : `The dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`;
+    if (ask && !confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\n${confirmBody}`)) return;
     closeUpdateServerModal();
     setActionOutputLabel(`Updating the server on ${rig}`);
     cmdModalRigOverride = [rig];

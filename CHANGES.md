@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme list dropdown: stays on screen with many themes
+
+- **What:** The list was placed before the saved themes finished loading, so with many themes it grew past the bottom of the screen. It is now placed again after the list is filled. Also `box-sizing: border-box` on the list, because its padding and border were added on top of the maximum height, which pushed the opened-upward list about a third of a text line above the top.
+- **Verified:** `node --check` only; not tried in a browser.
+
+## Update server with only "--themes": no false restart warning
+
+- **What:** The confirm dialog said "The dashboard restarts briefly" and "clear your browser's cache" even when only Themes was ticked. `install.sh --update --themes` on its own only copies the theme files and restarts nothing, so the dialog now says that instead. Any other combination keeps the old text.
+- **Verified:** `node --check` only; not tried in a browser. The wording follows `install.sh` (`--themes` on its own: "nothing is restarted").
+
 ## All themes: panel titles top, Workers and AUX Services hidden
 
 - **What:** Every theme in `themes/` now sets `infoPanelTitle` top and `infoPanelsHidden` to `["workers", "aux-services"]` (replacing whatever list the theme had, so loading a theme hides exactly those two).
