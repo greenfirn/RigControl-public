@@ -3,6 +3,7 @@ tab and opens a popup that stays until it is clicked for: a worker going offline
 watchdog events ( the Status Log ) and new miner versions. Its refresh menu sets the dashboard's refresh interval only
 while the app runs, the original value is put back when the app is closed."""
 import base64
+import collections
 import ctypes
 import json
 import os
@@ -115,6 +116,11 @@ class Core:
         self.seen_notice = set()
         self.stop = False
         self.ws = None
+        self.log = collections.deque(maxlen=800)    # ( number, time, text ): what the app received and what it did with it
+        self.log_n = 0
+        self._snap_last = ""
+        self._snap_ts = 0.0
+        self._keys_seen = set()
         self.generation = 0
 
     # --- http ---
@@ -183,28 +189,52 @@ class Core:
                 pass
             self.applied = None
 
+    # --- log ---
+    def note(self, text):
+        with self.lock:
+            self.log_n += 1
+            self.log.append((self.log_n, time.time(), text))
+
     # --- alerts ---
     def alert(self, kind, level, title, body):
         with self.lock:
             self.recent.append((time.time(), level, title))
             del self.recent[:-30]
-        if self.cfg.get("mute") or not self.cfg.get("alerts", {}).get(kind, True):
+        if self.cfg.get("mute"):
+            self.note(f"ALERT muted ( all alerts muted ): {title}")
             return
+        if not self.cfg.get("alerts", {}).get(kind, True):
+            self.note(f"ALERT off ( {kind} is switched off ): {title}")
+            return
+        self.note(f"ALERT popup: {title}")
         self.emit(kind, level, title, body)
 
     def handle(self, msg):
         """One message from the dashboard's websocket"""
         if not isinstance(msg, dict):
             return
+        handled = {"ts", "fail", "timestamp"}      # extras that travel with the messages below
         if "rigs" in msg and isinstance(msg["rigs"], dict):
+            handled.add("rigs")
+            self._snapshot_note(msg["rigs"])
             self._rigs(msg["rigs"])
         if msg.get("action_notice"):
+            handled.add("action_notice")
+            self.note(f"action_notice{' ( failed )' if msg.get('fail') else ''}: {str(msg.get('action_notice'))[:200]}")
             self._notice(msg)
         if "miner_updates" in msg:
+            handled.add("miner_updates")
+            ups = (msg.get("miner_updates") or {}).get("updates") if isinstance(msg.get("miner_updates"), dict) else None
+            self.note(f"miner_updates: {len(ups or [])} miner{'s' if len(ups or []) != 1 else ''} behind" + (": " + ", ".join(f"{u.get('name')} {u.get('latest')}" for u in ups if isinstance(u, dict)) if ups else ""))
             self._miner(msg.get("miner_updates"))
         if isinstance(msg.get("status_log_event"), dict):
-            self._status_event(msg["status_log_event"])
+            handled.add("status_log_event")
+            ev = msg["status_log_event"]
+            self.note(f"status_log_event: {str(ev.get('title') or '')[:200]}" + ( "   ( command reply, not an alert )" if "[HISTORY]" in str(ev.get("title") or "") else ""))
+            self._status_event(ev)
         if msg.get("interval_changed"):
+            handled.add("interval_changed")
+            self.note(f"interval_changed: {msg.get('old_interval')} -> {msg.get('new_interval')} s")
             try:
                 new = float(msg.get("new_interval"))
             except Exception:
@@ -212,6 +242,22 @@ class Core:
             if self.applied is None or abs(new - self.applied) > 0.01:
                 self.base_interval = new     # somebody else changed it: that is now the dashboard's own value
                 self.applied = None
+
+        for k in msg:
+            if k not in handled and k not in self._keys_seen:
+                self._keys_seen.add(k)
+                self.note(f"{k}: received, not used by this app ( shown once )")
+
+    def _snapshot_note(self, rigs):
+        """The worker snapshot comes every few seconds: it is logged when it changes and once a minute"""
+        n = len(rigs)
+        off = [k for k, v in rigs.items() if isinstance(v, dict) and (not v.get("online", True) or (isinstance(v.get("data"), dict) and v["data"].get("offline")))]
+        nod = [k for k, v in rigs.items() if isinstance(v, dict) and isinstance(v.get("data"), dict) and v["data"].get("no_data") and k not in off]
+        text = f"rigs snapshot: {n} workers, {len(off)} offline" + (f" ( {', '.join(sorted(off))} )" if off else "") + f", {len(nod)} without fresh data" + (f" ( {', '.join(sorted(nod))} )" if nod else "")
+        now = time.time()
+        if text != self._snap_last or now - self._snap_ts > 60:
+            self._snap_last, self._snap_ts = text, now
+            self.note(text)
 
     def _rigs(self, rigs):
         first = not self.rig_known
@@ -269,9 +315,11 @@ class Core:
     def _notice(self, msg):
         key = (msg.get("ts"), msg.get("action_notice"))
         if key in self.seen_notice:
+            self.note("   ignored: already seen")
             return
         self.seen_notice.add(key)
         if not self.rig_known:
+            self.note("   ignored: history the server resends on connect")
             return                      # the notices the server resends when a dashboard connects are history
         fail = bool(msg.get("fail"))
         self.alert("notice", "bad" if fail else "info", "Action output", str(msg.get("action_notice")))
@@ -360,6 +408,7 @@ class Core:
                 def on_open(ws):
                     self.connected = True
                     self.state_text = "Connected"
+                    self.note(f"connected to {self.ws_url()}")
                     wait_reset()
 
                 def on_message(ws, text):
@@ -377,6 +426,7 @@ class Core:
                 self.state_text = "Login refused ( check the user and password )" if e.code == 401 else f"Dashboard answered {e.code}"
             except Exception as e:
                 self.state_text = f"Not connected: {str(e)[:80]}"
+            self.note("connection closed" if self.connected else f"not connected: {self.state_text}")
             self.connected = False
             if self.stop or gen != self.generation:
                 break
@@ -604,6 +654,66 @@ def run_app():
             w.after(2000, refresh)
         refresh()
 
+    # --- log window: every message the app receives and what it did with it ---
+    log_win = {"w": None}
+
+    def open_log():
+        if log_win["w"] and log_win["w"].winfo_exists():
+            log_win["w"].lift()
+            return
+        w = tk.Toplevel(root)
+        w.title(APP_NAME + " log")
+        w.attributes("-topmost", True)
+        place_above_icon(w, 680, 400)
+        bar = tk.Frame(w)
+        bar.pack(fill="x")
+        frame = tk.Frame(w)
+        frame.pack(fill="both", expand=True)
+        txt = tk.Text(frame, font=("Consolas", 9), wrap="word", bg="#14181f", fg="#d8dee9", relief="flat")
+        sb = tk.Scrollbar(frame, command=txt.yview)
+        txt.configure(yscrollcommand=sb.set, state="disabled")
+        sb.pack(side="right", fill="y")
+        txt.pack(side="left", fill="both", expand=True)
+        for tag, col in (("alert", "#f0c85a"), ("dim", "#8a93a3"), ("bad", "#ff7b7b")):
+            txt.tag_configure(tag, foreground=col)
+        last = {"n": 0}
+        paused = tk.BooleanVar(value=False)
+
+        def clear():
+            with core.lock:
+                core.log.clear()
+            txt.configure(state="normal")
+            txt.delete("1.0", "end")
+            txt.configure(state="disabled")
+
+        def copy_all():
+            w.clipboard_clear()
+            w.clipboard_append(txt.get("1.0", "end"))
+        tk.Button(bar, text="Clear", command=clear).pack(side="left", padx=4, pady=3)
+        tk.Button(bar, text="Copy", command=copy_all).pack(side="left", padx=4)
+        tk.Checkbutton(bar, text="Pause", variable=paused).pack(side="left", padx=4)
+        tk.Label(bar, text="what the dashboard sends and what the app did with it ( newest at the bottom )", fg="#777777").pack(side="left", padx=8)
+        log_win["w"] = w
+
+        def refresh():
+            if not w.winfo_exists():
+                return
+            if not paused.get():
+                with core.lock:
+                    new = [e for e in core.log if e[0] > last["n"]]
+                if new:
+                    at_end = txt.yview()[1] >= 0.98
+                    txt.configure(state="normal")
+                    for n, ts, text in new:
+                        tag = "alert" if text.startswith("ALERT popup") else "dim" if text.startswith(("ALERT muted", "ALERT off", "   ignored", "rigs snapshot")) else "bad" if text.startswith(("not connected", "connection closed")) else ""
+                        txt.insert("end", time.strftime("%H:%M:%S", time.localtime(ts)) + "  " + text + "\n", tag)
+                        last["n"] = n
+                    txt.configure(state="disabled")
+                    if at_end:
+                        txt.see("end")
+            w.after(1000, refresh)
+        refresh()
+
     # --- settings window ---
     def open_settings():
         w = tk.Toplevel(root)
@@ -686,12 +796,14 @@ def run_app():
     def build_menu():
         iv = [pystray.MenuItem(lambda i: f"Dashboard setting ( {int(core.base_interval)} s )" if core.base_interval else "Dashboard setting", choose_interval(None), checked=interval_checked(None), radio=True)]
         iv += [pystray.MenuItem(f"{s} s", choose_interval(s), checked=interval_checked(s), radio=True) for s in INTERVALS]
-        alerts = [pystray.MenuItem(label, toggle_alert(k), checked=(lambda item, k=k: cfg["alerts"].get(k, True))) for k, label in ALERT_KINDS]
+        alerts = [pystray.MenuItem(label, toggle_alert(k), checked=(lambda item, k=k: cfg["alerts"].get(k, True))) for k, label in ALERT_KINDS if k != "noreply"]
         return pystray.Menu(
             pystray.MenuItem("Status", on_ui(open_status), default=True),
+            pystray.MenuItem("Log window", on_ui(open_log)),
             pystray.MenuItem("Open dashboard in browser", open_browser),
             pystray.MenuItem("Refresh ( this app only )", pystray.Menu(*iv)),
             pystray.MenuItem("Alerts", pystray.Menu(*alerts)),
+            pystray.MenuItem("Early warning: worker did not reply to a refresh", toggle_alert("noreply"), checked=lambda item: cfg["alerts"].get("noreply", False)),
             pystray.MenuItem("Mute all alerts", toggle_mute, checked=lambda item: bool(cfg.get("mute"))),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Settings...", on_ui(open_settings)),

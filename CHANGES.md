@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Notifier: early warning option moved to the main menu
+
+- **What:** "Early warning: worker did not reply to a refresh" is now a tick item in the main tray menu, below Alerts, instead of inside the Alerts submenu. Same setting, still off by default; Mute all alerts still silences it.
+- **Verified:** `py_compile` only; not run on Windows.
+
+## Notifier: log window
+
+- **What:** New "Log window" in the tray menu: one line per message from the dashboard ( worker snapshot summary, action_notice, miner_updates, status_log_event, interval_changed, connection changes ) and one for every alert saying whether a popup was shown, the kind is switched off, or all alerts are muted; replayed history and command replies are marked as ignored. Other message types are listed once as "not used by this app". Keeps the last 800 lines, Clear / Copy / Pause buttons. Opens above the tray icon.
+- **Verified:** `py_compile`; the log lines were produced from a fake feed ( history ignored, popup shown, switched off, muted ). NOT run: the window itself ( no tkinter / Windows here ). Action texts appear in the log window only, nothing is written to disk.
+
 ## Notifier: early warning when a worker does not reply to a refresh
 
 - **What:** New alert kind "Worker did not reply to a refresh ( early warning )" in the Alerts menu, off by default. The server already marks a worker `no_data` in the snapshot once it missed a refresh while a dashboard is open, long before it counts as offline; the app now pops up once for it, and again ( green ) when the worker answers. The first refresh interval after connecting is skipped, because the server flags every worker `no_data` until it has answered the refresh the new connection triggers.
