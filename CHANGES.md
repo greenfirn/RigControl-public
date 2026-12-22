@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Server container uses the server time zone ( miner version check time was UTC )
+
+**What:** `docker-compose.yml`: `rigcontrol-ws` now gets `TZ=${TZ:-UTC}` from `.env` ( the installer already writes `TZ=` there, only the `caddy` service read it before ). The container had no time zone, so Python's `datetime.now()` was UTC: the daily miner version check ran at the set time in UTC, `last_run_date` rolled over at UTC midnight, and log lines were UTC. The explicit "UTC" labels ( worker last seen ) stay. Update: `--update --all` adds the line to your compose ( backup kept ), or add it by hand, then `sudo docker compose up -d --force-recreate rigcontrol-ws`.
+**Verified:** YAML parses; the cause is from the compose file and the code ( `datetime.now()` in `miner_version_loop` / `check_miner_versions` ). NOT run on the real server ( I assumed the python:3.11-slim image has tzdata, which Debian slim images normally do ).
+
 ## 2026-12-21 - Main README: link to the Windows Notifier in Get started
 
 **What:** `README.md` "Get started" list has a new line right after the two dashboard server links: `Notify/windows-app` ( the Windows taskbar Notifier app ).
