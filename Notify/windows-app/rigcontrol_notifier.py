@@ -362,6 +362,7 @@ class Core:
         self.rig_info = {}              # name -> the worker's last snapshot entry ( telemetry )
         self.data_ts = {}               # name -> when this app last saw new telemetry of it
         self.snap_ts = 0.0              # when the last snapshot came
+        self.view_rev = 0               # +1 on every change the status window shows ( snapshot, miner updates, alerts ): it redraws when this changes
         self.rig_known = False          # first snapshot of this connection seen
         self.conn_ts = 0.0              # when the first snapshot of this connection came
         self.noreply = {}               # worker -> True once alerted / False while waiting: it did not answer the refresh
@@ -511,6 +512,7 @@ class Core:
         with self.lock:
             self.recent.append((time.time(), level, title))
             del self.recent[:-30]
+            self.view_rev += 1
         if self.cfg.get("mute"):
             self.note(f"ALERT muted ( all alerts muted ): {title}")
             return
@@ -576,6 +578,7 @@ class Core:
         with self.lock:
             now_ts = time.time()
             self.snap_ts = now_ts
+            self.view_rev += 1
             if first:
                 self.conn_ts = now_ts
                 self.noreply = {}
@@ -783,6 +786,7 @@ class Core:
         if isinstance(payload, dict):
             ups = [u for u in (payload.get("updates") or []) if isinstance(u, dict)]
         with self.lock:
+            self.view_rev += 1
             self.miner = ups
             seen = set(self.cfg.get("seen_miner") or [])
             fresh = []
@@ -1092,7 +1096,7 @@ def run_app():
 
     core = Core(cfg, lambda *a: ui.put(lambda: show_popup(*a)))
 
-    # --- status window: the overview list, counters every second, the list every 5 s ---
+    # --- status window: the overview list ( redrawn when a snapshot, miner update or alert came ), the counters every second ---
     def open_status():
         if status_win["w"] and status_win["w"].winfo_exists():
             status_win["w"].lift()
@@ -1126,7 +1130,7 @@ def run_app():
         for tag, col in (("bad", "#ff7b7b"), ("good", "#6fe09a"), ("warn", "#f0c85a"), ("head", "#8fb8ff"), ("dim", "#8a93a3")):
             txt.tag_configure(tag, foreground=col)
         status_win["w"] = w
-        tick5 = {"t": 0.0}
+        seen_rev = {"v": -1}
 
         def age_text(sec):
             if sec is None:
@@ -1196,11 +1200,10 @@ def run_app():
             iv = core.applied if core.applied is not None else core.base_interval
             age = (now - core.snap_ts) if core.snap_ts else None
             head.config(text=f"{core.state_text}   |   {core.base_url() or 'no dashboard address'}\n"
-                             f"data updated {age_text(age)} ago   |   dashboard refresh {int(iv) if iv else '?'} s" + ( " ( set by this app )" if core.applied is not None else "") +
-                             f"   |   list redraws in {max(0, int(5 - (now - tick5['t']) + 0.99))} s",
+                             f"data updated {age_text(age)} ago   |   dashboard refresh {int(iv) if iv else '?'} s" + ( " ( set by this app )" if core.applied is not None else ""),
                         fg="#2b8a3e" if core.connected else "#b36b00")
-            if now - tick5["t"] >= 5:
-                tick5["t"] = now
+            if core.view_rev != seen_rev["v"]:      # a snapshot, miner update or alert came: redraw ( checked every second, so at most once a second )
+                seen_rev["v"] = core.view_rev
                 redraw()
             w.after(1000, counters)
         counters()

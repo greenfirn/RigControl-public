@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Notifier status window: redraw when new data arrives, not on a 5 s timer
+
+**What:** `Core.view_rev` goes up on every worker snapshot, miner update message and alert; the status window's 1 s counter loop redraws when it changed ( so at most once a second, the scroll position is kept as before ). The "list redraws in N s" part of the header is gone, "data updated Xs ago" and "dashboard refresh N s" stay. README updated.
+**Verified:** `py_compile`; fake-feed check that a snapshot, a miner update and an alert each raise `view_rev`. NOT run on Windows ( no GUI here ).
+
 ## 2026-12-21 - Server container uses the server time zone ( miner version check time was UTC )
 
 **What:** `docker-compose.yml`: `rigcontrol-ws` now gets `TZ=${TZ:-UTC}` from `.env` ( the installer already writes `TZ=` there, only the `caddy` service read it before ). The container had no time zone, so Python's `datetime.now()` was UTC: the daily miner version check ran at the set time in UTC, `last_run_date` rolled over at UTC midnight, and log lines were UTC. The explicit "UTC" labels ( worker last seen ) stay. Update: `--update --all` adds the line to your compose ( backup kept ), or add it by hand, then `sudo docker compose up -d --force-recreate rigcontrol-ws`.
