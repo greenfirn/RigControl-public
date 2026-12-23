@@ -11944,7 +11944,7 @@ function fitSettingsWidthToBackupsToolbar(on) {
     const natural = Math.ceil(bar.getBoundingClientRect().width);
     bar.style.flexWrap = prevWrap;
     bar.style.width = prevBarW;
-    const w = Math.min(Math.round(window.innerWidth * 0.95), natural + chrome + 40);
+    const w = Math.min(Math.round(window.innerWidth * 0.95), natural + chrome + 2);
     dialog.dataset.autoWidth = "1";
     dialog.dataset.backupsAuto = "1";
     dialog.style.width = `${w}px`;

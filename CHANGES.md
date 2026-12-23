@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups tab width: no padding
+
+**What:** The auto width on Settings > Backups is now the toolbar's content width plus the dialog's own frame, no extra padding ( was +40 px ).
+
+**Verified:** `node --check`. Not run in a browser.
+
+## 2026-12-23 - Backups notes: both right justified
+
+**What:** The AWS IAM note stayed at the left when both notes fit on one line: the second note had `margin-left: auto`, which pushed it right and left the first note behind. Removed it, so both notes sit together at the right ( IAM note, pipe, database note ).
+
+**Verified:** CSS only. Not run in a browser.
+
 ## 2026-12-23 - Backups notes: pipe divider
 
 **What:** A "|" between the two notes under the Backups toolbar.
@@ -38,7 +50,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## 2026-12-23 - Backups tab: default width fits the toolbar
 
-**What:** Opening Settings > Backups sets the dialog width to the toolbar in one row plus 40 px padding ( max 95% of the window ). Not used when you resized the dialog or a width is saved; other Settings tabs get the normal default width back.
+**What:** Opening Settings > Backups sets the dialog width to the toolbar in one row ( content size, no extra padding ) ( max 95% of the window ). Not used when you resized the dialog or a width is saved; other Settings tabs get the normal default width back.
 
 **Verified:** `node --check`. Not run in a browser, check it after Ctrl+F5.
 

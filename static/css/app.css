@@ -11890,7 +11890,7 @@ body:not(.subtabs-pill) #profit-sub-tabs-2 {
     align-self: auto;
 }
 .backups-toolbar-frame .backups-hints-row .backups-hint-right {
-    margin-left: auto;
+    margin-left: 0;
     text-align: right;
 }
 
