@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - onezerominer --power-save
+
+**What:** `onezerominer` `oc_optional` now ends with `--power-save 1`; `oc_optional_note` gets a --power-save line (eg: --power-save 1 or --power-save *,1,2; level 1 to 3, works on top of OC settings, might save some watts on all algos, works better with a locked core clock).
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - onezerominer oc_optional_note text
+
+**What:** `onezerominer` `oc_optional_note` last line now reads "These are another way of adjusting the V/F curve. You typically can get the same result with just locking core clock and adding a core offset."
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - onezerominer oc_template delay + oc_optional
+
+**What:** `onezerominer` `oc_template` stays `--core-delay 5` (unchanged). New `oc_optional` `--vcore-offset 0 --vcore-target 0` with `oc_optional_note` (examples -12.5 / 768.75, another way to adjust the V/F curve).
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - rigel oc_optional
+
+**What:** `rigel` gets `oc_optional` `--no-strict-ssl` with `oc_optional_note` "disables SSL/TLS certificate verification".
+
+**Verified:** JSON parses. Not run in a browser.
+
 ## 2026-12-23 - srbminer oc_optional
 
 **What:** `srbminer`, `srbminer-multi`, `srbminer-gpu` get `oc_optional` `--gpu-vddc0 0 --gpu-xbar-ratio0 0 --gpu-xbar-min0 0 --gpu-vddc-offset0 0` (values start at 0) and `oc_optional_note` with each flag's description (oc_optional tooltip only). CPU variants untouched.

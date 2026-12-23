@@ -108,6 +108,8 @@
         "api_args": "--api-bind %API_HOST%:%API_PORT%",
         "oc_template": "--lock-cclock X --cclock 0 --lock-mclock X --mclock 0 --pl 0",
         "oc_note": "'X' to reset\nComma-separated list of values can be used to set values per-GPU\nTo skip a GPU, set the corresponding value to '_'.",
+        "oc_optional": "--no-strict-ssl",
+        "oc_optional_note": "--no-strict-ssl: disables SSL/TLS certificate verification",
         "version": "1.23.2"
     },
     "lolminer": {
@@ -210,6 +212,8 @@
         "api_port": "3001",
         "api_args": "--api-port %API_PORT%",
         "oc_template": "--core-delay 5 --cclk 0 --coff 0 --mclk 0 --moff 0 --pl 0",
+        "oc_optional": "--vcore-offset 0 --vcore-target 0 --power-save 1",
+        "oc_optional_note": "--vcore-offset: e.g. -12.5\n--vcore-target: e.g. 768.75\nThese are another way of adjusting the V/F curve. You typically can get the same result with just locking core clock and adding a core offset.\n--power-save: eg: --power-save 1 or --power-save *,1,2. It takes a level between 1 and 3 and works on top of your OC settings and might save some watts on all algos. Works better with a locked core clock.",
         "version": "1.8.7"
     },
     "keryx-miner": {
