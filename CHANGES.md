@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Notes: oc_template / oc_optional
+
+**What:** IMPORTANT-UPDATES.md (new Dec 23 entry, `--update --all` to add the fields) and FEATURES.md (Server list) describe the flightsheet **oc_template** / **oc_optional** click to fill options.
+
+**Verified:** text only.
+
 ## 2026-12-23 - Profitability: first tab on open, highlighted sub tabs
 
 **What:** Opening the Profitability tab now always shows its first sub tab (Coin Profit Panels) instead of the last one used; saving/removing an API key still stays on the current sub tab. The Profitability sub tab bars always use the highlighted look, even when the sub tab style setting is "underline".
