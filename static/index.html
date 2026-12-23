@@ -1070,15 +1070,11 @@
             <div class="cmd-body">
                 <div class="input-help" id="update-agent-text"></div>
                 <div class="input-help update-agent-gap" id="update-agent-groups"></div>
-                <div class="input-help update-agent-gap">Update = each worker gets the update for the agent it runs ( detected from what it reports ).</div>
-                <div class="input-help">Or force one kind on all selected workers: Yes = the full worker agent, No = the Pi limited agent ( limited telemetry, for a Raspberry Pi ), Windows = the Windows agent ( the worker runs its own update.bat, the miners keep running ).</div>
+                <div class="input-help update-agent-gap">Update = the selected workers, Update all = every worker the dashboard knows. Each worker gets the update for the agent it runs ( detected from what it reports ).</div>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn ok" id="btn-update-agent-auto" title="Detects the agent of each selected worker ( Windows, full Linux, Pi limited ) and sends each the matching update ( keeps your current settings )">Update</button>
                 <button class="cmd-btn ok" id="btn-update-agent-all" title="Detects the agent of EVERY worker the dashboard knows ( selected or not ) and sends each the matching update ( keeps your current settings ). Asks before it sends">Update all</button>
-                <button class="cmd-btn ok" id="btn-update-agent-yes" title="Update with the full worker agent ( keeps your current settings )">Yes</button>
-                <button class="cmd-btn ok" id="btn-update-agent-no" title="Update with the Pi limited telemetry agent ( --pi, keeps your current settings )">No</button>
-                <button class="cmd-btn ok" id="btn-update-agent-windows" title="Update a Windows agent: sends windows.agent.update, the agent runs its own update.bat ( keeps your current settings )">Windows</button>
                 <button class="cmd-btn cancel" id="btn-update-agent-cancel">Cancel</button>
             </div>
         </div>

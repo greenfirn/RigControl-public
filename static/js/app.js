@@ -317,7 +317,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
-    "btn-update-agent", "btn-update-agent-auto", "btn-update-agent-all", "btn-update-agent-yes", "btn-update-agent-no", "btn-update-agent-windows", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
+    "btn-update-agent", "btn-update-agent-auto", "btn-update-agent-all", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
     "btn-wd-send-gpu", "btn-wd-send-cpu", "btn-wd-send-aux",
@@ -25940,9 +25940,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-update-agent")?.addEventListener("click", actionUpdateAgent);
     document.getElementById("btn-update-agent-auto")?.addEventListener("click", () => runUpdateAgent("auto"));
     document.getElementById("btn-update-agent-all")?.addEventListener("click", () => runUpdateAgent("all"));
-    document.getElementById("btn-update-agent-yes")?.addEventListener("click", () => runUpdateAgent("full"));
-    document.getElementById("btn-update-agent-no")?.addEventListener("click", () => runUpdateAgent("pi"));
-    document.getElementById("btn-update-agent-windows")?.addEventListener("click", () => runUpdateAgent("windows"));
     document.getElementById("btn-update-agent-cancel")?.addEventListener("click", closeUpdateAgentModal);
     document.getElementById("btn-update-agent-close-x")?.addEventListener("click", closeUpdateAgentModal);
     document.getElementById("btn-update-server")?.addEventListener("click", handleUpdateServerClick);

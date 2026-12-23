@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Update Agent popup: only Update, Update all and Cancel
+
+**What:** The Update Agent popup lost the Yes / No / Windows buttons and the "force one kind" paragraph; it has Update ( selected workers ), Update all ( every known worker ) and Cancel. The agent kind is always detected from what each worker reports. The text line explains Update vs Update all. Their click listeners and the view-only list entries are removed; `runUpdateAgent("full" | "pi" | "windows")` stays in the code unused.
+**Verified:** `node --check`; the index.html id list differs only by the three removed button ids. NOT run in a browser.
+
 ## 2026-12-21 - Notifier status window: redraw when new data arrives, not on a 5 s timer
 
 **What:** `Core.view_rev` goes up on every worker snapshot, miner update message and alert; the status window's 1 s counter loop redraws when it changed ( so at most once a second, the scroll position is kept as before ). The "list redraws in N s" part of the header is gone, "data updated Xs ago" and "dashboard refresh N s" stay. README updated.
