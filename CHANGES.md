@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Server settings: Currency first
+
+**What:** Settings > Server > Settings: the Currency group is moved to the top of the tab.
+
+**Verified:** id list and div balance unchanged. Not run in a browser.
+
 ## 2026-12-23 - Server settings: Waiting Commands on its own line
 
 **What:** Settings > Server > Settings: Waiting Commands is on its own line below Commands ( same stacking as the notification groups ).
