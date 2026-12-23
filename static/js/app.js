@@ -16487,6 +16487,13 @@ function openFsMinerConfigModal() {
     syncFsMcPoolTokenField();
     restoreFsMcDialogSize();
     modal.classList.remove("hidden");
+    // Focus the args box so the click-to-fill tokens (e.g. oc_template) insert right away.
+    const argsEl = document.getElementById("fs-field-args");
+    if (argsEl) {
+        argsEl.focus();
+        const n = argsEl.value.length;
+        try { argsEl.setSelectionRange(n, n); } catch (e) {}
+    }
 }
 function closeFsMinerConfigModal() {
     const modal = document.getElementById("fs-miner-config-modal");

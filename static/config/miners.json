@@ -36,7 +36,7 @@
         "api_host": "127.0.0.1",
         "api_port": "4000",
         "api_args": "--api-port %API_PORT%",
-        "oc_template": "--gpu-reset-oc --gpu-delay-oc 0 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0",
+        "oc_template": "--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0",
         "version": "0.52.3"
     },
     "wildrig-ng": {
@@ -49,7 +49,7 @@
         "api_args": "--ui-plain --api-port %API_PORT%",
         "install_url_windows": "https://github.com/andru-kun/wildrig-ng/releases/download/%VERSION%/wildrig-ng-windows-%VERSION%.zip",
         "bin_windows": "wildrig-ng.exe",
-        "oc_template": "--gpu-reset-oc --gpu-delay-oc 0 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0",
+        "oc_template": "--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0",
         "version": "1.0.13"
     },
     "gminer": {
@@ -122,6 +122,7 @@
         "api_host": "127.0.0.1",
         "api_port": "21550",
         "api_args": "--api-enable --api-port %API_PORT%",
+        "oc_template": "--gpu-reset-oc --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
         "version": "3.9.5"
     },
     "srbminer-multi": {
@@ -132,6 +133,7 @@
         "api_host": "127.0.0.1",
         "api_port": "21550",
         "api_args": "--api-enable --api-port %API_PORT%",
+        "oc_template": "--gpu-reset-oc --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
         "version": "3.9.5"
     },
     "srbminer-cpu": {
@@ -142,6 +144,7 @@
         "api_host": "127.0.0.1",
         "api_port": "21551",
         "api_args": "--api-enable --api-port %API_PORT%",
+        "oc_template": "--disable-gpu --cpu-threads %CPU_THREADS%",
         "version": "3.9.5"
     },
     "srbminer-multi-cpu": {
@@ -152,6 +155,7 @@
         "api_host": "127.0.0.1",
         "api_port": "21551",
         "api_args": "--api-enable --api-port %API_PORT%",
+        "oc_template": "--disable-gpu --cpu-threads %CPU_THREADS%",
         "version": "3.9.5"
     },
     "srbminer-gpu": {
@@ -162,6 +166,7 @@
         "api_host": "127.0.0.1",
         "api_port": "21550",
         "api_args": "--api-enable --api-port %API_PORT%",
+        "oc_template": "--disable-cpu --gpu-reset-oc --oc-coffset-delayed --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
         "version": "3.9.5"
     },
     "bzminer": {
@@ -182,6 +187,7 @@
         "api_host": "127.0.0.1",
         "api_port": "3001",
         "api_args": "--api-port %API_PORT%",
+        "oc_template": "--core-delay 5 --cclk 0 --coff 0 --mclk 0 --moff 0 --pl 0",
         "version": "1.8.7"
     },
     "keryx-miner": {

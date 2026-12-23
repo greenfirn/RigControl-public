@@ -1,5 +1,28 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - wildrig oc_template delay 5
+
+**What:** `oc_template` for `wildrig-multi` and `wildrig-ng` now uses `--gpu-delay-oc 5` (was 0).
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - onezerominer oc_template
+
+**What:** Added `oc_template` for `onezerominer` in `static/config/miners.json`: `--core-delay 5 --cclk 0 --coff 0 --mclk 0 --moff 0 --pl 0`.
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - Miner config opens with the args box focused
+
+**What:** Opening the Miner config dialog now puts the cursor at the end of the ARGS box, so the click-to-fill tokens (including `oc_template`) insert straight into args without clicking it first.
+
+**Verified:** `node --check static/js/app.js`. Not run in a real browser.
+
+## 2026-12-21 - miners.json: oc_template for the SRBMiner entries
+
+**What:** `oc_template` added to the five SRBMiner entries. `srbminer-cpu` and `srbminer-multi-cpu` ( cpu flightsheets ): `--disable-gpu --cpu-threads %CPU_THREADS%`. `srbminer-gpu` ( gpu flightsheets ): `--disable-cpu --gpu-reset-oc --oc-coffset-delayed --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0`. `srbminer` and `srbminer-multi` ( general ): `--gpu-reset-oc --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0`. The click-to-fill token inserts them as saved ( `%CPU_THREADS%` stays a token the flightsheet fills in ). Which entry gets which text follows the `algo_flag` of the entry ( `--algorithm-cpu`, `--algorithm-gpu`, `--algorithm` ). Update: `--update --all` adds the new fields to your `miners.json`, then Ctrl+F5.
+**Verified:** the JSON parses; compared entry by entry with the old file: only the five `oc_template` fields were added. NOT run in a browser.
+
 ## 2026-12-21 - oc_template is saved with 0 values, inserted as it is
 
 **What:** The saved `oc_template` of `wildrig-multi` and `wildrig-ng` in `miners.json` now has `0` instead of `#` for every value ( `--gpu-reset-oc --gpu-delay-oc 0 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0` ). The flightsheet click-to-fill token inserts the text exactly as saved: the `#` -> `0` replacement in `app.js` is gone ( the two entries before this one describe the older behaviour ). TEMPLATES.md and the Miners help text updated. Your own server `miners.json` keeps what it has: a template with `#` is now inserted with the `#`, replace the two lines there ( Settings > Miners, or the replace-curl ).
