@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Safety check: the "# APPLY_TO=" line must match the workers a command goes to
+
+**What:** Before the first-line `# APPLY_TO=` is removed from the posted command, `sendCommandToSelectedRigs()` compares the workers it names with the target workers ( same set, order does not matter ). Equal = sent as before ( the normal case: the header is built from the same list ). Different = a console warning and a popup ( new modal `apply-to-mismatch-modal` ): "# APPLY_TO= from the command code does not match the dashboard selections / Command code: ... / Dashboard selection: ... / Continue using the modified worker list ?" with **Yes** = send to the workers named in the command ( only those the dashboard knows, none known = nothing sent ), **No** = send to the dashboard selection as decided before, **Cancel** ( or the x ) = send nothing ( returns null like "No workers selected" ). A header naming no workers, or no header, is not checked.
+**Verified:** `node --check`; the compare logic was run in node; the index.html id list differs only by the new modal ids. NOT run in a browser.
+
 ## 2026-12-21 - Update agent: one summary line for all the agent kinds
 
 **What:** Update / Update all send one command per agent kind ( Windows, full Linux, Pi limited ) and each kind printed its own "Started: ..." line, so there was no total. When more than one kind was sent, a last line now adds them up: "Agent update started on N workers - X OK, Y failed. The agents restart when their update is done." It appears after the last kind has all its replies ( reply batches get an `onDone` callback, `sendCommandToSelectedRigs` options take `onDone` ). With one kind only, that kind's own line is the summary as before. A worker that never replies keeps its kind, and so the total line, from finishing ( same as the per-kind lines ).

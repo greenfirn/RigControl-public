@@ -1865,6 +1865,8 @@ h1 {
 #btn-update-agent-auto,
 #btn-update-agent-all,
 #btn-update-agent-yes,
+#btn-apply-mismatch-yes,
+#btn-apply-mismatch-no,
 #btn-gpu-reset-yes,
 #btn-update-agent-no ,
 #btn-gpu-reset-no {
@@ -1878,6 +1880,8 @@ h1 {
 #btn-update-agent-auto:hover,
 #btn-update-agent-all:hover,
 #btn-update-agent-yes:hover,
+#btn-apply-mismatch-yes:hover,
+#btn-apply-mismatch-no:hover,
 #btn-gpu-reset-yes:hover,
 #btn-update-agent-no:hover ,
 #btn-gpu-reset-no:hover {
@@ -1894,6 +1898,7 @@ h1 {
 #btn-qa-cancel,
 #btn-update-server-cancel,
 #btn-update-agent-cancel ,
+#btn-apply-mismatch-cancel,
 #btn-gpu-reset-cancel {
     border-color: var(--button-close-qa-border);
     color: var(--button-close-qa-text);

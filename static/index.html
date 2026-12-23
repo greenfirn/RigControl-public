@@ -1079,6 +1079,22 @@
             </div>
         </div>
     </div>
+    <div id="apply-to-mismatch-modal" class="cmd-modal hidden">
+        <div class="cmd-dialog update-agent-dialog">
+            <div class="cmd-header">
+                <span>Worker list differs</span>
+                <button type="button" class="cmd-header-close" id="btn-apply-mismatch-close-x" title="Cancel">&#10005;</button>
+            </div>
+            <div class="cmd-body">
+                <div class="input-help" id="apply-to-mismatch-text" style="white-space: pre-line;"></div>
+            </div>
+            <div class="cmd-footer">
+                <button class="cmd-btn ok" id="btn-apply-mismatch-yes" title="Send to the workers named in the command's # APPLY_TO= line">Yes</button>
+                <button class="cmd-btn ok" id="btn-apply-mismatch-no" title="Send to the workers selected in the dashboard">No</button>
+                <button class="cmd-btn cancel" id="btn-apply-mismatch-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
     <div id="gpu-reset-modal" class="cmd-modal hidden">
         <div class="cmd-dialog update-agent-dialog">
             <div class="cmd-header">

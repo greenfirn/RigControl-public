@@ -12855,6 +12855,23 @@ function setActionOutputLabel(text) {
     pendingSendLabel = text;
     setTimeout(() => { if (pendingSendLabel === text) pendingSendLabel = null; }, 2000);
 }
+let applyToMismatchResolve = null;
+function askApplyToMismatch(named, targets) {
+    const show = (list) => (list.length > 8 ? `${list.slice(0, 8).join(", ")}, +${list.length - 8} more` : list.join(", "));
+    const modal = document.getElementById("apply-to-mismatch-modal");
+    const text = document.getElementById("apply-to-mismatch-text");
+    if (!modal || !text) return Promise.resolve("cancel");
+    if (applyToMismatchResolve) applyToMismatchResolve("cancel");
+    text.textContent = `# APPLY_TO= from the command code does not match the dashboard selections\n\nCommand code: ${show(named)}\nDashboard selection: ${show(targets)}\n\nContinue using the modified worker list ?\nYes = the command code's list, No = the dashboard selection, Cancel = send nothing.`;
+    modal.classList.remove("hidden");
+    return new Promise((resolve) => {
+        applyToMismatchResolve = (choice) => {
+            applyToMismatchResolve = null;
+            modal.classList.add("hidden");
+            resolve(choice);
+        };
+    });
+}
 async function sendCommandToSelectedRigs(command, opts) {
     let targets;
     if (cmdModalRigOverride && cmdModalRigOverride.length) {
@@ -12870,6 +12887,25 @@ async function sendCommandToSelectedRigs(command, opts) {
     if (opts && opts.toCmd) {
         const cmdOut = document.getElementById("cmd-output");
         if (cmdOut) cmdOut.textContent = "";
+    }
+    // safety check before the "# APPLY_TO=" first line is removed from what is sent: the workers it names must be the workers this goes to
+    const applyToHeader = String(command).match(/^# APPLY_TO=(.*?)\r?(?:\n|$)/);
+    if (applyToHeader) {
+        const named = applyToHeader[1].split(",").map((n) => n.trim()).filter(Boolean);
+        const sameWorkers = named.length === targets.length && named.every((n) => targets.includes(n));
+        if (named.length && !sameWorkers) {
+            console.warn("APPLY_TO header and the target workers differ", { named, targets });
+            const choice = await askApplyToMismatch(named, targets);
+            if (choice === "cancel") return null;
+            if (choice === "yes") {
+                const known = named.filter((n) => Object.prototype.hasOwnProperty.call(rigsState || {}, n));
+                if (!known.length) {
+                    alert("None of the workers named in # APPLY_TO= are known to the dashboard, nothing was sent");
+                    return null;
+                }
+                targets = known;
+            }
+        }
     }
     let sendText = "";
     if (!(opts && opts.silent)) {
@@ -25954,6 +25990,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-update-agent-auto")?.addEventListener("click", () => runUpdateAgent("auto"));
     document.getElementById("btn-update-agent-all")?.addEventListener("click", () => runUpdateAgent("all"));
     document.getElementById("btn-update-agent-cancel")?.addEventListener("click", closeUpdateAgentModal);
+    document.getElementById("btn-apply-mismatch-yes")?.addEventListener("click", () => applyToMismatchResolve && applyToMismatchResolve("yes"));
+    document.getElementById("btn-apply-mismatch-no")?.addEventListener("click", () => applyToMismatchResolve && applyToMismatchResolve("no"));
+    document.getElementById("btn-apply-mismatch-cancel")?.addEventListener("click", () => applyToMismatchResolve && applyToMismatchResolve("cancel"));
+    document.getElementById("btn-apply-mismatch-close-x")?.addEventListener("click", () => applyToMismatchResolve && applyToMismatchResolve("cancel"));
     document.getElementById("btn-update-agent-close-x")?.addEventListener("click", closeUpdateAgentModal);
     document.getElementById("btn-update-server")?.addEventListener("click", handleUpdateServerClick);
     document.getElementById("btn-update-server-compare")?.addEventListener("click", compareServerFromModal);
