@@ -11907,6 +11907,7 @@ function switchSettingsMainTab(tabName) {
     }
     document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "githubtoken");
     document.getElementById("backups-toolbar-frame")?.classList.toggle("hidden", tabName !== "backups");
+    document.getElementById("server-toolbar-frame")?.classList.toggle("hidden", tabName !== "server");
     fitSettingsWidthToBackupsToolbar(tabName === "backups");
     if (tabName === "backups") {
         const previewEl = document.getElementById("backups-preview-textarea");

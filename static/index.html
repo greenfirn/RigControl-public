@@ -4030,7 +4030,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="color-scheme-style-row">
+                <div class="color-scheme-style-row server-notif-row">
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">SMS Numbers</div>
                         <div class="settings-row-horizontal settings-row-narrow">
@@ -4103,7 +4103,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="color-scheme-style-row">
+                <div class="color-scheme-style-row server-notif-row">
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">Commands</div>
                         <div class="settings-row-horizontal settings-row-narrow">
@@ -4154,17 +4154,6 @@
                     
                 </div>
                 </div>
-            <div class="cmd-footer">
-                <div class="footer-buttons-left">
-                    <button class="cmd-btn secondary" id="btn-refresh-now" title="Send refresh to all workers">⟳ Refresh Now</button>
-                    <button class="cmd-btn secondary" id="btn-offline-ping-now" title="Manually trigger offline ping">⏰ Ping Now</button>
-                    <button class="cmd-btn secondary" id="btn-test-notification" title="Send test notification">📧 Test Alert</button>
-                </div>
-                <span id="advanced-settings-status" class="stats-status"></span>
-                <div class="footer-buttons-right">
-                    <button class="cmd-btn ok" id="btn-refresh-save" title="Apply all the server settings on this tab: refresh, offline, commands, SMS numbers and notifications">Apply</button>
-                </div>
-            </div>
             </div>
 <div class="settings-main-tab-panel hidden" data-tab-panel="stats">
               <div class="settings-col">
@@ -4493,6 +4482,19 @@
                             <div class="input-help backups-accesskeys-hint backups-hint-right">* Database actions take some time to complete, and confirm</div>
                         </div>
                     </div>
+            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="server-toolbar-frame">
+                <div class="server-toolbar">
+                <div class="footer-buttons-left">
+                    <button class="cmd-btn secondary" id="btn-refresh-now" title="Send refresh to all workers">⟳ Refresh Now</button>
+                    <button class="cmd-btn secondary" id="btn-offline-ping-now" title="Manually trigger offline ping">⏰ Ping Now</button>
+                    <button class="cmd-btn secondary" id="btn-test-notification" title="Send test notification">📧 Test Alert</button>
+                </div>
+                <span id="advanced-settings-status" class="stats-status"></span>
+                <div class="footer-buttons-right">
+                    <button class="cmd-btn ok" id="btn-refresh-save" title="Apply all the server settings on this tab: refresh, offline, commands, SMS numbers and notifications">Apply</button>
+                </div>
+                </div>
+            </div>
                 </div>
             </div>
         </div>

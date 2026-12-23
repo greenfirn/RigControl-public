@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Server settings: Waiting Commands on its own line
+
+**What:** Settings > Server > Settings: Waiting Commands is on its own line below Commands ( same stacking as the notification groups ).
+
+**Verified:** id list unchanged. Not run in a browser.
+
+## 2026-12-23 - Server settings: notification groups on separate lines
+
+**What:** Settings > Server > Settings: SMS Numbers, Docker State Change and Notification are stacked, each on its own line ( were side by side ).
+
+**Verified:** id list unchanged, CSS only. Not run in a browser.
+
+## 2026-12-23 - Server settings tab: toolbar frame
+
+**What:** Settings > Server > Settings has the same layout as Backups: the settings in the grey frame below the sub tabs and the buttons ( Refresh Now, Ping Now, Test Alert, status text, Apply ) in a toolbar frame below it, shown only on that tab. Button ids unchanged.
+
+**Verified:** `node --check`, index.html id list ( only `server-toolbar-frame` added ), div tree checked ( panels in the frame, both toolbars in the Settings body ). Not run in a browser.
+
 ## 2026-12-23 - Server settings tab: thin group borders removed
 
 **What:** Settings > Server > Settings: the thin borders around the group boxes are removed ( only the grey frame stays ), like the GitHub Token tab. Backups' list / preview boxes keep their borders.
