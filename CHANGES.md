@@ -1,5 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - oc_template is saved with 0 values, inserted as it is
+
+**What:** The saved `oc_template` of `wildrig-multi` and `wildrig-ng` in `miners.json` now has `0` instead of `#` for every value ( `--gpu-reset-oc --gpu-delay-oc 0 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0` ). The flightsheet click-to-fill token inserts the text exactly as saved: the `#` -> `0` replacement in `app.js` is gone ( the two entries before this one describe the older behaviour ). TEMPLATES.md and the Miners help text updated. Your own server `miners.json` keeps what it has: a template with `#` is now inserted with the `#`, replace the two lines there ( Settings > Miners, or the replace-curl ).
+**Verified:** the JSON parses, only the two `oc_template` values changed ( entry by entry ); `node --check`. NOT run in a browser.
+
+## 2026-12-21 - Flightsheet: "oc_template" click-to-fill token
+
+**What:** The "Click to insert into the active field" list of the flightsheet editor has a new first token, **oc_template**. Clicking it inserts the `oc_template` of the miner chosen in the MINER field ( from `miners.json`, same lookup as the other miner template values, `wildrig` = `wildrig-multi` ) at the cursor of the active field ( or in the raw text ), like the other tokens, with every lone `#` placeholder turned into `0` ( `--gpu-core-clock #` becomes `--gpu-core-clock 0`; the stored template keeps the `#` ). Its tooltip shows that template ( "oc_template of wildrig-multi: ..." ), or says the chosen miner has none / that no miner is chosen yet; with no template a click inserts nothing. The tooltip refreshes when you hover it and when the MINER field changes. `wireUpFsTemplateToken()` can now take a function for its text.
+**Verified:** `node --check`; the index.html id list differs only by `oc-template-token`. NOT run in a browser. Needs `oc_template` in your server's miners.json ( see the previous entry ).
+
+## 2026-12-21 - miners.json: optional "oc_template" ( both WildRig entries )
+
+**What:** New optional text field `oc_template` for a miner in `static/config/miners.json`: the miner's own overclock flags, one `#` per value. Set for `wildrig-multi` and `wildrig-ng`: `--gpu-reset-oc --gpu-delay-oc # --gpu-core-clock # --gpu-core-offset # --gpu-memory-clock # --gpu-memory-offset # --gpu-powerlimit #`. The Settings > Miners check ( `validateKnownMinerTemplateText` ) knows the field ( must be text ) instead of refusing it as unknown; TEMPLATES.md and the Miners help text describe it. Nothing reads the field yet, it is only stored. Your own `miners.json` on the server is kept by `--update`: add the line there ( Settings > Miners ) or replace the file ( the replace-curl ).
+**Verified:** the JSON parses, the only difference from the old file is the two added fields ( compared entry by entry ); `node --check`. NOT run in a browser.
+
 ## 2026-12-21 - Safety check: the "# APPLY_TO=" line must match the workers a command goes to
 
 **What:** Before the first-line `# APPLY_TO=` is removed from the posted command, `sendCommandToSelectedRigs()` compares the workers it names with the target workers ( same set, order does not matter ). Equal = sent as before ( the normal case: the header is built from the same list ). Different = a console warning and a popup ( new modal `apply-to-mismatch-modal` ): "# APPLY_TO= from the command code does not match the dashboard selections / Command code: ... / Dashboard selection: ... / Continue using the modified worker list ?" with **Yes** = send to the workers named in the command ( only those the dashboard knows, none known = nothing sent ), **No** = send to the dashboard selection as decided before, **Cancel** ( or the x ) = send nothing ( returns null like "No workers selected" ). A header naming no workers, or no header, is not checked.

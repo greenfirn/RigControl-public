@@ -16833,7 +16833,23 @@ function syncFsRawFromFields() {
 }
 function autoResizeFsRaw() {
 }
-function wireUpFsTemplateToken(tokenId, tokenText) {
+// the oc_template of the miner chosen in the flightsheet ( miners.json ), "" when there is none
+function fsChosenMinerOcTemplate() {
+    const name = (document.getElementById("fs-field-miner")?.value || "").trim();
+    const def = knownMinerDef(name);
+    // inserted exactly as it is saved in miners.json ( the values in it are already the 0 starting values )
+    return def && typeof def.oc_template === "string" ? def.oc_template.trim() : "";
+}
+function refreshFsOcTemplateTokenTitle() {
+    const el = document.getElementById("oc-template-token");
+    if (!el) return;
+    const name = (document.getElementById("fs-field-miner")?.value || "").trim();
+    const tpl = fsChosenMinerOcTemplate();
+    el.title = tpl
+        ? `oc_template of ${name}:\n${tpl}\n\nClick to insert it at the cursor of the active field`
+        : (name ? `The chosen miner ( ${name} ) has no oc_template in miners.json` : "Choose a miner first: this inserts the oc_template of the chosen miner ( miners.json )");
+}
+function wireUpFsTemplateToken(tokenId, tokenTextOrFn) {
     const el = document.getElementById(tokenId);
     if (!el) return;
     el.addEventListener("mousedown", (e) => {
@@ -16842,6 +16858,8 @@ function wireUpFsTemplateToken(tokenId, tokenText) {
         const isFsField = active && active.classList && active.classList.contains("fs-field-input");
         const isFsRaw = active && active.id === "fs-raw";
         if (!isFsField && !isFsRaw) return;
+        const tokenText = typeof tokenTextOrFn === "function" ? tokenTextOrFn() : tokenTextOrFn;
+        if (!tokenText) return;
         const start = active.selectionStart ?? active.value.length;
         const end = active.selectionEnd ?? active.value.length;
         active.value = active.value.slice(0, start) + tokenText + active.value.slice(end);
@@ -26411,6 +26429,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         });
     });
+    wireUpFsTemplateToken("oc-template-token", fsChosenMinerOcTemplate);
+    document.getElementById("oc-template-token")?.addEventListener("mouseenter", refreshFsOcTemplateTokenTitle);
+    document.getElementById("fs-field-miner")?.addEventListener("input", refreshFsOcTemplateTokenTitle);
+    refreshFsOcTemplateTokenTitle();
     wireUpFsTemplateToken("worker-name-token", "%WORKER_NAME%");
     wireUpFsFieldToken("wallet-field-worker-name-token", "fs-field-wallet", "%WORKER_NAME%");
     wireUpFsTemplateToken("cpu-threads-token", "%CPU_THREADS%");
