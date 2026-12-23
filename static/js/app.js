@@ -16847,6 +16847,10 @@ function fsChosenMinerOcTemplate() {
     // inserted exactly as it is saved in miners.json ( the values in it are already the 0 starting values )
     return def && typeof def.oc_template === "string" ? def.oc_template.trim() : "";
 }
+function fsChosenMinerOcOptional() {
+    const def = knownMinerDef((document.getElementById("fs-field-miner")?.value || "").trim());
+    return def && typeof def.oc_optional === "string" ? def.oc_optional.trim() : "";
+}
 function fsChosenMinerOcNote() {
     const def = knownMinerDef((document.getElementById("fs-field-miner")?.value || "").trim());
     return def && typeof def.oc_note === "string" ? def.oc_note.trim() : "";
@@ -16857,8 +16861,21 @@ function refreshFsOcTemplateTokenTitle() {
     const name = (document.getElementById("fs-field-miner")?.value || "").trim();
     const tpl = fsChosenMinerOcTemplate();
     el.title = tpl
-        ? `oc_template of ${name}:\n${tpl}${fsChosenMinerOcNote() ? "\n\nNote: " + fsChosenMinerOcNote() : ""}\n\nClick to insert it at the cursor of the active field`
+        ? `oc_template of ${name}:\n${tpl}${fsChosenMinerOcNote() ? "\n\nNote: " + fsChosenMinerOcNote() : ""}${fsChosenMinerOcOptional() ? "\n\nOptional flags: " + fsChosenMinerOcOptional() : ""}\n\nClick to insert it at the cursor of the active field`
         : (name ? `The chosen miner ( ${name} ) has no oc_template in miners.json` : "Choose a miner first: this inserts the oc_template of the chosen miner ( miners.json )");
+}
+function fsChosenMinerOcOptionalNote() {
+    const def = knownMinerDef((document.getElementById("fs-field-miner")?.value || "").trim());
+    return def && typeof def.oc_optional_note === "string" ? def.oc_optional_note.trim() : "";
+}
+function refreshFsOcOptionalTokenTitle() {
+    const el = document.getElementById("oc-optional-token");
+    if (!el) return;
+    const name = (document.getElementById("fs-field-miner")?.value || "").trim();
+    const opt = fsChosenMinerOcOptional();
+    el.title = opt
+        ? `oc_optional of ${name}:\n${opt}${fsChosenMinerOcOptionalNote() ? "\n\n" + fsChosenMinerOcOptionalNote() : ""}\n\nClick to insert it at the cursor of the active field`
+        : (name ? `The chosen miner ( ${name} ) has no oc_optional in miners.json` : "Choose a miner first: this inserts the oc_optional of the chosen miner ( miners.json )");
 }
 function wireUpFsTemplateToken(tokenId, tokenTextOrFn) {
     const el = document.getElementById(tokenId);
@@ -22162,7 +22179,7 @@ function validateKnownMinerTemplateText(text) {
     if (!obj || typeof obj !== "object" || Array.isArray(obj) || Object.keys(obj).length === 0) {
         return { ok: false, message: "Expected an object like {\"minername\": { ... }}" };
     }
-    const strFields = ["algo_flag", "pool_template", "suffix_template", "api_host", "api_args", "oc_template", "oc_note"];
+    const strFields = ["algo_flag", "pool_template", "suffix_template", "api_host", "api_args", "oc_template", "oc_note", "oc_optional", "oc_optional_note"];
     for (const [name, def] of Object.entries(obj)) {
         if (!name.trim() || name !== name.trim()) return { ok: false, message: "Miner name is empty or has spaces around it" };
         if (!def || typeof def !== "object" || Array.isArray(def)) return { ok: false, message: `"${name}" must be an object` };
@@ -26444,6 +26461,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("oc-template-token")?.addEventListener("mouseenter", refreshFsOcTemplateTokenTitle);
     document.getElementById("fs-field-miner")?.addEventListener("input", refreshFsOcTemplateTokenTitle);
     refreshFsOcTemplateTokenTitle();
+    wireUpFsTemplateToken("oc-optional-token", fsChosenMinerOcOptional);
+    document.getElementById("oc-optional-token")?.addEventListener("mouseenter", refreshFsOcOptionalTokenTitle);
+    document.getElementById("fs-field-miner")?.addEventListener("input", refreshFsOcOptionalTokenTitle);
+    refreshFsOcOptionalTokenTitle();
     wireUpFsTemplateToken("worker-name-token", "%WORKER_NAME%");
     wireUpFsFieldToken("wallet-field-worker-name-token", "fs-field-wallet", "%WORKER_NAME%");
     wireUpFsTemplateToken("cpu-threads-token", "%CPU_THREADS%");

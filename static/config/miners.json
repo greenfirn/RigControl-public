@@ -52,6 +52,8 @@
         "bin_windows": "wildrig-ng.exe",
         "oc_template": "--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0",
         "oc_note": "Use ',' to separate each GPU, '*' to skip",
+        "oc_optional": "--gpu-vddc 0 --gpu-vddc-offset 0 --gpu-msvdd-offset 0 --gpu-msvdd-min 0 --gpu-xbar-offset 0 --gpu-xbar-limit 0",
+        "oc_optional_note": "--gpu-vddc: 0 or 500..1500; unset\n--gpu-vddc-offset: -250..0; unset\n--gpu-msvdd-offset: -250..0; unset\n--gpu-msvdd-min: 0 or 500..1000; unset\n--gpu-xbar-offset: -1000..1000; unset\n--gpu-xbar-limit: 0 or 200..3500; unset",
         "version": "1.0.13"
     },
     "gminer": {
@@ -130,6 +132,8 @@
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--gpu-reset-oc --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
         "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
+        "oc_optional": "--gpu-vddc0 0 --gpu-xbar-ratio0 0 --gpu-xbar-min0 0 --gpu-vddc-offset0 0",
+        "oc_optional_note": "--gpu-vddc0: core voltage target in mV, requires a fixed core clock [NVIDIA]\n--gpu-xbar-ratio0: fabric/core clock ratio, e.g. 0.6 [dual-rail NVIDIA]\n--gpu-xbar-min0: fabric voltage minimum in mV [dual-rail NVIDIA]\n--gpu-vddc-offset0: core voltage offset, -500..0 mV; 0 skips; comma-separated per-GPU values [NVIDIA; AMD RDNA]",
         "version": "3.9.5"
     },
     "srbminer-multi": {
@@ -142,6 +146,8 @@
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--gpu-reset-oc --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
         "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
+        "oc_optional": "--gpu-vddc0 0 --gpu-xbar-ratio0 0 --gpu-xbar-min0 0 --gpu-vddc-offset0 0",
+        "oc_optional_note": "--gpu-vddc0: core voltage target in mV, requires a fixed core clock [NVIDIA]\n--gpu-xbar-ratio0: fabric/core clock ratio, e.g. 0.6 [dual-rail NVIDIA]\n--gpu-xbar-min0: fabric voltage minimum in mV [dual-rail NVIDIA]\n--gpu-vddc-offset0: core voltage offset, -500..0 mV; 0 skips; comma-separated per-GPU values [NVIDIA; AMD RDNA]",
         "version": "3.9.5"
     },
     "srbminer-cpu": {
@@ -178,6 +184,8 @@
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--disable-cpu --gpu-reset-oc --oc-coffset-delayed --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
         "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
+        "oc_optional": "--gpu-vddc0 0 --gpu-xbar-ratio0 0 --gpu-xbar-min0 0 --gpu-vddc-offset0 0",
+        "oc_optional_note": "--gpu-vddc0: core voltage target in mV, requires a fixed core clock [NVIDIA]\n--gpu-xbar-ratio0: fabric/core clock ratio, e.g. 0.6 [dual-rail NVIDIA]\n--gpu-xbar-min0: fabric voltage minimum in mV [dual-rail NVIDIA]\n--gpu-vddc-offset0: core voltage offset, -500..0 mV; 0 skips; comma-separated per-GPU values [NVIDIA; AMD RDNA]",
         "version": "3.9.5"
     },
     "bzminer": {
@@ -189,7 +197,8 @@
         "api_port": "4014",
         "api_args": "--http_port %API_PORT% --http_address %API_HOST%",
         "oc_template": "--oc-reset true --oc-delay-ms 30000 --oc_lock_core_clock 0 --oc_core_clock_offset 0 --oc_lock_memory_clock 0 --oc_memory_clock_offset 0 --oc-power-limit 0",
-        "oc_note": "comma separated values\noptional flags: --cpu_threads %CPU_THREADS% --warthog_verus_hr_target %WARTHOG_TARGET% --nc 0 --nvidia 1 --amd 0",
+        "oc_note": "comma separated values",
+        "oc_optional": "--cpu_threads %CPU_THREADS% --warthog_verus_hr_target %WARTHOG_TARGET% --nc 0 --nvidia 1 --amd 0",
         "version": "v100.96"
     },
     "onezerominer": {

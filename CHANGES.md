@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - srbminer oc_optional
+
+**What:** `srbminer`, `srbminer-multi`, `srbminer-gpu` get `oc_optional` `--gpu-vddc0 0 --gpu-xbar-ratio0 0 --gpu-xbar-min0 0 --gpu-vddc-offset0 0` (values start at 0) and `oc_optional_note` with each flag's description (oc_optional tooltip only). CPU variants untouched.
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - wildrig-ng oc_optional + oc_optional_note
+
+**What:** `wildrig-ng` only: `oc_optional` `--gpu-vddc 0 --gpu-vddc-offset 0 --gpu-msvdd-offset 0 --gpu-msvdd-min 0 --gpu-xbar-offset 0 --gpu-xbar-limit 0` (values start at 0, edit before use) and new optional field `oc_optional_note` with each flag's default/range (shown in the oc_optional tooltip only). Validator accepts the field; documented in TEMPLATES.md.
+
+**Verified:** `node --check`, JSON parses. Not run in a browser.
+
+## 2026-12-23 - oc_optional click-to-fill token
+
+**What:** New **oc_optional** token right after **oc_template** in the click-to-fill list; inserts the chosen miner's `oc_optional` at the cursor (same behaviour and tooltip as oc_template).
+
+**Verified:** `node --check`. Not run in a browser.
+
+## 2026-12-23 - oc_optional field
+
+**What:** New optional miners.json field `oc_optional`: extra optional flags, shown as "Optional flags: ..." in the oc_template token tooltip (not inserted). `bzminer` moved its optional flags from `oc_note` into `oc_optional` (`oc_note` is now "comma separated values"). Validator accepts the field; documented in TEMPLATES.md.
+
+**Verified:** `node --check`, JSON parses. Not run in a browser.
+
 ## 2026-12-23 - bzminer oc_note
 
 **What:** `bzminer` `oc_note`: "comma separated values" + "optional flags: --cpu_threads %CPU_THREADS% --warthog_verus_hr_target %WARTHOG_TARGET% --nc 0 --nvidia 1 --amd 0" (template unchanged).
