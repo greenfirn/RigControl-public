@@ -13291,7 +13291,17 @@ function runUpdateAgentDetected(all) {
     todo.forEach(([k, , key, label]) => {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
-        sendDirect(getUpdateCommand(key), { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
+        const opts = { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" };
+        if (k === "windows") {
+            // no "# APPLY_TO=" line in front: the Windows agent only recognises windows.agent.update as a single line and would hand the
+            // two lines to cmd ( "'#' is not recognized", exit 9009 ). The workers are targeted by cmdModalRigOverride anyway.
+            sendCommandToSelectedRigs(getUpdateCommand(key), opts).catch((err) => {
+                console.error("Command send failed", err);
+                alert("Failed to send command");
+            });
+        } else {
+            sendDirect(getUpdateCommand(key), opts);
+        }
     });
     if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
 }

@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-21 - Update Agent: the Windows worker failed with "'#' is not recognized" ( exit 9009 )
+
+**What:** The detected update sent every group through `sendDirect()`, which puts a `# APPLY_TO=<workers>` line in front of the command when a worker list is set ( Update does that per group ). Linux agents read that line, the Windows agent only recognises `windows.agent.update` as a SINGLE line ( `translate_linux_command` returns None when there is a newline ), so cmd got both lines and failed on the `#`. The Windows group is now sent with `sendCommandToSelectedRigs()` directly, without the `# APPLY_TO=` line ( the workers are still targeted by `cmdModalRigOverride` ). The Linux groups are sent as before. The same problem would hit any single-line Windows-agent command sent through `sendDirect` with a worker list set.
+**Verified:** `node --check`; cause read from `withCurrentCmdApplyTo`, `sendDirect` and the Windows agent's `translate_linux_command`. NOT run against a real Windows worker.
+
 ## 2026-12-21 - Update Agent popup: only Update, Update all and Cancel
 
 **What:** The Update Agent popup lost the Yes / No / Windows buttons and the "force one kind" paragraph; it has Update ( selected workers ), Update all ( every known worker ) and Cancel. The agent kind is always detected from what each worker reports. The text line explains Update vs Update all. Their click listeners and the view-only list entries are removed; `runUpdateAgent("full" | "pi" | "windows")` stays in the code unused.
