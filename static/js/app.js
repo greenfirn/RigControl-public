@@ -12878,7 +12878,7 @@ async function sendCommandToSelectedRigs(command, opts) {
         if (!(opts && opts.quiet)) setActionOutput(sendText);
         pendingSendLabel = null;
     }
-    const batch = (opts && opts.silent) ? null : startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note);
+    const batch = (opts && opts.silent) ? null : startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note, opts && opts.onDone);
     if (batch && opts && opts.quiet) batch.quiet = true;
     if (batch && opts && opts.started) batch.started = true;
     const request = fetch(`${API}/command`, {
@@ -12900,8 +12900,8 @@ async function sendCommandToSelectedRigs(command, opts) {
 // every reply is printed as it arrives ( Send Cmd sends in the Send Cmd output, the rest in the action output ); once all workers have replied one summary line follows
 const REPLY_BATCH_LIMIT = 20;
 let replyBatches = [];
-function startReplyBatch(targets, toCmd, label, note) {
-    const batch = { id: null, targets: new Set(targets), rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd, label, note };
+function startReplyBatch(targets, toCmd, label, note, onDone) {
+    const batch = { id: null, targets: new Set(targets), rigs: new Set(targets), total: targets.length, ok: 0, failed: 0, toCmd, label, note, onDone };
     replyBatches.push(batch);
     if (replyBatches.length > REPLY_BATCH_LIMIT) replyBatches.shift();
     return batch;
@@ -12918,6 +12918,7 @@ function findReplyBatch(r) {
     return null;
 }
 function finishReplyBatch(batch) {
+    if (typeof batch.onDone === "function") { try { batch.onDone(batch); } catch (e) { console.error("reply batch onDone failed", e); } }
     if (batch.quiet) return;
     const result = batch.total === 1
         ? (batch.ok ? "OK" : "failed")
@@ -13289,10 +13290,21 @@ function runUpdateAgentDetected(all) {
         if (!window.confirm(`Update the agent on ALL workers ( selected or not )?\n\n${lines.join("\n")}\n\nThe agents keep your settings and restart when the update is done.`)) return;
     }
     closeUpdateAgentModal();
+    // each kind prints its own "Started: ..." line when its workers have replied; with more than one kind one line adds them up
+    const sum = { groups: 0, workers: 0, ok: 0, failed: 0 };
+    const onDone = (batch) => {
+        sum.groups++;
+        sum.workers += batch.total;
+        sum.ok += batch.ok;
+        sum.failed += batch.failed;
+        if (todo.length > 1 && sum.groups === todo.length) {
+            setActionOutput(`Agent update started on ${sum.workers} workers - ${sum.ok} OK, ${sum.failed} failed. The agents restart when their update is done.`);
+        }
+    };
     todo.forEach(([k, , key, label]) => {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
-        sendDirect(getUpdateCommand(key), { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
+        sendDirect(getUpdateCommand(key), { started: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
     });
     if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
 }
