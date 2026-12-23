@@ -37,6 +37,7 @@
         "api_port": "4000",
         "api_args": "--api-port %API_PORT%",
         "oc_template": "--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0",
+        "oc_note": "Use ',' to separate each GPU, '*' to skip",
         "version": "0.52.3"
     },
     "wildrig-ng": {
@@ -50,6 +51,7 @@
         "install_url_windows": "https://github.com/andru-kun/wildrig-ng/releases/download/%VERSION%/wildrig-ng-windows-%VERSION%.zip",
         "bin_windows": "wildrig-ng.exe",
         "oc_template": "--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0",
+        "oc_note": "Use ',' to separate each GPU, '*' to skip",
         "version": "1.0.13"
     },
     "gminer": {
@@ -103,7 +105,7 @@
         "api_port": "5000",
         "api_args": "--api-bind %API_HOST%:%API_PORT%",
         "oc_template": "--lock-cclock X --cclock 0 --lock-mclock X --mclock 0 --pl 0",
-        "oc_note": "'X' to reset",
+        "oc_note": "'X' to reset\nComma-separated list of values can be used to set values per-GPU\nTo skip a GPU, set the corresponding value to '_'.",
         "version": "1.23.2"
     },
     "lolminer": {
@@ -114,6 +116,8 @@
         "api_host": "127.0.0.1",
         "api_port": "8020",
         "api_args": "--apiport %API_PORT% --apihost %API_HOST%",
+        "oc_template": "--cclk 0 --coff 0 --mclk 0 --moff 0 --pl 0",
+        "oc_note": "Cards are separated with ',', '*' to skip",
         "version": "1.98a"
     },
     "srbminer": {
@@ -125,6 +129,7 @@
         "api_port": "21550",
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--gpu-reset-oc --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
+        "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
         "version": "3.9.5"
     },
     "srbminer-multi": {
@@ -136,6 +141,7 @@
         "api_port": "21550",
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--gpu-reset-oc --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
+        "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
         "version": "3.9.5"
     },
     "srbminer-cpu": {
@@ -147,6 +153,7 @@
         "api_port": "21551",
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--disable-gpu --cpu-threads %CPU_THREADS%",
+        "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
         "version": "3.9.5"
     },
     "srbminer-multi-cpu": {
@@ -158,6 +165,7 @@
         "api_port": "21551",
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--disable-gpu --cpu-threads %CPU_THREADS%",
+        "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
         "version": "3.9.5"
     },
     "srbminer-gpu": {
@@ -169,6 +177,7 @@
         "api_port": "21550",
         "api_args": "--api-enable --api-port %API_PORT%",
         "oc_template": "--disable-cpu --gpu-reset-oc --oc-coffset-delayed --gpu-id 0 --gpu-cclock0 0 --gpu-coffset0 0 --gpu-mclock0 0 --gpu-moffset0 0 --gpu-plimit0 0",
+        "oc_note": "Separate values with ','\n--gpu-id's must be chosen for gpu oc's",
         "version": "3.9.5"
     },
     "bzminer": {

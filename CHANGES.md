@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - oc_note separators quoted
+
+**What:** Separator/skip symbols in the `oc_note` texts are now quoted the same way: lolminer, wildrig-multi, wildrig-ng (`','`, `'*'`) and rigel (`'_'`).
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - srbminer oc_note
+
+**What:** `oc_note` ("Separate values with ','" / "--gpu-id's must be chosen for gpu oc's") added to srbminer, srbminer-multi, srbminer-cpu, srbminer-multi-cpu, srbminer-gpu.
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - wildrig oc_note
+
+**What:** `oc_note` "Use comma to separate each GPU, * to skip" added to wildrig-multi, wildrig-ng.
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - rigel oc_note extended
+
+**What:** `rigel` `oc_note` now also says comma-separated values set per-GPU and `_` skips a GPU (kept "'X' to reset"; lines separated with `\n`, shown as separate lines in the tooltip).
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - lolminer oc_template + oc_note
+
+**What:** `lolminer` gets `oc_template` `--cclk 0 --coff 0 --mclk 0 --moff 0 --pl 0` and `oc_note` "Cards are separated with a comma, * to skip".
+
+**Verified:** JSON parses. Not run in a browser.
+
 ## 2026-12-23 - rigel oc_template + oc_note
 
 **What:** `rigel` gets `oc_template` `--lock-cclock X --cclock 0 --lock-mclock X --mclock 0 --pl 0` and a new optional `oc_note` (`'X' to reset`) shown in the oc_template token's tooltip. The Settings > Miners validator now accepts `oc_template` and `oc_note` (they were missing from its allowed fields). Documented in TEMPLATES.md.
