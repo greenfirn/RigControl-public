@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - rigel oc_template + oc_note
+
+**What:** `rigel` gets `oc_template` `--lock-cclock X --cclock 0 --lock-mclock X --mclock 0 --pl 0` and a new optional `oc_note` (`'X' to reset`) shown in the oc_template token's tooltip. The Settings > Miners validator now accepts `oc_template` and `oc_note` (they were missing from its allowed fields). Documented in TEMPLATES.md.
+
+**Verified:** `node --check`, JSON parses. Not run in a browser.
+
 ## 2026-12-23 - wildrig oc_template delay 5
 
 **What:** `oc_template` for `wildrig-multi` and `wildrig-ng` now uses `--gpu-delay-oc 5` (was 0).

@@ -102,6 +102,8 @@
         "api_host": "127.0.0.1",
         "api_port": "5000",
         "api_args": "--api-bind %API_HOST%:%API_PORT%",
+        "oc_template": "--lock-cclock X --cclock 0 --lock-mclock X --mclock 0 --pl 0",
+        "oc_note": "'X' to reset",
         "version": "1.23.2"
     },
     "lolminer": {

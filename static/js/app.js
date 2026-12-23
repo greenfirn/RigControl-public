@@ -16847,13 +16847,17 @@ function fsChosenMinerOcTemplate() {
     // inserted exactly as it is saved in miners.json ( the values in it are already the 0 starting values )
     return def && typeof def.oc_template === "string" ? def.oc_template.trim() : "";
 }
+function fsChosenMinerOcNote() {
+    const def = knownMinerDef((document.getElementById("fs-field-miner")?.value || "").trim());
+    return def && typeof def.oc_note === "string" ? def.oc_note.trim() : "";
+}
 function refreshFsOcTemplateTokenTitle() {
     const el = document.getElementById("oc-template-token");
     if (!el) return;
     const name = (document.getElementById("fs-field-miner")?.value || "").trim();
     const tpl = fsChosenMinerOcTemplate();
     el.title = tpl
-        ? `oc_template of ${name}:\n${tpl}\n\nClick to insert it at the cursor of the active field`
+        ? `oc_template of ${name}:\n${tpl}${fsChosenMinerOcNote() ? "\n\nNote: " + fsChosenMinerOcNote() : ""}\n\nClick to insert it at the cursor of the active field`
         : (name ? `The chosen miner ( ${name} ) has no oc_template in miners.json` : "Choose a miner first: this inserts the oc_template of the chosen miner ( miners.json )");
 }
 function wireUpFsTemplateToken(tokenId, tokenTextOrFn) {
@@ -22158,7 +22162,7 @@ function validateKnownMinerTemplateText(text) {
     if (!obj || typeof obj !== "object" || Array.isArray(obj) || Object.keys(obj).length === 0) {
         return { ok: false, message: "Expected an object like {\"minername\": { ... }}" };
     }
-    const strFields = ["algo_flag", "pool_template", "suffix_template", "api_host", "api_args"];
+    const strFields = ["algo_flag", "pool_template", "suffix_template", "api_host", "api_args", "oc_template", "oc_note"];
     for (const [name, def] of Object.entries(obj)) {
         if (!name.trim() || name !== name.trim()) return { ok: false, message: "Miner name is empty or has spaces around it" };
         if (!def || typeof def !== "object" || Array.isArray(def)) return { ok: false, message: `"${name}" must be an object` };
