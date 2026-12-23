@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups: frame overlap fixed
+
+**What:** The toolbar frame was pulled up over the bottom edge of the tabs frame ( negative margin written for a 24 px gap, the real gap is 4 px ). Now an 8 px space between the two frames, the wrapper keeps the 4 px gap the Settings body had.
+
+**Verified:** CSS values only, from your screenshot. Not run in a browser.
+
 ## 2026-12-23 - Backups tab: default width fits the toolbar
 
 **What:** Opening Settings > Backups sets the dialog width to the toolbar in one row plus 40 px padding ( max 95% of the window ). Not used when you resized the dialog or a width is saved; other Settings tabs get the normal default width back.
