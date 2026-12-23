@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - link arrow on the miner name
+
+**What:** The linked miner name ( MINER label and Miner configuration title ) now ends with a link arrow, e.g. "rigel ↗".
+
+**Verified:** `node --check`. Not run in a browser.
+
+## 2026-12-23 - Notes: project_home
+
+**What:** IMPORTANT-UPDATES.md (Dec 23 entry) and FEATURES.md ( oc_template / oc_optional bullet ) now also describe `project_home` and the linked miner name on the MINER label and the miner configuration title.
+
+**Verified:** text only.
+
 ## 2026-12-23 - rabid-miner-cpu project_home
 
 **What:** `rabid-miner-cpu` gets `project_home` `https://gitlab.com/rabidmining/xmrig-rabid` ( the GitLab project its releases link in the repo points to ).

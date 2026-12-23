@@ -16341,7 +16341,7 @@ function refreshFsMinerHomeLink() {
     link.href = home;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = name;
+    link.textContent = name + " \u2197";
     link.title = home;
     box.appendChild(link);
 }
@@ -16362,7 +16362,7 @@ function updateFsMinerConfigTitle() {
             link.href = home;
             link.target = "_blank";
             link.rel = "noopener noreferrer";
-            link.textContent = minerName;
+            link.textContent = minerName + " \u2197";
             link.title = home;
             titleEl.appendChild(link);
         }
