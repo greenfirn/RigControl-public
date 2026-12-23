@@ -10299,7 +10299,7 @@ function switchViewTab(tabName) {
     }
     if (tabName === "gpus") renderGpusTab();
     if (tabName === "cpus") renderCpusTab();
-    if (tabName === "profitability") loadProfitability();
+    if (tabName === "profitability") loadProfitability(true);
     applyActiveTabDefaultWidth(true);
     updateActionStats();
 }
@@ -23794,7 +23794,7 @@ async function saveProfitKwh(el) {
         profitStatus(`Not saved ( ${err.message} )`);
     }
 }
-async function loadProfitability() {
+async function loadProfitability(openFirstTab) {
     loadProfitKwh();
     try {
         const res = await fetch(`${API}/api/profitability`);
@@ -23875,7 +23875,7 @@ async function loadProfitability() {
         if (typed[sub.id]) profitKeyEl(panel).value = typed[sub.id];
         profitShowResult(sub, sub);
     });
-    const want = localStorage.getItem("profitSubTab");
+    const want = openFirstTab ? "__coins" : localStorage.getItem("profitSubTab");
     profitSelectSub(want === "__coins" || profitTabs.some((t) => t.id === want) ? want : "__coins");
 }
 async function saveProfitKey(sub) {

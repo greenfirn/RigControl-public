@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Profitability: first tab on open, highlighted sub tabs
+
+**What:** Opening the Profitability tab now always shows its first sub tab (Coin Profit Panels) instead of the last one used; saving/removing an API key still stays on the current sub tab. The Profitability sub tab bars always use the highlighted look, even when the sub tab style setting is "underline".
+
+**Verified:** `node --check`. CSS not checked in a browser.
+
 ## 2026-12-23 - onezerominer --power-save
 
 **What:** `onezerominer` `oc_optional` now ends with `--power-save 1`; `oc_optional_note` gets a --power-save line (eg: --power-save 1 or --power-save *,1,2; level 1 to 3, works on top of OC settings, might save some watts on all algos, works better with a locked core clock).

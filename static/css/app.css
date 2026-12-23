@@ -11796,3 +11796,33 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
     width: 22px;
     cursor: pointer;
 }
+
+/* Profitability sub tabs always use the highlighted look, never the underline */
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn,
+body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn {
+    height: max(26px, calc(var(--font-size-tab) * 2.4));
+    padding: 0 14px;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: var(--font-size-tab);
+}
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn:hover,
+body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn:hover {
+    background: var(--tab-hover-bg);
+}
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active,
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active:hover,
+body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn.active,
+body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn.active:hover {
+    background: color-mix(in srgb, var(--text-accent) 16%, transparent);
+    text-decoration: none;
+}
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active::before,
+body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn.active::before {
+    display: block;
+}
+body:not(.subtabs-pill) #profit-sub-tabs,
+body:not(.subtabs-pill) #profit-sub-tabs-2 {
+    gap: 4px;
+    padding-bottom: 8px;
+}
