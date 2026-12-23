@@ -3889,6 +3889,7 @@
                 <span id="backups-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
+            <div class="settings-tabs-frame" id="settings-tabs-frame">
             <div class="settings-main-tabs" id="settings-main-tabs">
                 <button type="button" class="settings-main-tab-btn active" id="settings-main-tab-btn-docs" data-tab-panel="docs">Docs</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-miners" data-tab-panel="miners">Miners</button>
@@ -4423,7 +4424,39 @@
                             placeholder="Select file(s) above, click Preview Items, then click an item on the left to see its raw contents here."
                         ></textarea>
                     </div>
-                    <div class="tab-toolbar-frame backups-toolbar-frame">
+                </div>
+            </div>
+            <div class="settings-main-tab-panel" data-tab-panel="docs">
+                <div class="settings-section docs-viewer-section">
+                    <div class="docs-viewer-bar">
+                        <select id="docs-select" class="docs-select" title="Pick a page, it is loaded live from GitHub">
+                            <option value="rigcontrol_agent/README.md#new-or-outdated-worker-certificates-and-signed-commands" title="Install the agent, certificates and signed commands for a new worker">Add a new worker</option>
+                            <option value="SERVICES.md" title="Install and remove commands for every worker service: agent, miner-control, watchdog, scheduler, fan curve, with copy buttons">Services</option>
+                            <option value="COMMANDS.md" title="Copy-paste commands: update the agent, watchdog, miner scripts, miner-control">Commands</option>
+                            <option value="rigcontrol_agent/README.md#windows-worker---install" title="Install the agent on a Windows worker with update.bat, then certificates and signed commands">Add a Windows worker</option>
+                            <option value="rigcontrol_agent/README.md" title="Agent install, update notes, miner API ports and miner scripts">Agent README (Ubuntu worker)</option>
+                            <option value="rigcontrol_agent/step-by-step.md" title="Agent install step by step: certificates, signed commands, miner api ports, idle mining">Agent step-by-step (Ubuntu worker)</option>
+                            <option value="TEMPLATES.md" title="Known miner templates ( Settings > Miners ): what they hold, Add/Edit miner template, Miner version update">Miner templates</option>
+                            <option value="rigcontrol_dashboard_server_pi/README.md" title="Dashboard server install, certificates, broker topic rules and update notes">Server README (Raspberry Pi / Ubuntu)</option>
+                            <option value="rigcontrol_dashboard_server_pi/step-by-step.md" title="Dashboard server install step by step: certificates, signed commands, broker topic rules">Server step-by-step (Raspberry Pi / Ubuntu)</option>
+                            <option value="rigcontrol_dashboard_server_windows/README.md" title="Dashboard server on Windows">Server README (Windows)</option>
+                            <option value="rigcontrol_dashboard_server_windows/step-by-step.md" title="Dashboard server on Windows step by step">Server step-by-step (Windows)</option>
+                            <option value="Miner-scripts/README.md#update-the-miner-scripts" title="Command to update the miner scripts on a worker">Update the miner scripts</option>
+                            <option value="Miner-scripts/README.md" title="Miner install paths and custom miner scripts">Miner scripts README</option>
+                            <option value="IMPORTANT-UPDATES.md" title="what changed and what to update, newest first">Important update notes</option>
+                            <option value="FEATURES.md" title="Feature list">Features</option>
+                            <option value="README.md" title="Overview, feature highlights and getting started">Main README</option>
+                        </select>
+                        <button type="button" class="cmd-btn" id="btn-docs-back" title="Back to the previous page" disabled>Back</button>
+                        <button type="button" class="cmd-btn" id="btn-docs-reload" title="Load this page again from GitHub">Reload</button>
+                        <a id="docs-open-github" class="docs-open-github" href="https://github.com/greenfirn/RigControl-public" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+                    </div>
+                    <div class="docs-viewer-status input-help" id="docs-viewer-status">Loaded live from GitHub ( needs internet access in this browser )</div>
+                    <div class="docs-md" id="docs-viewer"></div>
+                </div>
+                    </div>
+            </div>
+                    <div class="tab-toolbar-frame backups-toolbar-frame hidden" id="backups-toolbar-frame">
                         <div class="backups-toolbar">
                             <div class="backups-toolbar-group backups-toolbar-first">
                                 <button class="cmd-btn secondary" id="btn-backups-check-config">Check Config</button>
@@ -4456,37 +4489,6 @@
                             </div>
                         </div>
                         <div class="input-help backups-accesskeys-hint">Create an AWS IAM user with DynamoDB read/write/execute access, export its accessKeys.csv, then import it here.</div>
-                    </div>
-                </div>
-            </div>
-            <div class="settings-main-tab-panel" data-tab-panel="docs">
-                <div class="settings-section docs-viewer-section">
-                    <div class="docs-viewer-bar">
-                        <select id="docs-select" class="docs-select" title="Pick a page, it is loaded live from GitHub">
-                            <option value="rigcontrol_agent/README.md#new-or-outdated-worker-certificates-and-signed-commands" title="Install the agent, certificates and signed commands for a new worker">Add a new worker</option>
-                            <option value="SERVICES.md" title="Install and remove commands for every worker service: agent, miner-control, watchdog, scheduler, fan curve, with copy buttons">Services</option>
-                            <option value="COMMANDS.md" title="Copy-paste commands: update the agent, watchdog, miner scripts, miner-control">Commands</option>
-                            <option value="rigcontrol_agent/README.md#windows-worker---install" title="Install the agent on a Windows worker with update.bat, then certificates and signed commands">Add a Windows worker</option>
-                            <option value="rigcontrol_agent/README.md" title="Agent install, update notes, miner API ports and miner scripts">Agent README (Ubuntu worker)</option>
-                            <option value="rigcontrol_agent/step-by-step.md" title="Agent install step by step: certificates, signed commands, miner api ports, idle mining">Agent step-by-step (Ubuntu worker)</option>
-                            <option value="TEMPLATES.md" title="Known miner templates ( Settings > Miners ): what they hold, Add/Edit miner template, Miner version update">Miner templates</option>
-                            <option value="rigcontrol_dashboard_server_pi/README.md" title="Dashboard server install, certificates, broker topic rules and update notes">Server README (Raspberry Pi / Ubuntu)</option>
-                            <option value="rigcontrol_dashboard_server_pi/step-by-step.md" title="Dashboard server install step by step: certificates, signed commands, broker topic rules">Server step-by-step (Raspberry Pi / Ubuntu)</option>
-                            <option value="rigcontrol_dashboard_server_windows/README.md" title="Dashboard server on Windows">Server README (Windows)</option>
-                            <option value="rigcontrol_dashboard_server_windows/step-by-step.md" title="Dashboard server on Windows step by step">Server step-by-step (Windows)</option>
-                            <option value="Miner-scripts/README.md#update-the-miner-scripts" title="Command to update the miner scripts on a worker">Update the miner scripts</option>
-                            <option value="Miner-scripts/README.md" title="Miner install paths and custom miner scripts">Miner scripts README</option>
-                            <option value="IMPORTANT-UPDATES.md" title="what changed and what to update, newest first">Important update notes</option>
-                            <option value="FEATURES.md" title="Feature list">Features</option>
-                            <option value="README.md" title="Overview, feature highlights and getting started">Main README</option>
-                        </select>
-                        <button type="button" class="cmd-btn" id="btn-docs-back" title="Back to the previous page" disabled>Back</button>
-                        <button type="button" class="cmd-btn" id="btn-docs-reload" title="Load this page again from GitHub">Reload</button>
-                        <a id="docs-open-github" class="docs-open-github" href="https://github.com/greenfirn/RigControl-public" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
-                    </div>
-                    <div class="docs-viewer-status input-help" id="docs-viewer-status">Loaded live from GitHub ( needs internet access in this browser )</div>
-                    <div class="docs-md" id="docs-viewer"></div>
-                </div>
                     </div>
                 </div>
             </div>

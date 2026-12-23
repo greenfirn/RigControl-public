@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups tab: default width fits the toolbar
+
+**What:** Opening Settings > Backups sets the dialog width to the toolbar in one row plus 40 px padding ( max 95% of the window ). Not used when you resized the dialog or a width is saved; other Settings tabs get the normal default width back.
+
+**Verified:** `node --check`. Not run in a browser, check it after Ctrl+F5.
+
+## 2026-12-23 - Backups: frame around the tabs and content
+
+**What:** On Settings > Backups a grey frame now surrounds the tab rows and everything above the toolbar; the toolbar ( own frame ) sits below it. The frame only shows on the Backups tab. Both frames use `--border-frame`, the same variable as the other tab frames, so they follow the theme ( Themes > Colors > Tab Frame Border, dark flat ). The toolbar moved out of the Backups panel ( new wrapper `settings-tabs-frame` inside the Settings body, toolbar `backups-toolbar-frame` shown only on the Backups tab ).
+
+**Verified:** `node --check`, div balance of the Settings modal, index.html id list compared ( only the two new ids ). Not run in a browser, check the layout and the other Settings tabs after Ctrl+F5 ( the wrapper is around all of them, unframed ).
+
 ## 2026-12-23 - Backups: preview list beside the file list
 
 **What:** Removed the "* Database actions take some time to complete, and confirm" note. The preview items list moved from the left of the preview area to where the buttons used to be, to the right of the file list ( the drag bar between the two is back, it resizes the file list ); the preview text box now uses the full width below. An old saved preview list width is ignored.

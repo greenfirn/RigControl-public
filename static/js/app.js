@@ -11905,6 +11905,9 @@ function switchSettingsMainTab(tabName) {
             loadMappingsConfigTab();
         }
     }
+    document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups");
+    document.getElementById("backups-toolbar-frame")?.classList.toggle("hidden", tabName !== "backups");
+    fitSettingsWidthToBackupsToolbar(tabName === "backups");
     if (tabName === "backups") {
         const previewEl = document.getElementById("backups-preview-textarea");
         if (previewEl) previewEl.value = "";
@@ -11914,6 +11917,37 @@ function switchSettingsMainTab(tabName) {
         restoreBackupsSizers();
         loadBackupFiles();
     }
+}
+// Settings > Backups: the dialog is as wide as the toolbar in one row plus some padding ( unless the user resized it or saved a width ), other Settings tabs get the normal default width back
+function fitSettingsWidthToBackupsToolbar(on) {
+    const container = document.getElementById("refresh-modal");
+    const dialog = container && container.querySelector(".cmd-dialog");
+    if (!dialog) return;
+    if (!on) {
+        if (dialog.dataset.backupsAuto) {
+            delete dialog.dataset.backupsAuto;
+            delete dialog.dataset.autoWidth;
+            dialog.style.width = "";
+            applyDefaultTabWidth("refresh-modal");
+        }
+        return;
+    }
+    if (dialog.dataset.userWidth) return;
+    try { if (localStorage.getItem("rigcontrol_refresh_modal_width")) return; } catch (e) {}
+    const frame = document.getElementById("backups-toolbar-frame");
+    const bar = frame && frame.querySelector(".backups-toolbar");
+    if (!frame || !bar || container.classList.contains("hidden")) return;
+    const chrome = Math.max(0, Math.round(dialog.getBoundingClientRect().width - bar.getBoundingClientRect().width));
+    const prevWrap = bar.style.flexWrap, prevBarW = bar.style.width;
+    bar.style.flexWrap = "nowrap";
+    bar.style.width = "max-content";
+    const natural = Math.ceil(bar.getBoundingClientRect().width);
+    bar.style.flexWrap = prevWrap;
+    bar.style.width = prevBarW;
+    const w = Math.min(Math.round(window.innerWidth * 0.95), natural + chrome + 40);
+    dialog.dataset.autoWidth = "1";
+    dialog.dataset.backupsAuto = "1";
+    dialog.style.width = `${w}px`;
 }
 function initColorSchemeTabs() {
     const tabBar = document.getElementById("color-scheme-tabs");

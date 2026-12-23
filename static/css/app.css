@@ -7358,7 +7358,8 @@ body.nav-collapsed .view-tab {
     justify-content: flex-end;
     gap: 10px;
 }
-#backups-modal .backups-missing-only-label {
+#backups-modal .backups-missing-only-label,
+.backups-toolbar-frame .backups-missing-only-label {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -7366,7 +7367,8 @@ body.nav-collapsed .view-tab {
     color: var(--text-secondary);
     cursor: pointer;
 }
-#backups-modal .backups-accesskeys-hint {
+#backups-modal .backups-accesskeys-hint,
+.backups-toolbar-frame .backups-accesskeys-hint {
     align-self: stretch;
     text-align: left;
 }
@@ -7405,14 +7407,16 @@ body.nav-collapsed .view-tab {
     margin: 0;
     resize: none;
 }
-#backups-modal .backups-preview-source-toggle {
+#backups-modal .backups-preview-source-toggle,
+.backups-toolbar-frame .backups-preview-source-toggle {
     display: flex;
     align-items: center;
     gap: 12px;
     font-size: var(--font-size-input);
     color: var(--text-secondary);
 }
-#backups-modal .backups-preview-source-toggle label {
+#backups-modal .backups-preview-source-toggle label,
+.backups-toolbar-frame .backups-preview-source-toggle label {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -11833,25 +11837,42 @@ body:not(.subtabs-pill) #profit-sub-tabs-2 {
 }
 
 /* Backups tab: the buttons are in a toolbar at the bottom of the tab */
-#backups-modal .backups-toolbar {
+.backups-toolbar-frame .backups-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 24px;
 }
-#backups-modal .backups-toolbar-group {
+.backups-toolbar-frame .backups-toolbar-group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
 }
-#backups-modal .backups-toolbar-middle {
+.backups-toolbar-frame .backups-toolbar-middle {
     flex: 1 1 auto;
     justify-content: center;
 }
-#backups-modal .backups-toolbar-last {
+.backups-toolbar-frame .backups-toolbar-last {
     margin-left: auto;
 }
-#backups-modal .backups-toolbar-frame .backups-accesskeys-hint {
+.backups-toolbar-frame .backups-accesskeys-hint {
     margin-top: 6px;
+}
+
+/* Settings > Backups: grey frame ( --border-frame, follows the theme ) around the tabs and the tab content, the toolbar below it */
+#refresh-modal .settings-tabs-frame {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+}
+#refresh-modal .settings-tabs-frame.backups-framed {
+    border: 2px solid var(--border-frame);
+    border-radius: 6px;
+    padding: 8px;
+    box-sizing: border-box;
+}
+#refresh-modal .settings-tabs-frame.backups-framed + .backups-toolbar-frame {
+    margin-top: -16px;
 }
