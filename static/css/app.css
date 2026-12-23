@@ -11966,3 +11966,15 @@ body:not(.subtabs-pill) #profit-sub-tabs-2 {
 .backups-toolbar-frame.hidden {
     display: none;
 }
+
+/* GitHub Token tab: the grey frame is around the content, no thin border inside it */
+#refresh-modal .settings-main-tab-panel[data-tab-panel="githubtoken"] .color-scheme-style-row > .color-scheme-group {
+    border: 0;
+    padding: 0;
+}
+
+/* Server > Settings tab: the grey frame is around the content, no thin borders on the group boxes inside it */
+#refresh-modal .settings-main-tab-panel[data-tab-panel="server"] .color-scheme-group {
+    border: 0;
+    padding: 0;
+}

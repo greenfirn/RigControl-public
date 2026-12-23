@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Server settings tab: thin group borders removed
+
+**What:** Settings > Server > Settings: the thin borders around the group boxes are removed ( only the grey frame stays ), like the GitHub Token tab. Backups' list / preview boxes keep their borders.
+
+**Verified:** CSS only. Not run in a browser.
+
+## 2026-12-23 - GitHub Token tab: grey frame, no thin border
+
+**What:** Settings > Server > GitHub Token: the content gets the grey frame below the sub tabs ( same as Backups / Settings ) and the thin border of the inner group box is removed.
+
+**Verified:** `node --check`. Not run in a browser.
+
+## 2026-12-23 - Server settings tab: frame below the sub tabs
+
+**What:** The Settings > Server > Settings tab content gets the same grey frame as Backups ( below the sub tabs, not around them ).
+
+**Verified:** `node --check`. Not run in a browser.
+
+## 2026-12-23 - Backups: frame below both tab rows
+
+**What:** The grey frame on Settings > Backups now starts under the sub tab row, so neither the main tabs nor the sub tabs are inside it, only the tab content above the toolbar.
+
+**Verified:** index.html id list unchanged, div balance unchanged. Not run in a browser.
+
 ## 2026-12-23 - Backups toolbar only on the Backups tab
 
 **What:** The toolbar had the `hidden` class but no CSS rule hid it ( `hidden` is per element in this stylesheet ), so it showed on every Settings tab. Added `.backups-toolbar-frame.hidden { display: none }`.

@@ -11905,7 +11905,7 @@ function switchSettingsMainTab(tabName) {
             loadMappingsConfigTab();
         }
     }
-    document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups");
+    document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "githubtoken");
     document.getElementById("backups-toolbar-frame")?.classList.toggle("hidden", tabName !== "backups");
     fitSettingsWidthToBackupsToolbar(tabName === "backups");
     if (tabName === "backups") {
