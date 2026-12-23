@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - onezerominer oc_note
+
+**What:** `onezerominer` gets `oc_note` "comma separated list, Use '*' to skip a GPU" (shown in the oc_template tooltip).
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - onezerominer -d
+
+**What:** `onezerominer` `oc_optional` now starts with `-d 0`; `oc_optional_note` starts with "-d: comma separated list of devices to use".
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - tooltip: optional flags only in oc_optional
+
+**What:** The oc_template tooltip no longer repeats the optional flags; they show only in the oc_optional tooltip. `bzminer` has `oc_optional_note` "comma separated values" so both tooltips say it. TEMPLATES.md updated.
+
+**Verified:** `node --check`, JSON parses. Not run in a browser.
+
 ## 2026-12-23 - Notes: oc_template / oc_optional
 
 **What:** IMPORTANT-UPDATES.md (new Dec 23 entry, `--update --all` to add the fields) and FEATURES.md (Server list) describe the flightsheet **oc_template** / **oc_optional** click to fill options.

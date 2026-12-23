@@ -16861,7 +16861,7 @@ function refreshFsOcTemplateTokenTitle() {
     const name = (document.getElementById("fs-field-miner")?.value || "").trim();
     const tpl = fsChosenMinerOcTemplate();
     el.title = tpl
-        ? `oc_template of ${name}:\n${tpl}${fsChosenMinerOcNote() ? "\n\nNote: " + fsChosenMinerOcNote() : ""}${fsChosenMinerOcOptional() ? "\n\nOptional flags: " + fsChosenMinerOcOptional() : ""}\n\nClick to insert it at the cursor of the active field`
+        ? `oc_template of ${name}:\n${tpl}${fsChosenMinerOcNote() ? "\n\nNote: " + fsChosenMinerOcNote() : ""}\n\nClick to insert it at the cursor of the active field`
         : (name ? `The chosen miner ( ${name} ) has no oc_template in miners.json` : "Choose a miner first: this inserts the oc_template of the chosen miner ( miners.json )");
 }
 function fsChosenMinerOcOptionalNote() {

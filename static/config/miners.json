@@ -201,6 +201,7 @@
         "oc_template": "--oc-reset true --oc-delay-ms 30000 --oc_lock_core_clock 0 --oc_core_clock_offset 0 --oc_lock_memory_clock 0 --oc_memory_clock_offset 0 --oc-power-limit 0",
         "oc_note": "comma separated values",
         "oc_optional": "--cpu_threads %CPU_THREADS% --warthog_verus_hr_target %WARTHOG_TARGET% --nc 0 --nvidia 1 --amd 0",
+        "oc_optional_note": "comma separated values",
         "version": "v100.96"
     },
     "onezerominer": {
@@ -212,8 +213,9 @@
         "api_port": "3001",
         "api_args": "--api-port %API_PORT%",
         "oc_template": "--core-delay 5 --cclk 0 --coff 0 --mclk 0 --moff 0 --pl 0",
-        "oc_optional": "--vcore-offset 0 --vcore-target 0 --power-save 1",
-        "oc_optional_note": "--vcore-offset: e.g. -12.5\n--vcore-target: e.g. 768.75\nThese are another way of adjusting the V/F curve. You typically can get the same result with just locking core clock and adding a core offset.\n--power-save: eg: --power-save 1 or --power-save *,1,2. It takes a level between 1 and 3 and works on top of your OC settings and might save some watts on all algos. Works better with a locked core clock.",
+        "oc_note": "comma separated list, Use '*' to skip a GPU",
+        "oc_optional": "-d 0 --vcore-offset 0 --vcore-target 0 --power-save 1",
+        "oc_optional_note": "-d: comma separated list of devices to use\n--vcore-offset: e.g. -12.5\n--vcore-target: e.g. 768.75\nThese are another way of adjusting the V/F curve. You typically can get the same result with just locking core clock and adding a core offset.\n--power-save: eg: --power-save 1 or --power-save *,1,2. It takes a level between 1 and 3 and works on top of your OC settings and might save some watts on all algos. Works better with a locked core clock.",
         "version": "1.8.7"
     },
     "keryx-miner": {
