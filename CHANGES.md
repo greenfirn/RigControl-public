@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups: preview list beside the file list
+
+**What:** Removed the "* Database actions take some time to complete, and confirm" note. The preview items list moved from the left of the preview area to where the buttons used to be, to the right of the file list ( the drag bar between the two is back, it resizes the file list ); the preview text box now uses the full width below. An old saved preview list width is ignored.
+
+**Verified:** `node --check`, index.html id list compared ( `backups-hsizer` removed, `backups-top-hsizer` back ). Not run in a browser, check the layout after Ctrl+F5.
+
+## 2026-12-23 - Backups: access keys note last
+
+**What:** In the Backups toolbar frame the "Create an AWS IAM user ..." note is now the bottom line, under the "* Database actions take some time ..." line.
+
+**Verified:** text order only. Not run in a browser.
+
+## 2026-12-23 - Backups tab: buttons in a bottom toolbar
+
+**What:** Settings > Backups: the buttons moved from the side panel into a framed toolbar ( the usual tab toolbar border ) at the bottom of the tab. First: Check Config, Test DB Connection, Import Access Keys. Middle: Preview Items, Local / DynamoDB, Refresh, Import missing entries only. Last: Backup, Restore, Delete. The file list now uses the full width ( the list / buttons drag bar is gone, an old saved list width is ignored ). The two hint lines are under the toolbar. All button ids are unchanged.
+
+**Verified:** `node --check`, index.html id list compared ( only `backups-top-hsizer` removed ), div balance checked. Not run in a browser, check the layout after Ctrl+F5.
+
+## 2026-12-23 - Backups list: coins.json, profitability.json, Description column
+
+**What:** Settings > Backups: the list gets the two JSON files that were missing, **Coins** ( `coins.json` ) and **Profitability** ( `profitability.json` ), after the other JSON files ( Server Config, Templates, Miners, Mappings ) at the end of the list. New **Description** column with a brief description of every file ( `description` per entry in `BACKUP_TARGETS`, returned by `/api/backups/files` for Local and DynamoDB, full text in the tooltip ). New DynamoDB tables `RigControlCoins` and `RigControlProfitability` are created on the first Backup like the others. Both servers ( Pi + Windows ).
+
+**Verified:** `py_compile` on both servers, `node --check`, target id/description lists compared. Not run on a real server, browser or DynamoDB. Needs `--update --all` ( server file changed ).
+
 ## 2026-12-23 - link arrow on the miner name
 
 **What:** The linked miner name ( MINER label and Miner configuration title ) now ends with a link arrow, e.g. "rigel ↗".

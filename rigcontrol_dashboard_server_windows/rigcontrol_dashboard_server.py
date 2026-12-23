@@ -2169,6 +2169,7 @@ BACKUP_TARGETS = [
     {
         "id": "flightsheets",
         "label": "Flightsheets",
+        "description": "Saved flightsheets: miner, wallet, pool and args per algo",
         "file_name": "rigcontrol_flightsheets.db",
         "local_db": lambda: local_flightsheet_db,
         "scan_fn": lambda: _generic_scan(local_flightsheet_db),
@@ -2187,6 +2188,7 @@ BACKUP_TARGETS = [
     {
         "id": "overclocks",
         "label": "Overclocks",
+        "description": "Saved GPU overclock profiles per algo",
         "file_name": "rigcontrol_overclocks.db",
         "local_db": lambda: local_overclock_db,
         "scan_fn": lambda: _generic_scan(local_overclock_db),
@@ -2205,6 +2207,7 @@ BACKUP_TARGETS = [
     {
         "id": "saved_commands",
         "label": "Saved Commands",
+        "description": "Saved scripts for the Send Cmd tab",
         "file_name": "rigcontrol_saved_commands.db",
         "local_db": lambda: local_saved_command_db,
         "scan_fn": lambda: _generic_scan(local_saved_command_db),
@@ -2223,6 +2226,7 @@ BACKUP_TARGETS = [
     {
         "id": "cmd_history",
         "label": "Send Cmd History",
+        "description": "History of the commands sent to workers",
         "file_name": "rigcontrol_cmd_history.db",
         "local_db": lambda: local_cmd_history_db,
         "scan_fn": _cmd_history_scan,
@@ -2239,6 +2243,7 @@ BACKUP_TARGETS = [
     {
         "id": "watchdog_profiles",
         "label": "Watchdog Profiles",
+        "description": "Saved watchdog settings profiles",
         "file_name": "rigcontrol_watchdog_profiles.db",
         "local_db": lambda: local_watchdog_profile_db,
         "scan_fn": lambda: _generic_scan(local_watchdog_profile_db),
@@ -2257,6 +2262,7 @@ BACKUP_TARGETS = [
     {
         "id": "wallets",
         "label": "Wallets",
+        "description": "Saved wallets and their algo entries",
         "file_name": "rigcontrol_wallets.db",
         "local_db": lambda: local_wallet_db,
         "scan_fn": lambda: _generic_scan(local_wallet_db),
@@ -2275,6 +2281,7 @@ BACKUP_TARGETS = [
     {
         "id": "status_log",
         "label": "Status Log",
+        "description": "Log of worker status events ( online, offline, restarts )",
         "file_name": "rigcontrol_status_log.db",
         "local_db": lambda: local_status_log_db,
         "scan_fn": _status_log_scan,
@@ -2291,6 +2298,7 @@ BACKUP_TARGETS = [
     {
         "id": "server_config",
         "label": "Server Config",
+        "description": "Dashboard server settings ( rigcontrol_config.json ): intervals, keys, notifications",
         "file_name": "rigcontrol_config.json",
         "local_db": lambda: _JsonFileStub(CONFIG_FILE),
         "scan_fn": lambda: _json_file_scan(CONFIG_FILE),
@@ -2307,6 +2315,7 @@ BACKUP_TARGETS = [
     {
         "id": "templates",
         "label": "Templates",
+        "description": "Flightsheet templates and settings help ( templates.json )",
         "file_name": "templates.json",
         "local_db": lambda: _JsonFileStub(_templates_file_path()),
         "scan_fn": lambda: _json_file_scan(_templates_file_path()),
@@ -2323,6 +2332,7 @@ BACKUP_TARGETS = [
     {
         "id": "miners",
         "label": "Miners",
+        "description": "Known miners: pool format, API, install and overclock templates ( miners.json )",
         "file_name": "miners.json",
         "local_db": lambda: _JsonFileStub(_miners_file_path()),
         "scan_fn": lambda: _json_file_scan(_miners_file_path()),
@@ -2339,12 +2349,47 @@ BACKUP_TARGETS = [
     {
         "id": "mappings",
         "label": "Mappings",
+        "description": "Flightsheet coin mappings, algo to coin ( mappings.json )",
         "file_name": "mappings.json",
         "local_db": lambda: _JsonFileStub(_mappings_file_path()),
         "scan_fn": lambda: _json_file_scan(_mappings_file_path()),
         "restore_fn": lambda items, missing_only=False: _json_file_restore(_mappings_file_path(), items, missing_only),
         "wipe_fn": lambda: _json_file_wipe(_mappings_file_path()),
         "dynamo_table": "RigControlMappings",
+        "key_schema": [
+            {"AttributeName": "FileId", "KeyType": "HASH"},
+        ],
+        "attr_defs": [
+            {"AttributeName": "FileId", "AttributeType": "S"},
+        ],
+    },
+    {
+        "id": "coins",
+        "label": "Coins",
+        "description": "Coins for the earnings panels: sources, fees, hardware prices ( coins.json )",
+        "file_name": "coins.json",
+        "local_db": lambda: _JsonFileStub(_coins_file_path()),
+        "scan_fn": lambda: _json_file_scan(_coins_file_path()),
+        "restore_fn": lambda items, missing_only=False: _json_file_restore(_coins_file_path(), items, missing_only),
+        "wipe_fn": lambda: _json_file_wipe(_coins_file_path()),
+        "dynamo_table": "RigControlCoins",
+        "key_schema": [
+            {"AttributeName": "FileId", "KeyType": "HASH"},
+        ],
+        "attr_defs": [
+            {"AttributeName": "FileId", "AttributeType": "S"},
+        ],
+    },
+    {
+        "id": "profitability",
+        "label": "Profitability",
+        "description": "Profitability tab sub tabs and their sources ( profitability.json )",
+        "file_name": "profitability.json",
+        "local_db": lambda: _JsonFileStub(_profit_file_path()),
+        "scan_fn": lambda: _json_file_scan(_profit_file_path()),
+        "restore_fn": lambda items, missing_only=False: _json_file_restore(_profit_file_path(), items, missing_only),
+        "wipe_fn": lambda: _json_file_wipe(_profit_file_path()),
+        "dynamo_table": "RigControlProfitability",
         "key_schema": [
             {"AttributeName": "FileId", "KeyType": "HASH"},
         ],
@@ -6531,6 +6576,7 @@ async def list_backup_files(source: str = "local"):
             out.append({
                 "id": t["id"],
                 "label": t["label"],
+                "description": t.get("description", ""),
                 "file_name": t["dynamo_table"],
                 "exists": exists,
                 "size_bytes": size,
@@ -6552,6 +6598,7 @@ async def list_backup_files(source: str = "local"):
         out.append({
             "id": t["id"],
             "label": t["label"],
+            "description": t.get("description", ""),
             "file_name": t["file_name"],
             "exists": path.exists(),
             "size_bytes": size,

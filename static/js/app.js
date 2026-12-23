@@ -24302,11 +24302,6 @@ function restoreBackupsSizers() {
     const listEl = document.getElementById("backups-preview-list");
     const listPanel = document.getElementById("backups-list-panel") || document.querySelector("#backups-modal .backups-list-panel");
     const previewPanel = document.getElementById("backups-preview-panel");
-    const savedListWidth = localStorage.getItem(BACKUPS_HSIZER_WIDTH_KEY);
-    if (listEl && savedListWidth) {
-        listEl.style.flex = "0 0 auto";
-        listEl.style.width = savedListWidth;
-    }
     const savedTopWidth = localStorage.getItem(BACKUPS_TOP_HSIZER_WIDTH_KEY);
     if (listPanel && savedTopWidth) {
         listPanel.style.flex = "0 0 auto";
@@ -24495,11 +24490,15 @@ function renderBackupFilesList(files) {
         const nameCell = document.createElement("span");
         nameCell.textContent = file.label;
         nameCell.title = file.file_name;
+        const descCell = document.createElement("span");
+        descCell.className = "backups-item-desc";
+        descCell.textContent = file.description || "";
+        descCell.title = file.description || "";
         const countCell = document.createElement("span");
         countCell.textContent = file.item_count === null ? "?" : file.item_count;
         const sizeCell = document.createElement("span");
         sizeCell.textContent = file.exists ? formatBackupBytes(file.size_bytes) : "missing";
-        row.append(checkCell, nameCell, countCell, sizeCell);
+        row.append(checkCell, nameCell, descCell, countCell, sizeCell);
         list.appendChild(row);
     });
     updateBackupsSelectAllState();

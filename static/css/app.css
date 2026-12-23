@@ -7215,8 +7215,7 @@ body.nav-collapsed .view-tab {
 #backups-modal .backups-list-panel {
     display: flex;
     flex-direction: column;
-    flex: 1 1 25%;
-    max-width: 70%;
+    flex: 1 1 60%;
     min-width: 120px;
     min-height: 0;
     border: 1px solid var(--border-list);
@@ -7246,7 +7245,7 @@ body.nav-collapsed .view-tab {
 }
 #backups-modal .backups-list-header {
     display: grid;
-    grid-template-columns: 28px 1fr 80px 90px;
+    grid-template-columns: 28px minmax(90px, 1fr) minmax(120px, 2fr) 60px 80px;
     gap: 8px;
     padding: 6px 8px;
     font-size: var(--font-size-list-item-meta);
@@ -7266,7 +7265,7 @@ body.nav-collapsed .view-tab {
 }
 #backups-modal .backups-item {
     display: grid;
-    grid-template-columns: 28px 1fr 80px 90px;
+    grid-template-columns: 28px minmax(90px, 1fr) minmax(120px, 2fr) 60px 80px;
     gap: 8px;
     align-items: center;
     padding: 6px 8px;
@@ -7378,9 +7377,8 @@ body.nav-collapsed .view-tab {
     gap: 10px;
 }
 #backups-modal .backups-preview-list {
-    flex: 0 0 260px;
+    flex: 1 1 40%;
     min-width: 120px;
-    max-width: 70%;
     overflow-y: auto;
     border: 1px solid var(--border-list);
     background: var(--surface-modal-panel);
@@ -11825,4 +11823,35 @@ body:not(.subtabs-pill) #profit-sub-tabs,
 body:not(.subtabs-pill) #profit-sub-tabs-2 {
     gap: 4px;
     padding-bottom: 8px;
+}
+#backups-modal .backups-item-desc {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-size: var(--font-size-list-item-meta);
+}
+
+/* Backups tab: the buttons are in a toolbar at the bottom of the tab */
+#backups-modal .backups-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 24px;
+}
+#backups-modal .backups-toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+#backups-modal .backups-toolbar-middle {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+#backups-modal .backups-toolbar-last {
+    margin-left: auto;
+}
+#backups-modal .backups-toolbar-frame .backups-accesskeys-hint {
+    margin-top: 6px;
 }
