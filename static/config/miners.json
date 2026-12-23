@@ -188,6 +188,8 @@
         "api_host": "127.0.0.1",
         "api_port": "4014",
         "api_args": "--http_port %API_PORT% --http_address %API_HOST%",
+        "oc_template": "--oc-reset true --oc-delay-ms 30000 --oc_lock_core_clock 0 --oc_core_clock_offset 0 --oc_lock_memory_clock 0 --oc_memory_clock_offset 0 --oc-power-limit 0",
+        "oc_note": "comma separated values\noptional flags: --cpu_threads %CPU_THREADS% --warthog_verus_hr_target %WARTHOG_TARGET% --nc 0 --nvidia 1 --amd 0",
         "version": "v100.96"
     },
     "onezerominer": {

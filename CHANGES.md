@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - bzminer oc_note
+
+**What:** `bzminer` `oc_note`: "comma separated values" + "optional flags: --cpu_threads %CPU_THREADS% --warthog_verus_hr_target %WARTHOG_TARGET% --nc 0 --nvidia 1 --amd 0" (template unchanged).
+
+**Verified:** JSON parses. Not run in a browser.
+
+## 2026-12-23 - bzminer oc_template
+
+**What:** `bzminer` gets `oc_template` `--oc-reset true --oc-delay-ms 30000 --oc_lock_core_clock 0 --oc_core_clock_offset 0 --oc_lock_memory_clock 0 --oc_memory_clock_offset 0 --oc-power-limit 0`.
+
+**Verified:** JSON parses. Not run in a browser.
+
 ## 2026-12-23 - oc_note separators quoted
 
 **What:** Separator/skip symbols in the `oc_note` texts are now quoted the same way: lolminer, wildrig-multi, wildrig-ng (`','`, `'*'`) and rigel (`'_'`).
