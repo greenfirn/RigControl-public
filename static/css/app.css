@@ -11893,3 +11893,41 @@ body:not(.subtabs-pill) #profit-sub-tabs-2 {
     margin-left: auto;
     text-align: right;
 }
+
+/* Backups toolbar: vertical dividers between the left, middle and right groups */
+.backups-toolbar-frame .backups-toolbar-middle,
+.backups-toolbar-frame .backups-toolbar-last {
+    border-left: 1px solid var(--border-divider-soft);
+    padding-left: 24px;
+}
+.backups-toolbar-frame .backups-toolbar {
+    gap: 10px 24px;
+}
+
+/* Backups toolbar: everything right justified */
+.backups-toolbar-frame .backups-toolbar {
+    justify-content: flex-end;
+}
+.backups-toolbar-frame .backups-toolbar-middle {
+    flex: 0 1 auto;
+    justify-content: flex-end;
+}
+.backups-toolbar-frame .backups-toolbar-last {
+    margin-left: 0;
+}
+.backups-toolbar-frame .backups-hints-row {
+    justify-content: flex-end;
+}
+.backups-toolbar-frame .backups-hints-row .backups-accesskeys-hint {
+    text-align: right;
+}
+
+/* pipe divider between the two Backups notes */
+.backups-toolbar-frame .backups-hints-row .backups-hint-right::before {
+    content: "|";
+    margin-right: 10px;
+    color: var(--border-frame);
+}
+.backups-toolbar-frame .backups-hints-row {
+    column-gap: 10px;
+}

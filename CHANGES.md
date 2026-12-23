@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups notes: pipe divider
+
+**What:** A "|" between the two notes under the Backups toolbar.
+
+**Verified:** CSS only. Not run in a browser. If the notes wrap onto two lines on a narrow dialog the pipe stays at the start of the second line.
+
+## 2026-12-23 - Backups toolbar right justified
+
+**What:** All three toolbar groups and the two note lines are right justified ( the dividers stay between the groups ).
+
+**Verified:** CSS only. Not run in a browser.
+
+## 2026-12-23 - Backups toolbar dividers
+
+**What:** Vertical divider lines ( `--border-divider-soft` ) between the left, middle and right groups of the Backups toolbar.
+
+**Verified:** CSS only. Not run in a browser. A group that wraps onto its own row on a narrow dialog keeps its divider on the left.
+
 ## 2026-12-23 - Backups: "Import missing entries only" next to the buttons
 
 **What:** The checkbox moved to the right-hand group, right justified directly before Backup / Restore / Delete.
