@@ -11962,3 +11962,7 @@ body:not(.subtabs-pill) #profit-sub-tabs-2 {
     margin-left: auto;
     text-align: right;
 }
+
+.backups-toolbar-frame.hidden {
+    display: none;
+}

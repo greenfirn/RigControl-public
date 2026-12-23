@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups toolbar only on the Backups tab
+
+**What:** The toolbar had the `hidden` class but no CSS rule hid it ( `hidden` is per element in this stylesheet ), so it showed on every Settings tab. Added `.backups-toolbar-frame.hidden { display: none }`.
+
+**Verified:** CSS only. Not run in a browser.
+
+## 2026-12-23 - Backups: frame starts at the sub tabs
+
+**What:** The grey frame on Settings > Backups now starts at the sub tab row ( Settings / Backups / GitHub Token ) and no longer includes the main tab row ( Docs, Miners, ... ).
+
+**Verified:** index.html id list unchanged, div balance unchanged. Not run in a browser.
+
 ## 2026-12-23 - Backups notes: first left, second right
 
 **What:** The AWS IAM note is left justified, the database note right justified ( on the same line when they fit ).
