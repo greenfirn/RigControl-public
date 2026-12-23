@@ -25,6 +25,7 @@ The key is the miner name ( a flightsheet miner name that matches it uses the te
 | `suffix_template` | optional text added after the pool part |
 | `api_host`, `api_port` | where the agent reads the miner stats. `api_port_cpu`, `api_port_gpu`, `api_port_aux` set a port per service |
 | `api_args` | the flags added to the miner command ( not to the args ), with `%API_HOST%` and `%API_PORT%`. each flag is checked on its own: a flag, with its value, is left out when the args already have that flag, the others are still added. a flag with `%API_PORT%` is left out when the template has no `api_port` |
+| `project_home` | optional. The miner's project page ( GitHub or GitLab ), for reference |
 | `oc_template` | optional. The miner's own overclock flags with their values, inserted as they are by the **oc_template** token of the flightsheet editor's click-to-fill list, for example WildRig: `--gpu-reset-oc --gpu-delay-oc 0 --gpu-core-clock 0 --gpu-core-offset 0 --gpu-memory-clock 0 --gpu-memory-offset 0 --gpu-powerlimit 0` ( 0 = the starting value to edit ) |
 | `oc_note` | optional. A short note shown under the template in the **oc_template** token's tooltip, for example Rigel: `'X' to reset` |
 | `oc_optional` | optional. Extra optional flags of the miner, inserted by the **oc_optional** token of the click-to-fill list, for example BzMiner: `--cpu_threads %CPU_THREADS% --nc 0 --nvidia 1 --amd 0` |

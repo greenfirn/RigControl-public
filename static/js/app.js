@@ -14452,6 +14452,7 @@ function applyFsFieldValuesToForm(values) {
     if (argsOnlyEl) argsOnlyEl.checked = values.ARGS_ONLY === "true";
     if ("SERVICE_TYPE" in values) setFsCurrentServiceType(values.SERVICE_TYPE);
     fsUpdateRestartCheckboxDisabled();
+    refreshFsMinerHomeLink();
 }
 function isSrbminerFamily(minerName) {
     return (minerName || "").toLowerCase().startsWith("srbminer");
@@ -16326,6 +16327,24 @@ function fsMcFieldGroup(inputId) {
     const el = document.getElementById(inputId);
     return el ? el.closest(".field-group") : null;
 }
+// "MINER - name" above the miner selector: the name links to the miner's project_home ( miners.json )
+function refreshFsMinerHomeLink() {
+    const box = document.getElementById("fs-miner-home-link");
+    if (!box) return;
+    const name = (document.getElementById("fs-field-miner")?.value || "").trim();
+    const def = name && name.toLowerCase() !== "custom" && typeof knownMinerDef === "function" ? knownMinerDef(name) : null;
+    const home = String((def && def.project_home) || "").trim();
+    box.textContent = "";
+    if (!/^https?:\/\/\S+$/.test(home)) return;
+    box.appendChild(document.createTextNode(" - "));
+    const link = document.createElement("a");
+    link.href = home;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = name;
+    link.title = home;
+    box.appendChild(link);
+}
 function updateFsMinerConfigTitle() {
     const titleEl = document.getElementById("fs-miner-config-title");
     if (!titleEl) return;
@@ -16336,6 +16355,17 @@ function updateFsMinerConfigTitle() {
         titleEl.textContent = "Custom configuration";
     } else {
         titleEl.textContent = `${minerName} configuration`;
+        const home = String((typeof knownMinerDef === "function" && knownMinerDef(minerName) || {}).project_home || "").trim();
+        if (/^https?:\/\/\S+$/.test(home)) {
+            titleEl.appendChild(document.createTextNode(" - "));
+            const link = document.createElement("a");
+            link.href = home;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = minerName;
+            link.title = home;
+            titleEl.appendChild(link);
+        }
     }
 }
 function fsStripTemplateFlags(def, argsText) {
@@ -16768,6 +16798,7 @@ function insertFsRawLine(text, key, value) {
 }
 function updateRawFromFieldChange(target) {
     if (!target || !target.id) return;
+    if (target.id === "fs-field-miner") refreshFsMinerHomeLink();
     const mapping = FS_FIELD_ID_TO_KEY[target.id];
     if (!mapping) return;
     if (target.id === "fs-field-service-type") {
@@ -22179,7 +22210,7 @@ function validateKnownMinerTemplateText(text) {
     if (!obj || typeof obj !== "object" || Array.isArray(obj) || Object.keys(obj).length === 0) {
         return { ok: false, message: "Expected an object like {\"minername\": { ... }}" };
     }
-    const strFields = ["algo_flag", "pool_template", "suffix_template", "api_host", "api_args", "oc_template", "oc_note", "oc_optional", "oc_optional_note"];
+    const strFields = ["algo_flag", "pool_template", "suffix_template", "api_host", "api_args", "oc_template", "oc_note", "oc_optional", "oc_optional_note", "project_home"];
     for (const [name, def] of Object.entries(obj)) {
         if (!name.trim() || name !== name.trim()) return { ok: false, message: "Miner name is empty or has spaces around it" };
         if (!def || typeof def !== "object" || Array.isArray(def)) return { ok: false, message: `"${name}" must be an object` };
@@ -22193,6 +22224,7 @@ function validateKnownMinerTemplateText(text) {
         for (const f of strFields) {
             if (def[f] !== undefined && typeof def[f] !== "string") return { ok: false, message: `"${name}": ${f} must be text` };
         }
+        if (def.project_home && !/^https?:\/\/\S+$/.test(def.project_home)) return { ok: false, message: `"${name}": project_home must be an http(s) link` };
         if (def.api_port !== undefined && !/^\d{1,5}$/.test(String(def.api_port))) return { ok: false, message: `"${name}": api_port must be a port number` };
         if (def.api_port !== undefined && (Number(def.api_port) < 1 || Number(def.api_port) > 65535)) return { ok: false, message: `"${name}": api_port must be 1-65535` };
         if (def.api_args && /%API_PORT%/.test(def.api_args) && def.api_port === undefined) return { ok: false, message: `"${name}": api_args uses %API_PORT% but api_port is not set` };
@@ -26219,6 +26251,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         fsClearCustomFieldsForTemplateMiner();
         updateRawFromFieldChange(e.target);
     });
+    document.getElementById("fs-field-miner")?.addEventListener("input", refreshFsMinerHomeLink);
+    document.getElementById("fs-field-miner")?.addEventListener("change", refreshFsMinerHomeLink);
     document.getElementById("fs-field-miner")?.addEventListener("input", () => {
         if (!document.getElementById("fs-miner-config-modal")?.classList.contains("hidden")) {
             updateFsMinerConfigTitle();
@@ -26227,6 +26261,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     ["fs-field-wallet", "fs-field-miner", "fs-field-algo", "fs-field-pass", "fs-field-pool"].forEach((id) => {
         document.querySelector(`label[for="${id}"]`)?.addEventListener("click", (e) => {
+            if (e.target.closest && e.target.closest("a")) return;
             e.preventDefault();
         });
     });

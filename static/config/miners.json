@@ -1,5 +1,6 @@
 {
     "xmrig": {
+        "project_home": "https://github.com/xmrig/xmrig",
         "algo_flag": "-a",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -12,6 +13,7 @@
         "version": "6.27.0"
     },
     "rabid-miner-cpu": {
+        "project_home": "https://gitlab.com/rabidmining/xmrig-rabid",
         "algo_flag": "-a",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -29,6 +31,7 @@
         "version": "6.27.3-rabid"
     },
     "wildrig-multi": {
+        "project_home": "https://github.com/andru-kun/wildrig-multi",
         "algo_flag": "--algo",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -41,6 +44,7 @@
         "version": "0.52.3"
     },
     "wildrig-ng": {
+        "project_home": "https://github.com/andru-kun/wildrig-ng",
         "algo_flag": "--algo",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -57,6 +61,7 @@
         "version": "1.0.13"
     },
     "gminer": {
+        "project_home": "https://github.com/develsoftware/GMinerRelease",
         "algo_flag": "--algo",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -68,6 +73,7 @@
         "version": "3.44"
     },
     "trex": {
+        "project_home": "https://github.com/trexminer/T-Rex",
         "algo_flag": "-a",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -78,6 +84,7 @@
         "version": "0.26.8"
     },
     "t-rex": {
+        "project_home": "https://github.com/trexminer/T-Rex",
         "algo_flag": "-a",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -88,6 +95,7 @@
         "version": "0.26.8"
     },
     "teamredminer": {
+        "project_home": "https://github.com/todxx/teamredminer",
         "algo_flag": "-a",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -98,6 +106,7 @@
         "version": "0.10.21"
     },
     "rigel": {
+        "project_home": "https://github.com/rigelminer/rigel",
         "algo_flag": "-a",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -113,6 +122,7 @@
         "version": "1.23.2"
     },
     "lolminer": {
+        "project_home": "https://github.com/Lolliedieb/lolMiner-releases",
         "algo_flag": "--algo",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -125,6 +135,7 @@
         "version": "1.98a"
     },
     "srbminer": {
+        "project_home": "https://github.com/doktor83/SRBMiner-Multi",
         "algo_flag": "--algorithm",
         "url_mode": "full",
         "pool_join": "comma",
@@ -139,6 +150,7 @@
         "version": "3.9.5"
     },
     "srbminer-multi": {
+        "project_home": "https://github.com/doktor83/SRBMiner-Multi",
         "algo_flag": "--algorithm",
         "url_mode": "full",
         "pool_join": "comma",
@@ -153,6 +165,7 @@
         "version": "3.9.5"
     },
     "srbminer-cpu": {
+        "project_home": "https://github.com/doktor83/SRBMiner-Multi",
         "algo_flag": "--algorithm-cpu",
         "url_mode": "full",
         "pool_join": "comma",
@@ -165,6 +178,7 @@
         "version": "3.9.5"
     },
     "srbminer-multi-cpu": {
+        "project_home": "https://github.com/doktor83/SRBMiner-Multi",
         "algo_flag": "--algorithm-cpu",
         "url_mode": "full",
         "pool_join": "comma",
@@ -177,6 +191,7 @@
         "version": "3.9.5"
     },
     "srbminer-gpu": {
+        "project_home": "https://github.com/doktor83/SRBMiner-Multi",
         "algo_flag": "--algorithm-gpu",
         "url_mode": "full",
         "pool_join": "comma",
@@ -191,6 +206,7 @@
         "version": "3.9.5"
     },
     "bzminer": {
+        "project_home": "https://github.com/bzminer/bzminer",
         "algo_flag": "-a",
         "url_mode": "full",
         "pool_join": "space",
@@ -205,6 +221,7 @@
         "version": "v100.96"
     },
     "onezerominer": {
+        "project_home": "https://github.com/OneZeroMiner/onezerominer",
         "algo_flag": "--algo",
         "url_mode": "full",
         "pool_join": "comma",
@@ -219,6 +236,7 @@
         "version": "1.8.7"
     },
     "keryx-miner": {
+        "project_home": "https://github.com/Keryx-Labs/keryx-miner",
         "algo_flag": "",
         "url_mode": "full",
         "pool_join": "repeat",
@@ -231,6 +249,7 @@
         "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v%VERSION%/keryx-miner-v%VERSION%-linux-amd64.zip"
     },
     "keryx-miner-supr": {
+        "project_home": "https://github.com/ocminer/keryx-miner-supr",
         "algo_flag": "",
         "url_mode": "full",
         "pool_join": "repeat",

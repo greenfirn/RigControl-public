@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - rabid-miner-cpu project_home
+
+**What:** `rabid-miner-cpu` gets `project_home` `https://gitlab.com/rabidmining/xmrig-rabid` ( the GitLab project its releases link in the repo points to ).
+
+**Verified:** JSON parses. Link not opened ( no network ).
+
+## 2026-12-23 - MINER label links to project_home
+
+**What:** On the flightsheet tab the **MINER** label above the selector now reads "MINER - <miner name>" when the chosen miner has a `project_home`, the name a link ( new tab ). Updates when you type, pick a suggestion, or a flightsheet is loaded. The label no longer blocks the click on the link. ( The Miner configuration dialog title link from the previous change stays. )
+
+**Verified:** `node --check`, index.html ids compared. Not run in a browser.
+
+## 2026-12-23 - Miner configuration title links to project_home
+
+**What:** When a miner with a `project_home` is chosen, the Miner configuration dialog title reads "<miner> configuration - <miner>", the second name a link ( new tab ) to the miner's `project_home`. No link when the miner has none.
+
+**Verified:** `node --check`. Not run in a browser.
+
+## 2026-12-23 - miners.json project_home
+
+**What:** New optional `project_home` field ( the miner's GitHub page ) on every known miner except `rabid-miner-cpu` ( its package is on GitLab, home page not known to me ). Links come from the repos the agents already download from, onezerominer from your link. The Settings > Miners validator accepts the field ( http(s) link ). TEMPLATES.md updated. Not shown anywhere in the dashboard yet.
+
+**Verified:** `node --check`, JSON parses. Links not opened ( no network in the sandbox ).
+
 ## 2026-12-23 - onezerominer oc_note
 
 **What:** `onezerominer` gets `oc_note` "comma separated list, Use '*' to skip a GPU" (shown in the oc_template tooltip).
