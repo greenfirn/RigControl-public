@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups notes: first left, second right
+
+**What:** The AWS IAM note is left justified, the database note right justified ( on the same line when they fit ).
+
+**Verified:** CSS only. Not run in a browser.
+
+## 2026-12-23 - Backups notes: first centred, second right
+
+**What:** The AWS IAM note is centred in the space left of the database note ( not left justified ), the database note is right justified.
+
+**Verified:** CSS only. Not run in a browser. If the notes wrap onto two lines each is on its own line, the first centred, the second right.
+
+## 2026-12-23 - Backups notes: pipe removed
+
+**What:** The "|" between the two notes under the Backups toolbar is removed; both notes stay right justified.
+
+**Verified:** CSS only. Not run in a browser.
+
+## 2026-12-23 - Backups toolbar: tighter dividers
+
+**What:** Space on each side of the group divider lines halved ( 24 px to 12 px ).
+
+**Verified:** CSS only. Not run in a browser.
+
 ## 2026-12-23 - Backups tab width: no padding
 
 **What:** The auto width on Settings > Backups is now the toolbar's content width plus the dialog's own frame, no extra padding ( was +40 px ).

@@ -11922,12 +11922,43 @@ body:not(.subtabs-pill) #profit-sub-tabs-2 {
     text-align: right;
 }
 
-/* pipe divider between the two Backups notes */
-.backups-toolbar-frame .backups-hints-row .backups-hint-right::before {
-    content: "|";
-    margin-right: 10px;
-    color: var(--border-frame);
-}
 .backups-toolbar-frame .backups-hints-row {
     column-gap: 10px;
+}
+
+/* Backups toolbar: tighter space around the group dividers */
+.backups-toolbar-frame .backups-toolbar {
+    gap: 10px 12px;
+}
+.backups-toolbar-frame .backups-toolbar-middle,
+.backups-toolbar-frame .backups-toolbar-last {
+    padding-left: 12px;
+}
+
+/* Backups notes: the first note is centred in the space left of the second, the second is right justified */
+.backups-toolbar-frame .backups-hints-row {
+    justify-content: space-between;
+}
+.backups-toolbar-frame .backups-hints-row .backups-accesskeys-hint:first-child {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+}
+.backups-toolbar-frame .backups-hints-row .backups-hint-right {
+    margin-left: 0;
+    text-align: right;
+}
+
+/* Backups notes: the first note left, the second note right justified */
+.backups-toolbar-frame .backups-hints-row {
+    justify-content: space-between;
+}
+.backups-toolbar-frame .backups-hints-row .backups-accesskeys-hint:first-child {
+    margin-left: 0;
+    margin-right: auto;
+    text-align: left;
+}
+.backups-toolbar-frame .backups-hints-row .backups-hint-right {
+    margin-left: auto;
+    text-align: right;
 }
