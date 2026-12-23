@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups: "Import missing entries only" next to the buttons
+
+**What:** The checkbox moved to the right-hand group, right justified directly before Backup / Restore / Delete.
+
+**Verified:** markup only, id list unchanged. Not run in a browser.
+
+## 2026-12-23 - Backups: database note back, right justified
+
+**What:** "* Database actions take some time to complete, and confirm" is back in the Backups toolbar frame, on the same line as the AWS IAM note, right justified ( wraps under it on a narrow dialog ).
+
+**Verified:** markup/CSS only. Not run in a browser.
+
 ## 2026-12-23 - Backups: frame overlap fixed
 
 **What:** The toolbar frame was pulled up over the bottom edge of the tabs frame ( negative margin written for a 24 px gap, the real gap is 4 px ). Now an 8 px space between the two frames, the wrapper keeps the 4 px gap the Settings body had.

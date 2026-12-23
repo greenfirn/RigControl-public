@@ -4477,18 +4477,21 @@
                                     </label>
                                 </span>
                                 <button class="cmd-btn secondary" id="btn-backups-refresh" title="Reload the file list and item counts from the selected source (Local or DynamoDB)">&#8635; Refresh</button>
+                            </div>
+                            <div class="backups-toolbar-group backups-toolbar-last">
                                 <label class="backups-missing-only-label" title="When restoring, keep existing local rows and only add rows that don't already exist - otherwise Restore replaces local data with what's in DynamoDB">
                                     <input type="checkbox" id="backups-restore-missing-only">
                                     Import missing entries only
                                 </label>
-                            </div>
-                            <div class="backups-toolbar-group backups-toolbar-last">
                                 <button class="cmd-btn ok" id="btn-backups-backup" title="Push the selected file(s)' local rows up to their DynamoDB table">Backup</button>
                                 <button class="cmd-btn cancel" id="btn-backups-restore" title="Pull the selected file(s)' DynamoDB table down and replace the local data">Restore</button>
                                 <button class="cmd-btn danger" id="btn-backups-delete" title="Permanently delete the selected file(s)' data - uses the Local/DynamoDB toggle below to pick which side gets wiped">Delete</button>
                             </div>
                         </div>
-                        <div class="input-help backups-accesskeys-hint">Create an AWS IAM user with DynamoDB read/write/execute access, export its accessKeys.csv, then import it here.</div>
+                        <div class="backups-hints-row">
+                            <div class="input-help backups-accesskeys-hint">Create an AWS IAM user with DynamoDB read/write/execute access, export its accessKeys.csv, then import it here.</div>
+                            <div class="input-help backups-accesskeys-hint backups-hint-right">* Database actions take some time to complete, and confirm</div>
+                        </div>
                     </div>
                 </div>
             </div>
