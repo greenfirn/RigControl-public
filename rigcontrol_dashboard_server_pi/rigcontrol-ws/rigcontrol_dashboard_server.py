@@ -1780,6 +1780,15 @@ def has_dashboard_access(request: Request) -> bool:
     if not VIEW_ONLY_MODE:
         return True
     return is_local_request(request) or is_unlocked_request(request)
+# DynamoDB flightsheets table: FlightsheetId + EntryKey ( "<GpuId>#<Key>" ), the same layout as the overclock, wallet and other tables
+FS_DYNAMO_KEY_SCHEMA = [
+    {"AttributeName": "FlightsheetId", "KeyType": "HASH"},
+    {"AttributeName": "EntryKey", "KeyType": "RANGE"},
+]
+FS_DYNAMO_ATTR_DEFS = [
+    {"AttributeName": "FlightsheetId", "AttributeType": "S"},
+    {"AttributeName": "EntryKey", "AttributeType": "S"},
+]
 def initialize_aws_dynamodb():
     global dynamodb, flightsheets_table
     AWS_KEYS_CSV = os.getenv(
@@ -1800,20 +1809,18 @@ def initialize_aws_dynamodb():
         try:
             flightsheets_table = dynamodb.Table("RigControlFlightsheets")
             flightsheets_table.load()
-            log("[AWS] Flightsheets table found")
+            if not _key_schema_matches(flightsheets_table.key_schema, FS_DYNAMO_KEY_SCHEMA):
+                log("[AWS] The RigControlFlightsheets table has the old key layout ( FlightsheetId + GpuId ): delete it in Settings > Backups ( DynamoDB ) or in the AWS console and restart, it is then recreated with the new layout ( FlightsheetId + EntryKey ). Flightsheets are not used from DynamoDB until then")
+                flightsheets_table = None
+            else:
+                log("[AWS] Flightsheets table found")
         except ClientError as e:
             if e.response["Error"]["Code"] == "ResourceNotFoundException":
                 log("[AWS] Flightsheets table missing \u2014 creating it")
                 flightsheets_table = dynamodb.create_table(
                     TableName="RigControlFlightsheets",
-                    KeySchema=[
-                        {"AttributeName": "FlightsheetId", "KeyType": "HASH"},
-                        {"AttributeName": "GpuId", "KeyType": "RANGE"},
-                    ],
-                    AttributeDefinitions=[
-                        {"AttributeName": "FlightsheetId", "AttributeType": "S"},
-                        {"AttributeName": "GpuId", "AttributeType": "N"},
-                    ],
+                    KeySchema=FS_DYNAMO_KEY_SCHEMA,
+                    AttributeDefinitions=FS_DYNAMO_ATTR_DEFS,
                     BillingMode="PAY_PER_REQUEST",
                 )
                 flightsheets_table.wait_until_exists()
@@ -1841,7 +1848,7 @@ def delete_flightsheet_if_exists(flightsheet_id: str) -> int:
                     batch.delete_item(
                         Key={
                             "FlightsheetId": item["FlightsheetId"],
-                            "GpuId": item["GpuId"],
+                            "EntryKey": item["EntryKey"],
                         }
                     )
                     deleted += 1
@@ -2297,11 +2304,11 @@ BACKUP_TARGETS = [
         "dynamo_table": "RigControlFlightsheets",
         "key_schema": [
             {"AttributeName": "FlightsheetId", "KeyType": "HASH"},
-            {"AttributeName": "GpuId", "KeyType": "RANGE"},
+            {"AttributeName": "EntryKey", "KeyType": "RANGE"},
         ],
         "attr_defs": [
             {"AttributeName": "FlightsheetId", "AttributeType": "S"},
-            {"AttributeName": "GpuId", "AttributeType": "N"},
+            {"AttributeName": "EntryKey", "AttributeType": "S"},
         ],
     },
     {
@@ -2539,6 +2546,17 @@ def delete_dynamo_target(target: dict):
         table = dynamodb.Table(target["dynamo_table"])
         table.delete()
         table.wait_until_not_exists()
+        try:
+            dynamodb.meta.client.describe_table(TableName=target["dynamo_table"])
+        except ClientError as ce:
+            if ce.response["Error"]["Code"] != "ResourceNotFoundException":
+                raise
+        else:
+            return False, f"DynamoDB table {target['dynamo_table']} still exists after the delete"
+        global flightsheets_table
+        if target["dynamo_table"] == "RigControlFlightsheets":
+            flightsheets_table = None
+        log(f"[Backups] DynamoDB table {target['dynamo_table']} deleted")
         return True, None
     except ClientError as e:
         if e.response["Error"]["Code"] == "ResourceNotFoundException":
@@ -5373,6 +5391,11 @@ def get_flightsheets():
         try:
             resp = flightsheets_table.scan()
             items = resp.get("Items", [])
+            while "LastEvaluatedKey" in resp:
+                resp = flightsheets_table.scan(ExclusiveStartKey=resp["LastEvaluatedKey"])
+                items.extend(resp.get("Items", []))
+            for it in items:
+                it.pop("EntryKey", None)
             log(f"[FS GET AWS] Returning {len(items)} flightsheet items")
             return items
         except Exception as e:
@@ -5400,6 +5423,7 @@ def put_flightsheet(flightsheet_id: str, payload: FlightSheetPutIn):
             for e in payload.entries:
                 item = {
                     "FlightsheetId": flightsheet_id,
+                    "EntryKey": f"{int(e.gpu)}#{e.key.strip().upper()}",
                     "GpuId": int(e.gpu),
                     "Key": e.key.strip().upper(),
                     "Value": e.value,

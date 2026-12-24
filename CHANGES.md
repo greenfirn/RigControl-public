@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - DynamoDB flightsheets table: EntryKey layout, USE_AWS_DB code updated
+
+**What:** Backup of flightsheets to DynamoDB failed with "keys contains duplicates" ( NAME and RAW_COMMAND rows share FlightsheetId + GpuId 0 ). The `RigControlFlightsheets` table ( same name ) now uses FlightsheetId + EntryKey ( `<GpuId>#<Key>` ), the layout of the overclock / wallet / saved command / watchdog tables: the Backups target, the table creation at AWS connect, and the `USE_AWS_DB` live code ( save writes `EntryKey`, delete uses `FlightsheetId` + `EntryKey`, get drops the `EntryKey` field and now follows `LastEvaluatedKey` ). If an old layout table is found at connect the server logs how to delete it and does not use it ( `flightsheets_table` stays unset ), the Backups code already refuses it with the same hint. Both servers.
+
+**Verified:** `py_compile` on both servers, the code paths checked by reading ( the Backup writer already adds `EntryKey` for any EntryKey target ). Not run against DynamoDB. Needs `--update --all`, a recreate of `rigcontrol-ws`, and the old table deleted once ( Backups > DynamoDB > Delete ).
+
+## 2026-12-23 - Backups: Delete on DynamoDB checks the table is really gone
+
+**What:** Delete with the DynamoDB source deletes the whole table ( as before ), waits until it is gone, then asks DynamoDB again and reports a failure if the table still exists; it also drops the server's in-memory handle to the `RigControlFlightsheets` table and logs "[Backups] DynamoDB table ... deleted". No table names or key layouts are changed. ( The flightsheet pack / unpack and `V2` table changes made earlier today were taken out again, they are not in this build. ) Both servers.
+
+**Verified:** `py_compile` on both servers. Not run against DynamoDB. The flightsheet Backup "keys contains duplicates" error is NOT fixed by this ( the table is recreated with the same key layout ).
+
 ## 2026-12-23 - Overclock IDs added automatically at server start
 
 **What:** `_add_missing_overclocking_ids()` runs once at server start after the flightsheet one, both servers: a saved overclock without a `# overclockingID=` line gets one ( its database ID, or that ID plus 6 digits when taken ), as the line right after `#!/bin/bash` ( or the heredoc start ), the rest of the script unchanged; empty rows skipped; backup `rigcontrol_overclocks.db.pre-ocids-<time>.bak` first; repeat runs change nothing. Wallets need nothing: they have no id inside the saved data, the database `WalletId` ( set by the earlier ID migration ) is their id.
