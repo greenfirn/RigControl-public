@@ -67,7 +67,7 @@ def unprotect_text(text):
 
 
 # ---------- settings ----------
-DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "open_with_login": True, "mute": False,
+DEFAULT_CFG = {"url": "", "user": "", "password": "", "ignore_cert": False, "open_with_login": True, "start_asleep": True, "mute": False,
                "alerts": {k: k not in ALERT_DEFAULT_OFF for k, _ in ALERT_KINDS}, "seen_miner": [], "hidden_cols": ["Load 1m / 5m / 15m", "Memory", "VRAM"]}
 
 
@@ -900,11 +900,25 @@ class Core:
 
 
 # ---------- Windows: startup entry, single copy ----------
-def startup_command():
+def startup_base():
     if getattr(sys, "frozen", False):
         return f'"{sys.executable}"'
     pyw = sys.executable.replace("python.exe", "pythonw.exe")
     return f'"{pyw}" "{os.path.abspath(__file__)}"'
+
+
+def startup_command():
+    """what Windows runs at sign in: the app with --startup, so it knows Windows started it ( "Start with sleep on" applies only then )"""
+    return startup_base() + " --startup"
+
+
+def startup_entry():
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            return str(winreg.QueryValueEx(k, APP_NAME)[0])
+    except Exception:
+        return ""
 
 
 def startup_enabled():
@@ -1636,6 +1650,10 @@ def run_app():
                 ui.put(lambda: show_popup("notice", "bad", "Server setting not changed", err))
         threading.Thread(target=work, daemon=True).start()
 
+    def toggle_start_asleep(icon, item):
+        cfg["start_asleep"] = not cfg.get("start_asleep", True)
+        save_cfg(cfg)
+
     def toggle_startup(icon, item):
         try:
             set_startup(not startup_enabled())
@@ -1682,6 +1700,7 @@ def run_app():
             sep,
             pystray.MenuItem("Settings...", on_ui(open_settings)),
             pystray.MenuItem("Start with Windows", toggle_startup, checked=lambda item: startup_enabled()),
+            pystray.MenuItem("      Start with sleep on ( asleep when Windows starts the app )", toggle_start_asleep, checked=lambda item: bool(cfg.get("start_asleep", True)), enabled=lambda item: startup_enabled()),
             sep,
             pystray.MenuItem("Sleep ( close the connection to the dashboard )", toggle_sleep, checked=lambda item: core.sleeping),
             pystray.MenuItem("Server: full refresh with no dashboard open ( off = only the offline ping )", toggle_full_refresh, checked=lambda item: core.full_refresh is not False, enabled=lambda item: core.full_refresh is not None),
@@ -1726,6 +1745,16 @@ def run_app():
             icon.title = f"{APP_NAME}: {core.state_text}" + (f", {off} offline" if off else "")
         root.after(300, tick)
 
+    try:
+        cur = startup_entry()
+        if cur and "--startup" not in cur and cur.strip().lower().startswith(startup_base().lower()):
+            set_startup(True)       # an entry from before: add --startup so "Start with sleep on" can tell Windows started the app
+    except Exception:
+        pass
+    if "--startup" in sys.argv and cfg.get("start_asleep", True):
+        core.sleeping = True
+        core.state_text = "Sleeping ( not connected to the dashboard )"
+        core.note("started asleep ( Start with sleep on ), use Sleep in the menu to connect")
     hook_mouse(icon)
     icon.run_detached()
     core.start()

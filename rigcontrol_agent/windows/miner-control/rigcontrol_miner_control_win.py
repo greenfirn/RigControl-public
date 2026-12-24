@@ -126,11 +126,62 @@ def _desired_running(slot):
     return _load_state().get("slots", {}).get(slot, {}).get("desired") == "running"
 
 
+def _set_enabled(slot, enabled):
+    """The requested state of a slot: what `systemctl enable / disable miner-control_<slot>` means on Ubuntu ( start at boot or not )"""
+    with _lock:
+        st = _load_state()
+        st.setdefault("slots", {}).setdefault(slot, {})["enabled"] = bool(enabled)
+        _save_state(st)
+
+
+def _enabled(slot):
+    """True / False as requested by the last enable / disable call, None when the dashboard never asked"""
+    v = _load_state().get("slots", {}).get(slot, {}).get("enabled")
+    return v if isinstance(v, bool) else None
+
+
+def _set_requested(key, value, slot=None):
+    """Remembers the id of the flightsheet ( per slot ) or of the overclock script ( key overclock_id ) that was applied"""
+    with _lock:
+        st = _load_state()
+        if slot:
+            st.setdefault("slots", {}).setdefault(slot, {})[key] = str(value or "")
+        else:
+            st[key] = str(value or "")
+        _save_state(st)
+
+
+def _boot_time():
+    """Windows start time ( seconds, rounded ) or None when it cannot be read"""
+    try:
+        import ctypes
+        ms = ctypes.windll.kernel32.GetTickCount64()
+        return int((time.time() - ms / 1000.0) // 60 * 60)
+    except Exception:
+        return None
+
+
 _TEE_RE = re.compile(
     r"tee\s+(?:-a\s+)?(?:\"|')?[^\s\"'<>]*rig-(cpu|gpu|aux)\.json(?:\"|')?\s*(?:>\s*/dev/null\s*)?<<\s*(?:'EOF'|\"EOF\"|EOF)[ \t]*\r?\n(.*?)\r?\n[ \t]*EOF[ \t]*(?:\r?\n|$)",
     re.S,
 )
 _RESTART_RE = re.compile(r"systemctl\s+restart\b[^\n]*?miner-control_(cpu|gpu|aux)", re.I)
+_ENABLE_RE = re.compile(r"systemctl\s+(?:-\S+\s+)*(enable|disable)\b([^\n;&|]*?)miner-control_(cpu|gpu|aux)", re.I)
+
+
+def parse_enable_disable(raw):
+    """[ ( slot, True|False ) ] in the order of the `systemctl enable / disable miner-control_<slot>` lines of a command"""
+    return [(m.group(3).lower(), m.group(1).lower() == "enable") for m in _ENABLE_RE.finditer(str(raw or ""))]
+
+
+def parse_disable_now(raw):
+    """slots of `systemctl [--no-block] disable --now miner-control_<slot>` ( disable and stop )"""
+    out = []
+    for line in re.split(r"[;\n]+", str(raw or "")):
+        for m in _ENABLE_RE.finditer(line):
+            if m.group(1).lower() == "disable" and re.search(r"--now\b", line):
+                out.append(m.group(3).lower())
+    return out
 
 
 def parse_flightsheet_command(raw):
@@ -144,6 +195,34 @@ def parse_flightsheet_command(raw):
         if s not in restarts:
             restarts.append(s)
     return blocks, restarts
+
+
+def handles_service_calls(raw):
+    """A command with `systemctl enable / disable miner-control_<slot>` lines and no flightsheet in it"""
+    return not parse_flightsheet_command(raw)[0] and bool(parse_enable_disable(raw))
+
+
+def apply_service_calls(raw, worker_name):
+    """Saves the enable / disable requests ( and does the restarts the command names ). ( returncode, text )"""
+    out = []
+    code = 0
+    for slot, en in parse_enable_disable(raw):
+        _set_enabled(slot, en)
+        out.append(f"{slot}: {'enabled' if en else 'disabled'} ( {'starts' if en else 'does not start'} when Windows boots )")
+    for slot in parse_disable_now(raw):
+        try:
+            out.append(f"{slot}: {stop_slot(slot, keep_desired=False)}")
+        except Exception as e:
+            out.append(f"{slot}: {e}")
+            code = 1
+    for slot in parse_flightsheet_command(raw)[1]:
+        if slot_configured(slot):
+            try:
+                out.append(f"{slot}: {restart_slot(slot, worker_name)}")
+            except Exception as e:
+                out.append(f"{slot}: {e}")
+                code = 1
+    return code, "\n".join(out)
 
 
 def handles_flightsheet(raw):
@@ -544,6 +623,11 @@ def save_oc_script(raw):
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(body)
     os.replace(tmp, OC_SCRIPT)
+    try:
+        mid = re.search(r"^#\s*overclockingID\s*=\s*(\S+)", body, re.M)
+        _set_requested("overclock_id", mid.group(1) if mid else "")
+    except Exception:
+        pass
     algos = sorted(oc_profiles(body))
     return 0, f"overclock profiles saved ( {len(algos)} algo patterns: {', '.join(algos) if algos else 'none found'} )"
 
@@ -1112,6 +1196,17 @@ def apply_flightsheet_command(raw, worker_name):
             f.write(body.strip() + "\n")
         os.replace(tmp, rig_file(slot))
         out.append(f"{slot}: flightsheet {info['flightsheet_id'] or '(no id)'} saved, miner {info['name']}")
+        try:
+            _set_requested("flightsheet_id", info["flightsheet_id"], slot)
+        except Exception:
+            pass
+    for slot, en in parse_enable_disable(raw):
+        try:
+            _set_enabled(slot, en)
+            out.append(f"{slot}: {'enabled' if en else 'disabled'} ( {'starts' if en else 'does not start'} when Windows boots )")
+        except Exception as e:
+            out.append(f"{slot}: enable / disable not saved ( {e} )")
+            code = 1
     for slot in restarts:
         if slot_configured(slot):
             try:
@@ -1129,6 +1224,30 @@ def slot_state(slot):
     return "active" if slot_running(slot) else "inactive"
 
 
+def active_flightsheets():
+    """{slot: flightsheetID of the saved rig-<slot>.json, '' when it has none, None when the slot has no file}, what the Ubuntu agent reports"""
+    out = {}
+    for slot in SLOTS:
+        out[slot] = applied_flightsheet_id(slot) if slot_configured(slot) else None
+    return out
+
+
+def active_overclocking():
+    """overclockingID of the saved overclock script, '' when it has none, None when there is no script"""
+    try:
+        with open(OC_SCRIPT, "r", encoding="utf-8") as f:
+            m = re.search(r"^[ \t]*#[ \t]*overclockingID[ \t]*[=:][ \t]*(\S+)", f.read(), re.M)
+        return m.group(1) if m else ""
+    except Exception:
+        return None
+
+
+def service_enabled(slot):
+    """'enabled' / 'disabled' as requested by the dashboard, 'unknown' when it never asked"""
+    e = _enabled(slot)
+    return "unknown" if e is None else ("enabled" if e else "disabled")
+
+
 def applied_flightsheet_id(slot):
     try:
         with open(rig_file(slot), "r", encoding="utf-8") as f:
@@ -1138,10 +1257,26 @@ def applied_flightsheet_id(slot):
 
 
 def autostart(worker_name):
-    """At agent start: slots that were running before ( and were not stopped ) are started again"""
+    """At agent start: after a Windows boot the slots that were enabled ( systemctl enable ) are started, a slot that was never
+    enabled or disabled follows what ran before. When only the agent restarted, the slots that were running are started again"""
+    st = _load_state()
+    bt = _boot_time()
+    booted = bt is not None and abs(int(st.get("boot_time") or 0) - bt) > 120
+    try:
+        with _lock:
+            st = _load_state()
+            if bt is not None:
+                st["boot_time"] = bt
+            _save_state(st)
+    except Exception:
+        pass
     for slot in SLOTS:
-        if slot_configured(slot) and _desired_running(slot):
+        if not slot_configured(slot):
+            continue
+        en = _enabled(slot)
+        want = (en if en is not None else _desired_running(slot)) if booted else _desired_running(slot)
+        if want:
             try:
-                _log(f"[MinerControl] {slot}: {start_slot(slot, worker_name, adopt=True)} ( at agent start )")
+                _log(f"[MinerControl] {slot}: {start_slot(slot, worker_name, adopt=True)} ( at {'Windows boot' if booted else 'agent start'} )")
             except Exception as e:
                 _log(f"[MinerControl] {slot}: {e}")

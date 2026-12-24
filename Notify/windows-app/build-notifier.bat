@@ -43,7 +43,7 @@ if not exist "%DIR%\RigControl Notifier.exe" (
     exit /b 1
 )
 echo == adding it to the Windows startup apps ^( current user, no administrator needed ^) ==
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Notifier" /t REG_SZ /d "\"%DIR%\RigControl Notifier.exe\"" /f >nul
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Notifier" /t REG_SZ /d "\"%DIR%\RigControl Notifier.exe\" --startup" /f >nul
 if errorlevel 1 ( echo WARNING: could not write the startup entry, use "Start with Windows" in the app menu. ) else ( echo startup entry written )
 echo.
 echo Done: %DIR%\RigControl Notifier.exe

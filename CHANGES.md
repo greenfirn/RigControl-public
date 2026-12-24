@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: confirms the flightsheet / overclock ids when it connects
+
+**What:** like the Ubuntu agent, the Windows agent's connect announce (the `check` it sends after every MQTT connect) now carries the system `uptime`, the `flightsheets` ids of the saved `rig-<cpu|gpu|aux>.json` files and the `overclocking` id of the saved overclock script, so the dashboard server's boot check can compare them with what it applied (a mismatch disables that slot's service and posts the Action Output note, as for Ubuntu) and re-sends the saved enabled / disabled services. Telemetry (`flightsheets`, `overclocking`, and `enabled` + `service` in `cpu_service` / `gpu_service` / `aux_service`) reports the same. The enable / disable parser now accepts flags (`systemctl --no-block disable --now miner-control_gpu.service` is what the server's restore command sends) and `--now` also stops the slot.
+
+**Verified:** `py_compile` of the three Windows files; parser tested on the restore command text. NOT run on Windows, with a real MQTT broker, or a real boot / server restore.
+
+## Windows agent: requested state file (enable / disable) and boot re-send wait
+
+**What:** the Windows miner control now records `systemctl enable / disable miner-control_<cpu|gpu|aux>` lines of a flightsheet command as `enabled` per slot in `miner_control_state.json` (the same state file as running / stopped), plus the applied `flightsheet_id` per slot and the `overclock_id` of the saved overclock script. After a Windows boot the enabled slots start (a slot never enabled / disabled follows what ran before); when only the agent restarts, the slots that were running start again. Like the Ubuntu agent, the miners now wait after the first MQTT connect for a re-sent (missed) command (`MQTT_READY_WAIT_SECONDS`, default 30, max 90) and give up waiting for MQTT after `MQTT_CONNECT_WAIT_SECONDS` (default 300, max 600).
+
+Also a command that is only enable / disable lines (no flightsheet in it) is saved the same way.
+
+**Verified:** `py_compile` of both files; parser and state writes tested on temp files. NOT run on Windows (boot detection uses `GetTickCount64`), a real MQTT re-send, or a miner.
+
+## 2026-12-23 - Notifier: Start with sleep on
+
+**What:** New tray menu item under "Start with Windows": **Start with sleep on** ( `start_asleep`, on by default, greyed out while Start with Windows is off ). The Windows startup entry now runs the app with `--startup` ( `startup_command()`, `build-notifier.bat`, `copy-notifier.bat` ); with that flag and the option on the app starts asleep ( no connection to the dashboard until Sleep is switched off ). Started by hand ( no flag ) it connects as before. An older startup entry that points at this exe gets `--startup` added when the app starts. README and IMPORTANT-UPDATES notes.
+
+**Verified:** `py_compile`. Not run on Windows ( tray, registry entry, tkinter ). Applies at the start by the Windows startup entry, which is at sign in.
+
 ## 2026-12-23 - Note: backups saved by the new IDs
 
 **What:** IMPORTANT-UPDATES.md ( Dec 23 entry ): backups are saved by the new IDs, delete the DynamoDB backup and Backup again to save it in the new format ( instead of the automatic conversion ).

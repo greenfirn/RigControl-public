@@ -2345,7 +2345,9 @@ def collect_full_stats():
         for _slot in ("cpu", "gpu", "aux"):
             _state = _mc.slot_state(_slot)
             if _state is not None:
-                stats[f"{_slot}_service"] = {"state": _state, "uptime_seconds": 0}
+                stats[f"{_slot}_service"] = {"state": _state, "uptime_seconds": 0, "enabled": _mc.service_enabled(_slot), "service": f"miner-control_{_slot}.service"}
+        stats["flightsheets"] = _mc.active_flightsheets()
+        stats["overclocking"] = _mc.active_overclocking()
     except Exception:
         pass
     stats["docker"] = collect_docker_containers()

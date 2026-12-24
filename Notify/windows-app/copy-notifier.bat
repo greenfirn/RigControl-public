@@ -31,7 +31,7 @@ if errorlevel 1 (
 )
 
 echo == startup entry now points at the new location ==
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Notifier" /t REG_SZ /d "\"%DEST%\RigControl Notifier.exe\"" /f >nul
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "RigControl Notifier" /t REG_SZ /d "\"%DEST%\RigControl Notifier.exe\" --startup" /f >nul
 
 echo == starting "%DEST%\RigControl Notifier.exe" ==
 start "" explorer.exe "%DEST%\RigControl Notifier.exe"

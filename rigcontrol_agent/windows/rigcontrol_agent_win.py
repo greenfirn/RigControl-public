@@ -445,7 +445,11 @@ def write_tray_status(payload):
         os.replace(path + ".tmp", path)
     except Exception as e:
         log(f"Tray status not written: {e}")
-def publish_check():
+def publish_check(announce=False):
+    try:
+        _up = int(max(0, time.time() - psutil.boot_time()))
+    except Exception:
+        _up = None
     payload = {
         "rig": RIG_NAME,
         "type": "check",
@@ -453,6 +457,14 @@ def publish_check():
         "state": "online",
         "agent_version": "2.0-windows-sync"
     }
+    if _up is not None:
+        payload["uptime"] = _up
+    if announce and MINER_CONTROL_AVAILABLE:
+        try:
+            payload["flightsheets"] = miner_control.active_flightsheets()
+            payload["overclocking"] = miner_control.active_overclocking()
+        except Exception as e:
+            log(f"Connect announce: could not read the applied flightsheet / overclock ids: {e}")
     try:
         result = mqtt_client.publish(STATUS_TOPIC, json.dumps(payload))
         if result.rc == mqtt.MQTT_ERR_SUCCESS:
@@ -691,7 +703,37 @@ def translate_linux_command(command):
         rc, out, err = _powershell(f"Get-Process | Sort-Object CPU -Descending | Select-Object -First {max(1, n - 1)} Id, ProcessName, @{{n='CPU_s';e={{[int]$_.CPU}}}}, @{{n='WS_MB';e={{[int]($_.WorkingSet64/1MB)}}}} | Format-Table -AutoSize | Out-String -Width 200")
         return rc, out or err
     return None
+_boot_gate = threading.Event()
+_resend_seen = threading.Event()
+def _clamp_int(key, default, hi):
+    try:
+        return max(0, min(hi, int(float(cfg.get(key, str(default))))))
+    except Exception:
+        return default
+MQTT_READY_WAIT_SECONDS = _clamp_int("MQTT_READY_WAIT_SECONDS", 30, 90)
+MQTT_CONNECT_WAIT_SECONDS = _clamp_int("MQTT_CONNECT_WAIT_SECONDS", 300, 600)
+def _boot_gate_after_connect():
+    """Like the Ubuntu agent: after the first MQTT connect, wait for a re-sent ( missed ) command before the miners start"""
+    if _boot_gate.is_set():
+        return
+    if MQTT_READY_WAIT_SECONDS > 0 and _resend_seen.wait(MQTT_READY_WAIT_SECONDS):
+        log("Re-sent command finished - starting miner services")
+    else:
+        log(f"No re-sent command within {MQTT_READY_WAIT_SECONDS}s - starting miner services")
+    _boot_gate.set()
+def _boot_gate_giveup():
+    if not _boot_gate.wait(MQTT_CONNECT_WAIT_SECONDS):
+        log(f"No MQTT connection and re-send wait finished within {MQTT_CONNECT_WAIT_SECONDS}s - starting miner services anyway")
+        _boot_gate.set()
+def _autostart_after_gate():
+    _boot_gate.wait()
+    miner_control.autostart(socket.gethostname())
 def handle_command(raw, via_all=False):
+    try:
+        return _handle_command(raw, via_all)
+    finally:
+        _resend_seen.set()
+def _handle_command(raw, via_all=False):
     """Handle incoming MQTT commands (same format as Ubuntu version)"""
     global _last_cmd_id
     log(f"Command received RAW: {raw}")
@@ -737,6 +779,8 @@ def handle_command(raw, via_all=False):
             first_line = (command.strip().splitlines() or [""])[0].strip().lower()
             if miner_control.handles_flightsheet(command):
                 mc_result = miner_control.apply_flightsheet_command(command, socket.gethostname())
+            elif miner_control.handles_service_calls(command):
+                mc_result = miner_control.apply_service_calls(command, socket.gethostname())
             elif miner_control.handles_oc_script(command):
                 mc_result = miner_control.save_oc_script(command)
             else:
@@ -954,6 +998,9 @@ def stats_db_periodic_loop():
 def on_connect(client, userdata, flags, reason_code, properties):
     if reason_code == 0:
         log("MQTT connected successfully")
+        if not _boot_gate.is_set():
+            threading.Thread(target=_boot_gate_after_connect, daemon=True).start()
+        threading.Thread(target=publish_check, kwargs={"announce": True}, daemon=True).start()
         client.subscribe(CMD_TOPIC_ALL)
         client.subscribe(CMD_TOPIC_DIRECT)
         client.subscribe(CHECK_TOPIC_ALL)
@@ -1159,7 +1206,8 @@ def main():
     threading.Thread(target=tray_console_feed, daemon=True).start()
     threading.Thread(target=update_task_cleanup, daemon=True).start()
     if MINER_CONTROL_AVAILABLE:
-        threading.Thread(target=miner_control.autostart, args=(socket.gethostname(),), daemon=True).start()
+        threading.Thread(target=_autostart_after_gate, daemon=True).start()
+        threading.Thread(target=_boot_gate_giveup, daemon=True).start()
     if FAN_CONTROL_AVAILABLE:
         threading.Thread(target=fan_control.autostart, daemon=True).start()
     while True:
