@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Note: backups saved by the new IDs
+
+**What:** IMPORTANT-UPDATES.md ( Dec 23 entry ): backups are saved by the new IDs, delete the DynamoDB backup and Backup again to save it in the new format ( instead of the automatic conversion ).
+
+**Verified:** text only.
+
 ## 2026-12-23 - Backups list: local count per ID
 
 **What:** For the five ID tables ( flightsheets, overclocks, saved commands, watchdog profiles, wallets ) the Local list now counts IDs, not database rows, so it matches the DynamoDB list ( one item per ID ). The Preview Items list still shows the rows. Both servers.
