@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miners tab: the new miner example has every field
+
+**What:** the example shown for a new miner in Settings > Miners ( `TEMPLATE_MINER_EXAMPLE` ) now lists every field the miner template accepts, not just a few: `project_home`, `algo_flag`, `url_mode`, `pool_join`, `pool_template`, `suffix_template`, `api_host`, `api_port`, `api_port_cpu` / `_gpu` / `_aux`, `api_args`, `oc_template`, `oc_note`, `oc_optional`, `oc_optional_note`, `bin`, `install_url`, `install_sha256_url`, `bin_windows`, `install_url_windows`, `install_sha256_url_windows`, `version`, `log_path`, `log_style`. Delete the lines the miner does not need.
+
+**Verified:** `node --check`; the example run through `validateKnownMinerTemplateText` in node ( passes ). Not seen in a browser.
+
 ## Windows agent: Fan curve conf editor ( worker panel ) and `systemctl restart fan-curve.service`
 
 **What:** the worker panel's config editor for the Fan curve conf sends a write of `/etc/systemd/system/fan-curve.service`, `daemon-reload` and, with Restart after apply ticked, `systemctl restart fan-curve.service`. The Windows fan control did not know the first or the last one ( the command went to `rigcontrol_cmd.bat` and failed ). It now reads the flags and `--curve` of the written ExecStart line into `fan\fan_curve.json` ( marks the curve installed ), restarts the fan curve when the restart line is there, and answers a lone `systemctl restart fan-curve.service` with a restart of the curve ( "not installed" when it is not ).
