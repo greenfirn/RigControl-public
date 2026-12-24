@@ -331,7 +331,7 @@ const VIEW_ONLY_DISABLED_IDS = [
     "btn-statuslog-clear", "btn-statuslog-delete-selected",
     "btn-backups-backup", "btn-backups-restore", "btn-backups-delete", "btn-backups-import-keys",
     "btn-qa-apply",
-    "btn-refresh-now", "btn-offline-ping-now", "btn-test-notification", "btn-refresh-save",
+    "btn-backup-zip", "btn-refresh-now", "btn-offline-ping-now", "btn-test-notification", "btn-refresh-save",
     "btn-clear-pending-cmds",
     "btn-apply-stats-settings",
     "btn-agentconf-apply", "btn-agentconf-clear", "btn-agentconf-agent-restart", "btn-agentconf-reload",
@@ -10077,6 +10077,7 @@ function setupRefreshTimerEventListeners() {
     });
     document.getElementById("btn-close-color-scheme")?.addEventListener("click", closeColorSchemeModal);
     document.getElementById("btn-color-scheme-close-x")?.addEventListener("click", closeColorSchemeModal);
+    document.getElementById("btn-backup-zip")?.addEventListener("click", backupServerToZip);
     document.getElementById("btn-refresh-now")?.addEventListener("click", triggerManualRefresh);
     document.getElementById("btn-refresh-save")?.addEventListener("click", applyServerSettings);
     document.getElementById("btn-clear-pending-cmds")?.addEventListener("click", clearPendingCmds);
@@ -12769,6 +12770,24 @@ function triggerOfflinePing() {
         console.error("Error triggering offline ping:", error);
         alert("Error triggering offline ping");
     });
+}
+function backupServerToZip() {
+    if (!confirm("Backup the server to a zip?\n\nThe server stops for a short while (the dashboard disconnects), the whole rigcontrol-server folder is zipped into the home folder of the server's user, then the server starts again.")) return;
+    const statusEl = document.getElementById("advanced-settings-status");
+    const say = (t) => { if (statusEl) statusEl.textContent = t; };
+    fetch(`${API}/api/backup-to-zip`, { method: "POST" })
+        .then(async (r) => {
+            let d = {};
+            try { d = await r.json(); } catch (e) {}
+            if (r.ok) {
+                say(d.message || "Backup requested");
+                alert((d.message || "Backup requested") + ".\n\nThe dashboard reconnects when the server is back, the result is shown in Action Output.");
+            } else {
+                say("Backup failed");
+                alert("Backup to zip failed: " + (d.detail || r.status));
+            }
+        })
+        .catch((e) => { say("Backup failed"); alert("Backup to zip failed: " + e); });
 }
 function sendTestNotification() {
     console.log("Sending test notification...");

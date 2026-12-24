@@ -6221,6 +6221,9 @@ async def get_notification_status(request: Request):
         }
     }
     return status
+@router.post("/api/backup-to-zip")
+async def backup_to_zip():
+    raise HTTPException(status_code=400, detail="Backup to zip is only available on the docker server ( the Pi / Ubuntu one ), zip the server folder by hand on Windows")
 @router.post("/api/test-notification")
 async def test_notification():
     subject = "RigControl Test Notification"

@@ -44,6 +44,7 @@ services:
       - ./rigcontrol-ws/rigcontrol_watchdog_profiles.db:/app/rigcontrol_watchdog_profiles.db:rw
       - ./rigcontrol-ws/rigcontrol_status_log.db:/app/rigcontrol_status_log.db:rw
       - ./rigcontrol-ws/rigcontrol_cmd_history.db:/app/rigcontrol_cmd_history.db:rw
+      - ./backup-request:/app/backup-request:rw
     environment:
       # the server time zone from .env ( without it the container runs in UTC: the daily miner version check time, log times )
       - TZ=${TZ:-UTC}

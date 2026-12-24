@@ -6207,6 +6207,35 @@ async def get_notification_status(request: Request):
         }
     }
     return status
+BACKUP_REQUEST_DIR = BASE_DIR / "backup-request"
+@router.post("/api/backup-to-zip")
+async def backup_to_zip():
+    """The Backup to zip button: asks the host ( a systemd path unit watching backup-request/request, set up by install.sh --update --all ) to
+    stop this server, check the files, zip the rigcontrol-server folder into the home folder and start the server again"""
+    if not BACKUP_REQUEST_DIR.is_dir():
+        raise HTTPException(status_code=400, detail="the backup folder is not mounted in the container, run the server update once with --update --all")
+    req = BACKUP_REQUEST_DIR / "request"
+    if req.exists():
+        raise HTTPException(status_code=409, detail="a backup was already requested")
+    try:
+        req.write_text(str(int(time.time())) + "\n")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"could not write the backup request: {e}")
+    log("[Backup to zip] requested, the host stops this server, zips the folder and starts it again")
+    return {"status": "requested", "message": "Backup requested: the server stops, zips its folder into your home folder and starts again"}
+async def report_backup_result():
+    """After the server is back: the result the host script left in backup-request/result.txt goes to Action Output once"""
+    await asyncio.sleep(5)
+    try:
+        p = BACKUP_REQUEST_DIR / "result.txt"
+        if not p.is_file():
+            return
+        text = p.read_text(errors="replace").strip()
+        p.replace(BACKUP_REQUEST_DIR / "result.reported.txt")
+        if text:
+            await push_action_notice_to_ws("Backup to zip: " + text, persist=True, fail=not text.startswith("ok"))
+    except Exception as e:
+        log(f"[Backup to zip] could not report the result: {e}")
 @router.post("/api/test-notification")
 async def test_notification():
     subject = "RigControl Test Notification"
@@ -6754,6 +6783,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         log(f"[LocalDB Init] Error checking status log database: {e}")
     spawn_bg(asyncio.to_thread(convert_old_dynamo_tables))
+    spawn_bg(report_backup_result())
     scheduler_task = asyncio.create_task(scheduler_loop())
     miner_version_task = asyncio.create_task(miner_version_loop())
     coin_profit_task = asyncio.create_task(coin_profit_loop())

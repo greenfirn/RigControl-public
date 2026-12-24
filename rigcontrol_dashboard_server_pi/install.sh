@@ -406,11 +406,43 @@ if [ "$MODE" = "update" ] && [ "$DO_THEMES" -eq 1 ] && [ "$MERGE_ALL" -eq 0 ] &&
     exit 0
 fi
 
+# the dashboard's "Backup to zip" button: the server container writes backup-request/request, this systemd path unit ( a small permanent
+# watcher, installed once, it only reacts to that file ) starts scripts/backup-to-zip.sh as root for one run each time
+install_backup_watcher() {
+    mkdir -p "$DIR/backup-request"
+    if [ -n "$RUN_USER" ]; then chown "$RUN_USER:$RUN_USER" "$DIR/backup-request"; fi
+    chmod +x "$DIR/scripts/backup-to-zip.sh" 2>/dev/null || true
+    if ! command -v systemctl >/dev/null 2>&1; then echo "  systemd was not found, the dashboard's Backup to zip button is not set up ( run scripts/backup-to-zip.sh by hand )"; return 0; fi
+    cat > /etc/systemd/system/rigcontrol-backup.service <<UNIT
+[Unit]
+Description=RigControl server backup to zip
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $DIR/scripts/backup-to-zip.sh
+UNIT
+    cat > /etc/systemd/system/rigcontrol-backup.path <<UNIT
+[Unit]
+Description=RigControl server backup request ( dashboard Backup to zip button )
+
+[Path]
+PathExists=$DIR/backup-request/request
+Unit=rigcontrol-backup.service
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    systemctl daemon-reload && systemctl enable --now rigcontrol-backup.path >/dev/null 2>&1 \
+        && echo "  Backup to zip button set up ( rigcontrol-backup.path, zips go to the home folder of ${RUN_USER:-root} )" \
+        || echo "  could not enable rigcontrol-backup.path, the Backup to zip button will not work ( scripts/backup-to-zip.sh still can be run by hand )"
+}
+
 mkdir -p "$DIR"
 if [ "$MODE" = "new" ] || [ "$MERGE_ALL" -eq 1 ]; then
     cp -rn "$SRV/." "$DIR/" 2>/dev/null     # first install and --all: everything. existing files are not overwritten
 fi
 copy_code
+if [ "$MODE" = "new" ] || [ "$MERGE_ALL" -eq 1 ]; then install_backup_watcher; fi
 [ -f "$DIR/rigcontrol-ws/accessKeys.csv" ] || cp "$DIR/rigcontrol-ws/accessKeys.csv.example" "$DIR/rigcontrol-ws/accessKeys.csv" 2>/dev/null
 if [ -n "$RUN_USER" ]; then
     find "$DIR" \( -path "$DIR/mosquitto/config" -o -path "$DIR/mosquitto/data" -o -path "$DIR/mosquitto/log" -o -path "$DIR/caddy/data" -o -path "$DIR/caddy/config" \) -prune -o -exec chown "$RUN_USER:$RUN_USER" {} +
