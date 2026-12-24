@@ -12771,10 +12771,35 @@ function triggerOfflinePing() {
         alert("Error triggering offline ping");
     });
 }
-function backupServerToZip() {
-    if (!confirm("Backup the server to a zip?\n\nThe rigcontrol containers (server, caddy, mosquitto) stop for a short while, so the dashboard disconnects and the workers lose MQTT until they are back, the whole rigcontrol-server folder is zipped into the home folder of the server's user, then they are started again.")) return;
+function askBackupChoice() {
+    // one dialog with Yes / No / Cancel ( the browser confirm has only two buttons ): Yes = include the ha-docker folder, No = leave it out
+    return new Promise((resolve) => {
+        const ov = document.createElement("div");
+        ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;";
+        const box = document.createElement("div");
+        box.style.cssText = "max-width:520px;width:90%;padding:18px 20px;border-radius:8px;background:var(--surface-modal-panel,#1d2330);color:var(--text,#e6e6e6);border:1px solid var(--border-modal,#444);box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:14px;line-height:1.45;";
+        box.innerHTML = "<div style='font-size:16px;font-weight:600;margin-bottom:8px'>Backup to zip</div>"
+            + "<div>The rigcontrol containers (server, caddy, mosquitto) stop for a short while, so the dashboard disconnects and the workers lose MQTT until they are back. The whole rigcontrol-server folder is zipped into the home folder of the server's user, then they are started again.</div>"
+            + "<div style='margin-top:10px'><b>Include the ha-docker folder?</b><br>Yes: also zip it, and stop every other running docker container (Home Assistant ...) for the backup and start it again after.<br>No: leave it out, only the rigcontrol containers are stopped.</div>";
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:flex-end;gap:10px;margin-top:16px;";
+        const done = (v) => { ov.remove(); document.removeEventListener("keydown", onKey, true); resolve(v); };
+        const mk = (label, cls, v) => { const b = document.createElement("button"); b.className = "cmd-btn " + cls; b.textContent = label; b.addEventListener("click", () => done(v)); row.appendChild(b); return b; };
+        const yes = mk("Yes", "ok", "yes");
+        mk("No", "secondary", "no");
+        mk("Cancel", "cancel", null);
+        const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(null); } };
+        document.addEventListener("keydown", onKey, true);
+        ov.addEventListener("click", (e) => { if (e.target === ov) done(null); });
+        box.appendChild(row); ov.appendChild(box); document.body.appendChild(ov);
+        yes.focus();
+    });
+}
+async function backupServerToZip() {
+    const choice = await askBackupChoice();
+    if (choice === null) return;
+    const includeHa = choice === "yes";
     const say = () => {};
-    const includeHa = confirm("Include the ha-docker folder in the zip?\n\nOK = include it, and every other running docker container (Home Assistant ...) is stopped for the backup and started again after it.\nCancel = leave it out, only the rigcontrol containers are stopped (the backup still runs).");
     fetch(`${API}/api/backup-to-zip`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ include_ha_docker: includeHa }) })
         .then(async (r) => {
             let d = {};
