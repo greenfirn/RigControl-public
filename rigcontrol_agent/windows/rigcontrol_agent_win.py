@@ -684,6 +684,32 @@ def translate_linux_command(command):
             lines = [l for l in _LOG_BUFFER if "[MinerControl]" in l and (tag in l or not re.search(r"\[MinerControl\] (cpu|gpu|aux):", l))]
             return 0, "\n".join(lines[-n:]) or "no miner control lines yet"
         return 0, _NA.format(unit)
+    m = re.match(r"^(tail|head)\s+-n\s*(\d+)\s+[\"']?(.+?)[\"']?$", c, re.I)
+    if m and (not m.group(3).startswith("/") or re.match(r"^[A-Za-z]:", m.group(3))):
+        path = m.group(3).replace("/", "\\")
+        if not os.path.isabs(path):
+            path = os.path.join(AGENT_DIR, path)
+        if not os.path.isfile(path):
+            return 1, f"{path}: no such file"
+        n = max(1, min(5000, int(m.group(2))))
+        opt = "-Tail" if m.group(1).lower() == "tail" else "-TotalCount"
+        rc, out, err = _powershell(f"Get-Content -LiteralPath '{path.replace(chr(39), chr(39) * 2)}' {opt} {n} -Encoding UTF8", timeout=30)
+        return rc, out or err
+    m = re.match(r"^(?:cat|type)\s+[\"']?(.+?)[\"']?$", c, re.I)
+    if m and not m.group(1).startswith("/") or (m and re.match(r"^[A-Za-z]:", m.group(1))):
+        path = m.group(1).replace("/", "\\")
+        if not os.path.isabs(path):
+            path = os.path.join(AGENT_DIR, path)
+        if not os.path.isfile(path):
+            return 1, f"{path}: no such file"
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            if size > 200_000:
+                f.seek(size - 200_000)
+            text = f.read().decode("utf-8", errors="replace").rstrip("\n")
+        return 0, (f"[{path}: showing the last 200000 of {size} bytes]\n" if size > 200_000 else "") + text
+    if c.lower() in ("windows.agent.update.log", "windows.agent.update-log"):
+        return _cat_file(os.path.join(AGENT_DIR, "update.log"))
     m = re.match(r"^cat /etc/rigcontrol/rig-(cpu|gpu|aux)\.json$", c)
     if m:
         return _cat_file(os.path.join(AGENT_DIR, f"rig-{m.group(1)}.json"))

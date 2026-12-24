@@ -1,5 +1,19 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## update.bat / update-files.bat also replace get-update.bat
+
+**What:** `get-update.bat` was missing from the file list of `update.bat` and `update-files.bat`, so it never updated itself. A rig's copy that is older than the repo's can wait for a key at the end (the update.log of a dashboard `windows.agent.update` ended with "Press any key to continue . . ." and update.bat never ran; the repo's get-update.bat has no `pause`, only `timeout /t 10`, skipped with `--nopause`, so the rig's copy differs). It is now in both lists.
+
+**Verified:** file lists compared. NOT run on Windows.
+
+## Windows agent: `cat` / `type` of any file
+
+**What:** a `cat <path>` or `type <path>` command sent from the dashboard now answers with the file's contents on the Windows worker: a Windows path (`C:\rigcontrol\update.log`, `C:/...`) or a name relative to the agent folder (`update.log`). Files over 200000 bytes show their last 200000 bytes. Linux style paths (`/etc/rigcontrol/...`) keep the existing mappings. `windows.agent.update.log` also still works. Like on Ubuntu, any file the agent can read can be shown, commands are signed by the dashboard server.
+
+`tail -n N <path>` and `head -n N <path>` (N up to 5000) are answered with PowerShell `Get-Content -Tail N` / `-TotalCount N` on the same kind of path.
+
+**Verified:** `py_compile`, matching tested on sample commands. NOT run on Windows.
+
 ## Windows agent: confirms the flightsheet / overclock ids when it connects
 
 **What:** like the Ubuntu agent, the Windows agent's connect announce (the `check` it sends after every MQTT connect) now carries the system `uptime`, the `flightsheets` ids of the saved `rig-<cpu|gpu|aux>.json` files and the `overclocking` id of the saved overclock script, so the dashboard server's boot check can compare them with what it applied (a mismatch disables that slot's service and posts the Action Output note, as for Ubuntu) and re-sends the saved enabled / disabled services. Telemetry (`flightsheets`, `overclocking`, and `enabled` + `service` in `cpu_service` / `gpu_service` / `aux_service`) reports the same. The enable / disable parser now accepts flags (`systemctl --no-block disable --now miner-control_gpu.service` is what the server's restore command sends) and `--now` also stops the slot.
