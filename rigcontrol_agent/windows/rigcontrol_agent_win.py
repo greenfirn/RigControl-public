@@ -828,6 +828,9 @@ def _handle_command(raw, via_all=False):
             else:
                 if FAN_CONTROL_AVAILABLE:
                     mc_result = fan_control.handle(command)
+                am = re.match(r"^(cpu|gpu|aux)\.api$", first_line) if mc_result is None else None
+                if am:
+                    mc_result = miner_control.api_call(am.group(1))
                 mm = re.match(r"^(cpu|gpu|aux)\.(start|stop|restart)$", first_line) if mc_result is None else None
                 if mm:
                     r = miner_control.control(mm.group(1), mm.group(2), socket.gethostname())

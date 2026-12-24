@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows fan curve log lines have a time stamp
+
+**What:** the Windows fan curve daemon (`fan\rigcontrol_fan_curve_win.py`) printed its `[FAN] ...` lines without a time, so `fan-curve.log` (the "Fan curve log" in Logs / Config) could not be placed in time. Each line now starts with `YYYY-MM-DD HH:MM:SS`, like journalctl does on Ubuntu, and is flushed at once. Lines already in the log keep no time.
+
+**Verified:** `py_compile`; the print wrapper run in a sandbox. NOT run on Windows or with a GPU. The daemon only picks it up when it restarts (agent update, or a fan curve change from the Fan tab).
+
+## Windows agent: logs / config "CPU / GPU / AUX API call"
+
+**What:** the dashboard's `cpu.api`, `gpu.api` and `aux.api` (Logs / Config) are now answered on Windows: the agent calls the slot's miner stats API (host and port from the applied flightsheet, path by miner: `/` for wildrig, rigel, srbminer, lolminer, onezerominer, `/status` bzminer, `/stat` gminer, `/2/summary` xmrig, `/summary` trex, `/api/v1/status` nbminer, a TCP `summary` for teamredminer) and returns the JSON pretty printed under a `[GPU] miner: <name>` line, or "No active miner API available" / "No response from the miner's API". Before, `cmd.bat` got the word and could not run it.
+
+**Verified:** `py_compile` of both files. NOT run on Windows or against a real miner; the paths are taken from the existing telemetry collectors, teamredminer's TCP call is a best guess.
+
 ## Windows agent: a command of several translatable lines is answered line by line
 
 **What:** a command box entry with several lines (for example two `cat C:\...` lines) was handed to `rigcontrol_cmd.bat`, which answered `'cat' is not recognized`. When every line (2 to 20) is one the agent can answer itself (cat, tail, head, journalctl, df, ...), each is answered and the output is joined, each part under a `$ <line>` heading; the return code is the highest of them. Any other multi-line command (flightsheets, scripts) is unchanged.

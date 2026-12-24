@@ -13,6 +13,14 @@ import socket
 import sys
 import time
 import types
+import builtins
+
+
+def print(*args, **kwargs):
+    """Every line of fan-curve.log starts with the date and time ( journalctl adds them on Ubuntu ) and is flushed at once"""
+    kwargs.setdefault("flush", True)
+    builtins.print(time.strftime("%Y-%m-%d %H:%M:%S"), *args, **kwargs)
+
 
 # Upstream py-nvtool (https://github.com/Akisoft41/py-nvtool), installed per its README:
 #   sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool  ( the RigControl copy, upstream v0.2.0 with the offsets applied first on a clock reset )

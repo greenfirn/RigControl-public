@@ -1248,6 +1248,60 @@ def service_enabled(slot):
     return "unknown" if e is None else ("enabled" if e else "disabled")
 
 
+_API_PATHS = {"bzminer": "/status", "gminer": "/stat", "xmrig": "/2/summary", "rabid-miner-cpu": "/2/summary", "trex": "/summary", "t-rex": "/summary", "nbminer": "/api/v1/status"}
+
+
+def api_call(slot):
+    """cpu.api / gpu.api / aux.api: the miner's stats API of the slot ( host and port from the flightsheet ), pretty printed JSON. ( returncode, text )"""
+    if slot not in SLOTS:
+        return 1, f"unknown slot {slot}"
+    if not slot_configured(slot):
+        return 1, f"No active miner API available for {slot.upper()}.\nno flightsheet has been applied to {slot} yet"
+    try:
+        with open(rig_file(slot), "r", encoding="utf-8") as f:
+            doc = json.load(f)
+        it = (doc.get("items") or [{}])[0]
+    except Exception as e:
+        return 1, f"No active miner API available for {slot.upper()}.\nthe flightsheet could not be read ( {e} )"
+    name = str(it.get("miner") or "").strip().lower()
+    mc = it.get("miner_config") if isinstance(it.get("miner_config"), dict) else {}
+    host = str(it.get("api_host") or "127.0.0.1").strip() or "127.0.0.1"
+    port = str(it.get("api_port") or "").strip()
+    head = f"[{slot.upper()}] miner: {name}"
+    if not port.isdigit():
+        return 1, head + f"\nNo active miner API available for {slot.upper()}.\nthe flightsheet has no api_port"
+    body = ""
+    try:
+        if name == "teamredminer":
+            import socket
+            with socket.create_connection((host, int(port)), timeout=4) as c:
+                c.sendall(b'{"command":"summary"}')
+                c.settimeout(4)
+                chunks = []
+                try:
+                    while True:
+                        d = c.recv(65536)
+                        if not d:
+                            break
+                        chunks.append(d)
+                except Exception:
+                    pass
+            body = b"".join(chunks).decode("utf-8", "replace").strip("\x00 \r\n")
+        else:
+            url = f"http://{host}:{port}{_API_PATHS.get(name, '/')}"
+            with urllib.request.urlopen(url, timeout=4) as r:
+                body = r.read().decode("utf-8", "replace")
+    except Exception as e:
+        return 1, head + f"\nNo response from the miner's API ( {e} )."
+    if not body.strip():
+        return 1, head + "\nNo response from the miner's API."
+    try:
+        body = json.dumps(json.loads(body), indent=2)
+    except Exception:
+        pass
+    return 0, head + "\n" + body
+
+
 def applied_flightsheet_id(slot):
     try:
         with open(rig_file(slot), "r", encoding="utf-8") as f:
