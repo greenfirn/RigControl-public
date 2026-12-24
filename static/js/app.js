@@ -10730,7 +10730,11 @@ async function runMinerVersionCheck() {
         if (!res.ok) throw new Error("HTTP " + res.status);
         const out = await res.json();
         (out.report || []).forEach((r) => setActionOutput(r.text, r.state === "behind"));
-        if (!(out.report || []).length) setActionOutput("Miner version check: no workers known yet", false);
+        if (out.workers_enabled === false) {
+            const tpl = out.templates || [];
+            tpl.forEach((u) => setActionOutput(`miners.json: ${u.name} ${u.current || "-"} -> ${u.latest} available`, true));
+            if (!tpl.length && out.templates_checked) setActionOutput("miners.json versions are up to date", false);
+        } else if (!(out.report || []).length) setActionOutput("Miner version check: no workers known yet", false);
         await loadMinerVersionCheck();
     } catch (err) {
         if (st) st.textContent = "Check failed ( " + err.message + " )";

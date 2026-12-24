@@ -3492,6 +3492,8 @@ def miner_templates_behind():
     return out
 def miner_check_report():
     """One line per worker for Check now: up to date, newer available, or why it could not be compared"""
+    if not miner_version_check.get("enabled"):
+        return []
     with known_rigs_lock:
         rig_names = sorted(known_rigs)
     latest = miner_version_check.get("latest") or {}
@@ -3520,7 +3522,7 @@ def miner_check_report():
             out.append({"rig": rig, "state": "none", "text": f"{rig}: no miner running"})
     return out
 def miner_updates_payload():
-    return {"updates": miner_updates_shown(miner_updates_list()), "templates": miner_templates_behind(), "checked": miner_version_check.get("checked") or 0,
+    return {"updates": miner_updates_shown(miner_updates_list()) if miner_version_check.get("enabled") else [], "workers_enabled": bool(miner_version_check.get("enabled")), "templates_checked": bool(miner_version_check.get("check_templates")), "templates": miner_templates_behind(), "checked": miner_version_check.get("checked") or 0,
             "failed": miner_version_check.get("failed") or 0}
 def template_version_updates(names):
     """Templates of the checked miners whose version differs from the latest release ( for the automatic template update )"""
@@ -3582,7 +3584,7 @@ async def check_miner_versions():
     try:
         miner_version_check["last_run_date"] = datetime.now().strftime("%Y-%m-%d")
         known = await asyncio.to_thread(_known_miners)
-        names = {n for n, per in (miner_version_check.get("seen") or {}).items() if per}
+        names = {n for n, per in (miner_version_check.get("seen") or {}).items() if per} if miner_version_check.get("enabled") else set()
         if miner_version_check.get("check_templates"):
             names |= {n for n, d in known.items() if isinstance(d, dict)}
         names = sorted(names)

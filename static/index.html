@@ -4333,11 +4333,11 @@
                             </label>
                             <label class="checkbox-label" title="Also compare the template versions ( Settings > Miners ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
                                 <input type="checkbox" id="miner-check-templates">
-                                <span class="checkbox-text">Check template versions too</span>
+                                <span class="checkbox-text">Check miners.json versions too</span>
                             </label>
                             <label class="checkbox-label" title="When a newer release of a miner in use is found, the server writes it into the miners.json miner template version itself ( the fallback version, the worker message does not depend on it ) ( a backup is kept as miners.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
                                 <input type="checkbox" id="miner-check-auto-update">
-                                <span class="checkbox-text">Update versions in templates</span>
+                                <span class="checkbox-text">Update versions in miners.json</span>
                             </label>
                             <div class="miner-check-row">
                                 <label for="miner-check-time">Check time</label>
@@ -4410,7 +4410,7 @@
                             class="fs-pools-textarea backups-preview-textarea"
                             readonly
                             spellcheck="false"
-                            placeholder="Select file(s) above, click Preview Items, then click an item on the left to see its raw contents here."
+                            placeholder="Tick file(s) in the list above, click Preview Items below, then click an item in the preview list at the top right to see its raw contents here."
                         ></textarea>
                     </div>
                 </div>

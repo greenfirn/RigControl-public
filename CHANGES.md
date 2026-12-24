@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Backups preview text
+
+**What:** The preview box hint now matches the new layout ( files list top left, preview list top right, buttons in the toolbar below ).
+
+**Verified:** text only.
+
+## 2026-12-23 - Check now: just the result
+
+**What:** The "workers are not checked" message is gone. With "Workers running miners" off, Check now shows only the result: one line per miners.json version that is behind ( "miners.json: <miner> <current> -> <latest> available" ) or "miners.json versions are up to date", nothing when both boxes are off. With the workers box on nothing changed.
+
+**Verified:** `py_compile` on both servers, `node --check`. Not run on a real server. Needs `--update --all`.
+
+## 2026-12-23 - Check now follows "Workers running miners"
+
+**What:** With "Workers running miners" unticked, Check now ( and the daily check ) no longer looks up or reports the miners the workers run, and the dashboards get no "workers behind" list; only the miners.json versions are checked when "Check miners.json versions too" is ticked. Check now then says in Action Output that the workers are not checked. Both servers.
+
+**Verified:** `py_compile` on both servers, `node --check`. Not run on a real server. Needs `--update --all` ( server files ).
+
+## 2026-12-23 - Miner Versions labels
+
+**What:** Settings > Miner Versions: "Check template versions too" is now "Check miners.json versions too" and "Update versions in templates" is "Update versions in miners.json". Ids and behaviour unchanged.
+
+**Verified:** text only.
+
 ## 2026-12-23 - Server settings: Currency first
 
 **What:** Settings > Server > Settings: the Currency group is moved to the top of the tab.
