@@ -12773,8 +12773,7 @@ function triggerOfflinePing() {
 }
 function backupServerToZip() {
     if (!confirm("Backup the server to a zip?\n\nThe server stops for a short while (the dashboard disconnects), the whole rigcontrol-server folder is zipped into the home folder of the server's user, then the server starts again.")) return;
-    const statusEl = document.getElementById("advanced-settings-status");
-    const say = (t) => { if (statusEl) statusEl.textContent = t; };
+    const say = () => {};
     fetch(`${API}/api/backup-to-zip`, { method: "POST" })
         .then(async (r) => {
             let d = {};
