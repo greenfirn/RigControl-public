@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: dashboard update runs through update-run.bat (progress markers in update.log)
+
+**What:** `windows.agent.update` now writes a small `update-run.bat` in the agent folder (`call get-update.bat --nopause`, `call update.bat --nopause`, with start / finish lines and the errorlevel of each step) and runs that in the one-off scheduled task with the console input from NUL, instead of one long `a & b` command line with nested quotes. A step that waits for a key press now continues instead of hanging, and `update.log` shows which step ran and how it ended. Reason: a dashboard update left `update.log` ending at get-update.bat's output ("Press any key to continue . . .") with no update.bat output and no restart, while running update.bat by hand worked.
+
+**Verified:** `py_compile`; the generated lines checked by eye. NOT run on Windows, so the cause of the stopped dashboard update is not confirmed, only made visible.
+
+## Flightsheets: backup-pool preview drops the pass flag when PASS is empty
+
+**What:** the Pool field preview shown when backup pools are set (`buildFsPoolCmdPreview`) always printed `-p %PASS%` / `--pass %PASS%`. With an empty PASS field it now leaves that flag out, like the real command build already did, and it refreshes while PASS is typed.
+
+**Verified:** `node --check`; the preview function tested in node for an empty and a set PASS. Not run in a browser.
+
 ## Windows agent: "rig conf" and overclock script buttons read the right files
 
 **What:** the dashboard's `cat /etc/rigcontrol/rig-<slot>.json` and `cat /usr/local/bin/gpu_apply_ocs.sh` were answered from the agent folder (`C:\rigcontrol`), but the Windows miner control saves `rig-<slot>.json` and `gpu_apply_ocs.sh` in its own `miner-control` folder, so the answer was "no such file". They now read the files the miner control actually uses.

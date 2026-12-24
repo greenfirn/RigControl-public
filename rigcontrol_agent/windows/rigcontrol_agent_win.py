@@ -627,12 +627,19 @@ def start_agent_update():
         return 1, "update.bat was not found in the agent folder"
     q = lambda t: t.replace("'", "''")
     getter = os.path.join(AGENT_DIR, "get-update.bat")
+    runner = os.path.join(AGENT_DIR, "update-run.bat")
+    lines = ["@echo off", f'cd /d "{AGENT_DIR}"', "echo == update started %date% %time% =="]
     if os.path.exists(getter):
-        chain = f'"{getter}" --nopause > "{log_file}" 2>&1 & "{bat}" --nopause >> "{log_file}" 2>&1'
-    else:
-        chain = f'"{bat}" --nopause > "{log_file}" 2>&1'
+        lines += ['call "get-update.bat" --nopause', "echo == get-update.bat finished, errorlevel %errorlevel% =="]
+    lines += ['call "update.bat" --nopause', "echo == update.bat finished, errorlevel %errorlevel% %date% %time% =="]
+    try:
+        with open(runner, "w", encoding="ascii", errors="replace", newline="") as f:
+            f.write("\r\n".join(lines) + "\r\n")
+    except Exception as e:
+        return 1, f"could not write update-run.bat: {e}"
+    chain = f'"{runner}" < nul > "{log_file}" 2>&1'
     args = f'/c "{chain}"'
-    short_chain = "get-update.bat --nopause > update.log 2>&1 & update.bat --nopause >> update.log 2>&1" if os.path.exists(getter) else "update.bat --nopause > update.log 2>&1"
+    short_chain = "update-run.bat < nul > update.log 2>&1"
     ps = (f"$a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '{q(args)}' -WorkingDirectory '{q(AGENT_DIR)}'; "
           "$p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; "
           "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1); "

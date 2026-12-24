@@ -14382,10 +14382,13 @@ function updateManagePoolsBtnLabel() {
         ? `Add/edit backup pools for failover (${count} backup pool${count === 1 ? "" : "s"} configured)`
         : "Add/edit backup pools for failover";
 }
-function buildFsPoolCmdPreview(minerName, urls) {
+function buildFsPoolCmdPreview(minerName, urls, passText) {
     const list = (urls.length > 0 ? urls : [""]).map((u) => (u || "").trim());
     const W = "%WALLET%";
     const P = "%PASS%";
+    if (passText !== undefined && String(passText || "").trim() === "") {
+        return buildFsPoolCmdPreview(minerName, urls).replace(/\s*\S+\s+%PASS%/g, "");
+    }
     const miner = (minerName || "").trim().toLowerCase();
     switch (miner) {
         case "xmrig":
@@ -14428,7 +14431,7 @@ function refreshFsPoolFieldDisplay() {
         return;
     }
     const miner = document.getElementById("fs-field-miner")?.value || "";
-    poolEl.value = buildFsPoolCmdPreview(miner, [fsPrimaryPoolUrl, ...fsExtraPoolUrls]);
+    poolEl.value = buildFsPoolCmdPreview(miner, [fsPrimaryPoolUrl, ...fsExtraPoolUrls], document.getElementById("fs-field-pass")?.value ?? "");
     poolEl.classList.add("fs-pool-multi-preview");
 }
 function snapshotFsLiveStash() {
@@ -26334,6 +26337,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     document.getElementById("fs-field-pass")?.addEventListener("input", (e) => {
         renderFsPassSuggestions(e.target.value);
+        refreshFsPoolFieldDisplay();
     });
     document.getElementById("fs-field-pass")?.addEventListener("focus", (e) => {
         renderFsPassSuggestions(e.target.value);
