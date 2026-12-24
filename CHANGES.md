@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: "rig conf" and overclock script buttons read the right files
+
+**What:** the dashboard's `cat /etc/rigcontrol/rig-<slot>.json` and `cat /usr/local/bin/gpu_apply_ocs.sh` were answered from the agent folder (`C:\rigcontrol`), but the Windows miner control saves `rig-<slot>.json` and `gpu_apply_ocs.sh` in its own `miner-control` folder, so the answer was "no such file". They now read the files the miner control actually uses.
+
+**Verified:** `py_compile`. NOT run on Windows.
+
 ## update.bat / update-files.bat also replace get-update.bat
 
 **What:** `get-update.bat` was missing from the file list of `update.bat` and `update-files.bat`, so it never updated itself. A rig's copy that is older than the repo's can wait for a key at the end (the update.log of a dashboard `windows.agent.update` ended with "Press any key to continue . . ." and update.bat never ran; the repo's get-update.bat has no `pause`, only `timeout /t 10`, skipped with `--nopause`, so the rig's copy differs). It is now in both lists.

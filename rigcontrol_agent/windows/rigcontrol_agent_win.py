@@ -712,11 +712,11 @@ def translate_linux_command(command):
         return _cat_file(os.path.join(AGENT_DIR, "update.log"))
     m = re.match(r"^cat /etc/rigcontrol/rig-(cpu|gpu|aux)\.json$", c)
     if m:
-        return _cat_file(os.path.join(AGENT_DIR, f"rig-{m.group(1)}.json"))
+        return _cat_file(miner_control.rig_file(m.group(1)) if MINER_CONTROL_AVAILABLE else os.path.join(AGENT_DIR, f"rig-{m.group(1)}.json"))
     if c == "cat /etc/rigcontrol/rigcontrol-agent.conf":
         return _cat_file(os.path.join(AGENT_DIR, "rigcontrol_agent.conf"))
     if c == "cat /usr/local/bin/gpu_apply_ocs.sh":
-        return _cat_file(os.path.join(AGENT_DIR, "gpu_apply_ocs.sh"))
+        return _cat_file(miner_control.OC_SCRIPT if MINER_CONTROL_AVAILABLE else os.path.join(AGENT_DIR, "gpu_apply_ocs.sh"))
     m = re.match(r"^cat /etc/(rigcontrol/[\w.-]+|systemd/system/[\w@.-]+|usr/local/bin/[\w.-]+)$", c) or re.match(r"^cat (/usr/local/bin/[\w.-]+)$", c)
     if m:
         return 0, _NA.format(m.group(0)[4:])
