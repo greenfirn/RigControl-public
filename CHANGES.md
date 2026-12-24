@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - Overclock IDs added automatically at server start
+
+**What:** `_add_missing_overclocking_ids()` runs once at server start after the flightsheet one, both servers: a saved overclock without a `# overclockingID=` line gets one ( its database ID, or that ID plus 6 digits when taken ), as the line right after `#!/bin/bash` ( or the heredoc start ), the rest of the script unchanged; empty rows skipped; backup `rigcontrol_overclocks.db.pre-ocids-<time>.bak` first; repeat runs change nothing. Wallets need nothing: they have no id inside the saved data, the database `WalletId` ( set by the earlier ID migration ) is their id.
+
+**Verified:** `py_compile` on both servers, the function run against a temp sqlite db ( 2 stamped, one with an id and an empty row left alone, second run no change ). Not run on the real server. DynamoDB not touched. Needs `--update --all` and a restart of `rigcontrol-ws`.
+
+## 2026-12-23 - Flightsheet IDs added automatically at server start
+
+**What:** `_add_missing_flightsheet_ids()` runs once at server start ( after the ID migration ), both servers: a saved flightsheet whose command has no `flightsheetID` gets one ( its database ID, or that ID plus 6 digits when another flightsheet already uses it ) as the first key of every JSON body, the rest of the text unchanged; legacy non JSON flightsheets and empty ones are skipped; backup `rigcontrol_flightsheets.db.pre-fsids-<time>.bak` first; repeat runs change nothing. Same logic as `add_flightsheet_ids.py` ( kept ). Note in IMPORTANT-UPDATES.md.
+
+**Verified:** `py_compile` on both servers, the function run against a temp sqlite db ( 3 flightsheets stamped, one with an id and a legacy one left alone, valid JSON bodies, id first key, second run no change, backup made ). Not run on the real server or database. DynamoDB is not touched ( re-save to push ). Needs `--update --all` and a restart of `rigcontrol-ws`.
+
 ## 2026-12-23 - 4K themes: Fit unchecked
 
 **What:** The 20 `[4K]` themes have `wallpaperFit` set to false ( the wallpaper Fit box is not ticked when the theme is loaded ). Other themes unchanged.

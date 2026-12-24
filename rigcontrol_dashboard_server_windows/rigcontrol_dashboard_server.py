@@ -1350,6 +1350,139 @@ try:
     _migrate_items_to_ids()
 except Exception as _e:
     log(f"[ID Migration] failed: {_e}")
+def _add_missing_flightsheet_ids():
+    """Safe to repeat: saved flightsheets from before the flightsheetID existed get one ( the database ID of the flightsheet, or that ID plus 6 digits when another
+    flightsheet already uses it ), inserted as the first key of every JSON body of the saved command, nothing else in the text is changed. Backup first."""
+    import shutil
+    import sqlite3 as _sq
+    import random as _rnd
+    import re as _re
+    path = Path(local_flightsheet_db.db_path)
+    if not path.exists():
+        return
+    id_re = _re.compile(r'"flightsheetID"\s*:\s*"([^"]*)"')
+    heredoc = _re.compile(r"(<<'EOF'\n)([\s\S]*?)(\n[ \t]*EOF[ \t]*(?=\n|$))")
+    def json_body(text):
+        t = (text or "").strip()
+        if not t.startswith("{"):
+            return False
+        try:
+            d = json.loads(t)
+        except ValueError:
+            return False
+        return isinstance(d, dict) and isinstance(d.get("items"), list)
+    def stamp(raw, fid):
+        def one(body):
+            i = body.index("{")
+            new = body[:i + 1] + '\n  "flightsheetID": ' + json.dumps(fid) + "," + body[i + 1:]
+            if next(iter(json.loads(new.strip()))) != "flightsheetID":
+                raise ValueError("flightsheetID is not the first key")
+            return new
+        count = [0]
+        def repl(mt):
+            if not json_body(mt.group(2)):
+                return mt.group(0)
+            count[0] += 1
+            return mt.group(1) + one(mt.group(2)) + mt.group(3)
+        out = heredoc.sub(repl, raw)
+        if count[0] == 0 and json_body(raw):
+            lead = raw[:len(raw) - len(raw.lstrip())]
+            out = lead + one(raw.lstrip())
+        return out if count[0] or out != raw else raw
+    conn = _sq.connect(str(path), timeout=30)
+    try:
+        rows = conn.execute("SELECT FlightsheetId, GpuId, Value FROM flightsheets WHERE Key = 'RAW_COMMAND'").fetchall()
+        taken = set()
+        for _i, _g, val in rows:
+            m = id_re.search(val or "")
+            if m and m.group(1):
+                taken.add(m.group(1))
+        changes = []
+        for key, gpu, val in rows:
+            if not val or not val.strip():
+                continue
+            m = id_re.search(val)
+            if m and m.group(1):
+                continue
+            if not (any(json_body(mt.group(2)) for mt in heredoc.finditer(val)) or json_body(val)):
+                continue
+            fid = key
+            for _ in range(100):
+                if fid not in taken:
+                    break
+                fid = f"{key}-{_rnd.randint(100000, 999999)}"
+            try:
+                newval = stamp(val, fid)
+            except Exception as e:
+                log(f"[Flightsheet IDs] {key}: left as it is ( {e} )")
+                continue
+            if newval == val:
+                continue
+            taken.add(fid)
+            changes.append((key, gpu, newval))
+        if not changes:
+            return
+        backup = path.with_name(path.name + f".pre-fsids-{int(time.time())}.bak")
+        shutil.copy2(str(path), str(backup))
+        with conn:
+            for key, gpu, newval in changes:
+                conn.execute("UPDATE flightsheets SET Value = ? WHERE FlightsheetId = ? AND GpuId = ? AND Key = 'RAW_COMMAND'", (newval, key, gpu))
+        log(f"[Flightsheet IDs] {len(changes)} flightsheet(s) had no flightsheetID and got one. Backup: {backup.name}")
+    finally:
+        conn.close()
+try:
+    _add_missing_flightsheet_ids()
+except Exception as _e:
+    log(f"[Flightsheet IDs] failed ( nothing was changed ): {_e}")
+def _add_missing_overclocking_ids():
+    """Safe to repeat: saved overclocks from before the overclockingID existed get one ( the overclock's database ID, or that ID plus 6 digits when another
+    overclock already uses it ), written as the comment line "# overclockingID=<id>" right after the #!/bin/bash line, nothing else in the script is changed. Backup first."""
+    import shutil
+    import sqlite3 as _sq
+    import random as _rnd
+    import re as _re
+    path = Path(local_overclock_db.db_path)
+    if not path.exists():
+        return
+    id_re = _re.compile(r"^[ \t]*#[ \t]*overclockingID[ \t]*[=:][ \t]*(\S+)", _re.M)
+    shebang_re = _re.compile(r"^#!/bin/bash[ \t]*\n", _re.M)
+    heredoc_re = _re.compile(r"<<'EOF'\n")
+    conn = _sq.connect(str(path), timeout=30)
+    try:
+        rows = conn.execute("SELECT OverclockId, GpuId, Value FROM overclocks WHERE Key = 'RAW_COMMAND'").fetchall()
+        taken = set()
+        for _i, _g, val in rows:
+            m = id_re.search(val or "")
+            if m:
+                taken.add(m.group(1))
+        changes = []
+        for key, gpu, val in rows:
+            if not val or not val.strip() or id_re.search(val):
+                continue
+            oid = key
+            for _ in range(100):
+                if oid not in taken:
+                    break
+                oid = f"{key}-{_rnd.randint(100000, 999999)}"
+            line = f"# overclockingID={oid}\n"
+            m = shebang_re.search(val) or heredoc_re.search(val)
+            newval = val[:m.end()] + line + val[m.end():] if m else line + val
+            taken.add(oid)
+            changes.append((key, gpu, newval))
+        if not changes:
+            return
+        backup = path.with_name(path.name + f".pre-ocids-{int(time.time())}.bak")
+        shutil.copy2(str(path), str(backup))
+        with conn:
+            for key, gpu, newval in changes:
+                conn.execute("UPDATE overclocks SET Value = ? WHERE OverclockId = ? AND GpuId = ? AND Key = 'RAW_COMMAND'", (newval, key, gpu))
+        log(f"[Overclock IDs] {len(changes)} overclock(s) had no overclockingID and got one. Backup: {backup.name}")
+    finally:
+        conn.close()
+try:
+    _add_missing_overclocking_ids()
+except Exception as _e:
+    log(f"[Overclock IDs] failed ( nothing was changed ): {_e}")
 SMS_FAIL_LIMIT = 3
 class NotificationService:
     def __init__(self):
