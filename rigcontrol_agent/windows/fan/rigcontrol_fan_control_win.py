@@ -286,6 +286,23 @@ def apply_fans(algo=""):
 _TEE_RE = re.compile(r"tee\s+/usr/local/bin/gpu_apply_fans\.sh\s*>\s*/dev/null\s*<<\s*'?EOF'?[ \t]*\r?\n(.*?)\r?\n[ \t]*EOF[ \t]*(?:\r?\n|$)", re.S)
 _SED_RE = re.compile(r"'s/(--[a-z-]+) \[0-9\.\]\+/\1 ([0-9.]+)/'")
 _APPLY_RE = re.compile(r"^\s*(?:sudo\s+)?/usr/local/bin/gpu_apply_fans\.sh(?:[ \t]+(\S+))?[ \t]*$", re.M)
+_UNIT_TEE_RE = re.compile(r"tee\s+/etc/systemd/system/fan-curve\.service\s*>\s*/dev/null\s*<<\s*'?[A-Za-z_]+'?[ \t]*\r?\n(.*?)\r?\n[ \t]*[A-Za-z_]+[ \t]*(?:\r?\n|$)", re.S)
+_RESTART_LINE_RE = re.compile(r"^\s*(?:sudo\s+)?systemctl\s+restart\s+fan-curve\.service\s*$", re.M)
+
+
+def _unit_settings(text):
+    """{setting: value} from the ExecStart line of a fan-curve.service text ( the flags of FLAGS and --curve )"""
+    out = {}
+    for line in (text or "").splitlines():
+        if line.strip().startswith("ExecStart="):
+            for k, flag in FLAGS.items():
+                m = re.search(re.escape(flag) + r"\s+([0-9.]+)", line)
+                if m:
+                    out[k] = m.group(1)
+            m = re.search(r'--curve\s+"([^"]*)"', line) or re.search(r"--curve\s+'([^']*)'", line) or re.search(r"--curve\s+(\S+)", line)
+            if m:
+                out["curve"] = m.group(1)
+    return out
 
 
 def handles(command):
@@ -327,6 +344,25 @@ def handle(command):
         if am:
             out.append("applied" if apply_fans(am.group(1) or "") else "apply reported a problem, see the agent log")
         return 0, "\n".join(out)
+    um = _UNIT_TEE_RE.search(c)
+    if um:
+        # the worker panel's Fan curve conf editor: the settings of the written fan-curve.service ( Restart after apply adds the restart line )
+        new = _unit_settings(um.group(1))
+        d = load_settings()
+        changed = [k for k, v in new.items() if d.get(k) != v]
+        d.update(new)
+        d["installed"] = True
+        save_settings(d)
+        out = [f"fan service settings saved ( {len(new)} read from ExecStart{', ' + ', '.join(changed) + ' changed' if changed else ', unchanged'} )"]
+        if _RESTART_LINE_RE.search(c[um.end():]):
+            out.append(restart())
+        else:
+            out.append("not restarted ( Restart after apply was off ), the new settings are used when the fan curve restarts")
+        return 0, "\n".join(out)
+    if _RESTART_LINE_RE.search(c):
+        if not load_settings()["installed"]:
+            return 1, "fan-curve.service is not installed ( the fan curve is not installed )"
+        return 0, restart()
     if "install_fan-curve.sh" in c:
         cm = re.search(r'--curve\s+"([^"]*)"', c)
         return 0, install(cm.group(1) if cm else "")
