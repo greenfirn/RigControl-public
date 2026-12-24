@@ -12772,9 +12772,10 @@ function triggerOfflinePing() {
     });
 }
 function backupServerToZip() {
-    if (!confirm("Backup the server to a zip?\n\nThe server stops for a short while (the dashboard disconnects), the whole rigcontrol-server folder is zipped into the home folder of the server's user, then the server starts again.")) return;
+    if (!confirm("Backup the server to a zip?\n\nThe rigcontrol containers (server, caddy, mosquitto) stop for a short while, so the dashboard disconnects and the workers lose MQTT until they are back, the whole rigcontrol-server folder is zipped into the home folder of the server's user, then they are started again.")) return;
     const say = () => {};
-    fetch(`${API}/api/backup-to-zip`, { method: "POST" })
+    const includeHa = confirm("Include the ha-docker folder in the zip?\n\nOK = include it, and every other running docker container (Home Assistant ...) is stopped for the backup and started again after it.\nCancel = leave it out, only the rigcontrol containers are stopped (the backup still runs).");
+    fetch(`${API}/api/backup-to-zip`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ include_ha_docker: includeHa }) })
         .then(async (r) => {
             let d = {};
             try { d = await r.json(); } catch (e) {}

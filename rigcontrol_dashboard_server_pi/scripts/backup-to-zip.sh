@@ -3,8 +3,9 @@
 #   sudo bash ~/rigcontrol-server/scripts/backup-to-zip.sh
 # The dashboard's "Backup to zip" button starts it too (a systemd path unit, installed by install.sh --update --all, runs it as root
 # when the dashboard writes backup-request/request).
-# Steps: stop rigcontrol-ws (no database is written while it is zipped) -> list the files and check that each one can be read ->
-# zip the checked list -> test the zip -> start rigcontrol-ws again, whatever happened. The result is written to
+# Steps: note the running docker containers -> stop the rigcontrol ones ( rigcontrol-ws, caddy, mosquitto: nothing is written while the folder is
+# zipped ), and when the ha-docker folder is included, every other running container too -> list the files and check that each one can be
+# read -> zip the checked list -> test the zip -> start exactly the containers that were stopped, whatever happened. The result is written to
 # backup-request/result.txt and the dashboard shows it in Action Output when the server is back.
 set -u
 
@@ -17,6 +18,10 @@ RESULT="$REQ/result.txt"
 if [ "$(id -u)" -ne 0 ]; then exec sudo -E bash "$0" "$@"; fi
 [ -f "$DIR/docker-compose.yml" ] || { echo "no docker-compose.yml in $DIR, not the rigcontrol-server folder" >&2; exit 1; }
 mkdir -p "$REQ"
+INCLUDE_HA="${INCLUDE_HA_DOCKER:-1}"     # run by hand: everything ( INCLUDE_HA_DOCKER=0 leaves ha-docker and the other containers alone ). the dashboard button writes include_ha_docker=0 / 1 into the request file
+if [ -f "$REQ/request" ]; then
+    if grep -q '^include_ha_docker=1' "$REQ/request"; then INCLUDE_HA=1; else INCLUDE_HA=0; fi
+fi
 rm -f "$REQ/request"     # first thing: the systemd path unit watches this file, a run must not start itself again
 
 exec 9>"$REQ/.lock"
@@ -31,14 +36,12 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 ZIP="$HOME_DIR/rigcontrol-server-backup-$STAMP.zip"
 LIST="$(mktemp /tmp/rc-backup-list.XXXXXX)"
 STOPPED=0
+STOPPED_LIST=""
 STATUS="failed"
 DETAIL="unknown error"
 
 finish() {
-    if [ "$STOPPED" -eq 1 ]; then
-        say "starting rigcontrol-ws again"
-        ( cd "$DIR" && docker compose up -d rigcontrol-ws ) || say "WARNING: docker compose up -d rigcontrol-ws failed, start it by hand"
-    fi
+    if [ "$STOPPED" -eq 1 ]; then start_stopped; fi
     rm -f "$LIST"
     echo "$STATUS $DETAIL" > "$RESULT"
     chown "$OWNER" "$RESULT" "$LOG" 2>/dev/null || true
@@ -46,29 +49,59 @@ finish() {
 }
 trap finish EXIT
 
-say "backup of $DIR to $ZIP"
+say "backup of $DIR to $ZIP ( ha-docker folder: $([ "$INCLUDE_HA" = 1 ] && echo included || echo left out) )"
 command -v python3 >/dev/null 2>&1 || { DETAIL="python3 is not installed"; exit 1; }
 
-say "stopping rigcontrol-ws"
-( cd "$DIR" && docker compose stop rigcontrol-ws ) || { DETAIL="could not stop rigcontrol-ws"; exit 1; }
-STOPPED=1
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-    [ "$(docker inspect -f '{{.State.Running}}' rigcontrol-ws 2>/dev/null)" = "true" ] || break
-    sleep 1
+# the containers that are running now are noted, exactly those are started again at the end
+RUNNING_ALL="$(docker ps --format '{{.Names}}')"
+PROJECT=""
+for id in $(cd "$DIR" && docker compose ps -q 2>/dev/null); do
+    n="$(docker inspect -f '{{.Name}}' "$id" 2>/dev/null)"; PROJECT="$PROJECT ${n#/}"
 done
-if [ "$(docker inspect -f '{{.State.Running}}' rigcontrol-ws 2>/dev/null)" = "true" ]; then DETAIL="rigcontrol-ws is still running"; exit 1; fi
+if [ -z "${PROJECT// /}" ]; then PROJECT="$(printf '%s\n' "$RUNNING_ALL" | grep -x -E 'rigcontrol-ws|caddy|mosquitto' | tr '\n' ' ')"; fi
+TO_STOP=""
+for n in $PROJECT; do printf '%s\n' "$RUNNING_ALL" | grep -qx "$n" && TO_STOP="$TO_STOP $n"; done
+if [ "$INCLUDE_HA" = 1 ]; then
+    for n in $RUNNING_ALL; do case " $TO_STOP " in *" $n "*) ;; *) TO_STOP="$TO_STOP $n" ;; esac; done   # ha-docker included: anything else running too
+fi
+printf '%s\n' "$TO_STOP" | grep -qw 'rigcontrol-ws' || say "note: rigcontrol-ws is not running"
+say "running containers: $(echo $RUNNING_ALL)"
+say "stopping:$TO_STOP"
+
+# stop order: rigcontrol-ws and caddy first, the rest after. start order: mosquitto, the others, rigcontrol-ws, caddy, Home Assistant last
+ordered() { for n in rigcontrol-ws caddy $TO_STOP; do case " $TO_STOP " in *" $n "*) echo "$n" ;; esac; done | awk '!seen[$0]++'; }
+start_stopped() {
+    local n
+    local ha='home-?assistant|hass'
+    for n in mosquitto $(ordered | grep -v -x -E 'mosquitto|rigcontrol-ws|caddy' | grep -v -i -E "$ha") rigcontrol-ws caddy $(ordered | grep -i -E "$ha"); do
+        printf '%s\n' "$STOPPED_LIST" | grep -qx "$n" || continue
+        say "starting $n"
+        docker start "$n" >/dev/null || say "WARNING: could not start $n, start it by hand ( docker start $n )"
+    done
+}
+for n in $(ordered); do
+    say "stopping $n"
+    if docker stop "$n" >/dev/null; then STOPPED_LIST="$STOPPED_LIST
+$n"; STOPPED=1; else say "WARNING: could not stop $n"; fi
+done
+for n in $TO_STOP; do
+    if [ "$(docker inspect -f '{{.State.Running}}' "$n" 2>/dev/null)" = "true" ]; then DETAIL="$n is still running"; exit 1; fi
+done
 
 # the list: every regular file of the folder ( not this script's own request folder, not zips ) that can really be read right now
 say "checking the files"
-python3 - "$DIR" "$LIST" <<'PY' || { DETAIL="the file check failed"; exit 1; }
+python3 - "$DIR" "$LIST" "$INCLUDE_HA" <<'PY' || { DETAIL="the file check failed"; exit 1; }
 import os, sys
-root, out = sys.argv[1], sys.argv[2]
+root, out, include_ha = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
 ok = bad = 0
 with open(out, "wb") as lst:
     for base, dirs, files in os.walk(root, followlinks=False):
         if os.path.abspath(base) == os.path.join(root, "backup-request"):
             dirs[:] = []
             continue
+        if not include_ha and os.path.abspath(base) == root and "ha-docker" in dirs:
+            dirs.remove("ha-docker")
+            print("  ha-docker folder left out")
         for name in files:
             p = os.path.join(base, name)
             if name.endswith(".zip"):
@@ -121,5 +154,5 @@ chown "$OWNER" "$ZIP" 2>/dev/null || true
 chmod 600 "$ZIP"
 SIZE="$(du -h "$ZIP" | cut -f1)"
 STATUS="ok"
-DETAIL="$ZIP ( $SIZE, ${COUNTS% *} files, ${COUNTS#* } skipped )"
+DETAIL="$ZIP ( $SIZE, ${COUNTS% *} files, ${COUNTS#* } skipped, containers stopped and started again:$TO_STOP )"
 exit 0

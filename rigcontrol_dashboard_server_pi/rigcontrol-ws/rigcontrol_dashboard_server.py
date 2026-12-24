@@ -6209,7 +6209,7 @@ async def get_notification_status(request: Request):
     return status
 BACKUP_REQUEST_DIR = BASE_DIR / "backup-request"
 @router.post("/api/backup-to-zip")
-async def backup_to_zip():
+async def backup_to_zip(request: Request):
     """The Backup to zip button: asks the host ( a systemd path unit watching backup-request/request, set up by install.sh --update --all ) to
     stop this server, check the files, zip the rigcontrol-server folder into the home folder and start the server again"""
     if not BACKUP_REQUEST_DIR.is_dir():
@@ -6218,7 +6218,12 @@ async def backup_to_zip():
     if req.exists():
         raise HTTPException(status_code=409, detail="a backup was already requested")
     try:
-        req.write_text(str(int(time.time())) + "\n")
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        include_ha = bool(body.get("include_ha_docker")) if isinstance(body, dict) else False
+        req.write_text(str(int(time.time())) + "\ninclude_ha_docker=" + ("1" if include_ha else "0") + "\n")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"could not write the backup request: {e}")
     log("[Backup to zip] requested, the host stops this server, zips the folder and starts it again")
