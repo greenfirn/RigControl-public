@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: a command of several translatable lines is answered line by line
+
+**What:** a command box entry with several lines (for example two `cat C:\...` lines) was handed to `rigcontrol_cmd.bat`, which answered `'cat' is not recognized`. When every line (2 to 20) is one the agent can answer itself (cat, tail, head, journalctl, df, ...), each is answered and the output is joined, each part under a `$ <line>` heading; the return code is the highest of them. Any other multi-line command (flightsheets, scripts) is unchanged.
+
+**Verified:** `py_compile`; the join logic tested in a sandbox with stubbed answers. NOT run on Windows.
+
 ## Windows agent: dashboard update runs through update-run.bat (progress markers in update.log)
 
 **What:** `windows.agent.update` now writes a small `update-run.bat` in the agent folder (`call get-update.bat --nopause`, `call update.bat --nopause`, with start / finish lines and the errorlevel of each step) and runs that in the one-off scheduled task with the console input from NUL, instead of one long `a & b` command line with nested quotes. A step that waits for a key press now continues instead of hanging, and `update.log` shows which step ran and how it ended. Reason: a dashboard update left `update.log` ending at get-update.bat's output ("Press any key to continue . . .") with no update.bat output and no restart, while running update.bat by hand worked.

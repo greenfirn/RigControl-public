@@ -666,7 +666,16 @@ def translate_linux_command(command):
     Windows equivalents. None = not one of these, run it as usual. Otherwise ( returncode, output )"""
     c = command.strip()
     if "\n" in c:
-        return None
+        lines = [l.strip() for l in c.splitlines() if l.strip()]
+        if len(lines) < 2 or len(lines) > 20 or any(re.match(r"^(?:sudo\s+)?windows\.agent\.update$", l, re.I) for l in lines):
+            return None
+        results = []
+        for l in lines:
+            r = translate_linux_command(l)
+            if r is None:
+                return None
+            results.append((l, r))
+        return max(r[0] for _, r in results), "\n".join(f"$ {l}\n{r[1]}" for l, r in results)
     c = re.sub(r"^sudo\s+", "", c)
     if c.lower() == "windows.agent.update":
         return start_agent_update()
