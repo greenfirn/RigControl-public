@@ -1,10 +1,16 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## 2026-12-23 - DynamoDB flightsheets table: EntryKey layout, USE_AWS_DB code updated
+## 2026-12-23 - Backups list: local count per ID
 
-**What:** Backup of flightsheets to DynamoDB failed with "keys contains duplicates" ( NAME and RAW_COMMAND rows share FlightsheetId + GpuId 0 ). The `RigControlFlightsheets` table ( same name ) now uses FlightsheetId + EntryKey ( `<GpuId>#<Key>` ), the layout of the overclock / wallet / saved command / watchdog tables: the Backups target, the table creation at AWS connect, and the `USE_AWS_DB` live code ( save writes `EntryKey`, delete uses `FlightsheetId` + `EntryKey`, get drops the `EntryKey` field and now follows `LastEvaluatedKey` ). If an old layout table is found at connect the server logs how to delete it and does not use it ( `flightsheets_table` stays unset ), the Backups code already refuses it with the same hint. Both servers.
+**What:** For the five ID tables ( flightsheets, overclocks, saved commands, watchdog profiles, wallets ) the Local list now counts IDs, not database rows, so it matches the DynamoDB list ( one item per ID ). The Preview Items list still shows the rows. Both servers.
 
-**Verified:** `py_compile` on both servers, the code paths checked by reading ( the Backup writer already adds `EntryKey` for any EntryKey target ). Not run against DynamoDB. Needs `--update --all`, a recreate of `rigcontrol-ws`, and the old table deleted once ( Backups > DynamoDB > Delete ).
+**Verified:** `py_compile` on both servers. Not run on a real server.
+
+## 2026-12-23 - DynamoDB ID tables: one item per ID, converted at server start
+
+**What:** Backup of flightsheets to DynamoDB failed with "keys contains duplicates" ( NAME and RAW_COMMAND rows share FlightsheetId + GpuId 0 ). The five ID tables ( `RigControlFlightsheets`, `...Overclocks`, `...SavedCommands`, `...WatchdogProfiles`, `...Wallets`, same names ) now hold ONE item per ID: key = the ID only, the rows in a `Rows` map ( `"<GpuId>#<KEY>": {GpuId, Key, Value, UpdatedAt}` ) plus `UpdatedAt`. `per_id_col` on the Backups targets; `_dynamo_pack_rows` / `_dynamo_unpack_rows` used by Backup, Restore and Preview ( rows of an old table pass through ). `convert_dynamo_table_if_old()`: a table with the old key layout is scanned, its rows saved to `<table>.pre-convert-<time>.json` next to the server files, then deleted, recreated and the items written back; it runs for each of the five tables at server start ( `convert_old_dynamo_tables`, background, only when `accessKeys.csv` exists, a missing table is not created ) and before a Backup / Restore / Preview of such a table, and for the flightsheets table when the server connects to AWS. The `USE_AWS_DB` flightsheet code ( get / put / delete / import to local / table creation ) uses the new layout. The JSON file tables, Send Cmd History and Status Log are unchanged. Both servers.
+
+**Verified:** `py_compile` on both servers; the conversion, Backup, Restore and Preview functions run against an in-memory fake DynamoDB ( old layout table converted 4 rows to 2 items with the json file written, Backup has no duplicate keys, Restore and Preview give the rows back ). Not run against real DynamoDB. Both lists count IDs. Needs `--update --all` and a recreate of `rigcontrol-ws`.
 
 ## 2026-12-23 - Backups: Delete on DynamoDB checks the table is really gone
 

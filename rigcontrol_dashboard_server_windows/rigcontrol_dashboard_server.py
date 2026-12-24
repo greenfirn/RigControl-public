@@ -1794,14 +1794,12 @@ def has_dashboard_access(request: Request) -> bool:
     if not VIEW_ONLY_MODE:
         return True
     return is_local_request(request) or is_unlocked_request(request)
-# DynamoDB flightsheets table: FlightsheetId + EntryKey ( "<GpuId>#<Key>" ), the same layout as the overclock, wallet and other tables
+# DynamoDB flightsheets table: one item per flightsheet, key FlightsheetId, the rows ( NAME, RAW_COMMAND ... ) are in its "Rows" field ( same for overclocks, saved commands, watchdog profiles and wallets )
 FS_DYNAMO_KEY_SCHEMA = [
     {"AttributeName": "FlightsheetId", "KeyType": "HASH"},
-    {"AttributeName": "EntryKey", "KeyType": "RANGE"},
 ]
 FS_DYNAMO_ATTR_DEFS = [
     {"AttributeName": "FlightsheetId", "AttributeType": "S"},
-    {"AttributeName": "EntryKey", "AttributeType": "S"},
 ]
 def initialize_aws_dynamodb():
     global dynamodb, flightsheets_table
@@ -1824,8 +1822,14 @@ def initialize_aws_dynamodb():
             flightsheets_table = dynamodb.Table("RigControlFlightsheets")
             flightsheets_table.load()
             if not _key_schema_matches(flightsheets_table.key_schema, FS_DYNAMO_KEY_SCHEMA):
-                log("[AWS] The RigControlFlightsheets table has the old key layout ( FlightsheetId + GpuId ): delete it in Settings > Backups ( DynamoDB ) or in the AWS console and restart, it is then recreated with the new layout ( FlightsheetId + EntryKey ). Flightsheets are not used from DynamoDB until then")
-                flightsheets_table = None
+                _st, _n, _err = convert_dynamo_table_if_old(get_backup_target("flightsheets"))
+                flightsheets_table = dynamodb.Table("RigControlFlightsheets")
+                flightsheets_table.load()
+                if _st == "failed" or not _key_schema_matches(flightsheets_table.key_schema, FS_DYNAMO_KEY_SCHEMA):
+                    log(f"[AWS] The RigControlFlightsheets table has the old layout and could not be converted ( {_err} ): delete it in Settings > Backups ( DynamoDB ) and restart. Flightsheets are not used from DynamoDB until then")
+                    flightsheets_table = None
+                else:
+                    log("[AWS] Flightsheets table converted to the new layout")
             else:
                 log("[AWS] Flightsheets table found")
         except ClientError as e:
@@ -1848,28 +1852,12 @@ def initialize_aws_dynamodb():
 def delete_flightsheet_if_exists(flightsheet_id: str) -> int:
     log(f"[FS DELETE] deleting flightsheet {flightsheet_id}")
     if USE_AWS_DB and flightsheets_table:
-        deleted = 0
-        last_key = None
-        while True:
-            args = {
-                "KeyConditionExpression": Key("FlightsheetId").eq(flightsheet_id)
-            }
-            if last_key:
-                args["ExclusiveStartKey"] = last_key
-            resp = flightsheets_table.query(**args)
-            with flightsheets_table.batch_writer() as batch:
-                for item in resp.get("Items", []):
-                    batch.delete_item(
-                        Key={
-                            "FlightsheetId": item["FlightsheetId"],
-                            "EntryKey": item["EntryKey"],
-                        }
-                    )
-                    deleted += 1
-            last_key = resp.get("LastEvaluatedKey")
-            if not last_key:
-                break
-        return deleted
+        resp = flightsheets_table.get_item(Key={"FlightsheetId": flightsheet_id})
+        item = resp.get("Item")
+        if not item:
+            return 0
+        flightsheets_table.delete_item(Key={"FlightsheetId": flightsheet_id})
+        return len(item.get("Rows") or {}) or 1
     else:
         return local_flightsheet_db.delete_flightsheet(flightsheet_id)
 def initialize_local_database():
@@ -1943,6 +1931,7 @@ def import_from_dynamodb_to_local():
         log(f"[LocalDB Import] Error importing from DynamoDB: {e}")
         return False
 def process_dynamodb_batch(conn, items: List[Dict[str, Any]]) -> int:
+    items = _dynamo_unpack_rows(items, "FlightsheetId")
     import_count = 0
     try:
         cursor = conn.cursor()
@@ -2305,6 +2294,40 @@ def _json_file_wipe(path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write("{}")
+def _num(v):
+    try:
+        return int(v)
+    except Exception:
+        return v
+def _dynamo_pack_rows(items, id_col):
+    """One DynamoDB item per ID: {id_col: id, "Rows": {"<GpuId>#<KEY>": {GpuId, Key, Value, UpdatedAt}}, "UpdatedAt": newest}"""
+    out = {}
+    for it in items:
+        rid = it.get(id_col)
+        key = str(it.get("Key") or "")
+        if not rid or not key:
+            continue
+        gpu = _num(it.get("GpuId", 0))
+        ts = _num(it.get("UpdatedAt") or 0)
+        e = out.setdefault(rid, {id_col: rid, "Rows": {}, "UpdatedAt": 0})
+        e["Rows"][f"{gpu}#{key}"] = {"GpuId": gpu, "Key": key, "Value": "" if it.get("Value") is None else str(it.get("Value")), "UpdatedAt": ts}
+        if isinstance(ts, int) and ts > e["UpdatedAt"]:
+            e["UpdatedAt"] = ts
+    return list(out.values())
+def _dynamo_unpack_rows(items, id_col):
+    """Back to one row per entry ( rows of an old layout table are passed through )"""
+    rows = []
+    for it in items:
+        rmap = it.get("Rows")
+        if isinstance(rmap, dict):
+            for r in rmap.values():
+                rows.append({id_col: it.get(id_col), "GpuId": _num(r.get("GpuId", 0)), "Key": r.get("Key"), "Value": r.get("Value"),
+                             "UpdatedAt": _num(r.get("UpdatedAt", it.get("UpdatedAt", 0)))})
+        else:
+            row = dict(it)
+            row.pop("EntryKey", None)
+            rows.append(row)
+    return rows
 BACKUP_TARGETS = [
     {
         "id": "flightsheets",
@@ -2315,14 +2338,13 @@ BACKUP_TARGETS = [
         "scan_fn": lambda: _generic_scan(local_flightsheet_db),
         "restore_fn": lambda items, missing_only=False: _generic_restore(local_flightsheet_db, "flightsheets", "FlightsheetId", items, missing_only),
         "wipe_fn": lambda: _generic_wipe(local_flightsheet_db, "flightsheets"),
+        "per_id_col": "FlightsheetId",
         "dynamo_table": "RigControlFlightsheets",
         "key_schema": [
             {"AttributeName": "FlightsheetId", "KeyType": "HASH"},
-            {"AttributeName": "EntryKey", "KeyType": "RANGE"},
         ],
         "attr_defs": [
             {"AttributeName": "FlightsheetId", "AttributeType": "S"},
-            {"AttributeName": "EntryKey", "AttributeType": "S"},
         ],
     },
     {
@@ -2334,14 +2356,13 @@ BACKUP_TARGETS = [
         "scan_fn": lambda: _generic_scan(local_overclock_db),
         "restore_fn": lambda items, missing_only=False: _generic_restore(local_overclock_db, "overclocks", "OverclockId", items, missing_only),
         "wipe_fn": lambda: _generic_wipe(local_overclock_db, "overclocks"),
+        "per_id_col": "OverclockId",
         "dynamo_table": "RigControlOverclocks",
         "key_schema": [
             {"AttributeName": "OverclockId", "KeyType": "HASH"},
-            {"AttributeName": "EntryKey", "KeyType": "RANGE"},
         ],
         "attr_defs": [
             {"AttributeName": "OverclockId", "AttributeType": "S"},
-            {"AttributeName": "EntryKey", "AttributeType": "S"},
         ],
     },
     {
@@ -2353,14 +2374,13 @@ BACKUP_TARGETS = [
         "scan_fn": lambda: _generic_scan(local_saved_command_db),
         "restore_fn": lambda items, missing_only=False: _generic_restore(local_saved_command_db, "saved_commands", "CommandId", items, missing_only),
         "wipe_fn": lambda: _generic_wipe(local_saved_command_db, "saved_commands"),
+        "per_id_col": "CommandId",
         "dynamo_table": "RigControlSavedCommands",
         "key_schema": [
             {"AttributeName": "CommandId", "KeyType": "HASH"},
-            {"AttributeName": "EntryKey", "KeyType": "RANGE"},
         ],
         "attr_defs": [
             {"AttributeName": "CommandId", "AttributeType": "S"},
-            {"AttributeName": "EntryKey", "AttributeType": "S"},
         ],
     },
     {
@@ -2389,14 +2409,13 @@ BACKUP_TARGETS = [
         "scan_fn": lambda: _generic_scan(local_watchdog_profile_db),
         "restore_fn": lambda items, missing_only=False: _generic_restore(local_watchdog_profile_db, "watchdog_profiles", "WatchdogProfileId", items, missing_only),
         "wipe_fn": lambda: _generic_wipe(local_watchdog_profile_db, "watchdog_profiles"),
+        "per_id_col": "WatchdogProfileId",
         "dynamo_table": "RigControlWatchdogProfiles",
         "key_schema": [
             {"AttributeName": "WatchdogProfileId", "KeyType": "HASH"},
-            {"AttributeName": "EntryKey", "KeyType": "RANGE"},
         ],
         "attr_defs": [
             {"AttributeName": "WatchdogProfileId", "AttributeType": "S"},
-            {"AttributeName": "EntryKey", "AttributeType": "S"},
         ],
     },
     {
@@ -2408,14 +2427,13 @@ BACKUP_TARGETS = [
         "scan_fn": lambda: _generic_scan(local_wallet_db),
         "restore_fn": lambda items, missing_only=False: _generic_restore(local_wallet_db, "wallets", "WalletId", items, missing_only),
         "wipe_fn": lambda: _generic_wipe(local_wallet_db, "wallets"),
+        "per_id_col": "WalletId",
         "dynamo_table": "RigControlWallets",
         "key_schema": [
             {"AttributeName": "WalletId", "KeyType": "HASH"},
-            {"AttributeName": "EntryKey", "KeyType": "RANGE"},
         ],
         "attr_defs": [
             {"AttributeName": "WalletId", "AttributeType": "S"},
-            {"AttributeName": "EntryKey", "AttributeType": "S"},
         ],
     },
     {
@@ -2580,16 +2598,79 @@ def delete_dynamo_target(target: dict):
     except Exception as e:
         log(f"[Backups] DynamoDB delete error for {target['id']}: {e}")
         return False, str(e)
+def convert_dynamo_table_if_old(target: dict):
+    """( status, count, error ): the five ID tables ( flightsheets, overclocks, saved commands, watchdog profiles, wallets ) hold ONE item per ID.
+    A table with the old layout ( one item per row, an extra range key ) is read, kept in a json file next to the server files, deleted, recreated with
+    the new key and the items written back. status: skipped | missing | ok | converted | failed ( nothing is deleted before the old items are safe in the file )"""
+    col = target.get("per_id_col")
+    if not col or not dynamodb:
+        return "skipped", 0, None
+    name = target["dynamo_table"]
+    try:
+        table = dynamodb.Table(name)
+        table.load()
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ResourceNotFoundException":
+            return "missing", 0, None
+        return "failed", 0, str(e)
+    except Exception as e:
+        return "failed", 0, str(e)
+    if _key_schema_matches(table.key_schema, target["key_schema"]):
+        return "ok", 0, None
+    try:
+        old = []
+        resp = table.scan()
+        old.extend(resp.get("Items", []))
+        while "LastEvaluatedKey" in resp:
+            resp = table.scan(ExclusiveStartKey=resp["LastEvaluatedKey"])
+            old.extend(resp.get("Items", []))
+        items = _dynamo_pack_rows(old, col)
+        keep = BASE_DIR / f"{name}.pre-convert-{int(time.time())}.json"
+        keep.write_text(json.dumps(old, default=str, ensure_ascii=False), encoding="utf-8")
+        log(f"[Backups] {name}: old layout, {len(old)} row(s) saved to {keep.name}, converting to {len(items)} item(s) ( one per ID )")
+        table.delete()
+        table.wait_until_not_exists()
+        new = dynamodb.create_table(TableName=name, KeySchema=target["key_schema"], AttributeDefinitions=target["attr_defs"], BillingMode="PAY_PER_REQUEST")
+        new.wait_until_exists()
+        with new.batch_writer() as batch:
+            for it in items:
+                batch.put_item(Item=it)
+        log(f"[Backups] {name}: converted, {len(items)} item(s) written")
+        return "converted", len(items), None
+    except Exception as e:
+        log(f"[Backups] {name}: conversion failed ( {e} ), the old rows are in {name}.pre-convert-*.json next to the server files if the table was already deleted")
+        return "failed", 0, str(e)
+def convert_old_dynamo_tables():
+    """Server start: converts the ID tables that still have the old layout ( only when AWS is set up, a missing table is not created )"""
+    keys = Path(os.getenv("AWS_KEYS_CSV", os.path.join(os.path.dirname(__file__), "accessKeys.csv")))
+    if not keys.exists():
+        return
+    global dynamodb
+    if not dynamodb:
+        try:
+            dynamodb = boto3.resource("dynamodb", region_name=os.getenv("AWS_REGION", "us-east-1"), **load_aws_credentials_from_csv(keys))
+        except Exception as e:
+            log(f"[Backups] Could not connect to AWS to check the table layouts: {e}")
+            return
+    for t in BACKUP_TARGETS:
+        if t.get("per_id_col"):
+            convert_dynamo_table_if_old(t)
 def _target_uses_entry_key(target: dict) -> bool:
     return any(k.get("AttributeName") == "EntryKey" for k in target["key_schema"])
 def backup_target_to_dynamo(target: dict):
     if not dynamodb:
         return False, 0, "Not connected to AWS DynamoDB - check accessKeys.csv and test the connection first"
     try:
+        if target.get("per_id_col"):
+            _st, _n, _err = convert_dynamo_table_if_old(target)
+            if _st == "failed":
+                return False, 0, f"Could not convert the DynamoDB table {target['dynamo_table']} to the new layout: {_err}"
         table = get_or_create_dynamo_table(target["dynamo_table"], target["key_schema"], target["attr_defs"])
         if not table:
             return False, 0, f"Could not access or create DynamoDB table {target['dynamo_table']}"
         items = target["scan_fn"]()
+        if target.get("per_id_col"):
+            items = _dynamo_pack_rows(items, target["per_id_col"])
         use_entry_key = _target_uses_entry_key(target)
         count = 0
         with table.batch_writer() as batch:
@@ -2607,6 +2688,10 @@ def restore_target_from_dynamo(target: dict, missing_only: bool = False):
     if not dynamodb:
         return False, 0, "Not connected to AWS DynamoDB - check accessKeys.csv and test the connection first"
     try:
+        if target.get("per_id_col"):
+            _st, _n, _err = convert_dynamo_table_if_old(target)
+            if _st == "failed":
+                return False, 0, f"Could not convert the DynamoDB table {target['dynamo_table']} to the new layout: {_err}"
         table = get_or_create_dynamo_table(target["dynamo_table"], target["key_schema"], target["attr_defs"])
         if not table:
             return False, 0, f"Could not access or create DynamoDB table {target['dynamo_table']}"
@@ -2616,6 +2701,8 @@ def restore_target_from_dynamo(target: dict, missing_only: bool = False):
         while "LastEvaluatedKey" in response:
             response = table.scan(ExclusiveStartKey=response["LastEvaluatedKey"])
             items.extend(response.get("Items", []))
+        if target.get("per_id_col"):
+            items = _dynamo_unpack_rows(items, target["per_id_col"])
         count = target["restore_fn"](items, missing_only)
         return True, count, None
     except Exception as e:
@@ -2625,6 +2712,10 @@ def scan_dynamo_target(target: dict):
     if not dynamodb:
         return False, [], "Not connected to AWS DynamoDB - check accessKeys.csv and test the connection first"
     try:
+        if target.get("per_id_col"):
+            _st, _n, _err = convert_dynamo_table_if_old(target)
+            if _st == "failed":
+                return False, [], f"Could not convert the DynamoDB table {target['dynamo_table']} to the new layout: {_err}"
         table = get_or_create_dynamo_table(target["dynamo_table"], target["key_schema"], target["attr_defs"])
         if not table:
             return False, [], f"Could not access or create DynamoDB table {target['dynamo_table']}"
@@ -2634,6 +2725,8 @@ def scan_dynamo_target(target: dict):
         while "LastEvaluatedKey" in response:
             response = table.scan(ExclusiveStartKey=response["LastEvaluatedKey"])
             items.extend(response.get("Items", []))
+        if target.get("per_id_col"):
+            items = _dynamo_unpack_rows(items, target["per_id_col"])
         return True, items, None
     except Exception as e:
         log(f"[Backups] DynamoDB scan error for {target['id']}: {e}")
@@ -5408,8 +5501,7 @@ def get_flightsheets():
             while "LastEvaluatedKey" in resp:
                 resp = flightsheets_table.scan(ExclusiveStartKey=resp["LastEvaluatedKey"])
                 items.extend(resp.get("Items", []))
-            for it in items:
-                it.pop("EntryKey", None)
+            items = _dynamo_unpack_rows(items, "FlightsheetId")
             log(f"[FS GET AWS] Returning {len(items)} flightsheet items")
             return items
         except Exception as e:
@@ -5432,19 +5524,10 @@ def put_flightsheet(flightsheet_id: str, payload: FlightSheetPutIn):
         if not flightsheets_table:
             raise HTTPException(503, "AWS Flightsheets table not available")
         deleted = delete_flightsheet_if_exists(flightsheet_id)
-        inserted = 0
-        with flightsheets_table.batch_writer() as batch:
-            for e in payload.entries:
-                item = {
-                    "FlightsheetId": flightsheet_id,
-                    "EntryKey": f"{int(e.gpu)}#{e.key.strip().upper()}",
-                    "GpuId": int(e.gpu),
-                    "Key": e.key.strip().upper(),
-                    "Value": e.value,
-                    "UpdatedAt": now,
-                }
-                batch.put_item(Item=item)
-                inserted += 1
+        rows = [{"FlightsheetId": flightsheet_id, "GpuId": int(e.gpu), "Key": e.key.strip().upper(), "Value": e.value, "UpdatedAt": now} for e in payload.entries]
+        for packed in _dynamo_pack_rows(rows, "FlightsheetId"):
+            flightsheets_table.put_item(Item=packed)
+        inserted = len(rows)
         log(f"[FS PUT AWS] Saved {inserted} entries for flightsheet {flightsheet_id}")
         try:
             local_deleted, local_inserted = local_flightsheet_db.put_flightsheet(
@@ -6684,6 +6767,7 @@ async def lifespan(app: FastAPI):
         log(f"[LocalDB Init] Status Log database ready with {len(sl_items)} entries")
     except Exception as e:
         log(f"[LocalDB Init] Error checking status log database: {e}")
+    spawn_bg(asyncio.to_thread(convert_old_dynamo_tables))
     scheduler_task = asyncio.create_task(scheduler_loop())
     miner_version_task = asyncio.create_task(miner_version_loop())
     coin_profit_task = asyncio.create_task(coin_profit_loop())
@@ -6750,7 +6834,11 @@ async def list_backup_files(source: str = "local"):
         path = local_db.db_path
         path_exists, size = await asyncio.to_thread(_path_exists_and_size, path)
         try:
-            count = len(await asyncio.to_thread(t["scan_fn"]))
+            _rows = await asyncio.to_thread(t["scan_fn"])
+            if t.get("per_id_col"):
+                count = len({r.get(t["per_id_col"]) for r in _rows if r.get(t["per_id_col"])})
+            else:
+                count = len(_rows)
         except Exception as e:
             count = None
             log(f"[Backups] Error counting {t['id']}: {e}")
