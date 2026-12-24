@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## 2026-12-23 - 4K themes: Fit unchecked
+
+**What:** The 20 `[4K]` themes have `wallpaperFit` set to false ( the wallpaper Fit box is not ticked when the theme is loaded ). Other themes unchanged.
+
+**Verified:** all 20 files still parse as JSON. Not loaded in a browser. Themes come from GitHub: push, then `--update` with the Themes tick on the Pi.
+
 ## 2026-12-23 - Backups preview text
 
 **What:** The preview box hint now matches the new layout ( files list top left, preview list top right, buttons in the toolbar below ).

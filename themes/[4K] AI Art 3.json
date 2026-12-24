@@ -56,7 +56,7 @@
     "color-panel-btn-border": "#2a2a2a",
     "wallpaperUrl": "https://photos.smugmug.com/AI-wallpapers/i-42NhDWr/0/415b90a4/XL/HDRshooter-AI-generated-wallpaper-3840x2160-016-XL.jpg",
     "wallpaperOpacity": 0.45,
-    "wallpaperFit": true,
+    "wallpaperFit": false,
     "wallpaperTile": false,
     "infoPanelRing": "off",
     "infoPanelFlow": "grouped",

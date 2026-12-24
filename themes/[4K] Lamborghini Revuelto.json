@@ -56,7 +56,7 @@
     "color-panel-btn-border": "#2a2a2a",
     "wallpaperUrl": "https://www.hdwallpapers.in/download/2024_lamborghini_revuelto_car_4k_5k_hd_cars-3840x2160.jpg",
     "wallpaperOpacity": 0.45,
-    "wallpaperFit": true,
+    "wallpaperFit": false,
     "wallpaperTile": false,
     "infoPanelRing": "off",
     "infoPanelFlow": "grouped",

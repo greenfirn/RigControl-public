@@ -56,7 +56,7 @@
     "color-panel-btn-border": "#2a2a2a",
     "wallpaperUrl": "https://wallpapercat.com/w/full/e/8/6/38379-3840x2160-desktop-4k-christmas-wallpaper-image.jpg",
     "wallpaperOpacity": 0.45,
-    "wallpaperFit": true,
+    "wallpaperFit": false,
     "wallpaperTile": false,
     "infoPanelRing": "off",
     "infoPanelFlow": "grouped",

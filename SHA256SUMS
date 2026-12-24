@@ -1,6 +1,6 @@
 1a1dbe176bc233b499d35a57db7513f2941c99ab9759f177830c9149be99005b  .gitattributes
 78d51b80831ee6d216aa1c629be8ea2412ee7a3bc89d49b636d8fb8a693747e1  .gitignore
-567b22d8ef5883e900e6959c7497aea187ca60c12e915e28991e077000e6c51e  CHANGES.md
+db0e9407ab622d1c7a2fdc978ce0312a7f31de8d03d95b66c734edde92fd3073  CHANGES.md
 d3a175e8bae102df6539b7c4f3987e30d48a883ab65efb9189054ec1124e3c84  COMMANDS.md
 036de2631d049e4b4466476011acb6d5b9352f5fe6f3c74bb5903398192a27db  FEATURES.md
 98ac77a5bee9028d0ea02a80a99cbdcdb9c187eee42782b58e5eddcc1b71d339  Fan-control/README.md
@@ -360,26 +360,26 @@ f95b31f432490470ca683e5f985961f2c0640f34d3cb36f4140d278c8e129052  themes/The Shi
 64545079c31b46e914e9dc49c2196e833da075f4cae0e8b1b2725257119c19ad  themes/Train Landscape.json
 d7652bf9d861524c19a8a1fdc89e4e998ce8f3fdb96bcef651c2c7279452bd89  themes/White Rabbit.json
 d822863db0281fda0f6339fa2e618f318d8dcb0f193f8a329302a7d0d16aa863  themes/X-Files.json
-33d11f81e9d0727d7ec4e02295a9f6298a63a8e69d32d97be8c00ae29d618b60  themes/[4K] AI Art 1.json
-eb2e61a60ce70bc2b45c184046523944fc27f736a0aaaf7c3a640e2e64c3086f  themes/[4K] AI Art 2.json
-c5acf961924c48503267804e88ee79b68eb15500378013469a4ada4d43a59bca  themes/[4K] AI Art 3.json
-f37fc26e611d9b8bfe44a69e1419f47cc4372120c89808a6b44cb0c85ef1032e  themes/[4K] Astronaut.json
-25921d3dfe2030f8e118f2348ba0ba71781b66f56a204c2ec9dd5d09982776cb  themes/[4K] Black Gray Pattern.json
-09868f3337f069650acd0952a227a96c82b8bc42860c36c2048e6ff64d4c9d26  themes/[4K] Black.json
-c416268dcd1e12d2d0aa5735c10e579fca573f14e46166a76f406803db364de0  themes/[4K] Blue Sunset Mountains.json
-2a92bee4a2f4ca65d0fcab99bfd96c356c5b3c6a19acc1a23e9336512281ec68  themes/[4K] Christmas.json
-c729cbf879a79aba4a5af14f3e78c3e7cbe7b17598f24b0ac5bf339d55fb6c92  themes/[4K] Cyberpunk 2077.json
-f97de5f64e64244016d873cbdd4a230cfc23b7defe0a76c1962a01f4ddb6b181  themes/[4K] Dark Abstract.json
-a1bad6abad5e797b4c2e6352dee3ca39d8c13b1c3d2a38b0b73829e50e602450  themes/[4K] Electric Neon.json
-216f6dcbdbf986d862967414b7d2a88d5eca3fd013ce120a0e6b199793e2ddf2  themes/[4K] Ford Mustang GT.json
-c633562db09a48cb7e0b2f2e10e95290d5fb13964b150a17f838dcaf23ab65f8  themes/[4K] Ford Mustang.json
-99d442db37a074c3449d1e2e274bcf0d06c455d5ecb0d2fca3d389e66bab62eb  themes/[4K] Lamborghini Revuelto.json
-d0c453f9cd3234f6027f9306e01a7fd7ace7b6874d20f75e4428b71b73a2d2b1  themes/[4K] Matte Black.json
-62389ddf000e02c5cb98f4e71e55a292633a110ea6a76724c8ac3124f5130df2  themes/[4K] Monolith Lake.json
-0d58715d1d90855b8a8b40f30d85f34a4ad599654bfe99e626e87fc7ea7f530b  themes/[4K] Neon Lights.json
-82ab6aa8dcf3f8fea791eb9d204e73dfd954e962a0bae3fe290cd13019969455  themes/[4K] Outer Space.json
-77bf243f8c08c35651b0b5b6130941666ab8cc57bbf52961c1d5a79ec0f71b69  themes/[4K] Sports Car.json
-8526eebe0009933e0e329bab8fb9c5f4735ee8b5b30f4f4e928d0dcca5eece54  themes/[4K] Sunrise Landscape.json
+56d6c91ec5a2d2ad2cfc38d77bf61b15d75d7132b99362d5257b1f438fe5c374  themes/[4K] AI Art 1.json
+83d613aa0a3b6186709f8bfed8f4fa56464a7e46d234de041ed3e36fef405914  themes/[4K] AI Art 2.json
+eddd780f38a6346457615f837cd20f3607ed93e554acb6a97212fc935b4c2215  themes/[4K] AI Art 3.json
+c1e52d0919be282109fc44207be51c3e33cd52d1e7e5d1451fbc4d1ec700add1  themes/[4K] Astronaut.json
+3deb34ad3a1fe38b7053bc4c2f577bae60e2b942e2c9a97e254222149bfbca78  themes/[4K] Black Gray Pattern.json
+a8263bb9bba5694c9571ba26118b692e46e77723d24db4c30f889cfa2d77c3ee  themes/[4K] Black.json
+4cb0643744cf4cba93a07e62989c380bcadb8090c3227e36c4b452f74920d4d3  themes/[4K] Blue Sunset Mountains.json
+d8bdcb8b2589df37e110084f80ea17b52302034d8b7743241558c6320fef87da  themes/[4K] Christmas.json
+fdaa1b481ace785ac6964e68e2e065f5ce0f83ffc661d303331b6753f04e2759  themes/[4K] Cyberpunk 2077.json
+0d25977882702c5748211cabf82896c4325c402f0b9605ff1f6c29feb7bee77f  themes/[4K] Dark Abstract.json
+ed3a573754757c90535641c31e459b24c8e1837f5ffde04cc0da4df48c0a0030  themes/[4K] Electric Neon.json
+f7d5addfd9860706d70ff11980d2ce06c70ff787adbcd2240dee92b8015e087a  themes/[4K] Ford Mustang GT.json
+92420a3575e11d76947a2b21fe9a67d860dc731641eda293fccc9ec52469b937  themes/[4K] Ford Mustang.json
+25523f14dfeb581ed6009debf8970b13e7a67632c0a2a637a9a890babcdf01de  themes/[4K] Lamborghini Revuelto.json
+bad99fb05db330a1a9bb1f9ed50f7c81eda95efb2e22d33325666f7b54159f21  themes/[4K] Matte Black.json
+3ea0dac6e19b221d9db9e5e68b9977166289c422fe659a7d2ff5fa47eaec3d4d  themes/[4K] Monolith Lake.json
+76a9ccded56ff432ea7c78309a13124d0475f553139574ed6bb4ba5d8ee020da  themes/[4K] Neon Lights.json
+ccdafc990c01d2671c469e954c902b2dcba295495b8f5a2550227d43713bfd38  themes/[4K] Outer Space.json
+1f1c059d3e10829374a681087ec2a77e04e10bc460d7b29fc7fa65897220e462  themes/[4K] Sports Car.json
+53a3685fbffa0e4529f68fe741ec48acec50a8e98a9bb7acab84f8faccde8944  themes/[4K] Sunrise Landscape.json
 f26d0ba5bc58ceabbadfa42683e23d6307494d25adfce486d7a6c6ddd5c33146  themes/[Christmas] Desktop Background.json
 dfbde25e0629ea4ff7bf9179619cfba1304e5b80800cf78f69263aff16b52944  themes/[Christmas] Fireplace.json
 d01d184995efa7e113001c85b834394c141f1a7f95edc3366910e6724ffbc479  themes/[Christmas] Gif 1.json
