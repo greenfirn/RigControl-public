@@ -12798,6 +12798,7 @@ function askBackupChoice() {
 async function backupServerToZip() {
     const choice = await askBackupChoice();
     if (choice === null) return;
+    closeUpdateServerModal();
     const includeHa = choice === "yes";
     const say = () => {};
     fetch(`${API}/api/backup-to-zip`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ include_ha_docker: includeHa }) })
@@ -13406,7 +13407,11 @@ function runUpdateAgentDetected(all) {
         const list = (names) => names.length > 10 ? `${names.slice(0, 10).join(", ")}, +${names.length - 10} more` : names.join(", ");
         const lines = todo.map(([k, label]) => `${label} ( ${groups[k].length} ): ${list(groups[k])}`);
         if (groups.unknown.length) lines.push(`Skipped ( offline, no data ): ${list(groups.unknown)}`);
-        if (!window.confirm(`Update the agent on ALL workers ( selected or not )?\n\n${lines.join("\n")}\n\nThe agents keep your settings and restart when the update is done.`)) return;
+        closeUpdateAgentModal();
+        if (!window.confirm(`Update the agent on ALL workers ( selected or not )?\n\n${lines.join("\n")}\n\nThe agents keep your settings and restart when the update is done.`)) {
+            openUpdateAgentModal();
+            return;
+        }
     }
     closeUpdateAgentModal();
     // each kind prints its own "Started: ..." line when its workers have replied; with more than one kind one line adds them up

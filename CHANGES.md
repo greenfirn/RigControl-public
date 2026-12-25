@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Server dialog closes after Backup to zip is chosen
+
+**What:** choosing Yes or No in the Backup to zip question now closes the Update Server dialog ( Cancel / Escape leaves it open ), then the backup request is sent.
+
+**Verified:** `node --check`. Not seen in a browser.
+
+## Update Agent dialog closes before the Update all confirm
+
+**What:** Update all asked its OK / Cancel confirm while the Update Agent dialog was still open behind it, so the dialog only went away after OK. It now closes first and reopens if the confirm is cancelled. Update ( selected workers ) already closed the dialog when pressed, unchanged.
+
+**Verified:** `node --check`. Not seen in a browser.
+
 ## Backup zip: docker install steps in README-RESTORE.txt
 
 **What:** step 1 of the `README-RESTORE.txt` inside `backup-current.zip` now lists the commands to install docker ( get.docker.com script, `usermod -aG docker`, `docker compose version` ), a reminder to keep the username `user` ( compose files use `/home/user/...` ), the timezone and the same IP.
