@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backup zip: docker install steps in README-RESTORE.txt
+
+**What:** step 1 of the `README-RESTORE.txt` inside `backup-current.zip` now lists the commands to install docker ( get.docker.com script, `usermod -aG docker`, `docker compose version` ), a reminder to keep the username `user` ( compose files use `/home/user/...` ), the timezone and the same IP.
+
+**Verified:** `bash -n`; backup run in the sandbox with the fake docker, README read from the zip. The docker commands themselves were not run.
+
+## Backup zip: `start-all.sh` in the zip root
+
+**What:** new `scripts/start-all.sh`, copied into the root of `backup-current.zip` next to `restore-permissions.sh`. After the restore, `sudo bash ~/start-all.sh` runs `docker compose up -d` for mosquitto, then caddy, then `~/ha-docker` when it is in the zip, and last `docker compose up -d --build rigcontrol-ws` ( the dashboard server ). `--dry-run` only prints the commands. `restore-permissions.sh` and `README-RESTORE.txt` now point to it instead of the manual compose commands. The backup refuses to run if the script is missing ( `--update --all` ).
+
+**Verified:** `bash -n`; backup run with the fake docker ( script in the zip root, README line ) and `start-all.sh --dry-run` on the extracted zip ( order mosquitto, caddy, ha-docker, rigcontrol-ws ). NOT run with real docker on the Pi.
+
 ## Backup to zip: migration-grade `backup-current.zip` + restore-permissions.sh
 
 **What:** the backup now makes one non-numbered `~/backup-current.zip` ( built as `.part`, tested, then moved over the old one ) holding the `rigcontrol-server` folder, `/etc/rigcontrol` ( `etc-rigcontrol/` ), the two `rigcontrol-backup` systemd units ( `systemd/` ) and, with the Yes choice, `ha-docker/`. The zip root has `restore-permissions.sh` ( copied from `scripts/restore-permissions.sh` ), `permissions.manifest` ( modes, uid/gid and names of every file and folder, read before zipping ) and `README-RESTORE.txt`. `restore-permissions.sh` ( `--user NAME`, `--dry-run`, `--no-system` ) copies the etc and systemd parts into place, enables `rigcontrol-backup.path`, maps the old owner to the target user and applies chown/chmod. `result.txt` has a second line `Copy it to a Windows PC ( PowerShell ): scp OWNER@IP:/home/user/backup-current.zip C:\Users\YOURNAME\Downloads\`; `report_backup_result()` posts each line as its own Action Output notice. Dialog and button text mention backup-current.zip. Needs `--update --all`.

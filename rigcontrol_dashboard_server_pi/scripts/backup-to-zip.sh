@@ -2,7 +2,7 @@
 # Backup of everything needed to move the server to a new drive, as ONE zip named backup-current.zip ( no number, replaced by each run, the
 # old one is only replaced when the new one is complete and tested ) in the home folder of the user that owns the rigcontrol-server folder:
 # the folder itself, /etc/rigcontrol, the rigcontrol-backup systemd units, and with the ha-docker choice the ~/ha-docker folder.
-# In the root of the zip: restore-permissions.sh + permissions.manifest ( built from the real owners and modes before the zip is made ) and
+# In the root of the zip: restore-permissions.sh + start-all.sh + permissions.manifest ( built from the real owners and modes before the zip is made ) and
 # README-RESTORE.txt. On the new drive: cd ~ && unzip backup-current.zip && sudo bash ~/restore-permissions.sh
 #   sudo bash ~/rigcontrol-server/scripts/backup-to-zip.sh
 # The dashboard's "Backup to zip" button starts it too (a systemd path unit, installed by install.sh --update --all, runs it as root
@@ -99,6 +99,7 @@ done
 # the lists: every regular file that can really be read right now, of the server folder, /etc/rigcontrol, the rigcontrol-backup systemd units and,
 # when included, ~/ha-docker. the owners and modes of all of them ( and of the folders ) go into permissions.manifest
 say "checking the files and reading the owners and permissions"
+[ -f "$DIR/scripts/start-all.sh" ] || { DETAIL="scripts/start-all.sh is missing in $DIR, run the server update with --update --all"; exit 1; }
 [ -f "$DIR/scripts/restore-permissions.sh" ] || { DETAIL="scripts/restore-permissions.sh is missing in $DIR, run the server update with --update --all"; exit 1; }
 python3 - "$DIR" "$LIST" "$MANIFEST" "$INCLUDE_HA" "$HOME_DIR" "$ZIP" "$ETC_DIR" "$SYSTEMD_DIR" "$OWNER" <<'PY' || { DETAIL="the file check failed"; exit 1; }
 import grp, os, pwd, socket, sys, time
@@ -189,16 +190,23 @@ readme = """RigControl server backup, made %s
 Contents: %s/ ( the whole server folder ), etc-rigcontrol/ ( /etc/rigcontrol ), systemd/ ( the rigcontrol-backup units ), ha-docker/ ( only when it was included ).
 
 Move to a new drive:
-  1. install Ubuntu, docker and docker compose, create the same user ( or any user, see --user )
+  1. install Ubuntu and create the same user ( keep the name "user": the compose files use /home/user/... paths ), then install docker:
+       sudo apt update && sudo apt install -y ca-certificates curl unzip
+       curl -fsSL https://get.docker.com | sudo sh
+       sudo usermod -aG docker $USER        ( log out and in again )
+       docker compose version               ( must print a version )
+     set the same timezone ( sudo timedatectl set-timezone Your/Zone ) and give the machine the same IP as before ( router DHCP reservation ),
+     the MQTT certificates are tied to it
   2. copy this zip to the new machine ( Windows PC: scp user@server-ip:/home/user/backup-current.zip C:\\Users\\you\\Downloads\\ ,
      and back to the new machine the same way )
   3. cd ~ && unzip backup-current.zip
   4. sudo bash ~/restore-permissions.sh     ( --dry-run first to see what it does, --user NAME for a different user )
-  5. cd ~/%s && sudo docker compose up -d --build      ( and cd ~/ha-docker && sudo docker compose up -d when ha-docker is there )
-""" % (time.strftime("%Y-%m-%d %H:%M:%S"), top, top)
+  5. sudo bash ~/start-all.sh      ( starts mosquitto and caddy, then ha-docker if it is there, then the dashboard server last; --dry-run only prints )
+""" % (time.strftime("%Y-%m-%d %H:%M:%S"), top)
 added = skipped = 0
 with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as z:
     z.write(os.path.join(root, "scripts", "restore-permissions.sh"), "restore-permissions.sh")
+    z.write(os.path.join(root, "scripts", "start-all.sh"), "start-all.sh")
     z.write(man, "permissions.manifest")
     z.writestr("README-RESTORE.txt", readme)
     for src, arc in pairs:
@@ -221,7 +229,7 @@ bad = z.testzip()
 if bad:
     print("  bad entry:", bad); sys.exit(1)
 names = z.namelist()
-for need in ("restore-permissions.sh", "permissions.manifest"):
+for need in ("restore-permissions.sh", "start-all.sh", "permissions.manifest"):
     if need not in names:
         print("  missing in the zip:", need); sys.exit(1)
 PY

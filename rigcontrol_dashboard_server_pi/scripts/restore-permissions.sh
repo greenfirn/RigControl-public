@@ -85,6 +85,5 @@ echo "  $n entries done"
 
 echo
 echo "Next steps ( docker has to be installed on the new drive ):"
-echo "  cd $NEW_DIR && sudo docker compose up -d --build"
-[ -d "$HERE/ha-docker" ] && echo "  cd $HERE/ha-docker && sudo docker compose up -d"
+echo "  sudo bash $HERE/start-all.sh      ( mosquitto + caddy, ha-docker if there, then the dashboard server last )"
 echo "Then open the dashboard and check the workers report in."
