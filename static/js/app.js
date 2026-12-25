@@ -12779,7 +12779,7 @@ function askBackupChoice() {
         const box = document.createElement("div");
         box.style.cssText = "max-width:520px;width:90%;padding:18px 20px;border-radius:8px;background:var(--surface-modal-panel,#1d2330);color:var(--text,#e6e6e6);border:1px solid var(--border-modal,#444);box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:14px;line-height:1.45;";
         box.innerHTML = "<div style='font-size:16px;font-weight:600;margin-bottom:8px'>Backup to zip</div>"
-            + "<div>The rigcontrol containers (server, caddy, mosquitto) stop for a short while, so the dashboard disconnects and the workers lose MQTT until they are back. The whole rigcontrol-server folder is zipped into the home folder of the server's user, then they are started again.</div>"
+            + "<div>The rigcontrol containers (server, caddy, mosquitto) stop for a short while, so the dashboard disconnects and the workers lose MQTT until they are back. Everything needed to move to a new drive is zipped into backup-current.zip in the home folder of the server's user (the rigcontrol-server folder, /etc/rigcontrol, the systemd units, a restore-permissions.sh script and the owners/modes list), replacing the previous backup-current.zip when complete, then the containers are started again.</div>"
             + "<div style='margin-top:10px'><b>Include the ha-docker folder?</b><br>Yes: also zip it, and stop every other running docker container (Home Assistant ...) for the backup and start it again after.<br>No: leave it out, only the rigcontrol containers are stopped.</div>";
         const row = document.createElement("div");
         row.style.cssText = "display:flex;justify-content:flex-end;gap:10px;margin-top:16px;";

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Backup of the whole rigcontrol-server folder to one zip in the home folder of the user that owns it.
+# Backup of everything needed to move the server to a new drive, as ONE zip named backup-current.zip ( no number, replaced by each run, the
+# old one is only replaced when the new one is complete and tested ) in the home folder of the user that owns the rigcontrol-server folder:
+# the folder itself, /etc/rigcontrol, the rigcontrol-backup systemd units, and with the ha-docker choice the ~/ha-docker folder.
+# In the root of the zip: restore-permissions.sh + permissions.manifest ( built from the real owners and modes before the zip is made ) and
+# README-RESTORE.txt. On the new drive: cd ~ && unzip backup-current.zip && sudo bash ~/restore-permissions.sh
 #   sudo bash ~/rigcontrol-server/scripts/backup-to-zip.sh
 # The dashboard's "Backup to zip" button starts it too (a systemd path unit, installed by install.sh --update --all, runs it as root
 # when the dashboard writes backup-request/request).
@@ -32,18 +36,22 @@ say() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
 OWNER="$(stat -c %U "$DIR")"
 HOME_DIR="$(getent passwd "$OWNER" | cut -d: -f6)"
 [ -n "$HOME_DIR" ] && [ -d "$HOME_DIR" ] || HOME_DIR="/root"
-STAMP="$(date +%Y%m%d-%H%M%S)"
-ZIP="$HOME_DIR/rigcontrol-server-backup-$STAMP.zip"
+ZIP="$HOME_DIR/backup-current.zip"
+ZIPPART="$ZIP.part"
+ETC_DIR="${RC_ETC_DIR:-/etc/rigcontrol}"
+SYSTEMD_DIR="${RC_SYSTEMD_DIR:-/etc/systemd/system}"
 LIST="$(mktemp /tmp/rc-backup-list.XXXXXX)"
+MANIFEST="$(mktemp /tmp/rc-backup-manifest.XXXXXX)"
 STOPPED=0
 STOPPED_LIST=""
 STATUS="failed"
 DETAIL="unknown error"
+COPYLINE=""
 
 finish() {
     if [ "$STOPPED" -eq 1 ]; then start_stopped; fi
-    rm -f "$LIST"
-    echo "$STATUS $DETAIL" > "$RESULT"
+    rm -f "$LIST" "$MANIFEST" "$ZIPPART"
+    { echo "$STATUS $DETAIL"; [ -n "${COPYLINE:-}" ] && echo "$COPYLINE"; } > "$RESULT"
     chown "$OWNER" "$RESULT" "$LOG" 2>/dev/null || true
     say "$STATUS: $DETAIL"
 }
@@ -88,71 +96,142 @@ for n in $TO_STOP; do
     if [ "$(docker inspect -f '{{.State.Running}}' "$n" 2>/dev/null)" = "true" ]; then DETAIL="$n is still running"; exit 1; fi
 done
 
-# the list: every regular file of the folder ( not this script's own request folder, not zips ) that can really be read right now
-say "checking the files"
-python3 - "$DIR" "$LIST" "$INCLUDE_HA" <<'PY' || { DETAIL="the file check failed"; exit 1; }
-import os, sys
-root, out, include_ha = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+# the lists: every regular file that can really be read right now, of the server folder, /etc/rigcontrol, the rigcontrol-backup systemd units and,
+# when included, ~/ha-docker. the owners and modes of all of them ( and of the folders ) go into permissions.manifest
+say "checking the files and reading the owners and permissions"
+[ -f "$DIR/scripts/restore-permissions.sh" ] || { DETAIL="scripts/restore-permissions.sh is missing in $DIR, run the server update with --update --all"; exit 1; }
+python3 - "$DIR" "$LIST" "$MANIFEST" "$INCLUDE_HA" "$HOME_DIR" "$ZIP" "$ETC_DIR" "$SYSTEMD_DIR" "$OWNER" <<'PY' || { DETAIL="the file check failed"; exit 1; }
+import grp, os, pwd, socket, sys, time
+root, out, man, include_ha, home, dest, etc, sysd, owner = sys.argv[1:10]
+include_ha = include_ha == "1"
+skip_abs = {dest, dest + ".part"}
+roots = [(root, os.path.basename(os.path.abspath(root)))]
+if include_ha and os.path.isdir(os.path.join(home, "ha-docker")):
+    roots.append((os.path.join(home, "ha-docker"), "ha-docker"))
+if os.path.isdir(etc):
+    roots.append((etc, "etc-rigcontrol"))
+singles = []
+for u in ("rigcontrol-backup.service", "rigcontrol-backup.path"):
+    p = os.path.join(sysd, u)
+    if os.path.isfile(p):
+        singles.append((p, "systemd/" + u))
+
+def names(st):
+    try: u = pwd.getpwuid(st.st_uid).pw_name
+    except KeyError: u = ""
+    try: g = grp.getgrgid(st.st_gid).gr_name
+    except KeyError: g = ""
+    return u, g
+
+def entry(t, st, arc, m):
+    u, g = names(st)
+    m.write("%s\t%04o\t%d\t%d\t%s\t%s\t%s\n" % (t, st.st_mode & 0o7777, st.st_uid, st.st_gid, u, g, arc))
+
 ok = bad = 0
-with open(out, "wb") as lst:
-    for base, dirs, files in os.walk(root, followlinks=False):
-        if os.path.abspath(base) == os.path.join(root, "backup-request"):
-            dirs[:] = []
-            continue
-        if not include_ha and os.path.abspath(base) == root and "ha-docker" in dirs:
-            dirs.remove("ha-docker")
-            print("  ha-docker folder left out")
-        for name in files:
-            p = os.path.join(base, name)
-            if name.endswith(".zip"):
-                continue
-            if os.path.islink(p) or not os.path.isfile(p):
-                print("  skipped (not a regular file):", os.path.relpath(p, root))
-                bad += 1
+rst = os.stat(root)
+mu, mg = names(rst)
+with open(out, "wb") as lst, open(man, "w") as m:
+    m.write("#MAIN_USER=%s\n#MAIN_GROUP=%s\n#DIR=%s\n#HOME=%s\n#HOST=%s\n#CREATED=%s\n" % (mu, mg, os.path.abspath(root), home, socket.gethostname(), time.strftime("%Y-%m-%d %H:%M:%S")))
+    for base_dir, arc_top in roots:
+        for base, dirs, files in os.walk(base_dir, followlinks=False):
+            rel = os.path.relpath(base, base_dir)
+            arc_base = arc_top if rel == "." else arc_top + "/" + rel.replace(os.sep, "/")
+            if base_dir == root and os.path.abspath(base) == os.path.join(root, "backup-request"):
+                dirs[:] = []
                 continue
             try:
-                with open(p, "rb") as f:
-                    f.read(1)
-            except OSError as e:
-                print("  skipped (cannot be read: %s): %s" % (e.strerror, os.path.relpath(p, root)))
-                bad += 1
-                continue
-            lst.write(os.path.relpath(p, root).encode() + b"\0")
+                entry("d", os.lstat(base), arc_base, m)
+            except OSError:
+                pass
+            for name in files:
+                p = os.path.join(base, name)
+                if os.path.abspath(p) in skip_abs:
+                    continue
+                if os.path.islink(p) or not os.path.isfile(p):
+                    print("  skipped (not a regular file):", p)
+                    bad += 1
+                    continue
+                try:
+                    with open(p, "rb") as f:
+                        f.read(1)
+                    st = os.stat(p)
+                except OSError as e:
+                    print("  skipped (cannot be read: %s): %s" % (e.strerror, p))
+                    bad += 1
+                    continue
+                arc = arc_base + "/" + name
+                lst.write(p.encode() + b"\0" + arc.encode() + b"\0")
+                entry("f", st, arc, m)
+                ok += 1
+    for p, arc in singles:
+        try:
+            with open(p, "rb") as f:
+                f.read(1)
+            lst.write(p.encode() + b"\0" + arc.encode() + b"\0")
+            entry("f", os.stat(p), arc, m)
             ok += 1
-print("  %d file(s) can be read, %d skipped" % (ok, bad))
+        except OSError as e:
+            print("  skipped (cannot be read: %s): %s" % (e.strerror, p))
+            bad += 1
+print("  %d file(s) can be read, %d skipped ( %s )" % (ok, bad, ", ".join(a for _, a in roots)))
 PY
 
 say "zipping"
-python3 - "$DIR" "$LIST" "$ZIP" <<'PY' || { DETAIL="could not make the zip"; rm -f "$ZIP"; exit 1; }
-import os, sys, zipfile
-root, lst, dest = sys.argv[1], sys.argv[2], sys.argv[3]
+python3 - "$DIR" "$LIST" "$MANIFEST" "$ZIPPART" "$ETC_DIR" <<'PY' || { DETAIL="could not make the zip"; rm -f "$ZIPPART"; exit 1; }
+import os, sys, time, zipfile
+root, lst, man, dest, etc = sys.argv[1:6]
+pairs = []
+parts = [x for x in open(lst, "rb").read().split(b"\0")]
+for i in range(0, len(parts) - 1, 2):
+    pairs.append((parts[i].decode(), parts[i + 1].decode()))
 top = os.path.basename(os.path.abspath(root))
-names = [n for n in open(lst, "rb").read().split(b"\0") if n]
+readme = """RigControl server backup, made %s
+Contents: %s/ ( the whole server folder ), etc-rigcontrol/ ( /etc/rigcontrol ), systemd/ ( the rigcontrol-backup units ), ha-docker/ ( only when it was included ).
+
+Move to a new drive:
+  1. install Ubuntu, docker and docker compose, create the same user ( or any user, see --user )
+  2. copy this zip to the new machine ( Windows PC: scp user@server-ip:/home/user/backup-current.zip C:\\Users\\you\\Downloads\\ ,
+     and back to the new machine the same way )
+  3. cd ~ && unzip backup-current.zip
+  4. sudo bash ~/restore-permissions.sh     ( --dry-run first to see what it does, --user NAME for a different user )
+  5. cd ~/%s && sudo docker compose up -d --build      ( and cd ~/ha-docker && sudo docker compose up -d when ha-docker is there )
+""" % (time.strftime("%Y-%m-%d %H:%M:%S"), top, top)
 added = skipped = 0
 with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as z:
-    for raw in names:
-        rel = raw.decode()
+    z.write(os.path.join(root, "scripts", "restore-permissions.sh"), "restore-permissions.sh")
+    z.write(man, "permissions.manifest")
+    z.writestr("README-RESTORE.txt", readme)
+    for src, arc in pairs:
         try:
-            z.write(os.path.join(root, rel), top + "/" + rel)
+            z.write(src, arc)
             added += 1
         except OSError as e:
-            print("  skipped while zipping (%s): %s" % (e.strerror, rel))
+            print("  skipped while zipping (%s): %s" % (e.strerror, src))
             skipped += 1
 print("  %d file(s) zipped, %d skipped" % (added, skipped))
 with open(dest + ".count", "w") as f:
     f.write("%d %d" % (added, skipped))
 PY
 
-COUNTS="$(cat "$ZIP.count" 2>/dev/null)"; rm -f "$ZIP.count"
-python3 - "$ZIP" <<'PY' || { DETAIL="the zip failed its test"; rm -f "$ZIP"; exit 1; }
+COUNTS="$(cat "$ZIPPART.count" 2>/dev/null)"; rm -f "$ZIPPART.count"
+python3 - "$ZIPPART" <<'PY' || { DETAIL="the zip failed its test"; rm -f "$ZIPPART"; exit 1; }
 import sys, zipfile
-bad = zipfile.ZipFile(sys.argv[1]).testzip()
+z = zipfile.ZipFile(sys.argv[1])
+bad = z.testzip()
 if bad:
     print("  bad entry:", bad); sys.exit(1)
+names = z.namelist()
+for need in ("restore-permissions.sh", "permissions.manifest"):
+    if need not in names:
+        print("  missing in the zip:", need); sys.exit(1)
 PY
-chown "$OWNER" "$ZIP" 2>/dev/null || true
-chmod 600 "$ZIP"
+chown "$OWNER" "$ZIPPART" 2>/dev/null || true
+chmod 600 "$ZIPPART"
+mv -f "$ZIPPART" "$ZIP" || { DETAIL="could not replace $ZIP"; exit 1; }
 SIZE="$(du -h "$ZIP" | cut -f1)"
+IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+[ -n "$IP" ] || IP="$(hostname)"
+COPYLINE="Copy it to a Windows PC ( PowerShell ): scp $OWNER@$IP:$ZIP C:\\Users\\YOURNAME\\Downloads\\"
 STATUS="ok"
 DETAIL="$ZIP ( $SIZE, ${COUNTS% *} files, ${COUNTS#* } skipped, containers stopped and started again:$TO_STOP )"
 exit 0

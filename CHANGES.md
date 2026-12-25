@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backup to zip: migration-grade `backup-current.zip` + restore-permissions.sh
+
+**What:** the backup now makes one non-numbered `~/backup-current.zip` ( built as `.part`, tested, then moved over the old one ) holding the `rigcontrol-server` folder, `/etc/rigcontrol` ( `etc-rigcontrol/` ), the two `rigcontrol-backup` systemd units ( `systemd/` ) and, with the Yes choice, `ha-docker/`. The zip root has `restore-permissions.sh` ( copied from `scripts/restore-permissions.sh` ), `permissions.manifest` ( modes, uid/gid and names of every file and folder, read before zipping ) and `README-RESTORE.txt`. `restore-permissions.sh` ( `--user NAME`, `--dry-run`, `--no-system` ) copies the etc and systemd parts into place, enables `rigcontrol-backup.path`, maps the old owner to the target user and applies chown/chmod. `result.txt` has a second line `Copy it to a Windows PC ( PowerShell ): scp OWNER@IP:/home/user/backup-current.zip C:\Users\YOURNAME\Downloads\`; `report_backup_result()` posts each line as its own Action Output notice. Dialog and button text mention backup-current.zip. Needs `--update --all`.
+
+**Verified:** `bash -n`, `py_compile`, `node --check`. `backup-to-zip.sh` run in the sandbox with a fake docker ( include yes/no: stop/start order, zip root files, atomic replace, 2-line result ) and `restore-permissions.sh --dry-run` on the extracted zip. NOT run on the real Pi: real docker/systemd, a real restore with chown as root, the browser dialog.
+
 ## Miners tab: the new miner example has every field
 
 **What:** the example shown for a new miner in Settings > Miners ( `TEMPLATE_MINER_EXAMPLE` ) now lists every field the miner template accepts, not just a few: `project_home`, `algo_flag`, `url_mode`, `pool_join`, `pool_template`, `suffix_template`, `api_host`, `api_port`, `api_port_cpu` / `_gpu` / `_aux`, `api_args`, `oc_template`, `oc_note`, `oc_optional`, `oc_optional_note`, `bin`, `install_url`, `install_sha256_url`, `bin_windows`, `install_url_windows`, `install_sha256_url_windows`, `version`, `log_path`, `log_style`. Delete the lines the miner does not need.

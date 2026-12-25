@@ -6237,8 +6237,11 @@ async def report_backup_result():
             return
         text = p.read_text(errors="replace").strip()
         p.replace(BACKUP_REQUEST_DIR / "result.reported.txt")
-        if text:
-            await push_action_notice_to_ws("Backup to zip: " + text, persist=True, fail=not text.startswith("ok"))
+        lines = [x.strip() for x in text.splitlines() if x.strip()]
+        if lines:
+            await push_action_notice_to_ws("Backup to zip: " + lines[0], persist=True, fail=not lines[0].startswith("ok"))
+            for extra in lines[1:]:
+                await push_action_notice_to_ws(extra, persist=True, fail=False)
     except Exception as e:
         log(f"[Backup to zip] could not report the result: {e}")
 @router.post("/api/test-notification")
