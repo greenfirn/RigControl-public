@@ -2459,6 +2459,25 @@
                     <option value="gpureset.conf">GPU reset script</option>
                         </select>
                     </div>
+                    <div class="conf-opt-row hidden" id="conf-opt-row">
+                        <label for="conf-opt-search">Option</label>
+                        <div class="conf-opt-combo">
+                            <input type="text" id="conf-opt-search" class="conf-opt-input" placeholder="Search options ..." autocomplete="off" spellcheck="false" title="Type to search the options of this conf by name or description, pick one, give it a value and press Apply to put it in the text under Raw Content">
+                            <div class="conf-opt-list hidden" id="conf-opt-list"></div>
+                        </div>
+                        <select id="conf-opt-block" class="conf-opt-block hidden" title="Which [algo] block of the watchdog conf gets the option"></select>
+                        <input type="text" id="conf-opt-value" class="conf-opt-input conf-opt-value" placeholder="value" autocomplete="off" spellcheck="false" title="New value of the option">
+                        <button type="button" class="cmd-btn secondary" id="btn-conf-opt-apply" title="Set the option in the text under Raw Content ( changes the text only, Send it ! writes it to the worker )">Apply</button>
+                    </div>
+                    <div class="input-help conf-opt-help hidden" id="conf-opt-help"></div>
+                    <div class="coins-raw-sep" data-raw-group="agentconf-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the raw text of the file">
+                        <span class="coins-raw-line"></span>
+                        <span class="coins-raw-arrow">&#9660;</span>
+                        <span class="coins-raw-label">Raw Content</span>
+                        <span class="coins-raw-arrow">&#9660;</span>
+                        <span class="coins-raw-line"></span>
+                    </div>
+                    <div id="agentconf-raw-group" hidden>
                     <label for="agentconf-raw" class="fs-raw-label" id="agentconf-raw-label">rigcontrol-agent.conf</label>
                     <textarea
                         id="agentconf-raw"
@@ -2466,6 +2485,7 @@
                         spellcheck="false"
                         placeholder="Click Reload from Worker to load a file."
                     ></textarea>
+                    </div>
                 </div>
                 <div class="cmd-footer">
                     <div class="quick-actions-row">

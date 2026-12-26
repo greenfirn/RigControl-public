@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker panel Configs: collapsible Raw Content + option dropdown
+
+**What:** in the worker panel Configs tab the text area is now under a centered `Raw Content` line with arrows ( collapsed by default, same toggle as the Settings JSON boxes ). Under the Conf selector a row `Option` ( searchable list ) + value box + Apply appears for Agent conf, Miner-control conf and Watchdog conf. The list is a built-in catalog ( `CONF_OPTION_CATALOG` in app.js ): agent.conf from its own flag descriptions and defaults, miner-control.conf from `miner-control.conf.sh`, watchdog.conf from the watchdog's global and per-algo options ( descriptions written by hand ). Picking an option fills the value box with the value now in the text ( or the default ) and shows the description; Apply edits the text only ( Send it ! still writes to the worker ). Agent conf: replaces the active line, else uncomments the `#KEY=` line, else adds the line above the description block. miner-control.conf: `KEY="${KEY:-value}"`, list options `KEY=( "a" "b" )`. Watchdog: `KEY "value"` in the global part, or in a chosen `[algo]` block ( or All blocks ), custom-script blocks are skipped. Other confs ( rig json, service files, scripts ) have no option row. The raw JSON rig confs were left out: they are nested and edited by the Flightsheets tab. LOG_WATCHER_TERMS / SYSTEM_RULES are not in the watchdog list ( multi-line rules, use the Watchdog module ).
+
+**Verified:** `node --check`; the edit functions run in node on sample agent / miner-control / watchdog texts ( replace, uncomment, add, array, global, block, all blocks, script block skipped ). NOT seen in a browser ( layout of the row and the list, collapse arrows ).
+
 ## Update Server dialog closes after Backup to zip is chosen
 
 **What:** choosing Yes or No in the Backup to zip question now closes the Update Server dialog ( Cancel / Escape leaves it open ), then the backup request is sent.

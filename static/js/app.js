@@ -22076,6 +22076,235 @@ function unwrapConfEditCommand(text) {
     if (closeIdx === -1) return text || "";
     return text.slice(bodyStart, closeIdx) + "\n";
 }
+const CONF_OPTION_CATALOG = {"agent.conf":[{"k":"BROKER_HOST","d":"10.10.0.10","t":"MQTT broker (dashboard server) address the agent connects to"},{"k":"BROKER_PORT","d":"1883","t":"broker port (8883 = TLS, 1883 = plain MQTT)"},{"k":"BROKER_USER","d":"admin","t":"MQTT user"},{"k":"BROKER_PASS","d":"","t":"MQTT password"},{"k":"MQTT_TLS","d":"1","t":"(default 1) 1 = encrypted connection to the broker (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883)"},{"k":"MQTT_CA_FILE","d":"/etc/rigcontrol/ca.crt","t":"CA certificate that signed the broker certificate (copy the broker's ca.crt to this path once; empty = /etc/rigcontrol/ca.crt if present, else system CAs)"},{"k":"MQTT_CLIENT_CERT","d":"/etc/rigcontrol/client.crt","t":"client certificate, only if the broker requires one"},{"k":"MQTT_CLIENT_KEY","d":"/etc/rigcontrol/client.key","t":"client key, only if the broker requires a client certificate"},{"k":"MQTT_TLS_INSECURE","d":"1","t":"(default 0) 1 = skip certificate/hostname verification (testing only)"},{"k":"MIN_TELEMETRY_PULL_INTERVAL_SECONDS","d":"5","t":"minimum seconds between telemetry pulls"},{"k":"TELEMETRY_SHARE_SECONDS","d":"5","t":"(default 5, 0 = off) the agent and the watchdog share one telemetry collection newer than this many seconds, one lock so only one of them runs the GPU tools at a time"},{"k":"OSN_PRIMARY","d":"0","t":"(default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally"},{"k":"OSN_ALLOW_MISSING_GPU_STATS","d":"1","t":"(default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless"},{"k":"DOCKER_SKIP_GPU_STATS","d":"0","t":"(default 0) 1 = skip GPU stats while a non-miner docker container is running"},{"k":"DOCKER_STATS","d":"1","t":"(default 1) 1 = add cpu %, memory, network io and block io ( disk read / write since the container started ) of each docker container to the telemetry, shown in the docker details, 0 = off"},{"k":"DOCKER_STATS_SECONDS","d":"30","t":"(default 30) seconds one `docker stats` read ( 1-2 s ) is reused, 0 = read at every telemetry collection"},{"k":"OVERRIDE_LIST","d":"miner/miner:latest","t":"docker image keywords that are GPU-stats safe (keyword match anywhere in the image name)"},{"k":"BLOCK_LIST","d":"","t":"docker image keywords that ALWAYS skip GPU stats while running (same match, values report 0)"},{"k":"STATS_DB_ENABLED","d":"true","t":"(default true) local stats history on/off"},{"k":"STATS_DB_MAX_HISTORY_DAYS","d":"7","t":"(default 7) days of local stats history kept"},{"k":"STATS_DB_INTERVAL_SECONDS","d":"30","t":"(default 30) seconds between local stats samples"},{"k":"CPU_SERVICE_NAME","d":"miner-control_cpu.service","t":"service the dashboard controls as the CPU miner"},{"k":"GPU_SERVICE_NAME","d":"miner-control_gpu.service","t":"service the dashboard controls as the GPU miner"},{"k":"AUX_SERVICE_NAME","d":"keryxd.service","t":"service the dashboard controls as the AUX miner"},{"k":"WATCHDOG_SERVICE_NAME","d":"rigcontrol_watchdog.service","t":"service the dashboard controls as the watchdog"},{"k":"CUSTOM_MINER_BIN_GPU","d":"/opt/miners/my-custom-miner/current/my-custom-miner","t":"custom miner binary for the GPU slot"},{"k":"CUSTOM_MINER_BIN_CPU","d":"/opt/miners/my-custom-miner/current/my-custom-miner","t":"custom miner binary for the CPU slot"},{"k":"CUSTOM_MINER_BIN_AUX","d":"/opt/miners/my-custom-miner/current/my-custom-miner","t":"custom miner binary for the AUX slot"},{"k":"KERYX_MINER_BIN","d":"/opt/miners/custom/keryx-miner/current/keryx-miner","t":"keryx-miner binary path"},{"k":"KERYX_MINER_API_HOST","d":"127.0.0.1","t":"keryx-miner stats api host (must match its --api-bind)"},{"k":"KERYX_MINER_API_PORT","d":"3338","t":"keryx-miner stats api port"},{"k":"KERYX_MINER_SUPR_BIN","d":"/opt/miners/custom/keryx-miner-supr/current/keryx-miner-supr","t":"keryx-miner-supr binary path"},{"k":"KERYX_MINER_SUPR_API_HOST","d":"127.0.0.1","t":"keryx-miner-supr stats api host (must match its --api-bind)"},{"k":"KERYX_MINER_SUPR_API_PORT","d":"3338","t":"keryx-miner-supr stats api port"},{"k":"KERYXD_BIN","d":"/opt/miners/keryx-node/keryxd","t":"keryxd binary path"},{"k":"KERYXD_LOG_PATH","d":"/run/rigcontrol/aux_miner.log","t":"keryxd log file path"},{"k":"KERYXD_LOG_STYLE","d":"blocks","t":"keryxd log style (blocks counts \"Accepted N blocks\")"}],"mc.conf":[{"k":"DOCKER","d":"true","t":"true = watch docker containers (needs docker). Both DOCKER and PODMAN false = no container watching: the miner just runs while the service is active (watch lists and ignored lists unused)."},{"k":"PODMAN","d":"false","t":"true = watch podman containers (needs podman). Both can be true."},{"k":"SCREEN_SESSION","d":"true","t":"true = miner runs in a screen session named after the service (view: sudo screen -r <gpu|cpu|aux>), stopped with Ctrl+C then quit. false = no screen: miner runs in its own process group, output goes to the service journal (journalctl -u <service> -f), stopped with SIGINT then SIGKILL."},{"k":"ALWAYS_LOGS","d":"true","t":"Always write the miner log file (/run/rigcontrol/<type>_miner.log), also for miners with an api."},{"k":"LOG_EVENTS","d":"false","t":"true = every docker / podman event is written to the log (type, action, container name, image), also the ones that are ignored or not a container event, to see what miner-control gets. false = only the events that are skipped or acted on are logged."},{"k":"MINER_START_STOP","d":"true","t":"true = the miner is started / stopped with the containers (idle mining / watch lists), as always. false = the miner is never started or stopped by miner-control (something else runs it), only the overclock profile (OC_ALGO) is applied / reset."},{"k":"FAN_ALGO","d":"","t":"Fan profile to apply (/usr/local/bin/gpu_apply_fans.sh <algo>, the Fan tab setting) when the miner would start, with or without miner start / stop, same moment and call limit as OC_ALGO. It only applies fans, no overclock. With MINER_START_STOP=false the RESET_OC / RESET_OC_ON_IDLE reset on stop still runs when set, also when only the fans were applied. Empty = off: the miner start applies the fans of its own algo wh..."},{"k":"OC_ALGO","d":"","t":"Overclock profile to apply (/usr/local/bin/gpu_apply_ocs.sh <algo>) when the miner would start (idle mining: no container, watch lists: a watched container), with or without miner start / stop. Empty = off: the miner start applies the overclock of its own algo when the flightsheet has Apply OC on."},{"k":"RESET_OC_ON_IDLE","d":"false","t":"true = /usr/local/bin/gpu_reset_poststop.sh runs when the miner / overclock profile is no longer applied (miner stopped, or the profile ended with MINER_START_STOP=false), also when the miner's own RESET_OC is off. false = only the miner's own RESET_OC decides."},{"k":"RESET_POWER_LIMIT","d":"","t":"Power limit (watts) sent with the reset: gpu_reset_poststop.sh <watts>. Empty = the miner's own POWER_LIMIT."},{"k":"START_SCRIPT","d":"","t":"Path of a script (bash) that runs when the miner would start, BEFORE the overclock profile and the miner start, once per start spell. It also runs without a miner and without an OC profile (MINER_START_STOP=false, empty OC_ALGO). Output goes to the miner-control log, 60 s limit, a failure is logged and miner-control carries on. Empty = off."},{"k":"STOP_SCRIPT","d":"","t":"Path of a script (bash) that runs when the miner would stop, AFTER the miner stop and the overclock reset, once per stop spell (also at service stop). Also runs without a miner and without an OC profile. Output goes to the miner-control log, 60 s limit, a failure is logged and miner-control carries on. Empty = off."},{"k":"DOCKER_IGNORED_IMAGES","d":"","t":"docker images with one of these keywords anywhere in the name (no case) are always ignored (never start / stop the miner), checked before the watch lists. e.g. (\"octaspace/idle\" \"nosana/helper\")","a":1},{"k":"DOCKER_IGNORED_IMAGES_STARTS_WITH","d":"","t":"Same, matched on the start of the image name (no case).","a":1},{"k":"DOCKER_IGNORED_CONTAINERS","d":"","t":"docker container names with one of these keywords anywhere in the name (no case) are always ignored. e.g. (\"tunnel-api\" \"frpc-api\")","a":1},{"k":"DOCKER_IGNORED_CONTAINERS_STARTS_WITH","d":"","t":"Same, matched on the start of the container name (no case).","a":1},{"k":"PODMAN_IGNORED_IMAGES","d":"","t":"podman images with one of these keywords anywhere in the name (no case) are always ignored (never start / stop the miner), checked before the watch lists. e.g. (\"octaspace/idle\" \"nosana/helper\")","a":1},{"k":"PODMAN_IGNORED_IMAGES_STARTS_WITH","d":"","t":"Same, matched on the start of the image name (no case).","a":1},{"k":"PODMAN_IGNORED_CONTAINERS","d":"","t":"podman container names with one of these keywords anywhere in the name (no case) are always ignored. e.g. (\"tunnel-api\" \"frpc-api\")","a":1},{"k":"PODMAN_IGNORED_CONTAINERS_STARTS_WITH","d":"","t":"Same, matched on the start of the container name (no case).","a":1},{"k":"PODMAN_IN_DOCKER_CONTAINER","d":"","t":"Name of a docker container that runs podman inside (Nosana: podman), podman is then reached with docker exec. Empty = podman on the host."},{"k":"DOCKER_WATCH_CONTAINERS","d":"","t":"docker container name keywords (anywhere in the name, no case). e.g. (\"octa-job\" \"clore-job\"). See the watch rules below.","a":1},{"k":"DOCKER_WATCH_CONTAINERS_STARTS_WITH","d":"","t":"Same, matched on the start of the container name.","a":1},{"k":"DOCKER_WATCH_IMAGES","d":"","t":"docker image keywords (anywhere in the name, no case). e.g. (\"octaspace/\" \"cloreai/\"). See the watch rules below.","a":1},{"k":"DOCKER_WATCH_IMAGES_STARTS_WITH","d":"","t":"Same, matched on the start of the image name.","a":1},{"k":"PODMAN_WATCH_CONTAINERS","d":"","t":"podman container name keywords (anywhere in the name, no case). e.g. (\"octa-job\" \"clore-job\"). See the watch rules below.","a":1},{"k":"PODMAN_WATCH_CONTAINERS_STARTS_WITH","d":"","t":"Same, matched on the start of the container name.","a":1},{"k":"PODMAN_WATCH_IMAGES","d":"","t":"podman image keywords (anywhere in the name, no case). e.g. (\"octaspace/\" \"cloreai/\"). See the watch rules below.","a":1},{"k":"PODMAN_WATCH_IMAGES_STARTS_WITH","d":"","t":"Same, matched on the start of the image name.","a":1},{"k":"IDLE_CONFIRM_LOOPS","d":"7","t":"Consecutive \"no containers\" checks required before the miner is started (idle mining only)."},{"k":"IDLE_CHECK_INTERVAL","d":"2","t":"Seconds between those checks."},{"k":"STOP_EVENT_DELAY","d":"3","t":"Seconds to wait after a container stops (stop / die / kill / destroy event) before deciding what to do. A container restart sends a stop event then a start event a second or two later; this pause lets the restart finish so the miner is not stopped / started needlessly. 0 = act immediately. Idle mining: after the pause the idle checks begin and the miner starts if none are running. Watch lists: after the pause the idl..."},{"k":"MINER_START_CALL_LIMIT","d":"1","t":"Most times to call the miner process start (the miner start itself, not the start script or the OC profile), until the next miner stop. More calls are skipped and logged. 0 = no limit."},{"k":"MINER_STOP_CALL_LIMIT","d":"2","t":"Most times to call the miner process stop, until the next miner start. A stop call with no miner running does nothing anyway, the second call is the retry. More calls are skipped and logged. 0 = no limit. A container stop sends several events (kill, die, stop, destroy), these limits keep it to one call. The service stop is never limited."},{"k":"OC_START_CALL_LIMIT","d":"1","t":"Most times to call the OC profile apply (OC_ALGO), until the next miner stop. More calls are skipped and logged. 0 = no limit."},{"k":"OC_STOP_CALL_LIMIT","d":"1","t":"Most times to call the OC reset (gpu_reset_poststop.sh with RESET_OC_ON_IDLE), until the next miner start. More calls are skipped and logged. 0 = no limit."},{"k":"SCRIPT_START_CALL_LIMIT","d":"1","t":"Most times to call the START_SCRIPT, until the next miner stop. More calls are skipped and logged. 0 = no limit."},{"k":"SCRIPT_STOP_CALL_LIMIT","d":"1","t":"Most times to call the STOP_SCRIPT, until the next miner start. More calls are skipped and logged. 0 = no limit."},{"k":"DOCKER_IDLE_STOP_CALL_EVENTS","d":"init,start,create,unpause,restart","t":"Comma separated docker event names (the event Action) that call the miner stop, idle mining (no watch lists): a container appears: stop at once. Empty = the default. LOG_EVENTS true shows the names."},{"k":"DOCKER_IDLE_START_CALL_EVENTS","d":"kill,destroy,remove,stop,die,died,pause","t":"Comma separated docker event names (the event Action) that call the miner start, idle mining (no watch lists): a container goes away, start after the idle checks. Empty = the default. LOG_EVENTS true shows the names."},{"k":"DOCKER_WATCH_STOP_CALL_EVENTS","d":"kill,destroy,remove,stop,die,died,pause","t":"Comma separated docker event names (the event Action) that call the miner stop, watch lists: the watched container goes away, stop after the idle checks. Empty = the default. LOG_EVENTS true shows the names."},{"k":"DOCKER_WATCH_START_CALL_EVENTS","d":"start,unpause,restart","t":"Comma separated docker event names (the event Action) that call the miner start, watch lists: the watched container starts, start at once. Empty = the default. LOG_EVENTS true shows the names."},{"k":"PODMAN_IDLE_STOP_CALL_EVENTS","d":"init,start,create,unpause,restart","t":"Comma separated podman event names (the event Action) that call the miner stop, idle mining (no watch lists): a container appears: stop at once. Empty = the default. LOG_EVENTS true shows the names."},{"k":"PODMAN_IDLE_START_CALL_EVENTS","d":"kill,destroy,remove,stop,die,died,pause","t":"Comma separated podman event names (the event Action) that call the miner start, idle mining (no watch lists): a container goes away, start after the idle checks. Empty = the default. LOG_EVENTS true shows the names."},{"k":"PODMAN_WATCH_STOP_CALL_EVENTS","d":"kill,destroy,remove,stop,die,died,pause","t":"Comma separated podman event names (the event Action) that call the miner stop, watch lists: the watched container goes away, stop after the idle checks. Empty = the default. LOG_EVENTS true shows the names."},{"k":"PODMAN_WATCH_START_CALL_EVENTS","d":"start,unpause,restart","t":"Comma separated podman event names (the event Action) that call the miner start, watch lists: the watched container starts, start at once. Empty = the default. LOG_EVENTS true shows the names."},{"k":"MAX_LOG_BYTES","d":"10485760","t":"Miner log size limit (log rotation)."},{"k":"LOG_CHECK_INTERVAL","d":"10","t":"Seconds between miner log size checks."}],"watchdog.conf":[{"k":"MINING_WATCHDOG_ENABLED","d":"1","t":"1 = monitor hashrate and watts per algorithm, 0 = skip the mining watchdog","s":"g"},{"k":"MINING_INTERVAL_SECONDS","d":"30","t":"seconds between mining health checks","s":"g"},{"k":"NO_STATS_CHECKS","d":"10","t":"a block that was reporting and has no stats for this many checks in a row counts as a fail, 0 = off","s":"g"},{"k":"MINER_RESUME_DELAY_SECONDS","d":"30","t":"seconds to wait after a miner service ( re )start before checking it","s":"g"},{"k":"LOG_WATCHER_ENABLED","d":"0","t":"1 = scan the miner logs for the terms below","s":"g"},{"k":"LOG_WATCHER_INTERVAL_SECONDS","d":"10","t":"seconds between log scans","s":"g"},{"k":"LOG_WATCHER_STALE_SECONDS","d":"300","t":"warn when a watched log was not written to for this long, 0 = off","s":"g"},{"k":"MOCK_TRIGGERS","d":"0","t":"1 = every check, grace, cooldown and counter runs but actions are only logged","s":"g"},{"k":"SYSTEM_WATCHDOG_ENABLED","d":"0","t":"1 = monitor gpu / cpu / internet with the system rules","s":"g"},{"k":"SYSTEM_INTERVAL_SECONDS","d":"10","t":"seconds between system monitor checks","s":"g"},{"k":"MIN_HASHRATE_HS","d":"1","t":"hashrate in H/s below which a check fails","s":"b"},{"k":"MIN_WATTS_TOTAL","d":"20","t":"total GPU watts below which a check fails","s":"b"},{"k":"MAX_WATTS_TOTAL","d":"0","t":"total GPU watts above which a check fails, 0 = check off","s":"b"},{"k":"GRACE_CHECKS","d":"3","t":"failed checks in a row before the actions fire","s":"b"},{"k":"COOLDOWN_SECONDS","d":"600","t":"minimum seconds between two action rounds for this algorithm","s":"b"},{"k":"STOP_AFTER_FAILS","d":"5","t":"when this algorithm has fired this many times the whole watchdog service stops itself, 0 = never","s":"b"},{"k":"SEVERITY","d":"warn","t":"alert colour in the Status Log and dashboard: good, warn, important or critical","s":"b"},{"k":"ACTION_RESTART_CPU","d":"1","t":"1 = restart the CPU miner service","s":"b"},{"k":"ACTION_RESTART_GPU","d":"1","t":"1 = restart the GPU miner service","s":"b"},{"k":"ACTION_REBOOT_RIG","d":"0","t":"1 = reboot the rig","s":"b"},{"k":"ACTION_EMAIL_NOTIFY","d":"0","t":"1 = send an email notification through the dashboard server","s":"b"},{"k":"ACTION_SMS_NOTIFY","d":"0","t":"1 = send an SMS notification through the dashboard server","s":"b"},{"k":"ACTION_RESTART_FAN","d":"0","t":"1 = restart the fan curve service","s":"b"},{"k":"ACTION_RESTART_AUX","d":"0","t":"1 = restart the AUX miner service","s":"b"},{"k":"ACTION_RESTART_DOCKER","d":"0","t":"1 = restart docker","s":"b"},{"k":"ACTION_CUSTOM_SCRIPT","d":"0","t":"1 = run the custom script of this block","s":"b"}]};
+function confBodySplit(text) {
+    const open = `<<'${CONF_EDIT_HEREDOC_TAG}'\n`;
+    const oi = text.indexOf(open);
+    if (oi === -1) return { pre: "", body: text, post: "" };
+    const bs = oi + open.length;
+    const ci = text.indexOf(`\n${CONF_EDIT_HEREDOC_TAG}`, bs);
+    if (ci === -1) return { pre: "", body: text, post: "" };
+    return { pre: text.slice(0, bs), body: text.slice(bs, ci), post: text.slice(ci) };
+}
+function confWdSections(lines) {
+    // [ { name, start, end } ] ; the part before the first [header] is name "" ( the global options ). script blocks are skipped
+    const out = [{ name: "", start: 0, end: lines.length }];
+    let inScript = false;
+    lines.forEach((l, i) => {
+        if (inScript) { if (/^[A-Z_]*SCRIPT_END\b/.test(l)) inScript = false; return; }
+        if (/^[A-Z_]*SCRIPT_BEGIN\b/.test(l)) { inScript = true; return; }
+        const m = l.match(/^\[(.+?)\]\s*$/);
+        if (m) { out[out.length - 1].end = i; out.push({ name: m[1].trim(), start: i, end: lines.length }); }
+    });
+    return out;
+}
+function confWdKeyLine(lines, sec, key) {
+    let inScript = false;
+    for (let i = sec.start; i < sec.end; i++) {
+        const l = lines[i];
+        if (inScript) { if (/^[A-Z_]*SCRIPT_END\b/.test(l)) inScript = false; continue; }
+        if (/^[A-Z_]*SCRIPT_BEGIN\b/.test(l)) { inScript = true; continue; }
+        const m = l.match(/^([A-Z_]+)\s+"(.*)"\s*$/);
+        if (m && m[1] === key) return { idx: i, value: m[2] };
+    }
+    return null;
+}
+function confWdLastKeyIdx(lines, sec) {
+    let last = -1, inScript = false;
+    for (let i = sec.start; i < sec.end; i++) {
+        const l = lines[i];
+        if (inScript) { if (/^[A-Z_]*SCRIPT_END\b/.test(l)) inScript = false; continue; }
+        if (/^[A-Z_]*SCRIPT_BEGIN\b/.test(l)) { inScript = true; continue; }
+        if (/^[A-Z_]+\s+"/.test(l)) last = i;
+    }
+    return last;
+}
+function confOptCurrent(confType, lines, opt, block) {
+    // the value the text has now for the option ( null = not in the text ), without any rewriting
+    if (confType === "watchdog.conf") {
+        const secs = confWdSections(lines);
+        const sec = opt.s === "g" ? secs[0] : secs.find((x) => x.name === block);
+        if (!sec) return null;
+        const f = confWdKeyLine(lines, sec, opt.k);
+        return f ? f.value : null;
+    }
+    if (confType === "mc.conf") {
+        for (const l of lines) {
+            if (opt.a) { const m = l.match(new RegExp("^" + opt.k + "=\\((.*)\\)\\s*$")); if (m) return m[1]; }
+            else { const m = l.match(new RegExp("^" + opt.k + "=\"\\$\\{" + opt.k + ":-(.*)\\}\"\\s*$")); if (m) return m[1]; }
+        }
+        return null;
+    }
+    for (const l of lines) {
+        const m = l.match(new RegExp("^\\s*" + opt.k + "=(.*)$"));
+        if (m) return m[1].trim();
+    }
+    return null;
+}
+function confOptSet(confType, lines, opt, value, block) {
+    // returns a message about what was done, lines is changed in place
+    if (confType === "watchdog.conf") {
+        const secs = confWdSections(lines);
+        const targets = opt.s === "g" ? [secs[0]] : (block === "*" ? secs.slice(1) : secs.filter((x) => x.name === block));
+        if (!targets.length) return null;
+        // later sections first, so the line numbers of the earlier ones stay right
+        targets.slice().reverse().forEach((sec) => {
+            const f = confWdKeyLine(lines, sec, opt.k);
+            const text = `${opt.k} "${value}"`;
+            if (f) { lines[f.idx] = text; return; }
+            const last = confWdLastKeyIdx(lines, sec);
+            if (last >= 0) lines.splice(last + 1, 0, text);
+            else lines.splice(sec.name ? sec.start + 1 : 0, 0, text);
+        });
+        return "ok";
+    }
+    if (confType === "mc.conf") {
+        const text = opt.a ? `${opt.k}=(${value})` : `${opt.k}="\${${opt.k}:-${value}}"`;
+        const re = new RegExp("^" + opt.k + "=");
+        const at = lines.findIndex((l) => re.test(l));
+        if (at >= 0) { lines[at] = text; return "ok"; }
+        let ins = lines.findIndex((l) => /^# =+ Setting descriptions/.test(l));
+        if (ins < 0) ins = lines.length;
+        else while (ins > 0 && !lines[ins - 1].trim()) ins--;
+        lines.splice(ins, 0, text);
+        return "ok";
+    }
+    let v = String(value);
+    if (/\s/.test(v) && !/^["']/.test(v)) v = `"${v}"`;
+    const text = `${opt.k}=${v}`;
+    const act = new RegExp("^\\s*" + opt.k + "=");
+    const com = new RegExp("^\\s*#\\s*" + opt.k + "=");
+    let at = lines.findIndex((l) => act.test(l));
+    if (at < 0) at = lines.findIndex((l) => com.test(l));
+    if (at >= 0) { lines[at] = text; return "ok"; }
+    let ins = lines.findIndex((l) => /^# ===== USER FLAG DESCRIPTION/.test(l));
+    if (ins < 0) ins = lines.length;
+    lines.splice(ins, 0, text);
+    return "ok";
+}
+let confOptSelected = null;
+let confOptActiveIdx = -1;
+function confOptCatalog() { return CONF_OPTION_CATALOG[selectedConfEditType] || null; }
+function confOptBlocks() {
+    const raw = document.getElementById("agentconf-raw")?.value || "";
+    const lines = confBodySplit(raw).body.split("\n");
+    return confWdSections(lines).slice(1).map((x) => x.name);
+}
+function confOptFillBlockSelect() {
+    const sel = document.getElementById("conf-opt-block");
+    if (!sel) return;
+    const keep = sel.value;
+    const blocks = confOptBlocks();
+    sel.innerHTML = "";
+    blocks.forEach((b) => { const o = document.createElement("option"); o.value = b; o.textContent = "[" + b + "]"; sel.appendChild(o); });
+    if (blocks.length > 1) { const o = document.createElement("option"); o.value = "*"; o.textContent = "All blocks"; sel.appendChild(o); }
+    if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
+}
+function confOptShowCurrent() {
+    const help = document.getElementById("conf-opt-help");
+    const valEl = document.getElementById("conf-opt-value");
+    const opt = confOptSelected;
+    if (!opt || !help || !valEl) return;
+    const blockSel = document.getElementById("conf-opt-block");
+    const isBlock = selectedConfEditType === "watchdog.conf" && opt.s === "b";
+    if (blockSel) blockSel.classList.toggle("hidden", !isBlock);
+    if (isBlock) confOptFillBlockSelect();
+    const block = isBlock ? (blockSel?.value === "*" ? (blockSel.options[0]?.value || "") : (blockSel?.value || "")) : "";
+    const raw = document.getElementById("agentconf-raw")?.value || "";
+    const cur = confOptCurrent(selectedConfEditType, confBodySplit(raw).body.split("\n"), opt, block);
+    valEl.value = cur !== null ? cur : opt.d;
+    const where = isBlock && !blockSel?.options.length ? " No [algo] block in the text, add one first." : "";
+    help.textContent = `${opt.k}: ${opt.t} ( default: ${opt.d === "" ? "empty" : opt.d}; ${cur !== null ? "set in the text" : "not set in the text, Apply adds it"} )${where}`;
+    help.classList.remove("hidden");
+}
+function confOptRenderList(filter) {
+    const list = document.getElementById("conf-opt-list");
+    const cat = confOptCatalog();
+    if (!list || !cat) return;
+    const q = (filter || "").trim().toLowerCase();
+    const hits = cat.filter((o) => !q || o.k.toLowerCase().includes(q) || o.t.toLowerCase().includes(q));
+    list.innerHTML = "";
+    confOptActiveIdx = -1;
+    hits.forEach((o) => {
+        const d = document.createElement("div");
+        d.className = "conf-opt-item";
+        const k = document.createElement("span"); k.className = "conf-opt-key"; k.textContent = o.k;
+        const t = document.createElement("span"); t.className = "conf-opt-desc"; t.textContent = o.t;
+        d.appendChild(k); d.appendChild(t);
+        d.addEventListener("mousedown", (e) => { e.preventDefault(); confOptPick(o); });
+        d._opt = o;
+        list.appendChild(d);
+    });
+    if (!hits.length) { const d = document.createElement("div"); d.className = "conf-opt-item"; d.textContent = "No option matches"; list.appendChild(d); }
+    list.classList.remove("hidden");
+}
+function confOptPick(opt) {
+    confOptSelected = opt;
+    const inp = document.getElementById("conf-opt-search");
+    if (inp) inp.value = opt.k;
+    document.getElementById("conf-opt-list")?.classList.add("hidden");
+    confOptShowCurrent();
+    document.getElementById("conf-opt-value")?.focus();
+}
+function confOptApply() {
+    const opt = confOptSelected;
+    const status = document.getElementById("agentconf-status");
+    if (!opt) { alert("Pick an option first"); return; }
+    const rawEl = document.getElementById("agentconf-raw");
+    if (!rawEl || !rawEl.value.trim()) { alert("Load the file first ( Reload from Worker ) - there is no text to edit"); return; }
+    const value = (document.getElementById("conf-opt-value")?.value || "").replace(/\r?\n/g, " ").trim();
+    const isBlock = selectedConfEditType === "watchdog.conf" && opt.s === "b";
+    const block = isBlock ? (document.getElementById("conf-opt-block")?.value || "") : "";
+    if (isBlock && !block) { alert("The text has no [algo] block to put this option in"); return; }
+    if (selectedConfEditType === "watchdog.conf" && value.includes('"')) { alert('The value can not contain a " here'); return; }
+    const parts = confBodySplit(rawEl.value);
+    const lines = parts.body.split("\n");
+    if (!confOptSet(selectedConfEditType, lines, opt, value, block)) { alert("Nothing to change"); return; }
+    rawEl.value = parts.pre + lines.join("\n") + parts.post;
+    resizeAgentConfRaw();
+    if (status) status.textContent = `Set ${opt.k} to ${value === "" ? "empty" : value}${isBlock ? (block === "*" ? " in all blocks" : " in [" + block + "]") : ""} in the text ( not sent yet, Send it ! writes it to the worker )`;
+    confOptShowCurrent();
+}
+function updateConfOptUi() {
+    const cat = confOptCatalog();
+    document.getElementById("conf-opt-row")?.classList.toggle("hidden", !cat);
+    if (!cat) document.getElementById("conf-opt-help")?.classList.add("hidden");
+    confOptSelected = null;
+    const inp = document.getElementById("conf-opt-search"); if (inp) inp.value = "";
+    const val = document.getElementById("conf-opt-value"); if (val) val.value = "";
+    document.getElementById("conf-opt-block")?.classList.add("hidden");
+    document.getElementById("conf-opt-help")?.classList.add("hidden");
+    document.getElementById("conf-opt-list")?.classList.add("hidden");
+}
+function initConfOptions() {
+    const inp = document.getElementById("conf-opt-search");
+    const list = document.getElementById("conf-opt-list");
+    if (!inp || !list) return;
+    inp.addEventListener("focus", () => { inp.select(); confOptRenderList(""); });
+    inp.addEventListener("input", () => confOptRenderList(inp.value));
+    inp.addEventListener("blur", () => setTimeout(() => list.classList.add("hidden"), 120));
+    inp.addEventListener("keydown", (e) => {
+        const items = [...list.querySelectorAll(".conf-opt-item")].filter((x) => x._opt);
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (list.classList.contains("hidden")) confOptRenderList(inp.value);
+            if (!items.length) return;
+            confOptActiveIdx = (confOptActiveIdx + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+            items.forEach((x, i) => x.classList.toggle("active", i === confOptActiveIdx));
+            items[confOptActiveIdx].scrollIntoView({ block: "nearest" });
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            const pick = items[confOptActiveIdx] || (items.length === 1 ? items[0] : null);
+            if (pick) confOptPick(pick._opt);
+        } else if (e.key === "Escape") {
+            list.classList.add("hidden");
+        }
+    });
+    document.getElementById("conf-opt-block")?.addEventListener("change", confOptShowCurrent);
+    document.getElementById("btn-conf-opt-apply")?.addEventListener("click", confOptApply);
+    document.getElementById("conf-opt-value")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); confOptApply(); } });
+    updateConfOptUi();
+}
 let agentconfApplyToRigs = new Set();
 function isAgentconfApplyToDropdownOpen() {
     const list = document.getElementById("agentconf-apply-to-list");
@@ -22155,6 +22384,7 @@ function updateConfEditTypeUi() {
     if (labelEl) labelEl.textContent = cfg ? cfg.path() : "";
     const clearBtn = document.getElementById("btn-agentconf-clear");
     if (clearBtn) clearBtn.style.display = cfg?.isAgent ? "" : "none";
+    updateConfOptUi();
 }
 function loadDefaultConfEditTemplate() {
     if (selectedConfEditType !== "agent.conf") return;
@@ -26924,6 +27154,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             closeAgentconfApplyToDropdown();
         }
     });
+    initConfOptions();
     document.getElementById("agentconf-raw")?.addEventListener("input", resizeAgentConfRaw);
     document.getElementById("agentconf-raw")?.addEventListener("mouseup", saveAgentConfRawHeight);
     restoreAgentConfRawHeight();
