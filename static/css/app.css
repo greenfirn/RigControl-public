@@ -11713,6 +11713,7 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 .fs-raw-label-row .coins-raw-sep { flex: 1 1 100%; }
 .miner-check-box > .coins-raw-sep, .miner-check-box > #coins-raw-group { align-self: stretch; width: 100%; box-sizing: border-box; }
 .fs-raw-label-row .fs-raw-hint { flex: 1 1 100%; text-align: center; white-space: normal; overflow: visible; text-overflow: clip; }
+.wdconfig-raw-section > .coins-raw-sep, .wdconfig-raw-section > #agentconf-raw-group { align-self: stretch; width: 100%; flex: 0 0 auto; box-sizing: border-box; }
 .wdconfig-raw-section > button.coins-raw-sep { display: flex; align-self: stretch; width: 100%; flex: 0 0 auto; box-sizing: border-box; }
 .miner-check-box > .coins-options-area { align-self: stretch; width: 100%; box-sizing: border-box; }
 .coins-opt-group { flex: 0 0 auto; max-width: 100%; }

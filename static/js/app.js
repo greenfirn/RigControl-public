@@ -22237,6 +22237,26 @@ function confOptRenderList(filter) {
     });
     if (!hits.length) { const d = document.createElement("div"); d.className = "conf-opt-item"; d.textContent = "No option matches"; list.appendChild(d); }
     list.classList.remove("hidden");
+    confOptPlaceList();
+}
+function confOptPlaceList() {
+    // fixed position from the input box, so the dialog body ( overflow ) can not clip or hide the list; opens upward when there is more room above
+    const inp = document.getElementById("conf-opt-search");
+    const list = document.getElementById("conf-opt-list");
+    if (!inp || !list) return;
+    const r = inp.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom - 12;
+    const above = r.top - 12;
+    const up = below < 180 && above > below;
+    const room = Math.max(120, Math.min(300, up ? above : below));
+    list.style.position = "fixed";
+    list.style.left = r.left + "px";
+    list.style.width = Math.max(r.width, 280) + "px";
+    list.style.right = "auto";
+    list.style.maxHeight = room + "px";
+    if (up) { list.style.top = "auto"; list.style.bottom = (window.innerHeight - r.top + 2) + "px"; }
+    else { list.style.bottom = "auto"; list.style.top = (r.bottom + 2) + "px"; }
+    list.style.zIndex = "100001";
 }
 function confOptPick(opt) {
     confOptSelected = opt;
@@ -22283,6 +22303,7 @@ function initConfOptions() {
     inp.addEventListener("focus", () => { inp.select(); confOptRenderList(""); });
     inp.addEventListener("input", () => confOptRenderList(inp.value));
     inp.addEventListener("blur", () => setTimeout(() => list.classList.add("hidden"), 120));
+    window.addEventListener("resize", () => { if (!list.classList.contains("hidden")) confOptPlaceList(); });
     inp.addEventListener("keydown", (e) => {
         const items = [...list.querySelectorAll(".conf-opt-item")].filter((x) => x._opt);
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {

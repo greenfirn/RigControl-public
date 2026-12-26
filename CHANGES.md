@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Configs Raw Content line spans the full width
+
+**What:** the `Raw Content` toggle in the worker panel Configs tab shrank to its text inside the flex column; it, and the text area group under it, now stretch to the full width so the line runs on both sides of the centered label like the other Raw Content lines.
+
+**Verified:** CSS rule added only. Not seen in a browser.
+
+## Configs option list is no longer hidden behind the dialog
+
+**What:** the option list was positioned inside the dialog body, which clipped it. It is now placed with `position: fixed` from the search box ( below it, or above when there is more room above ), above the dialog layer, so it shows whole.
+
+**Verified:** `node --check`. Not seen in a browser.
+
 ## Worker panel Configs: collapsible Raw Content + option dropdown
 
 **What:** in the worker panel Configs tab the text area is now under a centered `Raw Content` line with arrows ( collapsed by default, same toggle as the Settings JSON boxes ). Under the Conf selector a row `Option` ( searchable list ) + value box + Apply appears for Agent conf, Miner-control conf and Watchdog conf. The list is a built-in catalog ( `CONF_OPTION_CATALOG` in app.js ): agent.conf from its own flag descriptions and defaults, miner-control.conf from `miner-control.conf.sh`, watchdog.conf from the watchdog's global and per-algo options ( descriptions written by hand ). Picking an option fills the value box with the value now in the text ( or the default ) and shows the description; Apply edits the text only ( Send it ! still writes to the worker ). Agent conf: replaces the active line, else uncomments the `#KEY=` line, else adds the line above the description block. miner-control.conf: `KEY="${KEY:-value}"`, list options `KEY=( "a" "b" )`. Watchdog: `KEY "value"` in the global part, or in a chosen `[algo]` block ( or All blocks ), custom-script blocks are skipped. Other confs ( rig json, service files, scripts ) have no option row. The raw JSON rig confs were left out: they are nested and edited by the Flightsheets tab. LOG_WATCHER_TERMS / SYSTEM_RULES are not in the watchdog list ( multi-line rules, use the Watchdog module ).
