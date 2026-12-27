@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Template finders: -new- at the top of the list
+
+**What:** the miner template, algo and pool hint finder lists start with `-new-` ( always shown, whatever is typed ). Picking it opens the Add/Edit dialog on a new entry ( the example ).
+
+**Verified:** `node --check`. Not seen in a browser.
+
 ## Find boxes: word "Find" removed
 
 **What:** the placeholders of the three template finders now read `Miner template ...`, `Algo ...` and `Pool hint ...`.

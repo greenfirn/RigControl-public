@@ -22711,7 +22711,7 @@ function openTemplatesMinerModal(name) {
     if (ta && !ta.value.trim()) ta.value = JSON.stringify(TEMPLATE_MINER_EXAMPLE, null, 4);
     setTemplatesMinerStatus("");
     document.getElementById("templates-miner-modal")?.classList.remove("hidden");
-    if (typeof name === "string" && name) {
+    if (typeof name === "string") {
         const sel = document.getElementById("templates-miner-select");
         if (sel && [...sel.options].some((o) => o.value === name)) {
             sel.value = name;
@@ -22747,7 +22747,7 @@ function initPickSearch(inputId, listId, getItems, onPick) {
     };
     const render = (filter) => {
         const q = (filter || "").trim().toLowerCase();
-        const items = getItems().filter((it) => !q || it.label.toLowerCase().includes(q));
+        const items = [{ value: "", label: "-new-" }].concat(getItems()).filter((it) => it.value === "" || !q || it.label.toLowerCase().includes(q));
         list.innerHTML = "";
         active = -1;
         items.forEach((it) => {
