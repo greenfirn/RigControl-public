@@ -22708,16 +22708,14 @@ function deleteTemplatesMiner() {
 function openTemplatesMinerModal(name) {
     const ta = document.getElementById("templates-miner-text");
     populateTemplatesMinerSelect();
-    if (ta && !ta.value.trim()) ta.value = JSON.stringify(TEMPLATE_MINER_EXAMPLE, null, 4);
     setTemplatesMinerStatus("");
     document.getElementById("templates-miner-modal")?.classList.remove("hidden");
-    if (typeof name === "string") {
-        const sel = document.getElementById("templates-miner-select");
-        if (sel && [...sel.options].some((o) => o.value === name)) {
-            sel.value = name;
-            onTemplatesMinerSelect();
-        }
-    }
+    // always opens on the picked miner, or on -new- ( the example ) when none is given
+    const want = typeof name === "string" ? name : "";
+    const sel = document.getElementById("templates-miner-select");
+    if (sel) sel.value = [...sel.options].some((o) => o.value === want) ? want : "";
+    onTemplatesMinerSelect();
+    if (ta && !ta.value.trim()) ta.value = JSON.stringify(TEMPLATE_MINER_EXAMPLE, null, 4);
 }
 function initPickSearch(inputId, listId, getItems, onPick) {
     // searchable box: getItems() returns [{ value, label }], picking one calls onPick(value). the list is fixed-position so no dialog body clips it
