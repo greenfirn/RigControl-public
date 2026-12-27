@@ -3022,10 +3022,12 @@ h1 {
     flex: 1 1 0;
     min-width: 130px;
 }
+#worker-detail .interval-field,
 #refresh-modal .interval-field {
     flex: 0 0 auto;
     min-width: 0;
 }
+#worker-detail .interval-field .interval-input,
 #refresh-modal .interval-field .interval-input {
     width: 90px;
     max-width: 90px;
@@ -3090,6 +3092,7 @@ h1 {
 .raw-content-home {
     display: none;
 }
+#worker-detail .interval-input,
 #refresh-modal .interval-input,
 #refresh-modal .phone-input {
     width: 100%;
@@ -3104,22 +3107,27 @@ h1 {
     transition: border-color 0.2s ease;
     font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
 }
+#worker-detail .interval-input::placeholder,
 #refresh-modal .interval-input::placeholder,
 #refresh-modal .phone-input::placeholder {
     color: var(--text-muted);
     opacity: 1;
 }
+#worker-detail .interval-input::-webkit-outer-spin-button,
 #refresh-modal .interval-input::-webkit-outer-spin-button,
+#worker-detail .interval-input::-webkit-inner-spin-button,
 #refresh-modal .interval-input::-webkit-inner-spin-button {
     -webkit-appearance: auto !important;
     opacity: 1 !important;
     margin: 0;
     height: 22px;
 }
+#worker-detail .interval-input::-moz-number-spin-box,
 #refresh-modal .interval-input::-moz-number-spin-box {
     display: block !important;
     opacity: 1 !important;
 }
+#worker-detail .interval-input,
 #refresh-modal .interval-input {
     -moz-appearance: number-input;
 }
@@ -3510,20 +3518,24 @@ h1 {
     overflow: auto;
     min-height: calc(1.4em + 12px);
 }
+#worker-detail .interval-input.invalid,
 #refresh-modal .interval-input.invalid,
 #refresh-modal .phone-input.invalid {
     border-color: var(--text-danger);
 }
+#worker-detail .interval-input.warning,
 #refresh-modal .interval-input.warning,
 #refresh-modal .phone-input.warning {
     border-color: var(--text-warning);
 }
+#worker-detail .interval-input:focus,
 #refresh-modal .interval-input:focus,
 #refresh-modal .phone-input:focus {
     outline: none;
     border-color: var(--text-accent);
     box-shadow: 0 0 0 1px var(--input-focus-shadow);
 }
+#worker-detail .interval-input:disabled,
 #refresh-modal .interval-input:disabled,
 #refresh-modal .phone-input:disabled {
     opacity: 0.5;

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker panel Stats tab: input styling
+
+**What:** the number boxes of the Stats tab ( interval, max days ) were styled only inside the Settings dialog, so in the worker panel they showed the plain grey look and tiny spinner arrows. The `.interval-field` / `.interval-input` rules ( box, placeholder, spin arrows, focus, invalid, disabled ) now apply under `#worker-detail` too.
+
+**Verified:** CSS only, selectors checked in the file. Not seen in a browser.
+
 ## Settings: Miners has sub-tabs Setup, Mappings, Versions
 
 **What:** the Settings Miners tab now has its own sub-tab bar ( same as Server ): `Setup` ( the old Miners contents ), `Mappings` and `Versions` ( the old Miner Versions ). The separate Mappings and Miner Versions main tabs are removed; Miners stays highlighted while a sub-tab is open. Panels and their loading are unchanged.
