@@ -10543,6 +10543,8 @@ body[data-info-label-style="italic"] #profit-modal .cmd-header .wdconfig-status 
     max-width: 95vw;
 }
 .templates-miner-text {
+    resize: vertical;
+    flex: 0 0 auto;
     min-height: 260px;
     font-family: var(--font-mono, ui-monospace, monospace);
 }

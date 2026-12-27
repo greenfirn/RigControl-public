@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miners dialogs: text areas have a bottom corner height stretcher
+
+**What:** the text areas of the Add/Edit miner template, algo coin / pool coin hint and coin dialogs ( class `templates-miner-text` ) can be dragged taller from the bottom corner ( `resize: vertical` ), and keep the height you set instead of filling the space.
+
+**Verified:** CSS only. Not seen in a browser.
+
+## Miners dialogs: right edge sizer
+
+**What:** the Add/Edit known miner template dialog and the Add/Edit algo coin / pool coin hint dialog ( Settings > Miners ) have the right edge width sizer like the other dialogs ( drag the right edge ).
+
+**Verified:** markup only, the shared `initDialogResizeHandles` picks the handles up. Not seen in a browser.
+
 ## Template finders: -new- at the top of the list
 
 **What:** the miner template, algo and pool hint finder lists start with `-new-` ( always shown, whatever is typed ). Picking it opens the Add/Edit dialog on a new entry ( the example ).
