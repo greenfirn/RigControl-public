@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Find boxes: word "Find" removed
+
+**What:** the placeholders of the three template finders now read `Miner template ...`, `Algo ...` and `Pool hint ...`.
+
+**Verified:** text only. Not seen in a browser.
+
+## Find boxes sit left of their buttons
+
+**What:** the toolbar row of the Miners and Mappings tabs ( `templates-toolbar-row` ) was not a flex row, so the new find boxes were a block on their own line. The row is now a wrapping flex row with the buttons and find boxes in one line, the find box left of its Add/Edit button.
+
+**Verified:** CSS only. Not seen in a browser.
+
 ## Profitability sub tabs back to the underline style
 
 **What:** removed the rule block that forced the Profitability tab bars ( the site tabs such as hashrate.no and the sub-tab row under them ) to always use the highlighted pill look. They follow the sub-tab style setting again: underline ( the default ), or pill when the theme sets pill.

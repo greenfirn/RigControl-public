@@ -10533,6 +10533,10 @@ body[data-info-label-style="italic"] #profit-modal .cmd-header .wdconfig-status 
 
 .templates-toolbar-row {
     margin-bottom: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
 }
 .templates-miner-dialog {
     width: 80vw;
