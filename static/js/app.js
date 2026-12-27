@@ -7892,6 +7892,9 @@ function wdOcSend() {
     }
 }
 function wdConfigsTargetRig(rig) {
+    statsApplyToRigs = new Set(rig ? [rig] : []);
+    updateStatsApplyToToggleLabel();
+    updateStatsApplyToWorkersOptionCheckedState();
     agentconfApplyToRigs = new Set(rig ? [rig] : []);
     updateAgentconfApplyToToggleLabel();
     updateAgentconfApplyToWorkersOptionCheckedState();
@@ -10342,7 +10345,7 @@ function initSettingsMainTabs() {
             switchSettingsMainTab(btn.dataset.tabPanel);
         });
     });
-    document.querySelectorAll("#settings-server-subtabs .settings-main-tab-btn").forEach((btn) => {
+    document.querySelectorAll("#settings-server-subtabs .settings-main-tab-btn, #settings-miners-subtabs .settings-main-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             switchSettingsMainTab(btn.dataset.tabPanel);
         });
@@ -11857,17 +11860,19 @@ function coinsAddClose() {
     document.getElementById("coins-add-modal")?.classList.add("hidden");
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "backups" || tabName === "githubtoken";
+    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups" || tabName === "githubtoken";
+    const minersGroup = tabName === "miners" || tabName === "mappings" || tabName === "minerversions";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : tabName));
+        btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : minersGroup ? "miners" : tabName));
     });
-    const subBar = document.getElementById("settings-server-subtabs");
-    if (subBar) {
-        subBar.classList.toggle("hidden", !serverGroup);
+    [["settings-server-subtabs", serverGroup], ["settings-miners-subtabs", minersGroup]].forEach(([id, on]) => {
+        const subBar = document.getElementById(id);
+        if (!subBar) return;
+        subBar.classList.toggle("hidden", !on);
         subBar.querySelectorAll(".settings-main-tab-btn").forEach((btn) => {
             btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
         });
-    }
+    });
     document.querySelectorAll("#refresh-modal .settings-main-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
@@ -12288,7 +12293,7 @@ async function applyStatsSettingsToSelectedRigs() {
         lines.push("# Stats settings");
         addActionOutputBlock("\n" + lines.join("\n"));
         setActionOutput(`Done: Stats settings - sent to ${rigs.length} worker${rigs.length === 1 ? "" : "s"}. Workers do not send a reply`);
-        const statusEl = document.getElementById("general-settings-status");
+        const statusEl = document.getElementById("stats-settings-status");
         if (statusEl) statusEl.textContent = `Applied to ${rigs.length} worker${rigs.length === 1 ? "" : "s"}`;
     } catch (err) {
         console.error("Failed to apply stats settings", err);

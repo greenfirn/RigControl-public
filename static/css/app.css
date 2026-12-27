@@ -3038,6 +3038,7 @@ h1 {
     width: 160px;
     max-width: 160px;
 }
+#worker-detail .stats-settings-hint,
 #refresh-modal .stats-settings-hint {
     max-width: 400px;
 }

@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: Miners has sub-tabs Setup, Mappings, Versions
+
+**What:** the Settings Miners tab now has its own sub-tab bar ( same as Server ): `Setup` ( the old Miners contents ), `Mappings` and `Versions` ( the old Miner Versions ). The separate Mappings and Miner Versions main tabs are removed; Miners stays highlighted while a sub-tab is open. Panels and their loading are unchanged.
+
+**Verified:** `node --check`. Not seen in a browser.
+
+## Settings > Agent tab moved to the worker panel as Stats
+
+**What:** the Stats Database settings ( enabled, interval, max days, Workers picker, Apply ) are no longer the Agent tab in Settings; they are the `Stats` tab of the worker panel, right after GPU's. The element ids are unchanged, so the Apply code is the same. Opening the worker panel now points the Stats Workers picker at that worker ( like the Configs tab ), and the "Applied to N workers" note shows in the tab. The Settings Agent tab is removed.
+
+**Verified:** `node --check`; div count of index.html unchanged by the move. Not seen in a browser.
+
+## Settings: Templates moved under Server
+
+**What:** the Templates tab is no longer a main tab of the Settings dialog; it is the second sub-tab of Server, right after Settings ( Settings, Templates, Backups, GitHub Token ). Selecting it keeps Server highlighted and shows the sub-tab bar, the tab content and its load are unchanged.
+
+**Verified:** `node --check`. Not seen in a browser.
+
 ## Configs Raw Content line spans the full width
 
 **What:** the `Raw Content` toggle in the worker panel Configs tab shrank to its text inside the flex column; it, and the text area group under it, now stretch to the full width so the line runs on both sides of the centered label like the other Raw Content lines.

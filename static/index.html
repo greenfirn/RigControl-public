@@ -2429,6 +2429,7 @@
                     <button type="button" class="worker-detail-tab" data-worker-tab="aux">AUX</button>
                     <button type="button" class="worker-detail-tab" data-worker-tab="oc">Overclocking</button>
                     <button type="button" class="worker-detail-tab" data-worker-tab="gpus">GPU's</button>
+                    <button type="button" class="worker-detail-tab" data-worker-tab="stats">Stats</button>
                     <button type="button" class="worker-detail-tab" data-worker-tab="system">System</button>
                     <button type="button" class="worker-detail-tab" data-worker-tab="configs">Configs</button>
                 </div>
@@ -2439,6 +2440,64 @@
                     <div class="worker-detail-panel hidden" data-worker-tab="oc"></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="system"><div class="wd-info" id="wd-system-info"></div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="gpus"><div class="wd-info wd-oc-scroll" id="wd-gpus-info"></div></div>
+                    <div class="worker-detail-panel hidden" data-worker-tab="stats"><div class="wd-configs-panel">
+                <span id="stats-settings-status" class="wdconfig-status"></span>
+              <div class="settings-col">
+                <div class="settings-section">
+                    <div class="section-header">
+                        Stats Database
+                    </div>
+                    <div class="input-help stats-settings-note">Saved to worker (rigcontrol-agent.conf), not a global server setting.</div>
+                    <div class="settings-row-horizontal settings-row-narrow stats-settings-row">
+                        <label class="checkbox-label" title="Stats DB Enabled">
+                            <input type="checkbox" id="stats-settings-enabled" checked>
+                        </label>
+                        <div class="field-group interval-field">
+                            <label for="stats-settings-interval">Interval (s)</label>
+                            <input
+                                type="number"
+                                id="stats-settings-interval"
+                                min="5"
+                                step="1"
+                                value="30"
+                                placeholder="30"
+                                title="How often each worker saves telemetry to its local stats DB"
+                                class="interval-input"
+                            />
+                        </div>
+                        <div class="field-group interval-field">
+                            <label for="stats-settings-max-days">Max Days</label>
+                            <input
+                                type="number"
+                                id="stats-settings-max-days"
+                                min="1"
+                                step="1"
+                                value="7"
+                                placeholder="7"
+                                title="How many days of local telemetry history each worker keeps before pruning old rows"
+                                class="interval-input"
+                            />
+                        </div>
+                    </div>
+                    <div class="input-help stats-settings-hint">Saves on interval, keep this many days.</div>
+                </div>
+              </div>
+                <div class="cmd-footer">
+                    <div class="footer-buttons-right">
+                        <div class="field-group fs-apply-to-group" id="stats-apply-to-wrap">
+                            <button type="button" class="fs-apply-to-toggle" id="btn-stats-apply-to-toggle" title="Choose which worker(s) to apply stats settings to. Defaults to whatever's selected in the main worker list.">Workers</button>
+                            <div class="fs-apply-to-list hidden" id="stats-apply-to-list">
+                                <div class="fs-apply-to-item fs-apply-to-special" id="stats-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                <div class="fs-apply-to-item fs-apply-to-special" id="stats-apply-to-select-all-btn" title="Select every worker">-Select All-</div>
+                                <div class="fs-apply-to-item fs-apply-to-special" id="stats-apply-to-clear-btn" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                <div class="fs-apply-to-sep"></div>
+                                <div class="fs-apply-to-workers" id="stats-apply-to-workers"></div>
+                            </div>
+                        </div>
+                        <button class="cmd-btn secondary" id="btn-apply-stats-settings" title="Apply the stats settings to the selected workers">Apply</button>
+                    </div>
+                </div>
+                    </div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="configs"><div class="wd-configs-panel">
                 <span id="agentconf-status" class="wdconfig-status"></span>
                 <div class="wdconfig-raw-section">
@@ -3913,15 +3972,17 @@
             <div class="settings-main-tabs" id="settings-main-tabs">
                 <button type="button" class="settings-main-tab-btn active" id="settings-main-tab-btn-docs" data-tab-panel="docs">Docs</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-miners" data-tab-panel="miners">Miners</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-mappings" data-tab-panel="mappings">Mappings</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-minerversions" data-tab-panel="minerversions">Miner Versions</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-stats" data-tab-panel="stats">Agent</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-templates" data-tab-panel="templates">Templates</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-server" data-tab-panel="server">Server</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-general" data-tab-panel="general">Browser</button>
             </div>
+            <div class="settings-main-tabs settings-sub-tabs hidden" id="settings-miners-subtabs">
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-miners" data-tab-panel="miners">Setup</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-mappings" data-tab-panel="mappings">Mappings</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-minerversions" data-tab-panel="minerversions">Versions</button>
+            </div>
             <div class="settings-main-tabs settings-sub-tabs hidden" id="settings-server-subtabs">
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-server" data-tab-panel="server">Settings</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-templates" data-tab-panel="templates">Templates</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-backups" data-tab-panel="backups">Backups</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-githubtoken" data-tab-panel="githubtoken">GitHub Token</button>
             </div>
@@ -4174,63 +4235,6 @@
                     </div>
                     
                 </div>
-                </div>
-            </div>
-<div class="settings-main-tab-panel hidden" data-tab-panel="stats">
-              <div class="settings-col">
-                <div class="settings-section">
-                    <div class="section-header">
-                        Stats Database
-                    </div>
-                    <div class="input-help stats-settings-note">Saved to worker (rigcontrol-agent.conf), not a global server setting.</div>
-                    <div class="settings-row-horizontal settings-row-narrow stats-settings-row">
-                        <label class="checkbox-label" title="Stats DB Enabled">
-                            <input type="checkbox" id="stats-settings-enabled" checked>
-                        </label>
-                        <div class="field-group interval-field">
-                            <label for="stats-settings-interval">Interval (s)</label>
-                            <input
-                                type="number"
-                                id="stats-settings-interval"
-                                min="5"
-                                step="1"
-                                value="30"
-                                placeholder="30"
-                                title="How often each worker saves telemetry to its local stats DB"
-                                class="interval-input"
-                            />
-                        </div>
-                        <div class="field-group interval-field">
-                            <label for="stats-settings-max-days">Max Days</label>
-                            <input
-                                type="number"
-                                id="stats-settings-max-days"
-                                min="1"
-                                step="1"
-                                value="7"
-                                placeholder="7"
-                                title="How many days of local telemetry history each worker keeps before pruning old rows"
-                                class="interval-input"
-                            />
-                        </div>
-                    </div>
-                    <div class="input-help stats-settings-hint">Saves on interval, keep this many days.</div>
-                </div>
-              </div>
-                <div class="cmd-footer">
-                    <div class="footer-buttons-right">
-                        <div class="field-group fs-apply-to-group" id="stats-apply-to-wrap">
-                            <button type="button" class="fs-apply-to-toggle" id="btn-stats-apply-to-toggle" title="Choose which worker(s) to apply stats settings to. Defaults to whatever's selected in the main worker list.">Workers</button>
-                            <div class="fs-apply-to-list hidden" id="stats-apply-to-list">
-                                <div class="fs-apply-to-item fs-apply-to-special" id="stats-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
-                                <div class="fs-apply-to-item fs-apply-to-special" id="stats-apply-to-select-all-btn" title="Select every worker">-Select All-</div>
-                                <div class="fs-apply-to-item fs-apply-to-special" id="stats-apply-to-clear-btn" title="Uncheck all specific workers below">-Clear Selected-</div>
-                                <div class="fs-apply-to-sep"></div>
-                                <div class="fs-apply-to-workers" id="stats-apply-to-workers"></div>
-                            </div>
-                        </div>
-                        <button class="cmd-btn secondary" id="btn-apply-stats-settings" title="Apply the stats settings to the selected workers">Apply</button>
-                    </div>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="templates">
