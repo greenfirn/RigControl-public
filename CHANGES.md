@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability sub tabs back to the underline style
+
+**What:** removed the rule block that forced the Profitability tab bars ( the site tabs such as hashrate.no and the sub-tab row under them ) to always use the highlighted pill look. They follow the sub-tab style setting again: underline ( the default ), or pill when the theme sets pill.
+
+**Verified:** CSS block removed, the generic `body:not(.subtabs-pill)` underline rules cover `#profit-sub-tabs .wdconfig-main-tab-btn` and `#profit-sub-tabs-2 .settings-main-tab-btn`. Not seen in a browser.
+
+## Coin profit dialogs: textbox styling
+
+**What:** the Add/Edit fees, Add/Edit hardware prices and Add/Edit coin dialogs used the `fs-field-input` class, which was only styled for the flightsheet, scheduler, fan and profit panels, so their text and number boxes showed the plain grey browser look. They now get the same box style ( background, border, text, placeholder, focus ring ). Text boxes grow to fill their row, number boxes keep their own width.
+
+**Verified:** CSS only. Not seen in a browser.
+
+## Coins: Busy CPU watts for on its own line
+
+**What:** in the Power and cost group of the Coins settings the `Busy CPU watts for` label and its select moved to a row of their own below Default CPU watts / Idle CPU.
+
+**Verified:** markup only ( div count balanced ). Not seen in a browser.
+
+## GitHub Token box styling
+
+**What:** the token box ( `miner-check-token` ) had the same problem as the Check time box: its `fs-field-input` class is only styled in the flightsheet and profit dialogs. It now gets the normal Settings input look ( background, border, text, placeholder, focus ring ) and a sensible width ( grows to 420 px ).
+
+**Verified:** CSS only. Not seen in a browser.
+
 ## Templates tab: Load from server, right side, green
 
 **What:** same as the Miners and Mappings tabs: on Settings > Server > Templates `Reload and Apply` is now the green `Load from server` button in front of `Apply` on the right. It only loads the saved templates.json into the box ( undo ); Apply still saves and reloads the dashboard.

@@ -3936,6 +3936,38 @@ h1 {
     font-size: var(--font-size-input);
     transition: border-color 0.2s ease;
 }
+#coins-fee-modal .fs-field-input,
+#coins-hw-modal .fs-field-input,
+#coins-add-modal .fs-field-input {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 3px;
+    color: var(--text-primary);
+    font-size: var(--font-size-input);
+    font-family: inherit;
+    transition: border-color 0.2s ease;
+}
+#coins-fee-modal .fs-field-input::placeholder,
+#coins-hw-modal .fs-field-input::placeholder,
+#coins-add-modal .fs-field-input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+#coins-fee-modal .fs-field-input:focus,
+#coins-hw-modal .fs-field-input:focus,
+#coins-add-modal .fs-field-input:focus {
+    outline: none;
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 1px var(--input-focus-shadow);
+}
+#coins-fee-modal .fs-field-input[type="number"],
+#coins-hw-modal .fs-field-input[type="number"],
+#coins-add-modal .fs-field-input[type="number"] { flex: 0 0 auto; }
 #fs-modal .fs-field-args-multiline,
 #fs-miner-config-modal .fs-field-args-multiline {
     display: block;
@@ -11317,6 +11349,27 @@ body:not(.tabs-top) .view-tabs-sub {
     box-shadow: 0 0 0 1px var(--input-focus-shadow);
 }
 .miner-check-row > input.miner-check-time::-webkit-calendar-picker-indicator { opacity: 0.85; cursor: pointer; }
+.miner-check-row > input.miner-check-token {
+    flex: 1 1 280px;
+    min-width: 180px;
+    max-width: 420px;
+    box-sizing: border-box;
+    height: auto;
+    padding: 3px 5px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 3px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--font-size-checkbox-label);
+    transition: border-color 0.2s ease;
+}
+.miner-check-row > input.miner-check-token::placeholder { color: var(--text-muted); opacity: 1; }
+.miner-check-row > input.miner-check-token:focus {
+    outline: none;
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 1px var(--input-focus-shadow);
+}
 .wdconfig-scope-cell { white-space: nowrap; }
 .wdconfig-scope-inner { display: flex; align-items: center; gap: 4px; }
 .wdconfig-scope-cell select { flex: 0 0 auto; }
@@ -11872,35 +11925,6 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
     cursor: pointer;
 }
 
-/* Profitability sub tabs always use the highlighted look, never the underline */
-body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn,
-body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn {
-    height: max(26px, calc(var(--font-size-tab) * 2.4));
-    padding: 0 14px;
-    border-radius: 10px;
-    overflow: hidden;
-    font-size: var(--font-size-tab);
-}
-body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn:hover,
-body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn:hover {
-    background: var(--tab-hover-bg);
-}
-body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active,
-body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active:hover,
-body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn.active,
-body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn.active:hover {
-    background: color-mix(in srgb, var(--text-accent) 16%, transparent);
-    text-decoration: none;
-}
-body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active::before,
-body:not(.subtabs-pill) #profit-sub-tabs-2 .settings-main-tab-btn.active::before {
-    display: block;
-}
-body:not(.subtabs-pill) #profit-sub-tabs,
-body:not(.subtabs-pill) #profit-sub-tabs-2 {
-    gap: 4px;
-    padding-bottom: 8px;
-}
 #backups-modal .backups-item-desc {
     overflow: hidden;
     text-overflow: ellipsis;
