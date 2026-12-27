@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Profitability: main tab row highlighted again, only the sub-tab row underlined
+
+**What:** corrects the earlier change. The Profitability main row ( Coin Profit Panels and the site tabs such as hashrate.no, `#profit-sub-tabs` ) is back to the highlighted look; only the sub-tab row under it ( `#profit-sub-tabs-2` ) uses the underline style.
+
+**Verified:** CSS only, the removed rules restored for the main row. Not seen in a browser.
+
 ## Add/Edit miner template opens on New
 
 **What:** pressing Add/Edit miner template now always opens the dialog with the template list on New and the example in the box ( it kept whatever was loaded before ); picking a miner in the finder still opens it on that miner. The algo coin and pool hint dialogs already opened on New.

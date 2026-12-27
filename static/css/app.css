@@ -11931,6 +11931,29 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
     cursor: pointer;
 }
 
+/* Profitability: the main row ( Coin Profit Panels, the site tabs ) keeps the highlighted look, only the sub-tab row under it follows the underline style */
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn {
+    height: max(26px, calc(var(--font-size-tab) * 2.4));
+    padding: 0 14px;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: var(--font-size-tab);
+}
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn:hover {
+    background: var(--tab-hover-bg);
+}
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active,
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active:hover {
+    background: color-mix(in srgb, var(--text-accent) 16%, transparent);
+    text-decoration: none;
+}
+body:not(.subtabs-pill) #profit-sub-tabs .wdconfig-main-tab-btn.active::before {
+    display: block;
+}
+body:not(.subtabs-pill) #profit-sub-tabs {
+    gap: 4px;
+    padding-bottom: 8px;
+}
 #backups-modal .backups-item-desc {
     overflow: hidden;
     text-overflow: ellipsis;
