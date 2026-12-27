@@ -22705,12 +22705,97 @@ function deleteTemplatesMiner() {
     onTemplatesMinerSelect();
     setTemplatesMinerStatus(`Removed "${name}"`);
 }
-function openTemplatesMinerModal() {
+function openTemplatesMinerModal(name) {
     const ta = document.getElementById("templates-miner-text");
     populateTemplatesMinerSelect();
     if (ta && !ta.value.trim()) ta.value = JSON.stringify(TEMPLATE_MINER_EXAMPLE, null, 4);
     setTemplatesMinerStatus("");
     document.getElementById("templates-miner-modal")?.classList.remove("hidden");
+    if (typeof name === "string" && name) {
+        const sel = document.getElementById("templates-miner-select");
+        if (sel && [...sel.options].some((o) => o.value === name)) {
+            sel.value = name;
+            onTemplatesMinerSelect();
+        }
+    }
+}
+function initPickSearch(inputId, listId, getItems, onPick) {
+    // searchable box: getItems() returns [{ value, label }], picking one calls onPick(value). the list is fixed-position so no dialog body clips it
+    const inp = document.getElementById(inputId);
+    const list = document.getElementById(listId);
+    if (!inp || !list) return;
+    let active = -1;
+    const place = () => {
+        const r = inp.getBoundingClientRect();
+        const below = window.innerHeight - r.bottom - 12;
+        const above = r.top - 12;
+        const up = below < 180 && above > below;
+        list.style.position = "fixed";
+        list.style.left = r.left + "px";
+        list.style.right = "auto";
+        list.style.width = Math.max(r.width, 220) + "px";
+        list.style.maxHeight = Math.max(120, Math.min(300, up ? above : below)) + "px";
+        if (up) { list.style.top = "auto"; list.style.bottom = (window.innerHeight - r.top + 2) + "px"; }
+        else { list.style.bottom = "auto"; list.style.top = (r.bottom + 2) + "px"; }
+        list.style.zIndex = "100001";
+    };
+    const pick = (value) => {
+        list.classList.add("hidden");
+        inp.value = "";
+        inp.blur();
+        onPick(value);
+    };
+    const render = (filter) => {
+        const q = (filter || "").trim().toLowerCase();
+        const items = getItems().filter((it) => !q || it.label.toLowerCase().includes(q));
+        list.innerHTML = "";
+        active = -1;
+        items.forEach((it) => {
+            const d = document.createElement("div");
+            d.className = "conf-opt-item";
+            d.textContent = it.label;
+            d._value = it.value;
+            d.addEventListener("mousedown", (e) => { e.preventDefault(); pick(it.value); });
+            list.appendChild(d);
+        });
+        if (!items.length) { const d = document.createElement("div"); d.className = "conf-opt-item"; d.textContent = "No entry matches"; list.appendChild(d); }
+        list.classList.remove("hidden");
+        place();
+    };
+    inp.addEventListener("focus", () => render(""));
+    inp.addEventListener("input", () => render(inp.value));
+    inp.addEventListener("blur", () => setTimeout(() => list.classList.add("hidden"), 120));
+    inp.addEventListener("keydown", (e) => {
+        const els = [...list.querySelectorAll(".conf-opt-item")].filter((x) => x._value !== undefined);
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (list.classList.contains("hidden")) render(inp.value);
+            if (!els.length) return;
+            active = (active + (e.key === "ArrowDown" ? 1 : -1) + els.length) % els.length;
+            els.forEach((x, k) => x.classList.toggle("active", k === active));
+            els[active].scrollIntoView({ block: "nearest" });
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            const it = els[active] || (els.length === 1 ? els[0] : null);
+            if (it) pick(it._value);
+        } else if (e.key === "Escape") {
+            list.classList.add("hidden");
+        }
+    });
+    window.addEventListener("resize", () => { if (!list.classList.contains("hidden")) place(); });
+}
+function initMinerPickSearch() {
+    initPickSearch("miner-pick-search", "miner-pick-list",
+        () => Object.keys(templatesCurrentKnownMiners()).sort((a, b) => a.localeCompare(b)).map((n) => ({ value: n, label: n })),
+        (name) => openTemplatesMinerModal(name));
+}
+function initMappingPickSearch() {
+    [["algocoin", "algocoin-pick"], ["poolhint", "poolhint-pick"]].forEach(([kind, id]) => {
+        initPickSearch(id + "-search", id + "-list", () => {
+            const cfg = tcCfg(false);
+            return cfg ? tcPairs(kind, cfg.flightsheet_derivation).map(([k, c]) => ({ value: k, label: `${k}  ->  ${c}` })) : [];
+        }, (key) => tcOpen(kind, key));
+    });
 }
 function closeTemplatesMinerModal() {
     document.getElementById("templates-miner-modal")?.classList.add("hidden");
@@ -22919,15 +23004,15 @@ async function tcReset(kind) {
         tcStatus(kind, "Could not load the repo default from GitHub ( " + err.message + " )");
     }
 }
-function tcOpen(kind) {
+function tcOpen(kind, key) {
     tcKindNow = kind;
     const def = TEMPLATES_COIN_LISTS[kind];
     const titleEl = document.getElementById("templates-coin-title");
     if (titleEl) titleEl.textContent = def.title;
     const helpEl = document.getElementById("templates-coin-help");
     if (helpEl) helpEl.innerHTML = def.help;
-    tcPopulate(kind, "");
-    tcStatus(kind, "");
+    tcPopulate(kind, typeof key === "string" ? key : "");
+    tcStatus(kind, typeof key === "string" && key ? `Loaded "${key}"` : "");
     document.getElementById("templates-coin-modal")?.classList.remove("hidden");
 }
 function tcClose(kind) {
@@ -27207,7 +27292,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-templates-scroll-top")?.addEventListener("click", scrollTemplatesConfigTop);
     document.getElementById("btn-templates-scroll-bottom")?.addEventListener("click", scrollTemplatesConfigBottom);
     document.getElementById("btn-templates-config-apply")?.addEventListener("click", applyTemplatesConfig);
-    document.getElementById("btn-templates-add-miner")?.addEventListener("click", openTemplatesMinerModal);
+    document.getElementById("btn-templates-add-miner")?.addEventListener("click", () => openTemplatesMinerModal());
+    initMinerPickSearch();
+    initMappingPickSearch();
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
     document.getElementById("btn-miner-check-save")?.addEventListener("click", saveMinerVersionCheck);
     document.getElementById("btn-miner-check-token-save")?.addEventListener("click", saveMinerCheckToken);

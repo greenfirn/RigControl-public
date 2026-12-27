@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Miners > Mappings: entry finders
+
+**What:** a searchable box sits left of Add/Edit algo coin ( `algo -> COIN` entries ) and left of Add/Edit pool coin hint ( `word -> COIN` entries ). Typing filters on the word or the coin, picking an entry opens that dialog with the entry already selected and loaded. The finder code is now one shared function ( `initPickSearch` ), the miner template finder uses it too.
+
+**Verified:** `node --check`. Not seen in a browser.
+
+## Settings > Miners > Setup: miner template finder
+
+**What:** a searchable box `Find miner template ...` sits left of the Add/Edit miner template button. It lists the known miner templates ( from the miners.json text, else what the dashboard loaded ), filters as you type ( arrow keys + Enter work ), and picking one opens the Add/Edit dialog with that miner already selected and loaded. The Add/Edit button opens the dialog as before. The list floats above the dialog like the Configs option list.
+
+**Verified:** `node --check`. Not seen in a browser.
+
+## Versions tab: check time box styling
+
+**What:** the Check time box ( `miner-check-time` ) used the `fs-field-input` class, which is only styled inside the flightsheet and profit dialogs, so in Settings it showed the plain grey browser look. It now gets the same background, border, text colour and focus ring as the other Settings inputs.
+
+**Verified:** CSS only. Not seen in a browser.
+
 ## Worker panel Stats tab: input styling
 
 **What:** the number boxes of the Stats tab ( interval, max days ) were styled only inside the Settings dialog, so in the worker panel they showed the plain grey look and tiny spinner arrows. The `.interval-field` / `.interval-input` rules ( box, placeholder, spin arrows, focus, invalid, disabled ) now apply under `#worker-detail` too.
