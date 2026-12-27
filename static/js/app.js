@@ -27282,7 +27282,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
     updateConfEditTypeUi();
-    document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); loadTemplatesConfig(); });
+    document.getElementById("btn-templates-config-reload")?.addEventListener("click", () => { loadTemplatesConfigTab(); });
     initScheduler();
     initFan();
     initSvcApplyTo();
@@ -27387,11 +27387,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
     document.getElementById("miners-config-raw")?.addEventListener("input", resizeMinersConfigRaw);
     document.getElementById("mappings-config-raw")?.addEventListener("input", resizeMappingsConfigRaw);
-    document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); loadTemplatesConfig(); });
+    document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); });
     document.getElementById("btn-mappings-config-apply")?.addEventListener("click", applyMappingsConfig);
     document.getElementById("btn-mappings-scroll-top")?.addEventListener("click", () => scrollMappingsPage(false));
     document.getElementById("btn-mappings-scroll-bottom")?.addEventListener("click", () => scrollMappingsPage(true));
-    document.getElementById("btn-miners-config-reload")?.addEventListener("click", () => { loadMinersConfigTab(); loadTemplatesConfig(); });
+    document.getElementById("btn-miners-config-reload")?.addEventListener("click", () => { loadMinersConfigTab(); });
     document.getElementById("btn-miners-config-apply")?.addEventListener("click", applyMinersConfig);
     document.getElementById("btn-miners-scroll-top")?.addEventListener("click", () => scrollMinersPage(false));
     document.getElementById("btn-miners-scroll-bottom")?.addEventListener("click", () => scrollMinersPage(true));

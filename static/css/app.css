@@ -3416,13 +3416,17 @@ h1 {
     white-space: nowrap;
 }
 #btn-agentconf-reload,
-#btn-templates-config-reload {
+#btn-templates-config-reload,
+#btn-miners-config-reload,
+#btn-mappings-config-reload {
     border-color: var(--button-agentconf-reload-border);
     color: var(--button-agentconf-reload-text);
     background: var(--button-agentconf-reload-bg);
 }
 #btn-agentconf-reload:hover,
-#btn-templates-config-reload:hover {
+#btn-templates-config-reload:hover,
+#btn-miners-config-reload:hover,
+#btn-mappings-config-reload:hover {
     background: var(--button-agentconf-reload-hover-bg);
 }
 #btn-agentconf-clear {

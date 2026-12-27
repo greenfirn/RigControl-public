@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Templates tab: Load from server, right side, green
+
+**What:** same as the Miners and Mappings tabs: on Settings > Server > Templates `Reload and Apply` is now the green `Load from server` button in front of `Apply` on the right. It only loads the saved templates.json into the box ( undo ); Apply still saves and reloads the dashboard.
+
+**Verified:** `node --check`. Not seen in a browser.
+
+## Load from server buttons are green
+
+**What:** the `Load from server` buttons of Settings > Miners > Setup and Mappings use the same green style as the other reload buttons ( Reload from Worker, Templates Reload and Apply ).
+
+**Verified:** CSS selectors added only. Not seen in a browser.
+
+## Miners and Mappings: Load from server next to Apply
+
+**What:** the `Load from server` button moved from the left of the footer to the right, in front of `Apply`, on Settings > Miners > Setup and Mappings. The scroll-to-top button stays on the left.
+
+**Verified:** markup moved only. Not seen in a browser.
+
+## Miners and Mappings: "Reload and Apply" is now "Load from server"
+
+**What:** on the Settings > Miners > Setup and Mappings tabs the `Reload and Apply` button is now `Load from server`: it only loads the saved file from the server into the box, discarding edits not yet saved ( undo ), and no longer reloads the templates into the dashboard. `Apply` still saves to the server file and reloads the dashboard ( this is where the dashboard changes ). The Templates tab ( Server > Templates ) still has `Reload and Apply`.
+
+**Verified:** `node --check`. Not seen in a browser.
+
 ## Settings > Miners > Mappings: entry finders
 
 **What:** a searchable box sits left of Add/Edit algo coin ( `algo -> COIN` entries ) and left of Add/Edit pool coin hint ( `word -> COIN` entries ). Typing filters on the word or the coin, picking an entry opens that dialog with the entry already selected and loaded. The finder code is now one shared function ( `initPickSearch` ), the miner template finder uses it too.
