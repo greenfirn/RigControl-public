@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## onezerominer template: new optional OC flags
+
+**What:** `static/config/miners.json` onezerominer `oc_optional` now also lists `--vcore-lock`, `--fabric-ratio` and `--fabric-min-voltage` ( all 0 = off ) before `--power-save`, and `oc_optional_note` describes them ( vcore-lock can go below the card's minimum voltage, fabric-min-voltage only for dual rail cards such as 5070 Ti, example `--vcore-lock 770 --fabric-ratio 0.45 --fabric-min-voltage 650` ) and says `--power-save` helps especially on 30xx / 40xx and that trying all 3 levels is highly recommended ( e.g. `--power-save 2` ). Existing `-d`, `--vcore-offset`, `--vcore-target` text kept.
+
+**Verified:** the file still parses as JSON and the other miners are unchanged. A server that already has a saved miners.json keeps its own copy: use Settings > Miners > Setup to add the lines, or the Reset button in the template dialog to load this repo default. Not seen in the dashboard.
+
 ## Profitability: main tab row highlighted again, only the sub-tab row underlined
 
 **What:** corrects the earlier change. The Profitability main row ( Coin Profit Panels and the site tabs such as hashrate.no, `#profit-sub-tabs` ) is back to the highlighted look; only the sub-tab row under it ( `#profit-sub-tabs-2` ) uses the underline style.
