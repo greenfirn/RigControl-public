@@ -247,6 +247,18 @@ def _latest_release_tag(repo):
     if hit and time.time() - hit[0] < 600:
         return hit[1]
     tag = ""
+    base, ctx = _miner_mirror()
+    if base:
+        # miner downloads from the dashboard server: it looks up the latest release
+        try:
+            req = urllib.request.Request(f"{base}/mirror/latest?repo={urllib.parse.quote(repo, safe='/')}", headers={"User-Agent": "RigControl-miner-control"})
+            with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                tag = str(json.loads(r.read(100_000).decode("utf-8", "replace")).get("tag") or "")
+        except Exception as e:
+            _log(f"[MinerControl] latest version lookup for {repo} through the dashboard server failed ( {e} )")
+        if tag:
+            _latest_cache[repo] = (time.time(), tag)
+        return tag
     try:
         hdr = {"User-Agent": "RigControl-miner-control", "Accept": "application/vnd.github+json"}
         if GITHUB_TOKEN:

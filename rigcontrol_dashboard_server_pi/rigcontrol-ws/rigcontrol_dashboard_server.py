@@ -5708,6 +5708,36 @@ def mirror_miner_fetch_blocking(url: str, sha_url: str = "", required: bool = Fa
 @router.get("/mirror/status")
 async def mirror_public_status():
     return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "verify": bool(worker_mirror.get("verify"))}
+mirror_latest_cache: Dict[str, Tuple[float, str]] = {}
+def _mirror_latest_repos() -> set:
+    repos = {str(r).lower() for r in MINER_BUILTIN_REPOS.values()}
+    try:
+        for name, d in _known_miners().items():
+            rp = miner_repo_for(name, d)
+            if rp:
+                repos.add(rp[0].lower())
+    except Exception:
+        pass
+    return repos
+@router.get("/mirror/latest")
+async def mirror_latest(repo: str = ""):
+    """The latest release tag of a miner repo ( what the worker's miner install asks GitHub for ), looked up by the server, cached 10 minutes"""
+    if not worker_mirror.get("miners"):
+        raise HTTPException(status_code=403, detail="miner mirror is off")
+    if not re.match(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", repo) or repo.lower() not in _mirror_latest_repos():
+        raise HTTPException(status_code=403, detail="not a miner repo of the templates")
+    hit = mirror_latest_cache.get(repo.lower())
+    if hit and time.time() - hit[0] < 600:
+        return {"tag": hit[1]}
+    try:
+        j = await asyncio.to_thread(_github_json, f"https://api.github.com/repos/{repo}/releases/latest")
+    except Exception as e:
+        await push_action_notice_to_ws(f"Miner mirror: latest release of {repo} could not be looked up: {e}", fail=True)
+        raise HTTPException(status_code=502, detail=f"GitHub lookup failed: {e}")
+    tag = str((j or {}).get("tag_name") or "") if isinstance(j, dict) else ""
+    if tag:
+        mirror_latest_cache[repo.lower()] = (time.time(), tag)
+    return {"tag": tag}
 @router.get("/mirror/miner")
 async def mirror_miner(u: str = "", s: str = "", r: int = 0):
     if not worker_mirror.get("miners"):

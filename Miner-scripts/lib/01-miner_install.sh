@@ -202,6 +202,7 @@ norm_miner() {
     esac
     echo "$n"
 }
+miner_mirror_init
 no_pinned() {
     case "${2:-}" in ""|0) ;; *) return 0 ;; esac
     echo "ERROR: no version for $1: ${3:-MINER_LATEST_VERSIONS is off} and the flightsheet has no fallback version. set the version in the flightsheet, turn on MINER_LATEST_VERSIONS ( agent conf ), or save the flightsheet again ( the miner template version is its fallback )" >&2
@@ -228,13 +229,25 @@ resolve_version() {
     if [ -n "${GITHUB_TOKEN:-}" ]; then
         auth=(--header="Authorization: Bearer $GITHUB_TOKEN")
     fi
-    tag="$(wget -q -O - ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null | python3 -c '
+    if [ -n "$MM_BASE" ]; then
+        # miner downloads from the dashboard server: it looks up the latest release ( and keeps it cached 10 minutes )
+        tag="$(wget -q -T 25 -O - --ca-certificate="$MM_CA" "$MM_BASE/mirror/latest?repo=$repo" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    print(json.load(sys.stdin).get("tag") or "")
+except Exception:
+    pass
+' || true)"
+        [ -z "$tag" ] && echo "  latest version check: the dashboard server could not look up the latest release of $repo" >&2
+    else
+        tag="$(wget -q -O - ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null | python3 -c '
 import json, sys
 try:
     print(json.load(sys.stdin).get("tag_name") or "")
 except Exception:
     pass
 ' || true)"
+    fi
     if [ -z "$tag" ]; then
         if [ "$installed" != "none" ] && [ -n "$installed" ]; then
             echo "  latest version check: $name installed $installed, GitHub not reachable ( rate limit or no network ), keeping the installed version" >&2
