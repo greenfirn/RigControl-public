@@ -11910,7 +11910,7 @@ function switchSettingsMainTab(tabName) {
         loadPendingCmds();
         currencyFill();
     }
-    if (tabName === "updates" || tabName === "minerversions") { loadWorkerMirror(); renderWorkerPushList(); }
+    if (tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken") { loadWorkerMirror(); renderWorkerPushList(); }
     if (tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
@@ -27634,6 +27634,8 @@ function renderWorkerMirror(j) {
     autoUnticked.clear();
     (j.auto_exclude || j.push_exclude || []).forEach((n) => autoUnticked.add(n));
     renderWorkerPushList();
+    const rts = document.getElementById("worker-repo-token-status");
+    if (rts) rts.textContent = j.repo_token_set ? "An Update location token is saved on the server." : "No Update location token saved.";
     const rep = document.getElementById("worker-mirror-repo");
     if (rep && document.activeElement !== rep) rep.value = j.repo || "";
     if (rep) rep.dataset.defaultRepo = j.default_repo || "";
@@ -27684,6 +27686,17 @@ onPageReady(function initWorkerMirror() {
             renderWorkerMirror(await res.json());
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
+    const rtIn = document.getElementById("worker-repo-token");
+    const putRepoToken = async (value) => {
+        try {
+            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo_token: value }) });
+            renderWorkerMirror(await res.json());
+            if (rtIn) rtIn.value = "";
+            setUpdatesStatus(value ? "Update location token saved, press Save and test in the Updates tab" : "Update location token removed");
+        } catch (e) { alert("Could not save: " + e); }
+    };
+    document.getElementById("btn-worker-repo-token-save")?.addEventListener("click", () => { const v = (rtIn?.value || "").trim(); if (!v) { alert("Type the token first"); return; } putRepoToken(v); });
+    document.getElementById("btn-worker-repo-token-clear")?.addEventListener("click", () => putRepoToken(""));
     const rep = document.getElementById("worker-mirror-repo");
     const repBtn = document.getElementById("worker-mirror-repo-save");
     document.getElementById("worker-mirror-repo-default")?.addEventListener("click", () => {

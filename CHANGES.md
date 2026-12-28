@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Own token for the private Update location repo ( GitHub Token tab )
+
+**What:** the GitHub Token tab has a second group "Update location token ( private repo )": a token only for the repo in the Update location ( Save / Clear, saved on the server, never shown again, status line says if one is saved ). Save and test and the worker file sync use it first, else the general GitHub token like before; the miner version check keeps using the general one. Saving or clearing it resets "needs token" so press Save and test again. Both servers.
+
+**Verified:** `py_compile`, `node --check`; PUT handler run in the sandbox: token saved and used, answer carries only `repo_token_set`, clearing works. NOT run in a browser or against a real private repo.
+
 ## Private repo: read SHA256SUMS through the GitHub API, clearer 404 message
 
 **What:** with a GitHub Token the server read the private repo's `SHA256SUMS` from raw.githubusercontent.com, which does not take every token. It now uses the GitHub contents API for that ( `Accept: application/vnd.github.raw` ), the public path without a token is unchanged. Save and test also explains a 404: wrong repo or branch name, no `SHA256SUMS` at the top of the repo ( run `tools\make-sha256sums.bat` and push ), or a token that cannot read the repo ( classic: repo scope, fine-grained: that repo with Contents: Read ). Both servers.

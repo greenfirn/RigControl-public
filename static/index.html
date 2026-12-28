@@ -4524,6 +4524,19 @@
                             <div class="input-help" id="github-token-status"></div>
                         </div>
                     </div>
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Update location token ( private repo )</div>
+                        <div class="miner-check-box">
+                            <div class="input-help">Optional. Only for an Update location that is a private repo ( Settings > Server > Updates ): a token that can read that repo ( classic: repo scope, fine-grained: that repo with Contents: Read ). Used by Save and test and the worker file sync. Without one the general GitHub token above is tried.</div>
+                            <div class="miner-check-row">
+                                <label for="worker-repo-token">Token</label>
+                                <input type="password" id="worker-repo-token" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="not changed" title="Saved on the server, never shown again">
+                                <button type="button" class="cmd-btn" id="btn-worker-repo-token-save" title="Save this token for the Update location">Save</button>
+                                <button type="button" class="cmd-btn secondary" id="btn-worker-repo-token-clear" title="Remove the saved Update location token">Clear</button>
+                            </div>
+                            <div class="input-help" id="worker-repo-token-status"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="backups">

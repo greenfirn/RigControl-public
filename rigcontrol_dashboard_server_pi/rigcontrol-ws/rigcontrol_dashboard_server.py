@@ -255,7 +255,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": [], "auto_exclude": None}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": [], "auto_exclude": None, "repo_token": ""}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2932,7 +2932,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude", "auto_exclude")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude", "auto_exclude", "repo_token")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5434,6 +5434,9 @@ def mirror_source() -> Tuple[str, str]:
     return _parse_update_location(str(worker_mirror.get("repo") or "")) or (MIRROR_REPO, MIRROR_BRANCH)
 MIRROR_ENV_PASS = "CURL_CA_BUNDLE,RIGCONTROL_RAW_BASE,RIGCONTROL_SUMS_URL,MINER_CONTROL_RAW,MINER_CONTROL_SUMS_URL,RIGCONTROL_WATCHDOG_RAW_BASE,RIGCONTROL_RAW,RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL"
 mirror_lock = threading.Lock()
+def _repo_token() -> str:
+    """The token for the Update location repo: its own token ( GitHub Token tab ), else the general GitHub token"""
+    return str(worker_mirror.get("repo_token") or "").strip() or str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
 def _mirror_token() -> str:
     if not str(worker_mirror.get("token") or ""):
         worker_mirror["token"] = secrets.token_urlsafe(24)
@@ -5473,7 +5476,7 @@ def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
     import io, shutil, zipfile
     with mirror_lock:
         # the token is sent only when Save and test found that this location needs it ( worker_mirror["needs_token"] )
-        gh_token = (str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()) if worker_mirror.get("needs_token") else ""
+        gh_token = _repo_token() if worker_mirror.get("needs_token") else ""
         src_repo, src_branch = mirror_source()
         try:
             sums_bytes = _mirror_http_get(f"https://raw.githubusercontent.com/{src_repo}/{src_branch}/SHA256SUMS", gh_token)
@@ -5590,7 +5593,7 @@ async def worker_mirror_test_location():
     """Looks at the saved update location: its SHA256SUMS must download and list the install scripts. Tries without the GitHub Token first, then with it:
     the answer is saved ( needs_token ) and decides whether the mirror sync sends the token"""
     repo, branch = mirror_source()
-    tok = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+    tok = _repo_token()
     where = repo + ("" if branch == "main" else "@" + branch)
     url = f"https://raw.githubusercontent.com/{repo}/{branch}/SHA256SUMS"
     data, how, err = None, "", ""
@@ -5610,7 +5613,7 @@ async def worker_mirror_test_location():
     if data is None:
         worker_mirror["needs_token"] = False
         await save_all_settings_async()
-        return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > GitHub Token and test again" ) + ( ". 404 means: the repo or branch name is wrong, the repo has no SHA256SUMS at its top level ( run tools\\make-sha256sums.bat and push ), or the token cannot read this repo ( classic token: repo scope, fine-grained: this repo with Contents: Read )" if "404" in err else "" ) + "."}
+        return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > GitHub Token ( Update location token ) and test again" ) + ( ". 404 means: the repo or branch name is wrong, the repo has no SHA256SUMS at its top level ( run tools\\make-sha256sums.bat and push ), or the token cannot read this repo ( classic token: repo scope, fine-grained: this repo with Contents: Read )" if "404" in err else "" ) + "."}
     await save_all_settings_async()
     sums = _mirror_parse_sums(data.decode("utf-8", "replace"))
     if not sums:
@@ -5874,7 +5877,7 @@ async def mirror_miner(u: str = "", s: str = "", r: int = 0):
     return FileResponse(blob, media_type="application/octet-stream", filename=name)
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
-    return {"enabled": bool(worker_mirror.get("enabled")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list((worker_mirror.get("push_exclude") or []) if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
+    return {"enabled": bool(worker_mirror.get("enabled")), "repo_token_set": bool(worker_mirror.get("repo_token")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list((worker_mirror.get("push_exclude") or []) if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
             "error": worker_mirror.get("error") or "", "repo": _update_location_text(*mirror_source()), "default_repo": _update_location_text(MIRROR_REPO, MIRROR_BRANCH), "needs_token": bool(worker_mirror.get("needs_token")), "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):
@@ -5896,6 +5899,9 @@ async def worker_mirror_set(payload: dict):
         worker_mirror["push_exclude"] = sorted({str(x) for x in payload["push_exclude"] if str(x)})
     if isinstance(payload.get("auto_exclude"), list):
         worker_mirror["auto_exclude"] = sorted({str(x) for x in payload["auto_exclude"] if str(x)})
+    if "repo_token" in payload:
+        worker_mirror["repo_token"] = str(payload.get("repo_token") or "").strip()
+        worker_mirror["needs_token"] = False   # Save and test finds it again
     if "repo" in payload:
         loc = str(payload.get("repo") or "").strip()
         loc = re.sub(r"^https?://(?:www\.)?github\.com/", "", loc).rstrip("/")
