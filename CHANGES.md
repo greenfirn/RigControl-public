@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Save and test always shows its answer
+
+**What:** Save and test now also writes "saving and testing ..." and the result ( OK or TEST FAILED ) to Action Output, and a server that answers with an error ( an old server without the test route ) is shown with its status instead of nothing.
+
+**Verified:** `node --check` only, not run in a browser or against the server.
+
 ## Update location buttons level with the box
 
 **What:** Settings > Server > Updates: Default and Save and test were aligned with the "Update location" label above the box, now they sit level with the text box ( `.worker-repo-row` ). The box takes the remaining width.

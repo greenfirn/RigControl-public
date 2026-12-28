@@ -27672,6 +27672,7 @@ async function loadWorkerMirror() {
         const st = document.getElementById("worker-mirror-status");
         repBtn.disabled = true;
         if (st) st.textContent = "Worker updates - saving and testing the update location ...";
+        setActionOutput("Update location: saving and testing ...", false);
         try {
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo: rep.value }) });
             if (!res.ok) {
@@ -27682,9 +27683,12 @@ async function loadWorkerMirror() {
             }
             const saved = await res.json();
             rep.value = saved.repo || "";
-            const t = await (await fetch(`${API}/api/worker-mirror/test-location`, { method: "POST" })).json();
-            if (st) st.textContent = `Worker updates - update location saved, ${t.ok ? "" : "TEST FAILED: "}${t.message}`;
-            if (!t.ok) setActionOutput(`Update location: ${t.message}`, true);
+            const tr = await fetch(`${API}/api/worker-mirror/test-location`, { method: "POST" });
+            const t = await tr.json().catch(() => ({}));
+            const msg = t.message || (tr.ok ? "no answer from the server" : `the server answered ${tr.status} ( ${t.detail || "update the dashboard server: --update --all"} )`);
+            const ok = tr.ok && !!t.ok;
+            if (st) st.textContent = `Worker updates - update location saved, ${ok ? "" : "TEST FAILED: "}${msg}`;
+            setActionOutput(`Update location: ${ok ? "" : "TEST FAILED: "}${msg}`, !ok);
         } catch (e) {
             if (st) st.textContent = "Worker updates - update location test failed: " + e;
         } finally {
