@@ -255,7 +255,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "miners_synced": 0.0, "miners_note": ""}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": []}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2932,7 +2932,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "push_exclude")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -3856,6 +3856,10 @@ async def check_miner_versions():
             + (f", {len(failed)} could not be checked ( {', '.join(failed)} )" if failed else "")
             + (": " + ", ".join(f"{u['name']} {u['latest']} ( {', '.join(w['rig'] + ' ' + w['current'] for w in u['workers'])} )" for u in ups) if ups else "") + auto_note)
         await push_miner_updates()
+        if worker_mirror.get("auto_miners"):
+            await mirror_sync_miners_run()
+        if worker_mirror.get("auto_workers"):
+            await mirror_push_miners_auto()
     except Exception as e:
         log(f"[MinerVersions] Check failed: {e}")
     finally:
@@ -5697,7 +5701,7 @@ def mirror_miner_fetch_blocking(url: str, sha_url: str = "", required: bool = Fa
         return result
 @router.get("/mirror/status")
 async def mirror_public_status():
-    return {"miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify"))}
+    return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "verify": bool(worker_mirror.get("verify"))}
 @router.get("/mirror/miner")
 async def mirror_miner(u: str = "", s: str = "", r: int = 0):
     if not worker_mirror.get("miners"):
@@ -5732,6 +5736,16 @@ async def worker_mirror_set(payload: dict):
         worker_mirror["miners"] = bool(payload.get("miners"))
     if "verify" in payload:
         worker_mirror["verify"] = bool(payload.get("verify"))
+    if "auto_miners" in payload:
+        worker_mirror["auto_miners"] = bool(payload.get("auto_miners"))
+    if "auto_workers" in payload:
+        worker_mirror["auto_workers"] = bool(payload.get("auto_workers"))
+    if "auto_restart" in payload:
+        worker_mirror["auto_restart"] = bool(payload.get("auto_restart"))
+    if "auto_containers" in payload:
+        worker_mirror["auto_containers"] = bool(payload.get("auto_containers"))
+    if isinstance(payload.get("push_exclude"), list):
+        worker_mirror["push_exclude"] = sorted({str(x) for x in payload["push_exclude"] if str(x)})
     if "repo" in payload:
         loc = str(payload.get("repo") or "").strip()
         loc = re.sub(r"^https?://(?:www\.)?github\.com/", "", loc).rstrip("/")
@@ -5764,10 +5778,10 @@ def mirror_miner_targets() -> List[Tuple[str, str, str]]:
             out.append((name, url, sha))
     return out
 mirror_miners_running = {"on": False}
-@router.post("/api/worker-mirror/sync-miners")
-async def worker_mirror_sync_miners():
+async def mirror_sync_miners_run() -> Tuple[int, int]:
+    """Downloads and verifies the miners of the miner templates into the server cache; ( ok, failed ). ( 0, -1 ) when one is already running"""
     if mirror_miners_running["on"]:
-        return {"ok": False, "error": "a miner sync is already running"}
+        return 0, -1
     mirror_miners_running["on"] = True
     ok = bad = 0
     try:
@@ -5791,6 +5805,69 @@ async def worker_mirror_sync_miners():
         await push_action_notice_to_ws(f"Miner mirror: sync done, {worker_mirror['miners_note']}", fail=bool(bad))
     finally:
         mirror_miners_running["on"] = False
+    return ok, bad
+def worker_agent_kind(rig: str) -> Optional[str]:
+    """Same as the dashboard's detectAgentKind: windows, full ( Linux ), pi, None = offline or no data"""
+    r = rigs.get(rig) or {}
+    d = r.get("data")
+    if r.get("online", True) is False or not isinstance(d, dict) or d.get("offline") or d.get("no_data"):
+        return None
+    hi = d.get("host_info") if isinstance(d.get("host_info"), dict) else {}
+    if str(d.get("platform") or "").lower() == "windows" or str(hi.get("os") or "").lower().startswith("windows"):
+        return "windows"
+    if hi or isinstance(d.get("osn_info"), dict):
+        return "full"
+    return "pi"
+def push_miners_command(restart: bool) -> str:
+    """Installs the miner of every miner-control slot flightsheet on the worker ( MC_INSTALL_ONLY ). With restart: a slot whose miner was updated is restarted"""
+    tail = ('if echo "$out" | grep -q \'==== Installing \'; then if ! systemctl is-active --quiet "miner-control_$s.service"; then echo "miner updated, miner-control_$s.service is not running, not started"; elif [ "$(cat /run/rigcontrol/"$s"_mc_mode 2>/dev/null)" = waiting ]; then echo "miner updated, a container miner is running ( miner-control is waiting ), miner-control not restarted"; else echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; fi; else echo "miner already up to date, not restarted"; fi'
+            if restart else 'echo "not restarted ( restart option off )"')
+    return ('for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; '
+            'o=$(sed -n \'s/^Environment="OC_FILE=\\(.*\\)"/\\1/p\' "$u" | head -n1); [ -f "$o" ] || continue; echo "== $s ( $o ) =="; '
+            'if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then echo "$out" | tail -n 25; '
+            + tail + '; else echo "$out" | tail -n 25; echo "miner install failed for $s, not restarted"; fi; done')
+def container_miner_restart_names(rig: str) -> List[str]:
+    """Same rule as the dashboard's restart of container miners ( containerRestartTargets, mode all ): a Linux worker that mines from docker containers ( no active miner-control service, a miner reporting algorithms ) gives the names of its containers that run a miner ( the agent flags them )"""
+    r = rigs.get(rig) or {}
+    d = r.get("data")
+    if r.get("online", True) is False or not isinstance(d, dict) or d.get("offline") or d.get("no_data"):
+        return []
+    if worker_agent_kind(rig) not in ("full", "pi"):
+        return []
+    for k in ("cpu", "gpu", "aux"):
+        svc = d.get(f"{k}_service")
+        if isinstance(svc, dict) and svc.get("state") == "active" and svc.get("mc_mode") != "waiting":
+            return []
+    mining = any(str(k).startswith("miner_") and isinstance(v, dict) and v.get("algorithms") for k, v in d.items())
+    if not mining:
+        return []
+    ok = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+    # only the containers the agent reports as running a miner ( "miner" in the docker list, set by an updated agent ); without it nothing is restarted
+    return [str(c.get("name")) for c in (d.get("docker") or []) if isinstance(c, dict) and c.get("miner") and ok.match(str(c.get("name") or ""))]
+async def mirror_push_miners_auto() -> None:
+    """After the cache sync: install the miners on the Linux workers that are online and not unticked in Push to workers"""
+    skip = set(worker_mirror.get("push_exclude") or [])
+    targets = sorted(r for r in list(rigs.keys()) if r not in skip and worker_agent_kind(r) in ("full", "pi"))
+    if not targets:
+        await push_action_notice_to_ws("Auto miner update: no online Linux worker to update")
+        return
+    restart = bool(worker_mirror.get("auto_restart"))
+    containers = restart and bool(worker_mirror.get("auto_containers"))
+    await push_action_notice_to_ws(f"Auto miner update: installing the miners on {len(targets)} worker(s)" + ( ", restarting where a new version was installed" + (" ( and the running miner containers )" if containers else "") if restart else ", no restart"))
+    res = await send_command({"rigs": targets, "command": push_miners_command(restart)})
+    if isinstance(res, dict) and res.get("error"):
+        await push_action_notice_to_ws("Auto miner update not sent: " + str(res["error"]), fail=True)
+    if containers:
+        for rig in targets:
+            names = container_miner_restart_names(rig)
+            if names:
+                await push_action_notice_to_ws(f"Auto miner update: restarting the container miners on {rig}: {', '.join(names)}")
+                await send_command({"rigs": [rig], "command": "sudo docker restart " + " ".join(names)})
+@router.post("/api/worker-mirror/sync-miners")
+async def worker_mirror_sync_miners():
+    ok, bad = await mirror_sync_miners_run()
+    if bad < 0:
+        return {"ok": False, "error": "a miner sync is already running"}
     out = await worker_mirror_status()
     out["ok"] = bad == 0
     return out

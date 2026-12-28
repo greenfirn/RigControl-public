@@ -11886,7 +11886,7 @@ function coinsAddClose() {
 }
 function switchSettingsMainTab(tabName) {
     const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups" || tabName === "updates" || tabName === "githubtoken";
-    const minersGroup = tabName === "miners" || tabName === "mappings" || tabName === "minerversions";
+    const minersGroup = tabName === "miners" || tabName === "mappings";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : minersGroup ? "miners" : tabName));
     });
@@ -11910,7 +11910,7 @@ function switchSettingsMainTab(tabName) {
         currencyFill();
     }
     if (tabName === "updates") { loadWorkerMirror(); renderWorkerPushList(); }
-    if (tabName === "minerversions" || tabName === "githubtoken") {
+    if (tabName === "updates" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
     if (tabName === "docs") {
@@ -13692,10 +13692,11 @@ function actionShutdown() {
     setActionOutputLabel("Shutting down {n}");
     sendCommandToSelectedRigs("shutdown now");
 }
-function containerRestartTargets(mode) {
+function containerRestartTargets(mode, rigNames, strict) {
+    // an updated agent flags the containers that run a miner ( docker[].miner ): only those are restarted. An agent that does not send the flag: every container ( the old behaviour ), or none when strict ( the miner update push )
     const ok = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
     const out = {};
-    Array.from(selectedRigs).sort((x, y) => x.localeCompare(y)).forEach((rig) => {
+    Array.from(rigNames || selectedRigs).sort((x, y) => x.localeCompare(y)).forEach((rig) => {
         const st = rigsState?.[rig];
         const d = st?.data;
         if (!st || st.online === false || !d || typeof d !== "object" || d.offline || d.no_data) return;
@@ -13705,7 +13706,9 @@ function containerRestartTargets(mode) {
         let algos = [];
         try { algos = DataHelper.getAllAlgorithms(d) || []; } catch (e) { algos = []; }
         if (!algos.length) return;
+        const flagged = (Array.isArray(d.docker) ? d.docker : []).some((c) => c && typeof c === "object" && "miner" in c);
         const names = (Array.isArray(d.docker) ? d.docker : [])
+            .filter((c) => c && (flagged ? !!c.miner : !strict))
             .filter((c) => c && (mode === "cpu" ? dockerIsCpuContainer(c) : mode === "gpu" ? !dockerIsCpuContainer(c) : true))
             .filter((c) => ok.test(String(c.name || "")))
             .map((c) => ({ name: String(c.name), image: String(c.image || "") }));
@@ -13713,13 +13716,13 @@ function containerRestartTargets(mode) {
     });
     return out;
 }
-function restartContainersExperimental(mode) {
-    const targets = containerRestartTargets(mode);
+function restartContainersExperimental(mode, rigNames, strict) {
+    const targets = containerRestartTargets(mode, rigNames, strict);
     const rigs = Object.keys(targets);
     if (!rigs.length) return;
     const lines = rigs.slice(0, 10).map((r) => `${r}: ${targets[r].map((c) => c.image ? `${c.name} ( ${c.image} )` : c.name).join(", ")}`);
     if (rigs.length > 10) lines.push(`+${rigs.length - 10} more`);
-    if (!window.confirm(`EXPERIMENTAL: container miners\n\nThese workers mine from docker containers. Restart them with "sudo docker restart"?\n\n${lines.join("\n")}\n\nOK = continue, Cancel = skip the containers.`)) return;
+    if (!window.confirm(`EXPERIMENTAL: container miners\n\nThese workers mine from docker containers. Restart the miner containers with "sudo docker restart"?\n\n${lines.join("\n")}\n\nOK = continue, Cancel = skip the containers.`)) return;
     setActionOutputLabel("Restarting container miners on {n}");
     rigs.forEach((rig) => {
         cmdModalRigOverride = [rig];
@@ -27595,6 +27598,17 @@ function renderWorkerMirror(j) {
     if (mcb) mcb.checked = !!j.miners;
     const vcb = document.getElementById("worker-mirror-verify");
     if (vcb) vcb.checked = !!j.verify;
+    const acb = document.getElementById("worker-mirror-auto-miners");
+    if (acb) acb.checked = !!j.auto_miners;
+    const awb = document.getElementById("worker-auto-workers");
+    if (awb) awb.checked = !!j.auto_workers;
+    const arb = document.getElementById("worker-auto-restart");
+    if (arb) arb.checked = !!j.auto_restart;
+    const acn = document.getElementById("worker-auto-containers");
+    if (acn) acn.checked = !!j.auto_containers;
+    pushUnticked.clear();
+    (j.push_exclude || []).forEach((n) => pushUnticked.add(n));
+    renderWorkerPushList();
     const rep = document.getElementById("worker-mirror-repo");
     if (rep && document.activeElement !== rep) rep.value = j.repo || "";
     const when = j.synced ? new Date(j.synced * 1000).toLocaleString() : "never";
@@ -27620,6 +27634,22 @@ async function loadWorkerMirror() {
     if (mcb) mcb.addEventListener("change", async () => {
         try {
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ miners: mcb.checked }) });
+            renderWorkerMirror(await res.json());
+        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+    });
+    [["worker-auto-workers", "auto_workers"], ["worker-auto-restart", "auto_restart"], ["worker-auto-containers", "auto_containers"]].forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("change", async () => {
+            try {
+                const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [key]: el.checked }) });
+                renderWorkerMirror(await res.json());
+            } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+        });
+    });
+    const acb = document.getElementById("worker-mirror-auto-miners");
+    if (acb) acb.addEventListener("change", async () => {
+        try {
+            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ auto_miners: acb.checked }) });
             renderWorkerMirror(await res.json());
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
@@ -27664,9 +27694,9 @@ async function loadWorkerMirror() {
 
 // Settings > Server > Updates > Push to workers: a worker checklist ( all ticked by default ), agent update and miner install ( no restart )
 function pushMinersCommand(restart) {
-    // "==== Installing" is printed only when a miner was installed ( its version differs ), so the miner is restarted only then
+    // "==== Installing" is printed only when a miner was installed ( its version differs ), so the miner is restarted only then, and only a running miner-control that is not waiting for a container ( a container miner is running )
     const tail = restart
-        ? String.raw`if echo "$out" | grep -q '==== Installing '; then echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; else echo "miner already up to date, not restarted"; fi`
+        ? String.raw`if echo "$out" | grep -q '==== Installing '; then if ! systemctl is-active --quiet "miner-control_$s.service"; then echo "miner updated, miner-control_$s.service is not running, not started"; elif [ "$(cat /run/rigcontrol/"$s"_mc_mode 2>/dev/null)" = waiting ]; then echo "miner updated, a container miner is running ( miner-control is waiting ), miner-control not restarted"; else echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; fi; else echo "miner already up to date, not restarted"; fi`
         : String.raw`echo "not restarted ( restart option off )"`;
     return String.raw`for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n 's/^Environment="OC_FILE=\(.*\)"/\1/p' "$u" | head -n1); [ -f "$o" ] || continue; echo "== $s ( $o ) =="; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then echo "$out" | tail -n 25; ` + tail + String.raw`; else echo "$out" | tail -n 25; echo "miner install failed for $s, not restarted"; fi; done`;
 }
@@ -27683,7 +27713,7 @@ function renderWorkerPushList() {
         cb.type = "checkbox";
         cb.value = n;
         cb.checked = !pushUnticked.has(n);
-        cb.addEventListener("change", () => { if (cb.checked) pushUnticked.delete(n); else pushUnticked.add(n); });
+        cb.addEventListener("change", () => { if (cb.checked) pushUnticked.delete(n); else pushUnticked.add(n); savePushExclude(); });
         const sp = document.createElement("span");
         sp.className = "checkbox-text";
         sp.textContent = n;
@@ -27691,6 +27721,9 @@ function renderWorkerPushList() {
         box.appendChild(lab);
     });
     if (!names.length) box.textContent = "No workers known yet";
+}
+function savePushExclude() {
+    fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ push_exclude: Array.from(pushUnticked) }) }).catch((e) => console.error("saving the worker ticks failed", e));
 }
 function pushTargets() {
     return Array.from(document.querySelectorAll("#worker-push-list input[type=checkbox]:checked")).map((c) => c.value);
@@ -27719,15 +27752,17 @@ function pushMinerVersions() {
     const skipped = [...groups.windows, ...groups.unknown];
     if (!linux.length) { alert("None of the ticked workers is a Linux worker that reported in ( Windows and offline workers are skipped )"); return; }
     const restart = !!document.getElementById("worker-push-restart")?.checked;
-    if (restart && !window.confirm(`Install the miner on ${linux.length} worker${linux.length === 1 ? "" : "s"} and restart the miner ( interrupts mining ) where a new version was installed?`)) return;
+    const containers = restart && !!document.getElementById("worker-push-containers")?.checked;
+    if (restart && !window.confirm(`Install the miner on ${linux.length} worker${linux.length === 1 ? "" : "s"} and restart the miner ( interrupts mining ) where a new version was installed?${containers ? "\n\nThe container miners are restarted afterwards ( the EXPERIMENTAL container restart, you are asked again )." : ""}`)) return;
     cmdModalRigOverride = linux;
     setActionOutputLabel(restart ? "Installing the miner on {n} ( restart when updated )" : "Installing the miner on {n} ( no restart )");
     sendDirect(pushMinersCommand(restart), { started: true, note: restart ? "The miner is restarted only where a new version was installed" : "The running miner is not restarted, it uses the new version at its next restart" });
     if (skipped.length) setActionOutput(`Skipped ( Windows or offline ): ${skipped.join(", ")}`);
+    if (containers) restartContainersExperimental("all", linux, true);
 }
 (function initWorkerPush() {
-    document.getElementById("worker-push-all")?.addEventListener("click", () => { pushUnticked.clear(); renderWorkerPushList(); });
-    document.getElementById("worker-push-none")?.addEventListener("click", () => { Object.keys(rigsState || {}).forEach((n) => pushUnticked.add(n)); renderWorkerPushList(); });
+    document.getElementById("worker-push-all")?.addEventListener("click", () => { pushUnticked.clear(); renderWorkerPushList(); savePushExclude(); });
+    document.getElementById("worker-push-none")?.addEventListener("click", () => { Object.keys(rigsState || {}).forEach((n) => pushUnticked.add(n)); renderWorkerPushList(); savePushExclude(); });
     document.getElementById("worker-push-agent")?.addEventListener("click", pushAgentUpdate);
     document.getElementById("worker-push-miners")?.addEventListener("click", pushMinerVersions);
 })();

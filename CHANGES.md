@@ -1,5 +1,43 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner update restart: not for container miners, not for stopped services
+
+**What:** the restart after a miner install ( Push miner versions, automatic update ) restarts `miner-control_<slot>.service` only when that service is running and its mode file `/run/rigcontrol/<slot>_mc_mode` does not say `waiting` ( waiting = a container miner is running and miner-control keeps its own miner stopped ). A waiting slot says so and is not restarted, a service that is not running is not started ( `systemctl restart` would start it ). The container miners are restarted only by their own option ( the flagged miner containers ). JS and Python commands identical.
+
+**Verified:** `node --check`, `py_compile` both servers, JS and Python commands compared, `bash -n`, sandbox run with fake `systemctl` / `sudo`: a mining slot is restarted, a waiting slot and a stopped service are not. NOT run on a real worker.
+
+## Container restart: only the containers that run a miner
+
+**What:** the agent knows which containers run a miner ( the same image / name rule and `MINER_CONTAINER_*` filter it uses to read miner stats ) but did not tell the dashboard. `collect_docker_containers` ( `rigcontrol_telemetry.sh` and the `-exclude` copy ) now adds `"miner"` to each container of the telemetry `docker` list: the miner key, empty for any other container. The container restart ( toolbar Restart, Push miner versions, automatic update ) restarts only the flagged containers. A worker whose agent does not send the flag yet: the toolbar Restart keeps its old behaviour ( every container it reports, EXPERIMENTAL ), Push miner versions and the automatic update restart nothing there ( update the agent ). The server port `container_miner_restart_names` uses the flag the same way.
+
+**What to update:** Update Agent on the Ubuntu workers; `copy-paste-update.sh` is NOT regenerated ( run `generate-copy-paste-update.bat` ).
+
+**Verified:** `node --check`, `py_compile` both servers, the agent python parsed ( both telemetry files ), the JS target logic run with sample workers ( flagged agent: only the miner container; old agent: legacy list for the toolbar, nothing when strict ). NOT run on a real worker.
+
+## Include container miners: uses the existing experimental container restart
+
+**What:** the "include container miners with the restart" checkboxes ( Push miner versions; automatic update, saved as `auto_containers`; off by default, only with their restart checkbox on ) now use the container restart the toolbar Restart already has ( `restartContainersExperimental`, EXPERIMENTAL warning, `sudo docker restart <containers>` for workers that mine from docker containers: no active miner-control service, a miner reporting algorithms, the containers the worker reports ). The manual push calls it for the ticked Linux workers after the install command ( you are asked again, the EXPERIMENTAL confirm ). The automatic update runs the same rule on the server ( `container_miner_restart_names`, a port of `containerRestartTargets` mode all ) and sends the same `sudo docker restart ...` per worker. `containerRestartTargets` / `restartContainersExperimental` take an optional worker list. The agent change for a list of miner containers and the watch list version were removed again: the install command only restarts the miner-control services.
+
+**Verified:** `node --check`, `py_compile` both servers, JS and Python install commands compared, `bash -n`, Python container rule tried on 4 sample workers ( container miner listed, native service / Windows / no miner skipped ). The port approximates `getActiveMiners` ( telemetry keys `miner_*` with `algorithms` ). NOT run on a real worker.
+
+## Auto update the workers' miner versions from the cache ( two checkboxes )
+
+**What:** Settings > Server > Updates > Push to workers has two new checkboxes ( both off ). **Auto update the workers' miner versions from the cache**: after each miner version check ( and after the cache update when that checkbox is on ) the server sends the Push miner versions command ( install only, nothing stopped ) to the ticked Linux workers that are online ( kind told from the telemetry like the dashboard does: `worker_agent_kind`, Windows and offline skipped ). **Auto update: restart the miners when updated**: that command also restarts `miner-control_<slot>.service` where a new version went in. The worker ticks are now saved on the server ( `push_exclude` in rigcontrol_config.json ) so the automatic update and the Push buttons use the same list. The command is built in Python ( `push_miners_command` ) and is identical to the JS one ( compared in a test ); it goes out through the normal `send_command`.
+
+**Verified:** `py_compile` both servers, `node --check`, JS and Python commands compared and `bash -n` checked. NOT run: a real check with the options on, on a real worker.
+
+## Auto update miner versions in the server cache
+
+**What:** Settings > Server > Updates has the checkbox "Auto update miner versions in the server cache" ( off by default ). When on, every miner version check ( daily at the check time, Check now ) ends with the same download and verify run as Sync miner versions, so the cache holds the newest versions before a worker asks ( with "Update versions in miners.json" on the new template versions are written first and are the ones fetched ). The sync body is now `mirror_sync_miners_run()`, used by the button and the check. Only miners with a download link in miners.json are covered ( see Sync miner versions ).
+
+**Verified:** `py_compile` both servers, `node --check`. NOT run: a real version check with the option on.
+
+## Miner version check moved to Settings > Server > Updates
+
+**What:** the Settings > Miners > Versions sub tab is gone, its group ( Check Miner Versions: workers running miners, miners.json versions, update versions in miners.json, check time, Save, Check now ) is now a group in Settings > Server > Updates. Same ids, so the code is unchanged; the Updates tab loads its values. Docs ( TEMPLATES.md, IMPORTANT-UPDATES.md ) and the GitHub Token help text name the new place.
+
+**Verified:** `node --check`, searched for leftover `minerversions` ( none ) and old "Miners > Versions" text. Not seen in a browser.
+
 ## Push to workers ( Settings > Server > Updates )
 
 **What:** a worker checklist ( every known worker ticked by default, All / None buttons, unticks are remembered while the page is open ) with two buttons. **Push agent update** sends the same agent update the toolbar Update Agent sends ( Windows / full Linux / Pi limited told apart from what the worker reports, offline ones skipped ) to the ticked workers only. **Push miner versions** installs the miner of each ticked Linux worker's flightsheet ( its flightsheet version, else the latest ) from the server cache when miner downloads are on: `miner-control.sh` got `MC_INSTALL_ONLY=1`, which exits right after the miner install, and the command runs it once per existing `miner-control_<cpu|gpu|aux>` service with that service's `OC_FILE`. Nothing is stopped: the install extracts over the miner folder, the running miner keeps its old file and uses the new version at its next restart. The checkbox "restart the miner when it was updated" ( off by default, asks to confirm ) restarts `miner-control_<slot>.service` only for a slot where the install printed `==== Installing` ( a new version went in ) and the install succeeded. Windows workers are skipped for the miner push ( no install-only mode there ), custom service names ( `CPU_SERVICE_NAME` ... ) are not followed.

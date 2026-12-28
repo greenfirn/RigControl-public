@@ -2,7 +2,7 @@
 
 # Templates, miners and mappings
 
-These tabs edit JSON files in `static/config/` on the dashboard server, each with its own text box ( under **Raw Content** ): **Settings > Miners > Templates** ( `miners.json` ), **Settings > Miners > Mappings** ( `mappings.json` ), **Settings > Server > Templates** ( `templates.json` ), and the coins of **Profitability > Coin Profit Panels** ( `coins.json` ). **Settings > Miners > Versions** is the miner version check ( see below ). Saved changes apply to every dashboard on its next page load ( or right away in the dashboard that pressed Apply ). `miners.json` and `mappings.json` used to be inside `templates.json` ( `known_miners`, `flightsheet_derivation` ), the server moves them out on its first start ( `templates.json.bak-miners` / `.bak-mappings` are the backups ).
+These tabs edit JSON files in `static/config/` on the dashboard server, each with its own text box ( under **Raw Content** ): **Settings > Miners > Templates** ( `miners.json` ), **Settings > Miners > Mappings** ( `mappings.json` ), **Settings > Server > Templates** ( `templates.json` ), and the coins of **Profitability > Coin Profit Panels** ( `coins.json` ). **Settings > Server > Updates** is the miner version check ( see below ). Saved changes apply to every dashboard on its next page load ( or right away in the dashboard that pressed Apply ). `miners.json` and `mappings.json` used to be inside `templates.json` ( `known_miners`, `flightsheet_derivation` ), the server moves them out on its first start ( `templates.json.bak-miners` / `.bak-mappings` are the backups ).
 
 ## What it holds
 
@@ -61,7 +61,7 @@ Settings > Miners > Mappings:
 
 Settings > Server > Templates: the example scripts text, with **Load from server** and **Apply**.
 
-Settings > Miners > Versions: the nightly miner version check ( Check time, Save, Check now ). The GitHub token for it is under Settings > Server > GitHub Token.
+Settings > Server > Updates: the nightly miner version check ( Check time, Save, Check now ). The GitHub token for it is under Settings > Server > GitHub Token.
 
 ## Version = the fallback
 

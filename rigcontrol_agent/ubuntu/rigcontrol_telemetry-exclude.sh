@@ -895,9 +895,14 @@ def collect_docker_containers():
                     )
                 except Exception:
                     pass
+            try:
+                _cminer = (_docker_miner_for(image, name) if _miner_container_name_ok(name) else None) or ""
+            except Exception:
+                _cminer = ""
             containers.append({
                 "name": name, "image": image,
                 "state": state, "uptime_seconds": uptime_seconds,
+                "miner": _cminer,
             })
         except Exception:
             continue
