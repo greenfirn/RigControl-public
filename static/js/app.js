@@ -11909,7 +11909,7 @@ function switchSettingsMainTab(tabName) {
         loadPendingCmds();
         currencyFill();
     }
-    if (tabName === "updates") loadWorkerMirror();
+    if (tabName === "updates") { loadWorkerMirror(); renderWorkerPushList(); }
     if (tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
@@ -27595,8 +27595,11 @@ function renderWorkerMirror(j) {
     if (mcb) mcb.checked = !!j.miners;
     const vcb = document.getElementById("worker-mirror-verify");
     if (vcb) vcb.checked = !!j.verify;
+    const rep = document.getElementById("worker-mirror-repo");
+    if (rep && document.activeElement !== rep) rep.value = j.repo || "";
     const when = j.synced ? new Date(j.synced * 1000).toLocaleString() : "never";
-    st.textContent = `Scripts ${j.enabled ? "on" : "off"}, miners ${j.miners ? "on" : "off"}. Last sync ${when}${j.files ? `, ${j.files} files` : ""}${j.error ? `. Last error: ${j.error}` : ""}`;
+    const mwhen = j.miners_synced ? new Date(j.miners_synced * 1000).toLocaleString() : "";
+    st.textContent = `Worker updates - ${j.error ? `files sync failed: ${j.error}` : j.synced ? `files synced ${when}${j.files ? `, ${j.files} files` : ""}` : "files not synced yet"}${mwhen ? `; miners synced ${mwhen} ( ${j.miners_note} )` : ""}`;
 }
 async function loadWorkerMirror() {
     try {
@@ -27620,6 +27623,14 @@ async function loadWorkerMirror() {
             renderWorkerMirror(await res.json());
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
+    const rep = document.getElementById("worker-mirror-repo");
+    if (rep) rep.addEventListener("change", async () => {
+        try {
+            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo: rep.value }) });
+            if (!res.ok) { const b = await res.json().catch(() => ({})); alert(b.detail || "Could not save the update location"); loadWorkerMirror(); return; }
+            renderWorkerMirror(await res.json());
+        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+    });
     const vcb = document.getElementById("worker-mirror-verify");
     if (vcb) vcb.addEventListener("change", async () => {
         try {
@@ -27627,14 +27638,96 @@ async function loadWorkerMirror() {
             renderWorkerMirror(await res.json());
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
+    const mbtn = document.getElementById("worker-mirror-sync-miners");
+    if (mbtn) mbtn.addEventListener("click", async () => {
+        const st = document.getElementById("worker-mirror-status");
+        if (st) st.textContent = "Worker updates - syncing miner downloads to the server ( progress in Action Output ) ...";
+        mbtn.disabled = true;
+        try {
+            const res = await fetch(`${API}/api/worker-mirror/sync-miners`, { method: "POST" });
+            const j = await res.json();
+            if (j && j.error) { alert(j.error); loadWorkerMirror(); } else renderWorkerMirror(j);
+        } catch (e) { if (st) st.textContent = "Worker updates - miner sync failed: " + e; }
+        mbtn.disabled = false;
+    });
     if (btn) btn.addEventListener("click", async () => {
         const st = document.getElementById("worker-mirror-status");
-        if (st) st.textContent = "Checking GitHub ...";
+        if (st) st.textContent = "Worker updates - syncing worker files from GitHub ...";
         btn.disabled = true;
         try {
             const res = await fetch(`${API}/api/worker-mirror/sync`, { method: "POST" });
             renderWorkerMirror(await res.json());
-        } catch (e) { if (st) st.textContent = "Sync failed: " + e; }
+        } catch (e) { if (st) st.textContent = "Worker updates - sync failed: " + e; }
         btn.disabled = false;
     });
+})();
+
+// Settings > Server > Updates > Push to workers: a worker checklist ( all ticked by default ), agent update and miner install ( no restart )
+function pushMinersCommand(restart) {
+    // "==== Installing" is printed only when a miner was installed ( its version differs ), so the miner is restarted only then
+    const tail = restart
+        ? String.raw`if echo "$out" | grep -q '==== Installing '; then echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; else echo "miner already up to date, not restarted"; fi`
+        : String.raw`echo "not restarted ( restart option off )"`;
+    return String.raw`for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n 's/^Environment="OC_FILE=\(.*\)"/\1/p' "$u" | head -n1); [ -f "$o" ] || continue; echo "== $s ( $o ) =="; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then echo "$out" | tail -n 25; ` + tail + String.raw`; else echo "$out" | tail -n 25; echo "miner install failed for $s, not restarted"; fi; done`;
+}
+const pushUnticked = new Set();
+function renderWorkerPushList() {
+    const box = document.getElementById("worker-push-list");
+    if (!box) return;
+    const names = Object.keys(rigsState || {}).sort((a, b) => a.localeCompare(b));
+    box.textContent = "";
+    names.forEach((n) => {
+        const lab = document.createElement("label");
+        lab.className = "checkbox-label";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = n;
+        cb.checked = !pushUnticked.has(n);
+        cb.addEventListener("change", () => { if (cb.checked) pushUnticked.delete(n); else pushUnticked.add(n); });
+        const sp = document.createElement("span");
+        sp.className = "checkbox-text";
+        sp.textContent = n;
+        lab.append(cb, sp);
+        box.appendChild(lab);
+    });
+    if (!names.length) box.textContent = "No workers known yet";
+}
+function pushTargets() {
+    return Array.from(document.querySelectorAll("#worker-push-list input[type=checkbox]:checked")).map((c) => c.value);
+}
+function pushAgentUpdate() {
+    const names = pushTargets();
+    if (!names.length) { alert("No workers ticked"); return; }
+    const groups = groupByAgentKind(names);
+    const todo = UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length);
+    if (!todo.length) { alert("None of the ticked workers reported which agent it runs ( offline or no data )"); return; }
+    for (const [, , key] of todo) {
+        if (!getUpdateCommand(key)) { alert(`No agent update command in templates.json (updates.${key})`); return; }
+    }
+    todo.forEach(([k, , key, label]) => {
+        cmdModalRigOverride = groups[k];
+        setActionOutputLabel(label);
+        sendDirect(getUpdateCommand(key), { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
+    });
+    if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
+}
+function pushMinerVersions() {
+    const names = pushTargets();
+    if (!names.length) { alert("No workers ticked"); return; }
+    const groups = groupByAgentKind(names);
+    const linux = [...groups.full, ...groups.pi];
+    const skipped = [...groups.windows, ...groups.unknown];
+    if (!linux.length) { alert("None of the ticked workers is a Linux worker that reported in ( Windows and offline workers are skipped )"); return; }
+    const restart = !!document.getElementById("worker-push-restart")?.checked;
+    if (restart && !window.confirm(`Install the miner on ${linux.length} worker${linux.length === 1 ? "" : "s"} and restart the miner ( interrupts mining ) where a new version was installed?`)) return;
+    cmdModalRigOverride = linux;
+    setActionOutputLabel(restart ? "Installing the miner on {n} ( restart when updated )" : "Installing the miner on {n} ( no restart )");
+    sendDirect(pushMinersCommand(restart), { started: true, note: restart ? "The miner is restarted only where a new version was installed" : "The running miner is not restarted, it uses the new version at its next restart" });
+    if (skipped.length) setActionOutput(`Skipped ( Windows or offline ): ${skipped.join(", ")}`);
+}
+(function initWorkerPush() {
+    document.getElementById("worker-push-all")?.addEventListener("click", () => { pushUnticked.clear(); renderWorkerPushList(); });
+    document.getElementById("worker-push-none")?.addEventListener("click", () => { Object.keys(rigsState || {}).forEach((n) => pushUnticked.add(n)); renderWorkerPushList(); });
+    document.getElementById("worker-push-agent")?.addEventListener("click", pushAgentUpdate);
+    document.getElementById("worker-push-miners")?.addEventListener("click", pushMinerVersions);
 })();

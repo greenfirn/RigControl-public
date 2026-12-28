@@ -4013,6 +4013,24 @@
                 <div class="input-help">Clears saved themes, widths and preferences in this browser</div>
             
                     </div>
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Push to workers</div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <button type="button" class="cmd-btn secondary" id="worker-push-all" title="Tick every worker">All</button>
+                            <button type="button" class="cmd-btn secondary" id="worker-push-none" title="Untick every worker">None</button>
+                        </div>
+                        <div id="worker-push-list" class="worker-push-list"></div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <button type="button" class="cmd-btn secondary" id="worker-push-agent" title="Update the agent on the ticked workers now ( Windows, full Linux and Pi limited are told apart from what each worker reports; offline workers are skipped ). The agents keep their settings and restart when done. Uses the mirror when it is on.">Push agent update</button>
+                            <button type="button" class="cmd-btn secondary" id="worker-push-miners" title="Install the miner of each ticked Linux worker's flightsheet now ( its flightsheet version, else the latest ), from the server cache when miner downloads are on. Nothing is stopped or restarted: the running miner keeps running and uses the new version at its next restart. Needs the Miner-control update on the worker. Windows workers are skipped.">Push miner versions</button>
+                        </div>
+                        <label class="checkbox-label" title="Off ( default ): the miner is installed but not restarted, it runs the new version at its next restart. On: where the install put a new miner version, that worker's miner-control service ( cpu / gpu / aux ) is restarted, which interrupts mining for a moment. Workers whose miner is already up to date are not restarted.">
+                            <input type="checkbox" id="worker-push-restart"> <span class="checkbox-text">Miner versions: restart the miner when it was updated</span>
+                        </label>
+                        <div class="input-help">All workers are ticked by default. The agent update and the miner install run on each worker; results appear in Action Output.</div>
+                    </div>
+                </div>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="server">
@@ -4413,13 +4431,19 @@
                 <div class="server-settings-groups">
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group">
-                        <div class="color-scheme-group-title">Worker updates</div>
+                        <div class="color-scheme-group-title" id="worker-mirror-status">Worker updates</div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <div class="field-group">
+                                <label for="worker-mirror-repo">Update location</label>
+                                <input type="text" id="worker-mirror-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="greenfirn/RigControl-public" title="The GitHub repo the server downloads the worker updates from ( owner/repo, or owner/repo@branch ). Used when the mirror is on or Sync now is pressed. Server updates ( Update Server ) always use the default repo.">
+                            </div>
+                        </div>
                         <label class="checkbox-label" title="On: Update Agent, Update Watchdog, Miner-control, Scheduler and Fan-curve installs download from this dashboard server instead of GitHub. The server first checks the repo SHA256SUMS and downloads the repo from GitHub only when it changed, every file is verified against SHA256SUMS. Workers need the server ca.crt ( /etc/rigcontrol/ca.crt, C:\rigcontrol\ca.crt on Windows ) and must reach this server on the dashboard HTTPS port. Needs Update Server > caddy once.">
                             <input type="checkbox" id="worker-mirror-enabled"> <span class="checkbox-text">Worker scripts: download from this server ( agent, watchdog, Miner-control, scheduler, fan )</span>
                         </label>
                         <div class="settings-row-horizontal settings-row-narrow">
-                            <button type="button" class="cmd-btn secondary" id="worker-mirror-sync" title="Check GitHub SHA256SUMS now and download the repo when it changed">Sync now</button>
-                            <span class="input-help" id="worker-mirror-status"></span>
+                            <button type="button" class="cmd-btn secondary" id="worker-mirror-sync" title="Check GitHub SHA256SUMS now and download the repo when it changed">Sync worker files</button>
+                            <button type="button" class="cmd-btn secondary" id="worker-mirror-sync-miners" title="Download the miners of the miner templates ( Linux and Windows, newest known version ) to the server now and verify them, so the workers get them without waiting. Miners that are not in the templates with a download link are saved when a worker first installs them.">Sync miner versions</button>
                         </div>
                         <label class="checkbox-label" title="On: Ubuntu workers get miner downloads from this server. The server downloads each miner archive from the miner's host once, keeps the newest 2 versions per miner and serves them to the workers, which still check the sha256. If the server can not download it the worker install fails ( no fallback to the miner's host ). Needs the Miner-control update on the workers and the server ca.crt.">
                             <input type="checkbox" id="worker-mirror-miners"> <span class="checkbox-text">Miner downloads: workers get miner archives from this server ( Ubuntu )</span>

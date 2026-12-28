@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Push to workers ( Settings > Server > Updates )
+
+**What:** a worker checklist ( every known worker ticked by default, All / None buttons, unticks are remembered while the page is open ) with two buttons. **Push agent update** sends the same agent update the toolbar Update Agent sends ( Windows / full Linux / Pi limited told apart from what the worker reports, offline ones skipped ) to the ticked workers only. **Push miner versions** installs the miner of each ticked Linux worker's flightsheet ( its flightsheet version, else the latest ) from the server cache when miner downloads are on: `miner-control.sh` got `MC_INSTALL_ONLY=1`, which exits right after the miner install, and the command runs it once per existing `miner-control_<cpu|gpu|aux>` service with that service's `OC_FILE`. Nothing is stopped: the install extracts over the miner folder, the running miner keeps its old file and uses the new version at its next restart. The checkbox "restart the miner when it was updated" ( off by default, asks to confirm ) restarts `miner-control_<slot>.service` only for a slot where the install printed `==== Installing` ( a new version went in ) and the install succeeded. Windows workers are skipped for the miner push ( no install-only mode there ), custom service names ( `CPU_SERVICE_NAME` ... ) are not followed.
+
+**Verified:** `node --check`, `bash -n` of `miner-control.sh` and of the generated commands, sandbox run of the generated command with fake `sudo` / `systemctl` / miner-control ( restarts on a new install, not when up to date ). NOT run: on a real worker, in a browser, the install-only mode of the real `miner-control.sh` ( needs Update Miner-control on the worker first ).
+
+## Updates tab: separate Sync worker files and Sync miner versions buttons
+
+**What:** "Sync now" is now **Sync worker files** ( the repo from the update location, as before ). New **Sync miner versions** downloads the miner archives of the miner templates that have a download link ( `install_url` / `install_url_windows` in miners.json, with the newest version the daily check knows, else the template version ) to the server cache and verifies them ( same check as on demand ), progress and failures in Action Output. Miners whose download link is built inside `01-miner_install.sh` ( xmrig, wildrig-multi, bzminer, ... ) are not in the templates with a link, they are cached when a worker first installs them. The title shows both: "Worker updates - files synced <time>, N files; miners synced <time> ( n ok, m failed )". `POST /api/worker-mirror/sync-miners`.
+
+**Verified:** `py_compile` both servers, `node --check`, sandbox test of the target list ( 5 downloads from the shipped miners.json ). NOT run: real downloads, the buttons in a browser.
+
+## Updates tab: sync status in the group title
+
+**What:** the sync status is now in the title of the Worker updates group after a dash ( "Worker updates - synced <time>, N files", "- sync failed: <reason>", "- checking GitHub ..." while Sync now runs ), the separate status line beside the button is gone.
+
+**Verified:** `node --check`. Not seen in a browser.
+
+## Update location box ( Settings > Server > Updates )
+
+**What:** a text box shows the GitHub repo the worker mirror downloads from ( filled with `greenfirn/RigControl-public` ); change it to a fork as `owner/repo` or `owner/repo@branch` ( a github.com link is also accepted ), empty = the default. Saved when the box loses focus, a wrong format is refused with a message. The server's update commands are still recognised and rewritten whatever the location is; Update Server always uses the default repo. A different location is picked up by the next sync ( its `SHA256SUMS` differs ).
+
+**Verified:** `py_compile` both servers, `node --check`, sandbox test of the location parsing. NOT seen in a browser or run on the server; a private fork needs the GitHub Token.
+
 ## Fix: worker mirror address is /dashboard/mirror/...
 
 **What:** the server runs with `BASE_PATH=/dashboard` ( Home Assistant shares the address ), so the mirror routes are at `/dashboard/mirror/status`, `/dashboard/mirror/miner` and `/dashboard/mirror/<token>/...`; my first version used `/mirror/...` and answered Not Found. Mirror URLs sent to workers now include `BASE_PATH`, the Caddy handle is `/dashboard/mirror/*` ( needs `--update --caddy` again ), the Ubuntu `01-miner_install.sh` and the Windows miner-control use `/dashboard` by default ( optional `MIRROR_PATH=` in the agent conf; Ubuntu can set it empty for none, Windows falls back to /dashboard ).

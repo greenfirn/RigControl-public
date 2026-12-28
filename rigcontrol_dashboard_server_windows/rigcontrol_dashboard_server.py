@@ -262,7 +262,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "miners_synced": 0.0, "miners_note": ""}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2946,7 +2946,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5414,7 +5414,14 @@ MIRROR_PORT = os.getenv("RIGCONTROL_MIRROR_PORT", "8081").strip()
 MIRROR_HOST = (os.getenv("RIGCONTROL_MIRROR_HOST", "").strip() or str(MQTT_BROKER or "").strip())
 MIRROR_MAX_AGE = int(os.getenv("RIGCONTROL_MIRROR_MAX_AGE", "120") or 120)
 MIRROR_DIR = BASE_DIR / "mirror"
-MIRROR_RAW = f"https://raw.githubusercontent.com/{MIRROR_REPO}/{MIRROR_BRANCH}"
+MIRROR_RAW = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main"   # what the dashboard's update commands use ( they are rewritten whatever the update location is )
+def mirror_source() -> Tuple[str, str]:
+    """( owner/repo, branch ) the mirror downloads from: Settings > Server > Updates > update location, else the default"""
+    loc = str(worker_mirror.get("repo") or "").strip()
+    m = re.match(r"^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:@([A-Za-z0-9_./-]+))?$", loc)
+    if m:
+        return m.group(1), (m.group(2) or "main")
+    return MIRROR_REPO, MIRROR_BRANCH
 MIRROR_ENV_PASS = "CURL_CA_BUNDLE,RIGCONTROL_RAW_BASE,RIGCONTROL_SUMS_URL,MINER_CONTROL_RAW,MINER_CONTROL_SUMS_URL,RIGCONTROL_WATCHDOG_RAW_BASE,RIGCONTROL_RAW"
 mirror_lock = threading.Lock()
 def _mirror_token() -> str:
@@ -5451,8 +5458,9 @@ def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
     import io, shutil, zipfile
     with mirror_lock:
         gh_token = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+        src_repo, src_branch = mirror_source()
         try:
-            sums_bytes = _mirror_http_get(f"{MIRROR_RAW}/SHA256SUMS", gh_token)
+            sums_bytes = _mirror_http_get(f"https://raw.githubusercontent.com/{src_repo}/{src_branch}/SHA256SUMS", gh_token)
         except Exception as e:
             raise RuntimeError(f"cannot fetch SHA256SUMS from GitHub ( {e} )")
         cur = MIRROR_DIR / "current"
@@ -5466,9 +5474,9 @@ def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
             raise RuntimeError("SHA256SUMS from GitHub lists no files")
         try:
             if gh_token:
-                blob = _mirror_http_get(f"https://api.github.com/repos/{MIRROR_REPO}/zipball/{MIRROR_BRANCH}", gh_token, "application/vnd.github+json")
+                blob = _mirror_http_get(f"https://api.github.com/repos/{src_repo}/zipball/{src_branch}", gh_token, "application/vnd.github+json")
             else:
-                blob = _mirror_http_get(f"https://github.com/{MIRROR_REPO}/archive/refs/heads/{MIRROR_BRANCH}.zip")
+                blob = _mirror_http_get(f"https://github.com/{src_repo}/archive/refs/heads/{src_branch}.zip")
         except Exception as e:
             raise RuntimeError(f"cannot download the repo zip from GitHub ( {e} )")
         try:
@@ -5728,8 +5736,8 @@ async def mirror_miner(u: str = "", s: str = "", r: int = 0):
     return FileResponse(blob, media_type="application/octet-stream", filename=name)
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
-    return {"enabled": bool(worker_mirror.get("enabled")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "files": worker_mirror.get("files") or 0,
-            "error": worker_mirror.get("error") or "", "repo": MIRROR_REPO, "branch": MIRROR_BRANCH, "host": MIRROR_HOST, "port": MIRROR_PORT}
+    return {"enabled": bool(worker_mirror.get("enabled")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
+            "error": worker_mirror.get("error") or "", "repo": "@".join(x for x in (mirror_source()[0], mirror_source()[1] if mirror_source()[1] != "main" else "") if x), "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):
     if "enabled" in payload:
@@ -5738,10 +5746,68 @@ async def worker_mirror_set(payload: dict):
         worker_mirror["miners"] = bool(payload.get("miners"))
     if "verify" in payload:
         worker_mirror["verify"] = bool(payload.get("verify"))
+    if "repo" in payload:
+        loc = str(payload.get("repo") or "").strip()
+        loc = re.sub(r"^https?://(?:www\.)?github\.com/", "", loc).rstrip("/")
+        loc = re.sub(r"\.git$", "", loc)
+        if loc and not re.match(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_./-]+)?$", loc):
+            raise HTTPException(status_code=400, detail="update location must look like owner/repo ( or owner/repo@branch )")
+        worker_mirror["repo"] = "" if loc == f"{MIRROR_REPO}" else loc
     if worker_mirror.get("enabled"):
         _mirror_token()
     await save_all_settings_async()
     return await worker_mirror_status()
+def mirror_miner_targets() -> List[Tuple[str, str, str]]:
+    """( miner, link, checksum link ) of every miner template with a download link ( Linux and Windows ), the newest known version"""
+    out = []
+    try:
+        known = _known_miners()
+    except Exception:
+        return out
+    latest = miner_version_check.get("latest") or {}
+    for name, d in sorted(known.items()):
+        if not isinstance(d, dict):
+            continue
+        ver = str(latest.get(name) or d.get("version") or "").strip()
+        for k, sk in (("install_url", "install_sha256_url"), ("install_url_windows", "install_sha256_url_windows")):
+            url = str(d.get(k) or "").strip()
+            if not url or (not ver and "%VERSION%" in url):
+                continue
+            url = url.replace("%VERSION%", ver)
+            sha = str(d.get(sk) or "").strip().replace("%INSTALL_URL%", url).replace("%VERSION%", ver)
+            out.append((name, url, sha))
+    return out
+mirror_miners_running = {"on": False}
+@router.post("/api/worker-mirror/sync-miners")
+async def worker_mirror_sync_miners():
+    if mirror_miners_running["on"]:
+        return {"ok": False, "error": "a miner sync is already running"}
+    mirror_miners_running["on"] = True
+    ok = bad = 0
+    try:
+        targets = mirror_miner_targets()
+        await push_action_notice_to_ws(f"Miner mirror: syncing {len(targets)} miner downloads to the server")
+        for name, url, sha in targets:
+            bad_url = _mirror_miner_check_url(url)
+            try:
+                if bad_url:
+                    raise RuntimeError(bad_url)
+                _blob, note = await asyncio.to_thread(mirror_miner_fetch_blocking, url, sha, False)
+                ok += 1
+                if note.startswith("UNVERIFIED"):
+                    await push_action_notice_to_ws(f"Miner mirror: {name} {note}", fail=True)
+            except Exception as e:
+                bad += 1
+                await push_action_notice_to_ws(f"Miner mirror: {name} {url.rsplit('/', 1)[-1]} failed: {e}", fail=True)
+        worker_mirror["miners_synced"] = time.time()
+        worker_mirror["miners_note"] = f"{ok} ok" + (f", {bad} failed" if bad else "")
+        await save_all_settings_async()
+        await push_action_notice_to_ws(f"Miner mirror: sync done, {worker_mirror['miners_note']}", fail=bool(bad))
+    finally:
+        mirror_miners_running["on"] = False
+    out = await worker_mirror_status()
+    out["ok"] = bad == 0
+    return out
 @router.post("/api/worker-mirror/sync")
 async def worker_mirror_sync():
     err = await mirror_ensure_fresh(force=True)

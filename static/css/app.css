@@ -12152,3 +12152,5 @@ body:not(.subtabs-pill) #profit-sub-tabs {
     flex-wrap: nowrap;
     align-items: flex-start;
 }
+
+.worker-push-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; max-height: 150px; overflow-y: auto; }

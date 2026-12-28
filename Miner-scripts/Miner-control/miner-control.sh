@@ -155,6 +155,11 @@ for f in "${INCLUDES[@]}"; do
     [[ -f "$f" ]] || { echo "Missing include: $f"; exit 1; }
     source "$f"
 done
+# MC_INSTALL_ONLY=1 ( the dashboard's Push miner versions ): the miner install above is all that is wanted, nothing is started or stopped
+if [[ -n "${MC_INSTALL_ONLY:-}" ]]; then
+    echo "[install-only] miner install finished, nothing started or stopped"
+    exit 0
+fi
 # Flightsheet lists ( comma separated ) replace the matching docker list from the conf, when filled.
 # TARGET_IMAGE / TARGET_CONTAINER = watch, IGNORE_IMAGE / IGNORE_CONTAINER = ignored ( contains ). Empty = the conf list stays.
 _fs_list_override() {
