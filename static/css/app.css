@@ -12153,7 +12153,7 @@ body:not(.subtabs-pill) #profit-sub-tabs {
     align-items: flex-start;
 }
 
-.worker-push-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; max-height: 150px; overflow-y: auto; }
+
 /* Settings > Server > Updates: the label sits above, the box and the Default / Save and test buttons are one row below it */
 .worker-repo-block { width: 100%; }
 .worker-repo-block label { display: block; margin-bottom: 4px; font-size: var(--font-size-label); color: var(--text-secondary); font-weight: 500; }

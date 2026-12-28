@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Automatic worker update options moved to the Miner Versions tab
+
+**What:** the three automatic options ( auto update the workers' miner versions, restart the miners when updated, include container miners ) moved from Push to workers to the Miner Versions tab, under Check Miner Versions. Push to workers keeps the worker selector, the two push buttons and their restart / container checkboxes.
+
+**Verified:** HTML placement checked, element ids unchanged so the JS is untouched. Not seen in a browser.
+
+## Push to workers uses the standard worker selector
+
+**What:** the worker checklist ( with All / None ) in Settings > Server > Updates > Push to workers is now the standard worker dropdown ( -Workers- / -Select All- / -Clear Selected- and one tick per worker, like the GitHub Token tab ). All workers are chosen by default, the choice is saved on the server and is the worker list the automatic update uses. -Workers- ( nothing chosen ) means the workers selected in the main list for the Push buttons, the automatic update then uses all workers.
+
+**Verified:** `node --check`, the choose / save / target logic run in node with stubs. Not seen in a browser.
+
+## Check Miner Versions is its own tab after Updates
+
+**What:** Settings > Server has a new "Miner Versions" tab right after Updates with the Check Miner Versions group ( moved out of the Updates tab ). Updates keeps Worker updates and Push to workers.
+
+**Verified:** `node --check`, HTML placement checked. Not seen in a browser.
+
 ## Push to workers and Check Miner Versions were in the wrong tab
 
 **What:** the Push to workers and Check Miner Versions groups were in the Settings > Browser panel in `index.html`, not in Settings > Server > Updates, so the Updates tab only showed Worker updates. They are now at the end of the Updates panel.

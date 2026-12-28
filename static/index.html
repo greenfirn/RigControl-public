@@ -3999,6 +3999,7 @@
             <div class="settings-main-tabs settings-sub-tabs hidden" id="settings-server-subtabs">
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-server" data-tab-panel="server">Settings</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-updates" data-tab-panel="updates">Updates</button>
+                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-minerversions" data-tab-panel="minerversions">Miner Versions</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-templates" data-tab-panel="templates">Templates</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-backups" data-tab-panel="backups">Backups</button>
                 <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-githubtoken" data-tab-panel="githubtoken">GitHub Token</button>
@@ -4412,10 +4413,17 @@
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">Push to workers</div>
                         <div class="settings-row-horizontal settings-row-narrow">
-                            <button type="button" class="cmd-btn secondary" id="worker-push-all" title="Tick every worker">All</button>
-                            <button type="button" class="cmd-btn secondary" id="worker-push-none" title="Untick every worker">None</button>
+                            <div class="field-group fs-apply-to-group svc-apply-to" data-key="push">
+                                <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" id="worker-push-toggle" title="Choose the workers Push agent update and Push miner versions act on. All workers are chosen by default. The chosen workers are also the ones the automatic update uses. -Workers- ( nothing chosen ) uses the workers selected in the main list for the push buttons.">Workers</button>
+                                <div class="fs-apply-to-list hidden svc-apply-to-list">
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                    <div class="fs-apply-to-sep"></div>
+                                    <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                                </div>
+                            </div>
                         </div>
-                        <div id="worker-push-list" class="worker-push-list"></div>
                         <div class="settings-row-horizontal settings-row-narrow">
                             <button type="button" class="cmd-btn secondary" id="worker-push-agent" title="Update the agent on the ticked workers now ( Windows, full Linux and Pi limited are told apart from what each worker reports; offline workers are skipped ). The agents keep their settings and restart when done. Uses the mirror when it is on.">Push agent update</button>
                             <button type="button" class="cmd-btn secondary" id="worker-push-miners" title="Install the miner of each ticked Linux worker's flightsheet now ( its flightsheet version, else the latest ), from the server cache when miner downloads are on. Nothing is stopped or restarted: the running miner keeps running and uses the new version at its next restart. Needs the Miner-control update on the worker. Windows workers are skipped.">Push miner versions</button>
@@ -4426,18 +4434,13 @@
                         <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers the agent flags as running a miner; needs the agent update ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
                             <input type="checkbox" id="worker-push-containers"> <span class="checkbox-text">Miner versions: include container miners with the restart</span>
                         </label>
-                        <label class="checkbox-label" title="After each miner version check ( and the cache update above, when that is on ) the server installs the miners on the ticked Linux workers that are online, like Push miner versions: nothing is stopped, the miner uses the new version at its next restart. Windows and offline workers are skipped.">
-                            <input type="checkbox" id="worker-auto-workers"> <span class="checkbox-text">Auto update the workers' miner versions from the cache ( ticked workers, after each version check )</span>
-                        </label>
-                        <label class="checkbox-label" title="For the auto update: restart a worker's miner service ( cpu / gpu / aux ) when the install put a new miner version in, which interrupts mining for a moment. Off ( default ): no restart.">
-                            <input type="checkbox" id="worker-auto-restart"> <span class="checkbox-text">Auto update: restart the miners when updated</span>
-                        </label>
-                        <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers they report ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
-                            <input type="checkbox" id="worker-auto-containers"> <span class="checkbox-text">Auto update: include container miners with the restart</span>
-                        </label>
-                        <div class="input-help">All workers are ticked by default, the ticks are also the workers the automatic update uses. The agent update and the miner install run on each worker; results appear in Action Output.</div>
+                                                                                                <div class="input-help">All workers are chosen by default, the chosen workers are also the workers the automatic update uses. The agent update and the miner install run on each worker; results appear in Action Output.</div>
                     </div>
                 </div>
+                </div>
+            </div>
+            <div class="settings-main-tab-panel hidden" data-tab-panel="minerversions">
+                <div class="server-settings-groups">
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">Check Miner Versions</div>
@@ -4466,6 +4469,17 @@
                             <div class="input-help">GitHub rate limit token: see Settings > Server > GitHub Token</div>
                             <div class="input-help" id="miner-check-status"></div>
                         </div>
+                        <div class="color-scheme-group-title" style="margin-top:14px">Automatic update of the workers</div>
+                        <label class="checkbox-label" title="After each miner version check ( and the cache update in the Updates tab, when that is on ) the server installs the miners on the chosen Linux workers that are online, like Push miner versions: nothing is stopped, the miner uses the new version at its next restart. Windows and offline workers are skipped.">
+                            <input type="checkbox" id="worker-auto-workers"> <span class="checkbox-text">Auto update the workers' miner versions from the cache ( chosen workers, after each version check )</span>
+                        </label>
+                        <label class="checkbox-label" title="For the auto update: restart a worker's miner service ( cpu / gpu / aux ) when the install put a new miner version in, which interrupts mining for a moment. Off ( default ): no restart.">
+                            <input type="checkbox" id="worker-auto-restart"> <span class="checkbox-text">Auto update: restart the miners when updated</span>
+                        </label>
+                        <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers they report ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
+                            <input type="checkbox" id="worker-auto-containers"> <span class="checkbox-text">Auto update: include container miners with the restart</span>
+                        </label>
+                        <div class="input-help">After each miner version check the server installs the miners on the workers chosen in Settings > Server > Updates > Push to workers ( online Linux workers ). The restart options only apply to this automatic update.</div>
                     </div>
                 </div>
                 </div>

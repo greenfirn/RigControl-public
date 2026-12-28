@@ -11886,7 +11886,7 @@ function coinsAddClose() {
     document.getElementById("coins-add-modal")?.classList.add("hidden");
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups" || tabName === "updates" || tabName === "githubtoken";
+    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups" || tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken";
     const minersGroup = tabName === "miners" || tabName === "mappings";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : minersGroup ? "miners" : tabName));
@@ -11911,7 +11911,7 @@ function switchSettingsMainTab(tabName) {
         currencyFill();
     }
     if (tabName === "updates") { loadWorkerMirror(); renderWorkerPushList(); }
-    if (tabName === "updates" || tabName === "githubtoken") {
+    if (tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
     if (tabName === "docs") {
@@ -11942,7 +11942,7 @@ function switchSettingsMainTab(tabName) {
             loadMappingsConfigTab();
         }
     }
-    document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "updates" || tabName === "githubtoken");
+    document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken");
     document.getElementById("backups-toolbar-frame")?.classList.toggle("hidden", tabName !== "backups");
     document.getElementById("server-toolbar-frame")?.classList.toggle("hidden", tabName !== "server");
     fitSettingsWidthToBackupsToolbar(tabName === "backups");
@@ -17176,6 +17176,7 @@ function svcUpdateLabel(wrap) {
     const btn = wrap.querySelector(".svc-apply-to-toggle");
     if (btn) btn.textContent = set.size === 0 ? "Workers" : set.size === 1 ? Array.from(set)[0] : `${set.size} workers`;
     wrap.querySelector(".svc-apply-to-workers-option")?.classList.toggle("fs-apply-to-active", set.size === 0);
+    if (wrap.dataset.key === "push" && !pushSyncing) savePushFromSet();
 }
 function svcPopulate(wrap) {
     const container = wrap.querySelector(".svc-apply-to-workers");
@@ -27735,36 +27736,32 @@ function pushMinersCommand(restart) {
     return String.raw`for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n 's/^Environment="OC_FILE=\(.*\)"/\1/p' "$u" | head -n1); [ -f "$o" ] || continue; echo "== $s ( $o ) =="; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then echo "$out" | tail -n 25; ` + tail + String.raw`; else echo "$out" | tail -n 25; echo "miner install failed for $s, not restarted"; fi; done`;
 }
 const pushUnticked = new Set();
+let pushSyncing = false;
+// the Push to workers dropdown is the standard worker selector ( svcApplyTo.push ), all workers chosen by default; the workers left out are saved server side ( push_exclude ) for the automatic update
+function pushWorkerNames() { return Object.keys(rigsState || {}).filter((n) => n !== "rigs"); }
 function renderWorkerPushList() {
-    const box = document.getElementById("worker-push-list");
-    if (!box) return;
-    const names = Object.keys(rigsState || {}).sort((a, b) => a.localeCompare(b));
-    box.textContent = "";
-    names.forEach((n) => {
-        const lab = document.createElement("label");
-        lab.className = "checkbox-label";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.value = n;
-        cb.checked = !pushUnticked.has(n);
-        cb.addEventListener("change", () => { if (cb.checked) pushUnticked.delete(n); else pushUnticked.add(n); savePushExclude(); });
-        const sp = document.createElement("span");
-        sp.className = "checkbox-text";
-        sp.textContent = n;
-        lab.append(cb, sp);
-        box.appendChild(lab);
-    });
-    if (!names.length) box.textContent = "No workers known yet";
+    const wrap = document.querySelector('.svc-apply-to[data-key="push"]');
+    if (!wrap) return;
+    pushSyncing = true;
+    svcApplyTo.push = new Set(pushWorkerNames().filter((n) => !pushUnticked.has(n)));
+    svcUpdateLabel(wrap);
+    pushSyncing = false;
+}
+function savePushFromSet() {
+    const set = svcApplyTo.push || new Set();
+    pushUnticked.clear();
+    if (set.size > 0) pushWorkerNames().filter((n) => !set.has(n)).forEach((n) => pushUnticked.add(n));
+    savePushExclude();
 }
 function savePushExclude() {
-    fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ push_exclude: Array.from(pushUnticked) }) }).catch((e) => console.error("saving the worker ticks failed", e));
+    fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ push_exclude: Array.from(pushUnticked) }) }).catch((e) => console.error("saving the workers failed", e));
 }
 function pushTargets() {
-    return Array.from(document.querySelectorAll("#worker-push-list input[type=checkbox]:checked")).map((c) => c.value);
+    return svcTargets("push");
 }
 function pushAgentUpdate() {
     const names = pushTargets();
-    if (!names.length) { alert("No workers ticked"); return; }
+    if (!names.length) { alert("No workers chosen"); return; }
     const groups = groupByAgentKind(names);
     const todo = UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length);
     if (!todo.length) { alert("None of the ticked workers reported which agent it runs ( offline or no data )"); return; }
@@ -27780,7 +27777,7 @@ function pushAgentUpdate() {
 }
 function pushMinerVersions() {
     const names = pushTargets();
-    if (!names.length) { alert("No workers ticked"); return; }
+    if (!names.length) { alert("No workers chosen"); return; }
     const groups = groupByAgentKind(names);
     const linux = [...groups.full, ...groups.pi];
     const skipped = [...groups.windows, ...groups.unknown];
@@ -27795,8 +27792,6 @@ function pushMinerVersions() {
     if (containers) restartContainersExperimental("all", linux, true);
 }
 (function initWorkerPush() {
-    document.getElementById("worker-push-all")?.addEventListener("click", () => { pushUnticked.clear(); renderWorkerPushList(); savePushExclude(); });
-    document.getElementById("worker-push-none")?.addEventListener("click", () => { Object.keys(rigsState || {}).forEach((n) => pushUnticked.add(n)); renderWorkerPushList(); savePushExclude(); });
     document.getElementById("worker-push-agent")?.addEventListener("click", pushAgentUpdate);
     document.getElementById("worker-push-miners")?.addEventListener("click", pushMinerVersions);
 })();
