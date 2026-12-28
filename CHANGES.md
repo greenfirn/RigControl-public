@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner mirror sync: a progress line per miner
+
+**What:** the cache sync now posts "Miner mirror: n/7 name file ok" after each download, so a slow or stuck download is visible before "sync done". Both servers.
+
+**Verified:** AST parse only.
+
+## Miner Versions tab: Save and Check now in a toolbar, Check now says which auto updates ran
+
+**What:** Save and Check now moved from the Check group into a grey bordered toolbar at the bottom of the Miner Versions tab. After a check the server now posts "Miner version check done. Auto update of the server cache: on/off, auto update of the workers: on/off" in Action Output, so it is clear whether the ticked auto updates were seen. Both servers.
+
+**Verified:** Python AST parse of both servers. Not run in a browser or on a server. If it says "off" with the boxes ticked, the server still has the old code that did not return the auto_* settings: run --update --all on it.
+
 ## Agent update and Push miner versions: one pass / fail line per worker
 
 **What:** the agent update ( toolbar Update Agent and Push agent update ) and Push miner versions now show one line per worker in Action Output: "worker: OK" or "worker: failed (exit n) - last line of its output"; Push miner versions adds the `RESULT: updated=... current=... failed=...` line. The whole output of each worker stays in the Status Log ( hover the line ). Why the whole output showed at all: when many workers answer at once ( 10 agent updates ) the replies are saved in the Status Log one request each, and some of those saves failed ( parallel inserts into the sqlite file ), and a reply that could not be saved was printed in full. The server now saves them one at a time ( retries when the database is locked ), the terse line is also what a reply that could not be saved shows. Both servers. The summary line is unchanged. Not changed: Send Cmd, and other commands, still show the full reply.

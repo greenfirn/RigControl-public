@@ -3888,9 +3888,11 @@ async def check_miner_versions():
             + (f", {len(failed)} could not be checked ( {', '.join(failed)} )" if failed else "")
             + (": " + ", ".join(f"{u['name']} {u['latest']} ( {', '.join(w['rig'] + ' ' + w['current'] for w in u['workers'])} )" for u in ups) if ups else "") + auto_note)
         await push_miner_updates()
-        if worker_mirror.get("auto_miners"):
+        _am, _aw = bool(worker_mirror.get("auto_miners")), bool(worker_mirror.get("auto_workers"))
+        await push_action_notice_to_ws("Miner version check done. Auto update of the server cache: " + ("on" if _am else "off") + ", auto update of the workers: " + ("on" if _aw else "off"))
+        if _am:
             await mirror_sync_miners_run()
-        if worker_mirror.get("auto_workers"):
+        if _aw:
             await mirror_push_miners_auto()
     except Exception as e:
         log(f"[MinerVersions] Check failed: {e}")
@@ -6012,6 +6014,8 @@ async def mirror_sync_miners_run() -> Tuple[int, int]:
                 ok += 1
                 if note.startswith("UNVERIFIED"):
                     await push_action_notice_to_ws(f"Miner mirror: {name} {note}", fail=True)
+                else:
+                    await push_action_notice_to_ws(f"Miner mirror: {ok + bad}/{len(targets)} {name} {url.rsplit('/', 1)[-1]} ok")
             except Exception as e:
                 bad += 1
                 await push_action_notice_to_ws(f"Miner mirror: {name} {url.rsplit('/', 1)[-1]} failed: {e}", fail=True)

@@ -12160,3 +12160,5 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 .worker-repo-row { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
 .worker-repo-row input { flex: 1 1 auto; min-width: 0; margin: 0; }
 .worker-repo-row .cmd-btn { flex: 0 0 auto; white-space: nowrap; margin: 0; }
+
+.settings-tab-toolbar { display: flex; gap: 8px; align-items: center; margin-top: 14px; padding: 8px 10px; border: 1px solid #888; border-radius: 6px; background: rgba(128,128,128,0.15); }

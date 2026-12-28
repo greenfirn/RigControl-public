@@ -4463,10 +4463,6 @@
                                 <input type="time" id="miner-check-time" class="fs-field-input miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input miner-check-time" />
                                 <span class="input-help">daily, server time</span>
                             </div>
-                            <div class="miner-check-row">
-                                <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
-                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now">Check now</button>
-                            </div>
                             <div class="input-help">GitHub rate limit token: see Settings > Server > GitHub Token</div>
                             <div class="input-help" id="miner-check-status"></div>
                         </div>
@@ -4498,6 +4494,10 @@
                         <div class="input-help">After each miner version check the server installs the miners on the workers chosen above ( online Linux workers ). The worker selector here is only for the automatic update ( nothing chosen = all workers ), Push to workers in the Updates tab has its own.</div>
                     </div>
                 </div>
+                </div>
+                <div class="settings-tab-toolbar">
+                    <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
+                    <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now, then run the automatic updates that are ticked">Check now</button>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="githubtoken">
