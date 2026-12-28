@@ -5469,7 +5469,7 @@ def _mirror_parse_sums(text: str) -> Dict[str, str]:
     for line in text.splitlines():
         m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(\S.*)$", line.strip())
         if m:
-            p = m.group(2).strip().lstrip("./")
+            p = re.sub(r"^(?:\./)+", "", m.group(2).strip())   # only a leading ./ ( lstrip would also eat the dot of .gitattributes )
             if p and not p.startswith("/") and ".." not in p.split("/"):
                 sums[p] = m.group(1).lower()
     return sums

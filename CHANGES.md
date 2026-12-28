@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fix: the real cause of ".gitattributes is listed in SHA256SUMS but missing in the repo zip"
+
+**What:** the SHA256SUMS reader removed leading dots with `lstrip("./")`, which strips every leading `.` and `/` character, so `.gitattributes` and `.gitignore` became `gitattributes` / `gitignore` and were never found in the repo zip ( where they do exist ). Only a leading `./` is removed now, dotfiles are found and verified normally. The earlier "skip .gitattributes / .gitignore when listed but missing" stays as a safety net. This also stopped Update Server ( with a private location it syncs the mirror first ). Both servers.
+
+**Verified:** `py_compile`; the SHA256SUMS parser run on sample lines: `.gitattributes`, `./.gitignore` and normal paths keep their names, `../evil` is refused. NOT run against the real repo zip.
+
 ## Update Server / server compare with a private Update location
 
 **What:** when Save and test found that the Update location needs the token, Update Server and the server compare ( `--update`, `--all`, ... ) download from the dashboard server's own copy of the repo ( synced from the private repo with the token, the same mirror the workers use ) instead of raw.githubusercontent.com: the server syncs first, then the command is pointed at `https://<server>:8081/dashboard/mirror/...` with the CA, `RIGCONTROL_RAW_ROOT` and `RIGCONTROL_ZIP_URL`. The token never goes into a command. The mirror routes also serve when the location needs the token, even with the worker scripts switch off. A public location behaves as before ( GitHub / the Update location directly ). The worker that runs the dashboard server needs `/etc/rigcontrol/ca.crt` ( the command stops with a message if not ). Both servers. Help text and guide updated.
