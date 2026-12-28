@@ -3877,7 +3877,9 @@ async def check_miner_versions():
         _am, _aw = bool(worker_mirror.get("auto_miners")), bool(worker_mirror.get("auto_workers"))
         await push_action_notice_to_ws("Miner version check done. Auto update of the server cache: " + ("on" if _am else "off") + ", auto update of the workers: " + ("on" if _aw else "off"))
         if _am:
-            await mirror_sync_miners_run()
+            _ok, _bad = await mirror_sync_miners_run()
+            if _bad < 0:
+                await push_action_notice_to_ws("Auto update of the server cache skipped: a miner sync is already running", fail=True)
         if _aw:
             await mirror_push_miners_auto()
     except Exception as e:
@@ -6008,7 +6010,10 @@ async def mirror_sync_miners_run() -> Tuple[int, int]:
             try:
                 if bad_url:
                     raise RuntimeError(bad_url)
-                _blob, note = await asyncio.to_thread(mirror_miner_fetch_blocking, url, sha, False)
+                try:
+                    _blob, note = await asyncio.wait_for(asyncio.to_thread(mirror_miner_fetch_blocking, url, sha, False), 420)
+                except asyncio.TimeoutError:
+                    raise RuntimeError("no answer from the download after 7 minutes, skipped")
                 ok += 1
                 if note.startswith("UNVERIFIED"):
                     await push_action_notice_to_ws(f"Miner mirror: {name} {note}", fail=True)

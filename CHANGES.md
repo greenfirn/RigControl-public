@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions tab: no second thin border around the contents
+
+**What:** the 1px border and padding of the group inside the tab are removed on the Miner Versions tab only ( the grey frame around the tab stays ).
+
+**Verified:** not looked at in a browser.
+
+## Miner Versions toolbar: explicit frame border
+
+**What:** `#minerversions-toolbar-frame` has its own rule ( 2px `--border-frame`, radius, padding, margin ) so it cannot lose the border to another rule.
+
+**Verified:** not looked at in a browser. If it still shows no border after Ctrl+F5, the cause is somewhere else and I need a screenshot.
+
+## Miner Versions toolbar uses the same frame as the other tabs
+
+**What:** Save and Check now are in a `tab-toolbar-frame settings-bottom-toolbar` like the Server tab ( theme border and colours ), shown only on the Miner Versions tab; my own grey `.settings-tab-toolbar` rule is removed. Save has the same green OK style as Apply.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Miner cache sync: a stuck download no longer blocks the auto update of the workers
+
+**What:** each miner download in the cache sync gives up after 7 minutes ( was: no limit, so one stalled download kept the sync running and the worker install after it never started ). A sync skipped because one is already running now says so in Action Output. Both servers.
+
+**Verified:** AST parse only. This is my best explanation of the missing worker step ( the 3:50 log ended at "syncing 7 miner downloads" ), not confirmed.
+
 ## Update Server with a private Update location: direct download, no server copy
 
 **What:** a private Update location no longer goes through the server's mirror copy. The command reads the token on the worker from the dashboard container itself ( `docker exec rigcontrol-ws`, same order as the server: saved Update location token, PRIVATE_UPDATE_TOKEN, saved GitHub token, GITHUB_TOKEN ), so it is never in the command text, and downloads install.sh and SHA256SUMS from the GitHub API. `install.sh` and `compare-server-files.sh` got `ghfetch` and use RIGCONTROL_TOKEN for the SHA256SUMS and zip / file downloads ( the token is only sent to api.github.com ). `mirror_wants` is false for server commands now. Both servers.
