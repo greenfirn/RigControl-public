@@ -27595,6 +27595,10 @@ if (window.hasOwnProperty('webSocketInitialized')) {
 for (const [key, info] of Object.entries(FS_RAW_KEY_MAP)) {
     FS_FIELD_ID_TO_KEY[info.id] = { key, type: info.type };
 }
+function onPageReady(fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
+    else fn();
+}
 // Settings > Server > Worker updates: the workers download their updates from this server ( a verified copy of the repo ) instead of GitHub
 function renderWorkerMirror(j) {
     const cb = document.getElementById("worker-mirror-enabled");
@@ -27631,7 +27635,7 @@ async function loadWorkerMirror() {
         renderWorkerMirror(await res.json());
     } catch (e) { console.error("worker mirror status failed", e); }
 }
-(function initWorkerMirror() {
+onPageReady(function initWorkerMirror() {
     const cb = document.getElementById("worker-mirror-enabled");
     const btn = document.getElementById("worker-mirror-sync");
     if (cb) cb.addEventListener("change", async () => {
@@ -27728,7 +27732,7 @@ async function loadWorkerMirror() {
         } catch (e) { if (st) st.textContent = "Worker updates - sync failed: " + e; }
         btn.disabled = false;
     });
-})();
+});
 
 // Settings > Server > Updates > Push to workers: a worker checklist ( all ticked by default ), agent update and miner install ( no restart )
 function pushMinersCommand(restart) {
@@ -27803,7 +27807,7 @@ function pushMinerVersions() {
     if (skipped.length) setActionOutput(`Skipped ( Windows or offline ): ${skipped.join(", ")}`);
     if (containers) restartContainersExperimental("all", linux, true);
 }
-(function initWorkerPush() {
+onPageReady(function initWorkerPush() {
     document.getElementById("worker-push-agent")?.addEventListener("click", pushAgentUpdate);
     document.getElementById("worker-push-miners")?.addEventListener("click", pushMinerVersions);
-})();
+});

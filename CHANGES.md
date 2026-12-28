@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fix: the Updates tab buttons and checkboxes did nothing
+
+**What:** `app.js` is loaded in the page head, and the Worker updates and Push to workers code ran when the script was loaded, before the page existed, so none of its buttons and checkboxes ( Save and test, Default, Sync worker files, Sync miner versions, the checkboxes, Push agent update, Push miner versions ) had a click handler. They now start when the page is ready.
+
+**Verified:** `node --check`. Not run in a browser.
+
 ## Miner Versions tab has its own worker selector
 
 **What:** Push to workers ( Updates tab ) and the automatic update ( Miner Versions tab ) have independent worker selectors. The Miner Versions list is saved as `auto_exclude` and is what the automatic miner update uses; Push to workers ( `push_exclude` ) is only for the two push buttons. Until the new list is saved once, the automatic update keeps using the old shared list. Both servers.
