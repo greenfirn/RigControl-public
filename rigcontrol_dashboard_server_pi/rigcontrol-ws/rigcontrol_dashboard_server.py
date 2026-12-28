@@ -5506,6 +5506,8 @@ def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
         shutil.rmtree(new, ignore_errors=True)
         try:
             for rel, want in sums.items():
+                if rel not in names and rel.rsplit("/", 1)[-1] in (".gitattributes", ".gitignore"):
+                    continue   # git settings files: not part of a GitHub download of every repo and not needed by the workers
                 if rel not in names:
                     raise RuntimeError(f"{rel} is listed in SHA256SUMS but missing in the repo zip ( was it pushed after running make-sha256sums? )")
                 data = zf.read(names[rel])

@@ -43,7 +43,7 @@ verify_tree() {
     while IFS= read -r line; do
         want="${line%% *}"; f="${line#*  }"
         [ -n "$f" ] || continue
-        if [ ! -f "$TOP/$f" ]; then echo "MISSING $f ( listed in SHA256SUMS, not in the download )" >&2; bad=1; continue; fi
+        if [ ! -f "$TOP/$f" ]; then case "${f##*/}" in .gitattributes|.gitignore) continue ;; esac; echo "MISSING $f ( listed in SHA256SUMS, not in the download )" >&2; bad=1; continue; fi
         got="$(sha256sum < "$TOP/$f" | cut -d' ' -f1)"
         if [ "$got" = "$want" ]; then n=$((n + 1)); else echo "REFUSED $f  sha256 DOES NOT MATCH SHA256SUMS ( ${got:0:12}... vs ${want:0:12}... )" >&2; bad=1; fi
     done < "$sums"
