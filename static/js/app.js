@@ -5115,7 +5115,7 @@ function fmtUptime(sec) {
 }
 const STATUS_TIMESTAMP_IDS = [
     "fs-status", "oc-status", "wdconfig-status",
-    "saved-cmd-status", "backups-status", "statuslog-status",
+    "saved-cmd-status", "backups-status", "updates-status", "statuslog-status",
     "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "general-settings-status", "coins-config-status",
     "stats-status",
 ];
@@ -11902,7 +11902,7 @@ function switchSettingsMainTab(tabName) {
     document.querySelectorAll("#refresh-modal .settings-main-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
-    ["general-settings-status", "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "coins-config-status", "backups-status"].forEach((id) => {
+    ["general-settings-status", "agentconf-status", "templates-config-status", "miners-config-status", "mappings-config-status", "coins-config-status", "backups-status", "updates-status"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.textContent = "";
     });
@@ -27603,6 +27603,10 @@ if (window.hasOwnProperty('webSocketInitialized')) {
 for (const [key, info] of Object.entries(FS_RAW_KEY_MAP)) {
     FS_FIELD_ID_TO_KEY[info.id] = { key, type: info.type };
 }
+function setUpdatesStatus(text) {
+    const el = document.getElementById("updates-status");
+    if (el) el.textContent = text || "";
+}
 function onPageReady(fn) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
     else fn();
@@ -27687,7 +27691,7 @@ onPageReady(function initWorkerMirror() {
     if (repBtn && rep) repBtn.addEventListener("click", async () => {
         const st = document.getElementById("worker-mirror-status");
         repBtn.disabled = true;
-        if (st) st.textContent = "Worker updates - saving and testing the update location ...";
+        setUpdatesStatus("saving and testing the update location ...");
         setActionOutput("Update location: saving and testing ...", false);
         try {
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo: rep.value }) });
@@ -27703,10 +27707,10 @@ onPageReady(function initWorkerMirror() {
             const t = await tr.json().catch(() => ({}));
             const msg = t.message || (tr.ok ? "no answer from the server" : `the server answered ${tr.status} ( ${t.detail || "update the dashboard server: --update --all"} )`);
             const ok = tr.ok && !!t.ok;
-            if (st) st.textContent = `Worker updates - update location saved, ${ok ? "" : "TEST FAILED: "}${msg}`;
+            setUpdatesStatus(`update location saved, ${ok ? "" : "TEST FAILED: "}${msg}`);
             setActionOutput(`Update location: ${ok ? "" : "TEST FAILED: "}${msg}`, !ok);
         } catch (e) {
-            if (st) st.textContent = "Worker updates - update location test failed: " + e;
+            setUpdatesStatus("update location test failed: " + e);
         } finally {
             repBtn.disabled = false;
         }
@@ -27721,23 +27725,25 @@ onPageReady(function initWorkerMirror() {
     const mbtn = document.getElementById("worker-mirror-sync-miners");
     if (mbtn) mbtn.addEventListener("click", async () => {
         const st = document.getElementById("worker-mirror-status");
-        if (st) st.textContent = "Worker updates - syncing miner downloads to the server ( progress in Action Output ) ...";
+        setUpdatesStatus("syncing miner downloads to the server ( progress in Action Output ) ...");
         mbtn.disabled = true;
         try {
             const res = await fetch(`${API}/api/worker-mirror/sync-miners`, { method: "POST" });
             const j = await res.json();
-            if (j && j.error) { alert(j.error); loadWorkerMirror(); } else renderWorkerMirror(j);
-        } catch (e) { if (st) st.textContent = "Worker updates - miner sync failed: " + e; }
+            if (j && j.error) { alert(j.error); loadWorkerMirror(); setUpdatesStatus(String(j.error)); } else { renderWorkerMirror(j); setUpdatesStatus("miner downloads synced" + (j.miners_note ? ` ( ${j.miners_note} )` : "")); }
+        } catch (e) { setUpdatesStatus("miner sync failed: " + e); }
         mbtn.disabled = false;
     });
     if (btn) btn.addEventListener("click", async () => {
         const st = document.getElementById("worker-mirror-status");
-        if (st) st.textContent = "Worker updates - syncing worker files from GitHub ...";
+        setUpdatesStatus("syncing worker files ...");
         btn.disabled = true;
         try {
             const res = await fetch(`${API}/api/worker-mirror/sync`, { method: "POST" });
-            renderWorkerMirror(await res.json());
-        } catch (e) { if (st) st.textContent = "Worker updates - sync failed: " + e; }
+            const j = await res.json();
+            renderWorkerMirror(j);
+            setUpdatesStatus(j.error ? `files sync failed: ${j.error}` : "worker files synced");
+        } catch (e) { setUpdatesStatus("sync failed: " + e); }
         btn.disabled = false;
     });
 });

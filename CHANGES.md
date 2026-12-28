@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Updates tab status in the header after "( n ) workers selected -"
+
+**What:** Save and test, Sync worker files and Sync miner versions now show their progress and result in the Settings header after "( n ) workers selected - ", like the other settings tabs ( new `updates-status`, cleared when the tab changes ). The Worker updates group title keeps the last sync times.
+
+**Verified:** `node --check`. Not seen in a browser.
+
 ## Fix: Sync miner versions 404 for the keryx miners, Windows build released later
 
 **What:** the miner mirror sync built wrong links for keryx-miner and keryx-miner-supr ( `keryx-miner-vv0.6.4-PoM-...`, `...-modern-v0.18.5-...` ): a version with a leading "v" ( in the miners.json on the server or the latest found ) was put into links that already have the v. The sync now strips a leading v from the version. Also, for GitHub release links the sync uses the newest of the last 10 releases that really has the file the link names, so keryx-miner-supr Windows ( released later, `keryx-miner-supr-windows-nvidia-pom.zip` is only in v0.19.1 while Linux is v0.19.3 ) gets 0.19.1 and Linux gets 0.19.3. Windows workers ask the same way ( `/mirror/latest?repo=&asset=`, or the GitHub releases list without the mirror ). Added the Windows download links of keryx-miner ( win64-amd64.zip ) and keryx-miner-supr ( windows-nvidia-pom.zip ) to `static/config/miners.json` ( `--update --jsons` to replace the server copy ). Both servers.
