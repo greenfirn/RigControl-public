@@ -7,6 +7,7 @@ set "FAIL=0"
 set "NOPAUSE="
 if /i "%~1"=="--nopause" set "NOPAUSE=1"
 set "BASE=https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
+if defined RIGCONTROL_RAW_BASE set "BASE=%RIGCONTROL_RAW_BASE%"
 
 rem Same download, SHA256SUMS check and copy as update.bat, but the service, agent, miners and tray are NOT stopped or restarted and pip is not run.
 rem The old code keeps running until restart-service.bat / update-tray.bat. Your rigcontrol_agent.conf settings are merged into the new one ( settings-merge ), start-*.bat launchers are kept.
@@ -34,10 +35,10 @@ rmdir /s /q "%UPD%" >nul 2>&1
 mkdir "%UPD%" >nul 2>&1
 set "DLFAIL=0"
 set "SUMS_OK=0"
-curl.exe -fsSL "%BASE%/SHA256SUMS" -o "%UPD%\SHA256SUMS"
+curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/SHA256SUMS" -o "%UPD%\SHA256SUMS"
 if not errorlevel 1 set "SUMS_OK=1"
 for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py install-service.bat remove-service.bat kill-service.bat kill-miners-fans.bat start-service.bat stop-service.bat restart-service.bat build-tray.bat update-tray.bat update-files.bat tray-version.txt rigcontrol_tray.py rigcontrol_tray.ico get-update.bat update.bat) do (
-    curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
+    curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
     if errorlevel 1 (
         echo FAILED to download %%N
         set "DLFAIL=1"
@@ -47,7 +48,7 @@ for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rig
     )
 )
 mkdir "%UPD%\miner-control" >nul 2>&1
-curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py" -o "%UPD%\miner-control\rigcontrol_miner_control_win.py"
+curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py" -o "%UPD%\miner-control\rigcontrol_miner_control_win.py"
 if errorlevel 1 (
     echo FAILED to download miner-control\rigcontrol_miner_control_win.py
     set "DLFAIL=1"
@@ -57,7 +58,7 @@ if errorlevel 1 (
 )
 mkdir "%UPD%\fan" >nul 2>&1
 for %%N in (rigcontrol_fan_control_win.py rigcontrol_fan_curve_win.py) do (
-    curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/fan/%%N" -o "%UPD%\fan\%%N"
+    curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/rigcontrol_agent/windows/fan/%%N" -o "%UPD%\fan\%%N"
     if errorlevel 1 (
         echo FAILED to download fan\%%N
         set "DLFAIL=1"
@@ -66,7 +67,7 @@ for %%N in (rigcontrol_fan_control_win.py rigcontrol_fan_curve_win.py) do (
         if errorlevel 1 set "DLFAIL=1"
     )
 )
-curl.exe -fsSL "%BASE%/py-nvtool/py-nvtool.py" -o "%UPD%\py-nvtool.py"
+curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/py-nvtool/py-nvtool.py" -o "%UPD%\py-nvtool.py"
 if errorlevel 1 (
     echo FAILED to download py-nvtool.py
     set "DLFAIL=1"

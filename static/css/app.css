@@ -9187,7 +9187,7 @@ body.layout-left #filter-bar { justify-content: flex-start; }
 .update-json-dd > summary::-webkit-details-marker { display: none; }
 .update-json-dd > summary::after { content: "\25BE"; float: right; color: var(--text-secondary); }
 .update-json-dd[open] > summary::after { content: "\25B4"; }
-.update-json-list { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--input-border); border-top: 0; border-radius: 0 0 4px 4px; background: var(--input-bg); }
+.update-json-list { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--input-border); border-radius: 4px; background: var(--surface-modal-panel, var(--input-bg)); box-shadow: 0 6px 18px rgba(0,0,0,.4); position: fixed; z-index: 100001; box-sizing: border-box; overflow-y: auto; }
 .rig-header {
     background: color-mix(in srgb, var(--surface-flat) var(--worker-list-mix, 100%), transparent);
 }

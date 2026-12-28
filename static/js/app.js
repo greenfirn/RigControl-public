@@ -10336,8 +10336,30 @@ function switchWdconfigMainTab(tabName) {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
 }
+function placeUpdateServerJsonList() {
+    // the list floats over the dialog ( fixed position ), so opening it does not make the dialog taller
+    const dd = document.getElementById("update-server-json-dd");
+    const sum = document.getElementById("update-server-json-summary");
+    const list = dd && dd.querySelector(".update-json-list");
+    if (!dd || !sum || !list || !dd.open) return;
+    const r = sum.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom - 12;
+    const above = r.top - 12;
+    const need = list.scrollHeight + 4;
+    const up = below < need && above > below;
+    list.style.left = r.left + "px";
+    list.style.width = r.width + "px";
+    list.style.maxHeight = Math.max(100, Math.min(need, up ? above : below)) + "px";
+    if (up) { list.style.top = "auto"; list.style.bottom = (window.innerHeight - r.top + 2) + "px"; }
+    else { list.style.bottom = "auto"; list.style.top = (r.bottom + 2) + "px"; }
+}
 function initUpdateServerJsons() {
     document.querySelectorAll("#update-server-modal .update-server-json").forEach((cb) => cb.addEventListener("change", updateServerJsonSummary));
+    const dd = document.getElementById("update-server-json-dd");
+    if (!dd) return;
+    dd.addEventListener("toggle", placeUpdateServerJsonList);
+    window.addEventListener("resize", placeUpdateServerJsonList);
+    document.addEventListener("mousedown", (e) => { if (dd.open && !dd.contains(e.target)) dd.removeAttribute("open"); });
 }
 function initSettingsMainTabs() {
     const tabBar = document.getElementById("settings-main-tabs");
@@ -11886,6 +11908,7 @@ function switchSettingsMainTab(tabName) {
     if (tabName === "server") {
         loadPendingCmds();
         currencyFill();
+        loadWorkerMirror();
     }
     if (tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
@@ -13020,7 +13043,14 @@ async function sendCommandToSelectedRigs(command, opts) {
     });
     if (batch) {
         request.then((res) => (res && typeof res.clone === "function" ? res.clone().json() : null))
-            .then((body) => { if (body && body.id) batch.id = body.id; })
+            .then((body) => {
+                if (body && body.id) batch.id = body.id;
+                if (body && body.error) {
+                    // the server did not send it ( for example the worker update mirror could not sync ): nothing will reply
+                    replyBatches = replyBatches.filter((b) => b !== batch);
+                    setActionOutput(`Not sent: ${body.error}`);
+                }
+            })
             .catch(() => {});
     }
     return request;
@@ -27555,3 +27585,38 @@ if (window.hasOwnProperty('webSocketInitialized')) {
 for (const [key, info] of Object.entries(FS_RAW_KEY_MAP)) {
     FS_FIELD_ID_TO_KEY[info.id] = { key, type: info.type };
 }
+// Settings > Server > Worker updates: the workers download their updates from this server ( a verified copy of the repo ) instead of GitHub
+function renderWorkerMirror(j) {
+    const cb = document.getElementById("worker-mirror-enabled");
+    const st = document.getElementById("worker-mirror-status");
+    if (!cb || !st || !j) return;
+    cb.checked = !!j.enabled;
+    const when = j.synced ? new Date(j.synced * 1000).toLocaleString() : "never";
+    st.textContent = `${j.enabled ? "On" : "Off"}. Last sync ${when}${j.files ? `, ${j.files} files` : ""}${j.error ? `. Last error: ${j.error}` : ""}`;
+}
+async function loadWorkerMirror() {
+    try {
+        const res = await fetch(`${API}/api/worker-mirror`);
+        renderWorkerMirror(await res.json());
+    } catch (e) { console.error("worker mirror status failed", e); }
+}
+(function initWorkerMirror() {
+    const cb = document.getElementById("worker-mirror-enabled");
+    const btn = document.getElementById("worker-mirror-sync");
+    if (cb) cb.addEventListener("change", async () => {
+        try {
+            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: cb.checked }) });
+            renderWorkerMirror(await res.json());
+        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+    });
+    if (btn) btn.addEventListener("click", async () => {
+        const st = document.getElementById("worker-mirror-status");
+        if (st) st.textContent = "Checking GitHub ...";
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${API}/api/worker-mirror/sync`, { method: "POST" });
+            renderWorkerMirror(await res.json());
+        } catch (e) { if (st) st.textContent = "Sync failed: " + e; }
+        btn.disabled = false;
+    });
+})();

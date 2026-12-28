@@ -1,4 +1,6 @@
 @echo off
+set "RAWB=https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
+if defined RIGCONTROL_RAW_BASE set "RAWB=%RIGCONTROL_RAW_BASE%"
 title RigControl Agent Update
 cd /d "%~dp0"
 set "HERE=%~dp0"
@@ -115,10 +117,10 @@ if "%LOCAL%"=="1" (
     mkdir "%UPD%" >nul 2>&1
     set "DLFAIL=0"
     set "SUMS_OK=0"
-    curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS" -o "%UPD%\SHA256SUMS"
+    curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/SHA256SUMS" -o "%UPD%\SHA256SUMS"
     if not errorlevel 1 set "SUMS_OK=1"
     for %%N in (rigcontrol_agent_win.py rigcontrol_telemetry.py requirements.txt rigcontrol_agent.conf rigcontrol_cmd.bat run.bat get-client-cert.bat command-signing-set.ps1 update_merge.py install-service.bat remove-service.bat kill-service.bat kill-miners-fans.bat start-service.bat stop-service.bat restart-service.bat build-tray.bat update-tray.bat update-files.bat tray-version.txt rigcontrol_tray.py rigcontrol_tray.ico get-update.bat update.bat) do (
-        curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
+        curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/rigcontrol_agent/windows/%%N" -o "%UPD%\%%N"
         if errorlevel 1 (
             echo FAILED to download %%N
             set "DLFAIL=1"
@@ -128,7 +130,7 @@ if "%LOCAL%"=="1" (
         )
     )
     mkdir "%UPD%\miner-control" >nul 2>&1
-    curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py" -o "%UPD%\miner-control\rigcontrol_miner_control_win.py"
+    curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py" -o "%UPD%\miner-control\rigcontrol_miner_control_win.py"
     if errorlevel 1 (
         echo FAILED to download miner-control\rigcontrol_miner_control_win.py
         set "DLFAIL=1"
@@ -138,7 +140,7 @@ if "%LOCAL%"=="1" (
     )
     mkdir "%UPD%\fan" >nul 2>&1
     for %%N in (rigcontrol_fan_control_win.py rigcontrol_fan_curve_win.py) do (
-        curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/windows/fan/%%N" -o "%UPD%\fan\%%N"
+        curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/rigcontrol_agent/windows/fan/%%N" -o "%UPD%\fan\%%N"
         if errorlevel 1 (
             echo FAILED to download fan\%%N
             set "DLFAIL=1"
@@ -147,7 +149,7 @@ if "%LOCAL%"=="1" (
             if errorlevel 1 set "DLFAIL=1"
         )
     )
-    curl.exe -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py" -o "%UPD%\py-nvtool.py"
+    curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/py-nvtool/py-nvtool.py" -o "%UPD%\py-nvtool.py"
     if errorlevel 1 (
         echo FAILED to download py-nvtool.py
         set "DLFAIL=1"

@@ -1,4 +1,5 @@
 import errno
+import hashlib
 import os
 import asyncio
 import ipaddress
@@ -254,6 +255,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": ""}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -1706,6 +1708,7 @@ default_config = {
     "fan_profiles": {},
     "fan_migrated": False,
     "miner_version_check": {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00"},
+    "worker_mirror": {"enabled": False},
     "telemetry_visible_groups": None
 }
 def _client_ip(request: Request) -> str:
@@ -2802,6 +2805,7 @@ def load_all_settings():
             fan_profiles.update(config.get("fan_profiles") or {})
             fan_migrated = bool(config.get("fan_migrated", False))
             miner_version_check.update(config.get("miner_version_check") or {})
+            worker_mirror.update(config.get("worker_mirror") or {})
             _pc = config.get("profitability") or {}
             if isinstance(_pc.get("keys"), dict):
                 profit_keys.update({str(k): str(v) for k, v in _pc["keys"].items() if v})
@@ -2928,6 +2932,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5383,12 +5388,185 @@ async def reset_known_rigs():
     log("[Reset] Cleared known rigs, telemetry, and online status (user request)")
     await broadcast_snapshot()
     return {"status": "reset complete"}
+# ---------------------------------------------------------------------------
+# Worker update mirror: when switched on ( Settings > Server > Worker updates ) the update commands for the workers
+# download from this server instead of GitHub. The server keeps a verified copy of the repo ( every file is checked against
+# the repo SHA256SUMS ); on Update Agent it first only fetches the small SHA256SUMS and compares it with its copy,
+# the repo is downloaded only when something changed.
+# ---------------------------------------------------------------------------
+MIRROR_REPO = os.getenv("RIGCONTROL_MIRROR_REPO", "greenfirn/RigControl-public").strip()
+MIRROR_BRANCH = os.getenv("RIGCONTROL_MIRROR_BRANCH", "main").strip()
+MIRROR_PORT = os.getenv("RIGCONTROL_MIRROR_PORT", "8081").strip()
+MIRROR_HOST = (os.getenv("RIGCONTROL_MIRROR_HOST", "").strip() or str(MQTT_BROKER or "").strip())
+MIRROR_MAX_AGE = int(os.getenv("RIGCONTROL_MIRROR_MAX_AGE", "120") or 120)
+MIRROR_DIR = BASE_DIR / "mirror"
+MIRROR_RAW = f"https://raw.githubusercontent.com/{MIRROR_REPO}/{MIRROR_BRANCH}"
+MIRROR_ENV_PASS = "CURL_CA_BUNDLE,RIGCONTROL_RAW_BASE,RIGCONTROL_SUMS_URL,MINER_CONTROL_RAW,MINER_CONTROL_SUMS_URL,RIGCONTROL_WATCHDOG_RAW_BASE,RIGCONTROL_RAW"
+mirror_lock = threading.Lock()
+def _mirror_token() -> str:
+    if not str(worker_mirror.get("token") or ""):
+        worker_mirror["token"] = secrets.token_urlsafe(24)
+    return worker_mirror["token"]
+def _mirror_http_get(url: str, token: str = "", accept: str = "") -> bytes:
+    import urllib.request
+    hdr = {"User-Agent": "rigcontrol-worker-mirror"}
+    if accept:
+        hdr["Accept"] = accept
+    if token:
+        hdr["Authorization"] = "Bearer " + token
+    with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=60) as r:
+        return r.read()
+def _mirror_sha_ok(data: bytes, want: str) -> bool:
+    want = want.lower()
+    if hashlib.sha256(data).hexdigest() == want:
+        return True
+    if b"\0" not in data[:8000] and b"\r\n" in data:
+        return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() == want
+    return False
+def _mirror_parse_sums(text: str) -> Dict[str, str]:
+    sums: Dict[str, str] = {}
+    for line in text.splitlines():
+        m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(\S.*)$", line.strip())
+        if m:
+            p = m.group(2).strip().lstrip("./")
+            if p and not p.startswith("/") and ".." not in p.split("/"):
+                sums[p] = m.group(1).lower()
+    return sums
+def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
+    """Make MIRROR_DIR/current equal to the repo; raises RuntimeError with a short reason on any failure"""
+    import io, shutil, zipfile
+    with mirror_lock:
+        gh_token = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+        try:
+            sums_bytes = _mirror_http_get(f"{MIRROR_RAW}/SHA256SUMS", gh_token)
+        except Exception as e:
+            raise RuntimeError(f"cannot fetch SHA256SUMS from GitHub ( {e} )")
+        cur = MIRROR_DIR / "current"
+        have = cur / "SHA256SUMS"
+        if not force and have.is_file() and have.read_bytes() == sums_bytes:
+            worker_mirror.update({"synced": time.time(), "error": "", "changed": False})
+            return {"changed": False, "files": worker_mirror.get("files", 0)}
+        sums = _mirror_parse_sums(sums_bytes.decode("utf-8", "replace"))
+        sums.pop("SHA256SUMS", None)
+        if not sums:
+            raise RuntimeError("SHA256SUMS from GitHub lists no files")
+        try:
+            if gh_token:
+                blob = _mirror_http_get(f"https://api.github.com/repos/{MIRROR_REPO}/zipball/{MIRROR_BRANCH}", gh_token, "application/vnd.github+json")
+            else:
+                blob = _mirror_http_get(f"https://github.com/{MIRROR_REPO}/archive/refs/heads/{MIRROR_BRANCH}.zip")
+        except Exception as e:
+            raise RuntimeError(f"cannot download the repo zip from GitHub ( {e} )")
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(blob))
+        except Exception as e:
+            raise RuntimeError(f"downloaded repo zip is not valid ( {e} )")
+        names = {}
+        for n in zf.namelist():
+            if n.endswith("/"):
+                continue
+            parts = n.split("/", 1)
+            if len(parts) == 2:
+                names[parts[1]] = n
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        new = MIRROR_DIR / f"new-{stamp}"
+        shutil.rmtree(new, ignore_errors=True)
+        try:
+            for rel, want in sums.items():
+                if rel not in names:
+                    raise RuntimeError(f"{rel} is listed in SHA256SUMS but missing in the repo zip ( was it pushed after running make-sha256sums? )")
+                data = zf.read(names[rel])
+                if not _mirror_sha_ok(data, want):
+                    raise RuntimeError(f"{rel} does not match SHA256SUMS ( repo and SHA256SUMS out of step )")
+                dest = new / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
+            (new / "SHA256SUMS").write_bytes(sums_bytes)
+            old = MIRROR_DIR / f"old-{stamp}"
+            if cur.exists():
+                cur.rename(old)
+            new.rename(cur)
+            shutil.rmtree(old, ignore_errors=True)
+        except Exception:
+            shutil.rmtree(new, ignore_errors=True)
+            raise
+        worker_mirror.update({"synced": time.time(), "files": len(sums), "error": "", "changed": True})
+        return {"changed": True, "files": len(sums)}
+async def mirror_ensure_fresh(force: bool = False) -> Optional[str]:
+    """None when the mirror is ready, else the reason it is not"""
+    if not force and (time.time() - float(worker_mirror.get("synced") or 0)) < MIRROR_MAX_AGE and (MIRROR_DIR / "current" / "SHA256SUMS").is_file():
+        return None
+    try:
+        res = await asyncio.to_thread(mirror_sync_blocking, force)
+        await push_action_notice_to_ws("Worker update mirror: " + (f"updated from GitHub ( {res['files']} files )" if res.get("changed") else "already has the latest files ( SHA256SUMS unchanged )"))
+        await save_all_settings_async()
+        return None
+    except Exception as e:
+        worker_mirror["error"] = str(e)
+        await save_all_settings_async()
+        return str(e)
+def mirror_base_url() -> str:
+    return f"https://{MIRROR_HOST}:{MIRROR_PORT}/mirror/{_mirror_token()}"
+def mirror_rewrite(command: str) -> str:
+    """Command for the workers with every download pointed at this server"""
+    base = mirror_base_url()
+    if command.strip().startswith("windows.agent.update"):
+        return "windows.agent.update " + base
+    out = command.replace(MIRROR_RAW, base)
+    pre = ('[ -f /etc/rigcontrol/ca.crt ] || { echo "mirror update: /etc/rigcontrol/ca.crt is missing on this worker ( copy the server ca.crt there ), nothing was done"; exit 1; }\n'
+           f'export CURL_CA_BUNDLE=/etc/rigcontrol/ca.crt RIGCONTROL_RAW_BASE={base}/rigcontrol_agent/ubuntu RIGCONTROL_SUMS_URL={base}/SHA256SUMS '
+           f'MINER_CONTROL_RAW={base}/Miner-scripts/Miner-control MINER_CONTROL_SUMS_URL={base}/SHA256SUMS RIGCONTROL_WATCHDOG_RAW_BASE={base}/watchdog RIGCONTROL_RAW={base}\n')
+    lines = out.split("\n")
+    i = 0
+    while i < len(lines) and lines[i].startswith("#"):
+        i += 1
+    out = "\n".join(lines[:i] + [pre.rstrip("\n")] + lines[i:])
+    return out.replace("sudo bash", f"sudo --preserve-env={MIRROR_ENV_PASS} bash")
+def mirror_wants(command: str) -> bool:
+    if not worker_mirror.get("enabled"):
+        return False
+    c = str(command)
+    if c.strip().startswith("windows.agent.update"):
+        return " " not in c.strip()
+    return MIRROR_RAW in c and "rigcontrol_dashboard_server_pi/" not in c
+@router.get("/mirror/{token}/{path:path}")
+async def mirror_file(token: str, path: str):
+    if not worker_mirror.get("enabled") or not secrets.compare_digest(token, str(worker_mirror.get("token") or "x")):
+        raise HTTPException(status_code=404, detail="not found")
+    root = (MIRROR_DIR / "current").resolve()
+    f = (root / path).resolve()
+    if root not in f.parents or not f.is_file():
+        raise HTTPException(status_code=404, detail="not found")
+    return FileResponse(f, media_type="application/octet-stream")
+@router.get("/api/worker-mirror")
+async def worker_mirror_status():
+    return {"enabled": bool(worker_mirror.get("enabled")), "synced": worker_mirror.get("synced") or 0, "files": worker_mirror.get("files") or 0,
+            "error": worker_mirror.get("error") or "", "repo": MIRROR_REPO, "branch": MIRROR_BRANCH, "host": MIRROR_HOST, "port": MIRROR_PORT}
+@router.put("/api/worker-mirror")
+async def worker_mirror_set(payload: dict):
+    worker_mirror["enabled"] = bool(payload.get("enabled"))
+    if worker_mirror["enabled"]:
+        _mirror_token()
+    await save_all_settings_async()
+    return await worker_mirror_status()
+@router.post("/api/worker-mirror/sync")
+async def worker_mirror_sync():
+    err = await mirror_ensure_fresh(force=True)
+    out = await worker_mirror_status()
+    out["ok"] = err is None
+    return out
 @router.post("/command")
 async def send_command(payload: dict):
     rigs_list = payload.get("rigs", [])
     command = payload.get("command")
     if not command or not rigs_list:
         return {"error": "missing rigs or command"}
+    if mirror_wants(command):
+        mirror_err = await mirror_ensure_fresh()
+        if mirror_err:
+            await push_action_notice_to_ws("Worker update mirror failed, nothing was sent: " + mirror_err, fail=True)
+            return {"error": "mirror sync failed: " + mirror_err}
+        command = mirror_rewrite(command)
     cmd_id = new_cmd_id("cmd")
     msg = {"id": cmd_id, "command": command}
     for rig in rigs_list:

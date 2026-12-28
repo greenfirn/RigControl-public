@@ -616,7 +616,7 @@ def update_task_cleanup():
         _powershell(f"Unregister-ScheduledTask -TaskName '{UPDATE_TASK_NAME}' -Confirm:$false -ErrorAction SilentlyContinue", timeout=30)
     except Exception:
         pass
-def start_agent_update():
+def start_agent_update(base=None):
     """The toolbar's Update Agent > Windows sends windows.agent.update: the agent runs its own update.bat ( no pause at the end,
     output in update.log ). update.bat stops the agent and starts it again, so it must not be a child of the agent ( NSSM ends the
     children of the service when it stops ): it runs as a one-off scheduled task ( SYSTEM, no trigger, started at once ), the task is
@@ -629,6 +629,14 @@ def start_agent_update():
     getter = os.path.join(AGENT_DIR, "get-update.bat")
     runner = os.path.join(AGENT_DIR, "update-run.bat")
     lines = ["@echo off", f'cd /d "{AGENT_DIR}"', "echo == update started %date% %time% =="]
+    if base:
+        # the dashboard server keeps a verified copy of the repo ( Settings > Server > Worker updates ): download from it, with its CA
+        # ( the server certificate is signed by the RigControl CA, no revocation check for it )
+        ca = MQTT_CA_FILE or r"C:\rigcontrol\ca.crt"
+        if not os.path.isfile(ca):
+            return 1, f"mirror update: {ca} is missing on this worker ( copy the server ca.crt there ), nothing was done"
+        lines += [f'set "RIGCONTROL_RAW_BASE={base}"', f'set "CURL_CA_BUNDLE={ca}"', 'set "RIGCONTROL_CURL_OPTS=--ssl-no-revoke"',
+                  f"echo == downloading from the dashboard server mirror =="]
     if os.path.exists(getter):
         lines += ['call "get-update.bat" --nopause', "echo == get-update.bat finished, errorlevel %errorlevel% =="]
     lines += ['call "update.bat" --nopause', "echo == update.bat finished, errorlevel %errorlevel% %date% %time% =="]
@@ -667,7 +675,7 @@ def translate_linux_command(command):
     c = command.strip()
     if "\n" in c:
         lines = [l.strip() for l in c.splitlines() if l.strip()]
-        if len(lines) < 2 or len(lines) > 20 or any(re.match(r"^(?:sudo\s+)?windows\.agent\.update$", l, re.I) for l in lines):
+        if len(lines) < 2 or len(lines) > 20 or any(re.match(r"^(?:sudo\s+)?windows\.agent\.update(?:\s+\S+)?$", l, re.I) for l in lines):
             return None
         results = []
         for l in lines:
@@ -679,6 +687,9 @@ def translate_linux_command(command):
     c = re.sub(r"^sudo\s+", "", c)
     if c.lower() == "windows.agent.update":
         return start_agent_update()
+    m = re.match(r"^windows\.agent\.update\s+(https://[A-Za-z0-9.:_/-]+)$", c, re.I)
+    if m:
+        return start_agent_update(m.group(1))
     m = re.match(r"^tail -n (\d+) /run/rigcontrol/(cpu|gpu|aux)_miner\.log$", c)
     if m:
         n, slot = int(m.group(1)), m.group(2)

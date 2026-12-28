@@ -4037,6 +4037,19 @@
                 </div>
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Worker updates</div>
+                        <label class="checkbox-label" title="On: Update Agent, Update Watchdog, Miner-control, Scheduler and Fan-curve installs download from this dashboard server instead of GitHub. The server first checks the repo SHA256SUMS and downloads the repo from GitHub only when it changed, every file is verified against SHA256SUMS. Workers need the server ca.crt ( /etc/rigcontrol/ca.crt, C:\rigcontrol\ca.crt on Windows ) and must reach this server on the dashboard HTTPS port. Needs Update Server > caddy once.">
+                            <input type="checkbox" id="worker-mirror-enabled"> <span class="checkbox-text">Workers download updates from this server ( mirror )</span>
+                        </label>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <button type="button" class="cmd-btn secondary" id="worker-mirror-sync" title="Check GitHub SHA256SUMS now and download the repo when it changed">Sync now</button>
+                            <span class="input-help" id="worker-mirror-status"></span>
+                        </div>
+                        <div class="input-help">Server updates ( Update Server ) always come from GitHub. A private repo needs the GitHub Token tab ( read access to the repo contents ).</div>
+                    </div>
+                </div>
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">Refresh</div>
                         <div class="settings-row-horizontal settings-row-narrow">
                             <div class="field-group interval-field">

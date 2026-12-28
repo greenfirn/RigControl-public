@@ -4,6 +4,7 @@ cd /d "%~dp0"
 set "NOPAUSE="
 if /i "%~1"=="--nopause" set "NOPAUSE=1"
 set "BASE=https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
+if defined RIGCONTROL_RAW_BASE set "BASE=%RIGCONTROL_RAW_BASE%"
 
 curl.exe --version >nul 2>&1
 if errorlevel 1 (
@@ -13,7 +14,7 @@ if errorlevel 1 (
 )
 
 echo == downloading update.bat ==
-curl.exe -fsSL "%BASE%/rigcontrol_agent/windows/update.bat" -o "update.bat.download"
+curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/rigcontrol_agent/windows/update.bat" -o "update.bat.download"
 if errorlevel 1 (
     echo ERROR: could not download update.bat, nothing was changed.
     del /q "update.bat.download" >nul 2>&1
@@ -23,7 +24,7 @@ if errorlevel 1 (
 
 set "WANT="
 set "GOT="
-curl.exe -fsSL "%BASE%/SHA256SUMS" -o "update.sha256sums"
+curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/SHA256SUMS" -o "update.sha256sums"
 if errorlevel 1 goto :nosums
 for /f "tokens=1,2" %%A in ('type "update.sha256sums"') do if "%%B"=="rigcontrol_agent/windows/update.bat" set "WANT=%%A"
 if not defined WANT goto :notlisted
