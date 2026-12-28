@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Push restart options back in Push to workers
+
+**What:** the two "Push miner versions" checkboxes ( restart the miner when it was updated, include container miners ) are back under the push buttons in Push to workers. The Miner Versions tab keeps the worker selector and the three Auto options.
+
+**Verified:** HTML placement checked, ids unchanged. Not seen in a browser.
+
+## Push to workers note removed
+
+**What:** removed the help note under Push to workers ( "All workers are chosen by default ... results appear in Action Output" ).
+
+**Verified:** HTML edit only.
+
 ## Fix: the Updates tab buttons and checkboxes did nothing
 
 **What:** `app.js` is loaded in the page head, and the Worker updates and Push to workers code ran when the script was loaded, before the page existed, so none of its buttons and checkboxes ( Save and test, Default, Sync worker files, Sync miner versions, the checkboxes, Push agent update, Push miner versions ) had a click handler. They now start when the page is ready.
