@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GitHub Token only where Save and test found it is needed
+
+**What:** the worker mirror no longer sends the GitHub Token with every download. **Save and test** now tries the location's `SHA256SUMS` without the token first, then with it, and saves the answer ( `needs_token` in `rigcontrol_config.json` ): public = no token is sent, private = the token is sent for the mirror's `SHA256SUMS` and repo zip downloads. The result line says which one it was ( "public, no token needed" / "private, works with the GitHub Token" ), a failure without a saved token says to save one in Settings > Server > GitHub Token. Changing the location resets the answer until Save and test is pressed again, so a stale token can no longer break a public repo. The token is still used where it only raises the GitHub API rate limit ( miner version lookups, miner digests ).
+
+**What to do:** if you already use a private location, press Save and test once ( the answer starts as "no token" ).
+
+**Verified:** `py_compile` both servers, sandbox run of the test with a fake GitHub: public ( no token sent ), private ( works with the token ), unreachable without a token ( message ). NOT run against real GitHub.
+
 ## Update location: default from .env, Default button
 
 **What:** the default update location is now `RIGCONTROL_UPDATE_LOCATION` ( `owner/repo` or `owner/repo@branch` ) in the server `.env`, passed to the container by `docker-compose.yml` ( default `greenfirn/RigControl-public` ); `--update --all` adds the new `.env` line and the compose option without touching your values. The Settings > Server > Updates box overrides it ( saved in `rigcontrol_config.json` ), a new **Default** button before Save and test fills the box with the `.env` value ( status field `default_repo` ); Save and test then stores it ( the same as the default is stored as empty, so a later `.env` change is followed ). Replaces the `RIGCONTROL_MIRROR_REPO` / `RIGCONTROL_MIRROR_BRANCH` environment variables, which were never in the compose file. The dashboard's own update commands name `greenfirn/RigControl-public` ( constant `MIRROR_CMD_REPO` ): the Update Server rewrite now compares the location with that, not with the `.env` default, so a fork set in `.env` is used too.

@@ -255,7 +255,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": []}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": []}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2932,7 +2932,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "push_exclude")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5455,7 +5455,8 @@ def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
     """Make MIRROR_DIR/current equal to the repo; raises RuntimeError with a short reason on any failure"""
     import io, shutil, zipfile
     with mirror_lock:
-        gh_token = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+        # the token is sent only when Save and test found that this location needs it ( worker_mirror["needs_token"] )
+        gh_token = (str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()) if worker_mirror.get("needs_token") else ""
         src_repo, src_branch = mirror_source()
         try:
             sums_bytes = _mirror_http_get(f"https://raw.githubusercontent.com/{src_repo}/{src_branch}/SHA256SUMS", gh_token)
@@ -5566,22 +5567,39 @@ def server_update_rewrite(command: str) -> str:
     return out.replace("sudo bash", "sudo --preserve-env=RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL bash")
 @router.post("/api/worker-mirror/test-location")
 async def worker_mirror_test_location():
-    """Looks at the saved update location: its SHA256SUMS must be reachable and list the install scripts"""
+    """Looks at the saved update location: its SHA256SUMS must download and list the install scripts. Tries without the GitHub Token first, then with it:
+    the answer is saved ( needs_token ) and decides whether the mirror sync sends the token"""
     repo, branch = mirror_source()
     tok = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
     where = repo + ("" if branch == "main" else "@" + branch)
+    url = f"https://raw.githubusercontent.com/{repo}/{branch}/SHA256SUMS"
+    data, how, err = None, "", ""
     try:
-        data = await asyncio.to_thread(_mirror_http_get, f"https://raw.githubusercontent.com/{repo}/{branch}/SHA256SUMS", tok)
+        data = await asyncio.to_thread(_mirror_http_get, url, "")
+        how = "public, no token needed"
+        worker_mirror["needs_token"] = False
     except Exception as e:
-        return {"ok": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {e} ). Check the name and the branch, a private repo needs the GitHub Token."}
+        err = str(e)
+    if data is None and tok:
+        try:
+            data = await asyncio.to_thread(_mirror_http_get, url, tok)
+            how = "private, works with the GitHub Token ( saved: the token is used for this location )"
+            worker_mirror["needs_token"] = True
+        except Exception as e:
+            err += f"; with the GitHub Token: {e}"
+    if data is None:
+        worker_mirror["needs_token"] = False
+        await save_all_settings_async()
+        return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > GitHub Token and test again" ) + "."}
+    await save_all_settings_async()
     sums = _mirror_parse_sums(data.decode("utf-8", "replace"))
     if not sums:
-        return {"ok": False, "message": f"{where}: SHA256SUMS has no files in it ( run tools\\make-sha256sums.bat and push )"}
+        return {"ok": False, "needs_token": bool(worker_mirror.get("needs_token")), "message": f"{where}: SHA256SUMS has no files in it ( run tools\\make-sha256sums.bat and push )"}
     need = ["rigcontrol_dashboard_server_pi/install.sh", "rigcontrol_agent/install.sh"]
     missing = [n for n in need if n not in sums]
     if missing:
-        return {"ok": False, "message": f"{where}: SHA256SUMS lists {len(sums)} files but not {', '.join(missing)}"}
-    return {"ok": True, "message": f"{where}: OK, SHA256SUMS lists {len(sums)} files, the install scripts are in it"}
+        return {"ok": False, "needs_token": bool(worker_mirror.get("needs_token")), "message": f"{where}: SHA256SUMS lists {len(sums)} files but not {', '.join(missing)}"}
+    return {"ok": True, "needs_token": bool(worker_mirror.get("needs_token")), "message": f"{where}: OK, {how}. SHA256SUMS lists {len(sums)} files, the install scripts are in it"}
 def mirror_repo_zip() -> Optional[Path]:
     """The mirror's copy of the repo as one zip ( top folder like a GitHub zip ) for install.sh --update, rebuilt when SHA256SUMS changed"""
     import zipfile
@@ -5830,7 +5848,7 @@ async def mirror_miner(u: str = "", s: str = "", r: int = 0):
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
     return {"enabled": bool(worker_mirror.get("enabled")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
-            "error": worker_mirror.get("error") or "", "repo": _update_location_text(*mirror_source()), "default_repo": _update_location_text(MIRROR_REPO, MIRROR_BRANCH), "host": MIRROR_HOST, "port": MIRROR_PORT}
+            "error": worker_mirror.get("error") or "", "repo": _update_location_text(*mirror_source()), "default_repo": _update_location_text(MIRROR_REPO, MIRROR_BRANCH), "needs_token": bool(worker_mirror.get("needs_token")), "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):
     if "enabled" in payload:
@@ -5855,7 +5873,10 @@ async def worker_mirror_set(payload: dict):
         loc = re.sub(r"\.git$", "", loc)
         if loc and not re.match(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_./-]+)?$", loc):
             raise HTTPException(status_code=400, detail="update location must look like owner/repo ( or owner/repo@branch )")
-        worker_mirror["repo"] = "" if loc == _update_location_text(MIRROR_REPO, MIRROR_BRANCH) else loc
+        new_repo = "" if loc == _update_location_text(MIRROR_REPO, MIRROR_BRANCH) else loc
+        if new_repo != str(worker_mirror.get("repo") or ""):
+            worker_mirror["needs_token"] = False   # found for the old location, Save and test finds it again
+        worker_mirror["repo"] = new_repo
     if worker_mirror.get("enabled"):
         _mirror_token()
     await save_all_settings_async()
