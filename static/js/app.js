@@ -27697,6 +27697,16 @@ onPageReady(function initWorkerMirror() {
     };
     document.getElementById("btn-worker-repo-token-save")?.addEventListener("click", () => { const v = (rtIn?.value || "").trim(); if (!v) { alert("Type the token first"); return; } putRepoToken(v); });
     document.getElementById("btn-worker-repo-token-clear")?.addEventListener("click", () => putRepoToken(""));
+    document.getElementById("btn-worker-repo-token-test")?.addEventListener("click", async () => {
+        const rts = document.getElementById("worker-repo-token-status");
+        if (rts) rts.textContent = "Testing the Update location with the token ...";
+        try {
+            const tr = await fetch(`${API}/api/worker-mirror/test-location`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: (rtIn?.value || "").trim(), repo: (document.getElementById("worker-repo-test-repo")?.value || "").trim() }) });
+            const t = await tr.json().catch(() => ({}));
+            const msg = t.message || (tr.ok ? "no answer from the server" : `the server answered ${tr.status}`);
+            if (rts) rts.textContent = `${tr.ok && t.ok ? "" : "TEST FAILED: "}${msg}`;
+        } catch (e) { if (rts) rts.textContent = "Test failed: " + e; }
+    });
     const rep = document.getElementById("worker-mirror-repo");
     const repBtn = document.getElementById("worker-mirror-repo-save");
     document.getElementById("worker-mirror-repo-default")?.addEventListener("click", () => {

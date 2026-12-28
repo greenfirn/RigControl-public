@@ -5587,6 +5587,8 @@ def mirror_wants(command: str) -> bool:
     c = str(command)
     if c.strip().startswith(("windows.agent.update", "windows.agent.check")):
         return " " not in c.strip()
+    if "rigcontrol_dashboard_server_pi/" in c:
+        return False   # Update Server and the server compare run on the dashboard server itself: they use GitHub or the Update location, never the worker mirror
     return MIRROR_RAW in c
 def server_update_rewrite(command: str) -> str:
     """Update Server / server compare commands use the update location ( Settings > Server > Updates ) when it is not the default: the download links change and install.sh gets the raw base and the zip link through its RIGCONTROL_RAW_ROOT / RIGCONTROL_ZIP_URL"""
@@ -5603,32 +5605,49 @@ def server_update_rewrite(command: str) -> str:
     out = "\n".join(lines[:i] + [pre] + lines[i:])
     return out.replace("sudo bash", "sudo --preserve-env=RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL bash")
 @router.post("/api/worker-mirror/test-location")
-async def worker_mirror_test_location():
+async def worker_mirror_test_location(request: Request):
     """Looks at the saved update location: its SHA256SUMS must download and list the install scripts. Tries without the GitHub Token first, then with it:
     the answer is saved ( needs_token ) and decides whether the mirror sync sends the token"""
     repo, branch = mirror_source()
-    tok = _repo_token()
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    body = body if isinstance(body, dict) else {}
+    typed_tok = str(body.get("token") or "").strip()   # Test token: the token and / or repo typed in the GitHub Token tab, nothing is saved
+    loc = re.sub(r"\.git$", "", re.sub(r"^https?://(?:www\.)?github\.com/", "", str(body.get("repo") or "").strip()).rstrip("/"))
+    if loc:
+        parsed = _parse_update_location(loc)
+        if not parsed:
+            return {"ok": False, "needs_token": False, "message": "the repo must look like owner/repo ( or owner/repo@branch )"}
+        repo, branch = parsed
+    typed = bool(typed_tok or loc)   # nothing is saved when something was typed
+    tok = typed_tok or _repo_token()
     where = repo + ("" if branch == "main" else "@" + branch)
     url = f"https://raw.githubusercontent.com/{repo}/{branch}/SHA256SUMS"
     data, how, err = None, "", ""
     try:
         data = await asyncio.to_thread(_mirror_http_get, url, "")
         how = "public, no token needed"
-        worker_mirror["needs_token"] = False
+        if not typed:
+            worker_mirror["needs_token"] = False
     except Exception as e:
         err = str(e)
     if data is None and tok:
         try:
             data = await asyncio.to_thread(_mirror_http_get, url, tok)
-            how = "private, works with the GitHub Token ( saved: the token is used for this location )"
-            worker_mirror["needs_token"] = True
+            how = "private, works with the token ( test only, nothing saved )" if typed else "private, works with the GitHub Token ( saved: the token is used for this location )"
+            if not typed:
+                worker_mirror["needs_token"] = True
         except Exception as e:
             err += f"; with the GitHub Token: {e}"
     if data is None:
-        worker_mirror["needs_token"] = False
-        await save_all_settings_async()
+        if not typed:
+            worker_mirror["needs_token"] = False
+            await save_all_settings_async()
         return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > GitHub Token ( Update location token ) and test again" ) + ( ". 404 means: the repo or branch name is wrong, the repo has no SHA256SUMS at its top level ( run tools\\make-sha256sums.bat and push ), or the token cannot read this repo ( classic token: repo scope, fine-grained: this repo with Contents: Read )" if "404" in err else "" ) + "."}
-    await save_all_settings_async()
+    if not typed:
+        await save_all_settings_async()
     sums = _mirror_parse_sums(data.decode("utf-8", "replace"))
     if not sums:
         return {"ok": False, "needs_token": bool(worker_mirror.get("needs_token")), "message": f"{where}: SHA256SUMS has no files in it ( run tools\\make-sha256sums.bat and push )"}

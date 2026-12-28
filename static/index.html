@@ -4529,9 +4529,14 @@
                         <div class="miner-check-box">
                             <div class="input-help">Optional. Only for an Update location that is a private repo ( Settings > Server > Updates ): a token that can read that repo ( classic: repo scope, fine-grained: that repo with Contents: Read ). Used by Save and test and the worker file sync. Without one the general GitHub token above is tried.</div>
                             <div class="miner-check-row">
+                                <label for="worker-repo-test-repo">Repo</label>
+                                <input type="text" id="worker-repo-test-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="owner/repo ( empty = the Update location )" title="The repo Test token checks ( owner/repo or owner/repo@branch ). Empty: the saved Update location. Only the test uses it, it is not saved.">
+                            </div>
+                            <div class="miner-check-row">
                                 <label for="worker-repo-token">Token</label>
                                 <input type="password" id="worker-repo-token" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="not changed" title="Saved on the server, never shown again">
-                                <button type="button" class="cmd-btn" id="btn-worker-repo-token-save" title="Save this token for the Update location">Save</button>
+                                <button type="button" class="cmd-btn" id="btn-worker-repo-token-save" title="Save the token on the server for the Update location">Save token</button>
+                                <button type="button" class="cmd-btn secondary" id="btn-worker-repo-token-test" title="Check that the token can read the Update location repo ( its SHA256SUMS ). Tests what is typed in the box, or the saved token when the box is empty. Nothing is saved by the test.">Test token</button>
                                 <button type="button" class="cmd-btn secondary" id="btn-worker-repo-token-clear" title="Remove the saved Update location token">Clear</button>
                             </div>
                             <div class="input-help" id="worker-repo-token-status"></div>

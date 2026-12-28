@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Repo box for Test token
+
+**What:** the Update location token group has a "Repo" box ( owner/repo or owner/repo@branch, a github.com link also works ). Test token checks that repo with the typed or saved token; empty = the saved Update location. The test saves nothing ( not the repo, not the token, not "needs token" ). Both servers.
+
+**Verified:** `py_compile`, `node --check`; endpoint run in the sandbox with a fake GitHub: a typed repo with the right token passes, a link form is accepted, a bad name is refused, a repo the token cannot read fails. NOT run in a browser or on the real repo.
+
+## Test token button for the Update location token
+
+**What:** the Update location token group in the GitHub Token tab has "Save token" and "Test token" like the general GitHub token. Test token checks that the token can read the Update location's SHA256SUMS: it tests what is typed in the box, or the saved token when the box is empty, and saves nothing ( the result shows in the group's status line ). Both servers.
+
+**Verified:** `py_compile`, `node --check`; test endpoint run in the sandbox with a fake GitHub: wrong typed token fails, right typed token passes, neither saves anything or changes "needs token"; no body behaves as Save and test. NOT run in a browser or against the real repo.
+
+## Fix: Update Server / server compare were treated as worker updates
+
+**What:** with "Worker scripts: download from this server" on, the Update Server and server compare commands ( which contain the same GitHub raw link as the worker installs ) were sent through the worker mirror: the server first synced the worker files, and a failed sync ( for example the `.gitattributes` error ) stopped Update Server with "mirror sync failed", and the command was pointed at the dashboard's own mirror. Commands for `rigcontrol_dashboard_server_pi/` are now never mirrored: they use GitHub or the Update location ( the Update location rewrite is unchanged ). Both servers.
+
+**Verified:** `py_compile`; `mirror_wants` run on the `server_update_all` and `agent_update` templates: server False, agent True. NOT run through a real Update Server.
+
 ## Own token for the private Update location repo ( GitHub Token tab )
 
 **What:** the GitHub Token tab has a second group "Update location token ( private repo )": a token only for the repo in the Update location ( Save / Clear, saved on the server, never shown again, status line says if one is saved ). Save and test and the worker file sync use it first, else the general GitHub token like before; the miner version check keeps using the general one. Saving or clearing it resets "needs token" so press Save and test again. Both servers.
