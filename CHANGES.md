@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Miners: Setup tab renamed Templates
+
+**What:** the first sub-tab under Settings > Miners is now called `Templates` ( was `Setup` ). Same content. Note there is also Settings > Server > Templates ( templates.json ).
+
+**Verified:** label only. Not seen in a browser.
+
 ## Server update: `--jsons` and the "replace json(s) with latest" drop down
 
 **What:** `install.sh --update --jsons a.json,b.json` ( also `--jsons=...`, repeatable, `.json` optional ) replaces the named files of `static/config` ( coins, miners, mappings, profitability, templates ) on the server with the repo version. The old file is copied to `json-backups/<file>.bak-<stamp>` first, the new one is written over the existing file ( same inode, so a container that has it mounted sees it ). An unknown name is refused before anything is changed; `--jsons` without `--update` is refused. It works with a plain ( fast ) update and with `--all`; `--update --themes --jsons ...` is no longer the themes-only shortcut. The Update Server dialog has a new line under the other options: label `replace json(s) with latest:` and a drop down with a check box per json file ( the closed box lists what is ticked ), ticked files are added to the command as `--jsons a.json,b.json` and named in the confirm. Usage text, install.sh header, step-by-step.md, server-reference.md and IMPORTANT-UPDATES.md updated.
