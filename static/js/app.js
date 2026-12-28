@@ -10336,6 +10336,9 @@ function switchWdconfigMainTab(tabName) {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
 }
+function initUpdateServerJsons() {
+    document.querySelectorAll("#update-server-modal .update-server-json").forEach((cb) => cb.addEventListener("change", updateServerJsonSummary));
+}
 function initSettingsMainTabs() {
     const tabBar = document.getElementById("settings-main-tabs");
     if (!tabBar || tabBar.dataset.wired) return;
@@ -13508,8 +13511,17 @@ function openUpdateServerModal() {
     try { localStorage.removeItem("rigcontrol_update_server_options"); } catch (e) {}
     document.getElementById("update-server-modal")?.classList.remove("hidden");
 }
+function updateServerJsonSummary() {
+    const picked = Array.from(document.querySelectorAll("#update-server-modal .update-server-json:checked")).map((cb) => cb.value);
+    const el = document.getElementById("update-server-json-summary");
+    if (el) el.textContent = picked.length ? picked.join(", ") : "none";
+    return picked;
+}
 function clearUpdateServerOptions() {
     document.querySelectorAll("#update-server-modal .update-server-opt").forEach((cb) => { cb.checked = false; });
+    document.querySelectorAll("#update-server-modal .update-server-json").forEach((cb) => { cb.checked = false; });
+    document.getElementById("update-server-json-dd")?.removeAttribute("open");
+    updateServerJsonSummary();
 }
 function closeUpdateServerModal() {
     document.getElementById("update-server-modal")?.classList.add("hidden");
@@ -13524,6 +13536,8 @@ function runUpdateServer() {
     try { localStorage.setItem(UPDATE_SERVER_WORKER_KEY, rig); } catch (e) {}
     const flags = Array.from(document.querySelectorAll("#update-server-modal .update-server-opt:checked"))
         .map(cb => cb.value).filter(v => UPDATE_SERVER_FLAGS.includes(v));
+    const jsons = updateServerJsonSummary();
+    if (jsons.length) flags.push("--jsons " + jsons.join(","));
     startServerUpdate(rig, flags, true);
 }
 function startServerUpdate(rig, flags, ask) {
@@ -13538,10 +13552,12 @@ function startServerUpdate(rig, flags, ask) {
     }
     const recreate = flags.filter(f => f === "--caddy" || f === "--mos");
     const extra = recreate.length ? `\n\n${recreate.join(" and ")} recreate${recreate.length === 1 ? "s" : ""} the ${recreate.map(f => f === "--caddy" ? "caddy" : "mosquitto").join(" and ")} container${recreate.length === 1 ? "" : "s"}.` : "";
+    const jsonFlag = flags.find((f) => f.startsWith("--jsons "));
+    const jsonNote = jsonFlag ? `\n\nReplaced with the repo version: ${jsonFlag.slice(8).split(",").join(", ")}. Your own entries in them are lost ( the old files are kept in json-backups on the server ).` : "";
     const themesOnly = flags.length === 1 && flags[0] === "--themes";
     const confirmBody = themesOnly
         ? "Only the theme files are copied. The dashboard is not restarted."
-        : `The dashboard restarts briefly.${extra}\n\nSome updates will not apply until you clear your browser's cache.`;
+        : `The dashboard restarts briefly.${extra}${jsonNote}\n\nSome updates will not apply until you clear your browser's cache.`;
     if (ask && !confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\n${confirmBody}`)) return;
     closeUpdateServerModal();
     setActionOutputLabel(`Updating the server on ${rig}`);
@@ -27237,6 +27253,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     initWdconfigMainTabs();
     initSettingsMainTabs();
+    initUpdateServerJsons();
     document.getElementById("btn-agentconf-reload")?.addEventListener("click", autoLoadConfForSelectedRig);
     document.getElementById("btn-agentconf-agent-restart")?.addEventListener("click", restartAgentOnTargetRigs);
     document.getElementById("btn-agentconf-clear")?.addEventListener("click", loadDefaultConfEditTemplate);

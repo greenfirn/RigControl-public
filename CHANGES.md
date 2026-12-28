@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server update: `--jsons` and the "replace json(s) with latest" drop down
+
+**What:** `install.sh --update --jsons a.json,b.json` ( also `--jsons=...`, repeatable, `.json` optional ) replaces the named files of `static/config` ( coins, miners, mappings, profitability, templates ) on the server with the repo version. The old file is copied to `json-backups/<file>.bak-<stamp>` first, the new one is written over the existing file ( same inode, so a container that has it mounted sees it ). An unknown name is refused before anything is changed; `--jsons` without `--update` is refused. It works with a plain ( fast ) update and with `--all`; `--update --themes --jsons ...` is no longer the themes-only shortcut. The Update Server dialog has a new line under the other options: label `replace json(s) with latest:` and a drop down with a check box per json file ( the closed box lists what is ticked ), ticked files are added to the command as `--jsons a.json,b.json` and named in the confirm. Usage text, install.sh header, step-by-step.md, server-reference.md and IMPORTANT-UPDATES.md updated.
+
+**Verified:** `bash -n install.sh`; the `--jsons` validation and `replace_jsons` function run in the sandbox against temp folders ( list, duplicates, `.json` added, bad name refused, backup made, file replaced ). `node --check`. NOT run: a real `--update` on the Pi with docker, the dialog in a browser.
+
 ## onezerominer template: new optional OC flags
 
 **What:** `static/config/miners.json` onezerominer `oc_optional` now also lists `--vcore-lock`, `--fabric-ratio` and `--fabric-min-voltage` ( all 0 = off ) before `--power-save`, and `oc_optional_note` describes them ( vcore-lock can go below the card's minimum voltage, fabric-min-voltage only for dual rail cards such as 5070 Ti, example `--vcore-lock 770 --fabric-ratio 0.45 --fabric-min-voltage 650` ) and says `--power-save` helps especially on 30xx / 40xx and that trying all 3 levels is highly recommended ( e.g. `--power-save 2` ). Existing `-d`, `--vcore-offset`, `--vcore-target` text kept.

@@ -74,6 +74,8 @@ certificates, passwords and databases are never changed by an update. what each 
   * files that are new in this version and missing on your server are added
 * `--themes` (with `--update`, not part of a plain update or `--all` because it is a lot of files)
   * `rigcontrol-ws/themes/` the themes
+* `--jsons <list>` (with `--update`, comma separated: `coins.json`, `miners.json`, `mappings.json`, `profitability.json`, `templates.json`)
+  * `rigcontrol-ws/static/config/<file>` replaced by the repo version, your own entries are lost, the old file is kept in `json-backups/`
 * `--caddy` (with `--update`)
   * `caddy/Caddyfile` replaced by the new one, your allowed networks (`remote_ip` lines) are kept, caddy is recreated
 * `--mos` (with `--update`)

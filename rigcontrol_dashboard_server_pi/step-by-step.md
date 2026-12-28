@@ -57,6 +57,7 @@ options:
 * `--dir` install folder (default `~/rigcontrol-server`), `-y` do not ask questions
 * `--all` (with `--update` only) also merge the other server files: the new options are added to your `.env`, `docker-compose.yml` and `rigcontrol_config.json`, your values are kept
 * `--themes` (with `--update` only) copy the themes folder, it is a lot of files so a plain update and `--all` do not copy it. On its own (`--update --themes`) only the theme files are copied and nothing is rebuilt or restarted
+* `--jsons a.json,b.json` (with `--update`) replace those json files of `static/config` ( `coins.json`, `miners.json`, `mappings.json`, `profitability.json`, `templates.json` ) on the server with the version from the repo, your own entries in them are lost, the old files are kept in `json-backups/`. Works with a plain update. In the dashboard: Update Server dialog > replace json(s) with latest
 * `--caddy`, `--mos` (with `--update` only) also replace the Caddyfile / `mosquitto.conf` and recreate caddy / mosquitto, for big changes
 
 to update later, a quick update of the web files and the server program (only `rigcontrol-ws` is restarted):

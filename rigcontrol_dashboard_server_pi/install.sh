@@ -24,6 +24,8 @@
 #               rigcontrol_config.json, your values are kept, a backup of each is made
 # --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all). on its own (--update --themes) only the
 #               theme files are copied, nothing is rebuilt or restarted; together with --all, --caddy or --mos it is part of that update
+# --jsons       with --update: comma separated list of json files in static/config ( coins.json,miners.json,mappings.json,profitability.json,templates.json ):
+#               each one on the server is replaced with the version from the repo ( your own entries in it are lost, the old file is kept in json-backups/ ). works with a plain update
 # --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept, backup made) and recreate caddy
 # --mos         with --update: also replace mosquitto/config/mosquitto.conf with the new one (your require_certificate setting is kept, backup made) and recreate mosquitto
 # -y            do not ask for confirmation
@@ -33,7 +35,7 @@ ZIP_URL="${RIGCONTROL_ZIP_URL:-https://github.com/greenfirn/RigControl-public/ar
 
 IP=""; MQTT_PASS=""; WEB_PASS=""; TZ_WANT=""; LAN_CIDR=""
 GMAIL_USER=""; GMAIL_PASS=""; EMAIL_TO=""; VIEW_ONLY=""; DIR=""
-MODE=""; ASSUME_YES=0; MERGE_ALL=0; DO_CADDY=0; DO_MOS=0; DO_THEMES=0
+MODE=""; ASSUME_YES=0; MERGE_ALL=0; DO_CADDY=0; DO_MOS=0; DO_THEMES=0; JSONS=""
 
 usage() {
     cat <<USAGE
@@ -57,6 +59,9 @@ usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt passwor
                 options are added to yours, your existing values are kept, a backup of each is kept as <file>.bak-<date>
   --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all); on its own
                 (--update --themes) only the theme files are copied, nothing is restarted
+  --jsons       with --update: comma separated list of json files in static/config (coins.json, miners.json, mappings.json,
+                profitability.json, templates.json): each one on the server is replaced with the repo version, your own entries in
+                it are lost, the old file is kept in json-backups/
   --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept) and recreate caddy,
                 for big changes, the old file is kept as Caddyfile.bak-<date>
   --mos         with --update: also replace mosquitto/config/mosquitto.conf with the new one (your require_certificate setting
@@ -93,6 +98,8 @@ while [ $# -gt 0 ]; do
         --themes) DO_THEMES=1; shift ;;
         --caddy) DO_CADDY=1; shift ;;
         --mos) DO_MOS=1; shift ;;
+        --jsons) if [ $# -ge 2 ]; then JSONS="${JSONS:+$JSONS,}$2"; shift 2; else errors+=("--jsons needs a value"); shift; fi ;;
+        --jsons=*) JSONS="${JSONS:+$JSONS,}${1#--jsons=}"; shift ;;
         -h|--help) usage; exit 0 ;;
         --*=*) set_opt "${1%%=*}" "${1#*=}"; shift ;;
         --ip|--pass|--web-pass|--tz|--lan|--gmail-user|--gmail-pass|--email-to|--view-only|--dir)
@@ -117,6 +124,19 @@ LAN_CIDR="${LAN_CIDR// /}"
 if [ -n "$LAN_CIDR" ]; then
     IFS=',' read -r -a LAN_LIST <<< "$LAN_CIDR"
     for c in "${LAN_LIST[@]}"; do valid_cidr "$c" || errors+=("--lan '$c' is not a network like 192.168.1.0/24"); done
+fi
+JSON_LIST=""
+if [ -n "$JSONS" ]; then
+    IFS=',' read -r -a JSON_ARR <<< "${JSONS// /}"
+    for j in "${JSON_ARR[@]}"; do
+        [ -n "$j" ] || continue
+        case "$j" in *.json) ;; *) j="$j.json" ;; esac
+        case "$j" in
+            coins.json|miners.json|mappings.json|profitability.json|templates.json) case " $JSON_LIST " in *" $j "*) ;; *) JSON_LIST="${JSON_LIST:+$JSON_LIST }$j" ;; esac ;;
+            *) errors+=("--jsons '$j' is not one of: coins.json, miners.json, mappings.json, profitability.json, templates.json") ;;
+        esac
+    done
+    [ -n "$JSON_LIST" ] || [ ${#errors[@]} -gt 0 ] || errors+=("--jsons needs at least one file name")
 fi
 [ -n "$MQTT_PASS" ] && ! valid_pass "$MQTT_PASS" && errors+=("--pass must be $PASS_RULE")
 [ -n "$WEB_PASS" ] && ! valid_pass "$WEB_PASS" && errors+=("--web-pass must be $PASS_RULE")
@@ -211,7 +231,7 @@ if [ -z "$MODE" ]; then
     fi
 fi
 if [ "$MERGE_ALL" -eq 1 ] && [ "$MODE" != "update" ]; then die "--all only works with --update"; fi
-if { [ "$DO_CADDY" -eq 1 ] || [ "$DO_MOS" -eq 1 ] || [ "$DO_THEMES" -eq 1 ]; } && [ "$MODE" != "update" ]; then die "--themes, --caddy and --mos only work with --update"; fi
+if { [ "$DO_CADDY" -eq 1 ] || [ "$DO_MOS" -eq 1 ] || [ "$DO_THEMES" -eq 1 ] || [ -n "$JSON_LIST" ]; } && [ "$MODE" != "update" ]; then die "--themes, --caddy, --mos and --jsons only work with --update"; fi
 if [ "$MODE" = "update" ] && [ "$EXISTING" -eq 0 ]; then die "no existing install found in $DIR (looked for .env), run a new install with --ip"; fi
 if [ "$MODE" = "new" ] && [ "$EXISTING" -eq 1 ]; then
     echo "WARNING: this replaces the settings in $DIR/.env (a backup is kept) and the MQTT and login passwords, the workers must be given the new MQTT password"
@@ -352,6 +372,18 @@ fi
 [ -d "$SRV" ] && [ -d "$TOP/static" ] || die "the download does not contain the server files"
 
 CFG_JSONS="coins.json miners.json mappings.json profitability.json"
+replace_jsons() {   # --jsons: the files named are put back to the repo version ( written over the existing file, so a container that has it mounted sees it ). the old one is kept in json-backups/
+    [ -n "$JSON_LIST" ] || return 0
+    local j src dst
+    mkdir -p "$DIR/json-backups"
+    for j in $JSON_LIST; do
+        src="$TOP/static/config/$j"; dst="$DIR/rigcontrol-ws/static/config/$j"
+        if [ ! -f "$src" ]; then echo "  --jsons: $j is not in the download, left as it is" >&2; continue; fi
+        if [ -f "$dst" ]; then cp -p "$dst" "$DIR/json-backups/$j.bak-$STAMP"; fi
+        cp "$src" "$dst" && echo "  $j replaced with the repo version ( old one: json-backups/$j.bak-$STAMP )" || echo "  --jsons: could not replace $j" >&2
+    done
+    if [ -n "$RUN_USER" ]; then chown -R "$RUN_USER:$RUN_USER" "$DIR/json-backups" 2>/dev/null || true; fi
+}
 copy_code() {   # program, web page files, themes, compose file, scripts and guides. never your settings, certificates or databases
     mkdir -p "$DIR/rigcontrol-ws"
     if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ] && [ -f "$DIR/docker-compose.yml" ]; then
@@ -369,6 +401,7 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
         cp -r "$TOP/static" "$DIR/rigcontrol-ws/"
         [ -n "$TPL_KEEP" ] && cp -p "$TPL_KEEP" "$TPL"
         for cj in $CFG_JSONS; do [ -f "$TMP/$cj.keep" ] && cp -p "$TMP/$cj.keep" "$DIR/rigcontrol-ws/static/config/$cj"; done
+        replace_jsons
         [ "$DO_THEMES" -eq 1 ] && cp -r "$TOP/themes" "$DIR/rigcontrol-ws/"
         cp "$SRV/rigcontrol-ws/rigcontrol_dashboard_server.py" "$DIR/rigcontrol-ws/"
         return
@@ -376,6 +409,7 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
     cp -r "$TOP/static" "$DIR/rigcontrol-ws/"
     [ -n "$TPL_KEEP" ] && cp -p "$TPL_KEEP" "$TPL"
     for cj in $CFG_JSONS; do [ -f "$TMP/$cj.keep" ] && cp -p "$TMP/$cj.keep" "$DIR/rigcontrol-ws/static/config/$cj"; done
+    replace_jsons
     if [ "$MODE" = "new" ] || [ "$DO_THEMES" -eq 1 ]; then cp -r "$TOP/themes" "$DIR/rigcontrol-ws/"; fi
     local f b
     for f in "$SRV"/rigcontrol-ws/* "$SRV"/rigcontrol-ws/.[!.]*; do
@@ -395,7 +429,7 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
     for f in install.sh manual-setup.md step-by-step.md README.md .env.example; do [ -f "$SRV/$f" ] && cp "$SRV/$f" "$DIR/$f"; done
 }
 
-if [ "$MODE" = "update" ] && [ "$DO_THEMES" -eq 1 ] && [ "$MERGE_ALL" -eq 0 ] && [ "$DO_CADDY" -eq 0 ] && [ "$DO_MOS" -eq 0 ]; then
+if [ "$MODE" = "update" ] && [ "$DO_THEMES" -eq 1 ] && [ "$MERGE_ALL" -eq 0 ] && [ "$DO_CADDY" -eq 0 ] && [ "$DO_MOS" -eq 0 ] && [ -z "$JSON_LIST" ]; then
     step "copying the themes (only the files are copied, nothing is rebuilt or restarted)"
     mkdir -p "$DIR/rigcontrol-ws"
     cp -r "$TOP/themes" "$DIR/rigcontrol-ws/" || die "could not copy the themes"
@@ -583,6 +617,7 @@ PY
     ( cd "$DIR" && docker ps --format '{{.Names}}  {{.Status}}' )
     docker logs rigcontrol-ws 2>&1 | grep -E "Mode=|TLS enabled" | tail -n 2
     echo; echo "== updated =="
+    [ -n "$JSON_LIST" ] && echo "replaced with the repo version: $JSON_LIST ( old copies in $DIR/json-backups )"
     if [ "$MERGE_ALL" -eq 1 ]; then
         echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, profitability.json and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
         echo "certificates, passwords and databases were not touched${RECREATE[*]:+ (recreated: ${RECREATE[*]})}"

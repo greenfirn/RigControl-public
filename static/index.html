@@ -1132,6 +1132,19 @@
                     <label class="update-server-row" title="Replace the Caddyfile (your allowed networks are kept) and recreate caddy"><input type="checkbox" class="update-server-opt" value="--caddy"><span>--caddy</span></label>
                     <label class="update-server-row" title="Replace mosquitto.conf (your require_certificate setting is kept) and recreate mosquitto, workers reconnect"><input type="checkbox" class="update-server-opt" value="--mos"><span>--mos</span></label>
                 </div>
+                <div class="update-server-json-row">
+                    <span class="update-server-json-label">replace json(s) with latest:</span>
+                    <details class="update-json-dd" id="update-server-json-dd" title="Each json file ticked is replaced on the server with the version from the repo ( your own entries in it are lost, the old file is kept in json-backups/ ). Uses the --jsons flag">
+                        <summary id="update-server-json-summary">none</summary>
+                        <div class="update-json-list">
+                            <label class="update-server-row"><input type="checkbox" class="update-server-json" value="coins.json"><span>coins.json</span></label>
+                            <label class="update-server-row"><input type="checkbox" class="update-server-json" value="mappings.json"><span>mappings.json</span></label>
+                            <label class="update-server-row"><input type="checkbox" class="update-server-json" value="miners.json"><span>miners.json</span></label>
+                            <label class="update-server-row"><input type="checkbox" class="update-server-json" value="profitability.json"><span>profitability.json</span></label>
+                            <label class="update-server-row"><input type="checkbox" class="update-server-json" value="templates.json"><span>templates.json</span></label>
+                        </div>
+                    </details>
+                </div>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn secondary" id="btn-backup-zip" style="margin-right:auto" title="Stops the rigcontrol containers ( server, caddy, mosquitto ) for a moment, zips everything needed to move to a new drive into backup-current.zip in the home folder of the server's user (with restore-permissions.sh) and starts them again">Backup to zip</button>
