@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions tab has its own worker selector
+
+**What:** Push to workers ( Updates tab ) and the automatic update ( Miner Versions tab ) have independent worker selectors. The Miner Versions list is saved as `auto_exclude` and is what the automatic miner update uses; Push to workers ( `push_exclude` ) is only for the two push buttons. Until the new list is saved once, the automatic update keeps using the old shared list. Both servers.
+
+**Verified:** `py_compile` both servers, `node --check`. Not run against a real server or in a browser.
+
+## Push restart options moved to the Miner Versions tab
+
+**What:** the "Push miner versions: restart the miner when it was updated" and "include container miners" checkboxes moved from Push to workers to the Miner Versions tab ( section "Miner version updates to the workers", above the Auto options ). The Push miner versions button stays in the Updates tab and reads them.
+
+**Verified:** HTML placement checked, ids unchanged. Not seen in a browser.
+
 ## Automatic worker update options moved to the Miner Versions tab
 
 **What:** the three automatic options ( auto update the workers' miner versions, restart the miners when updated, include container miners ) moved from Push to workers to the Miner Versions tab, under Check Miner Versions. Push to workers keeps the worker selector, the two push buttons and their restart / container checkboxes.

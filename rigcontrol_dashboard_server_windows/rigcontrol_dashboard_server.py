@@ -262,7 +262,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": []}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": [], "auto_exclude": None}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2946,7 +2946,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude", "auto_exclude")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5807,7 +5807,7 @@ def mirror_miner_fetch_blocking(url: str, sha_url: str = "", required: bool = Fa
         return result
 @router.get("/mirror/status")
 async def mirror_public_status():
-    return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "verify": bool(worker_mirror.get("verify"))}
+    return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list(worker_mirror.get("push_exclude") or [] if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "verify": bool(worker_mirror.get("verify"))}
 mirror_latest_cache: Dict[str, Tuple[float, str]] = {}
 def _mirror_latest_repos() -> set:
     repos = {str(r).lower() for r in MINER_BUILTIN_REPOS.values()}
@@ -5882,6 +5882,8 @@ async def worker_mirror_set(payload: dict):
         worker_mirror["auto_containers"] = bool(payload.get("auto_containers"))
     if isinstance(payload.get("push_exclude"), list):
         worker_mirror["push_exclude"] = sorted({str(x) for x in payload["push_exclude"] if str(x)})
+    if isinstance(payload.get("auto_exclude"), list):
+        worker_mirror["auto_exclude"] = sorted({str(x) for x in payload["auto_exclude"] if str(x)})
     if "repo" in payload:
         loc = str(payload.get("repo") or "").strip()
         loc = re.sub(r"^https?://(?:www\.)?github\.com/", "", loc).rstrip("/")
@@ -6030,8 +6032,9 @@ async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: 
     await push_action_notice_to_ws(f"{label} done: {ok} OK, {bad} failed" + (f", {none} did not reply ( offline, the command is re-sent when they report in )" if none else ""), fail=bool(bad or none))
     return ok, bad, none
 async def mirror_push_miners_auto() -> None:
-    """After the cache sync: install the miners on the Linux workers that are online and not unticked in Push to workers"""
-    skip = set(worker_mirror.get("push_exclude") or [])
+    """After the cache sync: install the miners on the Linux workers that are online and not left out in the Miner Versions tab worker list"""
+    _ax = worker_mirror.get("auto_exclude")   # own worker list of the Miner Versions tab ( not set yet: the old Push to workers list )
+    skip = set(worker_mirror.get("push_exclude") or [] if _ax is None else _ax)
     targets = sorted(r for r in list(rigs.keys()) if r not in skip and worker_agent_kind(r) in ("full", "pi"))
     if not targets:
         await push_action_notice_to_ws("Auto miner update: no online Linux worker to update")

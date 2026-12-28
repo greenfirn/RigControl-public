@@ -11910,7 +11910,7 @@ function switchSettingsMainTab(tabName) {
         loadPendingCmds();
         currencyFill();
     }
-    if (tabName === "updates") { loadWorkerMirror(); renderWorkerPushList(); }
+    if (tabName === "updates" || tabName === "minerversions") { loadWorkerMirror(); renderWorkerPushList(); }
     if (tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
@@ -17177,6 +17177,7 @@ function svcUpdateLabel(wrap) {
     if (btn) btn.textContent = set.size === 0 ? "Workers" : set.size === 1 ? Array.from(set)[0] : `${set.size} workers`;
     wrap.querySelector(".svc-apply-to-workers-option")?.classList.toggle("fs-apply-to-active", set.size === 0);
     if (wrap.dataset.key === "push" && !pushSyncing) savePushFromSet();
+    if (wrap.dataset.key === "auto" && !pushSyncing) saveAutoFromSet();
 }
 function svcPopulate(wrap) {
     const container = wrap.querySelector(".svc-apply-to-workers");
@@ -27614,6 +27615,8 @@ function renderWorkerMirror(j) {
     if (acn) acn.checked = !!j.auto_containers;
     pushUnticked.clear();
     (j.push_exclude || []).forEach((n) => pushUnticked.add(n));
+    autoUnticked.clear();
+    (j.auto_exclude || j.push_exclude || []).forEach((n) => autoUnticked.add(n));
     renderWorkerPushList();
     const rep = document.getElementById("worker-mirror-repo");
     if (rep && document.activeElement !== rep) rep.value = j.repo || "";
@@ -27739,13 +27742,22 @@ const pushUnticked = new Set();
 let pushSyncing = false;
 // the Push to workers dropdown is the standard worker selector ( svcApplyTo.push ), all workers chosen by default; the workers left out are saved server side ( push_exclude ) for the automatic update
 function pushWorkerNames() { return Object.keys(rigsState || {}).filter((n) => n !== "rigs"); }
+const autoUnticked = new Set();
 function renderWorkerPushList() {
-    const wrap = document.querySelector('.svc-apply-to[data-key="push"]');
-    if (!wrap) return;
     pushSyncing = true;
-    svcApplyTo.push = new Set(pushWorkerNames().filter((n) => !pushUnticked.has(n)));
-    svcUpdateLabel(wrap);
+    [["push", pushUnticked], ["auto", autoUnticked]].forEach(([key, left]) => {
+        const wrap = document.querySelector(`.svc-apply-to[data-key="${key}"]`);
+        if (!wrap) return;
+        svcApplyTo[key] = new Set(pushWorkerNames().filter((n) => !left.has(n)));
+        svcUpdateLabel(wrap);
+    });
     pushSyncing = false;
+}
+function saveAutoFromSet() {
+    const set = svcApplyTo.auto || new Set();
+    autoUnticked.clear();
+    if (set.size > 0) pushWorkerNames().filter((n) => !set.has(n)).forEach((n) => autoUnticked.add(n));
+    fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ auto_exclude: Array.from(autoUnticked) }) }).catch((e) => console.error("saving the workers failed", e));
 }
 function savePushFromSet() {
     const set = svcApplyTo.push || new Set();
