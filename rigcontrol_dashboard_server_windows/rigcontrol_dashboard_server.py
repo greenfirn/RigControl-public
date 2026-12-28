@@ -5459,6 +5459,11 @@ def _mirror_http_get(url: str, token: str = "", accept: str = "") -> bytes:
         hdr["Accept"] = accept
     if token:
         hdr["Authorization"] = "Bearer " + token
+        mm = re.match(r"^https://raw\.githubusercontent\.com/([^/]+/[^/]+)/([^/]+)/(.+)$", url)
+        if mm:
+            # a private repo: raw.githubusercontent.com does not take every token, the contents api does ( file as it is )
+            url = f"https://api.github.com/repos/{mm.group(1)}/contents/{mm.group(3)}?ref={mm.group(2)}"
+            hdr["Accept"] = "application/vnd.github.raw"
     with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=60) as r:
         return r.read()
 def _mirror_sha_ok(data: bytes, want: str) -> bool:
@@ -5619,7 +5624,7 @@ async def worker_mirror_test_location():
     if data is None:
         worker_mirror["needs_token"] = False
         await save_all_settings_async()
-        return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > GitHub Token and test again" ) + "."}
+        return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > GitHub Token and test again" ) + ( ". 404 means: the repo or branch name is wrong, the repo has no SHA256SUMS at its top level ( run tools\\make-sha256sums.bat and push ), or the token cannot read this repo ( classic token: repo scope, fine-grained: this repo with Contents: Read )" if "404" in err else "" ) + "."}
     await save_all_settings_async()
     sums = _mirror_parse_sums(data.decode("utf-8", "replace"))
     if not sums:

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Private repo: read SHA256SUMS through the GitHub API, clearer 404 message
+
+**What:** with a GitHub Token the server read the private repo's `SHA256SUMS` from raw.githubusercontent.com, which does not take every token. It now uses the GitHub contents API for that ( `Accept: application/vnd.github.raw` ), the public path without a token is unchanged. Save and test also explains a 404: wrong repo or branch name, no `SHA256SUMS` at the top of the repo ( run `tools\make-sha256sums.bat` and push ), or a token that cannot read the repo ( classic: repo scope, fine-grained: that repo with Contents: Read ). Both servers.
+
+**Verified:** `py_compile`; the request built for a token and for no token checked with a fake urlopen. NOT run against a real private repo.
+
 ## Worker file / miner sync status in the header
 
 **What:** the saved result of the last sync ( "files synced ...", "files sync failed: ...", "miners synced ..." ) is shown in the Settings header after "( n ) workers selected - " ( Updates and Miner Versions tabs ) like the other tabs. The Worker updates group title is just "Worker updates" again.
