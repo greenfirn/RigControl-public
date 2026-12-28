@@ -3309,6 +3309,12 @@ def handle_cmd_response(data: dict):
     if str(data.get("id", "")).startswith("restore-"):
         log(f"[Services] {rig} service restore finished, returncode={data.get('returncode')}")
         return
+    watcher = cmd_response_watchers.get(str(data.get("id")))
+    if watcher:
+        try:
+            watcher(data)
+        except Exception as e:
+            log(f"[CMD_RESPONSE] watcher failed: {e}")
     pending = pending_cmds.get(rig)
     if pending and pending["id"] == data.get("id"):
         del pending_cmds[rig]
@@ -5844,6 +5850,52 @@ def container_miner_restart_names(rig: str) -> List[str]:
     ok = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
     # only the containers the agent reports as running a miner ( "miner" in the docker list, set by an updated agent ); without it nothing is restarted
     return [str(c.get("name")) for c in (d.get("docker") or []) if isinstance(c, dict) and c.get("miner") and ok.match(str(c.get("name") or ""))]
+cmd_response_watchers: Dict[str, Any] = {}
+def _auto_reply_digest(stdout: str, stderr: str) -> str:
+    keys = ("miner updated", "already up to date", "not restarted", "install failed", "restarting", "not running", "container miner", "no current", "ERROR", "FAILED")
+    lines = [l.strip() for l in str(stdout or "").splitlines() if l.strip() and not l.startswith("[RAW EXECUTION]")]
+    pick = [l for l in lines if any(k in l for k in keys)] or lines[-2:]
+    if not pick:
+        err = [l.strip() for l in str(stderr or "").splitlines() if l.strip()]
+        pick = err[-1:]
+    return " | ".join(pick[:6])[:300]
+async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: int = 900, notes: Optional[Dict[str, str]] = None) -> Tuple[int, int, int]:
+    """Sends a command from the server itself and posts one Action Output line per worker reply and, when all replied ( or after timeout seconds ), a summary; ( ok, failed, no reply )"""
+    cmd_id = new_cmd_id("auto")
+    waiting = set(rigs)
+    results: Dict[str, bool] = {}
+    done = asyncio.Event()
+    def on_reply(data: dict):
+        rig = data.get("rig")
+        if rig not in waiting:
+            return
+        waiting.discard(rig)
+        rc = data.get("returncode")
+        ok = rc == 0
+        results[rig] = ok
+        text = f"{label} - {rig}: " + ("OK" if ok else f"failed ( exit {rc} )")
+        digest = _auto_reply_digest(data.get("stdout") or "", data.get("stderr") or "")
+        note = (notes or {}).get(rig)
+        spawn_bg(push_action_notice_to_ws(text + (f": {digest}" if digest else "") + (f" | {note}" if note else ""), fail=not ok))
+        if not waiting:
+            done.set()
+    cmd_response_watchers[cmd_id] = on_reply
+    try:
+        res = await send_command({"rigs": list(rigs), "command": command, "id": cmd_id})
+        if isinstance(res, dict) and res.get("error"):
+            await push_action_notice_to_ws(f"{label} not sent: {res['error']}", fail=True)
+            return 0, 0, len(rigs)
+        try:
+            await asyncio.wait_for(done.wait(), timeout)
+        except asyncio.TimeoutError:
+            pass
+    finally:
+        cmd_response_watchers.pop(cmd_id, None)
+    ok = sum(1 for v in results.values() if v)
+    bad = len(results) - ok
+    none = len(rigs) - len(results)
+    await push_action_notice_to_ws(f"{label} done: {ok} OK, {bad} failed" + (f", {none} did not reply ( offline, the command is re-sent when they report in )" if none else ""), fail=bool(bad or none))
+    return ok, bad, none
 async def mirror_push_miners_auto() -> None:
     """After the cache sync: install the miners on the Linux workers that are online and not unticked in Push to workers"""
     skip = set(worker_mirror.get("push_exclude") or [])
@@ -5853,16 +5905,25 @@ async def mirror_push_miners_auto() -> None:
         return
     restart = bool(worker_mirror.get("auto_restart"))
     containers = restart and bool(worker_mirror.get("auto_containers"))
-    await push_action_notice_to_ws(f"Auto miner update: installing the miners on {len(targets)} worker(s)" + ( ", restarting where a new version was installed" + (" ( and the running miner containers )" if containers else "") if restart else ", no restart"))
-    res = await send_command({"rigs": targets, "command": push_miners_command(restart)})
-    if isinstance(res, dict) and res.get("error"):
-        await push_action_notice_to_ws("Auto miner update not sent: " + str(res["error"]), fail=True)
-    if containers:
-        for rig in targets:
-            names = container_miner_restart_names(rig)
-            if names:
-                await push_action_notice_to_ws(f"Auto miner update: restarting the container miners on {rig}: {', '.join(names)}")
-                await send_command({"rigs": [rig], "command": "sudo docker restart " + " ".join(names)})
+    await push_action_notice_to_ws(f"Auto miner update: installing the miners on {len(targets)} worker(s)" + ( ", restarting where a new version was installed" + (" ( and the container miners )" if containers else "") if restart else ", no restart"))
+    async def run():
+        try:
+            notes = {}
+            if containers:
+                for rig in targets:
+                    names = container_miner_restart_names(rig)
+                    if names:
+                        notes[rig] = "Container restart: " + ", ".join(names) + " ( EXPERIMENTAL, after the install )"
+            await auto_send_watched("Auto miner update", targets, push_miners_command(restart), notes=notes)
+            if containers:
+                for rig in targets:
+                    names = container_miner_restart_names(rig)
+                    if names:
+                        await push_action_notice_to_ws(f"EXPERIMENTAL auto miner update: restarting the container miners on {rig} with sudo docker restart: {', '.join(names)}", persist=True, fail=True)
+                        await auto_send_watched("Auto miner update ( container miners )", [rig], "sudo docker restart " + " ".join(names), timeout=300)
+        except Exception as e:
+            log(f"[Mirror] auto miner update failed: {e}")
+    spawn_bg(run())
 @router.post("/api/worker-mirror/sync-miners")
 async def worker_mirror_sync_miners():
     ok, bad = await mirror_sync_miners_run()
@@ -5889,7 +5950,9 @@ async def send_command(payload: dict):
             await push_action_notice_to_ws("Worker update mirror failed, nothing was sent: " + mirror_err, fail=True)
             return {"error": "mirror sync failed: " + mirror_err}
         command = mirror_rewrite(command)
-    cmd_id = new_cmd_id("cmd")
+    cmd_id = str(payload.get("id") or "")
+    if not re.match(r"^auto-\d+-\d+$", cmd_id):
+        cmd_id = new_cmd_id("cmd")
     msg = {"id": cmd_id, "command": command}
     for rig in rigs_list:
         topic = f"rigcontrol/{rig}/cmd"

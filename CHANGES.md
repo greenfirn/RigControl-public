@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Automatic miner update: a reply line per worker and a summary
+
+**What:** the automatic miner update ( and its container restart ) now waits for the workers' replies: one Action Output line per worker ( "Auto miner update - <worker>: OK / failed ( exit n ): <what the install said: miner updated, restarting ..., already up to date, not restarted, install failed ...>" ) and, when all replied or after 15 minutes, a summary ( "done: n OK, m failed, k did not reply" ). A worker with container miners ( include container miners on ) gets "Container restart: <containers> ( EXPERIMENTAL, after the install )" on its line, then the container restart runs and has its own reply line. Failures and no-reply summaries use the warning style. `send_command` accepts an internal `auto-<n>-<n>` command id so the reply can be matched; `cmd_response_watchers` is called from `handle_cmd_response`. The wait runs in the background, the version check is not held up.
+
+**Verified:** `py_compile` both servers, a sandbox run with fake replies ( OK worker with the install digest, failed worker with the last error line, a worker that does not reply counted in the summary ). NOT run on a real worker.
+
+## Auto update container miners: experimental warning when it runs
+
+**What:** ticking "Auto update: include container miners with the restart" asks for confirmation ( EXPERIMENTAL: container miners, Cancel leaves it off ), and each automatic container restart now posts an "EXPERIMENTAL auto miner update: restarting the container miners on <worker> with sudo docker restart: <names>" notice, shown in the warning style and kept in the notice list ( persist ), so it is visible when it really happens, not only when the box is ticked.
+
+**Verified:** `node --check`, `py_compile` both servers. Not seen in a browser, not run on a real worker.
+
 ## Miner update restart: not for container miners, not for stopped services
 
 **What:** the restart after a miner install ( Push miner versions, automatic update ) restarts `miner-control_<slot>.service` only when that service is running and its mode file `/run/rigcontrol/<slot>_mc_mode` does not say `waiting` ( waiting = a container miner is running and miner-control keeps its own miner stopped ). A waiting slot says so and is not restarted, a service that is not running is not started ( `systemctl restart` would start it ). The container miners are restarted only by their own option ( the flagged miner containers ). JS and Python commands identical.

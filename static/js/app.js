@@ -27640,6 +27640,10 @@ async function loadWorkerMirror() {
     [["worker-auto-workers", "auto_workers"], ["worker-auto-restart", "auto_restart"], ["worker-auto-containers", "auto_containers"]].forEach(([id, key]) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("change", async () => {
+            if (key === "auto_containers" && el.checked && !window.confirm("EXPERIMENTAL: container miners\n\nAfter each miner version check the server will restart the container miners ( sudo docker restart of the containers the agent flags as running a miner ) on the ticked workers, without asking, when the restart option is on.\n\nOK = turn it on, Cancel = leave it off.")) {
+                el.checked = false;
+                return;
+            }
             try {
                 const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [key]: el.checked }) });
                 renderWorkerMirror(await res.json());
