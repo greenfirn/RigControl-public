@@ -4386,7 +4386,7 @@
                         <div class="worker-repo-block">
                                 <label for="worker-mirror-repo">Update location</label>
 <div class="worker-repo-row">
-                                <input type="text" id="worker-mirror-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="greenfirn/RigControl-public" title="The GitHub repo the updates come from ( owner/repo, or owner/repo@branch, empty = greenfirn/RigControl-public ). Used by Update Server ( and server compare ) and by the worker mirror ( when it is on, or Sync worker files ). Workers without the mirror download from the default repo. A private repo needs the GitHub Token for the mirror, Update Server needs a public repo.">
+                                <input type="text" id="worker-mirror-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="greenfirn/RigControl-public" title="The GitHub repo the updates come from ( owner/repo, or owner/repo@branch, empty = greenfirn/RigControl-public ). Used by Update Server ( and server compare ) and by the worker mirror ( when it is on, or Sync worker files ). Workers without the mirror download from the default repo. A private repo needs the GitHub Token for the mirror, Update Server uses this server's copy of the repo for a private one.">
                             <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-default" title="Put the default location back in the box ( RIGCONTROL_UPDATE_LOCATION in the server .env, greenfirn/RigControl-public unless you changed it ). Press Save and test to use it.">Default</button>
                             <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-save" title="Save the update location and check it: its SHA256SUMS must download and list the install scripts. It tries without the GitHub Token first, then with it, and saves whether this location needs the token: the worker mirror sends the token only when it does.">Save and test</button>
 </div>
@@ -4404,7 +4404,7 @@
                                                 <label class="checkbox-label" title="The server always verifies the sha256 of every miner download ( GitHub release digest or the template checksum file ) and refuses a file that does not match. Leave this unchecked ( default ) for less GitHub traffic: the transfer to the worker is TLS, so the worker does not need to check again. Check it to have each worker also verify the file itself, as it does for a direct download ( one extra GitHub / checksum request per worker per install ).">
                             <input type="checkbox" id="worker-mirror-verify"> <span class="checkbox-text">Workers also verify the sha256 of miner downloads</span>
                         </label>
-                        <div class="input-help">Server updates ( Update Server ) always come from GitHub. A private repo needs the GitHub Token tab ( read access to the repo contents ).</div>
+                        <div class="input-help">Update Server and the server compare use the Update location. A private repo needs the Update location token ( Settings > Server > GitHub Token ): Update Server then downloads from this server's own copy of the repo ( the dashboard worker needs /etc/rigcontrol/ca.crt ).</div>
                     </div>
                 </div>
                 <div class="color-scheme-style-row">

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Server / server compare with a private Update location
+
+**What:** when Save and test found that the Update location needs the token, Update Server and the server compare ( `--update`, `--all`, ... ) download from the dashboard server's own copy of the repo ( synced from the private repo with the token, the same mirror the workers use ) instead of raw.githubusercontent.com: the server syncs first, then the command is pointed at `https://<server>:8081/dashboard/mirror/...` with the CA, `RIGCONTROL_RAW_ROOT` and `RIGCONTROL_ZIP_URL`. The token never goes into a command. The mirror routes also serve when the location needs the token, even with the worker scripts switch off. A public location behaves as before ( GitHub / the Update location directly ). The worker that runs the dashboard server needs `/etc/rigcontrol/ca.crt` ( the command stops with a message if not ). Both servers. Help text and guide updated.
+
+**Verified:** `py_compile`; with a private location the server update command is rewritten to the mirror ( no public link left, `bash -n` ok ), with a public location it is not. NOT run through a real Update Server. Because the old server code cannot do this, the first update of the server with this change has to be run over SSH.
+
 ## GitHub tokens in .env ( first setup / reinstall ), the dashboard setting overrides
 
 **What:** `.env.example` and `docker-compose.yml` have `GITHUB_TOKEN` ( general token, miner version check ) and `PRIVATE_UPDATE_TOKEN` ( private repo as the Update location ), both empty by default and passed to the server. Order for the Update location: token saved in the dashboard ( rigcontrol_config.json ) > PRIVATE_UPDATE_TOKEN > saved general token > GITHUB_TOKEN. The general token already was: saved > GITHUB_TOKEN. The status line under the Update location token buttons says when the `.env` token is the one in use; Clear removes only the saved token. `--update --all` adds the two empty lines to an existing `.env` and the two compose lines ( run `sudo docker compose up -d` after putting a token in `.env` ). Guide updated. Both servers.

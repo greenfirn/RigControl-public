@@ -5584,13 +5584,15 @@ def mirror_rewrite(command: str) -> str:
     out = "\n".join(lines[:i] + [pre.rstrip("\n")] + lines[i:])
     return out.replace("sudo bash", f"sudo --preserve-env={MIRROR_ENV_PASS} bash")
 def mirror_wants(command: str) -> bool:
+    c = str(command)
+    if "rigcontrol_dashboard_server_pi/" in c:
+        # Update Server and the server compare: they use GitHub or the Update location directly, but when the Update location is a private repo ( it needs the token )
+        # they download from this server's copy of the repo instead, so the token never goes into a command
+        return bool(worker_mirror.get("needs_token")) and MIRROR_RAW in c
     if not worker_mirror.get("enabled"):
         return False
-    c = str(command)
     if c.strip().startswith(("windows.agent.update", "windows.agent.check")):
         return " " not in c.strip()
-    if "rigcontrol_dashboard_server_pi/" in c:
-        return False   # Update Server and the server compare run on the dashboard server itself: they use GitHub or the Update location, never the worker mirror
     return MIRROR_RAW in c
 def server_update_rewrite(command: str) -> str:
     """Update Server / server compare commands use the update location ( Settings > Server > Updates ) when it is not the default: the download links change and install.sh gets the raw base and the zip link through its RIGCONTROL_RAW_ROOT / RIGCONTROL_ZIP_URL"""
@@ -5684,7 +5686,7 @@ def mirror_repo_zip() -> Optional[Path]:
     return out
 @router.get("/mirror/{token}/_repo.zip")
 async def mirror_repo_zip_route(token: str):
-    if not worker_mirror.get("enabled") or not secrets.compare_digest(token, str(worker_mirror.get("token") or "x")):
+    if not (worker_mirror.get("enabled") or worker_mirror.get("needs_token")) or not secrets.compare_digest(token, str(worker_mirror.get("token") or "x")):
         raise HTTPException(status_code=404, detail="not found")
     f = await asyncio.to_thread(mirror_repo_zip)
     if not f:
@@ -5692,7 +5694,7 @@ async def mirror_repo_zip_route(token: str):
     return FileResponse(f, media_type="application/zip", filename="repo.zip")
 @router.get("/mirror/{token}/{path:path}")
 async def mirror_file(token: str, path: str):
-    if not worker_mirror.get("enabled") or not secrets.compare_digest(token, str(worker_mirror.get("token") or "x")):
+    if not (worker_mirror.get("enabled") or worker_mirror.get("needs_token")) or not secrets.compare_digest(token, str(worker_mirror.get("token") or "x")):
         raise HTTPException(status_code=404, detail="not found")
     root = (MIRROR_DIR / "current").resolve()
     f = (root / path).resolve()

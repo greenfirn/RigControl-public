@@ -7,9 +7,8 @@ this is optional. skip it if your update location is a public repo.
 ## what works with a private repo
 
 * **Sync worker files** and the worker mirror ( Update Agent, Watchdog, Miner-control, Scheduler and Fan-curve installs download from the dashboard server, which reads the private repo with the token )
+* **Update Server** and the server compare: once **Save and test** found that the location needs the token, they download from the dashboard server's own copy of the repo ( the server syncs it from the private repo first ). the token is never put into a command. the worker that runs the dashboard server needs the server certificate in `/etc/rigcontrol/ca.crt`, like every worker ( the command stops with a message when it is missing )
 * **Save and test** and **Test token**
-
-**Update Server** ( and the server compare ) download `install.sh` without a token, so they need a public repo. for a private repo, update the server from a copy of the repo you downloaded yourself.
 
 ## 1. Create the token on GitHub
 
