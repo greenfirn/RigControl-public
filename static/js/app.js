@@ -5520,6 +5520,11 @@ function handleCommandResponse(response) {
     if (batch) {
         batch.rigs.delete(r.rig);
         if (r.returncode === 0) batch.ok++; else batch.failed++;
+        const mres = /RESULT: updated=(\d+) current=(\d+) skipped=(\d+) failed=(\d+)/.exec(String(r.stdout || ""));
+        if (mres) {
+            batch.minerTot = batch.minerTot || { updated: 0, current: 0, skipped: 0, failed: 0 };
+            ["updated", "current", "skipped", "failed"].forEach((k, n) => { batch.minerTot[k] += parseInt(mres[n + 1], 10); });
+        }
     }
     const cmdOutput = batch && batch.toCmd ? document.getElementById("cmd-output") : null;
     if (cmdOutput) {
@@ -5532,6 +5537,17 @@ function handleCommandResponse(response) {
                 return line;
             });
         }
+    } else if (batch && batch.terse) {
+        addCmdReplyToStatusLog(r, responseText, batch.label, () => {
+            const row = document.createElement("div");
+            row.className = "action-output-row single-line";
+            const lines = `${r.stdout || ""}\n${r.stderr || ""}`.split(/\r?\n/).map((l) => stripAnsi(l).trim()).filter((l) => l && !l.startsWith("[RAW EXECUTION]") && !/^WARNING: apt/.test(l));
+            const resLine = lines.find((l) => l.startsWith("RESULT:"));
+            const tail = r.returncode === 0 ? (resLine || "") : (lines.slice(-1)[0] || "").slice(0, 160);
+            row.textContent = `${r.rig}: ${r.returncode === 0 ? "OK" : `failed (exit ${r.returncode})`}${tail ? ` - ${tail}` : ""}`;
+            row.title = "The whole output is in the Status Log";
+            return row;
+        });
     } else {
         addCmdReplyToStatusLog(r, responseText, batch ? batch.label : "", () => {
             const row = document.createElement("div");
@@ -13033,6 +13049,7 @@ async function sendCommandToSelectedRigs(command, opts) {
     const batch = (opts && opts.silent) ? null : startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note, opts && opts.onDone);
     if (batch && opts && opts.quiet) batch.quiet = true;
     if (batch && opts && opts.started) batch.started = true;
+    if (batch && opts && opts.terse) batch.terse = true;   // one pass / fail line per worker in Action Output, not the whole output
     const request = fetch(`${API}/command`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -13082,9 +13099,11 @@ function finishReplyBatch(batch) {
     const result = batch.total === 1
         ? (batch.ok ? "OK" : "failed")
         : `${batch.ok} OK, ${batch.failed} failed`;
+    const mt = batch.minerTot;
+    const minerSum = mt ? ` ( miners, per slot: ${mt.updated} updated, ${mt.current} already up to date${mt.skipped ? `, ${mt.skipped} without a miner` : ""}${mt.failed ? `, ${mt.failed} failed` : ""} )` : "";
     const summary = batch.started
-        ? `Started: ${batch.label} - ${result}${batch.note ? `. ${batch.note}.` : ""}`
-        : `Done: ${batch.label} - ${result}${batch.note ? `. ${batch.note}.` : ""}`;
+        ? `Started: ${batch.label} - ${result}${minerSum}${batch.note ? `. ${batch.note}.` : ""}`
+        : `Done: ${batch.label} - ${result}${minerSum}${batch.note ? `. ${batch.note}.` : ""}`;
     setActionOutput(summary);
 }
 function getActiveCmdText() {
@@ -13471,7 +13490,7 @@ function runUpdateAgentDetected(all) {
     todo.forEach(([k, , key, label]) => {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
-        sendDirect(getUpdateCommand(key), { started: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
+        sendDirect(getUpdateCommand(key), { started: true, terse: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
     });
     if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
 }
@@ -13493,7 +13512,7 @@ function runUpdateAgent(kind) {
     }
     closeUpdateAgentModal();
     setActionOutputLabel(win ? "Updating the Windows agent on {n}" : pi ? "Updating the Pi limited agent on {n}" : "Updating the agent on {n}");
-    sendDirect(command, { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
+    sendDirect(command, { started: true, terse: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
 }
 function handleUpdateServerClick(e) {
     if (e && e.shiftKey && !e.ctrlKey) {
@@ -27829,11 +27848,11 @@ onPageReady(function initWorkerMirror() {
 
 // Settings > Server > Updates > Push to workers: a worker checklist ( all ticked by default ), agent update and miner install ( no restart )
 function pushMinersCommand(restart) {
-    // "==== Installing" is printed only when a miner was installed ( its version differs ), so the miner is restarted only then, and only a running miner-control that is not waiting for a container ( a container miner is running )
+    // identical to push_miners_command in the dashboard server. first line of the answer: RESULT: updated=n current=n skipped=n failed=n ( slots ); the exit code is not 0 when a slot failed
     const tail = restart
         ? String.raw`if echo "$out" | grep -q '==== Installing '; then if ! systemctl is-active --quiet "miner-control_$s.service"; then echo "miner updated, miner-control_$s.service is not running, not started"; elif [ "$(cat /run/rigcontrol/"$s"_mc_mode 2>/dev/null)" = waiting ]; then echo "miner updated, a container miner is running ( miner-control is waiting ), miner-control not restarted"; else echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; fi; else echo "miner already up to date, not restarted"; fi`
         : String.raw`echo "not restarted ( restart option off )"`;
-    return String.raw`for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n 's/^Environment="OC_FILE=\(.*\)"/\1/p' "$u" | head -n1); [ -f "$o" ] || continue; echo "== $s ( $o ) =="; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then echo "$out" | tail -n 25; ` + tail + String.raw`; else echo "$out" | tail -n 25; echo "miner install failed for $s, not restarted"; fi; done`;
+    return String.raw`nu=0; nc=0; nf=0; ns=0; R=""; for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n 's/^Environment="OC_FILE=\(.*\)"/\1/p' "$u" | head -n1); [ -f "$o" ] || continue; R="$R== $s ( $o ) =="$'\n'; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then R="$R$(echo "$out" | tail -n 25)"$'\n'; if echo "$out" | grep -q '==== Installing '; then nu=$((nu+1)); elif echo "$out" | grep -q 'skipping install'; then ns=$((ns+1)); else nc=$((nc+1)); fi; R="$R$(` + tail + String.raw`)"$'\n'; else R="$R$(echo "$out" | tail -n 25)"$'\n'"miner install failed for $s, not restarted"$'\n'; nf=$((nf+1)); fi; done; echo "RESULT: updated=$nu current=$nc skipped=$ns failed=$nf"; printf '%s\n' "$R"; [ "$nf" -eq 0 ]`;
 }
 const pushUnticked = new Set();
 let pushSyncing = false;
@@ -27880,7 +27899,7 @@ function pushAgentUpdate() {
     todo.forEach(([k, , key, label]) => {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
-        sendDirect(getUpdateCommand(key), { started: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
+        sendDirect(getUpdateCommand(key), { started: true, terse: true, note: "The update keeps running on the worker, the agent restarts when it is done" });
     });
     if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
 }
@@ -27896,7 +27915,7 @@ function pushMinerVersions() {
     if (restart && !window.confirm(`Install the miner on ${linux.length} worker${linux.length === 1 ? "" : "s"} and restart the miner ( interrupts mining ) where a new version was installed?${containers ? "\n\nThe container miners are restarted afterwards ( the EXPERIMENTAL container restart, you are asked again )." : ""}`)) return;
     cmdModalRigOverride = linux;
     setActionOutputLabel(restart ? "Installing the miner on {n} ( restart when updated )" : "Installing the miner on {n} ( no restart )");
-    sendDirect(pushMinersCommand(restart), { started: true, note: restart ? "The miner is restarted only where a new version was installed" : "The running miner is not restarted, it uses the new version at its next restart" });
+    sendDirect(pushMinersCommand(restart), { started: true, terse: true, note: restart ? "The miner is restarted only where a new version was installed" : "The running miner is not restarted, it uses the new version at its next restart" });
     if (skipped.length) setActionOutput(`Skipped ( Windows or offline ): ${skipped.join(", ")}`);
     if (containers) restartContainersExperimental("all", linux, true);
 }

@@ -363,11 +363,11 @@ miner_mirror_init() {
     MM_CHECKED=1
     local conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}" host port mpath ca st
     [ -f "$conf" ] || return 0
-    host="$(grep -E '^BROKER_HOST=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
-    port="$(grep -E '^MIRROR_PORT=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    host="$(grep -E '^BROKER_HOST=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
+    port="$(grep -E '^MIRROR_PORT=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
     port="${port:-8081}"
     mpath="/dashboard"
-    grep -qE '^MIRROR_PATH=' "$conf" && mpath="$(grep -E '^MIRROR_PATH=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    grep -qE '^MIRROR_PATH=' "$conf" && mpath="$(grep -E '^MIRROR_PATH=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
     ca="/etc/rigcontrol/ca.crt"
     [ -n "$host" ] && [ -f "$ca" ] || return 0
     st="$(wget -q -T 8 -O - --ca-certificate="$ca" "https://$host:$port$mpath/mirror/status" 2>/dev/null || true)"

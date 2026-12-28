@@ -1,5 +1,19 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent update and Push miner versions: one pass / fail line per worker
+
+**What:** the agent update ( toolbar Update Agent and Push agent update ) and Push miner versions now show one line per worker in Action Output: "worker: OK" or "worker: failed (exit n) - last line of its output"; Push miner versions adds the `RESULT: updated=... current=... failed=...` line. The whole output of each worker stays in the Status Log ( hover the line ). Why the whole output showed at all: when many workers answer at once ( 10 agent updates ) the replies are saved in the Status Log one request each, and some of those saves failed ( parallel inserts into the sqlite file ), and a reply that could not be saved was printed in full. The server now saves them one at a time ( retries when the database is locked ), the terse line is also what a reply that could not be saved shows. Both servers. The summary line is unchanged. Not changed: Send Cmd, and other commands, still show the full reply.
+
+**Verified:** `node --check`. Not seen in a browser.
+
+## Fix: miner install stopped silently ( Push miner versions "failed" with no reason ), push summary with the counts
+
+**What:** `Miner-scripts/lib/01-miner_install.sh`: the new miner download check ( `miner_mirror_init` ) read `MIRROR_PORT` / `MIRROR_PATH` from the agent conf with `grep` and no `|| true`. The conf has no such line, so under `set -Eeuo pipefail` the script ended there without any message ( exit 1 ), for every slot. That is why Push miner versions showed "miner install failed" after "Installing: ..." and nothing else. This could also have stopped the install step when miner-control starts a miner on a worker that has the new lib, so update the workers ( Miner-control update and the `write-script-files.sh` command ) as soon as possible. Fixed in the lib and in the copy inside `write-script-files.sh`.
+
+Push miner versions ( and the automatic miner update ): the command now sends `RESULT: updated=n current=n skipped=n failed=n` as the first line ( per slot: installed a new version / already up to date / no miner in the flightsheet / failed ), and the exit code is not 0 when a slot failed, so a failed install is no longer counted as OK. The Action Output summary adds the totals ( "miners, per slot: 3 updated, 8 already up to date, 0 failed" ), manual push and automatic update. Dashboard server ( both ) and `static/js/app.js`.
+
+**Verified:** reproduced the silent exit in the sandbox ( old function: exit 1 and no output, fixed: reaches the end ); `bash -n`; the Python and JS push commands are identical ( restart and no restart ); the command run with fake slots ( no miner, installed, current, failed ): RESULT line, restart only after an install, exit 1 when a slot fails; `node --check`, syntax check of both servers. NOT run on a real worker.
+
 ## Update Server messages no longer talk about workers
 
 **What:** for Update Server and the server compare with a private Update location, the Action Output lines say "Server update, private repo copy on this server: updated from GitHub ( n files )" / "... failed, nothing was sent" instead of "Worker update mirror ...". Worker updates keep the old wording. Both servers.

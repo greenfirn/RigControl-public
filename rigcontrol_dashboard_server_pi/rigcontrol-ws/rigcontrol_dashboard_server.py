@@ -6021,13 +6021,11 @@ def worker_agent_kind(rig: str) -> Optional[str]:
         return "full"
     return "pi"
 def push_miners_command(restart: bool) -> str:
-    """Installs the miner of every miner-control slot flightsheet on the worker ( MC_INSTALL_ONLY ). With restart: a slot whose miner was updated is restarted"""
-    tail = ('if echo "$out" | grep -q \'==== Installing \'; then if ! systemctl is-active --quiet "miner-control_$s.service"; then echo "miner updated, miner-control_$s.service is not running, not started"; elif [ "$(cat /run/rigcontrol/"$s"_mc_mode 2>/dev/null)" = waiting ]; then echo "miner updated, a container miner is running ( miner-control is waiting ), miner-control not restarted"; else echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; fi; else echo "miner already up to date, not restarted"; fi'
-            if restart else 'echo "not restarted ( restart option off )"')
-    return ('for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; '
-            'o=$(sed -n \'s/^Environment="OC_FILE=\\(.*\\)"/\\1/p\' "$u" | head -n1); [ -f "$o" ] || continue; echo "== $s ( $o ) =="; '
-            'if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then echo "$out" | tail -n 25; '
-            + tail + '; else echo "$out" | tail -n 25; echo "miner install failed for $s, not restarted"; fi; done')
+    """Installs the miner of every miner-control slot flightsheet on the worker ( MC_INSTALL_ONLY ). With restart: the miner-control service is restarted
+    only when a new version was installed, the service is running and it is not waiting for a container miner. The first line of the answer is
+    RESULT: updated=n current=n skipped=n failed=n ( slots ), the exit code is not 0 when a slot failed"""
+    tail = 'if echo "$out" | grep -q \'==== Installing \'; then if ! systemctl is-active --quiet "miner-control_$s.service"; then echo "miner updated, miner-control_$s.service is not running, not started"; elif [ "$(cat /run/rigcontrol/"$s"_mc_mode 2>/dev/null)" = waiting ]; then echo "miner updated, a container miner is running ( miner-control is waiting ), miner-control not restarted"; else echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; fi; else echo "miner already up to date, not restarted"; fi' if restart else 'echo "not restarted ( restart option off )"'
+    return 'nu=0; nc=0; nf=0; ns=0; R=""; for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n \'s/^Environment="OC_FILE=\\(.*\\)"/\\1/p\' "$u" | head -n1); [ -f "$o" ] || continue; R="$R== $s ( $o ) =="$\'\\n\'; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then R="$R$(echo "$out" | tail -n 25)"$\'\\n\'; if echo "$out" | grep -q \'==== Installing \'; then nu=$((nu+1)); elif echo "$out" | grep -q \'skipping install\'; then ns=$((ns+1)); else nc=$((nc+1)); fi; R="$R$(' + tail + ')"$\'\\n\'; else R="$R$(echo "$out" | tail -n 25)"$\'\\n\'"miner install failed for $s, not restarted"$\'\\n\'; nf=$((nf+1)); fi; done; echo "RESULT: updated=$nu current=$nc skipped=$ns failed=$nf"; printf \'%s\\n\' "$R"; [ "$nf" -eq 0 ]'
 def container_miner_restart_names(rig: str) -> List[str]:
     """Same rule as the dashboard's restart of container miners ( containerRestartTargets, mode all ): a Linux worker that mines from docker containers ( no active miner-control service, a miner reporting algorithms ) gives the names of its containers that run a miner ( the agent flags them )"""
     r = rigs.get(rig) or {}
@@ -6048,7 +6046,7 @@ def container_miner_restart_names(rig: str) -> List[str]:
     return [str(c.get("name")) for c in (d.get("docker") or []) if isinstance(c, dict) and c.get("miner") and ok.match(str(c.get("name") or ""))]
 cmd_response_watchers: Dict[str, Any] = {}
 def _auto_reply_digest(stdout: str, stderr: str) -> str:
-    keys = ("miner updated", "already up to date", "not restarted", "install failed", "restarting", "not running", "container miner", "no current", "ERROR", "FAILED")
+    keys = ("RESULT:", "miner updated", "already up to date", "not restarted", "install failed", "restarting", "not running", "container miner", "no current", "ERROR", "FAILED")
     lines = [l.strip() for l in str(stdout or "").splitlines() if l.strip() and not l.startswith("[RAW EXECUTION]")]
     pick = [l for l in lines if any(k in l for k in keys)] or lines[-2:]
     if not pick:
@@ -6060,6 +6058,7 @@ async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: 
     cmd_id = new_cmd_id("auto")
     waiting = set(rigs)
     results: Dict[str, bool] = {}
+    tot = {"updated": 0, "current": 0, "skipped": 0, "failed": 0, "seen": 0}   # sums of the RESULT: lines of a miner install
     done = asyncio.Event()
     def on_reply(data: dict):
         rig = data.get("rig")
@@ -6067,6 +6066,11 @@ async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: 
             return
         waiting.discard(rig)
         rc = data.get("returncode")
+        mres = re.search(r"RESULT: updated=(\d+) current=(\d+) skipped=(\d+) failed=(\d+)", str(data.get("stdout") or ""))
+        if mres:
+            tot["seen"] += 1
+            for k, v in zip(("updated", "current", "skipped", "failed"), mres.groups()):
+                tot[k] += int(v)
         ok = rc == 0
         results[rig] = ok
         text = f"{label} - {rig}: " + ("OK" if ok else f"failed ( exit {rc} )")
@@ -6090,7 +6094,8 @@ async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: 
     ok = sum(1 for v in results.values() if v)
     bad = len(results) - ok
     none = len(rigs) - len(results)
-    await push_action_notice_to_ws(f"{label} done: {ok} OK, {bad} failed" + (f", {none} did not reply ( offline, the command is re-sent when they report in )" if none else ""), fail=bool(bad or none))
+    miner_sum = ( f" - miners ( slots ): {tot['updated']} updated, {tot['current']} already up to date" + ( f", {tot['skipped']} without a miner" if tot["skipped"] else "" ) + ( f", {tot['failed']} failed" if tot["failed"] else "" ) ) if tot["seen"] else ""
+    await push_action_notice_to_ws(f"{label} done: {ok} OK, {bad} failed" + miner_sum + (f", {none} did not reply ( offline, the command is re-sent when they report in )" if none else ""), fail=bool(bad or none))
     return ok, bad, none
 async def mirror_push_miners_auto() -> None:
     """After the cache sync: install the miners on the Linux workers that are online and not left out in the Miner Versions tab worker list"""
@@ -6580,6 +6585,7 @@ def get_status_log_entry(event_id: int):
     except Exception as e:
         log(f"[STATUSLOG GET ENTRY ERROR] Exception: {e}")
         raise HTTPException(500, f"Failed to load status log entry: {e}")
+_status_log_add_lock = asyncio.Lock()
 @router.post("/api/status-log")
 async def add_status_log_entry(payload: dict):
     """A reply to a command from a worker, kept in the Status Log ( one entry per reply, per worker, tagged [HISTORY], plus [WARN] etc. when given )"""
@@ -6593,10 +6599,20 @@ async def add_status_log_entry(payload: dict):
     details = str(payload.get("details") or "")[:20000]
     title = f"{rig}: [HISTORY] " + (f"[{sev}] " if sev else "") + summary
     try:
-        new_id = await asyncio.to_thread(
-            local_status_log_db.insert_event,
-            rig=rig, algo="command", title=title, details=details, reasons="", actions=[],
-        )
+        # one at a time: many workers answer a command together ( an agent update on every worker ) and parallel inserts into the sqlite file failed with "database is locked"
+        async with _status_log_add_lock:
+            new_id = None
+            for attempt in range(4):
+                try:
+                    new_id = await asyncio.to_thread(
+                        local_status_log_db.insert_event,
+                        rig=rig, algo="command", title=title, details=details, reasons="", actions=[],
+                    )
+                    break
+                except Exception as e:
+                    if attempt == 3 or "locked" not in str(e).lower():
+                        raise
+                    await asyncio.sleep(0.3 * (attempt + 1))
     except Exception as e:
         log(f"[STATUSLOG ADD ERROR] Exception: {e}")
         raise HTTPException(500, f"Failed to add status log entry: {e}")
