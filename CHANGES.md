@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update location buttons level with the box
+
+**What:** Settings > Server > Updates: Default and Save and test were aligned with the "Update location" label above the box, now they sit level with the text box ( `.worker-repo-row` ). The box takes the remaining width.
+
+**Verified:** HTML and CSS edited only, not seen in a browser.
+
 ## Windows agent compare ( Update Agent, Ctrl+click )
 
 **What:** the Windows agent has a built-in `windows.agent.check` command ( `check_agent_files` ): it downloads `SHA256SUMS` and compares the agent files in its folder ( the 26 files `update.bat` installs plus `py-nvtool.py`, a file counts when its raw or line-ending-normalised hash matches; `rigcontrol_agent.conf` and the `start-*.bat` launchers are not compared ) and answers "files that match the repo: n of 27", then "up to date" ( returncode 0 ) or the DIFFERENT / MISSING files ( returncode 1, run Update Agent > Windows ). With the worker mirror on the server sends it `windows.agent.check <mirror address>` like the update, and the agent uses the mirror and its CA; off it compares with GitHub. Ctrl+click on Update Agent now sends this to the selected Windows workers and the Linux compare script to the others ( `updates.agent_compare_windows` in templates.json, new key, `--update --all` adds it ). Replaces pasting the PowerShell command in Send Cmd.

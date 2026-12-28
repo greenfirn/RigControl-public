@@ -12154,3 +12154,7 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 }
 
 .worker-push-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; max-height: 150px; overflow-y: auto; }
+/* Settings > Server > Updates: Default and Save and test sit level with the Update location box, not with its label */
+.worker-repo-row { align-items: flex-end; flex-wrap: nowrap; }
+.worker-repo-row .field-group { flex: 1 1 auto; min-width: 0; }
+.worker-repo-row .cmd-btn { flex: 0 0 auto; white-space: nowrap; }
