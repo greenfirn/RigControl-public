@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Sync buttons under the update location
+
+**What:** Sync worker files and Sync miner versions sit directly below the Update location line ( above the Worker scripts checkbox ).
+
+**Verified:** HTML placement only, not seen in a browser.
+
+## Auto update of the server cache checkbox moved to Miner Versions
+
+**What:** "Auto update miner versions in the server cache ( after each version check )" moved from Worker updates to the Miner Versions tab, in the "Miner version updates to the workers" section.
+
+**Verified:** HTML placement checked, id unchanged. Not seen in a browser.
+
+## Fix: Updates tab checkboxes and worker lists did not stay set
+
+**What:** the server's `GET/PUT /api/worker-mirror` answer did not include `auto_miners`, `auto_workers`, `auto_restart`, `auto_containers`, `push_exclude` and `auto_exclude`, so after saving, the page set those checkboxes back to off and the worker selectors back to all workers ( the values were saved on the server, only the answer left them out ). They are in the answer now. Both servers.
+
+**Verified:** `py_compile` both servers; ran the PUT handler of the Pi server in the sandbox: the auto options and both worker lists come back as saved. Not run in a browser or on the real Pi.
+
 ## Push restart options back in Push to workers
 
 **What:** the two "Push miner versions" checkboxes ( restart the miner when it was updated, include container miners ) are back under the push buttons in Push to workers. The Miner Versions tab keeps the worker selector and the three Auto options.
