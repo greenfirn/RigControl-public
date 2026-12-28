@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Server messages no longer talk about workers
+
+**What:** for Update Server and the server compare with a private Update location, the Action Output lines say "Server update, private repo copy on this server: updated from GitHub ( n files )" / "... failed, nothing was sent" instead of "Worker update mirror ...". Worker updates keep the old wording. Both servers.
+
+**Verified:** syntax check of both servers only, not run.
+
+## Update location dropdown of saved locations
+
+**What:** a dropdown button ( &#9662; ) next to the Update location box lists every location that passed Save and test ( newest first, 20 at most, saved on the server as `repo_history` ). Picking one puts it in the box, press Save and test to use it. The x next to a location forgets it. A passed Save and test adds one, and so does a passed Test token ( GitHub Token tab, with the repo typed in its Repo box ); a failed test adds nothing. Both servers.
+
+**Verified:** `node --check`, `py_compile` ( compiled in /tmp ), history add / remove / limit run in the sandbox. Not seen in a browser.
+
 ## Fix: the real cause of ".gitattributes is listed in SHA256SUMS but missing in the repo zip"
 
 **What:** the SHA256SUMS reader removed leading dots with `lstrip("./")`, which strips every leading `.` and `/` character, so `.gitattributes` and `.gitignore` became `gitattributes` / `gitignore` and were never found in the repo zip ( where they do exist ). Only a leading `./` is removed now, dotfiles are found and verified normally. The earlier "skip .gitattributes / .gitignore when listed but missing" stays as a safety net. This also stopped Update Server ( with a private location it syncs the mirror first ). Both servers.

@@ -4387,6 +4387,10 @@
                                 <label for="worker-mirror-repo">Update location</label>
 <div class="worker-repo-row">
                                 <input type="text" id="worker-mirror-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="greenfirn/RigControl-public" title="The GitHub repo the updates come from ( owner/repo, or owner/repo@branch, empty = greenfirn/RigControl-public ). Used by Update Server ( and server compare ) and by the worker mirror ( when it is on, or Sync worker files ). Workers without the mirror download from the default repo. A private repo needs the GitHub Token for the mirror, Update Server uses this server's copy of the repo for a private one.">
+                            <div class="fs-apply-to-group">
+                                <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-history-toggle" title="Update locations that passed Save and test: pick one to put it in the box ( press Save and test to use it )">&#9662;</button>
+                                <div class="fs-apply-to-list hidden" id="worker-mirror-repo-history-list"></div>
+                            </div>
                             <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-default" title="Put the default location back in the box ( RIGCONTROL_UPDATE_LOCATION in the server .env, greenfirn/RigControl-public unless you changed it ). Press Save and test to use it.">Default</button>
                             <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-save" title="Save the update location and check it: its SHA256SUMS must download and list the install scripts. It tries without the GitHub Token first, then with it, and saves whether this location needs the token: the worker mirror sends the token only when it does.">Save and test</button>
 </div>

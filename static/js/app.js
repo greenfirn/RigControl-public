@@ -27603,6 +27603,47 @@ if (window.hasOwnProperty('webSocketInitialized')) {
 for (const [key, info] of Object.entries(FS_RAW_KEY_MAP)) {
     FS_FIELD_ID_TO_KEY[info.id] = { key, type: info.type };
 }
+let workerRepoHistory = [];
+function renderRepoHistoryList() {
+    const list = document.getElementById("worker-mirror-repo-history-list");
+    const rep = document.getElementById("worker-mirror-repo");
+    if (!list) return;
+    list.textContent = "";
+    if (!workerRepoHistory.length) {
+        const none = document.createElement("div");
+        none.className = "fs-apply-to-item fs-apply-to-special";
+        none.textContent = "No saved locations yet ( a location is added when Save and test passes )";
+        list.appendChild(none);
+        return;
+    }
+    workerRepoHistory.forEach((loc) => {
+        const row = document.createElement("div");
+        row.className = "fs-apply-to-item";
+        row.style.justifyContent = "space-between";
+        const name = document.createElement("span");
+        name.textContent = loc;
+        name.style.flex = "1 1 auto";
+        const del = document.createElement("span");
+        del.textContent = "\u00d7";
+        del.title = "Forget this location";
+        del.style.padding = "0 4px";
+        del.addEventListener("click", async (ev) => {
+            ev.stopPropagation();
+            try {
+                const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo_history_remove: loc }) });
+                renderWorkerMirror(await res.json());
+                renderRepoHistoryList();
+            } catch (e) { alert("Could not remove: " + e); }
+        });
+        row.append(name, del);
+        row.addEventListener("click", () => {
+            if (rep) rep.value = loc;
+            list.classList.add("hidden");
+            setUpdatesStatus(`${loc} chosen, press Save and test to use it`);
+        });
+        list.appendChild(row);
+    });
+}
 function setUpdatesStatus(text) {
     const el = document.getElementById("updates-status");
     if (el) el.textContent = text || "";
@@ -27634,6 +27675,7 @@ function renderWorkerMirror(j) {
     autoUnticked.clear();
     (j.auto_exclude || j.push_exclude || []).forEach((n) => autoUnticked.add(n));
     renderWorkerPushList();
+    workerRepoHistory = Array.isArray(j.repo_history) ? j.repo_history : [];
     const rts = document.getElementById("worker-repo-token-status");
     if (rts) rts.textContent = j.repo_token_set ? ( j.repo_token_env ? "A token is saved on the server ( it overrides PRIVATE_UPDATE_TOKEN in .env )." : "A token is saved on the server." ) : ( j.repo_token_env ? "No token saved here, PRIVATE_UPDATE_TOKEN from .env is used." : "No Update location token saved." );
     const rep = document.getElementById("worker-mirror-repo");
@@ -27686,6 +27728,19 @@ onPageReady(function initWorkerMirror() {
             renderWorkerMirror(await res.json());
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
+    const hTog = document.getElementById("worker-mirror-repo-history-toggle");
+    const hList = document.getElementById("worker-mirror-repo-history-list");
+    if (hTog && hList) {
+        hTog.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (hList.classList.contains("hidden")) {
+                renderRepoHistoryList();
+                hList.classList.remove("hidden");
+                positionFloatingList(hList, hTog, { autoWidth: true });
+            } else hList.classList.add("hidden");
+        });
+        document.addEventListener("click", (e) => { if (!hList.contains(e.target) && e.target !== hTog) hList.classList.add("hidden"); });
+    }
     const rtIn = document.getElementById("worker-repo-token");
     const putRepoToken = async (value) => {
         try {
