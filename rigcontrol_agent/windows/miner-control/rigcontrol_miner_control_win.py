@@ -407,11 +407,12 @@ def _miner_mirror():
     host = _conf_value("BROKER_HOST")
     ca = _conf_value("MQTT_CA_FILE") or r"C:\rigcontrol\ca.crt"
     port = _conf_value("MIRROR_PORT") or "8081"
+    mpath = _conf_value("MIRROR_PATH") or "/dashboard"
     if not host or not os.path.isfile(ca):
         return "", None
     try:
         ctx = ssl.create_default_context(cafile=ca)
-        base = f"https://{host}:{port}"
+        base = f"https://{host}:{port}{mpath}"
         with urllib.request.urlopen(urllib.request.Request(base + "/mirror/status"), timeout=8, context=ctx) as r:
             st = r.read(2000).decode("utf-8", "replace").replace(" ", "")
             if '"miners":true' in st:

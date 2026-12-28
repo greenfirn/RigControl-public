@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fix: worker mirror address is /dashboard/mirror/...
+
+**What:** the server runs with `BASE_PATH=/dashboard` ( Home Assistant shares the address ), so the mirror routes are at `/dashboard/mirror/status`, `/dashboard/mirror/miner` and `/dashboard/mirror/<token>/...`; my first version used `/mirror/...` and answered Not Found. Mirror URLs sent to workers now include `BASE_PATH`, the Caddy handle is `/dashboard/mirror/*` ( needs `--update --caddy` again ), the Ubuntu `01-miner_install.sh` and the Windows miner-control use `/dashboard` by default ( optional `MIRROR_PATH=` in the agent conf; Ubuntu can set it empty for none, Windows falls back to /dashboard ).
+
+**Verified:** `py_compile`, `bash -n`. NOT run on the real server / Caddy.
+
 ## Miner mirror: optional "workers also verify" checkbox
 
 **What:** Settings > Server > Updates has "Workers also verify the sha256 of miner downloads" ( default off ). `/mirror/status` now answers `{"miners":..,"verify":..}`; with verify on the Ubuntu `verify_sha256` and the Windows miner-control check the file themselves as for a direct download. The server verifies in both cases.

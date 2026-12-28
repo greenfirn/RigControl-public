@@ -29,7 +29,7 @@
             reverse_proxy 127.0.0.1:8766
         }
         # worker update mirror ( Settings > Server > Worker updates ): the workers download the verified repo copy, the secret token in the path is the login
-        handle /mirror/* {
+        handle /dashboard/mirror/* {
             reverse_proxy 127.0.0.1:8765 {
                 header_up X-RigControl-Access local
                 header_up X-RigControl-Secret {$RIGCONTROL_PROXY_SECRET}

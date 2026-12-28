@@ -5520,7 +5520,7 @@ async def mirror_ensure_fresh(force: bool = False) -> Optional[str]:
         await save_all_settings_async()
         return str(e)
 def mirror_base_url() -> str:
-    return f"https://{MIRROR_HOST}:{MIRROR_PORT}/mirror/{_mirror_token()}"
+    return f"https://{MIRROR_HOST}:{MIRROR_PORT}{BASE_PATH}/mirror/{_mirror_token()}"
 def mirror_rewrite(command: str) -> str:
     """Command for the workers with every download pointed at this server"""
     base = mirror_base_url()
