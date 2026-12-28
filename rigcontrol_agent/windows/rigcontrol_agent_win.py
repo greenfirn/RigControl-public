@@ -669,6 +669,59 @@ def start_agent_update(base=None):
             return 1, f"could not start update.bat: {e2}"
     log(f"[Update] update.bat started from the dashboard ( {how} ), the agent restarts when it is done")
     return 0, f"agent update started ( {how} ): {'get-update.bat then ' if os.path.exists(getter) else ''}update.bat is running on this worker, the agent stops and starts again when it is done ( its output is in update.log in the agent folder )"
+AGENT_CHECK_FILES = ("rigcontrol_agent_win.py", "rigcontrol_telemetry.py", "requirements.txt", "rigcontrol_cmd.bat", "run.bat", "get-client-cert.bat",
+                     "command-signing-set.ps1", "update_merge.py", "install-service.bat", "remove-service.bat", "kill-service.bat", "kill-miners-fans.bat",
+                     "start-service.bat", "stop-service.bat", "restart-service.bat", "build-tray.bat", "update-tray.bat", "update-files.bat", "tray-version.txt",
+                     "rigcontrol_tray.py", "rigcontrol_tray.ico", "get-update.bat", "update.bat", "miner-control/rigcontrol_miner_control_win.py",
+                     "fan/rigcontrol_fan_control_win.py", "fan/rigcontrol_fan_curve_win.py")
+def check_agent_files(base=None):
+    """windows.agent.check: compares the agent files in this folder with the repo SHA256SUMS ( from GitHub, or from the dashboard server mirror when it sends its
+    address ). rigcontrol_agent.conf and the start-*.bat launchers are yours and are not compared. ( returncode, text ): 0 = every file matches"""
+    import hashlib, ssl, urllib.request
+    raw = base or "https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
+    ctx = None
+    if base:
+        ca = MQTT_CA_FILE or r"C:\rigcontrol\ca.crt"
+        if not os.path.isfile(ca):
+            return 1, f"mirror check: {ca} is missing on this worker ( copy the server ca.crt there ), nothing was done"
+        ctx = ssl.create_default_context(cafile=ca)
+    try:
+        req = urllib.request.Request(raw + "/SHA256SUMS", headers={"User-Agent": "RigControl-agent-check"})
+        with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+            text = r.read(5_000_000).decode("utf-8", "replace")
+    except Exception as e:
+        return 1, f"could not download SHA256SUMS from {'the dashboard server' if base else 'GitHub'} ( {e} )"
+    sums = {}
+    for line in text.splitlines():
+        m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(\S.*)$", line.strip())
+        if m:
+            sums[m.group(2).strip()] = m.group(1).lower()
+    if not sums:
+        return 1, "SHA256SUMS has no files"
+    targets = [("rigcontrol_agent/windows/" + f, os.path.join(AGENT_DIR, *f.split("/"))) for f in AGENT_CHECK_FILES]
+    targets.append(("py-nvtool/py-nvtool.py", os.path.join(AGENT_DIR, "py-nvtool.py")))
+    same, bad = 0, []
+    for rel, local in targets:
+        if rel not in sums:
+            bad.append(f"NOT IN SHA256SUMS {rel}")
+            continue
+        if not os.path.isfile(local):
+            bad.append(f"MISSING   {rel}")
+            continue
+        with open(local, "rb") as f:
+            data = f.read()
+        if hashlib.sha256(data).hexdigest() == sums[rel] or hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() == sums[rel]:
+            same += 1
+        else:
+            bad.append(f"DIFFERENT {rel}")
+    out = [f"agent folder: {AGENT_DIR}", f"compared with: {'the dashboard server mirror' if base else 'GitHub'}", f"files that match the repo: {same} of {len(targets)}"]
+    if bad:
+        out.append(f"RESULT: {len(bad)} file(s) do not match, run Update Agent > Windows")
+        out += bad
+    else:
+        out.append("RESULT: the Windows agent is up to date ( every file matches the repo SHA256SUMS )")
+    out.append("( rigcontrol_agent.conf and your start-*.bat launchers are yours and are not compared )")
+    return (1 if bad else 0), "\n".join(out)
 def translate_linux_command(command):
     """The dashboard asks for logs / config with Ubuntu commands ( tail, journalctl, cat /etc/rigcontrol/..., df, ps ). Answer them from the
     Windows equivalents. None = not one of these, run it as usual. Otherwise ( returncode, output )"""
@@ -690,6 +743,9 @@ def translate_linux_command(command):
     m = re.match(r"^windows\.agent\.update\s+(https://[A-Za-z0-9.:_/-]+)$", c, re.I)
     if m:
         return start_agent_update(m.group(1))
+    m = re.match(r"^windows\.agent\.check(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
+    if m:
+        return check_agent_files(m.group(1))
     m = re.match(r"^tail -n (\d+) /run/rigcontrol/(cpu|gpu|aux)_miner\.log$", c)
     if m:
         n, slot = int(m.group(1)), m.group(2)

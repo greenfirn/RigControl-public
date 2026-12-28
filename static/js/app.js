@@ -100,6 +100,7 @@ const TEMPLATES_CONFIG = {
         agent_update: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --update -y; rc=$?; rm -f \"$f\"; (exit $rc)",
         agent_update_pi: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/install.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/install.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\" --update --pi -y; rc=$?; rm -f \"$f\"; (exit $rc)",
         agent_update_windows: "windows.agent.update",
+        agent_compare_windows: "windows.agent.check",
         agent_compare: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_agent/compare-agent-files.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_agent/compare-agent-files.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)",
         server_compare: "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"rigcontrol_dashboard_server_pi/scripts/compare-server-files.sh\" {print $1}')  $f\" | sha256sum -c - && sudo bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)",
     },
@@ -13376,7 +13377,11 @@ function actionUpdateAgent(e) {
             alert("No workers selected");
             return;
         }
-        runCompareCommand(getUpdateCommand("agent_compare"), null);
+        // Windows workers get the Windows compare ( windows.agent.check ), everyone else the Linux compare script
+        const groups = groupSelectedByAgentKind();
+        const linux = [...groups.full, ...groups.pi, ...groups.unknown];
+        if (groups.windows.length) runCompareCommand(getUpdateCommand("agent_compare_windows") || "windows.agent.check", groups.windows);
+        if (linux.length) runCompareCommand(getUpdateCommand("agent_compare"), linux);
         return;
     }
     openUpdateAgentModal();

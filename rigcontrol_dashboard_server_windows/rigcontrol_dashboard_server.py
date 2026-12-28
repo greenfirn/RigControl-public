@@ -5545,8 +5545,9 @@ def mirror_base_url() -> str:
 def mirror_rewrite(command: str) -> str:
     """Command for the workers with every download pointed at this server"""
     base = mirror_base_url()
-    if command.strip().startswith("windows.agent.update"):
-        return "windows.agent.update " + base
+    for wcmd in ("windows.agent.update", "windows.agent.check"):
+        if command.strip().startswith(wcmd):
+            return wcmd + " " + base
     out = command.replace(MIRROR_RAW, base)
     pre = ('[ -f /etc/rigcontrol/ca.crt ] || { echo "mirror update: /etc/rigcontrol/ca.crt is missing on this worker ( copy the server ca.crt there ), nothing was done"; exit 1; }\n'
            f'export CURL_CA_BUNDLE=/etc/rigcontrol/ca.crt RIGCONTROL_RAW_BASE={base}/rigcontrol_agent/ubuntu RIGCONTROL_SUMS_URL={base}/SHA256SUMS '
@@ -5562,7 +5563,7 @@ def mirror_wants(command: str) -> bool:
     if not worker_mirror.get("enabled"):
         return False
     c = str(command)
-    if c.strip().startswith("windows.agent.update"):
+    if c.strip().startswith(("windows.agent.update", "windows.agent.check")):
         return " " not in c.strip()
     return MIRROR_RAW in c
 def server_update_rewrite(command: str) -> str:

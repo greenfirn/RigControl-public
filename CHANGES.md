@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent compare ( Update Agent, Ctrl+click )
+
+**What:** the Windows agent has a built-in `windows.agent.check` command ( `check_agent_files` ): it downloads `SHA256SUMS` and compares the agent files in its folder ( the 26 files `update.bat` installs plus `py-nvtool.py`, a file counts when its raw or line-ending-normalised hash matches; `rigcontrol_agent.conf` and the `start-*.bat` launchers are not compared ) and answers "files that match the repo: n of 27", then "up to date" ( returncode 0 ) or the DIFFERENT / MISSING files ( returncode 1, run Update Agent > Windows ). With the worker mirror on the server sends it `windows.agent.check <mirror address>` like the update, and the agent uses the mirror and its CA; off it compares with GitHub. Ctrl+click on Update Agent now sends this to the selected Windows workers and the Linux compare script to the others ( `updates.agent_compare_windows` in templates.json, new key, `--update --all` adds it ). Replaces pasting the PowerShell command in Send Cmd.
+
+**What to update:** the Windows agents ( Update Agent > Windows, with the mirror switch off for the first time ), the Pi ( `--update --all` ).
+
+**Verified:** `py_compile` agent and both servers, `node --check`, `check_agent_files` run in the sandbox against a fake `SHA256SUMS` and a fake agent folder ( all match, a changed and a missing file found, the mirror case stops without the CA file ). NOT run on a real Windows agent, the toolbar click not seen in a browser.
+
 ## GitHub Token only where Save and test found it is needed
 
 **What:** the worker mirror no longer sends the GitHub Token with every download. **Save and test** now tries the location's `SHA256SUMS` without the token first, then with it, and saves the answer ( `needs_token` in `rigcontrol_config.json` ): public = no token is sent, private = the token is sent for the mirror's `SHA256SUMS` and repo zip downloads. The result line says which one it was ( "public, no token needed" / "private, works with the GitHub Token" ), a failure without a saved token says to save one in Settings > Server > GitHub Token. Changing the location resets the answer until Save and test is pressed again, so a stale token can no longer break a public repo. The token is still used where it only raises the GitHub API rate limit ( miner version lookups, miner digests ).
