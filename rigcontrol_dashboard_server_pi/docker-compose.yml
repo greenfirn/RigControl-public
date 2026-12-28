@@ -51,6 +51,8 @@ services:
       - API_BIND=${API_BIND}
       - API_PORT=${API_PORT}
       - BASE_PATH=/dashboard
+      # where the updates come from ( owner/repo or owner/repo@branch ): the default of Settings > Server > Updates > Update location
+      - RIGCONTROL_UPDATE_LOCATION=${RIGCONTROL_UPDATE_LOCATION:-greenfirn/RigControl-public}
       - USE_AWS_DB=${USE_AWS_DB}
       - MQTT_TOPIC_FILTER=${MQTT_TOPIC_FILTER}
       - MQTT_MODE=${MQTT_MODE}

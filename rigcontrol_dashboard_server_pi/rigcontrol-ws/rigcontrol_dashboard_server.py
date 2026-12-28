@@ -5404,21 +5404,23 @@ async def reset_known_rigs():
 # the repo SHA256SUMS ); on Update Agent it first only fetches the small SHA256SUMS and compares it with its copy,
 # the repo is downloaded only when something changed.
 # ---------------------------------------------------------------------------
-MIRROR_REPO = os.getenv("RIGCONTROL_MIRROR_REPO", "greenfirn/RigControl-public").strip()
-MIRROR_BRANCH = os.getenv("RIGCONTROL_MIRROR_BRANCH", "main").strip()
+MIRROR_CMD_REPO, MIRROR_CMD_BRANCH = "greenfirn/RigControl-public", "main"   # the repo the dashboard's own update commands name
+def _parse_update_location(loc: str) -> Optional[Tuple[str, str]]:
+    m = re.match(r"^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:@([A-Za-z0-9_./-]+))?$", str(loc or "").strip())
+    return (m.group(1), m.group(2) or "main") if m else None
+# the default update location: RIGCONTROL_UPDATE_LOCATION ( .env, passed by docker-compose ), the Settings > Server > Updates box overrides it
+MIRROR_REPO, MIRROR_BRANCH = _parse_update_location(os.getenv("RIGCONTROL_UPDATE_LOCATION", "")) or (MIRROR_CMD_REPO, MIRROR_CMD_BRANCH)
+def _update_location_text(repo: str, branch: str) -> str:
+    return repo + ("" if branch == "main" else "@" + branch)
 MIRROR_PORT = os.getenv("RIGCONTROL_MIRROR_PORT", "8081").strip()
 MIRROR_HOST = (os.getenv("RIGCONTROL_MIRROR_HOST", "").strip() or str(MQTT_BROKER or "").strip())
 MIRROR_MAX_AGE = int(os.getenv("RIGCONTROL_MIRROR_MAX_AGE", "120") or 120)
 MIRROR_DIR = BASE_DIR / "mirror"
 MIRROR_RAW = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main"   # what the dashboard's update commands use ( they are rewritten whatever the update location is )
 def mirror_source() -> Tuple[str, str]:
-    """( owner/repo, branch ) the mirror downloads from: Settings > Server > Updates > update location, else the default"""
-    loc = str(worker_mirror.get("repo") or "").strip()
-    m = re.match(r"^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:@([A-Za-z0-9_./-]+))?$", loc)
-    if m:
-        return m.group(1), (m.group(2) or "main")
-    return MIRROR_REPO, MIRROR_BRANCH
-MIRROR_ENV_PASS = "CURL_CA_BUNDLE,RIGCONTROL_RAW_BASE,RIGCONTROL_SUMS_URL,MINER_CONTROL_RAW,MINER_CONTROL_SUMS_URL,RIGCONTROL_WATCHDOG_RAW_BASE,RIGCONTROL_RAW"
+    """( owner/repo, branch ) the mirror and Update Server download from: Settings > Server > Updates > update location, else the default ( .env )"""
+    return _parse_update_location(str(worker_mirror.get("repo") or "")) or (MIRROR_REPO, MIRROR_BRANCH)
+MIRROR_ENV_PASS = "CURL_CA_BUNDLE,RIGCONTROL_RAW_BASE,RIGCONTROL_SUMS_URL,MINER_CONTROL_RAW,MINER_CONTROL_SUMS_URL,RIGCONTROL_WATCHDOG_RAW_BASE,RIGCONTROL_RAW,RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL"
 mirror_lock = threading.Lock()
 def _mirror_token() -> str:
     if not str(worker_mirror.get("token") or ""):
@@ -5533,7 +5535,8 @@ def mirror_rewrite(command: str) -> str:
     out = command.replace(MIRROR_RAW, base)
     pre = ('[ -f /etc/rigcontrol/ca.crt ] || { echo "mirror update: /etc/rigcontrol/ca.crt is missing on this worker ( copy the server ca.crt there ), nothing was done"; exit 1; }\n'
            f'export CURL_CA_BUNDLE=/etc/rigcontrol/ca.crt RIGCONTROL_RAW_BASE={base}/rigcontrol_agent/ubuntu RIGCONTROL_SUMS_URL={base}/SHA256SUMS '
-           f'MINER_CONTROL_RAW={base}/Miner-scripts/Miner-control MINER_CONTROL_SUMS_URL={base}/SHA256SUMS RIGCONTROL_WATCHDOG_RAW_BASE={base}/watchdog RIGCONTROL_RAW={base}\n')
+           f'MINER_CONTROL_RAW={base}/Miner-scripts/Miner-control MINER_CONTROL_SUMS_URL={base}/SHA256SUMS RIGCONTROL_WATCHDOG_RAW_BASE={base}/watchdog RIGCONTROL_RAW={base} '
+           f'RIGCONTROL_RAW_ROOT={base} RIGCONTROL_ZIP_URL={base}/_repo.zip\n')
     lines = out.split("\n")
     i = 0
     while i < len(lines) and lines[i].startswith("#"):
@@ -5546,7 +5549,71 @@ def mirror_wants(command: str) -> bool:
     c = str(command)
     if c.strip().startswith("windows.agent.update"):
         return " " not in c.strip()
-    return MIRROR_RAW in c and "rigcontrol_dashboard_server_pi/" not in c
+    return MIRROR_RAW in c
+def server_update_rewrite(command: str) -> str:
+    """Update Server / server compare commands use the update location ( Settings > Server > Updates ) when it is not the default: the download links change and install.sh gets the raw base and the zip link through its RIGCONTROL_RAW_ROOT / RIGCONTROL_ZIP_URL"""
+    repo, branch = mirror_source()
+    if (repo, branch) == (MIRROR_CMD_REPO, MIRROR_CMD_BRANCH) or "rigcontrol_dashboard_server_pi/" not in command or MIRROR_RAW not in command:
+        return command
+    raw = f"https://raw.githubusercontent.com/{repo}/{branch}"
+    out = command.replace(MIRROR_RAW, raw)
+    pre = f"export RIGCONTROL_RAW_ROOT={raw} RIGCONTROL_ZIP_URL=https://github.com/{repo}/archive/refs/heads/{branch}.zip"
+    lines = out.split("\n")
+    i = 0
+    while i < len(lines) and lines[i].startswith("#"):
+        i += 1
+    out = "\n".join(lines[:i] + [pre] + lines[i:])
+    return out.replace("sudo bash", "sudo --preserve-env=RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL bash")
+@router.post("/api/worker-mirror/test-location")
+async def worker_mirror_test_location():
+    """Looks at the saved update location: its SHA256SUMS must be reachable and list the install scripts"""
+    repo, branch = mirror_source()
+    tok = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+    where = repo + ("" if branch == "main" else "@" + branch)
+    try:
+        data = await asyncio.to_thread(_mirror_http_get, f"https://raw.githubusercontent.com/{repo}/{branch}/SHA256SUMS", tok)
+    except Exception as e:
+        return {"ok": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {e} ). Check the name and the branch, a private repo needs the GitHub Token."}
+    sums = _mirror_parse_sums(data.decode("utf-8", "replace"))
+    if not sums:
+        return {"ok": False, "message": f"{where}: SHA256SUMS has no files in it ( run tools\\make-sha256sums.bat and push )"}
+    need = ["rigcontrol_dashboard_server_pi/install.sh", "rigcontrol_agent/install.sh"]
+    missing = [n for n in need if n not in sums]
+    if missing:
+        return {"ok": False, "message": f"{where}: SHA256SUMS lists {len(sums)} files but not {', '.join(missing)}"}
+    return {"ok": True, "message": f"{where}: OK, SHA256SUMS lists {len(sums)} files, the install scripts are in it"}
+def mirror_repo_zip() -> Optional[Path]:
+    """The mirror's copy of the repo as one zip ( top folder like a GitHub zip ) for install.sh --update, rebuilt when SHA256SUMS changed"""
+    import zipfile
+    cur = MIRROR_DIR / "current"
+    sums = cur / "SHA256SUMS"
+    if not sums.is_file():
+        return None
+    key = hashlib.sha256(sums.read_bytes()).hexdigest()[:16]
+    out = MIRROR_DIR / f"repo-{key}.zip"
+    if out.is_file():
+        return out
+    for old in MIRROR_DIR.glob("repo-*.zip"):
+        old.unlink(missing_ok=True)
+    tmp = MIRROR_DIR / f"repo-{key}.tmp"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
+        for f in sorted(cur.rglob("*")):
+            if f.is_file():
+                rel = f.relative_to(cur).as_posix()
+                zi = zipfile.ZipInfo("RigControl-public-main/" + rel, date_time=time.gmtime(f.stat().st_mtime)[:6])
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.external_attr = (0o755 if rel.endswith(".sh") else 0o644) << 16
+                zf.writestr(zi, f.read_bytes())
+    tmp.replace(out)
+    return out
+@router.get("/mirror/{token}/_repo.zip")
+async def mirror_repo_zip_route(token: str):
+    if not worker_mirror.get("enabled") or not secrets.compare_digest(token, str(worker_mirror.get("token") or "x")):
+        raise HTTPException(status_code=404, detail="not found")
+    f = await asyncio.to_thread(mirror_repo_zip)
+    if not f:
+        raise HTTPException(status_code=404, detail="not found")
+    return FileResponse(f, media_type="application/zip", filename="repo.zip")
 @router.get("/mirror/{token}/{path:path}")
 async def mirror_file(token: str, path: str):
     if not worker_mirror.get("enabled") or not secrets.compare_digest(token, str(worker_mirror.get("token") or "x")):
@@ -5763,7 +5830,7 @@ async def mirror_miner(u: str = "", s: str = "", r: int = 0):
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
     return {"enabled": bool(worker_mirror.get("enabled")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
-            "error": worker_mirror.get("error") or "", "repo": "@".join(x for x in (mirror_source()[0], mirror_source()[1] if mirror_source()[1] != "main" else "") if x), "host": MIRROR_HOST, "port": MIRROR_PORT}
+            "error": worker_mirror.get("error") or "", "repo": _update_location_text(*mirror_source()), "default_repo": _update_location_text(MIRROR_REPO, MIRROR_BRANCH), "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):
     if "enabled" in payload:
@@ -5788,7 +5855,7 @@ async def worker_mirror_set(payload: dict):
         loc = re.sub(r"\.git$", "", loc)
         if loc and not re.match(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_./-]+)?$", loc):
             raise HTTPException(status_code=400, detail="update location must look like owner/repo ( or owner/repo@branch )")
-        worker_mirror["repo"] = "" if loc == f"{MIRROR_REPO}" else loc
+        worker_mirror["repo"] = "" if loc == _update_location_text(MIRROR_REPO, MIRROR_BRANCH) else loc
     if worker_mirror.get("enabled"):
         _mirror_token()
     await save_all_settings_async()
@@ -5974,6 +6041,8 @@ async def send_command(payload: dict):
     command = payload.get("command")
     if not command or not rigs_list:
         return {"error": "missing rigs or command"}
+    if not mirror_wants(command):
+        command = server_update_rewrite(command)
     if mirror_wants(command):
         mirror_err = await mirror_ensure_fresh()
         if mirror_err:

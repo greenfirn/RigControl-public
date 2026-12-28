@@ -27611,6 +27611,7 @@ function renderWorkerMirror(j) {
     renderWorkerPushList();
     const rep = document.getElementById("worker-mirror-repo");
     if (rep && document.activeElement !== rep) rep.value = j.repo || "";
+    if (rep) rep.dataset.defaultRepo = j.default_repo || "";
     const when = j.synced ? new Date(j.synced * 1000).toLocaleString() : "never";
     const mwhen = j.miners_synced ? new Date(j.miners_synced * 1000).toLocaleString() : "";
     st.textContent = `Worker updates - ${j.error ? `files sync failed: ${j.error}` : j.synced ? `files synced ${when}${j.files ? `, ${j.files} files` : ""}` : "files not synced yet"}${mwhen ? `; miners synced ${mwhen} ( ${j.miners_note} )` : ""}`;
@@ -27658,12 +27659,32 @@ async function loadWorkerMirror() {
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
     const rep = document.getElementById("worker-mirror-repo");
-    if (rep) rep.addEventListener("change", async () => {
+    const repBtn = document.getElementById("worker-mirror-repo-save");
+    document.getElementById("worker-mirror-repo-default")?.addEventListener("click", () => {
+        if (rep) rep.value = rep.dataset.defaultRepo || "greenfirn/RigControl-public";
+    });
+    if (repBtn && rep) repBtn.addEventListener("click", async () => {
+        const st = document.getElementById("worker-mirror-status");
+        repBtn.disabled = true;
+        if (st) st.textContent = "Worker updates - saving and testing the update location ...";
         try {
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo: rep.value }) });
-            if (!res.ok) { const b = await res.json().catch(() => ({})); alert(b.detail || "Could not save the update location"); loadWorkerMirror(); return; }
-            renderWorkerMirror(await res.json());
-        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+            if (!res.ok) {
+                const b = await res.json().catch(() => ({}));
+                alert(b.detail || "Could not save the update location");
+                await loadWorkerMirror();
+                return;
+            }
+            const saved = await res.json();
+            rep.value = saved.repo || "";
+            const t = await (await fetch(`${API}/api/worker-mirror/test-location`, { method: "POST" })).json();
+            if (st) st.textContent = `Worker updates - update location saved, ${t.ok ? "" : "TEST FAILED: "}${t.message}`;
+            if (!t.ok) setActionOutput(`Update location: ${t.message}`, true);
+        } catch (e) {
+            if (st) st.textContent = "Worker updates - update location test failed: " + e;
+        } finally {
+            repBtn.disabled = false;
+        }
     });
     const vcb = document.getElementById("worker-mirror-verify");
     if (vcb) vcb.addEventListener("change", async () => {
