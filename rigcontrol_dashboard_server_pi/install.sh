@@ -300,17 +300,33 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 RAW_ROOT="${RIGCONTROL_RAW_ROOT:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main}"
 SRV_PY="rigcontrol_dashboard_server_pi/rigcontrol-ws/rigcontrol_dashboard_server.py"
 
+# GitHub download, with the token for a private repo ( RIGCONTROL_TOKEN, set by the dashboard from the server's own files, never typed in a command )
+ghfetch() {   # ghfetch <url> <outfile>: the token is only ever sent to api.github.com
+    local url="$1" out="$2" rest owner repo br path
+    if [ -n "${RIGCONTROL_TOKEN:-}" ]; then
+        case "$url" in
+            https://raw.githubusercontent.com/*)
+                rest="${url#https://raw.githubusercontent.com/}"; owner="${rest%%/*}"; rest="${rest#*/}"; repo="${rest%%/*}"; rest="${rest#*/}"; br="${rest%%/*}"; path="${rest#*/}"
+                curl -fsSL --retry 2 --connect-timeout 15 -H "Authorization: Bearer $RIGCONTROL_TOKEN" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$owner/$repo/contents/$path?ref=$br" -o "$out"; return ;;
+            https://github.com/*/archive/refs/heads/*.zip)
+                rest="${url#https://github.com/}"; owner="${rest%%/*}"; rest="${rest#*/}"; repo="${rest%%/*}"; br="${rest##*/}"; br="${br%.zip}"
+                curl -fsSL --retry 2 --connect-timeout 15 -H "Authorization: Bearer $RIGCONTROL_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$owner/$repo/zipball/$br" -o "$out"; return ;;
+        esac
+    fi
+    curl -fsSL --retry 2 --connect-timeout 15 "$url" -o "$out"
+}
+
 # plain --update only needs static/ and the server program: download those files one by one and check each against the sha256 in SHA256SUMS
 # ( repo root, made by tools/make-sha256sums.bat ). returns 1 ( = use the full zip download ) when SHA256SUMS is not available / does not list
 # the web files / a download fails. a file that does not match is refused and nothing is copied. RIGCONTROL_SKIP_VERIFY=1 skips the compare
 fast_download() {
     local sums="$TMP/SHA256SUMS" list f want got bad=0 n=0 vmsg
-    curl -fsSL --retry 2 --connect-timeout 15 "$RAW_ROOT/SHA256SUMS" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "  SHA256SUMS is not available"; return 1; }
+    ghfetch "$RAW_ROOT/SHA256SUMS" "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "  SHA256SUMS is not available"; return 1; }
     list="$(awk -v py="$SRV_PY" '$2 ~ /^static\// || $2 == py {print $2}' "$sums")"
     printf '%s\n' "$list" | grep -qx 'static/index.html' && printf '%s\n' "$list" | grep -qx "$SRV_PY" || { echo "  SHA256SUMS does not list the web files"; return 1; }
     for f in $list; do
         mkdir -p "$TMP/fast/$(dirname "$f")"
-        curl -fsSL --retry 2 --connect-timeout 15 "$RAW_ROOT/$f" -o "$TMP/fast/$f" 2>/dev/null && [ -s "$TMP/fast/$f" ] || { echo "  could not download $f"; return 1; }
+        ghfetch "$RAW_ROOT/$f" "$TMP/fast/$f" 2>/dev/null && [ -s "$TMP/fast/$f" ] || { echo "  could not download $f"; return 1; }
         n=$((n + 1))
     done
     vmsg="sha256 ok"
@@ -348,7 +364,7 @@ verify_tree() {
     local sums="$TMP/SHA256SUMS.tree" line want f got n=0 bad=0 extra
     if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then echo "  verify skipped"; return 0; fi
     command -v sha256sum >/dev/null 2>&1 || { echo "  not verified ( no sha256sum )"; return 0; }
-    curl -fsSL --retry 2 --connect-timeout 15 "$RAW_ROOT/SHA256SUMS" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "  not verified ( SHA256SUMS is not available )"; return 0; }
+    ghfetch "$RAW_ROOT/SHA256SUMS" "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "  not verified ( SHA256SUMS is not available )"; return 0; }
     while IFS= read -r line; do
         want="${line%% *}"; f="${line#*  }"
         [ -n "$f" ] || continue
@@ -363,7 +379,7 @@ verify_tree() {
 }
 
 if [ "$FAST" -eq 0 ]; then
-    curl -fsSL "$ZIP_URL" -o "$TMP/rc.zip" || die "download failed: $ZIP_URL"
+    ghfetch "$ZIP_URL" "$TMP/rc.zip" || die "download failed: $ZIP_URL"
     unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || die "could not unpack the download"
     TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
     SRV="$TOP/rigcontrol_dashboard_server_pi"

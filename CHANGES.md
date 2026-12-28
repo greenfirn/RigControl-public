@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Server with a private Update location: direct download, no server copy
+
+**What:** a private Update location no longer goes through the server's mirror copy. The command reads the token on the worker from the dashboard container itself ( `docker exec rigcontrol-ws`, same order as the server: saved Update location token, PRIVATE_UPDATE_TOKEN, saved GitHub token, GITHUB_TOKEN ), so it is never in the command text, and downloads install.sh and SHA256SUMS from the GitHub API. `install.sh` and `compare-server-files.sh` got `ghfetch` and use RIGCONTROL_TOKEN for the SHA256SUMS and zip / file downloads ( the token is only sent to api.github.com ). `mirror_wants` is false for server commands now. Both servers.
+
+**Verified:** the rewritten command passes `bash -n`; `ghfetch` run with a fake curl ( API URLs with the token for a private repo, plain curl without it ); AST parse of both servers. Not run against GitHub or on the Pi. The first update after this still needs the old way ( the running server has the old code ): run --update --all over SSH once.
+
 ## Miner mirror sync: a progress line per miner
 
 **What:** the cache sync now posts "Miner mirror: n/7 name file ok" after each download, so a slow or stuck download is visible before "sync done". Both servers.

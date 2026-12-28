@@ -5580,7 +5580,7 @@ def mirror_wants(command: str) -> bool:
     if "rigcontrol_dashboard_server_pi/" in c:
         # Update Server and the server compare: they use GitHub or the Update location directly, but when the Update location is a private repo ( it needs the token )
         # they download from this server's copy of the repo instead, so the token never goes into a command
-        return bool(worker_mirror.get("needs_token")) and MIRROR_RAW in c
+        return False   # a private Update location is downloaded directly on the worker with the token read there ( server_update_rewrite )
     if not worker_mirror.get("enabled"):
         return False
     if c.strip().startswith(("windows.agent.update", "windows.agent.check")):
@@ -5589,17 +5589,29 @@ def mirror_wants(command: str) -> bool:
 def server_update_rewrite(command: str) -> str:
     """Update Server / server compare commands use the update location ( Settings > Server > Updates ) when it is not the default: the download links change and install.sh gets the raw base and the zip link through its RIGCONTROL_RAW_ROOT / RIGCONTROL_ZIP_URL"""
     repo, branch = mirror_source()
-    if (repo, branch) == (MIRROR_CMD_REPO, MIRROR_CMD_BRANCH) or "rigcontrol_dashboard_server_pi/" not in command or MIRROR_RAW not in command:
+    private = bool(worker_mirror.get("needs_token"))
+    if ((repo, branch) == (MIRROR_CMD_REPO, MIRROR_CMD_BRANCH) and not private) or "rigcontrol_dashboard_server_pi/" not in command or MIRROR_RAW not in command:
         return command
     raw = f"https://raw.githubusercontent.com/{repo}/{branch}"
     out = command.replace(MIRROR_RAW, raw)
     pre = f"export RIGCONTROL_RAW_ROOT={raw} RIGCONTROL_ZIP_URL=https://github.com/{repo}/archive/refs/heads/{branch}.zip"
+    if private:
+        # private repo: the token is read on the worker from the dashboard container itself ( same order as _repo_token ), it is never in the command text.
+        # the downloads of the command go to the GitHub API with it, install.sh gets it in RIGCONTROL_TOKEN
+        out = re.sub(r'curl -fsSL "?' + re.escape(raw) + r'/([^"\s)|]+)"?', r"ghget \1", out)
+        py = ("import json,os;c=json.load(open('/app/rigcontrol_config.json'));w=c.get('worker_mirror') or {};m=c.get('miner_version_check') or {};"
+              "print(w.get('repo_token') or os.environ.get('PRIVATE_UPDATE_TOKEN') or m.get('github_token') or os.environ.get('GITHUB_TOKEN') or '')")
+        ghget = ('ghget() { local p="$1"; shift; curl -fsSL --retry 2 -H "Authorization: Bearer $RIGCONTROL_TOKEN" -H "Accept: application/vnd.github.raw" '
+                 f'"https://api.github.com/repos/{repo}/contents/$p?ref={branch}" "$@"; }}')
+        pre = (f"RIGCONTROL_TOKEN=$(sudo docker exec rigcontrol-ws python3 -c \"{py}\" 2>/dev/null)\n"
+               '[ -n "$RIGCONTROL_TOKEN" ] || { echo "no token for the private Update location found ( Settings > Server > GitHub Token, or PRIVATE_UPDATE_TOKEN in .env ), nothing was done"; exit 1; }\n'
+               f"export RIGCONTROL_TOKEN\n{ghget}\n" + pre)
     lines = out.split("\n")
     i = 0
     while i < len(lines) and lines[i].startswith("#"):
         i += 1
     out = "\n".join(lines[:i] + [pre] + lines[i:])
-    return out.replace("sudo bash", "sudo --preserve-env=RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL bash")
+    return out.replace("sudo bash", "sudo --preserve-env=RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL" + (",RIGCONTROL_TOKEN" if private else "") + " bash")
 @router.post("/api/worker-mirror/test-location")
 async def worker_mirror_test_location(request: Request):
     """Looks at the saved update location: its SHA256SUMS must download and list the install scripts. Tries without the GitHub Token first, then with it:

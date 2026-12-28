@@ -8,6 +8,22 @@
 set -uo pipefail
 
 ZIP_URL="${RIGCONTROL_ZIP_URL:-https://github.com/greenfirn/RigControl-public/archive/refs/heads/main.zip}"
+
+# GitHub download, with the token for a private repo ( RIGCONTROL_TOKEN, set by the dashboard from the server's own files, never typed in a command )
+ghfetch() {   # ghfetch <url> <outfile>: the token is only ever sent to api.github.com
+    local url="$1" out="$2" rest owner repo br path
+    if [ -n "${RIGCONTROL_TOKEN:-}" ]; then
+        case "$url" in
+            https://raw.githubusercontent.com/*)
+                rest="${url#https://raw.githubusercontent.com/}"; owner="${rest%%/*}"; rest="${rest#*/}"; repo="${rest%%/*}"; rest="${rest#*/}"; br="${rest%%/*}"; path="${rest#*/}"
+                curl -fsSL --retry 2 --connect-timeout 15 -H "Authorization: Bearer $RIGCONTROL_TOKEN" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$owner/$repo/contents/$path?ref=$br" -o "$out"; return ;;
+            https://github.com/*/archive/refs/heads/*.zip)
+                rest="${url#https://github.com/}"; owner="${rest%%/*}"; rest="${rest#*/}"; repo="${rest%%/*}"; br="${rest##*/}"; br="${br%.zip}"
+                curl -fsSL --retry 2 --connect-timeout 15 -H "Authorization: Bearer $RIGCONTROL_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$owner/$repo/zipball/$br" -o "$out"; return ;;
+        esac
+    fi
+    curl -fsSL --retry 2 --connect-timeout 15 "$url" -o "$out"
+}
 DIR=""; SHOW_DIFF=0
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -27,7 +43,7 @@ fi
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 echo "downloading the files from GitHub ..."
-curl -fsSL "$ZIP_URL" -o "$TMP/rc.zip" || { echo "download failed: $ZIP_URL"; exit 2; }
+ghfetch "$ZIP_URL" "$TMP/rc.zip" || { echo "download failed: $ZIP_URL"; exit 2; }
 unzip -q -o "$TMP/rc.zip" -d "$TMP/rc" || { echo "could not unpack the download"; exit 2; }
 TOP="$(find "$TMP/rc" -mindepth 1 -maxdepth 1 -type d | head -n1)"
 SRV="$TOP/rigcontrol_dashboard_server_pi"
@@ -39,7 +55,7 @@ SRV="$TOP/rigcontrol_dashboard_server_pi"
 verify_tree() {
     local sums="$TMP/SHA256SUMS" line want f got n=0 bad=0 extra
     if [ "${RIGCONTROL_SKIP_VERIFY:-0}" = "1" ]; then echo "download: verify skipped"; return 0; fi
-    curl -fsSL --connect-timeout 15 "${RIGCONTROL_SUMS_URL:-${RIGCONTROL_RAW_ROOT:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main}/SHA256SUMS}" -o "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "download: not verified ( SHA256SUMS is not available )"; return 0; }
+    ghfetch "${RIGCONTROL_SUMS_URL:-${RIGCONTROL_RAW_ROOT:-https://raw.githubusercontent.com/greenfirn/RigControl-public/main}/SHA256SUMS}" "$sums" 2>/dev/null && [ -s "$sums" ] || { echo "download: not verified ( SHA256SUMS is not available )"; return 0; }
     while IFS= read -r line; do
         want="${line%% *}"; f="${line#*  }"
         [ -n "$f" ] || continue
