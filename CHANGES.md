@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker file / miner sync status in the header
+
+**What:** the saved result of the last sync ( "files synced ...", "files sync failed: ...", "miners synced ..." ) is shown in the Settings header after "( n ) workers selected - " ( Updates and Miner Versions tabs ) like the other tabs. The Worker updates group title is just "Worker updates" again.
+
+**Verified:** `node --check`. Not seen in a browser.
+
 ## Files sync: .gitattributes / .gitignore listed in SHA256SUMS but not in the repo zip
 
 **What:** "files sync failed: .gitattributes is listed in SHA256SUMS but missing in the repo zip" happens when the repo the update location points to has no `.gitattributes` / `.gitignore` of its own ( for example the private repo with a SHA256SUMS copied from the public one: the sync batch files leave these two out on purpose ). The worker file sync, `install.sh --update` and the server compare now skip these two git settings files when they are listed but not in the download. Everything else is still checked. Proper fix on your side: run `tools\make-sha256sums.bat` in the repo you push, after copying files, then push. Both servers.

@@ -27639,7 +27639,8 @@ function renderWorkerMirror(j) {
     if (rep) rep.dataset.defaultRepo = j.default_repo || "";
     const when = j.synced ? new Date(j.synced * 1000).toLocaleString() : "never";
     const mwhen = j.miners_synced ? new Date(j.miners_synced * 1000).toLocaleString() : "";
-    st.textContent = `Worker updates - ${j.error ? `files sync failed: ${j.error}` : j.synced ? `files synced ${when}${j.files ? `, ${j.files} files` : ""}` : "files not synced yet"}${mwhen ? `; miners synced ${mwhen} ( ${j.miners_note} )` : ""}`;
+    st.textContent = "Worker updates";
+    setUpdatesStatus(`${j.error ? `files sync failed: ${j.error}` : j.synced ? `files synced ${when}${j.files ? `, ${j.files} files` : ""}` : "files not synced yet"}${mwhen ? `; miners synced ${mwhen} ( ${j.miners_note} )` : ""}`);
 }
 async function loadWorkerMirror() {
     try {
