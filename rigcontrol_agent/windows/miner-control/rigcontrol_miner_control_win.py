@@ -241,9 +241,11 @@ def _item_of(doc):
     return items[0]
 
 
-def _latest_release_tag(repo):
-    """Latest release tag of a GitHub repo ( cached 10 minutes ), "" when it can not be looked up"""
-    hit = _latest_cache.get(repo)
+def _latest_release_tag(repo, asset=""):
+    """Latest release tag of a GitHub repo ( cached 10 minutes ), "" when it can not be looked up. asset = the file name of the install link ( %VERSION% in it ):
+    the newest release that has that file ( a Windows build can be released later than the others )"""
+    ckey = repo + ("|" + asset if asset else "")
+    hit = _latest_cache.get(ckey)
     if hit and time.time() - hit[0] < 600:
         return hit[1]
     tag = ""
@@ -251,25 +253,36 @@ def _latest_release_tag(repo):
     if base:
         # miner downloads from the dashboard server: it looks up the latest release
         try:
-            req = urllib.request.Request(f"{base}/mirror/latest?repo={urllib.parse.quote(repo, safe='/')}", headers={"User-Agent": "RigControl-miner-control"})
+            req = urllib.request.Request(f"{base}/mirror/latest?repo={urllib.parse.quote(repo, safe='/')}" + (f"&asset={urllib.parse.quote(asset, safe='')}" if asset else ""), headers={"User-Agent": "RigControl-miner-control"})
             with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
                 tag = str(json.loads(r.read(100_000).decode("utf-8", "replace")).get("tag") or "")
         except Exception as e:
             _log(f"[MinerControl] latest version lookup for {repo} through the dashboard server failed ( {e} )")
         if tag:
-            _latest_cache[repo] = (time.time(), tag)
+            _latest_cache[ckey] = (time.time(), tag)
         return tag
     try:
         hdr = {"User-Agent": "RigControl-miner-control", "Accept": "application/vnd.github+json"}
         if GITHUB_TOKEN:
             hdr["Authorization"] = "Bearer " + GITHUB_TOKEN
-        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=hdr)
-        with urllib.request.urlopen(req, timeout=20) as r:
-            tag = str(json.loads(r.read(1_000_000).decode("utf-8", "replace")).get("tag_name") or "")
+        if asset:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases?per_page=10", headers=hdr)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                rels = json.loads(r.read(5_000_000).decode("utf-8", "replace"))
+            for rel in rels if isinstance(rels, list) else []:
+                t = str(rel.get("tag_name") or "")
+                want = urllib.parse.unquote(asset).replace("%VERSION%", re.sub(r"^[vV]", "", t))
+                if t and not rel.get("draft") and any(isinstance(a, dict) and a.get("name") == want for a in (rel.get("assets") or [])):
+                    tag = t
+                    break
+        else:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=hdr)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                tag = str(json.loads(r.read(1_000_000).decode("utf-8", "replace")).get("tag_name") or "")
     except Exception as e:
         _log(f"[MinerControl] latest version lookup for {repo} failed ( {e} )")
     if tag:
-        _latest_cache[repo] = (time.time(), tag)
+        _latest_cache[ckey] = (time.time(), tag)
     return tag
 
 
@@ -302,7 +315,7 @@ def resolve_miner(doc):
         version = ""
         gh = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/download/", url)
         if MINER_LATEST_VERSIONS and gh:
-            tag = _latest_release_tag(gh.group(1))
+            tag = _latest_release_tag(gh.group(1), os.path.basename(url.split("?")[0]))
             if tag:
                 if "v%VERSION%" in url:
                     tag = re.sub(r"^[vV]", "", tag)

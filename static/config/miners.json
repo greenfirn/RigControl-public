@@ -246,7 +246,8 @@
         "api_args": "--api-bind %API_HOST%:%API_PORT%",
         "bin": "keryx-miner",
         "version": "0.6.4-PoM",
-        "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v%VERSION%/keryx-miner-v%VERSION%-linux-amd64.zip"
+        "install_url": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v%VERSION%/keryx-miner-v%VERSION%-linux-amd64.zip",
+        "install_url_windows": "https://github.com/Keryx-Labs/keryx-miner/releases/download/v%VERSION%/keryx-miner-v%VERSION%-win64-amd64.zip"
     },
     "keryx-miner-supr": {
         "project_home": "https://github.com/ocminer/keryx-miner-supr",
@@ -259,6 +260,7 @@
         "api_args": "--api-bind %API_HOST%:%API_PORT%",
         "bin": "keryx-miner-supr",
         "version": "0.18.4",
-        "install_url": "https://github.com/ocminer/keryx-miner-supr/releases/download/v%VERSION%/keryx-miner-supr-modern-%VERSION%-linux-x86_64.tar.gz"
+        "install_url": "https://github.com/ocminer/keryx-miner-supr/releases/download/v%VERSION%/keryx-miner-supr-modern-%VERSION%-linux-x86_64.tar.gz",
+        "install_url_windows": "https://github.com/ocminer/keryx-miner-supr/releases/download/v%VERSION%/keryx-miner-supr-windows-nvidia-pom.zip"
     }
 }

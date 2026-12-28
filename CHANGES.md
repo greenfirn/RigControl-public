@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fix: Sync miner versions 404 for the keryx miners, Windows build released later
+
+**What:** the miner mirror sync built wrong links for keryx-miner and keryx-miner-supr ( `keryx-miner-vv0.6.4-PoM-...`, `...-modern-v0.18.5-...` ): a version with a leading "v" ( in the miners.json on the server or the latest found ) was put into links that already have the v. The sync now strips a leading v from the version. Also, for GitHub release links the sync uses the newest of the last 10 releases that really has the file the link names, so keryx-miner-supr Windows ( released later, `keryx-miner-supr-windows-nvidia-pom.zip` is only in v0.19.1 while Linux is v0.19.3 ) gets 0.19.1 and Linux gets 0.19.3. Windows workers ask the same way ( `/mirror/latest?repo=&asset=`, or the GitHub releases list without the mirror ). Added the Windows download links of keryx-miner ( win64-amd64.zip ) and keryx-miner-supr ( windows-nvidia-pom.zip ) to `static/config/miners.json` ( `--update --jsons` to replace the server copy ). Both servers.
+
+**Verified:** `py_compile` both servers and the Windows miner control; the release pick run on fake release lists ( supr Windows -> 0.19.1, Linux -> 0.19.3, a version that does not exist -> newest with the file ). The real keryx and supr release lists were read from GitHub: v0.6.6-PoM has linux-amd64.zip and win64-amd64.zip, v0.19.3 has the modern linux tar.gz. NOT run: a real sync on the Pi, a Windows worker install. The exe names are not set ( keryx-miner.exe, keryx-miner-supr.exe are assumed ), add `bin_windows` to the template if the zip has another name. If your server miners.json has "v" in the version values, that is why: the sync now copes with it.
+
 ## Update Server dialog preselects the dashboard server worker
 
 **What:** when no worker was chosen before, the Update Server dialog picks the worker that reports a docker container named `rigcontrol-ws` ( the dashboard container ), if exactly one does. A worker chosen earlier is kept. It needs the worker to report its docker containers ( the Docker column / group is not hidden ); otherwise the dropdown stays empty as before. No agent change.

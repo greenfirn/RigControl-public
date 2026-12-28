@@ -3640,6 +3640,18 @@ def github_latest_tag(repo):
         if not r.get("draft") and r.get("tag_name"):
             return r["tag_name"]
     return None
+def github_latest_tag_with_asset(repo, asset_tpl, preferred=""):
+    """Newest release tag ( of the last 10 ) that has the file the install link names ( %VERSION% in the name replaced by that release ), for miners
+    whose Windows build is released later than the Linux one. preferred = the tag tried first ( the latest ). "" when none has it"""
+    from urllib.parse import unquote
+    rel = _github_json(f"https://api.github.com/repos/{repo}/releases?per_page=10") or []
+    tags = [r for r in rel if isinstance(r, dict) and not r.get("draft") and r.get("tag_name")]
+    tags.sort(key=lambda r: 0 if norm_ver(r["tag_name"]) == norm_ver(preferred) else 1)
+    for r in tags:
+        want = unquote(asset_tpl).replace("%VERSION%", norm_ver(r["tag_name"]))
+        if any(isinstance(a, dict) and a.get("name") == want for a in (r.get("assets") or [])):
+            return r["tag_name"]
+    return ""
 def _known_miners():
     with open(_miners_file_path(), "r", encoding="utf-8") as f:
         known = json.load(f)
@@ -5820,23 +5832,30 @@ def _mirror_latest_repos() -> set:
         pass
     return repos
 @router.get("/mirror/latest")
-async def mirror_latest(repo: str = ""):
+async def mirror_latest(repo: str = "", asset: str = ""):
     """The latest release tag of a miner repo ( what the worker's miner install asks GitHub for ), looked up by the server, cached 10 minutes"""
     if not worker_mirror.get("miners"):
         raise HTTPException(status_code=403, detail="miner mirror is off")
     if not re.match(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", repo) or repo.lower() not in _mirror_latest_repos():
         raise HTTPException(status_code=403, detail="not a miner repo of the templates")
-    hit = mirror_latest_cache.get(repo.lower())
+    if asset and not re.match(r"^[A-Za-z0-9._%+-]{1,200}$", asset):
+        raise HTTPException(status_code=400, detail="bad asset name")
+    ckey = repo.lower() + ("|" + asset if asset else "")
+    hit = mirror_latest_cache.get(ckey)
     if hit and time.time() - hit[0] < 600:
         return {"tag": hit[1]}
     try:
-        j = await asyncio.to_thread(_github_json, f"https://api.github.com/repos/{repo}/releases/latest")
+        if asset:
+            j = await asyncio.to_thread(github_latest_tag_with_asset, repo, asset, "")
+            j = {"tag_name": j}
+        else:
+            j = await asyncio.to_thread(_github_json, f"https://api.github.com/repos/{repo}/releases/latest")
     except Exception as e:
         await push_action_notice_to_ws(f"Miner mirror: latest release of {repo} could not be looked up: {e}", fail=True)
         raise HTTPException(status_code=502, detail=f"GitHub lookup failed: {e}")
     tag = str((j or {}).get("tag_name") or "") if isinstance(j, dict) else ""
     if tag:
-        mirror_latest_cache[repo.lower()] = (time.time(), tag)
+        mirror_latest_cache[ckey] = (time.time(), tag)
     return {"tag": tag}
 @router.get("/mirror/miner")
 async def mirror_miner(u: str = "", s: str = "", r: int = 0):
@@ -5898,6 +5917,17 @@ async def worker_mirror_set(payload: dict):
         _mirror_token()
     await save_all_settings_async()
     return await worker_mirror_status()
+def _mirror_target_version(url_tpl, ver):
+    """The version of a GitHub release link: the newest release that has the file the link names ( the latest, else an older one ), ver when it cannot be looked up"""
+    m = re.match(r"^https://github\.com/([^/]+/[^/]+)/releases/download/[^/]+/([^/?#]+)$", url_tpl)
+    if not m:
+        return ver
+    try:
+        tag = github_latest_tag_with_asset(m.group(1), m.group(2), ver)
+    except Exception as e:
+        log(f"[Mirror] release lookup for {m.group(1)} failed: {e}")
+        return ver
+    return norm_ver(tag) if tag else ver
 def mirror_miner_targets() -> List[Tuple[str, str, str]]:
     """( miner, link, checksum link ) of every miner template with a download link ( Linux and Windows ), the newest known version"""
     out = []
@@ -5909,11 +5939,12 @@ def mirror_miner_targets() -> List[Tuple[str, str, str]]:
     for name, d in sorted(known.items()):
         if not isinstance(d, dict):
             continue
-        ver = str(latest.get(name) or d.get("version") or "").strip()
+        ver0 = norm_ver(str(latest.get(name) or d.get("version") or "").strip())
         for k, sk in (("install_url", "install_sha256_url"), ("install_url_windows", "install_sha256_url_windows")):
             url = str(d.get(k) or "").strip()
-            if not url or (not ver and "%VERSION%" in url):
+            if not url or (not ver0 and "%VERSION%" in url):
                 continue
+            ver = _mirror_target_version(url, ver0) if "%VERSION%" in url else ver0
             url = url.replace("%VERSION%", ver)
             sha = str(d.get(sk) or "").strip().replace("%INSTALL_URL%", url).replace("%VERSION%", ver)
             out.append((name, url, sha))
