@@ -117,7 +117,7 @@ def main():
         return 0
     with open(a.templates, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(cfg, indent=4, ensure_ascii=False) + "\n")
-    print(f"{changed} change(s) written to {a.templates}. Dashboard: Settings > Miners > Reload and Apply.")
+    print(f"{changed} change(s) written to {a.templates}. Dashboard: reload it ( Ctrl+F5 ), or Settings > Miners > Templates > Load from server, then Apply.")
     return 0
 
 

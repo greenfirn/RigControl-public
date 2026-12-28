@@ -83,7 +83,7 @@ curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/M
 python3 /tmp/update_template_versions.py /path/to/rigcontrol-server/static/config/miners.json
 ```
 
-Add `--write` to save, `-m xmrig` to check only one template ( repeatable ). Then Settings > Miners > Reload and Apply. `GITHUB_TOKEN` is used when set ( rate limit ).
+Add `--write` to save, `-m xmrig` to check only one template ( repeatable ). Then reload the dashboard ( Ctrl+F5 ), or in Settings > Miners > Templates press Load from server and then Apply. `GITHUB_TOKEN` is used when set ( rate limit ).
 
 ## Install / update miner-control
 

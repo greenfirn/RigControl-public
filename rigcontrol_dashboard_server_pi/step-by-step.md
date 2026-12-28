@@ -96,8 +96,8 @@ what each option updates:
   * `docker-compose.yml` new options are merged in, your values and own lines are kept
   * `rigcontrol-ws/static/config/templates.json` new options are added (for example the update commands), your own template edits are kept
   * `rigcontrol-ws/static/config/coins.json` the coin definitions of Settings > Coins ( sources, algos, fee ), new coins and keys are added, your own edits are kept
-  * `rigcontrol-ws/static/config/miners.json` the known miner templates of Settings > Miners ( moved out of `templates.json` ), new miners and keys are added, your own edits are kept
-  * `rigcontrol-ws/static/config/mappings.json` the flightsheet coin mappings of Settings > Mappings ( moved out of `templates.json` ), new entries are added, your own edits are kept
+  * `rigcontrol-ws/static/config/miners.json` the known miner templates of Settings > Miners > Templates ( moved out of `templates.json` ), new miners and keys are added, your own edits are kept
+  * `rigcontrol-ws/static/config/mappings.json` the flightsheet coin mappings of Settings > Miners > Mappings ( moved out of `templates.json` ), new entries are added, your own edits are kept
   * `rigcontrol-ws/static/config/profitability.json` the sub tabs of the Profitability tab ( api address, key parameter, call limit ), new sub tabs and keys are added, your own edits are kept
   * `rigcontrol-ws/rigcontrol_config.json` new options are added, your thresholds, notification settings and quick actions are kept
   * the other `rigcontrol-ws/` files (Dockerfile, requirements.txt and so on), `scripts/`, `guides/`, `install.sh`, `manual-setup.md`, `README.md` and `.env.example`

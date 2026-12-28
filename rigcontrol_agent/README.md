@@ -414,7 +414,7 @@ see [Miner-scripts](../Miner-scripts) for the launchers. the launchers are for t
 
 ## Update miner versions on workers
 
-[update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. the workers no longer read `miner.conf`, use the printed versions to update the `version` of the miner templates ( Settings > Miners ) instead. the dashboard's quick action **C** runs it by default (an existing install keeps its saved quick actions, paste the lines into A, B or C yourself). run it on one worker to get the latest versions, then send the printed command to the workers that need it. with the latest miner versions on ( the default ) `miner.conf` is only the fallback, you do not need this.
+[update_miner_versions.sh](../Miner-scripts/update_miner_versions.sh) checks the latest miner releases on GitHub and prints the complete `sudo tee /etc/rigcontrol/miner.conf` command with the new versions. the workers no longer read `miner.conf`, use the printed versions to update the `version` of the miner templates ( Settings > Miners > Templates ) instead. the dashboard's quick action **C** runs it by default (an existing install keeps its saved quick actions, paste the lines into A, B or C yourself). run it on one worker to get the latest versions, then send the printed command to the workers that need it. with the latest miner versions on ( the default ) `miner.conf` is only the fallback, you do not need this.
 
 1. check that quick action C has the run line. `--output` only prints the command and never writes `miner.conf`, miner names can be added to check only those ( run the same command as `sudo bash "$f" xmrig rigel --output` )
 
@@ -425,7 +425,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 ```
 
 2. send quick action C to one worker only. the command response shows the version checks and, between the dashed lines, the complete command with the latest versions
-3. read the versions from the response and put them into the `version` of the miner templates ( Settings > Miners > Add/Edit miner template ), then apply the flightsheets again, the workers do not read `miner.conf` any more
+3. read the versions from the response and put them into the `version` of the miner templates ( Settings > Miners > Templates > Add/Edit miner template ), then apply the flightsheets again, the workers do not read `miner.conf` any more
 4. the miner services are not restarted, restart `miner-control_cpu` / `miner-control_gpu` on the workers after applying the flightsheet to pick up a new version
 
 ## Update notes

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs and in-app help point to the new tab locations
+
+**What:** after the tab moves, every place that names a Settings location was checked and fixed: miner templates are now `Settings > Miners > Templates` ( was Settings > Miners / Settings > Templates ), the mappings `Settings > Miners > Mappings`, the miner version check `Settings > Miners > Versions` ( was the Miner Versions main tab ), the example scripts `Settings > Server > Templates`. Files: TEMPLATES.md ( intro, finders, Load from server / Apply, Versions, `--jsons` ), FEATURES.md, COMMANDS.md and `update_template_versions.py` ( it now says to reload the dashboard or Load from server + Apply, since the script writes the server file ), the Pi and Windows server READMEs, step-by-step.md, server-reference.md, agent README and step-by-step, Miner-scripts docs, IMPORTANT-UPDATES.md pointers, and the tooltips in index.html ( MINER label, template version check, Docs list, GitHub token help ). Old update notes keep their text except where the pointer would now send you to the wrong tab. The stats database settings moved to the worker panel Stats tab; no doc named the old Agent tab. Python docstrings in the servers still say "Miners tab" ( comments only ).
+
+**Verified:** searched all .md / .html / .js / .py / .sh for `Settings >` and the old tab names; the remaining hits are the new names. Not read page by page, a mention written another way may remain.
+
 ## Settings > Miners: Setup tab renamed Templates
 
 **What:** the first sub-tab under Settings > Miners is now called `Templates` ( was `Setup` ). Same content. Note there is also Settings > Server > Templates ( templates.json ).

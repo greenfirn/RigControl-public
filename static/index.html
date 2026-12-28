@@ -3320,9 +3320,9 @@
                                 </div>
                             </div>
                             <div class="field-group field-half">
-                                <label for="fs-field-miner" title="see Settings > Miners to add more miners">MINER<span id="fs-miner-home-link"></span></label>
+                                <label for="fs-field-miner" title="see Settings > Miners > Templates to add more miners">MINER<span id="fs-miner-home-link"></span></label>
                                 <div class="fs-miner-autocomplete">
-                                    <input type="text" id="fs-field-miner" class="fs-field-input" autocomplete="off" title="see Settings > Miners to add more miners" />
+                                    <input type="text" id="fs-field-miner" class="fs-field-input" autocomplete="off" title="see Settings > Miners > Templates to add more miners" />
                                     <button type="button" class="fs-pool-add-btn fs-miner-info-btn" id="btn-fs-miner-info" title="Miner template">i</button>
                                     <button type="button" class="fs-pool-add-btn fs-miner-config-gear-btn" id="btn-fs-open-miner-config" title="Open a focused, tabbed miner configuration view (GPU/CPU/AUX)">&#9881;</button>
                                     <div id="fs-miner-suggestions" class="fs-miner-suggestions hidden"></div>
@@ -4385,7 +4385,7 @@
                                 <input type="checkbox" id="miner-check-enabled" checked>
                                 <span class="checkbox-text">Workers running miners</span>
                             </label>
-                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Miners ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
+                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Miners > Templates ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
                                 <input type="checkbox" id="miner-check-templates">
                                 <span class="checkbox-text">Check miners.json versions too</span>
                             </label>
@@ -4413,7 +4413,7 @@
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">GitHub Token</div>
                         <div class="miner-check-box">
-                            <div class="input-help">Optional. A GitHub token ( no scopes ) raises the GitHub rate limit for the server's lookups ( Miner Versions, Templates > Miner version update ) and, applied to workers, for their miner downloads.</div>
+                            <div class="input-help">Optional. A GitHub token ( no scopes ) raises the GitHub rate limit for the server's lookups ( Settings > Miners > Versions, Settings > Miners > Templates > Miner version update ) and, applied to workers, for their miner downloads.</div>
                             <div class="miner-check-row">
                                 <label for="miner-check-token">GitHub token</label>
                                 <input type="password" id="miner-check-token" class="fs-field-input miner-check-token" autocomplete="off" spellcheck="false" placeholder="not set" title="Optional. A GitHub personal access token ( no scopes needed ) raises the GitHub API rate limit for every GitHub lookup the dashboard makes. Get one on github.com: click your profile picture > Settings > Developer settings > Personal access tokens > Tokens ( classic ) > Generate new token ( classic ), leave every scope unticked, set an expiry and copy the token shown once. Saved in the server's rigcontrol_config.json, never sent back to the dashboard. Save with the box empty to remove it.">
@@ -4479,7 +4479,7 @@
                             <option value="rigcontrol_agent/README.md#windows-worker---install" title="Install the agent on a Windows worker with update.bat, then certificates and signed commands">Add a Windows worker</option>
                             <option value="rigcontrol_agent/README.md" title="Agent install, update notes, miner API ports and miner scripts">Agent README (Ubuntu worker)</option>
                             <option value="rigcontrol_agent/step-by-step.md" title="Agent install step by step: certificates, signed commands, miner api ports, idle mining">Agent step-by-step (Ubuntu worker)</option>
-                            <option value="TEMPLATES.md" title="Known miner templates ( Settings > Miners ): what they hold, Add/Edit miner template, Miner version update">Miner templates</option>
+                            <option value="TEMPLATES.md" title="Known miner templates ( Settings > Miners > Templates ): what they hold, Add/Edit miner template, Miner version update">Miner templates</option>
                             <option value="rigcontrol_dashboard_server_pi/README.md" title="Dashboard server install, certificates, broker topic rules and update notes">Server README (Raspberry Pi / Ubuntu)</option>
                             <option value="rigcontrol_dashboard_server_pi/step-by-step.md" title="Dashboard server install step by step: certificates, signed commands, broker topic rules">Server step-by-step (Raspberry Pi / Ubuntu)</option>
                             <option value="rigcontrol_dashboard_server_windows/README.md" title="Dashboard server on Windows">Server README (Windows)</option>
