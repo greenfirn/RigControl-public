@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## write-script-files.sh synced with lib/01-miner_install.sh
+
+**What:** workers get `/usr/local/bin/lib/01-miner_install.sh` from `Miner-scripts/write-script-files.sh`, which carries a copy of the lib files; the copy was not updated with the mirror changes ( miner downloads from the server, latest version from the server, verify by the server ), so they would not have reached the workers. The copy now equals `lib/01-miner_install.sh` again ( compared ). Workers get it by running `write-script-files.sh` ( COMMANDS.md / Miner-scripts/README.md ), Update Miner-control alone does not carry the lib scripts, it carries `miner-control.sh` ( install-only mode ) and the services.
+
+**Verified:** `bash -n` of `write-script-files.sh`, the embedded block compared with the lib file. NOT run on a worker.
+
 ## Workers ask the dashboard server for the latest miner version
 
 **What:** with miner downloads on ( Settings > Server > Updates ) a worker no longer asks GitHub which release is the latest. New route `GET /dashboard/mirror/latest?repo=owner/repo` ( LAN only like the other mirror routes, only repos of the miner templates and the built-in miner list ): the server looks up `releases/latest` with its GitHub token ( cached 10 minutes ) and returns `{"tag": ...}`. `resolve_version` in `01-miner_install.sh` ( Ubuntu, `miner_mirror_init` now runs once before it ) and `_latest_release_tag` in the Windows miner-control use it when the mirror is on; the rest of the logic is unchanged ( a flightsheet version still wins, an unanswered lookup keeps the installed version or uses the fallback ). When the worker then asks for the newer archive the server downloads and verifies it on demand ( or serves the cached one ), so the worker gets the newer version from the mirror. The server can not pre-download built-in miners ( their file names are built inside the install script ), that happens on the first worker request.

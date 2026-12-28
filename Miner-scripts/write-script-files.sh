@@ -353,9 +353,49 @@ else
 fi
 echo "==============================================="
 echo ""
+MM_BASE=""
+MM_CA=""
+MM_CHECKED=0
+MM_VERIFY=0
+miner_mirror_init() {
+    # Settings > Server > Updates > miner downloads: when the dashboard server answers "miners":true the archives come from it
+    [ "$MM_CHECKED" = 1 ] && return 0
+    MM_CHECKED=1
+    local conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}" host port mpath ca st
+    [ -f "$conf" ] || return 0
+    host="$(grep -E '^BROKER_HOST=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    port="$(grep -E '^MIRROR_PORT=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    port="${port:-8081}"
+    mpath="/dashboard"
+    grep -qE '^MIRROR_PATH=' "$conf" && mpath="$(grep -E '^MIRROR_PATH=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    ca="/etc/rigcontrol/ca.crt"
+    [ -n "$host" ] && [ -f "$ca" ] || return 0
+    st="$(wget -q -T 8 -O - --ca-certificate="$ca" "https://$host:$port$mpath/mirror/status" 2>/dev/null || true)"
+    case "$st" in
+        *'"miners":true'*) MM_BASE="https://$host:$port$mpath"; MM_CA="$ca"; echo "  miner downloads come from the dashboard server ( $host )" ;;
+    esac
+    case "$st" in *'"verify":true'*) MM_VERIFY=1; [ -n "$MM_BASE" ] && echo "  the worker also checks the sha256 ( Settings > Server > Updates )" ;; esac
+}
+MM_VERIFIED_FILE=""
 download_with_retry() {
     local outfile="$1"
     local url="$2"
+    local msha="${3:-}" mreq="${4:-0}"
+    [ "$msha" = "0" ] && msha=""
+    miner_mirror_init
+    if [ -n "$MM_BASE" ]; then
+        local enc encs
+        enc="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$url")"
+        encs="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$msha")"
+        for attempt in 1 2 3; do
+            echo "  [Attempt $attempt] Downloading from the dashboard server: $url"
+            if wget -q --ca-certificate="$MM_CA" "$MM_BASE/mirror/miner?u=$enc&s=$encs&r=$mreq" -O "$outfile" && [ -s "$outfile" ]; then [ "$MM_VERIFY" = 1 ] || MM_VERIFIED_FILE="$outfile"; return 0; fi
+            echo "  Download failed, retrying..."
+            sleep 3
+        done
+        echo "ERROR: the dashboard server could not provide $url ( see the dashboard Action Output ), not downloading it from the miner's host"
+        return 1
+    fi
     for attempt in 1 2 3; do
         echo "  [Attempt $attempt] Downloading: $url"
         if wget -q "$url" -O "$outfile"; then
@@ -445,6 +485,7 @@ norm_miner() {
     esac
     echo "$n"
 }
+miner_mirror_init
 no_pinned() {
     case "${2:-}" in ""|0) ;; *) return 0 ;; esac
     echo "ERROR: no version for $1: ${3:-MINER_LATEST_VERSIONS is off} and the flightsheet has no fallback version. set the version in the flightsheet, turn on MINER_LATEST_VERSIONS ( agent conf ), or save the flightsheet again ( the miner template version is its fallback )" >&2
@@ -471,13 +512,25 @@ resolve_version() {
     if [ -n "${GITHUB_TOKEN:-}" ]; then
         auth=(--header="Authorization: Bearer $GITHUB_TOKEN")
     fi
-    tag="$(wget -q -O - ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null | python3 -c '
+    if [ -n "$MM_BASE" ]; then
+        # miner downloads from the dashboard server: it looks up the latest release ( and keeps it cached 10 minutes )
+        tag="$(wget -q -T 25 -O - --ca-certificate="$MM_CA" "$MM_BASE/mirror/latest?repo=$repo" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    print(json.load(sys.stdin).get("tag") or "")
+except Exception:
+    pass
+' || true)"
+        [ -z "$tag" ] && echo "  latest version check: the dashboard server could not look up the latest release of $repo" >&2
+    else
+        tag="$(wget -q -O - ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null | python3 -c '
 import json, sys
 try:
     print(json.load(sys.stdin).get("tag_name") or "")
 except Exception:
     pass
 ' || true)"
+    fi
     if [ -z "$tag" ]; then
         if [ "$installed" != "none" ] && [ -n "$installed" ]; then
             echo "  latest version check: $name installed $installed, GitHub not reachable ( rate limit or no network ), keeping the installed version" >&2
@@ -524,6 +577,10 @@ sha_refused() {
 }
 verify_sha256() {
     local file="$1" url="$2" name="$3" sha_url="${4:-}" group="${5:-}" expected actual req=no src="GitHub release"
+    if [ -n "$MM_VERIFIED_FILE" ] && [ "$file" = "$MM_VERIFIED_FILE" ]; then
+        echo "  sha256 of $file was checked by the dashboard server ( it refuses a download that does not match ), not checked again"
+        return 0
+    fi
     sha256_required "$name" && req=yes
     [ -n "$group" ] && sha256_required "$group" && req=yes
     echo "  Checking sha256 of $file ( $name, required: $req ) ..."
@@ -577,7 +634,7 @@ install_miner() {
         echo "==== Installing $name $version (overwriting in place, current is kept as-is otherwise) ===="
         mkdir -p "$miner_dir"
         cd "$miner_dir"
-        download_with_retry "$file" "$url"
+        download_with_retry "$file" "$url" "" "$(sha256_required "$name" && echo 1 || echo 0)"
         verify_sha256 "$file" "$url" "$name" || exit 1
         echo "  Extracting on top of $miner_dir..."
         if ! tar -xf "$file" $strip; then
@@ -614,7 +671,7 @@ install_custom_miner() {
         echo "==== Installing CUSTOM_MINER ($bin_name), overwriting in place, current is kept as-is otherwise ===="
         mkdir -p "$miner_dir"
         cd "$miner_dir"
-        download_with_retry "$file" "$url"
+        download_with_retry "$file" "$url" "${CUSTOM_MINER_SHA256_URL:-}" "$(sha256_required custom && echo 1 || echo 0)"
         verify_sha256 "$file" "$url" "$bin_name" "${CUSTOM_MINER_SHA256_URL:-}" custom || exit 1
         echo "  Extracting on top of $miner_dir..."
         case "$file" in
