@@ -27635,7 +27635,7 @@ function renderWorkerMirror(j) {
     (j.auto_exclude || j.push_exclude || []).forEach((n) => autoUnticked.add(n));
     renderWorkerPushList();
     const rts = document.getElementById("worker-repo-token-status");
-    if (rts) rts.textContent = j.repo_token_set ? "An Update location token is saved on the server." : "No Update location token saved.";
+    if (rts) rts.textContent = j.repo_token_set ? ( j.repo_token_env ? "A token is saved on the server ( it overrides PRIVATE_UPDATE_TOKEN in .env )." : "A token is saved on the server." ) : ( j.repo_token_env ? "No token saved here, PRIVATE_UPDATE_TOKEN from .env is used." : "No Update location token saved." );
     const rep = document.getElementById("worker-mirror-repo");
     if (rep && document.activeElement !== rep) rep.value = j.repo || "";
     if (rep) rep.dataset.defaultRepo = j.default_repo || "";

@@ -53,6 +53,9 @@ services:
       - BASE_PATH=/dashboard
       # where the updates come from ( owner/repo or owner/repo@branch ): the default of Settings > Server > Updates > Update location
       - RIGCONTROL_UPDATE_LOCATION=${RIGCONTROL_UPDATE_LOCATION:-greenfirn/RigControl-public}
+      # optional GitHub tokens ( empty = none ), a token saved in the dashboard overrides them
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - PRIVATE_UPDATE_TOKEN=${PRIVATE_UPDATE_TOKEN:-}
       - USE_AWS_DB=${USE_AWS_DB}
       - MQTT_TOPIC_FILTER=${MQTT_TOPIC_FILTER}
       - MQTT_MODE=${MQTT_MODE}

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## GitHub tokens in .env ( first setup / reinstall ), the dashboard setting overrides
+
+**What:** `.env.example` and `docker-compose.yml` have `GITHUB_TOKEN` ( general token, miner version check ) and `PRIVATE_UPDATE_TOKEN` ( private repo as the Update location ), both empty by default and passed to the server. Order for the Update location: token saved in the dashboard ( rigcontrol_config.json ) > PRIVATE_UPDATE_TOKEN > saved general token > GITHUB_TOKEN. The general token already was: saved > GITHUB_TOKEN. The status line under the Update location token buttons says when the `.env` token is the one in use; Clear removes only the saved token. `--update --all` adds the two empty lines to an existing `.env` and the two compose lines ( run `sudo docker compose up -d` after putting a token in `.env` ). Guide updated. Both servers.
+
+**Verified:** `py_compile`, `node --check`; token order run in the sandbox ( none, env general, env repo, saved general, saved repo, cleared ); compose yaml parses with the two lines; the env merge adds the two empty keys to an old `.env`. NOT run on the real Pi.
+
+## Guide: private repo token
+
+**What:** new `rigcontrol_dashboard_server_pi/guides/private-repo-token.md`, linked in the server setup README contents: how to create a fine-grained token ( Contents: Read-only, one repo ), save it in Settings > Server > GitHub Token > Update location token, test it with Test token and the Repo box, use the repo as the Update location, and what the test answers mean ( 404 / 401 / 403 ). It says Update Server and the server compare need a public repo ( they download install.sh without a token ).
+
+**Verified:** text only. The 401 / 403 meanings are GitHub's usual ones and were not provoked here.
+
 ## Repo box for Test token
 
 **What:** the Update location token group has a "Repo" box ( owner/repo or owner/repo@branch, a github.com link also works ). Test token checks that repo with the typed or saved token; empty = the saved Update location. The test saves nothing ( not the repo, not the token, not "needs token" ). Both servers.

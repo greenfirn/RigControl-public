@@ -5449,8 +5449,10 @@ def mirror_source() -> Tuple[str, str]:
 MIRROR_ENV_PASS = "CURL_CA_BUNDLE,RIGCONTROL_RAW_BASE,RIGCONTROL_SUMS_URL,MINER_CONTROL_RAW,MINER_CONTROL_SUMS_URL,RIGCONTROL_WATCHDOG_RAW_BASE,RIGCONTROL_RAW,RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL"
 mirror_lock = threading.Lock()
 def _repo_token() -> str:
-    """The token for the Update location repo: its own token ( GitHub Token tab ), else the general GitHub token"""
-    return str(worker_mirror.get("repo_token") or "").strip() or str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+    """The token for the Update location repo: the one saved in the dashboard ( rigcontrol_config.json ), else PRIVATE_UPDATE_TOKEN from .env,
+    else the general GitHub token ( saved one, else GITHUB_TOKEN from .env )"""
+    return (str(worker_mirror.get("repo_token") or "").strip() or os.environ.get("PRIVATE_UPDATE_TOKEN", "").strip()
+            or str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip())
 def _mirror_token() -> str:
     if not str(worker_mirror.get("token") or ""):
         worker_mirror["token"] = secrets.token_urlsafe(24)
@@ -5910,7 +5912,7 @@ async def mirror_miner(u: str = "", s: str = "", r: int = 0):
     return FileResponse(blob, media_type="application/octet-stream", filename=name)
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
-    return {"enabled": bool(worker_mirror.get("enabled")), "repo_token_set": bool(worker_mirror.get("repo_token")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list((worker_mirror.get("push_exclude") or []) if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
+    return {"enabled": bool(worker_mirror.get("enabled")), "repo_token_set": bool(worker_mirror.get("repo_token")), "repo_token_env": bool(os.environ.get("PRIVATE_UPDATE_TOKEN", "").strip()), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list((worker_mirror.get("push_exclude") or []) if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
             "error": worker_mirror.get("error") or "", "repo": _update_location_text(*mirror_source()), "default_repo": _update_location_text(MIRROR_REPO, MIRROR_BRANCH), "needs_token": bool(worker_mirror.get("needs_token")), "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):

@@ -61,6 +61,7 @@ See [FEATURES.md](../FEATURES.md).
 * [browser certificate ( install the CA, remove the old one )](guides/browser-certificate.md)
 * [signed commands ( the next step after the advanced TLS guide )](guides/command-signing.md)
 * [remote access with Tailscale](guides/tailscale.md)
+* [private repo token ( update the workers from your own private repo: create, save and test the token )](guides/private-repo-token.md)
 * [Home Assistant](ha-docker/README.md)
 
 ## Full install ( certificates and signed commands )
