@@ -13524,6 +13524,14 @@ function compareServerFromModal() {
     closeUpdateServerModal();
     runCompareCommand(getUpdateCommand("server_compare"), [rig]);
 }
+// the worker that runs the dashboard server: the one whose reported docker containers include the dashboard container ( rigcontrol-ws ), only when exactly one worker does
+function detectDashboardServerWorker(names) {
+    const hits = ( names || [] ).filter((n) => {
+        const d = (rigsState || {})[n];
+        return d && Array.isArray(d.docker) && d.docker.some((x) => x && typeof x === "object" && /^rigcontrol-ws$/i.test(String(x.name || "")));
+    });
+    return hits.length === 1 ? hits[0] : "";
+}
 function openUpdateServerModal() {
     const select = document.getElementById("update-server-select");
     if (!select) return;
@@ -13541,7 +13549,7 @@ function openUpdateServerModal() {
         opt.textContent = name;
         select.appendChild(opt);
     });
-    select.value = names.includes(saved) ? saved : "";
+    select.value = names.includes(saved) ? saved : ( detectDashboardServerWorker(names) || "" );
     clearUpdateServerOptions();
     try { localStorage.removeItem("rigcontrol_update_server_options"); } catch (e) {}
     document.getElementById("update-server-modal")?.classList.remove("hidden");

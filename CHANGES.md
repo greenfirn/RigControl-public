@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Server dialog preselects the dashboard server worker
+
+**What:** when no worker was chosen before, the Update Server dialog picks the worker that reports a docker container named `rigcontrol-ws` ( the dashboard container ), if exactly one does. A worker chosen earlier is kept. It needs the worker to report its docker containers ( the Docker column / group is not hidden ); otherwise the dropdown stays empty as before. No agent change.
+
+**Verified:** `node --check`. Not run in a browser.
+
 ## Sync buttons under the update location
 
 **What:** Sync worker files and Sync miner versions sit directly below the Update location line ( above the Worker scripts checkbox ).
