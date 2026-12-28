@@ -255,7 +255,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": ""}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2932,7 +2932,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5538,14 +5538,129 @@ async def mirror_file(token: str, path: str):
     if root not in f.parents or not f.is_file():
         raise HTTPException(status_code=404, detail="not found")
     return FileResponse(f, media_type="application/octet-stream")
+# ---------------------------------------------------------------------------
+# Miner download cache ( Settings > Server > Worker updates > miners ): the Ubuntu workers ask this server for the miner archive
+# ( Miner-scripts/lib/01-miner_install.sh ); the server downloads it from the miner's host once, keeps it and serves it to every worker.
+# Only https links to hosts of the miner templates ( or github.com / gitlab.com ) are fetched. The worker still checks the sha256 itself.
+# ---------------------------------------------------------------------------
+MIRROR_MINERS_KEEP = int(os.getenv("RIGCONTROL_MIRROR_MINERS_KEEP", "2") or 2)
+MIRROR_MINER_MAX = 3 * 1024 * 1024 * 1024
+mirror_miner_locks: Dict[str, threading.Lock] = {}
+mirror_miner_locks_guard = threading.Lock()
+def _mirror_miner_hosts() -> set:
+    from urllib.parse import urlparse
+    hosts = {"github.com", "gitlab.com"}
+    try:
+        for d in _known_miners().values():
+            for k in ("install_url", "install_url_windows"):
+                h = urlparse(str((d or {}).get(k) or "")).hostname
+                if h:
+                    hosts.add(h.lower())
+    except Exception as e:
+        log(f"[Mirror] could not read miners.json for the allowed hosts: {e}")
+    return hosts
+def _mirror_miner_group(url: str) -> str:
+    from urllib.parse import urlparse
+    p = urlparse(url)
+    return p.netloc + re.sub(r"v?\d+(?:\.\d+)+(?:-[A-Za-z]+\d*)?", "#", p.path)
+def _mirror_miner_check_url(url: str) -> str:
+    import socket
+    from urllib.parse import urlparse
+    p = urlparse(url)
+    if p.scheme != "https" or not p.hostname or p.username or p.password:
+        return "only plain https links are mirrored"
+    if p.hostname.lower() not in _mirror_miner_hosts():
+        return f"{p.hostname} is not a host of a miner template"
+    try:
+        for ai in socket.getaddrinfo(p.hostname, 443, proto=socket.IPPROTO_TCP):
+            ip = ipaddress.ip_address(ai[4][0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+                return f"{p.hostname} resolves to a private address"
+    except Exception as e:
+        return f"{p.hostname} can not be resolved ( {e} )"
+    return ""
+def mirror_miner_fetch_blocking(url: str) -> Path:
+    import urllib.request, shutil
+    key = hashlib.sha256(url.encode()).hexdigest()[:40]
+    d = MIRROR_DIR / "miners"
+    d.mkdir(parents=True, exist_ok=True)
+    blob, meta = d / f"{key}.bin", d / f"{key}.json"
+    with mirror_miner_locks_guard:
+        lock = mirror_miner_locks.setdefault(key, threading.Lock())
+    with lock:
+        if blob.is_file() and blob.stat().st_size > 0:
+            os.utime(blob, None)
+            return blob
+        part = d / f"{key}.part"
+        h = hashlib.sha256()
+        size = 0
+        req = urllib.request.Request(url, headers={"User-Agent": "rigcontrol-worker-mirror"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as out:
+                while True:
+                    chunk = r.read(1024 * 256)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > MIRROR_MINER_MAX:
+                        raise RuntimeError("file is larger than 3 GB")
+                    h.update(chunk)
+                    out.write(chunk)
+            if size == 0:
+                raise RuntimeError("empty download")
+        except Exception:
+            try:
+                part.unlink()
+            except OSError:
+                pass
+            raise
+        part.replace(blob)
+        meta.write_text(json.dumps({"url": url, "group": _mirror_miner_group(url), "size": size, "sha256": h.hexdigest(), "ts": time.time()}), encoding="utf-8")
+        # keep the newest MIRROR_MINERS_KEEP versions of each miner ( same link apart from the version number )
+        group = _mirror_miner_group(url)
+        same = []
+        for m in d.glob("*.json"):
+            try:
+                j = json.loads(m.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if j.get("group") == group:
+                same.append((float(j.get("ts") or 0), m))
+        for _, m in sorted(same, reverse=True)[MIRROR_MINERS_KEEP:]:
+            m.with_suffix(".bin").unlink(missing_ok=True)
+            m.unlink(missing_ok=True)
+        return blob
+@router.get("/mirror/status")
+async def mirror_public_status():
+    return {"miners": bool(worker_mirror.get("miners"))}
+@router.get("/mirror/miner")
+async def mirror_miner(u: str = ""):
+    if not worker_mirror.get("miners"):
+        raise HTTPException(status_code=403, detail="miner mirror is off")
+    bad = _mirror_miner_check_url(u)
+    if bad:
+        await push_action_notice_to_ws(f"Miner mirror refused {u[:120]}: {bad}", fail=True)
+        raise HTTPException(status_code=403, detail=bad)
+    try:
+        had = (MIRROR_DIR / "miners" / f"{hashlib.sha256(u.encode()).hexdigest()[:40]}.bin").is_file()
+        if not had:
+            await push_action_notice_to_ws(f"Miner mirror: downloading {u.rsplit('/', 1)[-1]} to the server for the workers")
+        blob = await asyncio.to_thread(mirror_miner_fetch_blocking, u)
+    except Exception as e:
+        await push_action_notice_to_ws(f"Miner mirror could not download {u[:160]}: {e}", fail=True)
+        raise HTTPException(status_code=502, detail=f"server could not download the miner: {e}")
+    return FileResponse(blob, media_type="application/octet-stream", filename=u.rsplit("/", 1)[-1] or "miner")
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
-    return {"enabled": bool(worker_mirror.get("enabled")), "synced": worker_mirror.get("synced") or 0, "files": worker_mirror.get("files") or 0,
+    return {"enabled": bool(worker_mirror.get("enabled")), "miners": bool(worker_mirror.get("miners")), "synced": worker_mirror.get("synced") or 0, "files": worker_mirror.get("files") or 0,
             "error": worker_mirror.get("error") or "", "repo": MIRROR_REPO, "branch": MIRROR_BRANCH, "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):
-    worker_mirror["enabled"] = bool(payload.get("enabled"))
-    if worker_mirror["enabled"]:
+    if "enabled" in payload:
+        worker_mirror["enabled"] = bool(payload.get("enabled"))
+    if "miners" in payload:
+        worker_mirror["miners"] = bool(payload.get("miners"))
+    if worker_mirror.get("enabled"):
         _mirror_token()
     await save_all_settings_async()
     return await worker_mirror_status()

@@ -11885,7 +11885,7 @@ function coinsAddClose() {
     document.getElementById("coins-add-modal")?.classList.add("hidden");
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups" || tabName === "githubtoken";
+    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups" || tabName === "updates" || tabName === "githubtoken";
     const minersGroup = tabName === "miners" || tabName === "mappings" || tabName === "minerversions";
     document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : minersGroup ? "miners" : tabName));
@@ -11908,8 +11908,8 @@ function switchSettingsMainTab(tabName) {
     if (tabName === "server") {
         loadPendingCmds();
         currencyFill();
-        loadWorkerMirror();
     }
+    if (tabName === "updates") loadWorkerMirror();
     if (tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
@@ -11941,7 +11941,7 @@ function switchSettingsMainTab(tabName) {
             loadMappingsConfigTab();
         }
     }
-    document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "githubtoken");
+    document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "updates" || tabName === "githubtoken");
     document.getElementById("backups-toolbar-frame")?.classList.toggle("hidden", tabName !== "backups");
     document.getElementById("server-toolbar-frame")?.classList.toggle("hidden", tabName !== "server");
     fitSettingsWidthToBackupsToolbar(tabName === "backups");
@@ -27591,8 +27591,10 @@ function renderWorkerMirror(j) {
     const st = document.getElementById("worker-mirror-status");
     if (!cb || !st || !j) return;
     cb.checked = !!j.enabled;
+    const mcb = document.getElementById("worker-mirror-miners");
+    if (mcb) mcb.checked = !!j.miners;
     const when = j.synced ? new Date(j.synced * 1000).toLocaleString() : "never";
-    st.textContent = `${j.enabled ? "On" : "Off"}. Last sync ${when}${j.files ? `, ${j.files} files` : ""}${j.error ? `. Last error: ${j.error}` : ""}`;
+    st.textContent = `Scripts ${j.enabled ? "on" : "off"}, miners ${j.miners ? "on" : "off"}. Last sync ${when}${j.files ? `, ${j.files} files` : ""}${j.error ? `. Last error: ${j.error}` : ""}`;
 }
 async function loadWorkerMirror() {
     try {
@@ -27606,6 +27608,13 @@ async function loadWorkerMirror() {
     if (cb) cb.addEventListener("change", async () => {
         try {
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: cb.checked }) });
+            renderWorkerMirror(await res.json());
+        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+    });
+    const mcb = document.getElementById("worker-mirror-miners");
+    if (mcb) mcb.addEventListener("change", async () => {
+        try {
+            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ miners: mcb.checked }) });
             renderWorkerMirror(await res.json());
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });

@@ -70,9 +70,41 @@ else
 fi
 echo "==============================================="
 echo ""
+MM_BASE=""
+MM_CA=""
+MM_CHECKED=0
+miner_mirror_init() {
+    # Settings > Server > Updates > miner downloads: when the dashboard server answers "miners":true the archives come from it
+    [ "$MM_CHECKED" = 1 ] && return 0
+    MM_CHECKED=1
+    local conf="${AGENT_CONF:-/etc/rigcontrol/rigcontrol-agent.conf}" host port ca st
+    [ -f "$conf" ] || return 0
+    host="$(grep -E '^BROKER_HOST=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    port="$(grep -E '^MIRROR_PORT=' "$conf" | tail -n1 | cut -d= -f2- | tr -d "\"' ")"
+    port="${port:-8081}"
+    ca="/etc/rigcontrol/ca.crt"
+    [ -n "$host" ] && [ -f "$ca" ] || return 0
+    st="$(wget -q -T 8 -O - --ca-certificate="$ca" "https://$host:$port/mirror/status" 2>/dev/null || true)"
+    case "$st" in
+        *'"miners":true'*) MM_BASE="https://$host:$port"; MM_CA="$ca"; echo "  miner downloads come from the dashboard server ( $host )" ;;
+    esac
+}
 download_with_retry() {
     local outfile="$1"
     local url="$2"
+    miner_mirror_init
+    if [ -n "$MM_BASE" ]; then
+        local enc
+        enc="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$url")"
+        for attempt in 1 2 3; do
+            echo "  [Attempt $attempt] Downloading from the dashboard server: $url"
+            if wget -q --ca-certificate="$MM_CA" "$MM_BASE/mirror/miner?u=$enc" -O "$outfile" && [ -s "$outfile" ]; then return 0; fi
+            echo "  Download failed, retrying..."
+            sleep 3
+        done
+        echo "ERROR: the dashboard server could not provide $url ( see the dashboard Action Output ), not downloading it from the miner's host"
+        return 1
+    fi
     for attempt in 1 2 3; do
         echo "  [Attempt $attempt] Downloading: $url"
         if wget -q "$url" -O "$outfile"; then
