@@ -27593,6 +27593,8 @@ function renderWorkerMirror(j) {
     cb.checked = !!j.enabled;
     const mcb = document.getElementById("worker-mirror-miners");
     if (mcb) mcb.checked = !!j.miners;
+    const vcb = document.getElementById("worker-mirror-verify");
+    if (vcb) vcb.checked = !!j.verify;
     const when = j.synced ? new Date(j.synced * 1000).toLocaleString() : "never";
     st.textContent = `Scripts ${j.enabled ? "on" : "off"}, miners ${j.miners ? "on" : "off"}. Last sync ${when}${j.files ? `, ${j.files} files` : ""}${j.error ? `. Last error: ${j.error}` : ""}`;
 }
@@ -27615,6 +27617,13 @@ async function loadWorkerMirror() {
     if (mcb) mcb.addEventListener("change", async () => {
         try {
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ miners: mcb.checked }) });
+            renderWorkerMirror(await res.json());
+        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+    });
+    const vcb = document.getElementById("worker-mirror-verify");
+    if (vcb) vcb.addEventListener("change", async () => {
+        try {
+            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verify: vcb.checked }) });
             renderWorkerMirror(await res.json());
         } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });

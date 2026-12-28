@@ -4424,6 +4424,9 @@
                         <label class="checkbox-label" title="On: Ubuntu workers get miner downloads from this server. The server downloads each miner archive from the miner's host once, keeps the newest 2 versions per miner and serves them to the workers, which still check the sha256. If the server can not download it the worker install fails ( no fallback to the miner's host ). Needs the Miner-control update on the workers and the server ca.crt.">
                             <input type="checkbox" id="worker-mirror-miners"> <span class="checkbox-text">Miner downloads: workers get miner archives from this server ( Ubuntu )</span>
                         </label>
+                        <label class="checkbox-label" title="The server always verifies the sha256 of every miner download ( GitHub release digest or the template checksum file ) and refuses a file that does not match. Leave this unchecked ( default ) for less GitHub traffic: the transfer to the worker is TLS, so the worker does not need to check again. Check it to have each worker also verify the file itself, as it does for a direct download ( one extra GitHub / checksum request per worker per install ).">
+                            <input type="checkbox" id="worker-mirror-verify"> <span class="checkbox-text">Workers also verify the sha256 of miner downloads</span>
+                        </label>
                         <div class="input-help">Server updates ( Update Server ) always come from GitHub. A private repo needs the GitHub Token tab ( read access to the repo contents ).</div>
                     </div>
                 </div>

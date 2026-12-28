@@ -73,6 +73,7 @@ echo ""
 MM_BASE=""
 MM_CA=""
 MM_CHECKED=0
+MM_VERIFY=0
 miner_mirror_init() {
     # Settings > Server > Updates > miner downloads: when the dashboard server answers "miners":true the archives come from it
     [ "$MM_CHECKED" = 1 ] && return 0
@@ -88,17 +89,22 @@ miner_mirror_init() {
     case "$st" in
         *'"miners":true'*) MM_BASE="https://$host:$port"; MM_CA="$ca"; echo "  miner downloads come from the dashboard server ( $host )" ;;
     esac
+    case "$st" in *'"verify":true'*) MM_VERIFY=1; [ -n "$MM_BASE" ] && echo "  the worker also checks the sha256 ( Settings > Server > Updates )" ;; esac
 }
+MM_VERIFIED_FILE=""
 download_with_retry() {
     local outfile="$1"
     local url="$2"
+    local msha="${3:-}" mreq="${4:-0}"
+    [ "$msha" = "0" ] && msha=""
     miner_mirror_init
     if [ -n "$MM_BASE" ]; then
-        local enc
+        local enc encs
         enc="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$url")"
+        encs="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$msha")"
         for attempt in 1 2 3; do
             echo "  [Attempt $attempt] Downloading from the dashboard server: $url"
-            if wget -q --ca-certificate="$MM_CA" "$MM_BASE/mirror/miner?u=$enc" -O "$outfile" && [ -s "$outfile" ]; then return 0; fi
+            if wget -q --ca-certificate="$MM_CA" "$MM_BASE/mirror/miner?u=$enc&s=$encs&r=$mreq" -O "$outfile" && [ -s "$outfile" ]; then [ "$MM_VERIFY" = 1 ] || MM_VERIFIED_FILE="$outfile"; return 0; fi
             echo "  Download failed, retrying..."
             sleep 3
         done
@@ -273,6 +279,10 @@ sha_refused() {
 }
 verify_sha256() {
     local file="$1" url="$2" name="$3" sha_url="${4:-}" group="${5:-}" expected actual req=no src="GitHub release"
+    if [ -n "$MM_VERIFIED_FILE" ] && [ "$file" = "$MM_VERIFIED_FILE" ]; then
+        echo "  sha256 of $file was checked by the dashboard server ( it refuses a download that does not match ), not checked again"
+        return 0
+    fi
     sha256_required "$name" && req=yes
     [ -n "$group" ] && sha256_required "$group" && req=yes
     echo "  Checking sha256 of $file ( $name, required: $req ) ..."
@@ -326,7 +336,7 @@ install_miner() {
         echo "==== Installing $name $version (overwriting in place, current is kept as-is otherwise) ===="
         mkdir -p "$miner_dir"
         cd "$miner_dir"
-        download_with_retry "$file" "$url"
+        download_with_retry "$file" "$url" "" "$(sha256_required "$name" && echo 1 || echo 0)"
         verify_sha256 "$file" "$url" "$name" || exit 1
         echo "  Extracting on top of $miner_dir..."
         if ! tar -xf "$file" $strip; then
@@ -363,7 +373,7 @@ install_custom_miner() {
         echo "==== Installing CUSTOM_MINER ($bin_name), overwriting in place, current is kept as-is otherwise ===="
         mkdir -p "$miner_dir"
         cd "$miner_dir"
-        download_with_retry "$file" "$url"
+        download_with_retry "$file" "$url" "${CUSTOM_MINER_SHA256_URL:-}" "$(sha256_required custom && echo 1 || echo 0)"
         verify_sha256 "$file" "$url" "$bin_name" "${CUSTOM_MINER_SHA256_URL:-}" custom || exit 1
         echo "  Extracting on top of $miner_dir..."
         case "$file" in

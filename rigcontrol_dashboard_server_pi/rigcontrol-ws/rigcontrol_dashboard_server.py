@@ -255,7 +255,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2932,7 +2932,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5579,7 +5579,58 @@ def _mirror_miner_check_url(url: str) -> str:
     except Exception as e:
         return f"{p.hostname} can not be resolved ( {e} )"
     return ""
-def mirror_miner_fetch_blocking(url: str) -> Path:
+def _mirror_miner_expected(url: str, sha_url: str) -> Tuple[str, str]:
+    """( sha256, where it came from ) the miner's host publishes for url, ( "", reason ) when there is none"""
+    import urllib.request
+    from urllib.parse import unquote, quote
+    fname = unquote(url.split("?")[0].rsplit("/", 1)[-1])
+    why = "no checksum link and not a GitHub release"
+    m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/?#]+)", url)
+    if m:
+        owner, repo, tag, _f = (unquote(x) for x in m.groups())
+        try:
+            tok = str(miner_version_check.get("github_token") or "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+            doc = json.loads(_mirror_http_get(f"https://api.github.com/repos/{owner}/{repo}/releases/tags/{quote(tag)}", tok, "application/vnd.github+json").decode("utf-8", "replace"))
+            for a in doc.get("assets") or []:
+                d = str(a.get("digest") or "")
+                if a.get("name") == fname and d.lower().startswith("sha256:") and re.fullmatch(r"[0-9a-fA-F]{64}", d[7:]):
+                    return d[7:].lower(), "GitHub release digest"
+            why = "GitHub gives no digest for the file"
+        except Exception as e:
+            why = f"GitHub digest not available ( {e} )"
+    if sha_url:
+        bad = _mirror_miner_check_url(sha_url)
+        if bad:
+            return "", f"checksum link refused ( {bad} )"
+        try:
+            text = _mirror_http_get(sha_url).decode("utf-8", "replace")
+            for ln in text.splitlines():
+                mm = re.match(r"^\s*([0-9a-fA-F]{64})\s+\*?(\S+)\s*$", ln)
+                if mm and os.path.basename(mm.group(2)) == fname:
+                    return mm.group(1).lower(), "published checksum file"
+            mm = re.search(r"\b([0-9a-fA-F]{64})\b", text)
+            if mm:
+                return mm.group(1).lower(), "published checksum file"
+            return "", "the checksum file has no sha256 in it"
+        except Exception as e:
+            return "", f"checksum file not available ( {e} )"
+    return "", why
+def _mirror_miner_check(blob: Path, meta: Path, url: str, sha_url: str, required: bool) -> Tuple[Path, str]:
+    expected, src = _mirror_miner_expected(url, sha_url)
+    j = json.loads(meta.read_text(encoding="utf-8"))
+    if expected:
+        if expected != j.get("sha256"):
+            blob.unlink(missing_ok=True)
+            meta.unlink(missing_ok=True)
+            raise RuntimeError(f"sha256 of the download does not match the {src} ( expected {expected}, got {j.get('sha256')} ), refused")
+        j["verified"] = True
+        meta.write_text(json.dumps(j), encoding="utf-8")
+        return blob, f"sha256 verified ( {src} )"
+    if required:
+        raise RuntimeError(f"no sha256 to check it against ( {src} ) and the worker requires one")
+    return blob, f"UNVERIFIED ( {src} )"
+def mirror_miner_fetch_blocking(url: str, sha_url: str = "", required: bool = False) -> Tuple[Path, str]:
+    """( file, note ): the file is checked against the sha256 the miner's host publishes, a mismatch or ( required ) no sha256 refuses it"""
     import urllib.request, shutil
     key = hashlib.sha256(url.encode()).hexdigest()[:40]
     d = MIRROR_DIR / "miners"
@@ -5590,7 +5641,12 @@ def mirror_miner_fetch_blocking(url: str) -> Path:
     with lock:
         if blob.is_file() and blob.stat().st_size > 0:
             os.utime(blob, None)
-            return blob
+            try:
+                if json.loads(meta.read_text(encoding="utf-8")).get("verified"):
+                    return blob, "verified"
+            except Exception:
+                pass
+            return _mirror_miner_check(blob, meta, url, sha_url, required)
         part = d / f"{key}.part"
         h = hashlib.sha256()
         size = 0
@@ -5615,7 +5671,8 @@ def mirror_miner_fetch_blocking(url: str) -> Path:
                 pass
             raise
         part.replace(blob)
-        meta.write_text(json.dumps({"url": url, "group": _mirror_miner_group(url), "size": size, "sha256": h.hexdigest(), "ts": time.time()}), encoding="utf-8")
+        meta.write_text(json.dumps({"url": url, "group": _mirror_miner_group(url), "size": size, "sha256": h.hexdigest(), "ts": time.time(), "verified": False}), encoding="utf-8")
+        result = _mirror_miner_check(blob, meta, url, sha_url, required)
         # keep the newest MIRROR_MINERS_KEEP versions of each miner ( same link apart from the version number )
         group = _mirror_miner_group(url)
         same = []
@@ -5629,30 +5686,35 @@ def mirror_miner_fetch_blocking(url: str) -> Path:
         for _, m in sorted(same, reverse=True)[MIRROR_MINERS_KEEP:]:
             m.with_suffix(".bin").unlink(missing_ok=True)
             m.unlink(missing_ok=True)
-        return blob
+        return result
 @router.get("/mirror/status")
 async def mirror_public_status():
-    return {"miners": bool(worker_mirror.get("miners"))}
+    return {"miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify"))}
 @router.get("/mirror/miner")
-async def mirror_miner(u: str = ""):
+async def mirror_miner(u: str = "", s: str = "", r: int = 0):
     if not worker_mirror.get("miners"):
         raise HTTPException(status_code=403, detail="miner mirror is off")
     bad = _mirror_miner_check_url(u)
     if bad:
         await push_action_notice_to_ws(f"Miner mirror refused {u[:120]}: {bad}", fail=True)
         raise HTTPException(status_code=403, detail=bad)
+    name = u.rsplit("/", 1)[-1] or "miner"
     try:
         had = (MIRROR_DIR / "miners" / f"{hashlib.sha256(u.encode()).hexdigest()[:40]}.bin").is_file()
         if not had:
-            await push_action_notice_to_ws(f"Miner mirror: downloading {u.rsplit('/', 1)[-1]} to the server for the workers")
-        blob = await asyncio.to_thread(mirror_miner_fetch_blocking, u)
+            await push_action_notice_to_ws(f"Miner mirror: downloading {name} to the server for the workers")
+        blob, note = await asyncio.to_thread(mirror_miner_fetch_blocking, u, s.strip(), bool(r))
     except Exception as e:
-        await push_action_notice_to_ws(f"Miner mirror could not download {u[:160]}: {e}", fail=True)
-        raise HTTPException(status_code=502, detail=f"server could not download the miner: {e}")
-    return FileResponse(blob, media_type="application/octet-stream", filename=u.rsplit("/", 1)[-1] or "miner")
+        await push_action_notice_to_ws(f"Miner mirror could not provide {u[:160]}: {e}", fail=True)
+        raise HTTPException(status_code=502, detail=f"server could not provide the miner: {e}")
+    if note.startswith("UNVERIFIED"):
+        await push_action_notice_to_ws(f"Miner mirror: {name} {note}", fail=True)
+    elif not had:
+        await push_action_notice_to_ws(f"Miner mirror: {name} {note}")
+    return FileResponse(blob, media_type="application/octet-stream", filename=name)
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
-    return {"enabled": bool(worker_mirror.get("enabled")), "miners": bool(worker_mirror.get("miners")), "synced": worker_mirror.get("synced") or 0, "files": worker_mirror.get("files") or 0,
+    return {"enabled": bool(worker_mirror.get("enabled")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "files": worker_mirror.get("files") or 0,
             "error": worker_mirror.get("error") or "", "repo": MIRROR_REPO, "branch": MIRROR_BRANCH, "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):
@@ -5660,6 +5722,8 @@ async def worker_mirror_set(payload: dict):
         worker_mirror["enabled"] = bool(payload.get("enabled"))
     if "miners" in payload:
         worker_mirror["miners"] = bool(payload.get("miners"))
+    if "verify" in payload:
+        worker_mirror["verify"] = bool(payload.get("verify"))
     if worker_mirror.get("enabled"):
         _mirror_token()
     await save_all_settings_async()

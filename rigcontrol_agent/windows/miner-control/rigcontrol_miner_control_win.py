@@ -382,7 +382,67 @@ def _github_digest(url):
     raise ValueError(f"{fname} not found in release {tag}")
 
 
-def _download(url, dest):
+_MIRROR = {"checked": False, "base": "", "ctx": None, "verify": False}
+
+
+def _conf_value(key):
+    try:
+        with open(os.path.join(ROOT, "rigcontrol_agent.conf"), "r", encoding="utf-8", errors="replace") as f:
+            val = ""
+            for line in f:
+                line = line.strip()
+                if line.startswith(key + "="):
+                    val = line.split("=", 1)[1].strip().strip("\"'")
+            return val
+    except OSError:
+        return ""
+
+
+def _miner_mirror():
+    """( base, ssl context ) when Settings > Server > Updates > miner downloads is on at the dashboard server, else ( "", None ). Asked once"""
+    if _MIRROR["checked"]:
+        return _MIRROR["base"], _MIRROR["ctx"]
+    _MIRROR["checked"] = True
+    import ssl
+    host = _conf_value("BROKER_HOST")
+    ca = _conf_value("MQTT_CA_FILE") or r"C:\rigcontrol\ca.crt"
+    port = _conf_value("MIRROR_PORT") or "8081"
+    if not host or not os.path.isfile(ca):
+        return "", None
+    try:
+        ctx = ssl.create_default_context(cafile=ca)
+        base = f"https://{host}:{port}"
+        with urllib.request.urlopen(urllib.request.Request(base + "/mirror/status"), timeout=8, context=ctx) as r:
+            st = r.read(2000).decode("utf-8", "replace").replace(" ", "")
+            if '"miners":true' in st:
+                _MIRROR["base"], _MIRROR["ctx"] = base, ctx
+                _MIRROR["verify"] = '"verify":true' in st
+                _log(f"[MinerControl] miner downloads come from the dashboard server ( {host} )")
+    except Exception as e:
+        _log(f"[MinerControl] dashboard server miner mirror not used ( {e} )")
+    return _MIRROR["base"], _MIRROR["ctx"]
+
+
+def _download(url, dest, sha_url=""):
+    """True when the dashboard server provided the file ( it has checked its sha256 ), None for a direct download"""
+    base, ctx = _miner_mirror()
+    if base:
+        # no fallback to the miner's host: if the server can not provide it the install stops
+        link = f"{base}/mirror/miner?u={urllib.parse.quote(url, safe='')}&s={urllib.parse.quote(sha_url or '', safe='')}&r=0"
+        last = None
+        for attempt in (1, 2, 3):
+            try:
+                _log(f"[MinerControl] Downloading from the dashboard server: {url} (attempt {attempt})")
+                req = urllib.request.Request(link, headers={"User-Agent": "RigControl-miner-control"})
+                with urllib.request.urlopen(req, timeout=600, context=ctx) as r, open(dest, "wb") as f:
+                    shutil.copyfileobj(r, f)
+                if os.path.getsize(dest) > 0:
+                    return not _MIRROR["verify"]
+            except Exception as e:
+                last = e
+                _log(f"[MinerControl] Download from the server failed: {e}")
+            time.sleep(3)
+        raise RuntimeError(f"the dashboard server could not provide {url} ( see the dashboard Action Output ): {last}")
     last = None
     for attempt in (1, 2, 3):
         try:
@@ -471,16 +531,20 @@ def install_miner(info):
     tmpdir = tempfile.mkdtemp(prefix="rcdl_", dir=MINERS_DIR)
     try:
         archive = os.path.join(tmpdir, fname)
-        _download(info["url"], archive)
+        from_server = _download(info["url"], archive, info["sha_url"])
         expected = ""
-        if _is_github_release(info["url"]):
+        if from_server:
+            _log(f"[MinerControl] sha256 of {fname} was checked by the dashboard server")
+        elif _is_github_release(info["url"]):
             try:
                 expected = _github_digest(info["url"])
             except Exception as e:
                 _log(f"[MinerControl] GitHub digest not available ( {e} )" + ( ", using the checksum link" if info["sha_url"] else "" ))
-        if not expected and info["sha_url"]:
+        if not from_server and not expected and info["sha_url"]:
             expected = _expected_sha256(info["sha_url"], fname)
-        if expected:
+        if from_server:
+            pass
+        elif expected:
             got = _sha256_of(archive)
             if expected != got:
                 raise RuntimeError(f">> FAILED SHA << {fname}: expected {expected}, got {got}")
