@@ -5529,7 +5529,7 @@ function handleCommandResponse(response) {
     const cmdOutput = batch && batch.toCmd ? document.getElementById("cmd-output") : null;
     if (cmdOutput) {
         cmdOutput.textContent += responseText;
-        if (batch.note) {
+        if (batch.note || batch.statusLog) {
             addCmdReplyToStatusLog(r, responseText, batch.label, () => {
                 const line = document.createElement("div");
                 line.className = "action-output-row single-line";
@@ -13050,6 +13050,7 @@ async function sendCommandToSelectedRigs(command, opts) {
     const batch = (opts && opts.silent) ? null : startReplyBatch(targets, !!(opts && opts.toCmd), sendText, opts && opts.note, opts && opts.onDone);
     if (batch && opts && opts.quiet) batch.quiet = true;
     if (batch && opts && opts.started) batch.started = true;
+    if (batch && opts && opts.statusLog) batch.statusLog = true;   // the reply is also kept in the Status Log ( the Command window still shows it )
     if (batch && opts && opts.terse) batch.terse = true;   // one pass / fail line per worker in Action Output, not the whole output
     const request = fetch(`${API}/command`, {
         method: "POST",
@@ -13143,12 +13144,15 @@ function sendDirect(text, opts) {
         return null;
     });
 }
+let cmdSubmitStatusLog = false;   // set by Update Server: the next Command window send also writes the reply to the Status Log
 function submitCmd() {
     const raw = getActiveCmdText();
     if (!raw) return Promise.resolve(null);
     const cmd = withCurrentCmdApplyTo(raw);
     switchCmdMainTab("output");
-    return sendCommandToSelectedRigs(cmd, { toCmd: true }).then((result) => {
+    const sendOpts = { toCmd: true };
+    if (cmdSubmitStatusLog) { sendOpts.statusLog = true; cmdSubmitStatusLog = false; }
+    return sendCommandToSelectedRigs(cmd, sendOpts).then((result) => {
         if (result !== null) {
             recordCmdHistoryEntry(cmd);
         }
@@ -13628,6 +13632,7 @@ function startServerUpdate(rig, flags, ask) {
     openCmdModal();
     const input = document.getElementById("cmd-input");
     if (input) input.value = `# updating server, please wait for reply details\n# safe to close this window\n${command}`;
+    cmdSubmitStatusLog = true;
     submitCmd();
 }
 function buildGpuResetCommand(restart, gpuIndexes) {

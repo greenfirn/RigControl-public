@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Server: the reply is kept in the Status Log
+
+**What:** the output of Update Server ( all its options ) is now also saved as a Status Log entry for the worker, with a link row in Action Output ( "rig: OK - first line" ). The Command window still shows the full output. Only Update Server does this, other Command window sends are unchanged.
+
+**Verified:** `node --check`. Not run in a browser.
+
 ## Miner Versions tab: no second thin border around the contents
 
 **What:** the 1px border and padding of the group inside the tab are removed on the Miner Versions tab only ( the grey frame around the tab stays ).
