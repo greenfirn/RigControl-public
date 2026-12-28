@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Push to workers and Check Miner Versions were in the wrong tab
+
+**What:** the Push to workers and Check Miner Versions groups were in the Settings > Browser panel in `index.html`, not in Settings > Server > Updates, so the Updates tab only showed Worker updates. They are now at the end of the Updates panel.
+
+**Verified:** checked in the HTML that `worker-push-list`, `worker-mirror-repo-save` and `miner-check-status` all sit in the `updates` panel. Not seen in a browser.
+
 ## Save and test always shows its answer
 
 **What:** Save and test now also writes "saving and testing ..." and the result ( OK or TEST FAILED ) to Action Output, and a server that answers with an error ( an old server without the test route ) is shown with its status instead of nothing.
@@ -8,7 +14,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Update location buttons level with the box
 
-**What:** Settings > Server > Updates: Default and Save and test were aligned with the "Update location" label above the box, now they sit level with the text box ( `.worker-repo-row` ). The box takes the remaining width.
+**What:** Settings > Server > Updates: Default and Save and test were aligned with the "Update location" label above the box, now the label sits above and the box with Default and Save and test is one row below it ( `.worker-repo-block` / `.worker-repo-row`, centred ). The box takes the remaining width.
 
 **Verified:** HTML and CSS edited only, not seen in a browser.
 

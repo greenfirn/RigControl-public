@@ -4012,66 +4012,6 @@
                 <div class="input-help">Clears saved themes, widths and preferences in this browser</div>
             
                     </div>
-                <div class="color-scheme-style-row">
-                    <div class="color-scheme-group server-settings-group">
-                        <div class="color-scheme-group-title">Push to workers</div>
-                        <div class="settings-row-horizontal settings-row-narrow">
-                            <button type="button" class="cmd-btn secondary" id="worker-push-all" title="Tick every worker">All</button>
-                            <button type="button" class="cmd-btn secondary" id="worker-push-none" title="Untick every worker">None</button>
-                        </div>
-                        <div id="worker-push-list" class="worker-push-list"></div>
-                        <div class="settings-row-horizontal settings-row-narrow">
-                            <button type="button" class="cmd-btn secondary" id="worker-push-agent" title="Update the agent on the ticked workers now ( Windows, full Linux and Pi limited are told apart from what each worker reports; offline workers are skipped ). The agents keep their settings and restart when done. Uses the mirror when it is on.">Push agent update</button>
-                            <button type="button" class="cmd-btn secondary" id="worker-push-miners" title="Install the miner of each ticked Linux worker's flightsheet now ( its flightsheet version, else the latest ), from the server cache when miner downloads are on. Nothing is stopped or restarted: the running miner keeps running and uses the new version at its next restart. Needs the Miner-control update on the worker. Windows workers are skipped.">Push miner versions</button>
-                        </div>
-                        <label class="checkbox-label" title="Off ( default ): the miner is installed but not restarted, it runs the new version at its next restart. On: where the install put a new miner version, that worker's miner-control service ( cpu / gpu / aux ) is restarted, which interrupts mining for a moment. Workers whose miner is already up to date are not restarted.">
-                            <input type="checkbox" id="worker-push-restart"> <span class="checkbox-text">Miner versions: restart the miner when it was updated</span>
-                        </label>
-                        <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers the agent flags as running a miner; needs the agent update ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
-                            <input type="checkbox" id="worker-push-containers"> <span class="checkbox-text">Miner versions: include container miners with the restart</span>
-                        </label>
-                        <label class="checkbox-label" title="After each miner version check ( and the cache update above, when that is on ) the server installs the miners on the ticked Linux workers that are online, like Push miner versions: nothing is stopped, the miner uses the new version at its next restart. Windows and offline workers are skipped.">
-                            <input type="checkbox" id="worker-auto-workers"> <span class="checkbox-text">Auto update the workers' miner versions from the cache ( ticked workers, after each version check )</span>
-                        </label>
-                        <label class="checkbox-label" title="For the auto update: restart a worker's miner service ( cpu / gpu / aux ) when the install put a new miner version in, which interrupts mining for a moment. Off ( default ): no restart.">
-                            <input type="checkbox" id="worker-auto-restart"> <span class="checkbox-text">Auto update: restart the miners when updated</span>
-                        </label>
-                        <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers they report ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
-                            <input type="checkbox" id="worker-auto-containers"> <span class="checkbox-text">Auto update: include container miners with the restart</span>
-                        </label>
-                        <div class="input-help">All workers are ticked by default, the ticks are also the workers the automatic update uses. The agent update and the miner install run on each worker; results appear in Action Output.</div>
-                    </div>
-                </div>
-                <div class="color-scheme-style-row">
-                    <div class="color-scheme-group server-settings-group">
-                        <div class="color-scheme-group-title">Check Miner Versions</div>
-                        <div class="miner-check-box">
-                            <label class="checkbox-label" title="The dashboard server records the miner versions the workers report while a dashboard is open, and once a day at the time set here looks up the latest GitHub release of only those miners. Workers running an older version are listed in a message in Action Output every time the dashboard is opened, until they report the new version.">
-                                <input type="checkbox" id="miner-check-enabled" checked>
-                                <span class="checkbox-text">Workers running miners</span>
-                            </label>
-                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Miners > Templates ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
-                                <input type="checkbox" id="miner-check-templates">
-                                <span class="checkbox-text">Check miners.json versions too</span>
-                            </label>
-                            <label class="checkbox-label" title="When a newer release of a miner in use is found, the server writes it into the miners.json miner template version itself ( the fallback version, the worker message does not depend on it ) ( a backup is kept as miners.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
-                                <input type="checkbox" id="miner-check-auto-update">
-                                <span class="checkbox-text">Update versions in miners.json</span>
-                            </label>
-                            <div class="miner-check-row">
-                                <label for="miner-check-time">Check time</label>
-                                <input type="time" id="miner-check-time" class="fs-field-input miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input miner-check-time" />
-                                <span class="input-help">daily, server time</span>
-                            </div>
-                            <div class="miner-check-row">
-                                <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
-                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now">Check now</button>
-                            </div>
-                            <div class="input-help">GitHub rate limit token: see Settings > Server > GitHub Token</div>
-                            <div class="input-help" id="miner-check-status"></div>
-                        </div>
-                    </div>
-                </div>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="server">
@@ -4441,14 +4381,14 @@
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title" id="worker-mirror-status">Worker updates</div>
-                        <div class="settings-row-horizontal settings-row-narrow worker-repo-row">
-                            <div class="field-group">
+                        <div class="worker-repo-block">
                                 <label for="worker-mirror-repo">Update location</label>
+<div class="worker-repo-row">
                                 <input type="text" id="worker-mirror-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="greenfirn/RigControl-public" title="The GitHub repo the updates come from ( owner/repo, or owner/repo@branch, empty = greenfirn/RigControl-public ). Used by Update Server ( and server compare ) and by the worker mirror ( when it is on, or Sync worker files ). Workers without the mirror download from the default repo. A private repo needs the GitHub Token for the mirror, Update Server needs a public repo.">
-                            </div>
                             <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-default" title="Put the default location back in the box ( RIGCONTROL_UPDATE_LOCATION in the server .env, greenfirn/RigControl-public unless you changed it ). Press Save and test to use it.">Default</button>
                             <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-save" title="Save the update location and check it: its SHA256SUMS must download and list the install scripts. It tries without the GitHub Token first, then with it, and saves whether this location needs the token: the worker mirror sends the token only when it does.">Save and test</button>
-                        </div>
+</div>
+</div>
                         <label class="checkbox-label" title="On: Update Agent, Update Watchdog, Miner-control, Scheduler and Fan-curve installs download from this dashboard server instead of GitHub. The server first checks the repo SHA256SUMS and downloads the repo from GitHub only when it changed, every file is verified against SHA256SUMS. Workers need the server ca.crt ( /etc/rigcontrol/ca.crt, C:\rigcontrol\ca.crt on Windows ) and must reach this server on the dashboard HTTPS port. Needs Update Server > caddy once.">
                             <input type="checkbox" id="worker-mirror-enabled"> <span class="checkbox-text">Worker scripts: download from this server ( agent, watchdog, Miner-control, scheduler, fan )</span>
                         </label>
@@ -4466,6 +4406,66 @@
                             <input type="checkbox" id="worker-mirror-verify"> <span class="checkbox-text">Workers also verify the sha256 of miner downloads</span>
                         </label>
                         <div class="input-help">Server updates ( Update Server ) always come from GitHub. A private repo needs the GitHub Token tab ( read access to the repo contents ).</div>
+                    </div>
+                </div>
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Push to workers</div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <button type="button" class="cmd-btn secondary" id="worker-push-all" title="Tick every worker">All</button>
+                            <button type="button" class="cmd-btn secondary" id="worker-push-none" title="Untick every worker">None</button>
+                        </div>
+                        <div id="worker-push-list" class="worker-push-list"></div>
+                        <div class="settings-row-horizontal settings-row-narrow">
+                            <button type="button" class="cmd-btn secondary" id="worker-push-agent" title="Update the agent on the ticked workers now ( Windows, full Linux and Pi limited are told apart from what each worker reports; offline workers are skipped ). The agents keep their settings and restart when done. Uses the mirror when it is on.">Push agent update</button>
+                            <button type="button" class="cmd-btn secondary" id="worker-push-miners" title="Install the miner of each ticked Linux worker's flightsheet now ( its flightsheet version, else the latest ), from the server cache when miner downloads are on. Nothing is stopped or restarted: the running miner keeps running and uses the new version at its next restart. Needs the Miner-control update on the worker. Windows workers are skipped.">Push miner versions</button>
+                        </div>
+                        <label class="checkbox-label" title="Off ( default ): the miner is installed but not restarted, it runs the new version at its next restart. On: where the install put a new miner version, that worker's miner-control service ( cpu / gpu / aux ) is restarted, which interrupts mining for a moment. Workers whose miner is already up to date are not restarted.">
+                            <input type="checkbox" id="worker-push-restart"> <span class="checkbox-text">Miner versions: restart the miner when it was updated</span>
+                        </label>
+                        <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers the agent flags as running a miner; needs the agent update ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
+                            <input type="checkbox" id="worker-push-containers"> <span class="checkbox-text">Miner versions: include container miners with the restart</span>
+                        </label>
+                        <label class="checkbox-label" title="After each miner version check ( and the cache update above, when that is on ) the server installs the miners on the ticked Linux workers that are online, like Push miner versions: nothing is stopped, the miner uses the new version at its next restart. Windows and offline workers are skipped.">
+                            <input type="checkbox" id="worker-auto-workers"> <span class="checkbox-text">Auto update the workers' miner versions from the cache ( ticked workers, after each version check )</span>
+                        </label>
+                        <label class="checkbox-label" title="For the auto update: restart a worker's miner service ( cpu / gpu / aux ) when the install put a new miner version in, which interrupts mining for a moment. Off ( default ): no restart.">
+                            <input type="checkbox" id="worker-auto-restart"> <span class="checkbox-text">Auto update: restart the miners when updated</span>
+                        </label>
+                        <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers they report ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
+                            <input type="checkbox" id="worker-auto-containers"> <span class="checkbox-text">Auto update: include container miners with the restart</span>
+                        </label>
+                        <div class="input-help">All workers are ticked by default, the ticks are also the workers the automatic update uses. The agent update and the miner install run on each worker; results appear in Action Output.</div>
+                    </div>
+                </div>
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Check Miner Versions</div>
+                        <div class="miner-check-box">
+                            <label class="checkbox-label" title="The dashboard server records the miner versions the workers report while a dashboard is open, and once a day at the time set here looks up the latest GitHub release of only those miners. Workers running an older version are listed in a message in Action Output every time the dashboard is opened, until they report the new version.">
+                                <input type="checkbox" id="miner-check-enabled" checked>
+                                <span class="checkbox-text">Workers running miners</span>
+                            </label>
+                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Miners > Templates ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
+                                <input type="checkbox" id="miner-check-templates">
+                                <span class="checkbox-text">Check miners.json versions too</span>
+                            </label>
+                            <label class="checkbox-label" title="When a newer release of a miner in use is found, the server writes it into the miners.json miner template version itself ( the fallback version, the worker message does not depend on it ) ( a backup is kept as miners.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
+                                <input type="checkbox" id="miner-check-auto-update">
+                                <span class="checkbox-text">Update versions in miners.json</span>
+                            </label>
+                            <div class="miner-check-row">
+                                <label for="miner-check-time">Check time</label>
+                                <input type="time" id="miner-check-time" class="fs-field-input miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input miner-check-time" />
+                                <span class="input-help">daily, server time</span>
+                            </div>
+                            <div class="miner-check-row">
+                                <button type="button" class="cmd-btn" id="btn-miner-check-save" title="Save the check setting">Save</button>
+                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now">Check now</button>
+                            </div>
+                            <div class="input-help">GitHub rate limit token: see Settings > Server > GitHub Token</div>
+                            <div class="input-help" id="miner-check-status"></div>
+                        </div>
                     </div>
                 </div>
                 </div>
