@@ -2312,17 +2312,14 @@
 <select class="cmd-select" id="wallpaper-server-select" title="Pick a wallpaper stored on the server ( themes/banners folder, names with wallpaper in them )"><option value="" hidden>Wallpaper</option><option value="__load__">Load from URL / file...</option></select>
 <select class="cmd-select" id="stat-banner-server-select" title="Pick a banner stored on the server ( themes/banners folder )"><option value="" hidden>Banner</option><option value="__load__">Load from URL / file...</option></select>
 <span class="wallpaper-fit-label" id="opacity-label">Opacity:</span>
+<span class="opacity-target-radios" id="opacity-target-radios">
+<input type="radio" name="opacity-target" value="wallpaper" checked title="Wallpaper opacity"/>
+<input type="radio" name="opacity-target" value="banner" title="Banner opacity"/>
+<input type="radio" name="opacity-target" value="worker-list" title="Worker list opacity"/>
+</span>
 <div class="wallpaper-opacity-controls">
-<button class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-up" title="Wallpaper: up" type="button">▲</button>
-<button class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-down" title="Wallpaper: down" type="button">▼</button>
-</div>
-<div class="wallpaper-opacity-controls">
-<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-up" title="Banner: more opaque" type="button">▲</button>
-<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-down" title="Banner: more transparent" type="button">▼</button>
-</div>
-<div class="wallpaper-opacity-controls">
-<button class="wallpaper-opacity-btn" id="btn-worker-list-opacity-up" title="Worker list: up" type="button">▲</button>
-<button class="wallpaper-opacity-btn" id="btn-worker-list-opacity-down" title="Worker list: down" type="button">▼</button>
+<button class="wallpaper-opacity-btn" id="btn-opacity-up" title="Opacity up ( for the selected one: wallpaper, banner or worker list )" type="button">▲</button>
+<button class="wallpaper-opacity-btn" id="btn-opacity-down" title="Opacity down ( for the selected one: wallpaper, banner or worker list )" type="button">▼</button>
 </div>
 <label class="wallpaper-fit-toggle" title="Shrink the wallpaper to fit with no cropping. Combine with Tile to repeat it at that smaller size">
 <input id="wallpaper-fit-checkbox" type="checkbox"/> Fit

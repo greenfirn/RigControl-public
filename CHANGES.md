@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme editor: one opacity up / down with a radio selector
+
+**What:** The three pairs of opacity arrows (wallpaper, banner, worker list) are replaced by one pair of arrows and three radio buttons left of it (wallpaper, banner, worker list; tooltips only, no label text). The arrows change the opacity of the selected one.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser.
+
 ## Info panels background image removed, the banner replaces it
 
 **What:** All the info panels background image options are gone: the Panel BG fit dropdown, its ✕, the opacity arrows in the bottom toolbar, the code that applies / saves / exports / imports it (`infoPanelImage*` theme keys are ignored now, the 22 themes were already converted to the banner) and the CSS that drew it inside each tile. A saved browser setting of it is deleted at start. The wallpaper load flow no longer asks about the Info Panels target.

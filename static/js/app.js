@@ -315,8 +315,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
-    "btn-open-logs", "btn-logs-refresh",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply",     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-auto", "btn-update-agent-all", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
@@ -910,6 +909,7 @@ function removeStatBannerImage() {
     applyStatBannerSettings(null);
     localStorage.setItem(STAT_BANNER_STORAGE_KEY, JSON.stringify({ image: "" }));
 }
+let nudgeBannerOpacityFn = null;
 let startWallpaperLoadFn = null;
 let startBannerLoadFn = null;
 function refreshServerThemeImageLists() {
@@ -991,8 +991,7 @@ function initStatBannerControls() {
         applyStatBannerSettings(settings);
         saveStatBannerSettings(settings);
     };
-    document.getElementById("btn-stat-banner-opacity-up")?.addEventListener("click", () => nudge(STAT_BANNER_OPACITY_STEP));
-    document.getElementById("btn-stat-banner-opacity-down")?.addEventListener("click", () => nudge(-STAT_BANNER_OPACITY_STEP));
+    nudgeBannerOpacityFn = nudge;
     refreshServerThemeImageLists();
     const lockCb = document.getElementById("stat-banner-lock-checkbox");
     if (lockCb) {
@@ -4082,12 +4081,15 @@ function initWallpaperControls() {
         applyWallpaperSettings(settings);
         saveWallpaperSettings(settings);
     };
-    document.getElementById("btn-wallpaper-opacity-up")?.addEventListener("click", () => {
-        nudgeOpacity(WALLPAPER_OPACITY_STEP);
-    });
-    document.getElementById("btn-wallpaper-opacity-down")?.addEventListener("click", () => {
-        nudgeOpacity(-WALLPAPER_OPACITY_STEP);
-    });
+    // one pair of arrows for the opacity of the wallpaper, the banner or the worker list, chosen with the radio buttons left of them
+    const nudgeSelectedOpacity = (dir) => {
+        const target = document.querySelector('input[name="opacity-target"]:checked')?.value || "wallpaper";
+        if (target === "banner") { if (nudgeBannerOpacityFn) nudgeBannerOpacityFn(dir * STAT_BANNER_OPACITY_STEP); }
+        else if (target === "worker-list") nudgeWorkerListOpacity(dir * WORKER_LIST_OPACITY_STEP);
+        else nudgeOpacity(dir * WALLPAPER_OPACITY_STEP);
+    };
+    document.getElementById("btn-opacity-up")?.addEventListener("click", () => nudgeSelectedOpacity(1));
+    document.getElementById("btn-opacity-down")?.addEventListener("click", () => nudgeSelectedOpacity(-1));
     const fitCheckbox = document.getElementById("wallpaper-fit-checkbox");
     const tileCheckbox = document.getElementById("wallpaper-tile-checkbox");
     fitCheckbox?.addEventListener("change", () => {
@@ -4115,8 +4117,6 @@ function initWallpaperControls() {
     const savedWallpaper = loadWallpaperSettings();
     if (fitCheckbox) fitCheckbox.checked = !!savedWallpaper?.fit;
     if (tileCheckbox) tileCheckbox.checked = !!savedWallpaper?.tile;
-    document.getElementById("btn-worker-list-opacity-up")?.addEventListener("click", () => nudgeWorkerListOpacity(WORKER_LIST_OPACITY_STEP));
-    document.getElementById("btn-worker-list-opacity-down")?.addEventListener("click", () => nudgeWorkerListOpacity(-WORKER_LIST_OPACITY_STEP));
 }
 function initStatPanelStyleControls() {
     const readAndApply = () => {
