@@ -13562,19 +13562,21 @@ async function fillUpdateServerLocation() {
     const sel = document.getElementById("update-server-location");
     if (!sel) return;
     sel.innerHTML = "";
-    const first = document.createElement("option");
-    first.value = "";
-    first.textContent = "Update location setting";
-    sel.appendChild(first);
+    const add = (value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; sel.appendChild(o); };
+    add("", "Default");   // until the list is loaded: the default location ( empty = the Update location setting on the server )
     try {
         const j = await (await fetch(`${API}/api/worker-mirror`)).json();
-        first.textContent = `Update location setting ( ${j.repo || j.default_repo || "default"} )`;
-        (j.repo_history || []).forEach((loc) => {
-            const o = document.createElement("option");
-            o.value = loc;
-            o.textContent = loc;
-            sel.appendChild(o);
+        const def = j.default_repo || "";
+        sel.innerHTML = "";
+        add(def, def ? `Default ( ${def} )` : "Default");   // the default is always the first entry
+        const seen = new Set([def]);
+        const list = [...(j.repo || "" ? [j.repo] : []), ...(j.repo_history || [])];
+        list.forEach((loc) => {
+            if (!loc || seen.has(loc)) return;
+            seen.add(loc);
+            add(loc, loc);
         });
+        sel.value = j.repo && seen.has(j.repo) ? j.repo : def;   // the saved Update location is preselected
     } catch (e) { console.error("update location list failed", e); }
 }
 function updateServerLocationValue() {

@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Update Server dialog: update location for this update only
 
-**What:** a selector on the line above the buttons: "Update location setting ( … )" or any location in the saved list ( passed Save and test ). It applies to that Update server or Compare files only, the saved Update location is not changed. The dialog adds a `# UPDATE_LOCATION=` line to the command, the server removes it, checks the location ( public, or private with the update location token ) and rewrites the downloads for it; a location it cannot read stops the update with the reason in Action Output. Both servers.
+**What:** a selector on the line above the buttons: the first entry is always the default location, then the saved Update location and the list of locations that passed Save and test ( the saved one is preselected ). It applies to that Update server or Compare files only, the saved Update location is not changed. The dialog adds a `# UPDATE_LOCATION=` line to the command, the server removes it, checks the location ( public, or private with the update location token ) and rewrites the downloads for it; a location it cannot read stops the update with the reason in Action Output. Both servers.
 
 **Verified:** `node --check`, AST parse of both servers, the rewritten command with an override ( public and private ) passes `bash -n`, the marker line parse. Not run in a browser or against GitHub.
 
