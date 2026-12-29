@@ -4326,6 +4326,7 @@
                         <input type="text" id="miner-pick-search" class="conf-opt-input" placeholder="Miner template ..." autocomplete="off" spellcheck="false" title="Type to search the known miner templates, pick one to open it in the Add/Edit miner template dialog">
                         <div class="conf-opt-list hidden" id="miner-pick-list"></div>
                     </div>
+                    <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in the miners.json text below">Add/Edit miner template</button>
                 </div>
                 <div class="coins-raw-sep" data-raw-group="miners-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
                     <span class="coins-raw-line"></span>
@@ -4359,10 +4360,12 @@
                         <input type="text" id="algocoin-pick-search" class="conf-opt-input" placeholder="Algo ..." autocomplete="off" spellcheck="false" title="Type to search the entries, pick one to open it in the dialog">
                         <div class="conf-opt-list hidden" id="algocoin-pick-list"></div>
                     </div>
+                    <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the mappings.json text below">Add/Edit algo coin</button>
                     <div class="conf-opt-combo miner-pick-combo">
                         <input type="text" id="poolhint-pick-search" class="conf-opt-input" placeholder="Pool hint ..." autocomplete="off" spellcheck="false" title="Type to search the entries, pick one to open it in the dialog">
                         <div class="conf-opt-list hidden" id="poolhint-pick-list"></div>
                     </div>
+                    <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the mappings.json text below">Add/Edit pool coin hint</button>
                 </div>
                 <div class="coins-raw-sep" data-raw-group="mappings-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
                     <span class="coins-raw-line"></span>
@@ -4508,6 +4511,7 @@
                                 <label for="miner-check-token">GitHub token</label>
                                 <input type="password" id="miner-check-token" class="fs-field-input miner-check-token" autocomplete="off" spellcheck="false" placeholder="not set" title="Optional. A GitHub personal access token ( no scopes needed ) raises the GitHub API rate limit for every GitHub lookup the dashboard makes. Get one on github.com: click your profile picture > Settings > Developer settings > Personal access tokens > Tokens ( classic ) > Generate new token ( classic ), leave every scope unticked, set an expiry and copy the token shown once. Saved in the server's rigcontrol_config.json, never sent back to the dashboard. An empty box is left as it is, use Clear GitHub token to remove it.">
                                 <button type="button" class="cmd-btn secondary token-clear-btn" id="btn-miner-check-token-clear" title="Remove the saved GitHub token from the server">Clear</button>
+                                <button type="button" class="cmd-btn secondary token-clear-btn" id="btn-miner-check-token-test" title="Ask GitHub if the token works and how many requests are left this hour. Tests what is typed in the box, or the saved token when the box is empty.">Test GitHub token</button>
                             </div>
                             <div class="input-help" id="github-token-status"></div>
                         </div>
@@ -4524,6 +4528,7 @@
                                 <label for="worker-repo-token">Token</label>
                                 <input type="password" id="worker-repo-token" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="not changed" title="Saved on the server, never shown again">
                                 <button type="button" class="cmd-btn secondary token-clear-btn" id="btn-worker-repo-token-clear" title="Remove the saved Update location token">Clear</button>
+                                <button type="button" class="cmd-btn secondary token-clear-btn" id="btn-worker-repo-token-test" title="Check that the token can read the Update location repo ( its SHA256SUMS ). Tests what is typed in the box, or the saved token when the box is empty. Nothing is saved by the test.">Test update token</button>
                             </div>
                             <div class="input-help" id="worker-repo-token-status"></div>
                         </div>
@@ -4610,7 +4615,6 @@
                     <div class="quick-actions-row">
                     <button class="cmd-btn send-it" id="btn-miners-config-apply" title="Validate as JSON and save this content to static/config/miners.json on the server">Apply</button>
                         <button class="cmd-btn secondary" id="btn-miners-config-reload" title="Load the saved miners.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
-                        <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in the miners.json text below">Add/Edit miner template</button>
                         <button class="cmd-btn secondary" id="btn-templates-update-versions" title="Look up the latest GitHub release of each known miner ( built-in miners, and templates whose install_url is a GitHub release link ) and set the template version in the miners.json text below. Nothing is saved until Apply. The template version is the FALLBACK version: a worker uses it only when the latest-version lookup ( MINER_LATEST_VERSIONS ) is off, or GitHub can not be reached for a miner that is not installed yet, and the flightsheet Miner version box is empty. With the lookup on ( the default ) the worker installs the latest release itself. Flightsheets get the new version when they are saved again.">Miner version update</button>
                         <button class="cmd-btn secondary" id="btn-templates-copy-api-cmd" title="Copy a command to the clipboard that writes the api host / port of every known miner template ( the miners.json text below ) into /etc/rigcontrol/rigcontrol-agent.conf as <MINER>_API_HOST / <MINER>_API_PORT. Run it on a worker that mines in a container ( the miner is not started by a flightsheet ), so the agent knows where to read the miner stats. An existing line for the same key is updated in place, a missing one is added, nothing else is touched. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port. The agent reads the conf live, no restart.">Copy api cmd</button>
                     </div>
@@ -4621,8 +4625,6 @@
                     <div class="quick-actions-row">
                     <button class="cmd-btn send-it" id="btn-mappings-config-apply" title="Validate as JSON and save this content to static/config/mappings.json on the server">Apply</button>
                         <button class="cmd-btn secondary" id="btn-mappings-config-reload" title="Load the saved mappings.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
-                        <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the mappings.json text below">Add/Edit algo coin</button>
-                        <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the mappings.json text below">Add/Edit pool coin hint</button>
                     </div>
                 </div>
                 </div>
@@ -4666,7 +4668,7 @@
             <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="server-toolbar-frame" data-for="server">
                 <div class="server-toolbar">
                 <div class="footer-buttons-left">
-                    <button class="cmd-btn ok" id="btn-refresh-save" title="Apply all the server settings on this tab: refresh, offline, commands, SMS numbers and notifications">Apply</button>
+                    <button class="cmd-btn send-it" id="btn-refresh-save" title="Apply all the server settings on this tab: refresh, offline, commands, SMS numbers and notifications">Apply</button>
                         <button type="button" class="cmd-btn secondary" id="btn-clear-pending-cmds" title="Stop waiting for the selected worker (or all workers), the command is not re-sent">Clear</button>
                     <button class="cmd-btn secondary" id="btn-refresh-now" title="Send refresh to all workers">⟳ Refresh Now</button>
                     <button class="cmd-btn secondary" id="btn-offline-ping-now" title="Manually trigger offline ping">⏰ Ping Now</button>
@@ -4678,7 +4680,7 @@
             <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="updates-toolbar-frame" data-for="updates">
                 <div class="server-toolbar server-toolbar-wrap">
                 <div class="footer-buttons-left">
-                    <button type="button" class="cmd-btn ok" id="worker-mirror-save" title="Apply everything on this page: the update location ( then it is checked: its SHA256SUMS must download and list the install scripts ), the three download options and the Push to workers worker list">Apply</button>
+                    <button type="button" class="cmd-btn send-it" id="worker-mirror-save" title="Apply everything on this page: the update location ( then it is checked: its SHA256SUMS must download and list the install scripts ), the three download options and the Push to workers worker list">Apply</button>
                     <button type="button" class="cmd-btn secondary" id="worker-mirror-sync" title="Check GitHub SHA256SUMS now and download the repo when it changed">Sync worker files</button>
                     <button type="button" class="cmd-btn secondary" id="worker-mirror-sync-miners" title="Download the miners of the miner templates ( Linux and Windows, newest known version ) to the server now and verify them, so the workers get them without waiting. Miners that are not in the templates with a download link are saved when a worker first installs them.">Sync miner versions</button>
                 </div>
@@ -4701,9 +4703,7 @@
             <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="tokens-toolbar-frame" data-for="githubtoken">
                 <div class="server-toolbar server-toolbar-wrap">
                 <div class="footer-buttons-left">
-                    <button type="button" class="cmd-btn ok" id="btn-tokens-save" title="Apply the tokens typed in the boxes on this page ( the GitHub token and the Update location token ), an empty box is left as it is. To remove a saved token use its Clear button.">Apply</button>
-                    <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-test" title="Ask GitHub if the token works and how many requests are left this hour. Tests what is typed in the box, or the saved token when the box is empty.">Test GitHub token</button>
-                    <button type="button" class="cmd-btn secondary" id="btn-worker-repo-token-test" title="Check that the token can read the Update location repo ( its SHA256SUMS ). Tests what is typed in the box, or the saved token when the box is empty. Nothing is saved by the test.">Test update token</button>
+                    <button type="button" class="cmd-btn send-it" id="btn-tokens-save" title="Apply the tokens typed in the boxes on this page ( the GitHub token and the Update location token ), an empty box is left as it is. To remove a saved token use its Clear button.">Apply</button>
                     <div class="field-group fs-apply-to-group svc-apply-to" data-key="gh">
                                     <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the Apply token button acts on. Defaults to whatever's selected in the main worker list.">Workers</button>
                                     <div class="fs-apply-to-list hidden svc-apply-to-list">
@@ -4714,7 +4714,7 @@
                                         <div class="fs-apply-to-workers svc-apply-to-workers"></div>
                                     </div>
                                 </div>
-                    <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-apply" title="Sends the saved GitHub token to the chosen workers: it is set as GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf and used by miner downloads and version lookups on the worker ( raises the GitHub rate limit there ). With no token saved the line is removed from the workers. The token is sent in a command to the workers.">Apply GitHub token to workers</button>
+                    <button type="button" class="cmd-btn send-it" id="btn-miner-check-token-apply" title="Sends the saved GitHub token to the chosen workers: it is set as GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf and used by miner downloads and version lookups on the worker ( raises the GitHub rate limit there ). With no token saved the line is removed from the workers. The token is sent in a command to the workers.">Apply GitHub token to workers</button>
                 </div>
                 </div>
             </div>
@@ -4728,7 +4728,7 @@
             <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="minerversions-toolbar-frame" data-for="minerversions">
                 <div class="server-toolbar">
                 <div class="footer-buttons-left">
-                    <button type="button" class="cmd-btn ok" id="btn-miner-check-save" title="Apply the settings on this page: the check settings, the miners to update and the automatic update options">Apply</button>
+                    <button type="button" class="cmd-btn send-it" id="btn-miner-check-save" title="Apply the settings on this page: the check settings, the miners to update and the automatic update options">Apply</button>
                     <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now, then run the automatic updates that are ticked">Check now</button>
                 </div>
                 </div>

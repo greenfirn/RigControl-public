@@ -12200,7 +12200,7 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 
 /* Settings: left sidebar with grouped sections ( Docs on top, opened by default ), the section content and its bottom toolbar on the right */
 #refresh-modal .settings-layout { display: flex; gap: 10px; flex: 1 1 auto; min-height: 0; align-items: stretch; }
-#refresh-modal .settings-nav { flex: 0 0 150px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px; overflow-y: auto; }
+#refresh-modal .settings-nav { flex: 0 0 105px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; border: 2px solid var(--border-frame); border-radius: 6px; padding: 8px 4px; overflow-y: auto; }
 #refresh-modal .settings-nav-group { font-size: var(--font-size-toolbar-btn); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); padding: 12px 8px 3px; border-top: 1px solid var(--border-modal); margin-top: 6px; }
 #refresh-modal .settings-nav-item { text-align: left; height: 28px; padding: 0 10px; box-sizing: border-box; font-size: var(--font-size-toolbar-btn); background: transparent; border: 1px solid transparent; color: var(--toolbar-btn-text, var(--text-secondary)); border-radius: 4px; cursor: pointer; }
 #refresh-modal .settings-nav-item:hover { background: var(--tab-hover-bg); color: var(--text-white); }
@@ -12225,7 +12225,7 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 #refresh-modal .settings-tabs-frame,
 #refresh-modal .settings-tabs-frame.backups-framed { border: none; padding: 0; border-radius: 0; }
 /* Settings > Docs: the page fills the section, no border of its own ( the sidebar and footer lines are the frame ) */
-#refresh-modal .docs-md { max-height: 72vh; border: none; border-radius: 0; background: transparent; padding: 8px 0; }
+#refresh-modal .docs-md { max-height: 72vh; border: 1px solid var(--border-modal); border-radius: 4px; background: transparent; padding: 4px 8px; }
 /* Settings > Backups toolbar: row 1 = Check Config, Test DB Connection, Import Access Keys + Preview with the Local / DynamoDB toggle and Refresh, row 2 = Import missing only, Backup, Restore, Delete */
 #refresh-modal .settings-footer .backups-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; width: 100%; }
 #refresh-modal .settings-footer .backups-toolbar-first,
@@ -12236,7 +12236,7 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 #refresh-modal .miner-check-row .token-clear-btn{flex:0 0 auto;margin-left:8px}
 
 /* Worker selectors inside the Settings footer toolbar: list opens upward */
-#settings-footer .svc-apply-to{display:inline-block;position:relative;margin:0}
+#settings-footer .svc-apply-to{display:block;position:relative;margin:0;flex:0 0 auto}
 #settings-footer .svc-apply-to .fs-apply-to-list{top:auto;bottom:100%}
 #refresh-modal .worker-repo-row .token-clear-btn{flex:0 0 auto;margin-left:8px}
 
@@ -12244,7 +12244,7 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 #refresh-modal .settings-footer { padding-left: 166px; padding-right: 16px; }
 
 /* Settings > Templates / Miners / Mappings: the up arrow is pinned left aligned to the bottom of the visible content area */
-#refresh-modal .settings-main-tab-panel .settings-scroll-top-row { position: sticky; bottom: 0; z-index: 3; margin: 0; padding: 8px 0 0; justify-content: flex-start; background: var(--surface-modal-panel); }
+#refresh-modal .settings-main-tab-panel .settings-scroll-top-row { position: sticky; bottom: 0; z-index: 3; margin: 0; padding: 8px 0 0; justify-content: flex-start; background: var(--surface-modal); }
 
 /* Settings > Templates / Miners / Mappings: the Raw Content box fills the whole width, no label row above it and no extra space around it */
 #refresh-modal .wdconfig-raw-section:has(#templates-config-raw, #miners-config-raw, #mappings-config-raw) { align-self: stretch; align-items: stretch; width: 100%; box-sizing: border-box; margin: 0; padding: 0; }
@@ -12257,3 +12257,36 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 /* main page: selected workers count, left of the select / unselect button, shown when more than one worker is selected */
 .selected-count-label { font-size: var(--font-size-toolbar-btn); color: var(--text-secondary); white-space: nowrap; margin-right: 6px; align-self: center; }
 .selected-count-label.hidden { display: none; }
+
+/* Settings: the sidebar runs down to the bottom of the dialog, the footer toolbar starts at its right edge ( its left border continues the sidebar line ) */
+#refresh-modal .settings-footer { margin-left: 105px; padding-left: 16px; padding-right: 16px; border-left: 1px solid var(--border-modal); }
+
+/* Settings > Backups: first row buttons left justified, no divider before the middle group */
+#refresh-modal .settings-footer .backups-toolbar { justify-content: flex-start; }
+#refresh-modal .settings-footer .backups-toolbar-first,
+#refresh-modal .settings-footer .backups-toolbar-middle { flex: 0 0 auto; justify-content: flex-start; margin: 0; }
+#refresh-modal .settings-footer .backups-toolbar-middle,
+#refresh-modal .settings-footer .backups-toolbar-last { border-left: none; padding-left: 0; }
+
+/* Settings footer: every toolbar button is as wide as its text ( the fixed width of .cmd-footer .cmd-btn does not apply ) */
+#refresh-modal .settings-footer .cmd-btn { width: auto; padding-left: 14px; padding-right: 14px; white-space: nowrap; }
+
+/* Settings > Backups: no separator lines between the toolbar groups */
+#refresh-modal .settings-footer .backups-toolbar-group,
+#refresh-modal .settings-footer .backups-toolbar-last,
+#refresh-modal .settings-footer .backups-toolbar-middle { border: none !important; padding-left: 0 !important; }
+
+/* Settings toolbar ( footer ) only: the other ( secondary ) buttons have a coloured border and the same colour for the text, like Apply but in the Send colours of the theme */
+#refresh-modal .settings-footer .cmd-btn.secondary { border-color: var(--button-send-border); color: var(--button-send-text); background: var(--button-send-bg); opacity: 1; }
+#refresh-modal .settings-footer .cmd-btn.secondary:hover { background: var(--button-send-hover-bg); }
+
+/* Settings toolbar: every neutral button ( not Apply / Backup / Restore / Delete ), gets the same border and text colour and the same size */
+#refresh-modal .settings-footer button.cmd-btn:not(.send-it):not(.ok):not(.cancel):not(.danger) {
+    height: 2.3em; padding: 0 14px; box-sizing: border-box; border: 1px solid var(--button-send-border); color: var(--button-send-text); background: var(--button-send-bg); border-radius: 5px; font-size: var(--font-size-btn-secondary); white-space: nowrap; opacity: 1;
+}
+#refresh-modal .settings-footer button.cmd-btn:not(.send-it):not(.ok):not(.cancel):not(.danger):hover { background: var(--button-send-hover-bg); }
+
+/* Settings > Backups: Backup, Restore and Delete borders match their text colours */
+#refresh-modal #btn-backups-backup { border-color: var(--button-save-text); }
+#refresh-modal #btn-backups-restore { border-color: var(--status-warning-text); }
+#refresh-modal #btn-backups-delete { border-color: var(--button-danger-text); }

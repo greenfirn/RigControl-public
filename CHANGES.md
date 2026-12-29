@@ -1,5 +1,89 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: worker selectors look like in Flightsheets
+
+**What:** Removed the toolbar button styling from the worker selectors in Settings, so they use the standard selector look (same as Flightsheets): input background and border, normal text colour, normal height. In the footer the list still opens upward.
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings > Backups: border colours match the text
+
+**What:** Backup, Restore and Delete now have a border in the same colour as their text.
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings toolbar: all neutral buttons look the same
+
+**What:** Every toolbar button that is not Apply / Backup / Restore / Delete now has the same border colour, matching text colour, height and padding, including the worker selector buttons. The Local / DynamoDB toggle is radio buttons and is not changed.
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings > Tokens: the second Apply button has the Apply colour
+
+**What:** The Apply button that sends the token to the workers was a secondary button, so it turned blue with the toolbar colours. It now uses `send-it` like the other Apply buttons. It was the only other Apply button in Settings.
+
+**Verified:** Checked the class names in index.html. Not looked at in a browser.
+
+## Settings: other buttons with border and matching text colour
+
+**What:** The secondary buttons in the Settings toolbar (footer) only, not the buttons in the content, now use the theme's Send colours (`--button-send-border`, `--button-send-text`, `--button-send-bg`, hover bg) so the border and the text share one colour, next to the orange Apply. Backup / Restore / Delete keep their own classes.
+
+**Verified:** CSS only, not looked at in a browser. I picked the Send colours; say if you want a different theme colour pair.
+
+## Settings: all Apply buttons have the Apply colours
+
+**What:** The Apply buttons of Server > General, Workers > Updates, Miners > Versions and Server > Tokens used the class `ok`, which has no styling. They now use `send-it` like the Templates, Miners and Mappings Apply buttons, so all seven share the same theme colours.
+
+**Verified:** Checked the class names in index.html. Not looked at in a browser.
+
+## Settings > Backups: no separator before Import missing entries only
+
+**What:** The grey divider line in front of the second group (Import missing entries only, Backup, Restore, Delete) is removed with a forced rule (it was already overridden once in the entry before, now no older rule can bring it back).
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings footer: buttons as wide as their text
+
+**What:** The footer toolbars inherited the fixed button width of `.cmd-footer .cmd-btn`, which cut the text on longer buttons (Backups). Every button in the Settings footer now has automatic width with 14px side padding.
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings > Backups: top row left justified
+
+**What:** The Backups toolbar buttons are left justified (the old right-justify rule is overridden in the Settings footer) and the divider line before the second group is removed.
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings > Server > Tokens: Test buttons next to their token textboxes
+
+**What:** Both token Test buttons moved from the toolbar back into the content, right of their token textbox (after the Clear button).
+
+**Verified:** HTML nesting check. Not looked at in a browser.
+
+## Settings: up arrow background, Add / Edit buttons next to their textboxes
+
+**What:** The pinned up arrow row uses the dialog background (--surface-modal) instead of the darker panel colour. The Add / Edit buttons moved from the toolbar into the content, right of their search boxes: Miners (Add / edit miner), Mappings (algo to coin and pool name to coin). Update versions and Copy api command stay in the Miners toolbar.
+
+**Verified:** HTML nesting check. Not looked at in a browser; whether --surface-modal is the exact dialog colour is a guess from the CSS.
+
+## Settings: narrower sidebar
+
+**What:** Sidebar width 150px -> 105px (about 70%), side padding 8px -> 4px; the footer margin follows.
+
+**Verified:** CSS only, not looked at in a browser. Long names like Templates may be tight at 105px.
+
+## Settings: sidebar runs to the bottom of the dialog
+
+**What:** The footer toolbar no longer spans under the sidebar: it starts at the sidebar's right edge (margin-left 150px) and its left border continues the sidebar line down to the bottom. Replaces the 166px left padding of the entry before.
+
+**Verified:** CSS only, not looked at in a browser. The sidebar width 150px is still hard coded in two places.
+
+## Settings > Docs: thin border back, minimal padding
+
+**What:** The docs document has a thin grey border again with 4px / 8px padding inside.
+
+**Verified:** CSS only, not looked at in a browser.
+
 ## Main page: removed the unused count in the Name header
 
 **What:** Removed the code in `updateSelectButton` that wrote "Name ( N )" into the Name column header. The new "N selected" label next to the select button replaces it. The header stays "Name".
