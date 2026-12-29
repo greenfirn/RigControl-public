@@ -7,6 +7,7 @@
 #   sudo bash ~/rigcontrol-server/scripts/backup-to-zip.sh
 # The dashboard's "Backup to zip" button starts it too (a systemd path unit, installed by install.sh --update --all, runs it as root
 # when the dashboard writes backup-request/request).
+# The rigcontrol-ws/mirror folder ( the server cache of worker update files and miner downloads ) and rigcontrol-ws/themes are not included, only the empty folders.
 # Steps: note the running docker containers -> stop the rigcontrol ones ( rigcontrol-ws, caddy, mosquitto: nothing is written while the folder is
 # zipped ), and when the ha-docker folder is included, every other running container too -> list the files and check that each one can be
 # read -> zip the checked list -> test the zip -> start exactly the containers that were stopped, whatever happened. The result is written to
@@ -144,6 +145,11 @@ with open(out, "wb") as lst, open(man, "w") as m:
                 entry("d", os.lstat(base), arc_base, m)
             except OSError:
                 pass
+            if base_dir == root and os.path.abspath(base) in (os.path.join(root, "rigcontrol-ws", "mirror"), os.path.join(root, "rigcontrol-ws", "themes")):
+                # the worker update / miner download cache ( big, downloaded again by the next sync ) and the themes ( a lot of files, come back with
+                # --update --themes ): only the empty folders are kept
+                dirs[:] = []
+                files = []
             for name in files:
                 p = os.path.join(base, name)
                 if os.path.abspath(p) in skip_abs:

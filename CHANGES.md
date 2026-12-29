@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Backup to zip: the mirror cache and the themes are left out
+
+**What:** `scripts/backup-to-zip.sh` no longer puts the contents of `rigcontrol-ws/mirror` ( worker update files and miner downloads, can be large, filled again by the next sync ) in the zip; the same for `rigcontrol-ws/themes` ( a lot of files, back with `--update --themes`; a theme you made yourself is not in the backup, copy it separately ). The empty folders are kept so a restore has them. Takes effect with `--update --all` ( the script is copied to the server ).
+
+**Verified:** `bash -n`. The walk change was not run against a real folder.
+
 ## Docs tab: note under the location selector
 
 **What:** with a location other than the default chosen, a note under the bar says the copy-paste commands download without a token and only work if the repo is public, and names the dashboard buttons that work for a private repo ( Update Server, the worker updates through the mirror ). Hidden for the default location.
