@@ -638,9 +638,13 @@ const WALLPAPER_OPACITY_STEP = 0.05;
 const WALLPAPER_OPACITY_MIN = 0;
 const WALLPAPER_OPACITY_MAX = 1;
 const WALLPAPER_OPACITY_DEFAULT = 0.45;
+// default theme images ( RC logo colours ): the wallpaper and the info tiles banner ( a strip cut from the top of the wallpaper ) are small SVGs built into the page, used until a wallpaper / banner was chosen or cleared in this browser ( Reset brings them back )
+const DEFAULT_WALLPAPER_IMAGE = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221920%22%20height%3D%221080%22%20viewBox%3D%220%200%201920%201080%22%20preserveAspectRatio%3D%22xMidYMin%20slice%22%3E%20%20%20%3Cdefs%3E%20%20%20%20%20%3ClinearGradient%20id%3D%22base%22%20gradientUnits%3D%22userSpaceOnUse%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221920%22%20y2%3D%220%22%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231d2530%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220.5%22%20stop-color%3D%22%231b3556%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231f6fc0%22%2F%3E%20%20%20%20%20%3C%2FlinearGradient%3E%20%20%20%20%20%3ClinearGradient%20id%3D%22blue%22%20gradientUnits%3D%22userSpaceOnUse%22%20x1%3D%221500%22%20y1%3D%220%22%20x2%3D%221700%22%20y2%3D%221080%22%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2340b0f0%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230060d0%22%2F%3E%20%20%20%20%20%3C%2FlinearGradient%3E%20%20%20%20%20%3CradialGradient%20id%3D%22glow%22%20gradientUnits%3D%22userSpaceOnUse%22%20cx%3D%221824%22%20cy%3D%22540%22%20r%3D%22960%22%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2340b0f0%22%20stop-opacity%3D%220.4%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2340b0f0%22%20stop-opacity%3D%220%22%2F%3E%20%20%20%20%20%3C%2FradialGradient%3E%20%20%20%20%20%3Cpattern%20id%3D%22grid%22%20width%3D%2248%22%20height%3D%2248%22%20patternUnits%3D%22userSpaceOnUse%22%3E%20%20%20%20%20%20%20%3Cpath%20d%3D%22M48%200H0V48%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%220.04%22%20stroke-width%3D%221%22%2F%3E%20%20%20%20%20%3C%2Fpattern%3E%20%20%20%3C%2Fdefs%3E%20%20%20%3Crect%20width%3D%221920%22%20height%3D%221080%22%20fill%3D%22url%28%23base%29%22%2F%3E%20%20%20%3Crect%20width%3D%221920%22%20height%3D%221080%22%20fill%3D%22url%28%23grid%29%22%2F%3E%20%20%20%3Crect%20width%3D%221920%22%20height%3D%221080%22%20fill%3D%22url%28%23glow%29%22%2F%3E%20%20%20%3Cg%20transform%3D%22skewX%28-18%29%22%3E%20%20%20%20%20%3Crect%20x%3D%22150%22%20y%3D%22-10%22%20width%3D%2270%22%20height%3D%221100%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.07%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%22240%22%20y%3D%22-10%22%20width%3D%2220%22%20height%3D%221100%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%221500%22%20y%3D%22-10%22%20width%3D%22110%22%20height%3D%221100%22%20fill%3D%22url%28%23blue%29%22%20fill-opacity%3D%220.22%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%221630%22%20y%3D%22-10%22%20width%3D%2230%22%20height%3D%221100%22%20fill%3D%22url%28%23blue%29%22%20fill-opacity%3D%220.32%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%221680%22%20y%3D%22-10%22%20width%3D%2210%22%20height%3D%221100%22%20fill%3D%22%2340b0f0%22%20fill-opacity%3D%220.5%22%2F%3E%20%20%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20";
+const DEFAULT_STAT_BANNER_IMAGE = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221920%22%20height%3D%22340%22%20viewBox%3D%220%200%201920%20340%22%20preserveAspectRatio%3D%22xMidYMin%20slice%22%3E%20%20%20%3Cdefs%3E%20%20%20%20%20%3ClinearGradient%20id%3D%22base%22%20gradientUnits%3D%22userSpaceOnUse%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221920%22%20y2%3D%220%22%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231d2530%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220.5%22%20stop-color%3D%22%231b3556%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231f6fc0%22%2F%3E%20%20%20%20%20%3C%2FlinearGradient%3E%20%20%20%20%20%3ClinearGradient%20id%3D%22blue%22%20gradientUnits%3D%22userSpaceOnUse%22%20x1%3D%221500%22%20y1%3D%220%22%20x2%3D%221700%22%20y2%3D%221080%22%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2340b0f0%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230060d0%22%2F%3E%20%20%20%20%20%3C%2FlinearGradient%3E%20%20%20%20%20%3CradialGradient%20id%3D%22glow%22%20gradientUnits%3D%22userSpaceOnUse%22%20cx%3D%221824%22%20cy%3D%22540%22%20r%3D%22960%22%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2340b0f0%22%20stop-opacity%3D%220.4%22%2F%3E%20%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2340b0f0%22%20stop-opacity%3D%220%22%2F%3E%20%20%20%20%20%3C%2FradialGradient%3E%20%20%20%20%20%3Cpattern%20id%3D%22grid%22%20width%3D%2248%22%20height%3D%2248%22%20patternUnits%3D%22userSpaceOnUse%22%3E%20%20%20%20%20%20%20%3Cpath%20d%3D%22M48%200H0V48%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%220.04%22%20stroke-width%3D%221%22%2F%3E%20%20%20%20%20%3C%2Fpattern%3E%20%20%20%3C%2Fdefs%3E%20%20%20%3Crect%20width%3D%221920%22%20height%3D%22340%22%20fill%3D%22url%28%23base%29%22%2F%3E%20%20%20%3Crect%20width%3D%221920%22%20height%3D%22340%22%20fill%3D%22url%28%23grid%29%22%2F%3E%20%20%20%3Crect%20width%3D%221920%22%20height%3D%22340%22%20fill%3D%22url%28%23glow%29%22%2F%3E%20%20%20%3Cg%20transform%3D%22skewX%28-18%29%22%3E%20%20%20%20%20%3Crect%20x%3D%22150%22%20y%3D%22-10%22%20width%3D%2270%22%20height%3D%221100%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.07%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%22240%22%20y%3D%22-10%22%20width%3D%2220%22%20height%3D%221100%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%221500%22%20y%3D%22-10%22%20width%3D%22110%22%20height%3D%221100%22%20fill%3D%22url%28%23blue%29%22%20fill-opacity%3D%220.22%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%221630%22%20y%3D%22-10%22%20width%3D%2230%22%20height%3D%221100%22%20fill%3D%22url%28%23blue%29%22%20fill-opacity%3D%220.32%22%2F%3E%20%20%20%20%20%3Crect%20x%3D%221680%22%20y%3D%22-10%22%20width%3D%2210%22%20height%3D%221100%22%20fill%3D%22%2340b0f0%22%20fill-opacity%3D%220.5%22%2F%3E%20%20%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20";
 function loadWallpaperSettings() {
     try {
         const raw = localStorage.getItem(WALLPAPER_STORAGE_KEY);
+        if (raw === null) return { image: DEFAULT_WALLPAPER_IMAGE, opacity: 1, fit: false, tile: false };
         return raw ? JSON.parse(raw) : null;
     } catch (err) {
         console.error("Failed to parse saved wallpaper settings, ignoring it", err);
@@ -671,6 +675,7 @@ function applyWallpaperSettings(settings) {
     if (fitCheckbox) fitCheckbox.checked = fit;
     const tileCheckbox = document.getElementById("wallpaper-tile-checkbox");
     if (tileCheckbox) tileCheckbox.checked = tile;
+    if (typeof positionStatBanner === "function") positionStatBanner();
 }
 function isHttpUrl(value) {
     return typeof value === "string" && /^https?:\/\//i.test(value.trim());
@@ -744,16 +749,18 @@ function applyThemeDataStatPanelImage(data) {
 const STAT_BANNER_STORAGE_KEY = "rigcontrol_stat_banner";
 const STAT_BANNER_OPACITY_STEP = 0.05;
 const STAT_BANNER_OPACITY_DEFAULT = 0.6;
-const STAT_BANNER_FIT_DEFAULT = "stretch";
-// banner behind the info tiles, as wide as the whole window: fit = whole image, no crop, tile = repeat at original size, stretch = fill the banner
+const STAT_BANNER_FIT_DEFAULT = "fit";
+// banner behind the info tiles, as wide as the whole window: fit = as wide as the window, keeps its shape ( the bottom is cut when the bar is shorter ), tile = repeat at original size, stretch = fill the banner
 const STAT_BANNER_FIT_MAP = {
     stretch: { size: "100% 100%", repeat: "no-repeat" },
-    fit: { size: "contain", repeat: "no-repeat" },
+    fit: { size: "100% auto", repeat: "no-repeat" },
     tile: { size: "auto", repeat: "repeat" },
+    match: { size: "auto", repeat: "no-repeat" },
 };
 function loadStatBannerSettings() {
     try {
         const raw = localStorage.getItem(STAT_BANNER_STORAGE_KEY);
+        if (raw === null) return { image: DEFAULT_STAT_BANNER_IMAGE, opacity: STAT_BANNER_OPACITY_DEFAULT, fit: STAT_BANNER_FIT_DEFAULT };
         return raw ? JSON.parse(raw) : null;
     } catch (err) {
         console.error("Failed to parse saved info tiles banner settings, ignoring it", err);
@@ -776,6 +783,7 @@ function applyStatBannerSettings(settings) {
     const fit = STAT_BANNER_FIT_MAP[settings?.fit] ? settings.fit : STAT_BANNER_FIT_DEFAULT;
     const fitCss = STAT_BANNER_FIT_MAP[fit];
     root.style.setProperty("--stat-banner-image", image ? `url("${image}")` : "none");
+    root.dataset.statBanner = image ? "1" : "0";
     root.style.setProperty("--stat-banner-opacity", String(opacity));
     root.style.setProperty("--stat-banner-size", fitCss.size);
     root.style.setProperty("--stat-banner-repeat", fitCss.repeat);
@@ -784,16 +792,47 @@ function applyStatBannerSettings(settings) {
     positionStatBanner();
 }
 // the banner reaches over the page padding and the side nav space to both window edges: left / width are measured from the info tiles bar
+const statBannerImgSizes = {};
+function statBannerImageSize(url, cb) {
+    if (!url) { cb(null); return; }
+    if (statBannerImgSizes[url]) { cb(statBannerImgSizes[url]); return; }
+    const img = new Image();
+    img.onload = () => { statBannerImgSizes[url] = { w: img.naturalWidth || 1920, h: img.naturalHeight || 1080 }; cb(statBannerImgSizes[url]); };
+    img.onerror = () => cb(null);
+    img.src = url;
+}
 function positionStatBanner() {
     const bar = document.getElementById("action-stats-bar");
     if (!bar) return;
     const r = bar.getBoundingClientRect();
+    const winW = document.documentElement.clientWidth;
     bar.style.setProperty("--stat-banner-left", `${Math.round(-r.left)}px`);
-    bar.style.setProperty("--stat-banner-width", `${document.documentElement.clientWidth}px`);
+    bar.style.setProperty("--stat-banner-width", `${winW}px`);
+    const bs = loadStatBannerSettings();
+    if (bs?.fit !== "match" || !bs?.image) {
+        bar.style.removeProperty("--stat-banner-size");
+        bar.style.removeProperty("--stat-banner-pos");
+        return;
+    }
+    // Match wallpaper: same scale and same offset as the wallpaper ( cover, centred ), so a banner cut from the top of the wallpaper continues into it
+    const wp = loadWallpaperSettings();
+    statBannerImageSize(bs.image, (bsz) => {
+        const doIt = (wsz) => {
+            const ww = wsz?.w || 1920, wh = wsz?.h || 1080;
+            const winH = window.innerHeight;
+            const sc = Math.max(winW / ww, winH / wh);
+            const bw = bsz?.w || ww, bh = bsz?.h || 340;
+            const rr = bar.getBoundingClientRect();
+            bar.style.setProperty("--stat-banner-size", `${bw * sc}px ${bh * sc}px`);
+            bar.style.setProperty("--stat-banner-pos", `${Math.round((winW - ww * sc) / 2)}px ${Math.round((winH - wh * sc) / 2 - rr.top)}px`);
+        };
+        if (wp?.image && !wp.fit && !wp.tile) statBannerImageSize(wp.image, doIt); else doIt(null);
+    });
 }
 function initStatBannerPosition() {
     positionStatBanner();
     window.addEventListener("resize", positionStatBanner);
+    window.addEventListener("scroll", positionStatBanner, { passive: true });
     document.body.addEventListener("transitionend", (e) => { if (e.propertyName === "padding-left") positionStatBanner(); });
     const bar = document.getElementById("action-stats-bar");
     if (bar && typeof ResizeObserver === "function") new ResizeObserver(positionStatBanner).observe(bar);
@@ -856,7 +895,7 @@ function initStatBannerControls() {
     document.getElementById("btn-stat-banner-clear")?.addEventListener("click", () => {
         if (!confirm("Remove the info tiles banner?")) return;
         applyStatBannerSettings(null);
-        localStorage.removeItem(STAT_BANNER_STORAGE_KEY);
+        localStorage.setItem(STAT_BANNER_STORAGE_KEY, JSON.stringify({ image: "" }));
     });
     const saved = loadStatBannerSettings();
     if (sel) sel.value = STAT_BANNER_FIT_MAP[saved?.fit] ? saved.fit : STAT_BANNER_FIT_DEFAULT;
@@ -3977,7 +4016,7 @@ function initWallpaperControls() {
     document.getElementById("btn-wallpaper-clear-themes")?.addEventListener("click", () => {
         if (!confirm("Remove the main background wallpaper?")) return;
         applyWallpaperSettings(null);
-        localStorage.removeItem(WALLPAPER_STORAGE_KEY);
+        localStorage.setItem(WALLPAPER_STORAGE_KEY, JSON.stringify({ image: "" }));
         clearColorSchemeOverride("color-wallpaper-backdrop");
     });
     const fitCheckbox = document.getElementById("wallpaper-fit-checkbox");

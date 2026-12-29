@@ -1254,12 +1254,13 @@
 </span>
 <span class="stat-panel-style-field">
 <label for="stat-banner-fit-select">Banner</label>
-<select class="cmd-select" id="stat-banner-fit-select" title="How the banner image behind the info tiles ( as wide as the whole window ) is scaled: Stretch fills the banner, Fit shows the whole image without cropping, Tile repeats it at its original size">
+<select class="cmd-select" id="stat-banner-fit-select" title="How the banner image behind the info tiles ( as wide as the whole window ) is scaled: Stretch fills the banner, Match wallpaper uses the same scale and position as the page wallpaper ( for a banner cut from the top of it ), Fit makes the image as wide as the window and keeps its shape ( the bottom is cut when the bar is shorter ), Tile repeats it at its original size">
 <option value="stretch">Stretch</option>
+<option value="match">Match wallpaper</option>
 <option value="fit">Fit</option>
 <option value="tile">Tile</option>
 </select>
-<button class="wallpaper-opacity-btn" id="btn-stat-banner-set" title="Set the banner image behind the info tiles ( an image URL, or a local file ). Transparent until you set one" type="button">Set</button>
+<button class="cmd-btn secondary" id="btn-stat-banner-set" title="Set the banner image behind the info tiles ( an image URL, or a local file ). Transparent until you set one" type="button">Set</button>
 <button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-up" title="Banner: more opaque" type="button">▲</button>
 <button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-down" title="Banner: more transparent" type="button">▼</button>
 <button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-banner-clear" title="Remove the info tiles banner" type="button">✕</button>

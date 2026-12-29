@@ -1,8 +1,56 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Banner Fit mode is as wide as the window
+
+**What:** Fit used `contain`, so the image was shrunk to the height of the tiles bar (about 935px wide) and the wallpaper showed on both sides. Fit now uses `100% auto`: the banner is as wide as the window, keeps its shape and is anchored to the top, the bottom is cut when the bar is shorter than the image.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Info tiles: faint border over a banner
+
+**What:** While a banner is set, the border of the info tiles is 30% of the normal border colour, so the tiles no longer darken the banner. Without a banner nothing changes. The tile background already follows the wallpaper opacity.
+
+**Verified:** `node --check`. Not looked at in a browser; if the tiles still look dark it is their background, say so and I will lighten that too.
+
+## Default theme: RC wallpaper and banner (Fit)
+
+**What:** A browser that never chose a wallpaper or banner now gets the RC logo colour wallpaper (page, opacity all the way up = 100%) and banner (info tiles, Fit mode, 60% opacity). Both are the small SVGs from `themes/banners` built into app.js as data URLs, so no extra files have to be deployed or listed in SHA256SUMS. The ✕ buttons now store "cleared" so a cleared wallpaper / banner stays empty after a reload; Reset removes the stored settings and the defaults come back. The banner default mode is now Fit. Applying a theme that has no wallpaper does not clear the default wallpaper (it never cleared a chosen one either).
+
+**Verified:** `node --check`. Not looked at in a browser. If you edit `themes/banners/*.svg` the copies inside app.js have to be regenerated.
+
+## Banner mode Match wallpaper
+
+**What:** New banner mode "Match wallpaper". Fit made the banner as wide as the bar allows, which is not the wallpaper's scale. Match wallpaper uses the wallpaper's own scale (cover: the larger of window width / image width and window height / image height) and centred position, and the banner's top follows the bar position, so a banner cut from the top of the wallpaper lines up in any window shape. It reads the image sizes of both images and updates on resize, scroll and when the wallpaper changes. It only matches while the wallpaper is not in Fit or Tile mode (then the banner is shown at the wallpaper's natural scale).
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Banner lines up with the wallpaper
+
+**What:** `rc-banner.svg` is now exactly the top 340px of `rc-wallpaper-1080p` (same gradients in fixed coordinates, same slashes), 1920x340. Set the banner mode to Fit ( the image keeps its shape, no vertical stretch ) and in a 16:9 window the slashes continue into the wallpaper. The banner image is now anchored to the top of the tiles bar instead of the centre. Stretch changes the slash angle because it scales the height, so it will not line up.
+
+**Verified:** Rendered both and compared the pixels: the banner equals the top of the wallpaper. Not looked at in the dashboard; other window shapes crop the wallpaper differently (cover), so the match is exact only near 16:9.
+
+## themes/banners: banner and wallpaper match
+
+**What:** `rc-banner.svg` and `rc-wallpaper-1080p.svg/.png` are built from the same design: the same left to right gradient (slate #1d2530, blue #1b3556, bright blue #1f6fc0), grid, glow and slashes at the same horizontal positions, so the banner looks like a strip cut from the wallpaper. Both are brighter and fully opaque now.
+
+**Verified:** Rendered both to PNG, not tried in the dashboard.
+
+## themes/banners: 1080p wallpaper in the RC logo colours
+
+**What:** `rc-wallpaper-1080p.svg` and `.png` (1920x1080), the same look as the banner: dark slate to blue, faint grid, italic slashes, no lines. Load it with the WP button (Main Page) or as the banner.
+
+**Verified:** Rendered the PNG, not tried in the dashboard.
+
+## Theme: banner Set button full size
+
+**What:** The banner Set button used the tiny opacity arrow style, it is now a normal secondary button.
+
+**Verified:** Class change only, not looked at in a browser.
+
 ## themes/banners/rc-banner.svg: banner in the RC logo colours
 
-**What:** Suggested banner for the info tiles: the logo's dark slate (#1d2530) fading to blue (#30a0f0 to #0060d0) on the right, faint grid, italic slashes like the R and C and a thin blue line at the bottom. Semi transparent, so the page background shows through. Load it with Info Panels > Banner > Set > local file.
+**What:** Suggested banner for the info tiles: the logo's dark slate (#1d2530) fading to blue (#30a0f0 to #0060d0) on the right, faint grid, italic slashes like the R and C. Semi transparent, so the page background shows through. Load it with Info Panels > Banner > Set > local file.
 
 **Verified:** Rendered to PNG and looked at it. Not tried in the dashboard.
 

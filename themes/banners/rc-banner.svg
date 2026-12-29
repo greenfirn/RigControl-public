@@ -1,32 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="240" viewBox="0 0 1920 240" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="340" viewBox="0 0 1920 340" preserveAspectRatio="xMidYMin slice">
   <defs>
-    <linearGradient id="base" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#1d2530" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#1d2530" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#0b3a7a" stop-opacity="0.75"/>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1920" y2="0">
+      <stop offset="0" stop-color="#1d2530"/>
+      <stop offset="0.5" stop-color="#1b3556"/>
+      <stop offset="1" stop-color="#1f6fc0"/>
     </linearGradient>
-    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="1500" y1="0" x2="1700" y2="1080">
       <stop offset="0" stop-color="#40b0f0"/>
       <stop offset="1" stop-color="#0060d0"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.92" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#30a0f0" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#30a0f0" stop-opacity="0"/>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="1824" cy="540" r="960">
+      <stop offset="0" stop-color="#40b0f0" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#40b0f0" stop-opacity="0"/>
     </radialGradient>
     <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
     </pattern>
   </defs>
-  <rect width="1920" height="240" fill="url(#base)"/>
-  <rect width="1920" height="240" fill="url(#grid)"/>
-  <rect width="1920" height="240" fill="url(#glow)"/>
-  <!-- italic slashes like the RC letters: white on the left, blue on the right -->
+  <rect width="1920" height="340" fill="url(#base)"/>
+  <rect width="1920" height="340" fill="url(#grid)"/>
+  <rect width="1920" height="340" fill="url(#glow)"/>
   <g transform="skewX(-18)">
-    <rect x="150" y="-10" width="46" height="260" fill="#ffffff" fill-opacity="0.07"/>
-    <rect x="215" y="-10" width="14" height="260" fill="#ffffff" fill-opacity="0.05"/>
-    <rect x="1500" y="-10" width="70" height="260" fill="url(#blue)" fill-opacity="0.18"/>
-    <rect x="1590" y="-10" width="22" height="260" fill="url(#blue)" fill-opacity="0.28"/>
-    <rect x="1632" y="-10" width="8" height="260" fill="#40b0f0" fill-opacity="0.45"/>
+    <rect x="150" y="-10" width="70" height="1100" fill="#ffffff" fill-opacity="0.07"/>
+    <rect x="240" y="-10" width="20" height="1100" fill="#ffffff" fill-opacity="0.05"/>
+    <rect x="1500" y="-10" width="110" height="1100" fill="url(#blue)" fill-opacity="0.22"/>
+    <rect x="1630" y="-10" width="30" height="1100" fill="url(#blue)" fill-opacity="0.32"/>
+    <rect x="1680" y="-10" width="10" height="1100" fill="#40b0f0" fill-opacity="0.5"/>
   </g>
-  <rect y="236" width="1920" height="4" fill="url(#blue)" fill-opacity="0.6"/>
 </svg>

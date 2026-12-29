@@ -12319,7 +12319,10 @@ body:not(.subtabs-pill) #profit-sub-tabs {
     background-image: var(--stat-banner-image, none);
     background-size: var(--stat-banner-size, 100% 100%);
     background-repeat: var(--stat-banner-repeat, no-repeat);
-    background-position: center;
+    background-position: var(--stat-banner-pos, center top);
     opacity: var(--stat-banner-opacity, 0.6);
     pointer-events: none;
 }
+
+/* with a banner behind the info tiles the tile borders are faint, so they do not darken the banner */
+html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-mix(in srgb, var(--border-panel) 30%, transparent); }
