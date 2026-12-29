@@ -385,7 +385,11 @@ const COLOR_SCHEME_MAP = {
     "color-text-muted": ["--text-muted"],
     "color-text-accent": ["--text-accent"],
     "color-text-header": ["--list-header-text"],
-    "color-text-worker-name": ["--text-accent-soft"],
+    "color-text-worker-name": ["--worker-name-text", "--text-accent-soft"],
+    "color-text-worker-name-link": ["--worker-name-link"],
+    "color-text-worker-name-hover": ["--rig-row-not-selected-has-rig-name-hover-rig-name-text"],
+    "color-text-worker-name-server": ["--text-worker-name-server"],
+    "color-text-worker-name-server-hover": ["--text-worker-name-server-hover"],
     "color-text-list": ["--list-text"],
     "color-docker-header-text": ["--text-docker-header"],
     "color-text-white": ["--text-white"],
@@ -6391,6 +6395,8 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         main.className = "rig-main";
         const nameEl = document.createElement("div");
         nameEl.className = "rig-name";
+        // the worker that runs the dashboard server ( it reports the rigcontrol-ws container ): its name has its own colour ( Settings > Browser > Colors )
+        if (isDashboardWorker(rigName)) nameEl.classList.add("rig-name-dashboard");
         const gpus = DataHelper.getGpus(d);
         let boardPartner = gpus.length === 1 ? (gpus[0]?.board_partner || "") : "";
         if (boardPartner.includes("NVIDIA") && boardPartner.includes("(")) {
@@ -6739,9 +6745,9 @@ function wdActiveFlightsheet(svc) {
     return { reported: true, id: activeId, fs };
 }
 function wdEsc(v) { return escapeHtml(v === undefined || v === null ? "" : String(v)); }
-function wdFieldHtml(label, value, wide, tip) {
+function wdFieldHtml(label, value, wide, tip, fieldCls) {
     if (value === undefined || value === null || value === "") return "";
-    return `<div class="wd-field${wide ? " wd-field-wide" : ""}"${tip ? ` title="${wdEsc(tip)}"` : ""}><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${wdEsc(value)}</div></div>`;
+    return `<div class="wd-field${wide ? " wd-field-wide" : ""}${fieldCls ? " " + fieldCls : ""}"${tip ? ` title="${wdEsc(tip)}"` : ""}><div class="wd-field-label">${wdEsc(label)}</div><div class="wd-field-value">${wdEsc(value)}</div></div>`;
 }
 function wdFlag(v) {
     return v === true || v === "true" || v === 1 || v === "1";
@@ -7321,7 +7327,7 @@ function renderCpusTab() {
             ["Accepted / Rejected", wdRawField("Shares", `<span class="${haveShares ? DataHelper.getFormattedShares(acc, rej).class : ""}">${haveShares ? `${acc} / ${rej}` : "--"}</span>`)],
             ["Miner", wdFieldHtml("Miner", (hr <= 0 && !minerNames) ? "--" : `${hr > 0 ? (/xmrig/i.test(minerNames) ? fmtXmrig(hr) : fmtRateHs(hr, "").trim()) : ""} ${minerNames}`.trim(), false, minerTip)],
         ];
-        html += wdSection("", wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--") + cpuLineCols.filter(([l]) => !hiddenCpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-nolabel");
+        html += wdSection("", wdFieldHtml(rigName, cpuInfo && cpuInfo.brand ? cpuInfo.brand : "--", false, "", isDashboardWorker(rigName) ? "wd-name-dashboard" : "") + cpuLineCols.filter(([l]) => !hiddenCpuCols.has(l)).map(([, h]) => h).join(""), "wd-grid-line wd-grid-nolabel");
         html += `</div>`;
     });
     el.innerHTML = html ? wdTabHeaderHtml("CPU's", ["Name", ...TAB_COLS_CPU.filter((l) => !hiddenCpuCols.has(l))]) + html : `<div class="worker-detail-placeholder">No CPU data reported</div>`;
@@ -7476,14 +7482,15 @@ function buildGpuSectionsHtml(d, withDetails, rigLabel) {
             const bp = withDetails ? "" : String(gpu.board_partner || "").trim();
             return (bp && !String(n).toLowerCase().includes(bp.toLowerCase())) ? `${n} ${bp}` : n;
         })();
-        let fName = wdFieldHtml(rigLabel || "Name", nameWithBrand);
+        const dashCls = rigLabel && isDashboardWorker(rigLabel) ? "wd-name-dashboard" : "";   // the first ( Name ) column of the dashboard server's worker
+        let fName = wdFieldHtml(rigLabel || "Name", nameWithBrand, false, "", dashCls);
         const clocksText = withDetails ? formatSupportedClocks(gpu.supported_clocks) : "";
         if (clocksText) {
             if (gpuClocksStore.size > 3000) gpuClocksStore.clear();
             const ck = `c${++gpuClocksSeq}`;
             const gName = DataHelper.getGpuName(gpu);
             gpuClocksStore.set(ck, { title: `Supported clocks - ${rigLabel ? rigLabel + " - " : ""}GPU ${gi} ${gName}`, text: clocksText });
-            fName = `<div class="wd-field"><div class="wd-field-label">${wdEsc(rigLabel || "Name")}</div><div class="wd-field-value"><a href="#" class="gpu-clocks-link" data-clocks-key="${ck}" title="Show supported clocks">${wdEsc(nameWithBrand)}</a></div></div>`;
+            fName = `<div class="wd-field${dashCls ? " " + dashCls : ""}"><div class="wd-field-label">${wdEsc(rigLabel || "Name")}</div><div class="wd-field-value"><a href="#" class="gpu-clocks-link" data-clocks-key="${ck}" title="Show supported clocks">${wdEsc(nameWithBrand)}</a></div></div>`;
         }
         const drvText = gpu.driver_version || hostInfo.gpu_driver || "";
         const fDriver = wdFieldHtml("Driver / CUDA", drvText || hostInfo.cuda ? `${drvText || "--"} / ${hostInfo.cuda || "--"}` : "--");
@@ -13646,12 +13653,15 @@ function compareServerFromModal() {
     closeUpdateServerModal();
     runCompareCommand((cmpLoc ? `# UPDATE_LOCATION=${cmpLoc}\n` : "") + getUpdateCommand("server_compare"), [rig]);
 }
+// a worker that reports the dashboard container ( rigcontrol-ws ) runs the dashboard server
+function isDashboardWorker(name) {
+    const e = (rigsState || {})[name];
+    const dk = (e && e.data && e.data.docker) || (e && e.docker);
+    return Array.isArray(dk) && dk.some((x) => x && typeof x === "object" && /^rigcontrol-ws$/i.test(String(x.name || "")));
+}
 // the worker that runs the dashboard server: the one whose reported docker containers include the dashboard container ( rigcontrol-ws ), only when exactly one worker does
 function detectDashboardServerWorker(names) {
-    const hits = ( names || [] ).filter((n) => {
-        const d = (rigsState || {})[n];
-        return d && Array.isArray(d.docker) && d.docker.some((x) => x && typeof x === "object" && /^rigcontrol-ws$/i.test(String(x.name || "")));
-    });
+    const hits = ( names || [] ).filter((n) => isDashboardWorker(n));
     return hits.length === 1 ? hits[0] : "";
 }
 // update location for this update only: the saved setting ( first entry, empty value ) or one of the locations that passed Save and test

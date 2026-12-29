@@ -1533,7 +1533,35 @@
 <label for="color-text-worker-name">Worker Name Text</label>
 <span class="size-cell"><input class="size-picker-input" id="size-worker-name" max="24" min="8" step="1" title="Text size (Worker Name Text): worker names on the rows, the watchdog active / paused colours use the same size" type="number"/></span>
 <span class="color-cell">
-<input class="color-picker-input" id="color-text-worker-name" title="Worker name text color in the data rows" type="color"/>
+<input class="color-picker-input" id="color-text-worker-name" title="Worker name text color for a name that is plain text, and the default of Worker Name Link Text. Until set it is the Console Link color." type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-worker-name-link">Worker Name Link Text</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-worker-name-link" title="Color of the worker names ( they open the worker panel ): the Overview list and the Name column of the GPU's and CPU's tabs. Until set it is the Worker Name Text color." type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-worker-name-hover">Worker Name Hover</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-worker-name-hover" title="Worker name text color while the mouse is over the name: Overview, and the Name column of the GPU's and CPU's tabs" type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-worker-name-server">Dashboard Worker Name</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-worker-name-server" title="Name text color of the worker that runs the dashboard server ( the one reporting the rigcontrol-ws container ). Until set it is 2 shades darker than the color the worker names use in the Overview list." type="color"/>
+</span>
+</div>
+<div class="color-picker-row">
+<label for="color-text-worker-name-server-hover">Dashboard Worker Name Hover</label>
+<span class="size-cell"></span>
+<span class="color-cell">
+<input class="color-picker-input" id="color-text-worker-name-server-hover" title="Name text color of the dashboard server's worker while the mouse is over its name ( Overview, GPU's and CPU's tabs ). Until set it is 2 shades lighter than the Dashboard Worker Name color." type="color"/>
 </span>
 </div>
 <div class="color-picker-row">

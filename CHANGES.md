@@ -1,5 +1,95 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Hover colours follow the name colour they belong to
+
+**What:** unset, the name hover colour is a lighter shade ( 30% white ) of the name colour in use: the name ( link ) colour for normal workers ( already ), and now the dashboard worker's own name colour for the dashboard worker ( was: 2 shades darker than the normal hover colour ), so a theme that sets "Dashboard Worker Name" gets a matching hover. CSS can not read an element's own current text colour for its `color`, so the base is the colour variable every name uses.
+
+**Verified:** not looked at in a browser.
+
+## Worker name hover colour: lighter shade of the name colour when not set
+
+**What:** unset, the name mouse over colour is the name ( link ) colour mixed with 30% white ( 2 shades of 15% lighter ), no longer the fixed #4fc3f7, so it fits every theme and follows the name colour. A theme that sets "Worker Name Hover" overrides it; the dashboard worker's hover stays 2 shades darker than it.
+
+**Verified:** not looked at in a browser. Themes that rely on the old fixed blue hover colour now get a lighter shade of their name colour.
+
+## Worker names are links: "Worker Name Link Text" colours all of them
+
+**What:** worker names open the worker panel, so they count as links: "Worker Name Link Text" ( `--worker-name-link` ) now colours the names in the Overview list and the Name column of the GPU's and CPU's tabs ( was: only the GPU name link ). Until a theme sets it, it is the Worker Name Text colour ( default Console Link ), so unset themes look as before. "Worker Name Text" stays as the colour of plain text names and the default of the link colour. The dashboard worker's name is still 2 shades darker than the link colour; hover is unchanged.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Separate theme colour for worker names that are links
+
+**What:** new theme colour "Worker Name Link Text" ( key `color-text-worker-name-link`, `--worker-name-link`, default the Worker Name Text colour ( the GPU name link used the Accent Text colour before, it now follows Worker Name Text until a theme sets this ) ) for a worker name that is a link ( the GPU name link in the GPU's tab ). "Worker Name Text" now only covers names that are plain text ( Overview, the Name column of the CPU's tab and of GPU rows without a clocks link ). The dashboard worker's link text is 2 shades darker than Worker Name Link Text. Hover colour is unchanged.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Worker Name Text controls the names in Overview, GPU's and CPU's tabs
+
+**What:** the theme colour "Worker Name Text" ( `color-text-worker-name` ) now also sets the new `--worker-name-text`, which is the resting name colour in the Overview list and the Name column of the GPU's and CPU's tabs ( including the GPU name link ). Unset it is the Console Link colour, so unset themes look as before; a theme that sets Worker Name Text ( e.g. ALIEN, #ffb000 ) now shows its names in that colour in these tabs. Together with "Worker Name Hover" the names of all 3 tabs follow the same two colours, and the dashboard worker's name ( "Dashboard Worker Name", "Dashboard Worker Name Hover" ) stays 2 shades darker than them unless set.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## One dashboard worker name colour for Overview, GPU's and CPU's tabs
+
+**What:** "Dashboard Worker Name (GPU / CPU tabs)" is removed, "Dashboard Worker Name Overview" is now "Dashboard Worker Name" ( key `color-text-worker-name-server` ) and is the colour of the dashboard worker's name in the Overview and the Name column of the GPU's and CPU's tabs. The key `color-text-worker-name-server-plain` is gone ( it was only added today, no theme uses it ).
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## One worker name hover colour for Overview, GPU's and CPU's tabs
+
+**What:** new theme colour "Worker Name Hover" ( key `color-text-worker-name-hover`, drives `--rig-row-not-selected-has-rig-name-hover-rig-name-text` ) used for the name mouse over colour in the Overview and the Name column of the GPU's and CPU's tabs. "Dashboard Worker Name Overview Hover" is renamed "Dashboard Worker Name Hover" and covers all three; unset it is 2 shades darker than Worker Name Hover.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Row hover: highlight anywhere on the row, name colour only over the name
+
+**What:** the Overview row now highlights when the mouse is anywhere on it ( was: only over the worker name ); the worker name still changes colour only while the mouse is over the name. The GPU's and CPU's tabs follow the same rule: the whole worker row highlights, the Name column changes colour only while the mouse is over that column. CSS only.
+
+**Verified:** not looked at in a browser.
+
+## GPU's / CPU's tabs: worker row mouse over highlight
+
+**What:** moving the mouse over a worker row in the GPU's or CPU's tab highlights the row ( the same background and border colour as the Overview row hover ) and turns its Name column to the Overview name hover colour; the dashboard worker's Name column uses "Dashboard Worker Name Hover". A selected row keeps its selection outline. CSS only.
+
+**Verified:** not looked at in a browser.
+
+## Dashboard worker name colour labels renamed
+
+**What:** the colour editor labels are now "Dashboard Worker Name Overview", "Dashboard Worker Name Hover" and "Dashboard Worker Name (GPU / CPU tabs)". Label text only, the theme keys are unchanged.
+
+**Verified:** not looked at in a browser.
+
+## GPU's / CPU's tabs: the Name column of the dashboard worker is darker
+
+**What:** the first column ( header "Name" ) of the dashboard server's worker rows in the GPU's and CPU's tabs uses "Dashboard Worker Name (GPU / CPU tabs)" ( same key `color-text-worker-name-server-plain` ), by default 2 shades darker than the link colour that column has now. The worker name label there is hidden by the layout, the column shows the GPU / CPU name, so the colour is put on that text ( and on the GPU name link ). `wdFieldHtml` takes an optional class for the field.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## CPU's tab: dashboard worker name uses the same colour rules
+
+**What:** the CPU's tab worker name label gets the dashboard worker class like the GPU's tab, so "Dashboard Worker Name (no link)" applies there too; the default of that colour is now 2 shades darker than the label colour of the GPU's / CPU's tabs ( `--console-muted` ) and the rule beats the tab's own label colour. `wdFieldHtml` takes an optional label class.
+
+**Verified:** `node --check`. Not looked at in a browser. In the CPU's tab the name label sits in a line whose labels are hidden by CSS ( `wd-grid-nolabel` ), so if the name is not visible there the colour has nothing to show on; I did not change that layout.
+
+## Dashboard worker name: mouse over colour
+
+**What:** the dashboard server's worker name has its own mouse-over colour in the Overview list: theme colour "Dashboard Worker Name Hover" ( key `color-text-worker-name-server-hover`, `--text-worker-name-server-hover` ), 2 shades darker than the normal worker name hover colour until a theme sets it.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Dashboard worker name colour where the name is not a link
+
+**What:** a second theme colour "Dashboard Worker Name (no link)" ( key `color-text-worker-name-server-plain`, `--text-worker-name-server-plain` ) for the dashboard server's worker where its name is a plain label ( the GPU's tab worker label ). Unset it is 2 shades darker than the Secondary Text colour ( 30% black ). The Overview list keeps "Dashboard Worker Name Overview". Also: one `isDashboardWorker()` helper decides which worker it is; the Update Server dialog's auto-select looked for `docker` on the wrong object ( `rigsState[name].docker` instead of `.data.docker` ) and now uses the same helper.
+
+**Verified:** `node --check`. Not looked at in a browser. The CPU's tab shows no worker name label, so nothing was changed there.
+
+## Theme colour for the dashboard server's worker name
+
+**What:** new theme colour "Dashboard Worker Name Overview" ( key `color-text-worker-name-server`, CSS `--text-worker-name-server` ) in the colour editor under Worker Name Text. The name of the worker that reports the rigcontrol-ws container uses it. When a theme does not set it, it is 2 shades darker than the colour the worker names use in the Overview list ( `--console-link`, mixed with 30% black, 15% per shade ) and follows that colour when it changes. A selected row keeps its normal highlight colour.
+
+**Verified:** `node --check`. Not looked at in a browser: the picker value shown for an unset colour and the colour in the list were not seen.
+
 ## Miner selector: list also loaded from miners.json when the server does not send it
 
 **What:** the Miners selector in the Miner Versions tab was empty on a server without the new code ( it gets the list from the server ). The page always reads the list from `static/config/miners.json` ( also when the dropdown is opened with an empty list ), the server does not send one. Saving the selection still needs the new server code.

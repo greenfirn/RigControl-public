@@ -9,6 +9,10 @@
     --text-dim: #808080;
     --text-accent: #4fc3f7;
     --text-accent-soft: #8FB5C9;
+    --worker-name-link: var(--worker-name-text);   /* worker names ( they open the worker panel, so they are links ): Overview and the Name column of the GPU's and CPU's tabs ( theme: Worker Name Link Text ), until set the Worker Name Text colour */
+    --worker-name-text: var(--console-link);   /* worker name colour in the Overview list and the Name column of the GPU's and CPU's tabs ( theme: Worker Name Text ) */
+    --text-worker-name-server-hover: color-mix(in srgb, var(--text-worker-name-server) 70%, white);   /* mouse over the dashboard worker's name: 2 shades lighter than its own name colour until the theme sets it */
+    --text-worker-name-server: color-mix(in srgb, var(--worker-name-link) 70%, black);   /* name of the dashboard server's worker: 2 shades ( 15% each ) darker than the colour the worker names use in the Overview list ( --console-link ) until the theme sets it */
     --text-success: #90ee90;
     --text-warning: #ffcc00;
     --text-orange: #ff8c1a;
@@ -311,7 +315,7 @@
     --status-idle: var(--status-muted-text);
     --rig-row-not-selected-has-rig-name-hover-bg: #16212b;
     --rig-row-not-selected-has-rig-name-hover-border: #4fc3f7;
-    --rig-row-not-selected-has-rig-name-hover-rig-name-text: #4fc3f7;
+    --rig-row-not-selected-has-rig-name-hover-rig-name-text: color-mix(in srgb, var(--worker-name-link) 70%, white);   /* name mouse over colour: 2 shades ( 15% each ) lighter than the name colour until the theme sets Worker Name Hover */
     --view-only-banner-bg: #3a2a12;
     --view-only-banner-text: #ffcc00;
     --view-only-banner-border: #5a4418;
@@ -5271,7 +5275,7 @@ h1 {
 .shares-warning { color: var(--status-warning-text); }
 .shares-bad { color: var(--status-error-text); }
 .status-unknown { color: var(--status-muted-text); }
-.rig-row:not(.selected):has(.rig-name:hover) {
+.rig-row:not(.selected):hover {
     background: var(--rig-row-not-selected-has-rig-name-hover-bg);
     border-color: var(--rig-row-not-selected-has-rig-name-hover-border);
 }
@@ -8412,7 +8416,11 @@ body.tabs-top .view-tabs .view-tab {
 }
 #gpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value ,
 #cpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value {
-    color: var(--console-link);
+    color: var(--worker-name-link);
+}
+#gpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value a ,
+#cpus-tab-info .wd-grid-line > .wd-field:first-child .wd-field-value a {
+    color: var(--worker-name-link);
 }
 #gpus-tab-info .wd-grid-line > .wd-field:last-child .wd-field-value ,
 #cpus-tab-info .wd-grid-line > .wd-field:last-child .wd-field-value {
@@ -8446,7 +8454,7 @@ body.tabs-top .view-tabs .view-tab {
     background: var(--surface-row);
 }
 .rig-row .rig-name:not([class*="watchdog"]) {
-    color: var(--console-link);
+    color: var(--worker-name-link);
 }
 .rig-header {
     background: var(--surface-flat);
@@ -8508,7 +8516,7 @@ body.tabs-top .view-tabs .view-tab {
 .rig-row .metric .status-warm { color: var(--text-warning); }
 .rig-row .metric .status-orange { color: var(--text-orange); }
 .rig-row .metric .status-hot, .rig-row .metric .service-bad { color: var(--text-danger); }
-.rig-row .rig-name:not([class*="watchdog"]) { color: var(--console-link); }
+.rig-row .rig-name:not([class*="watchdog"]) { color: var(--worker-name-link); }
 
 /* Overview: GPU's-tab one-line grid */
 .rig-row,
@@ -12167,3 +12175,26 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 #refresh-modal [data-tab-panel="minerversions"] .color-scheme-style-row > .color-scheme-group { border: none; padding: 0; }
 .update-server-location { flex: 1 1 auto; min-width: 0; }
 .docs-location { min-width: 200px; max-width: 280px; }
+.rig-row:not(.selected) .rig-name.rig-name-dashboard:not([class*="watchdog"]) { color: var(--text-worker-name-server); }
+#gpus-tab-info .wd-grid-line > .wd-field.wd-name-dashboard:first-child .wd-field-value,
+#cpus-tab-info .wd-grid-line > .wd-field.wd-name-dashboard:first-child .wd-field-value,
+#cpus-tab-info .wd-field.wd-name-dashboard .wd-field-value a { color: var(--text-worker-name-server); }
+#gpus-tab-info .wd-grid-line > .wd-field.wd-name-dashboard:first-child .wd-field-value a,
+#cpus-tab-info .wd-grid-line > .wd-field.wd-name-dashboard:first-child .wd-field-value a { color: color-mix(in srgb, var(--worker-name-link) 70%, black); }
+.rig-row:not(.selected):has(.rig-name:hover) .rig-name.rig-name-dashboard { color: var(--text-worker-name-server-hover); }
+/* GPU's and CPU's tabs: mouse over a worker row highlights it ( like the Overview ), the Name column only changes colour while the mouse is over it */
+#gpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected):hover,
+#cpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected):hover {
+    background: var(--rig-row-not-selected-has-rig-name-hover-bg);
+    border-top-color: var(--rig-row-not-selected-has-rig-name-hover-border);
+}
+#gpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected) .wd-grid-line > .wd-field:first-child:hover .wd-field-value,
+#gpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected) .wd-grid-line > .wd-field:first-child:hover .wd-field-value a,
+#cpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected) .wd-grid-line > .wd-field:first-child:hover .wd-field-value {
+    color: var(--rig-row-not-selected-has-rig-name-hover-rig-name-text);
+}
+#gpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected) .wd-grid-line > .wd-field.wd-name-dashboard:first-child:hover .wd-field-value,
+#gpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected) .wd-grid-line > .wd-field.wd-name-dashboard:first-child:hover .wd-field-value a,
+#cpus-tab-info .wd-gpus-worker[data-rig-name]:not(.selected) .wd-grid-line > .wd-field.wd-name-dashboard:first-child:hover .wd-field-value {
+    color: var(--text-worker-name-server-hover);
+}
