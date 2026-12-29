@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Info panels background image removed, the banner replaces it
+
+**What:** All the info panels background image options are gone: the Panel BG fit dropdown, its ✕, the opacity arrows in the bottom toolbar, the code that applies / saves / exports / imports it (`infoPanelImage*` theme keys are ignored now, the 22 themes were already converted to the banner) and the CSS that drew it inside each tile. A saved browser setting of it is deleted at start. The wallpaper load flow no longer asks about the Info Panels target.
+
+**Verified:** `node --check`, HTML nesting check, no reference to the old names is left in app.js / app.css / index.html. Not looked at in a browser.
+
+## Theme editor: Remove entries in the dropdowns instead of the ✕ buttons
+
+**What:** The wallpaper and banner dropdowns start with `-Remove Wallpaper image-` / `-Remove Banner image-` (then Load from URL / file... and the server images). The ✕ buttons for the wallpaper and the banner are gone. The ✕ for the info panels image stays, it has no dropdown.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser.
+
+## Theme editor: the open wallpaper / banner list selects the image in use
+
+**What:** Opening the wallpaper or banner dropdown selects the server image that is in use (when it is one of the server images). Closing it without a pick (clicking elsewhere, Escape) shows the title again.
+
+**Verified:** `node --check`. Not looked at in a browser; the select is set when the mouse goes down on it, opening it by keyboard does not preselect.
+
+## Theme editor: wallpaper and banner dropdowns as wide as their titles
+
+**What:** The two dropdowns are 11ch (Wallpaper) and 9ch (Banner) wide instead of 150px, the open list is still as wide as its longest entry.
+
+**Verified:** CSS only, not looked at in a browser. If the arrow covers the end of a title, tell me and I add a few ch.
+
+## Theme editor: dropdowns show Wallpaper / Banner when closed
+
+**What:** The wallpaper and banner dropdowns show their name (Wallpaper, Banner) while closed, that entry is hidden in the open list, which starts with Load from URL / file... and then the server images. After a pick the dropdown goes back to its name.
+
+**Verified:** `node --check`. Not looked at in a browser. Browsers that ignore a hidden option would show the name in the open list too.
+
 ## Saved wallpapers / banners: loading by hand overwrites the server copy
 
 **What:** A wallpaper or banner you load from a URL or a file (dropdown entry Load from URL / file...) replaces the copy on the server even when the name or URL is the same (the server downloads / writes it again, an older copy of that address with another file type is removed). An image that only arrives through a theme (a theme applied, imported) is not downloaded or written again when the server already has it. Images are named by a hash (of the URL, or of the uploaded content); no contents are compared and there is no index. New `overwrite` field of `POST /api/theme-images`.

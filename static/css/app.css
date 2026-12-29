@@ -85,10 +85,6 @@
     --stat-panel-padding-x: 16px;
     --stat-panel-min-width: 90px;
     --stat-panel-gap: 4px;
-    --stat-panel-image: none;
-    --stat-panel-image-opacity: 0.3;
-    --stat-panel-image-size: cover;
-    --stat-panel-image-repeat: no-repeat;
     --stat-banner-image: none;
     --stat-banner-opacity: 0.6;
     --stat-banner-size: 100% 100%;
@@ -532,11 +528,6 @@ h1 {
     content: "";
     position: absolute;
     inset: 0;
-    background-image: var(--stat-panel-image, none);
-    background-size: var(--stat-panel-image-size, cover);
-    background-repeat: var(--stat-panel-image-repeat, no-repeat);
-    background-position: center;
-    opacity: var(--stat-panel-image-opacity, 0.3);
     pointer-events: none;
     z-index: 0;
 }
@@ -11859,7 +11850,6 @@ button.fs-raw-label-clickable.coins-raw-sep:hover { color: var(--text-primary, i
 }
 .color-scheme-style-scroll-wrap > .color-scheme-style-row > .color-scheme-group { flex: 0 1 auto; max-width: 100%; }
 .toolbar-icon-row > .toolbar-style-lock-field { flex: 0 0 100%; }
-.color-scheme-group-panel-style .stat-panel-style-field:has(#info-panel-image-fit-select) { grid-column: 2 / -1; }
 
 .profit-sub-panel {
     display: flex;
@@ -12330,5 +12320,7 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 /* with a banner behind the info tiles the tile borders are faint, so they do not darken the banner */
 html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-mix(in srgb, var(--border-panel) 30%, transparent); }
 
-/* theme editor toolbar: the wallpaper and banner dropdowns keep a small fixed width ( a long file name does not widen the collapsed editor ), the open list is as wide as its longest entry */
-#wallpaper-server-select, #stat-banner-server-select { width: 150px; max-width: 150px; flex: 0 0 auto; text-overflow: ellipsis; }
+/* theme editor toolbar: the wallpaper and banner dropdowns are as wide as their titles ( a long file name does not widen the collapsed editor ), the open list is as wide as its longest entry */
+#wallpaper-server-select, #stat-banner-server-select { flex: 0 0 auto; text-overflow: ellipsis; }
+#wallpaper-server-select { width: 11ch; max-width: 11ch; }   /* as wide as their titles ( Wallpaper, Banner ), the open list is wider */
+#stat-banner-server-select { width: 9ch; max-width: 9ch; }

@@ -315,7 +315,7 @@ const VIEW_ONLY_ENABLED_TABS = ["workers", "gpus", "cpus"];
 function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab); }
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
-    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-info-panel-image-opacity-up", "btn-info-panel-image-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
+    "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply", "btn-wallpaper-opacity-up", "btn-wallpaper-opacity-down", "btn-worker-list-opacity-up", "btn-worker-list-opacity-down",
     "btn-open-logs", "btn-logs-refresh",
     "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-auto", "btn-update-agent-all", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
@@ -697,61 +697,9 @@ function applyThemeDataWallpaper(data) {
     saveWallpaperSettings(settings);
     cacheWallpaperInBackground(settings.image);
 }
+// the info panels background image was replaced by the banner: the old saved setting is only removed
 const STAT_PANEL_IMAGE_STORAGE_KEY = "rigcontrol_stat_panel_image";
-const STAT_PANEL_IMAGE_OPACITY_STEP = 0.05;
-const STAT_PANEL_IMAGE_OPACITY_MIN = 0;
-const STAT_PANEL_IMAGE_OPACITY_MAX = 1;
-const STAT_PANEL_IMAGE_OPACITY_DEFAULT = 0.3;
-function loadStatPanelImageSettings() {
-    try {
-        const raw = localStorage.getItem(STAT_PANEL_IMAGE_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
-    } catch (err) {
-        console.error("Failed to parse saved info panels background settings, ignoring it", err);
-        return null;
-    }
-}
-function saveStatPanelImageSettings(settings) {
-    try {
-        localStorage.setItem(STAT_PANEL_IMAGE_STORAGE_KEY, JSON.stringify(settings));
-        return true;
-    } catch (err) {
-        console.error("Failed to save info panels background settings", err);
-        return false;
-    }
-}
-const STAT_PANEL_IMAGE_FIT_DEFAULT = "cover";
-const STAT_PANEL_IMAGE_FIT_MAP = {
-    cover: { size: "cover", repeat: "no-repeat" },
-    contain: { size: "contain", repeat: "no-repeat" },
-    stretch: { size: "100% 100%", repeat: "no-repeat" },
-    center: { size: "auto", repeat: "no-repeat" },
-    tile: { size: "auto", repeat: "repeat" },
-    "tile-contain": { size: "contain", repeat: "repeat" },
-};
-function applyStatPanelImageSettings(settings) {
-    const root = document.documentElement;
-    const image = settings?.image;
-    const opacity = typeof settings?.opacity === "number" ? settings.opacity : STAT_PANEL_IMAGE_OPACITY_DEFAULT;
-    const fit = STAT_PANEL_IMAGE_FIT_MAP[settings?.fit] ? settings.fit : STAT_PANEL_IMAGE_FIT_DEFAULT;
-    const fitCss = STAT_PANEL_IMAGE_FIT_MAP[fit];
-    root.style.setProperty("--stat-panel-image", image ? `url("${image}")` : "none");
-    root.style.setProperty("--stat-panel-image-opacity", String(opacity));
-    root.style.setProperty("--stat-panel-image-size", fitCss.size);
-    root.style.setProperty("--stat-panel-image-repeat", fitCss.repeat);
-    const fitSelect = document.getElementById("info-panel-image-fit-select");
-    if (fitSelect) fitSelect.value = fit;
-}
-function applyThemeDataStatPanelImage(data) {
-    const url = data?.infoPanelImageUrl ?? data?.statPanelImageUrl;
-    if (!isHttpUrl(url)) return;
-    const existing = loadStatPanelImageSettings();
-    const opacity = typeof (data.infoPanelImageOpacity ?? data.statPanelImageOpacity) === "number" ? (data.infoPanelImageOpacity ?? data.statPanelImageOpacity) : (existing?.opacity ?? STAT_PANEL_IMAGE_OPACITY_DEFAULT);
-    const fit = typeof (data.infoPanelImageFit ?? data.statPanelImageFit) === "string" ? (data.infoPanelImageFit ?? data.statPanelImageFit) : (existing?.fit ?? STAT_PANEL_IMAGE_FIT_DEFAULT);
-    const settings = { image: url.trim(), opacity, fit };
-    applyStatPanelImageSettings(settings);
-    saveStatPanelImageSettings(settings);
-}
+try { localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY); } catch (e) {}
 const STAT_BANNER_STORAGE_KEY = "rigcontrol_stat_banner";
 const STAT_BANNER_LOCK_KEY = "rigcontrol_stat_banner_lock";
 function isStatBannerLocked() {
@@ -951,14 +899,32 @@ function setStatBannerImage(image) {
     if (!saveStatBannerSettings(settings)) alert("Banner applied, but couldn't be saved for next time ( the image is probably too big, use an image URL instead ).");
     cacheStatBannerInBackground(image, true);   // loaded by hand: replaces the saved copy
 }
+function removeWallpaperImage() {
+    if (!confirm("Remove the main background wallpaper?")) return;
+    applyWallpaperSettings(null);
+    localStorage.setItem(WALLPAPER_STORAGE_KEY, JSON.stringify({ image: "" }));
+    clearColorSchemeOverride("color-wallpaper-backdrop");
+}
+function removeStatBannerImage() {
+    if (!confirm("Remove the info tiles banner?")) return;
+    applyStatBannerSettings(null);
+    localStorage.setItem(STAT_BANNER_STORAGE_KEY, JSON.stringify({ image: "" }));
+}
 let startWallpaperLoadFn = null;
 let startBannerLoadFn = null;
 function refreshServerThemeImageLists() {
     loadServerThemeImages((list, themeOf) => {
-        const fill = (id, wanted, onPick, startLoad) => {
+        const fill = (id, wanted, onPick, startLoad, getCurrent) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.innerHTML = "";
+            // the closed list shows the name of the selector ( Wallpaper / Banner ), that entry is hidden in the open list
+            const label = document.createElement("option");
+            label.value = ""; label.textContent = wanted === "wallpaper" ? "Wallpaper" : "Banner"; label.hidden = true;
+            el.appendChild(label);
+            const rem = document.createElement("option");
+            rem.value = "__remove__"; rem.textContent = wanted === "wallpaper" ? "-Remove Wallpaper image-" : "-Remove Banner image-";
+            el.appendChild(rem);
             const first = document.createElement("option");
             first.value = "__load__"; first.textContent = "Load from URL / file...";
             el.appendChild(first);
@@ -968,15 +934,27 @@ function refreshServerThemeImageLists() {
                 o.value = n; o.textContent = ( th ? `[${th}] ` : "" ) + n.replace(/\.[^.]+$/, "").replace(/^saved\//, "");
                 el.appendChild(o);
             });
+            // opening the list selects the image in use ( when it is a server image ), the closed dropdown shows its name again afterwards
+            const showName = () => { el.value = ""; };
+            el.onmousedown = () => {
+                const m = /\/api\/theme-image\?path=([^&]+)$/.exec(String(getCurrent() || ""));
+                if (!m) return;
+                let path = m[1];
+                try { path = decodeURIComponent(path); } catch (e) {}
+                if (Array.from(el.options).some((o) => o.value === path)) el.value = path;
+            };
+            el.onblur = showName;
+            el.onkeydown = (e) => { if (e.key === "Escape") setTimeout(showName, 0); };
             el.onchange = () => {
                 const v = el.value;
-                el.value = "__load__";
-                if (v === "__load__") startLoad();
+                el.value = "";
+                if (v === "__remove__") (wanted === "wallpaper" ? removeWallpaperImage : removeStatBannerImage)();
+                else if (v === "__load__") startLoad();
                 else if (v) onPick(serverThemeImageUrl(v));
             };
         };
-        fill("stat-banner-server-select", "banner", setStatBannerImage, () => startBannerLoadFn && startBannerLoadFn());
-        fill("wallpaper-server-select", "wallpaper", setWallpaperImage, () => startWallpaperLoadFn && startWallpaperLoadFn());
+        fill("stat-banner-server-select", "banner", setStatBannerImage, () => startBannerLoadFn && startBannerLoadFn(), () => loadStatBannerSettings()?.image);
+        fill("wallpaper-server-select", "wallpaper", setWallpaperImage, () => startWallpaperLoadFn && startWallpaperLoadFn(), () => loadWallpaperSettings()?.image);
     });
 }
 function initStatBannerControls() {
@@ -1015,11 +993,6 @@ function initStatBannerControls() {
     };
     document.getElementById("btn-stat-banner-opacity-up")?.addEventListener("click", () => nudge(STAT_BANNER_OPACITY_STEP));
     document.getElementById("btn-stat-banner-opacity-down")?.addEventListener("click", () => nudge(-STAT_BANNER_OPACITY_STEP));
-    document.getElementById("btn-stat-banner-clear")?.addEventListener("click", () => {
-        if (!confirm("Remove the info tiles banner?")) return;
-        applyStatBannerSettings(null);
-        localStorage.setItem(STAT_BANNER_STORAGE_KEY, JSON.stringify({ image: "" }));
-    });
     refreshServerThemeImageLists();
     const lockCb = document.getElementById("stat-banner-lock-checkbox");
     if (lockCb) {
@@ -1402,7 +1375,6 @@ function applyThemeDataToolbarBtnIcons(data) {
     saveToolbarBtnIcons(overrides);
 }
 applyWallpaperSettings(loadWallpaperSettings());
-applyStatPanelImageSettings(loadStatPanelImageSettings());
 applyStatBannerSettings(loadStatBannerSettings());
 applyWorkerListOpacity(loadWorkerListOpacity());
 applyStatPanelStyle(loadStatPanelStyle());
@@ -4062,23 +4034,7 @@ function initStarfieldControls() {
 }
 function initWallpaperControls() {
     const fileInput = document.getElementById("wallpaper-file-input");
-    const targetChoiceText =
-        "Click OK to set the Main Page wallpaper (behind the worker list).\n" +
-        "Click Cancel to set the Info Panels background (the info panel row) instead.";
     const applyPickedImage = (image, target) => {
-        if (target === "tiles") {
-            const existing = loadStatPanelImageSettings();
-            const settings = {
-                image,
-                opacity: typeof existing?.opacity === "number" ? existing.opacity : STAT_PANEL_IMAGE_OPACITY_DEFAULT,
-                fit: STAT_PANEL_IMAGE_FIT_MAP[existing?.fit] ? existing.fit : STAT_PANEL_IMAGE_FIT_DEFAULT,
-            };
-            applyStatPanelImageSettings(settings);
-            if (!saveStatPanelImageSettings(settings)) {
-                alert("Info panels background applied, but couldn't be saved for next time.");
-            }
-            return;
-        }
         setWallpaperImage(image);
     };
     startWallpaperLoadFn = () => {
@@ -4132,12 +4088,6 @@ function initWallpaperControls() {
     document.getElementById("btn-wallpaper-opacity-down")?.addEventListener("click", () => {
         nudgeOpacity(-WALLPAPER_OPACITY_STEP);
     });
-    document.getElementById("btn-wallpaper-clear-themes")?.addEventListener("click", () => {
-        if (!confirm("Remove the main background wallpaper?")) return;
-        applyWallpaperSettings(null);
-        localStorage.setItem(WALLPAPER_STORAGE_KEY, JSON.stringify({ image: "" }));
-        clearColorSchemeOverride("color-wallpaper-backdrop");
-    });
     const fitCheckbox = document.getElementById("wallpaper-fit-checkbox");
     const tileCheckbox = document.getElementById("wallpaper-tile-checkbox");
     fitCheckbox?.addEventListener("change", () => {
@@ -4165,49 +4115,8 @@ function initWallpaperControls() {
     const savedWallpaper = loadWallpaperSettings();
     if (fitCheckbox) fitCheckbox.checked = !!savedWallpaper?.fit;
     if (tileCheckbox) tileCheckbox.checked = !!savedWallpaper?.tile;
-    const nudgeStatPanelImageOpacity = (delta) => {
-        const current = loadStatPanelImageSettings();
-        if (!current?.image) {
-            alert("Set an info panels background image first (WP button, then choose Info Panels).");
-            return;
-        }
-        const nextOpacity = Math.min(
-            STAT_PANEL_IMAGE_OPACITY_MAX,
-            Math.max(STAT_PANEL_IMAGE_OPACITY_MIN, Math.round((current.opacity + delta) * 100) / 100)
-        );
-        const settings = { ...current, opacity: nextOpacity };
-        applyStatPanelImageSettings(settings);
-        saveStatPanelImageSettings(settings);
-    };
-    document.getElementById("btn-info-panel-image-opacity-up")?.addEventListener("click", () => {
-        nudgeStatPanelImageOpacity(STAT_PANEL_IMAGE_OPACITY_STEP);
-    });
-    document.getElementById("btn-info-panel-image-opacity-down")?.addEventListener("click", () => {
-        nudgeStatPanelImageOpacity(-STAT_PANEL_IMAGE_OPACITY_STEP);
-    });
     document.getElementById("btn-worker-list-opacity-up")?.addEventListener("click", () => nudgeWorkerListOpacity(WORKER_LIST_OPACITY_STEP));
     document.getElementById("btn-worker-list-opacity-down")?.addEventListener("click", () => nudgeWorkerListOpacity(-WORKER_LIST_OPACITY_STEP));
-    document.getElementById("btn-info-panel-image-clear")?.addEventListener("click", () => {
-        if (!confirm("Remove the info panels background image?")) return;
-        applyStatPanelImageSettings(null);
-        localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);
-    });
-    const statPanelImageFitSelect = document.getElementById("info-panel-image-fit-select");
-    statPanelImageFitSelect?.addEventListener("change", () => {
-        const current = loadStatPanelImageSettings();
-        if (!current?.image) {
-            statPanelImageFitSelect.value = STAT_PANEL_IMAGE_FIT_DEFAULT;
-            alert("Set an info panels background image first (WP button, then choose Info Panels).");
-            return;
-        }
-        const settings = { ...current, fit: statPanelImageFitSelect.value };
-        applyStatPanelImageSettings(settings);
-        saveStatPanelImageSettings(settings);
-    });
-    if (statPanelImageFitSelect) {
-        const savedStatPanelImage = loadStatPanelImageSettings();
-        statPanelImageFitSelect.value = STAT_PANEL_IMAGE_FIT_MAP[savedStatPanelImage?.fit] ? savedStatPanelImage.fit : STAT_PANEL_IMAGE_FIT_DEFAULT;
-    }
 }
 function initStatPanelStyleControls() {
     const readAndApply = () => {
@@ -4948,12 +4857,6 @@ function buildCurrentColorSchemeData() {
         if (starfieldNow.color) data.starfieldColor = starfieldNow.color;
         if (starfieldNow.force) data.starfieldAnimate = true;
     }
-    const statPanelImage = loadStatPanelImageSettings();
-    if (isHttpUrl(statPanelImage?.image)) {
-        data.infoPanelImageUrl = statPanelImage.image;
-        if (typeof statPanelImage.opacity === "number") data.infoPanelImageOpacity = statPanelImage.opacity;
-        if (typeof statPanelImage.fit === "string") data.infoPanelImageFit = statPanelImage.fit;
-    }
     const statBanner = loadStatBannerSettings();
     if (isThemeImageUrl(statBanner?.image)) {
         data.infoBannerUrl = isThemeImageUrl(statBanner.origin) ? statBanner.origin : statBanner.image;
@@ -5058,7 +4961,6 @@ function resetThemeCustomizationsForLoad() {
     applyWallpaperSettings(null);
     localStorage.removeItem(STARFIELD_STORAGE_KEY);
     applyStarfieldSettings(null);
-    applyStatPanelImageSettings(null);
     applyStatPanelStyle(STAT_PANEL_STYLE_DEFAULT);
     localStorage.removeItem(TOOLBAR_BTN_STYLE_STORAGE_KEY);
     applyToolbarBtnStyle(TOOLBAR_BTN_STYLE_DEFAULT);
@@ -5139,7 +5041,6 @@ async function applyPastedColorSchemeJson() {
     applyThemeDataWallpaper(data);
     applyThemeDataStarfield(data);
     applyThemeDataWorkerList(data);
-    applyThemeDataStatPanelImage(data);
     applyThemeDataStatBanner(data);
     applyThemeDataStatPanelStyle(data);
     applyThemeDataToolbarBtnStyle(data);
@@ -5172,7 +5073,6 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataWallpaper(data);
         applyThemeDataStarfield(data);
         applyThemeDataWorkerList(data);
-        applyThemeDataStatPanelImage(data);
     applyThemeDataStatBanner(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
@@ -5207,7 +5107,6 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataWallpaper(data);
         applyThemeDataStarfield(data);
         applyThemeDataWorkerList(data);
-        applyThemeDataStatPanelImage(data);
     applyThemeDataStatBanner(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
