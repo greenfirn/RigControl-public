@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme: Lock banner
+
+**What:** New Lock checkbox next to the banner controls. While it is ticked, opening or applying another theme leaves the banner as it is (no change, no clearing). The lock is a browser setting (`rigcontrol_stat_banner_lock`), it is not part of an exported theme, and Reset removes it.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Dark wallpaper and banner are the default, in the [Style] Dark theme; other themes clear the banner
+
+**What:** The built-in default wallpaper and banner are now the dark flat pair (`rc-dark-*`), the RC blue pair is only a file in `themes/banners`. `themes/[Style] Dark.json` carries the dark pair (wallpaper opacity 1, banner Fit at 0.6) as built-in SVG data URLs: a theme may now hold an http(s) URL or a small `data:image/svg+xml,` image for the wallpaper and banner (import, apply and export accept both). Applying any theme without a banner clears the banner (it stays empty until one is set). Themes without a wallpaper still leave the wallpaper as it is.
+
+**Verified:** `node --check`, the edited theme parses as JSON. Not tried in the dashboard. A theme already imported on the server has to be imported again (or saved) to get the new keys.
+
+## Banner: switching back to Fit lines up at once
+
+**What:** Changing the banner mode (or the wallpaper) applied the new setting first and saved it after, but the position calculation read the saved, old setting, so Stretch to Fit kept the Stretch values until a refresh. The position code now uses the setting that was just applied.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## themes/banners: dark flat wallpaper and banner pair
+
+**What:** `rc-dark-wallpaper-1080p.svg/.png` and `rc-dark-banner.svg`, same construction as the RC pair (the banner is the top 340px of the wallpaper) in the dark flat colours of the dashboard: #16191d, #1b1d23 and #2c2f38 for the gradient, #3c3f4a slashes and a faint #4fc3f7 accent line and glow. Load them with WP and Banner > Set (Fit).
+
+**Verified:** Rendered both and compared the pixels, the banner equals the top of the wallpaper. Not tried in the dashboard.
+
+## Themes: info panel image became the banner
+
+**What:** The 22 themes in `themes/` that set an info panel image (`infoPanelImageUrl`, `infoPanelImageOpacity`, `infoPanelImageFit`) now set the banner instead (`infoBannerUrl`, `infoBannerOpacity`, `infoBannerFit`). The URLs and opacities are unchanged; the fit modes cover / contain became `fit`. Only the key names and fit values were edited in the text, nothing else in the files changed. Old themes with the previous keys still load (the page still reads them).
+
+**Verified:** Every edited file parses as JSON and no old key is left in `themes/`. Not loaded in the dashboard. The images were chosen as per tile backgrounds, so check how they look as a full width banner and set the opacity if needed.
+
 ## Banner Fit always lines up with the wallpaper
 
 **What:** Fit and Stretch only lined up by chance: the bar position was measured once while the page was still settling, and Stretch scales the image to whatever height the bar has. Fit now always uses the wallpaper's own scale and offset (the old Match wallpaper calculation, that option is removed, a saved Match becomes Fit), so the banner, a strip cut from the top of the wallpaper, continues into it. The position is measured again on load, when fonts are ready, every 0.5 s for the first 10 s, and whenever the page or the bar size changes. Stretch is unchanged and lines up only by luck.

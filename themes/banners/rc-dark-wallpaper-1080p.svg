@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMin slice">
+  <defs>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1920" y2="0">
+      <stop offset="0" stop-color="#16191d"/>
+      <stop offset="0.55" stop-color="#1b1d23"/>
+      <stop offset="1" stop-color="#2c2f38"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="1824" cy="540" r="960">
+      <stop offset="0" stop-color="#4fc3f7" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#4fc3f7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.03" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#base)"/>
+  <rect width="1920" height="1080" fill="url(#grid)"/>
+  <rect width="1920" height="1080" fill="url(#glow)"/>
+  <g transform="skewX(-18)">
+    <rect x="150" y="-10" width="70" height="1100" fill="#ffffff" fill-opacity="0.05"/>
+    <rect x="240" y="-10" width="20" height="1100" fill="#ffffff" fill-opacity="0.035"/>
+    <rect x="1500" y="-10" width="110" height="1100" fill="#3c3f4a" fill-opacity="0.45"/>
+    <rect x="1630" y="-10" width="30" height="1100" fill="#3c3f4a" fill-opacity="0.6"/>
+    <rect x="1680" y="-10" width="8" height="1100" fill="#4fc3f7" fill-opacity="0.35"/>
+  </g>
+</svg>

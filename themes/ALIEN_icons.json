@@ -139,9 +139,9 @@
     "color-button-cmd-clear-hover-bg": "#16241a",
     "wallpaperUrl": "https://images.unsplash.com/photo-1760060505096-3a9f45dacd80?auto=format&fit=crop&w=2400&q=80",
     "wallpaperOpacity": 0.3,
-    "infoPanelImageUrl": "https://images.unsplash.com/photo-1739870236200-b2f09e6f0b85?auto=format&fit=crop&w=2400&q=80",
-    "infoPanelImageOpacity": 0.3,
-    "infoPanelImageFit": "cover",
+    "infoBannerUrl": "https://images.unsplash.com/photo-1739870236200-b2f09e6f0b85?auto=format&fit=crop&w=2400&q=80",
+    "infoBannerOpacity": 0.3,
+    "infoBannerFit": "fit",
     "toolbarBtnIcons": {
       "btn-send-cmd": ">_",
       "btn-toggle-select": "\ud83e\uddea\u2715",
