@@ -10334,6 +10334,7 @@ function setupRefreshTimerEventListeners() {
     document.getElementById("btn-close-color-scheme")?.addEventListener("click", closeColorSchemeModal);
     document.getElementById("btn-color-scheme-close-x")?.addEventListener("click", closeColorSchemeModal);
     document.getElementById("btn-backup-zip")?.addEventListener("click", backupServerToZip);
+    document.getElementById("btn-backups-zip")?.addEventListener("click", backupServerToZip);
     document.getElementById("btn-refresh-now")?.addEventListener("click", triggerManualRefresh);
     document.getElementById("btn-refresh-save")?.addEventListener("click", applyServerSettings);
     document.getElementById("btn-clear-pending-cmds")?.addEventListener("click", clearPendingCmds);

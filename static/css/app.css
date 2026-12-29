@@ -12328,3 +12328,16 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 /* one pair of opacity arrows, the radio buttons left of it choose what they change ( wallpaper, banner, worker list ) */
 .opacity-target-radios { display: inline-flex; align-items: center; gap: 4px; }
 .opacity-target-radios input[type="radio"] { margin: 0; cursor: pointer; }
+
+/* Settings: the footer toolbar sits at the bottom of the content column ( right of the sidebar ), as wide as the content above it: it reaches over the content padding ( 14px 16px ) to both edges, one grey line on top, no box of its own. The sidebar runs down to the bottom of the dialog next to it */
+#refresh-modal .settings-content > #settings-footer {
+    margin: 14px -16px -14px;
+    padding: 8px 16px;
+    border: none;
+    border-top: 1px solid var(--border-modal);
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    width: auto;
+    box-sizing: border-box;
+}

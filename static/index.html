@@ -4595,10 +4595,7 @@
                 </div>
                     </div>
             </div>
-            </div>
-            </div>
-                </div>
-            <div class="cmd-footer settings-footer" id="settings-footer">
+                        <div class="cmd-footer settings-footer" id="settings-footer">
                 <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="templates-toolbar-frame" data-for="templates">
                 <div class="server-toolbar server-toolbar-wrap">
                     <div class="quick-actions-row">
@@ -4648,6 +4645,7 @@
                                 <button class="cmd-btn secondary" id="btn-backups-refresh" title="Reload the file list and item counts from the selected source (Local or DynamoDB)">&#8635; Refresh</button>
                             </div>
                             <div class="backups-toolbar-group backups-toolbar-last">
+                                <button class="cmd-btn secondary" id="btn-backups-zip" title="Stops the rigcontrol containers ( server, caddy, mosquitto ) for a moment, zips everything needed to move to a new drive into backup-current.zip in the home folder of the server's user ( with restore-permissions.sh ) and starts them again. The same as Backup to zip in the Update Server dialog">Backup to zip</button>
                                 <label class="backups-missing-only-label" title="When restoring, keep existing local rows and only add rows that don't already exist - otherwise Restore replaces local data with what's in DynamoDB">
                                     <input type="checkbox" id="backups-restore-missing-only">
                                     Import missing entries only
@@ -4731,6 +4729,9 @@
                 </div>
             </div>
             </div>
+</div>
+            </div>
+                </div>
             </div>
         </div>
     <div class="info-panels-list hidden" id="info-panels-list"></div>

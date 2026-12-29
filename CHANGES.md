@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings: footer toolbar inside the content column, as wide as the content
+
+**What:** The footer toolbar was a separate outlined box under the dialog body, shifted right of the sidebar by a margin, so it did not line up with the sidebar and the content above it. It is now the last element of the content column (right of the sidebar): it reaches over the content padding to both edges of the column with one grey line on top and no box of its own, so it is exactly as wide as the content above it and the sidebar runs down to the bottom of the dialog beside it. The older margin / padding rules for the footer are overridden.
+
+**Verified:** HTML nesting check (the footer is inside `.settings-content`). CSS not looked at in a browser; the sticky up arrow row and the bottom of the content column are the parts most likely to need a tweak.
+
+## Settings > Backups: Backup to zip button
+
+**What:** A Backup to zip button in the Backups toolbar (second row, first button). It does the same as the one in the Update Server dialog (asks Include the ha-docker folder?, then the server stops its containers, zips its folder into backup-current.zip in the home folder and starts again).
+
+**Verified:** `node --check`, HTML nesting check. Not clicked, the backup itself was not run.
+
 ## Theme editor: wallpaper and banner dropdowns wide enough for their titles
 
 **What:** The widths were counted in characters only, so the padding and the arrow cut the titles (Wal..., B...). They are now the text width plus 40px for the padding and the arrow: `calc(9ch + 40px)` (Wallpaper) and `calc(6ch + 40px)` (Banner).
