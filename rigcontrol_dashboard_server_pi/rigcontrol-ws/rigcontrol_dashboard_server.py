@@ -3638,6 +3638,10 @@ def github_latest_tag_with_asset(repo, asset_tpl, preferred=""):
         if any(isinstance(a, dict) and a.get("name") == want for a in (r.get("assets") or [])):
             return r["tag_name"]
     return ""
+def _latest_versions() -> dict:
+    """The latest releases found by the version check, without the miners left out of the check and the auto update ( Miner Versions tab )"""
+    skip = set(str(x) for x in (miner_version_check.get("skip_miners") or []))
+    return {k: v for k, v in (miner_version_check.get("latest") or {}).items() if k not in skip}
 def _known_miners():
     with open(_miners_file_path(), "r", encoding="utf-8") as f:
         known = json.load(f)
@@ -3716,7 +3720,7 @@ def miner_updates_list():
     except Exception:
         known = {}
     out = []
-    latest = miner_version_check.get("latest") or {}
+    latest = _latest_versions()
     for name, per_rig in sorted((miner_version_check.get("seen") or {}).items()):
         lat = latest.get(name)
         if not lat or not isinstance(per_rig, dict):
@@ -3751,7 +3755,7 @@ def miner_templates_behind():
     if not miner_version_check.get("check_templates"):
         return []
     out, seen = [], set()
-    for u in template_version_updates((miner_version_check.get("latest") or {}).keys()):
+    for u in template_version_updates(_latest_versions().keys()):
         key = ((miner_repo_for(u["name"], {}) or (u["name"],))[0], u["latest"])
         if key not in seen:
             seen.add(key)
@@ -3763,7 +3767,7 @@ def miner_check_report():
         return []
     with known_rigs_lock:
         rig_names = sorted(known_rigs)
-    latest = miner_version_check.get("latest") or {}
+    latest = _latest_versions()
     seen = miner_version_check.get("seen") or {}
     out = []
     for rig in rig_names:
@@ -3797,7 +3801,7 @@ def template_version_updates(names):
         known = _known_miners()
     except Exception:
         return []
-    latest = miner_version_check.get("latest") or {}
+    latest = _latest_versions()
     out = []
     for name in sorted(names):
         d = known.get(name)
@@ -3854,7 +3858,8 @@ async def check_miner_versions():
         names = {n for n, per in (miner_version_check.get("seen") or {}).items() if per} if miner_version_check.get("enabled") else set()
         if miner_version_check.get("check_templates"):
             names |= {n for n, d in known.items() if isinstance(d, dict)}
-        names = sorted(names)
+        _skip = set(str(x) for x in (miner_version_check.get("skip_miners") or []))
+        names = sorted(n for n in names if n not in _skip)   # the miners left out in the Miner Versions tab are not looked up
         latest, failed = await asyncio.to_thread(miner_lookup_latest, known, names)
         miner_version_check["latest"].update(latest)
         miner_version_check["failed"] = len(failed)
@@ -6018,7 +6023,7 @@ def mirror_miner_targets() -> List[Tuple[str, str, str]]:
         known = _known_miners()
     except Exception:
         return out
-    latest = miner_version_check.get("latest") or {}
+    latest = _latest_versions()
     for name, d in sorted(known.items()):
         if not isinstance(d, dict):
             continue
@@ -7223,8 +7228,16 @@ async def clear_action_notices():
     await save_all_settings_async()
     return {"status": "success"}
 @router.get("/api/miner-version-check")
+def _miner_names_for_selector() -> List[str]:
+    try:
+        names = {n for n, d in _known_miners().items() if isinstance(d, dict)}
+    except Exception:
+        names = set()
+    names |= {str(n) for n in (miner_version_check.get("seen") or {})}
+    return sorted(names)
 async def get_miner_version_check():
     return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "check_templates": bool(miner_version_check.get("check_templates")), "github_token_set": bool(str(miner_version_check.get("github_token") or "").strip()), "time": miner_version_check.get("time") or "00:00",
+            "skip_miners": list(miner_version_check.get("skip_miners") or []), "known_miners": _miner_names_for_selector(),
             "running": _miner_check_running, **miner_updates_payload()}
 @router.put("/api/miner-version-check")
 async def put_miner_version_check(payload: dict):
@@ -7235,6 +7248,8 @@ async def put_miner_version_check(payload: dict):
     miner_version_check["auto_update"] = bool(payload.get("auto_update"))
     miner_version_check["check_templates"] = bool(payload.get("check_templates"))
     miner_version_check["time"] = t
+    if isinstance(payload.get("skip_miners"), list):
+        miner_version_check["skip_miners"] = sorted({str(x) for x in payload["skip_miners"] if re.match(r"^[A-Za-z0-9_.\-]{1,80}$", str(x))})[:300]
     await save_all_settings_async()
     log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}, automatic template update {'on' if miner_version_check['auto_update'] else 'off'}")
     return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "check_templates": miner_version_check["check_templates"], "time": t}

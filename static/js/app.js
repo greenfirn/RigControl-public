@@ -10703,6 +10703,53 @@ function initDocsViewer() {
     });
 }
 
+// miners left out of the check and the auto update ( ticked in the selector = checked, unticked = left out ), saved with the Save button of the tab
+var minerSkip = new Set();
+var minerNamesAll = [];
+function minerSkipLabel() {
+    const btn = document.getElementById("miner-skip-toggle");
+    if (!btn) return;
+    const n = minerSkip.size;
+    btn.textContent = n === 0 ? "All miners" : `${Math.max(0, minerNamesAll.length - n)} of ${minerNamesAll.length} miners`;
+}
+function minerSkipPopulate() {
+    const box = document.getElementById("miner-skip-items");
+    if (!box) return;
+    box.innerHTML = "";
+    minerNamesAll.forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "fs-apply-to-worker-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !minerSkip.has(name);
+        cb.addEventListener("change", () => {
+            if (cb.checked) minerSkip.delete(name); else minerSkip.add(name);
+            minerSkipLabel();
+        });
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.appendChild(cb);
+        row.appendChild(span);
+        box.appendChild(row);
+    });
+}
+onPageReady(function initMinerSkip() {
+    const toggle = document.getElementById("miner-skip-toggle");
+    const list = document.getElementById("miner-skip-list");
+    if (!toggle || !list) return;
+    toggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (list.classList.contains("hidden")) {
+            minerSkipPopulate();
+            list.classList.remove("hidden");
+            positionFloatingList(list, toggle, { autoWidth: true });
+        } else list.classList.add("hidden");
+    });
+    document.getElementById("miner-skip-all")?.addEventListener("click", () => { minerSkip.clear(); minerSkipLabel(); minerSkipPopulate(); });
+    document.addEventListener("click", (e) => {
+        if (!document.getElementById("miner-skip-wrap")?.contains(e.target)) list.classList.add("hidden");
+    });
+});
 async function loadMinerVersionCheck() {
     const st = document.getElementById("miner-check-status");
     try {
@@ -10719,6 +10766,9 @@ async function loadMinerVersionCheck() {
         const au = document.getElementById("miner-check-auto-update");
         if (au) au.checked = !!d.auto_update;
         if (tm) tm.value = d.time || "00:00";
+        minerNamesAll = Array.isArray(d.known_miners) ? d.known_miners : [];
+        minerSkip = new Set(Array.isArray(d.skip_miners) ? d.skip_miners : []);
+        minerSkipLabel();
         if (st) {
             const when = d.checked ? new Date(d.checked * 1000).toLocaleString() : "never";
             st.textContent = `Last check: ${when}${d.failed ? `, ${d.failed} could not be checked` : ""}${(d.updates || []).length ? `, ${d.updates.length} newer` : ""}${(d.templates || []).length ? `, ${d.templates.length} template(s) behind` : ""}`;
@@ -10734,7 +10784,7 @@ async function saveMinerVersionCheck() {
         const res = await fetch(`${API}/api/miner-version-check`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, auto_update: !!document.getElementById("miner-check-auto-update")?.checked, check_templates: !!document.getElementById("miner-check-templates")?.checked, time }),
+            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, auto_update: !!document.getElementById("miner-check-auto-update")?.checked, check_templates: !!document.getElementById("miner-check-templates")?.checked, time, skip_miners: Array.from(minerSkip) }),
         });
         if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
         if (st) st.textContent = "Saved";

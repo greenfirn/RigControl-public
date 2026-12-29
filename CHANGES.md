@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner Versions tab: choose the miners that are checked and auto updated
+
+**What:** a "Miners" selector in the Check group ( ticked = checked and auto updated, unticked = left out, all ticked by default, saved with Save ). A left-out miner is not looked up by the version check ( so Check now and the daily check ignore it ), not reported as newer, and the automatic miners.json update, the server cache auto sync ( it keeps the miners.json version ) and the worker auto install do not move it to a newer version; its entry in miners.json is left as it is. The list is the miners in miners.json plus the ones the workers report. Both servers.
+
+**Verified:** `node --check`, AST parse of both servers. Not run in a browser. Worker installs follow the miners.json version, so a left-out miner stays on its current template version.
+
 ## Backup to zip: the mirror cache and the themes are left out
 
 **What:** `scripts/backup-to-zip.sh` no longer puts the contents of `rigcontrol-ws/mirror` ( worker update files and miner downloads, can be large, filled again by the next sync ) in the zip; the same for `rigcontrol-ws/themes` ( a lot of files, back with `--update --themes`; a theme you made yourself is not in the backup, copy it separately ). The empty folders are kept so a restore has them. Takes effect with `--update --all` ( the script is copied to the server ).
