@@ -2311,7 +2311,6 @@
 </div>
 <select class="cmd-select" id="wallpaper-server-select" title="Pick a wallpaper stored on the server ( themes/banners folder, names with wallpaper in them )"><option value="" hidden>Wallpaper</option><option value="__load__">Load from URL / file...</option></select>
 <select class="cmd-select" id="stat-banner-server-select" title="Pick a banner stored on the server ( themes/banners folder )"><option value="" hidden>Banner</option><option value="__load__">Load from URL / file...</option></select>
-<span class="wallpaper-fit-label" id="opacity-label">Opacity:</span>
 <span class="opacity-target-radios" id="opacity-target-radios">
 <input type="radio" name="opacity-target" value="wallpaper" checked title="Wallpaper opacity"/>
 <input type="radio" name="opacity-target" value="banner" title="Banner opacity"/>
@@ -2321,11 +2320,14 @@
 <button class="wallpaper-opacity-btn" id="btn-opacity-up" title="Opacity up ( for the selected one: wallpaper, banner or worker list )" type="button">▲</button>
 <button class="wallpaper-opacity-btn" id="btn-opacity-down" title="Opacity down ( for the selected one: wallpaper, banner or worker list )" type="button">▼</button>
 </div>
-<label class="wallpaper-fit-toggle" title="Shrink the wallpaper to fit with no cropping. Combine with Tile to repeat it at that smaller size">
+<label class="wallpaper-fit-toggle" title="Wallpaper: shrink to fit with no cropping ( combine with Tile to repeat it at that smaller size ). Banner: as wide as the window. Acts on the radio button selected next to the opacity arrows ( not the worker list )">
 <input id="wallpaper-fit-checkbox" type="checkbox"/> Fit
                 </label>
-<label class="wallpaper-fit-toggle" title="Repeat the wallpaper in a tiled grid. Combine with Fit to tile it at a shrunk-to-fit size">
+<label class="wallpaper-fit-toggle" title="Repeat the wallpaper or the banner in a tiled grid ( wallpaper: combine with Fit to tile it at a shrunk-to-fit size ). Acts on the radio button selected next to the opacity arrows ( not the worker list )">
 <input id="wallpaper-tile-checkbox" type="checkbox"/> Tile
+                </label>
+<label class="wallpaper-fit-toggle" title="Stretch the image to fill the whole window ( wallpaper ) or the banner bar ( banner ), the shape of the image changes. Acts on the radio button selected next to the opacity arrows ( not the worker list )">
+<input id="wallpaper-stretch-checkbox" type="checkbox"/> Stretch
                 </label>
 <label class="wallpaper-fit-toggle" title="Solid color shown behind the wallpaper when it doesn't fill the whole screen (e.g. with Fit) - pick something matching the image's edges instead of it fading into the default background">
                     BG <input class="color-picker-input" id="color-wallpaper-backdrop" type="color"/>

@@ -659,6 +659,32 @@ function saveWallpaperSettings(settings) {
         return false;
     }
 }
+// the Fit and Tile checkboxes act on what the radio buttons next to the opacity arrows select: the wallpaper ( Fit / Tile ) or the banner ( Fit / Tile, none = Stretch ), not the worker list
+function syncFitTileCheckboxes() {
+    try {
+        const fitCb = document.getElementById("wallpaper-fit-checkbox");
+        const tileCb = document.getElementById("wallpaper-tile-checkbox");
+        const stretchCb = document.getElementById("wallpaper-stretch-checkbox");
+        if (!fitCb || !tileCb || !stretchCb) return;
+        const target = document.querySelector('input[name="opacity-target"]:checked')?.value || "wallpaper";
+        if (target === "banner") {
+            const f = (statBannerCurrent || loadStatBannerSettings())?.fit;
+            fitCb.checked = f === "fit" || f === "match";
+            tileCb.checked = f === "tile";
+            stretchCb.checked = !f || f === "stretch";
+            fitCb.disabled = tileCb.disabled = stretchCb.disabled = false;
+        } else if (target === "worker-list") {
+            fitCb.checked = tileCb.checked = stretchCb.checked = false;
+            fitCb.disabled = tileCb.disabled = stretchCb.disabled = true;
+        } else {
+            const w = wallpaperCurrent || loadWallpaperSettings();
+            stretchCb.checked = !!w?.stretch;
+            fitCb.checked = !!w?.fit && !w?.stretch;
+            tileCb.checked = !!w?.tile && !w?.stretch;
+            fitCb.disabled = tileCb.disabled = stretchCb.disabled = false;
+        }
+    } catch (e) {}
+}
 function applyWallpaperSettings(settings) {
     try { wallpaperCurrent = settings || {}; } catch (e) {}
     const root = document.documentElement;
@@ -666,15 +692,13 @@ function applyWallpaperSettings(settings) {
     const opacity = typeof settings?.opacity === "number" ? settings.opacity : WALLPAPER_OPACITY_DEFAULT;
     const fit = !!settings?.fit;
     const tile = !!settings?.tile;
+    const stretch = !!settings?.stretch;
     root.style.setProperty("--wallpaper-image", image ? `url("${image}")` : "none");
     root.style.setProperty("--wallpaper-opacity", String(opacity));
-    root.style.setProperty("--wallpaper-size", fit ? "contain" : (tile ? "auto" : "cover"));
-    root.style.setProperty("--wallpaper-repeat", tile ? "repeat" : "no-repeat");
+    root.style.setProperty("--wallpaper-size", stretch ? "100% 100%" : (fit ? "contain" : (tile ? "auto" : "cover")));
+    root.style.setProperty("--wallpaper-repeat", tile && !stretch ? "repeat" : "no-repeat");
     root.style.setProperty("--wallpaper-row-fade", image ? String(opacity) : (root.dataset.activeWp === "1" ? "0.6" : "0"));
-    const fitCheckbox = document.getElementById("wallpaper-fit-checkbox");
-    if (fitCheckbox) fitCheckbox.checked = fit;
-    const tileCheckbox = document.getElementById("wallpaper-tile-checkbox");
-    if (tileCheckbox) tileCheckbox.checked = tile;
+    syncFitTileCheckboxes();
     if (typeof positionStatBanner === "function") positionStatBanner();
 }
 // a theme may carry an http(s) image URL, a small built-in SVG ( data:image/svg+xml, ) or an image of the server themes/banners folder ( /api/theme-image?path= )
@@ -691,7 +715,8 @@ function applyThemeDataWallpaper(data) {
     const opacity = typeof data.wallpaperOpacity === "number" ? data.wallpaperOpacity : (existing?.opacity ?? WALLPAPER_OPACITY_DEFAULT);
     const fit = typeof data.wallpaperFit === "boolean" ? data.wallpaperFit : !!existing?.fit;
     const tile = typeof data.wallpaperTile === "boolean" ? data.wallpaperTile : !!existing?.tile;
-    const settings = { image: url.trim(), opacity, fit, tile };
+    const stretch = data.wallpaperStretch === true;
+    const settings = { image: url.trim(), opacity, fit, tile, stretch };
     applyWallpaperSettings(settings);
     saveWallpaperSettings(settings);
     cacheWallpaperInBackground(settings.image);
@@ -748,6 +773,7 @@ function applyStatBannerSettings(settings) {
     root.style.setProperty("--stat-banner-repeat", fitCss.repeat);
     const sel = document.getElementById("stat-banner-fit-select");
     if (sel) sel.value = fit;
+    syncFitTileCheckboxes();
     positionStatBanner();
 }
 // the banner reaches over the page padding and the side nav space to both window edges: left / width are measured from the info tiles bar
@@ -785,7 +811,7 @@ function positionStatBanner() {
             bar.style.setProperty("--stat-banner-size", `${bw * sc}px ${bh * sc}px`);
             bar.style.setProperty("--stat-banner-pos", `${Math.round((winW - ww * sc) / 2)}px ${Math.round((winH - wh * sc) / 2 - rr.top)}px`);
         };
-        if (wp?.image && !wp.fit && !wp.tile) statBannerImageSize(wp.image, doIt); else doIt(null);
+        if (wp?.image && !wp.fit && !wp.tile && !wp.stretch) statBannerImageSize(wp.image, doIt); else doIt(null);
     });
 }
 function initStatBannerPosition() {
@@ -881,6 +907,7 @@ function setWallpaperImage(image) {
         opacity: typeof existing?.opacity === "number" ? existing.opacity : WALLPAPER_OPACITY_DEFAULT,
         fit: !!existing?.fit,
         tile: !!existing?.tile,
+        stretch: !!existing?.stretch,
     };
     applyWallpaperSettings(settings);
     if (!saveWallpaperSettings(settings)) alert("Wallpaper applied, but couldn't be saved for next time.");
@@ -4092,31 +4119,40 @@ function initWallpaperControls() {
     document.getElementById("btn-opacity-down")?.addEventListener("click", () => nudgeSelectedOpacity(-1));
     const fitCheckbox = document.getElementById("wallpaper-fit-checkbox");
     const tileCheckbox = document.getElementById("wallpaper-tile-checkbox");
-    fitCheckbox?.addEventListener("change", () => {
-        const current = loadWallpaperSettings();
-        if (!current?.image) {
-            fitCheckbox.checked = false;
-            alert("Browse for a wallpaper image first (WP button).");
+    const stretchCheckbox = document.getElementById("wallpaper-stretch-checkbox");
+    const onFitTileChange = (which) => {
+        const target = document.querySelector('input[name="opacity-target"]:checked')?.value || "wallpaper";
+        if (target === "worker-list") { syncFitTileCheckboxes(); return; }
+        const cbs = { fit: fitCheckbox, tile: tileCheckbox, stretch: stretchCheckbox };
+        if (target === "banner") {
+            const current = loadStatBannerSettings();
+            if (!current?.image) { syncFitTileCheckboxes(); alert("Set a banner image first ( Banner dropdown: Load from URL / file... )."); return; }
+            // Stretch, Fit and Tile exclude each other, unticking the one in use goes back to Stretch
+            const fit = cbs[which].checked ? which : "stretch";
+            const settings = { ...current, fit };
+            applyStatBannerSettings(settings);
+            saveStatBannerSettings(settings);
             return;
         }
-        const settings = { ...current, fit: fitCheckbox.checked };
-        applyWallpaperSettings(settings);
-        saveWallpaperSettings(settings);
-    });
-    tileCheckbox?.addEventListener("change", () => {
         const current = loadWallpaperSettings();
         if (!current?.image) {
-            tileCheckbox.checked = false;
-            alert("Browse for a wallpaper image first (WP button).");
+            syncFitTileCheckboxes();
+            alert("Set a wallpaper image first ( Wallpaper dropdown: Load from URL / file... ).");
             return;
         }
-        const settings = { ...current, tile: tileCheckbox.checked };
+        // Stretch replaces Fit and Tile, ticking Fit or Tile turns Stretch off
+        let fit = fitCheckbox.checked, tile = tileCheckbox.checked, stretch = stretchCheckbox.checked;
+        if (which === "stretch" && stretch) { fit = false; tile = false; }
+        else if (which !== "stretch" && ( fit || tile )) stretch = false;
+        const settings = { ...current, fit, tile, stretch };
         applyWallpaperSettings(settings);
         saveWallpaperSettings(settings);
-    });
-    const savedWallpaper = loadWallpaperSettings();
-    if (fitCheckbox) fitCheckbox.checked = !!savedWallpaper?.fit;
-    if (tileCheckbox) tileCheckbox.checked = !!savedWallpaper?.tile;
+    };
+    fitCheckbox?.addEventListener("change", () => onFitTileChange("fit"));
+    tileCheckbox?.addEventListener("change", () => onFitTileChange("tile"));
+    stretchCheckbox?.addEventListener("change", () => onFitTileChange("stretch"));
+    document.querySelectorAll('input[name="opacity-target"]').forEach((r) => r.addEventListener("change", syncFitTileCheckboxes));
+    syncFitTileCheckboxes();
 }
 function initStatPanelStyleControls() {
     const readAndApply = () => {
@@ -4846,6 +4882,7 @@ function buildCurrentColorSchemeData() {
         if (typeof wallpaper.opacity === "number") data.wallpaperOpacity = wallpaper.opacity;
         if (typeof wallpaper.fit === "boolean") data.wallpaperFit = wallpaper.fit;
         if (typeof wallpaper.tile === "boolean") data.wallpaperTile = wallpaper.tile;
+        if (wallpaper.stretch) data.wallpaperStretch = true;
     }
     data.workerListOpacity = currentWorkerListOpacity();
     const starfieldNow = loadStarfieldSettings();

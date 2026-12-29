@@ -12322,8 +12322,8 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 
 /* theme editor toolbar: the wallpaper and banner dropdowns are as wide as their titles ( a long file name does not widen the collapsed editor ), the open list is as wide as its longest entry */
 #wallpaper-server-select, #stat-banner-server-select { flex: 0 0 auto; text-overflow: ellipsis; }
-#wallpaper-server-select { width: 11ch; max-width: 11ch; }   /* as wide as their titles ( Wallpaper, Banner ), the open list is wider */
-#stat-banner-server-select { width: 9ch; max-width: 9ch; }
+#wallpaper-server-select { width: calc(9ch + 40px); max-width: none; }   /* as wide as their titles ( Wallpaper, Banner ), the open list is wider */
+#stat-banner-server-select { width: calc(6ch + 40px); max-width: none; }
 
 /* one pair of opacity arrows, the radio buttons left of it choose what they change ( wallpaper, banner, worker list ) */
 .opacity-target-radios { display: inline-flex; align-items: center; gap: 4px; }

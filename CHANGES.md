@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme editor: wallpaper and banner dropdowns wide enough for their titles
+
+**What:** The widths were counted in characters only, so the padding and the arrow cut the titles (Wal..., B...). They are now the text width plus 40px for the padding and the arrow: `calc(9ch + 40px)` (Wallpaper) and `calc(6ch + 40px)` (Banner).
+
+**Verified:** CSS only, not looked at in a browser. If a title is still cut, tell me how much to add.
+
+## Theme editor: Stretch checkbox with Fit and Tile
+
+**What:** New Stretch checkbox next to Fit and Tile, it acts on the radio button selection like they do. Banner: Stretch / Fit / Tile exclude each other (unticking the one in use goes back to Stretch). Wallpaper: Stretch fills the whole window and changes the shape of the image (new `stretch` setting, theme key `wallpaperStretch`), it replaces Fit and Tile, ticking Fit or Tile turns it off. Worker list: all three are disabled.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser.
+
+## Theme editor: no Opacity label, Fit and Tile follow the radio buttons
+
+**What:** The "Opacity:" label is gone. The radio buttons (wallpaper, banner, worker list) now also choose what the Fit and Tile checkboxes act on: wallpaper = Fit / Tile of the wallpaper, banner = Fit or Tile of the banner (neither ticked = Stretch, the two are exclusive), worker list = the checkboxes are disabled. Changing the radio button shows the state of the selected one; the banner Fit dropdown in Info Panels stays in step.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser.
+
 ## Theme editor: one opacity up / down with a radio selector
 
 **What:** The three pairs of opacity arrows (wallpaper, banner, worker list) are replaced by one pair of arrows and three radio buttons left of it (wallpaper, banner, worker list; tooltips only, no label text). The arrows change the opacity of the selected one.
