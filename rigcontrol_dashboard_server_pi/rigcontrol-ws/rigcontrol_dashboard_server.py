@@ -5588,10 +5588,27 @@ def mirror_wants(command: str) -> bool:
     if c.strip().startswith(("windows.agent.update", "windows.agent.check")):
         return " " not in c.strip()
     return MIRROR_RAW in c
-def server_update_rewrite(command: str) -> str:
+def _probe_location(repo: str, branch: str) -> Tuple[bool, str]:
+    """( private, error ): SHA256SUMS of a repo downloads without a token ( public ) or with the update location token ( private ), else the error text"""
+    url = f"https://raw.githubusercontent.com/{repo}/{branch}/SHA256SUMS"
+    try:
+        _mirror_http_get(url, "")
+        return False, ""
+    except Exception as e:
+        err = str(e)
+    tok = _repo_token()
+    if tok:
+        try:
+            _mirror_http_get(url, tok)
+            return True, ""
+        except Exception as e:
+            err += f"; with the token: {e}"
+    return False, f"SHA256SUMS could not be downloaded ( {err} )" + ("" if tok else ", if the repo is private save a token in Settings > Server > GitHub Token")
+def server_update_rewrite(command: str, override: Optional[Tuple[str, str, bool]] = None) -> str:
     """Update Server / server compare commands use the update location ( Settings > Server > Updates ) when it is not the default: the download links change and install.sh gets the raw base and the zip link through its RIGCONTROL_RAW_ROOT / RIGCONTROL_ZIP_URL"""
-    repo, branch = mirror_source()
-    private = bool(worker_mirror.get("needs_token"))
+    # override = ( repo, branch, private ): the update location chosen in the Update Server dialog for this update only
+    repo, branch = (override[0], override[1]) if override else mirror_source()
+    private = override[2] if override else bool(worker_mirror.get("needs_token"))
     if ((repo, branch) == (MIRROR_CMD_REPO, MIRROR_CMD_BRANCH) and not private) or "rigcontrol_dashboard_server_pi/" not in command or MIRROR_RAW not in command:
         return command
     raw = f"https://raw.githubusercontent.com/{repo}/{branch}"
@@ -6167,8 +6184,22 @@ async def send_command(payload: dict):
     command = payload.get("command")
     if not command or not rigs_list:
         return {"error": "missing rigs or command"}
+    override = None
+    _ul = re.search(r"^# UPDATE_LOCATION=(.*?)\r?$", command, re.M)
+    if _ul:
+        # Update Server dialog: an update location for this update only ( the saved Update location setting is not changed )
+        command = re.sub(r"^# UPDATE_LOCATION=.*\r?\n?", "", command, count=1, flags=re.M)
+        _loc = _parse_update_location(_ul.group(1).strip())
+        if _ul.group(1).strip() and "rigcontrol_dashboard_server_pi/" in command:
+            if not _loc:
+                return {"error": "the update location must look like owner/repo ( or owner/repo@branch )"}
+            _private, _err = await asyncio.to_thread(_probe_location, _loc[0], _loc[1])
+            if _err:
+                await push_action_notice_to_ws(f"Update location {_update_location_text(*_loc)}: {_err}, nothing was sent", fail=True)
+                return {"error": f"update location {_update_location_text(*_loc)}: {_err}"}
+            override = (_loc[0], _loc[1], _private)
     if not mirror_wants(command):
-        command = server_update_rewrite(command)
+        command = server_update_rewrite(command, override)
     if mirror_wants(command):
         is_server_cmd = "rigcontrol_dashboard_server_pi/" in str(command)
         label = "Server update, private repo copy on this server" if is_server_cmd else "Worker update mirror"

@@ -12165,3 +12165,4 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 #refresh-modal #minerversions-toolbar-frame.hidden { display: none; }
 /* Miner Versions: the grey frame around the tab is enough, no second thin border around the group */
 #refresh-modal [data-tab-panel="minerversions"] .color-scheme-style-row > .color-scheme-group { border: none; padding: 0; }
+.update-server-location { flex: 1 1 auto; min-width: 0; }

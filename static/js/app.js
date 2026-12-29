@@ -13545,8 +13545,9 @@ function compareServerFromModal() {
         return;
     }
     try { localStorage.setItem(UPDATE_SERVER_WORKER_KEY, rig); } catch (e) {}
+    const cmpLoc = updateServerLocationValue();
     closeUpdateServerModal();
-    runCompareCommand(getUpdateCommand("server_compare"), [rig]);
+    runCompareCommand((cmpLoc ? `# UPDATE_LOCATION=${cmpLoc}\n` : "") + getUpdateCommand("server_compare"), [rig]);
 }
 // the worker that runs the dashboard server: the one whose reported docker containers include the dashboard container ( rigcontrol-ws ), only when exactly one worker does
 function detectDashboardServerWorker(names) {
@@ -13555,6 +13556,29 @@ function detectDashboardServerWorker(names) {
         return d && Array.isArray(d.docker) && d.docker.some((x) => x && typeof x === "object" && /^rigcontrol-ws$/i.test(String(x.name || "")));
     });
     return hits.length === 1 ? hits[0] : "";
+}
+// update location for this update only: the saved setting ( first entry, empty value ) or one of the locations that passed Save and test
+async function fillUpdateServerLocation() {
+    const sel = document.getElementById("update-server-location");
+    if (!sel) return;
+    sel.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "Update location setting";
+    sel.appendChild(first);
+    try {
+        const j = await (await fetch(`${API}/api/worker-mirror`)).json();
+        first.textContent = `Update location setting ( ${j.repo || j.default_repo || "default"} )`;
+        (j.repo_history || []).forEach((loc) => {
+            const o = document.createElement("option");
+            o.value = loc;
+            o.textContent = loc;
+            sel.appendChild(o);
+        });
+    } catch (e) { console.error("update location list failed", e); }
+}
+function updateServerLocationValue() {
+    return (document.getElementById("update-server-location")?.value || "").trim();
 }
 function openUpdateServerModal() {
     const select = document.getElementById("update-server-select");
@@ -13574,6 +13598,7 @@ function openUpdateServerModal() {
         select.appendChild(opt);
     });
     select.value = names.includes(saved) ? saved : ( detectDashboardServerWorker(names) || "" );
+    fillUpdateServerLocation();
     clearUpdateServerOptions();
     try { localStorage.removeItem("rigcontrol_update_server_options"); } catch (e) {}
     document.getElementById("update-server-modal")?.classList.remove("hidden");
@@ -13605,9 +13630,9 @@ function runUpdateServer() {
         .map(cb => cb.value).filter(v => UPDATE_SERVER_FLAGS.includes(v));
     const jsons = updateServerJsonSummary();
     if (jsons.length) flags.push("--jsons " + jsons.join(","));
-    startServerUpdate(rig, flags, true);
+    startServerUpdate(rig, flags, true, updateServerLocationValue());
 }
-function startServerUpdate(rig, flags, ask) {
+function startServerUpdate(rig, flags, ask, location) {
     let command = getUpdateCommand("server_update");
     if (!command) {
         alert("No server update command in templates.json (updates.server_update)");
@@ -13625,13 +13650,13 @@ function startServerUpdate(rig, flags, ask) {
     const confirmBody = themesOnly
         ? "Only the theme files are copied. The dashboard is not restarted."
         : `The dashboard restarts briefly.${extra}${jsonNote}\n\nSome updates will not apply until you clear your browser's cache.`;
-    if (ask && !confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}?\n\n${confirmBody}`)) return;
+    if (ask && !confirm(`Update the dashboard server on "${rig}"${flags.length ? " with " + flags.join(" ") : ""}${location ? " from " + location : ""}?\n\n${confirmBody}`)) return;
     closeUpdateServerModal();
     setActionOutputLabel(`Updating the server on ${rig}`);
     cmdModalRigOverride = [rig];
     openCmdModal();
     const input = document.getElementById("cmd-input");
-    if (input) input.value = `# updating server, please wait for reply details\n# safe to close this window\n${command}`;
+    if (input) input.value = `# updating server, please wait for reply details\n# safe to close this window\n${location ? `# UPDATE_LOCATION=${location}\n` : ""}${command}`;
     cmdSubmitStatusLog = true;
     submitCmd();
 }

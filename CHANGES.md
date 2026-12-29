@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Server dialog: update location for this update only
+
+**What:** a selector on the line above the buttons: "Update location setting ( … )" or any location in the saved list ( passed Save and test ). It applies to that Update server or Compare files only, the saved Update location is not changed. The dialog adds a `# UPDATE_LOCATION=` line to the command, the server removes it, checks the location ( public, or private with the update location token ) and rewrites the downloads for it; a location it cannot read stops the update with the reason in Action Output. Both servers.
+
+**Verified:** `node --check`, AST parse of both servers, the rewritten command with an override ( public and private ) passes `bash -n`, the marker line parse. Not run in a browser or against GitHub.
+
 ## Server mirror cache kept over updates
 
 **What:** `./rigcontrol-ws/mirror:/app/mirror` added to the `rigcontrol-ws` volumes in `docker-compose.yml`, so the miner downloads and repo copy are no longer lost when an update recreates the container. `install.sh` creates the folder, `.gitignore` ignores it, README section added. An existing install gets the volume line with `--update --all` ( the merge adds new volume lines ); a plain `--update` leaves the compose file alone.

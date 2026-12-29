@@ -1145,6 +1145,10 @@
                         </div>
                     </details>
                 </div>
+                <div class="update-server-json-row">
+                    <span class="update-server-json-label">update location:</span>
+                    <select id="update-server-location" class="cmd-select update-server-location" title="Where this update ( and Compare files ) downloads from. Only for this update, the Update location saved in Settings > Server > Updates is not changed. The list is the locations that passed Save and test."></select>
+                </div>
             </div>
             <div class="cmd-footer">
                 <button class="cmd-btn secondary" id="btn-backup-zip" style="margin-right:auto" title="Stops the rigcontrol containers ( server, caddy, mosquitto ) for a moment, zips everything needed to move to a new drive into backup-current.zip in the home folder of the server's user (with restore-permissions.sh) and starts them again">Backup to zip</button>
