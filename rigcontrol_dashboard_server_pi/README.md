@@ -142,6 +142,10 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
   && sudo bash "$f" --full homeassistant,zigbee2mqtt; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
+## Worker update and miner download cache
+
+The server keeps the files it serves to the workers ( Settings > Server > Updates: the repo copy and the miner downloads ) in `~/rigcontrol-server/rigcontrol-ws/mirror` on the Pi ( `/app/mirror` in the container ). It is a bind mount, so the cache stays when the container is rebuilt by an update. Existing installs get the volume line with `--update --all`. The folder can be deleted at any time, it is filled again by the next sync.
+
 ## Miner API settings
 
 known miners get these api flags added automatically (default ports shown). when using a **custom miner**, the api settings need to be added to the args yourself, or the dashboard can't pick up the miner stats.

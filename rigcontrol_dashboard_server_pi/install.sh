@@ -401,7 +401,7 @@ replace_jsons() {   # --jsons: the files named are put back to the repo version 
     if [ -n "$RUN_USER" ]; then chown -R "$RUN_USER:$RUN_USER" "$DIR/json-backups" 2>/dev/null || true; fi
 }
 copy_code() {   # program, web page files, themes, compose file, scripts and guides. never your settings, certificates or databases
-    mkdir -p "$DIR/rigcontrol-ws"
+    mkdir -p "$DIR/rigcontrol-ws" "$DIR/rigcontrol-ws/mirror"   # mirror = the worker update / miner download cache of the server ( kept over updates )
     if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ] && [ -f "$DIR/docker-compose.yml" ]; then
         for cj in $CFG_JSONS; do
             grep -q "$cj" "$DIR/docker-compose.yml" || die "static/config/$cj needs a new volume line in docker-compose.yml. nothing was changed, run the update once with --update --all"

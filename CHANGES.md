@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server mirror cache kept over updates
+
+**What:** `./rigcontrol-ws/mirror:/app/mirror` added to the `rigcontrol-ws` volumes in `docker-compose.yml`, so the miner downloads and repo copy are no longer lost when an update recreates the container. `install.sh` creates the folder, `.gitignore` ignores it, README section added. An existing install gets the volume line with `--update --all` ( the merge adds new volume lines ); a plain `--update` leaves the compose file alone.
+
+**Verified:** `bash -n install.sh`, the compose file parses as YAML. The merge of the new volume line and the bind mount itself were not run.
+
 ## Update Server: the reply is kept in the Status Log
 
 **What:** the output of Update Server ( all its options ) is now also saved as a Status Log entry for the worker, with a link row in Action Output ( "rig: OK - first line" ). The Command window still shows the full output. Only Update Server does this, other Command window sends are unchanged.
