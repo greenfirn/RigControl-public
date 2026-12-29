@@ -8,7 +8,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Miner Versions tab: choose the miners that are checked and auto updated
 
-**What:** a "Miners" selector in the Check group ( ticked = checked and auto updated, unticked = left out, all ticked by default, saved with Save ). A left-out miner is not looked up by the version check ( so Check now and the daily check ignore it ), not reported as newer, and the automatic miners.json update, the server cache auto sync ( it keeps the miners.json version ) and the worker auto install do not move it to a newer version; its entry in miners.json is left as it is. The list is the miners in miners.json. Both servers.
+**What:** a "Miners to update:" selector in the Check group ( ticked = checked and auto updated, unticked = left out, all ticked by default, saved with Save ). A left-out miner is not looked up by the version check ( so Check now and the daily check ignore it ), not reported as newer, and the automatic miners.json update, the server cache auto sync ( it keeps the miners.json version ) and the worker auto install do not move it to a newer version; its entry in miners.json is left as it is. The list is the miners in miners.json. Both servers.
 
 **Verified:** `node --check`, AST parse of both servers. Not run in a browser. Worker installs follow the miners.json version, so a left-out miner stays on its current template version.
 
