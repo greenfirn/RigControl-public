@@ -7,8 +7,8 @@ this is optional. skip it if your update location is a public repo.
 ## what works with a private repo
 
 * **Sync worker files** and the worker mirror ( Update Agent, Watchdog, Miner-control, Scheduler and Fan-curve installs download from the dashboard server, which reads the private repo with the token )
-* **Update Server** and the server compare: once **Save and test** found that the location needs the token, they download from the dashboard server's own copy of the repo ( the server syncs it from the private repo first ). the token is never put into a command. the worker that runs the dashboard server needs the server certificate in `/etc/rigcontrol/ca.crt`, like every worker ( the command stops with a message when it is missing )
-* **Save and test** and **Test token**
+* **Update Server** and the server compare: once **Apply** found that the location needs the token, they download from the dashboard server's own copy of the repo ( the server syncs it from the private repo first ). the token is never put into a command. the worker that runs the dashboard server needs the server certificate in `/etc/rigcontrol/ca.crt`, like every worker ( the command stops with a message when it is missing )
+* **Apply** and **Test token**
 
 ## 1. Create the token on GitHub
 
@@ -27,8 +27,8 @@ never paste the token in chat, issues or files in the repo.
 
 ## 2. Save the token in the dashboard
 
-1. **Settings > Server > GitHub Token**
-2. in the group **Update location token ( private repo )** type the token in **Token** and press **Save token**
+1. **Settings > Server > Tokens**
+2. in the group **Update location token ( private repo )** type the token in **Token** and press **Apply**
 3. the status line says that a token is saved. the box is cleared, the token is not shown again
 
 ### or in `.env` ( first setup or a reinstall )
@@ -65,18 +65,18 @@ to tell a missing `SHA256SUMS` from a token that can not see the repo, open `htt
 
 ## 4. Use the repo as the update location
 
-1. **Settings > Server > Updates**
+1. **Settings > Workers > Updates**
 2. type the private repo in **Update location**
-3. press **Save and test**. it tries without a token first, then with the saved token, and remembers that this location needs the token: the server sends the token to GitHub only for this location and only when it is needed
+3. press **Apply**. it tries without a token first, then with the saved token, and remembers that this location needs the token: the server sends the token to GitHub only for this location and only when it is needed
 4. press **Sync worker files**. the status after "( n ) workers selected -" at the top says that the files were synced
 
-**Default** puts the location back to the default ( `RIGCONTROL_UPDATE_LOCATION` in the server `.env`, the public repo unless you changed it ). press **Save and test** afterwards.
+**Default** puts the location back to the default ( `RIGCONTROL_UPDATE_LOCATION` in the server `.env`, the public repo unless you changed it ). press **Apply** afterwards.
 
 ## Remove the token
 
-**Settings > Server > GitHub Token > Update location token > Clear**. also delete the token on GitHub ( **Settings > Developer settings > Personal access tokens** ) if you do not need it any more.
+**Settings > Server > Tokens > Update location token > Clear**. also delete the token on GitHub ( **Settings > Developer settings > Personal access tokens** ) if you do not need it any more.
 
 ## Notes
 
 * the repo needs a current `SHA256SUMS` ( run `tools\make-sha256sums.bat` after every change and push ): every file the workers get is checked against it
-* change the location or the token and press **Save and test** again
+* change the location or the token and press **Apply** again

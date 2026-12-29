@@ -5443,7 +5443,7 @@ MIRROR_CMD_REPO, MIRROR_CMD_BRANCH = "greenfirn/RigControl-public", "main"   # t
 def _parse_update_location(loc: str) -> Optional[Tuple[str, str]]:
     m = re.match(r"^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:@([A-Za-z0-9_./-]+))?$", str(loc or "").strip())
     return (m.group(1), m.group(2) or "main") if m else None
-# the default update location: RIGCONTROL_UPDATE_LOCATION ( .env, passed by docker-compose ), the Settings > Server > Updates box overrides it
+# the default update location: RIGCONTROL_UPDATE_LOCATION ( .env, passed by docker-compose ), the Settings > Workers > Updates box overrides it
 MIRROR_REPO, MIRROR_BRANCH = _parse_update_location(os.getenv("RIGCONTROL_UPDATE_LOCATION", "")) or (MIRROR_CMD_REPO, MIRROR_CMD_BRANCH)
 def _update_location_text(repo: str, branch: str) -> str:
     return repo + ("" if branch == "main" else "@" + branch)
@@ -5453,12 +5453,12 @@ MIRROR_MAX_AGE = int(os.getenv("RIGCONTROL_MIRROR_MAX_AGE", "120") or 120)
 MIRROR_DIR = BASE_DIR / "mirror"
 MIRROR_RAW = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main"   # what the dashboard's update commands use ( they are rewritten whatever the update location is )
 def mirror_source() -> Tuple[str, str]:
-    """( owner/repo, branch ) the mirror and Update Server download from: Settings > Server > Updates > update location, else the default ( .env )"""
+    """( owner/repo, branch ) the mirror and Update Server download from: Settings > Workers > Updates > update location, else the default ( .env )"""
     return _parse_update_location(str(worker_mirror.get("repo") or "")) or (MIRROR_REPO, MIRROR_BRANCH)
 MIRROR_ENV_PASS = "CURL_CA_BUNDLE,RIGCONTROL_RAW_BASE,RIGCONTROL_SUMS_URL,MINER_CONTROL_RAW,MINER_CONTROL_SUMS_URL,RIGCONTROL_WATCHDOG_RAW_BASE,RIGCONTROL_RAW,RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL"
 mirror_lock = threading.Lock()
 def _repo_history_add(loc: str) -> None:
-    """Update locations that passed Save and test ( newest first, 20 at most ): the dropdown next to the Update location box"""
+    """Update locations that passed Save ( newest first, 20 at most ): the dropdown next to the Update location box"""
     hist = [str(x) for x in (worker_mirror.get("repo_history") or []) if str(x) and str(x) != loc]
     worker_mirror["repo_history"] = ([loc] + hist)[:20]
 def _repo_token() -> str:
@@ -5504,7 +5504,7 @@ def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
     """Make MIRROR_DIR/current equal to the repo; raises RuntimeError with a short reason on any failure"""
     import io, shutil, zipfile
     with mirror_lock:
-        # the token is sent only when Save and test found that this location needs it ( worker_mirror["needs_token"] )
+        # the token is sent only when Save found that this location needs it ( worker_mirror["needs_token"] )
         gh_token = _repo_token() if worker_mirror.get("needs_token") else ""
         src_repo, src_branch = mirror_source()
         try:
@@ -5622,9 +5622,9 @@ def _probe_location(repo: str, branch: str) -> Tuple[bool, str]:
             return True, ""
         except Exception as e:
             err += f"; with the token: {e}"
-    return False, f"SHA256SUMS could not be downloaded ( {err} )" + ("" if tok else ", if the repo is private save a token in Settings > Server > GitHub Token")
+    return False, f"SHA256SUMS could not be downloaded ( {err} )" + ("" if tok else ", if the repo is private save a token in Settings > Server > Tokens")
 def server_update_rewrite(command: str, override: Optional[Tuple[str, str, bool]] = None) -> str:
-    """Update Server / server compare commands use the update location ( Settings > Server > Updates ) when it is not the default: the download links change and install.sh gets the raw base and the zip link through its RIGCONTROL_RAW_ROOT / RIGCONTROL_ZIP_URL"""
+    """Update Server / server compare commands use the update location ( Settings > Workers > Updates ) when it is not the default: the download links change and install.sh gets the raw base and the zip link through its RIGCONTROL_RAW_ROOT / RIGCONTROL_ZIP_URL"""
     # override = ( repo, branch, private ): the update location chosen in the Update Server dialog for this update only
     repo, branch = (override[0], override[1]) if override else mirror_source()
     private = override[2] if override else bool(worker_mirror.get("needs_token"))
@@ -5642,7 +5642,7 @@ def server_update_rewrite(command: str, override: Optional[Tuple[str, str, bool]
         ghget = ('ghget() { local p="$1"; shift; curl -fsSL --retry 2 -H "Authorization: Bearer $RIGCONTROL_TOKEN" -H "Accept: application/vnd.github.raw" '
                  f'"https://api.github.com/repos/{repo}/contents/$p?ref={branch}" "$@"; }}')
         pre = (f"RIGCONTROL_TOKEN=$(sudo docker exec rigcontrol-ws python3 -c \"{py}\" 2>/dev/null)\n"
-               '[ -n "$RIGCONTROL_TOKEN" ] || { echo "no token for the private Update location found ( Settings > Server > GitHub Token, or PRIVATE_UPDATE_TOKEN in .env ), nothing was done"; exit 1; }\n'
+               '[ -n "$RIGCONTROL_TOKEN" ] || { echo "no token for the private Update location found ( Settings > Server > Tokens, or PRIVATE_UPDATE_TOKEN in .env ), nothing was done"; exit 1; }\n'
                f"export RIGCONTROL_TOKEN\n{ghget}\n" + pre)
     lines = out.split("\n")
     i = 0
@@ -5664,7 +5664,7 @@ async def docs_file(repo: str, path: str):
     except Exception as e:
         tok = _repo_token()
         if not tok:
-            raise HTTPException(502, f"could not load it ( {e} ), if the repo is private save a token in Settings > Server > GitHub Token")
+            raise HTTPException(502, f"could not load it ( {e} ), if the repo is private save a token in Settings > Server > Tokens")
         try:
             data = await asyncio.to_thread(_mirror_http_get, url, tok)
         except Exception as e2:
@@ -5711,7 +5711,7 @@ async def worker_mirror_test_location(request: Request):
         if not typed:
             worker_mirror["needs_token"] = False
             await save_all_settings_async()
-        return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > GitHub Token ( Update location token ) and test again" ) + ( ". 404 means: the repo or branch name is wrong, the repo has no SHA256SUMS at its top level ( run tools\\make-sha256sums.bat and push ), or the token cannot read this repo ( classic token: repo scope, fine-grained: this repo with Contents: Read )" if "404" in err else "" ) + "."}
+        return {"ok": False, "needs_token": False, "message": f"{where}: SHA256SUMS could not be downloaded ( {err} )" + ( "" if tok else ". If the repo is private, save a GitHub Token in Settings > Server > Tokens ( Update location token ) and test again" ) + ( ". 404 means: the repo or branch name is wrong, the repo has no SHA256SUMS at its top level ( run tools\\make-sha256sums.bat and push ), or the token cannot read this repo ( classic token: repo scope, fine-grained: this repo with Contents: Read )" if "404" in err else "" ) + "."}
     if not typed:
         await save_all_settings_async()
     sums = _mirror_parse_sums(data.decode("utf-8", "replace"))
@@ -5721,7 +5721,7 @@ async def worker_mirror_test_location(request: Request):
     missing = [n for n in need if n not in sums]
     if missing:
         return {"ok": False, "needs_token": bool(worker_mirror.get("needs_token")), "message": f"{where}: SHA256SUMS lists {len(sums)} files but not {', '.join(missing)}"}
-    _repo_history_add(where)   # a repo that passed a test ( Save and test or the Test token button ) goes into the Update location dropdown
+    _repo_history_add(where)   # a repo that passed a test ( Save or the Test token button ) goes into the Update location dropdown
     await save_all_settings_async()
     return {"ok": True, "needs_token": bool(worker_mirror.get("needs_token")), "message": f"{where}: OK, {how}. SHA256SUMS lists {len(sums)} files, the install scripts are in it"}
 def mirror_repo_zip() -> Optional[Path]:
@@ -5916,7 +5916,7 @@ def mirror_miner_fetch_blocking(url: str, sha_url: str = "", required: bool = Fa
         return result
 @router.get("/mirror/status")
 async def mirror_public_status():
-    return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list(worker_mirror.get("push_exclude") or [] if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "verify": bool(worker_mirror.get("verify"))}
+    return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list(_auto_exclude_default() if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "verify": bool(worker_mirror.get("verify"))}
 mirror_latest_cache: Dict[str, Tuple[float, str]] = {}
 def _mirror_latest_repos() -> set:
     repos = {str(r).lower() for r in MINER_BUILTIN_REPOS.values()}
@@ -5978,7 +5978,7 @@ async def mirror_miner(u: str = "", s: str = "", r: int = 0):
     return FileResponse(blob, media_type="application/octet-stream", filename=name)
 @router.get("/api/worker-mirror")
 async def worker_mirror_status():
-    return {"enabled": bool(worker_mirror.get("enabled")), "repo_token_set": bool(worker_mirror.get("repo_token")), "repo_history": list(worker_mirror.get("repo_history") or []), "repo_token_env": bool(os.environ.get("PRIVATE_UPDATE_TOKEN", "").strip()), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list((worker_mirror.get("push_exclude") or []) if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
+    return {"enabled": bool(worker_mirror.get("enabled")), "repo_token_set": bool(worker_mirror.get("repo_token")), "repo_history": list(worker_mirror.get("repo_history") or []), "repo_token_env": bool(os.environ.get("PRIVATE_UPDATE_TOKEN", "").strip()), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list(_auto_exclude_default() if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "miners": bool(worker_mirror.get("miners")), "verify": bool(worker_mirror.get("verify")), "synced": worker_mirror.get("synced") or 0, "miners_synced": worker_mirror.get("miners_synced") or 0, "miners_note": worker_mirror.get("miners_note") or "", "files": worker_mirror.get("files") or 0,
             "error": worker_mirror.get("error") or "", "repo": _update_location_text(*mirror_source()), "default_repo": _update_location_text(MIRROR_REPO, MIRROR_BRANCH), "needs_token": bool(worker_mirror.get("needs_token")), "host": MIRROR_HOST, "port": MIRROR_PORT}
 @router.put("/api/worker-mirror")
 async def worker_mirror_set(payload: dict):
@@ -6004,7 +6004,7 @@ async def worker_mirror_set(payload: dict):
         worker_mirror["repo_history"] = [x for x in (worker_mirror.get("repo_history") or []) if x != str(payload.get("repo_history_remove"))]
     if "repo_token" in payload:
         worker_mirror["repo_token"] = str(payload.get("repo_token") or "").strip()
-        worker_mirror["needs_token"] = False   # Save and test finds it again
+        worker_mirror["needs_token"] = False   # Save finds it again
     if "repo" in payload:
         loc = str(payload.get("repo") or "").strip()
         loc = re.sub(r"^https?://(?:www\.)?github\.com/", "", loc).rstrip("/")
@@ -6013,7 +6013,7 @@ async def worker_mirror_set(payload: dict):
             raise HTTPException(status_code=400, detail="update location must look like owner/repo ( or owner/repo@branch )")
         new_repo = "" if loc == _update_location_text(MIRROR_REPO, MIRROR_BRANCH) else loc
         if new_repo != str(worker_mirror.get("repo") or ""):
-            worker_mirror["needs_token"] = False   # found for the old location, Save and test finds it again
+            worker_mirror["needs_token"] = False   # found for the old location, Save finds it again
         worker_mirror["repo"] = new_repo
     if worker_mirror.get("enabled"):
         _mirror_token()
@@ -6174,10 +6174,23 @@ async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: 
     miner_sum = ( f" - miners ( slots ): {tot['updated']} updated, {tot['current']} already up to date" + ( f", {tot['skipped']} without a miner" if tot["skipped"] else "" ) + ( f", {tot['failed']} failed" if tot["failed"] else "" ) ) if tot["seen"] else ""
     await push_action_notice_to_ws(f"{label} done: {ok} OK, {bad} failed" + miner_sum + (f", {none} did not reply ( offline, the command is re-sent when they report in )" if none else ""), fail=bool(bad or none))
     return ok, bad, none
+def _auto_exclude_default() -> list:
+    """Miner Versions worker list not saved yet: the Push to workers list plus the worker that runs the dashboard ( reports the rigcontrol-ws container ) left out"""
+    out = set(worker_mirror.get("push_exclude") or [])
+    for n, info in list(rigs.items()):
+        try:
+            dk = ((info or {}).get("data") or {}).get("docker") or []
+            if any(isinstance(c, dict) and str(c.get("name") or "").lower() == "rigcontrol-ws" for c in dk):
+                out.add(n)
+        except Exception:
+            pass
+    return sorted(out)
+
+
 async def mirror_push_miners_auto() -> None:
     """After the cache sync: install the miners on the Linux workers that are online and not left out in the Miner Versions tab worker list"""
     _ax = worker_mirror.get("auto_exclude")   # own worker list of the Miner Versions tab ( not set yet: the old Push to workers list )
-    skip = set(worker_mirror.get("push_exclude") or [] if _ax is None else _ax)
+    skip = set(_auto_exclude_default() if _ax is None else _ax)
     targets = sorted(r for r in list(rigs.keys()) if r not in skip and worker_agent_kind(r) in ("full", "pi"))
     if not targets:
         await push_action_notice_to_ws("Auto miner update: no online Linux worker to update")

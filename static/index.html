@@ -1147,7 +1147,7 @@
                 </div>
                 <div class="update-server-json-row">
                     <span class="update-server-json-label">update location:</span>
-                    <select id="update-server-location" class="cmd-select update-server-location" title="Where this update ( and Compare files ) downloads from. Only for this update, the Update location saved in Settings > Server > Updates is not changed. The list is the locations that passed Save and test."></select>
+                    <select id="update-server-location" class="cmd-select update-server-location" title="Where this update ( and Compare files ) downloads from. Only for this update, the Update location saved in Settings > Workers > Updates is not changed. The list is the locations that passed Save."></select>
                 </div>
             </div>
             <div class="cmd-footer">
@@ -2406,6 +2406,7 @@
         <span id="last-update-ts" class="last-update-ts" title="Time of the last dashboard update received">--</span>
         </div>
         <div id="filter-bar">
+            <span id="selected-count-label" class="selected-count-label hidden" title="Number of selected workers"></span>
             <button class="action-btn" id="btn-toggle-select" title="Select / Unselect">✕</button>
         <div class="action-modes">
             <button class="action-tab" data-mode="all" id="btn-mode-all" title="Select and target all workers (CPU + GPU + AUX)">ALL</button>
@@ -4019,30 +4020,29 @@
                 <span id="updates-status" class="wdconfig-status"></span>
             </div>
             <div class="cmd-body">
-            <div class="settings-main-tabs" id="settings-main-tabs">
-                <button type="button" class="settings-main-tab-btn active" id="settings-main-tab-btn-docs" data-tab-panel="docs">Docs</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-miners" data-tab-panel="miners">Miners</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-server" data-tab-panel="server">Server</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-main-tab-btn-general" data-tab-panel="general">Browser</button>
-            </div>
-            <div class="settings-main-tabs settings-sub-tabs hidden" id="settings-miners-subtabs">
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-miners" data-tab-panel="miners">Templates</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-mappings" data-tab-panel="mappings">Mappings</button>
-            </div>
-            <div class="settings-main-tabs settings-sub-tabs hidden" id="settings-server-subtabs">
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-server" data-tab-panel="server">Settings</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-updates" data-tab-panel="updates">Updates</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-minerversions" data-tab-panel="minerversions">Miner Versions</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-templates" data-tab-panel="templates">Templates</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-backups" data-tab-panel="backups">Backups</button>
-                <button type="button" class="settings-main-tab-btn" id="settings-sub-tab-btn-githubtoken" data-tab-panel="githubtoken">GitHub Token</button>
-            </div>
+            <div class="settings-layout" id="settings-layout">
+            <nav class="settings-nav" id="settings-nav" aria-label="Settings sections">
+                <button type="button" class="settings-nav-item active" data-tab-panel="docs">Docs</button>
+                <div class="settings-nav-group">Dashboard</div>
+                <button type="button" class="settings-nav-item" data-tab-panel="general">Browser</button>
+                <div class="settings-nav-group">Workers</div>
+                <button type="button" class="settings-nav-item" data-tab-panel="updates">Updates</button>
+                <div class="settings-nav-group">Miners</div>
+                <button type="button" class="settings-nav-item" data-tab-panel="miners">Templates</button>
+                <button type="button" class="settings-nav-item" data-tab-panel="mappings">Mappings</button>
+                <button type="button" class="settings-nav-item" data-tab-panel="minerversions">Versions</button>
+                <div class="settings-nav-group">Server</div>
+                <button type="button" class="settings-nav-item" data-tab-panel="server">General</button>
+                <button type="button" class="settings-nav-item" data-tab-panel="templates">Templates</button>
+                <button type="button" class="settings-nav-item" data-tab-panel="githubtoken">Tokens</button>
+                <button type="button" class="settings-nav-item" data-tab-panel="backups">Backups</button>
+            </nav>
+            <div class="settings-content">
             <div class="settings-tabs-frame" id="settings-tabs-frame">
                         <div class="settings-main-tab-panel hidden" data-tab-panel="general">
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group advanced-browser-settings">
                         <div class="color-scheme-group-title">Browser Settings</div>
-                <button type="button" class="cmd-btn secondary" id="btn-reset-browser-data" title="Clear everything this browser has saved for the dashboard (themes, column widths, filters, preferences) and reload">Reset browser data</button>
                 <div class="input-help">Clears saved themes, widths and preferences in this browser</div>
             
                     </div>
@@ -4279,7 +4279,6 @@
                         <label for="pending-cmds-select">Worker</label>
                         <select id="pending-cmds-select" class="cmd-select" title="Commands the server is still waiting on a worker to acknowledge, they are re-sent when the worker reports in"></select>
                     </div>
-                    <button type="button" class="cmd-btn secondary" id="btn-clear-pending-cmds" title="Stop waiting for the selected worker (or all workers), the command is not re-sent">Clear</button>
                 </div>
                 <div class="input-help" id="pending-cmds-status">No waiting commands</div>
             
@@ -4313,14 +4312,8 @@
                     ></textarea>
                 </div>
                 </div>
-                <div class="cmd-footer">
-                    <div class="quick-actions-row">
-                        <button class="cmd-btn secondary" id="btn-templates-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
-                    </div>
-                    <div class="footer-buttons-right">
-                        <button class="cmd-btn secondary" id="btn-templates-config-reload" title="Load the saved templates.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
-                        <button class="cmd-btn send-it" id="btn-templates-config-apply" title="Validate as JSON and save this content to static/config/templates.json on the server">Apply</button>
-                    </div>
+                <div class="quick-actions-row settings-scroll-top-row">
+                    <button class="cmd-btn secondary" id="btn-templates-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="miners">
@@ -4333,9 +4326,6 @@
                         <input type="text" id="miner-pick-search" class="conf-opt-input" placeholder="Miner template ..." autocomplete="off" spellcheck="false" title="Type to search the known miner templates, pick one to open it in the Add/Edit miner template dialog">
                         <div class="conf-opt-list hidden" id="miner-pick-list"></div>
                     </div>
-                    <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in the miners.json text below">Add/Edit miner template</button>
-                    <button class="cmd-btn secondary" id="btn-templates-update-versions" title="Look up the latest GitHub release of each known miner ( built-in miners, and templates whose install_url is a GitHub release link ) and set the template version in the miners.json text below. Nothing is saved until Apply. The template version is the FALLBACK version: a worker uses it only when the latest-version lookup ( MINER_LATEST_VERSIONS ) is off, or GitHub can not be reached for a miner that is not installed yet, and the flightsheet Miner version box is empty. With the lookup on ( the default ) the worker installs the latest release itself. Flightsheets get the new version when they are saved again.">Miner version update</button>
-                    <button class="cmd-btn secondary" id="btn-templates-copy-api-cmd" title="Copy a command to the clipboard that writes the api host / port of every known miner template ( the miners.json text below ) into /etc/rigcontrol/rigcontrol-agent.conf as <MINER>_API_HOST / <MINER>_API_PORT. Run it on a worker that mines in a container ( the miner is not started by a flightsheet ), so the agent knows where to read the miner stats. An existing line for the same key is updated in place, a missing one is added, nothing else is touched. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port. The agent reads the conf live, no restart.">Copy api cmd</button>
                 </div>
                 <div class="coins-raw-sep" data-raw-group="miners-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
                     <span class="coins-raw-line"></span>
@@ -4355,14 +4345,8 @@
                     ></textarea>
                 </div>
                 </div>
-                <div class="cmd-footer">
-                    <div class="quick-actions-row">
-                        <button class="cmd-btn secondary" id="btn-miners-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
-                    </div>
-                    <div class="footer-buttons-right">
-                        <button class="cmd-btn secondary" id="btn-miners-config-reload" title="Load the saved miners.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
-                        <button class="cmd-btn send-it" id="btn-miners-config-apply" title="Validate as JSON and save this content to static/config/miners.json on the server">Apply</button>
-                    </div>
+                <div class="quick-actions-row settings-scroll-top-row">
+                    <button class="cmd-btn secondary" id="btn-miners-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="mappings">
@@ -4375,12 +4359,10 @@
                         <input type="text" id="algocoin-pick-search" class="conf-opt-input" placeholder="Algo ..." autocomplete="off" spellcheck="false" title="Type to search the entries, pick one to open it in the dialog">
                         <div class="conf-opt-list hidden" id="algocoin-pick-list"></div>
                     </div>
-                    <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the mappings.json text below">Add/Edit algo coin</button>
                     <div class="conf-opt-combo miner-pick-combo">
                         <input type="text" id="poolhint-pick-search" class="conf-opt-input" placeholder="Pool hint ..." autocomplete="off" spellcheck="false" title="Type to search the entries, pick one to open it in the dialog">
                         <div class="conf-opt-list hidden" id="poolhint-pick-list"></div>
                     </div>
-                    <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the mappings.json text below">Add/Edit pool coin hint</button>
                 </div>
                 <div class="coins-raw-sep" data-raw-group="mappings-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
                     <span class="coins-raw-line"></span>
@@ -4400,14 +4382,8 @@
                     ></textarea>
                 </div>
                 </div>
-                <div class="cmd-footer">
-                    <div class="quick-actions-row">
-                        <button class="cmd-btn secondary" id="btn-mappings-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
-                    </div>
-                    <div class="footer-buttons-right">
-                        <button class="cmd-btn secondary" id="btn-mappings-config-reload" title="Load the saved mappings.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
-                        <button class="cmd-btn send-it" id="btn-mappings-config-apply" title="Validate as JSON and save this content to static/config/mappings.json on the server">Apply</button>
-                    </div>
+                <div class="quick-actions-row settings-scroll-top-row">
+                    <button class="cmd-btn secondary" id="btn-mappings-scroll-top" title="Scroll the page to the top" aria-label="Scroll to the top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M5 11l7-7 7 7"/></svg></button>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="updates">
@@ -4419,17 +4395,14 @@
                                 <label for="worker-mirror-repo">Update location</label>
 <div class="worker-repo-row">
                                 <input type="text" id="worker-mirror-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="greenfirn/RigControl-public" title="The GitHub repo the updates come from ( owner/repo, or owner/repo@branch, empty = greenfirn/RigControl-public ). Used by Update Server ( and server compare ) and by the worker mirror ( when it is on, or Sync worker files ). Workers without the mirror download from the default repo. A private repo needs the GitHub Token for the mirror, Update Server uses this server's copy of the repo for a private one.">
+                                <button type="button" class="cmd-btn secondary token-clear-btn" id="worker-mirror-repo-default" title="Put the default location back in the box ( RIGCONTROL_UPDATE_LOCATION in the server .env, greenfirn/RigControl-public unless you changed it ). Press Apply to use it.">Default</button>
                             <div class="fs-apply-to-group">
-                                <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-history-toggle" title="Update locations that passed Save and test: pick one to put it in the box ( press Save and test to use it )">&#9662;</button>
+                                <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-history-toggle" title="Update locations that passed Save: pick one to put it in the box ( press Apply to use it )">&#9662;</button>
                                 <div class="fs-apply-to-list hidden" id="worker-mirror-repo-history-list"></div>
                             </div>
-                            <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-default" title="Put the default location back in the box ( RIGCONTROL_UPDATE_LOCATION in the server .env, greenfirn/RigControl-public unless you changed it ). Press Save and test to use it.">Default</button>
-                            <button type="button" class="cmd-btn secondary" id="worker-mirror-repo-save" title="Save the update location and check it: its SHA256SUMS must download and list the install scripts. It tries without the GitHub Token first, then with it, and saves whether this location needs the token: the worker mirror sends the token only when it does.">Save and test</button>
 </div>
 </div>
                         <div class="settings-row-horizontal settings-row-narrow">
-                            <button type="button" class="cmd-btn secondary" id="worker-mirror-sync" title="Check GitHub SHA256SUMS now and download the repo when it changed">Sync worker files</button>
-                            <button type="button" class="cmd-btn secondary" id="worker-mirror-sync-miners" title="Download the miners of the miner templates ( Linux and Windows, newest known version ) to the server now and verify them, so the workers get them without waiting. Miners that are not in the templates with a download link are saved when a worker first installs them.">Sync miner versions</button>
                         </div>
                         <label class="checkbox-label" title="On: Update Agent, Update Watchdog, Miner-control, Scheduler and Fan-curve installs download from this dashboard server instead of GitHub. The server first checks the repo SHA256SUMS and downloads the repo from GitHub only when it changed, every file is verified against SHA256SUMS. Workers need the server ca.crt ( /etc/rigcontrol/ca.crt, C:\rigcontrol\ca.crt on Windows ) and must reach this server on the dashboard HTTPS port. Needs Update Server > caddy once.">
                             <input type="checkbox" id="worker-mirror-enabled"> <span class="checkbox-text">Worker scripts: download from this server ( agent, watchdog, Miner-control, scheduler, fan )</span>
@@ -4440,33 +4413,19 @@
                                                 <label class="checkbox-label" title="The server always verifies the sha256 of every miner download ( GitHub release digest or the template checksum file ) and refuses a file that does not match. Leave this unchecked ( default ) for less GitHub traffic: the transfer to the worker is TLS, so the worker does not need to check again. Check it to have each worker also verify the file itself, as it does for a direct download ( one extra GitHub / checksum request per worker per install ).">
                             <input type="checkbox" id="worker-mirror-verify"> <span class="checkbox-text">Workers also verify the sha256 of miner downloads</span>
                         </label>
-                        <div class="input-help">Update Server and the server compare use the Update location. A private repo needs the Update location token ( Settings > Server > GitHub Token ): Update Server then downloads from this server's own copy of the repo ( the dashboard worker needs /etc/rigcontrol/ca.crt ).</div>
+                        <div class="input-help">Update Server and the server compare use the Update location. A private repo needs the Update location token ( Settings > Server > Tokens ): Update Server then downloads from this server's own copy of the repo ( the dashboard worker needs /etc/rigcontrol/ca.crt ).</div>
                     </div>
                 </div>
                 <div class="color-scheme-style-row">
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">Push to workers</div>
                         <div class="settings-row-horizontal settings-row-narrow">
-                            <div class="field-group fs-apply-to-group svc-apply-to" data-key="push">
-                                <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" id="worker-push-toggle" title="Choose the workers Push agent update and Push miner versions act on. All workers are chosen by default. -Workers- ( nothing chosen ) uses the workers selected in the main list for the push buttons.">Workers</button>
-                                <div class="fs-apply-to-list hidden svc-apply-to-list">
-                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
-                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
-                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
-                                    <div class="fs-apply-to-sep"></div>
-                                    <div class="fs-apply-to-workers svc-apply-to-workers"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="settings-row-horizontal settings-row-narrow">
-                            <button type="button" class="cmd-btn secondary" id="worker-push-agent" title="Update the agent on the ticked workers now ( Windows, full Linux and Pi limited are told apart from what each worker reports; offline workers are skipped ). The agents keep their settings and restart when done. Uses the mirror when it is on.">Push agent update</button>
-                            <button type="button" class="cmd-btn secondary" id="worker-push-miners" title="Install the miner of each ticked Linux worker's flightsheet now ( its flightsheet version, else the latest ), from the server cache when miner downloads are on. Nothing is stopped or restarted: the running miner keeps running and uses the new version at its next restart. Needs the Miner-control update on the worker. Windows workers are skipped.">Push miner versions</button>
                         </div>
                         <label class="checkbox-label" title="Off ( default ): the miner is installed but not restarted, it runs the new version at its next restart. On: where the install put a new miner version, that worker's miner-control service ( cpu / gpu / aux ) is restarted, which interrupts mining for a moment. Workers whose miner is already up to date are not restarted.">
-                            <input type="checkbox" id="worker-push-restart"> <span class="checkbox-text">Push miner versions: restart the miner when it was updated</span>
+                            <input type="checkbox" id="worker-push-restart"> <span class="checkbox-text">Restart the miner when it was updated</span>
                         </label>
                         <label class="checkbox-label" title="Also restart the container miners ( the same EXPERIMENTAL function as the toolbar Restart: workers that mine from docker containers, \"sudo docker restart\" of the containers the agent flags as running a miner; needs the agent update ). Only works together with the restart checkbox above. Interrupts container miners for a moment.">
-                            <input type="checkbox" id="worker-push-containers"> <span class="checkbox-text">Push miner versions: include container miners with the restart</span>
+                            <input type="checkbox" id="worker-push-containers"> <span class="checkbox-text">Include container miners with the restart</span>
                         </label>
                     </div>
                 </div>
@@ -4498,7 +4457,7 @@
                             <div class="miner-check-row">
                                 <label>Miners to update:</label>
                                 <div class="field-group fs-apply-to-group miner-skip-wrap" id="miner-skip-wrap">
-                                    <button type="button" class="fs-apply-to-toggle" id="miner-skip-toggle" title="The miners that are checked for new versions and auto updated ( the checkbox update of miners.json, the server cache and the workers ). Untick a miner you do not want auto updated: it is not looked up, not reported as newer and its miners.json version is left as it is. All ticked by default. Press Save after changing it.">All miners</button>
+                                    <button type="button" class="fs-apply-to-toggle" id="miner-skip-toggle" title="The miners that are checked for new versions and auto updated ( the checkbox update of miners.json, the server cache and the workers ). Untick a miner you do not want auto updated: it is not looked up, not reported as newer and its miners.json version is left as it is. All ticked by default. Press Apply after changing it.">All miners</button>
                                     <div class="fs-apply-to-list hidden" id="miner-skip-list">
                                         <div class="fs-apply-to-item fs-apply-to-special" id="miner-skip-all" title="Check and auto update every miner">-Select All-</div>
                                         <div class="fs-apply-to-sep"></div>
@@ -4506,7 +4465,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="input-help">GitHub rate limit token: see Settings > Server > GitHub Token</div>
+                            <div class="input-help">GitHub rate limit token: see Settings > Server > Tokens</div>
                             <div class="input-help" id="miner-check-status"></div>
                         </div>
                         <div class="color-scheme-group-title" style="margin-top:14px">Miner version updates to the workers</div>
@@ -4544,25 +4503,11 @@
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">GitHub Token</div>
                         <div class="miner-check-box">
-                            <div class="input-help">Optional. A GitHub token ( no scopes ) raises the GitHub rate limit for the server's lookups ( Settings > Server > Updates, Settings > Miners > Templates > Miner version update ) and, applied to workers, for their miner downloads.</div>
+                            <div class="input-help">Optional. A GitHub token ( no scopes ) raises the GitHub rate limit for the server's lookups ( Settings > Workers > Updates, Settings > Miners > Templates > Miner version update ) and, applied to workers, for their miner downloads.</div>
                             <div class="miner-check-row">
                                 <label for="miner-check-token">GitHub token</label>
-                                <input type="password" id="miner-check-token" class="fs-field-input miner-check-token" autocomplete="off" spellcheck="false" placeholder="not set" title="Optional. A GitHub personal access token ( no scopes needed ) raises the GitHub API rate limit for every GitHub lookup the dashboard makes. Get one on github.com: click your profile picture > Settings > Developer settings > Personal access tokens > Tokens ( classic ) > Generate new token ( classic ), leave every scope unticked, set an expiry and copy the token shown once. Saved in the server's rigcontrol_config.json, never sent back to the dashboard. Save with the box empty to remove it.">
-                                <button type="button" class="cmd-btn" id="btn-miner-check-token-save" title="Save the GitHub token on the server">Save token</button>
-                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-test" title="Ask GitHub if the token works and how many requests are left this hour. Tests what is typed in the box, or the saved token when the box is empty.">Test token</button>
-                            </div>
-                            <div class="miner-check-row">
-                                <div class="field-group fs-apply-to-group svc-apply-to" data-key="gh">
-                                    <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the Apply token button acts on. Defaults to whatever's selected in the main worker list.">Workers</button>
-                                    <div class="fs-apply-to-list hidden svc-apply-to-list">
-                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
-                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
-                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
-                                        <div class="fs-apply-to-sep"></div>
-                                        <div class="fs-apply-to-workers svc-apply-to-workers"></div>
-                                    </div>
-                                </div>
-                                <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-apply" title="Sends the saved GitHub token to the chosen workers: it is set as GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf and used by miner downloads and version lookups on the worker ( raises the GitHub rate limit there ). With no token saved the line is removed from the workers. The token is sent in a command to the workers.">Apply token to workers</button>
+                                <input type="password" id="miner-check-token" class="fs-field-input miner-check-token" autocomplete="off" spellcheck="false" placeholder="not set" title="Optional. A GitHub personal access token ( no scopes needed ) raises the GitHub API rate limit for every GitHub lookup the dashboard makes. Get one on github.com: click your profile picture > Settings > Developer settings > Personal access tokens > Tokens ( classic ) > Generate new token ( classic ), leave every scope unticked, set an expiry and copy the token shown once. Saved in the server's rigcontrol_config.json, never sent back to the dashboard. An empty box is left as it is, use Clear GitHub token to remove it.">
+                                <button type="button" class="cmd-btn secondary token-clear-btn" id="btn-miner-check-token-clear" title="Remove the saved GitHub token from the server">Clear</button>
                             </div>
                             <div class="input-help" id="github-token-status"></div>
                         </div>
@@ -4570,7 +4515,7 @@
                     <div class="color-scheme-group server-settings-group">
                         <div class="color-scheme-group-title">Update location token ( private repo )</div>
                         <div class="miner-check-box">
-                            <div class="input-help">Optional. Only for an Update location that is a private repo ( Settings > Server > Updates ): a token that can read that repo ( classic: repo scope, fine-grained: that repo with Contents: Read ). Used by Save and test and the worker file sync. Without one the general GitHub token above is tried.</div>
+                            <div class="input-help">Optional. Only for an Update location that is a private repo ( Settings > Workers > Updates ): a token that can read that repo ( classic: repo scope, fine-grained: that repo with Contents: Read ). Used by Save and the worker file sync. Without one the general GitHub token above is tried.</div>
                             <div class="miner-check-row">
                                 <label for="worker-repo-test-repo">Repo</label>
                                 <input type="text" id="worker-repo-test-repo" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="owner/repo ( empty = the Update location )" title="The repo Test token checks ( owner/repo or owner/repo@branch ). Empty: the saved Update location. Only the test uses it, it is not saved.">
@@ -4578,9 +4523,7 @@
                             <div class="miner-check-row">
                                 <label for="worker-repo-token">Token</label>
                                 <input type="password" id="worker-repo-token" class="fs-field-input" autocomplete="off" spellcheck="false" placeholder="not changed" title="Saved on the server, never shown again">
-                                <button type="button" class="cmd-btn" id="btn-worker-repo-token-save" title="Save the token on the server for the Update location">Save token</button>
-                                <button type="button" class="cmd-btn secondary" id="btn-worker-repo-token-test" title="Check that the token can read the Update location repo ( its SHA256SUMS ). Tests what is typed in the box, or the saved token when the box is empty. Nothing is saved by the test.">Test token</button>
-                                <button type="button" class="cmd-btn secondary" id="btn-worker-repo-token-clear" title="Remove the saved Update location token">Clear</button>
+                                <button type="button" class="cmd-btn secondary token-clear-btn" id="btn-worker-repo-token-clear" title="Remove the saved Update location token">Clear</button>
                             </div>
                             <div class="input-help" id="worker-repo-token-status"></div>
                         </div>
@@ -4644,13 +4587,46 @@
                         <button type="button" class="cmd-btn" id="btn-docs-reload" title="Load this page again from GitHub">Reload</button>
                         <a id="docs-open-github" class="docs-open-github" href="https://github.com/greenfirn/RigControl-public" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
                     </div>
-                    <div class="input-help hidden" id="docs-location-note">The copy-paste commands on these pages download from raw.githubusercontent.com without a token, so they only work if this repo is public ( the install, update and miner script commands for the agent, watchdog, fan curve, miner-control and the server ). For a private repo use the dashboard buttons instead: Update Server ( uses the Update location token ) and the worker updates ( Update Agent, Push miner versions, through the server mirror, turn it on in Settings > Server > Updates ).</div>
+                    <div class="input-help hidden" id="docs-location-note">The copy-paste commands on these pages download from raw.githubusercontent.com without a token, so they only work if this repo is public ( the install, update and miner script commands for the agent, watchdog, fan curve, miner-control and the server ). For a private repo use the dashboard buttons instead: Update Server ( uses the Update location token ) and the worker updates ( Update Agent, Push miner versions, through the server mirror, turn it on in Settings > Workers > Updates ).</div>
                     <div class="docs-viewer-status input-help" id="docs-viewer-status">Loaded live from GitHub ( needs internet access in this browser )</div>
                     <div class="docs-md" id="docs-viewer"></div>
                 </div>
                     </div>
             </div>
-                    <div class="tab-toolbar-frame backups-toolbar-frame hidden" id="backups-toolbar-frame">
+            </div>
+            </div>
+                </div>
+            <div class="cmd-footer settings-footer" id="settings-footer">
+                <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="templates-toolbar-frame" data-for="templates">
+                <div class="server-toolbar server-toolbar-wrap">
+                    <div class="quick-actions-row">
+                    <button class="cmd-btn send-it" id="btn-templates-config-apply" title="Validate as JSON and save this content to static/config/templates.json on the server">Apply</button>
+                        <button class="cmd-btn secondary" id="btn-templates-config-reload" title="Load the saved templates.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
+                    </div>
+                </div>
+                </div>
+                <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="miners-toolbar-frame" data-for="miners">
+                <div class="server-toolbar server-toolbar-wrap">
+                    <div class="quick-actions-row">
+                    <button class="cmd-btn send-it" id="btn-miners-config-apply" title="Validate as JSON and save this content to static/config/miners.json on the server">Apply</button>
+                        <button class="cmd-btn secondary" id="btn-miners-config-reload" title="Load the saved miners.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
+                        <button class="cmd-btn secondary" id="btn-templates-add-miner" title="Add or edit a known miner template ( pool command line, api, install link, log scraping ) in the miners.json text below">Add/Edit miner template</button>
+                        <button class="cmd-btn secondary" id="btn-templates-update-versions" title="Look up the latest GitHub release of each known miner ( built-in miners, and templates whose install_url is a GitHub release link ) and set the template version in the miners.json text below. Nothing is saved until Apply. The template version is the FALLBACK version: a worker uses it only when the latest-version lookup ( MINER_LATEST_VERSIONS ) is off, or GitHub can not be reached for a miner that is not installed yet, and the flightsheet Miner version box is empty. With the lookup on ( the default ) the worker installs the latest release itself. Flightsheets get the new version when they are saved again.">Miner version update</button>
+                        <button class="cmd-btn secondary" id="btn-templates-copy-api-cmd" title="Copy a command to the clipboard that writes the api host / port of every known miner template ( the miners.json text below ) into /etc/rigcontrol/rigcontrol-agent.conf as <MINER>_API_HOST / <MINER>_API_PORT. Run it on a worker that mines in a container ( the miner is not started by a flightsheet ), so the agent knows where to read the miner stats. An existing line for the same key is updated in place, a missing one is added, nothing else is touched. The agent uses these lines first only for a miner that runs in a docker container, a miner started by a flightsheet keeps its flightsheet port. The agent reads the conf live, no restart.">Copy api cmd</button>
+                    </div>
+                </div>
+                </div>
+                <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="mappings-toolbar-frame" data-for="mappings">
+                <div class="server-toolbar server-toolbar-wrap">
+                    <div class="quick-actions-row">
+                    <button class="cmd-btn send-it" id="btn-mappings-config-apply" title="Validate as JSON and save this content to static/config/mappings.json on the server">Apply</button>
+                        <button class="cmd-btn secondary" id="btn-mappings-config-reload" title="Load the saved mappings.json from the server into the box above, discarding any edits not yet saved with Apply ( undo ). The dashboard itself is not changed">&#10227; Load from server</button>
+                        <button class="cmd-btn secondary" id="btn-templates-add-algocoin" title="Add, edit or delete algo to coin entries ( flightsheet_derivation.algo_to_coin ) in the mappings.json text below">Add/Edit algo coin</button>
+                        <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the mappings.json text below">Add/Edit pool coin hint</button>
+                    </div>
+                </div>
+                </div>
+                    <div class="tab-toolbar-frame backups-toolbar-frame hidden" id="backups-toolbar-frame" data-for="backups">
                         <div class="backups-toolbar">
                             <div class="backups-toolbar-group backups-toolbar-first">
                                 <button class="cmd-btn secondary" id="btn-backups-check-config">Check Config</button>
@@ -4687,32 +4663,79 @@
                             <div class="input-help backups-accesskeys-hint backups-hint-right">* Database actions take some time to complete, and confirm</div>
                         </div>
                     </div>
-            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="server-toolbar-frame">
+            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="server-toolbar-frame" data-for="server">
                 <div class="server-toolbar">
                 <div class="footer-buttons-left">
+                    <button class="cmd-btn ok" id="btn-refresh-save" title="Apply all the server settings on this tab: refresh, offline, commands, SMS numbers and notifications">Apply</button>
+                        <button type="button" class="cmd-btn secondary" id="btn-clear-pending-cmds" title="Stop waiting for the selected worker (or all workers), the command is not re-sent">Clear</button>
                     <button class="cmd-btn secondary" id="btn-refresh-now" title="Send refresh to all workers">⟳ Refresh Now</button>
                     <button class="cmd-btn secondary" id="btn-offline-ping-now" title="Manually trigger offline ping">⏰ Ping Now</button>
                     <button class="cmd-btn secondary" id="btn-test-notification" title="Send test notification">📧 Test Alert</button>
                 </div>
                 <span id="advanced-settings-status" class="stats-status"></span>
+                </div>
+            </div>
+            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="updates-toolbar-frame" data-for="updates">
+                <div class="server-toolbar server-toolbar-wrap">
+                <div class="footer-buttons-left">
+                    <button type="button" class="cmd-btn ok" id="worker-mirror-save" title="Apply everything on this page: the update location ( then it is checked: its SHA256SUMS must download and list the install scripts ), the three download options and the Push to workers worker list">Apply</button>
+                    <button type="button" class="cmd-btn secondary" id="worker-mirror-sync" title="Check GitHub SHA256SUMS now and download the repo when it changed">Sync worker files</button>
+                    <button type="button" class="cmd-btn secondary" id="worker-mirror-sync-miners" title="Download the miners of the miner templates ( Linux and Windows, newest known version ) to the server now and verify them, so the workers get them without waiting. Miners that are not in the templates with a download link are saved when a worker first installs them.">Sync miner versions</button>
+                </div>
                 <div class="footer-buttons-right">
-                    <button class="cmd-btn ok" id="btn-refresh-save" title="Apply all the server settings on this tab: refresh, offline, commands, SMS numbers and notifications">Apply</button>
+                    <div class="field-group fs-apply-to-group svc-apply-to" data-key="push">
+                                <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" id="worker-push-toggle" title="Choose the workers Push agent update and Push miner versions act on. All workers are chosen by default. -Workers- ( nothing chosen ) uses the workers selected in the main list for the push buttons.">Workers</button>
+                                <div class="fs-apply-to-list hidden svc-apply-to-list">
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                    <div class="fs-apply-to-sep"></div>
+                                    <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                                </div>
+                            </div>
+                    <button type="button" class="cmd-btn secondary" id="worker-push-agent" title="Update the agent on the ticked workers now ( Windows, full Linux and Pi limited are told apart from what each worker reports; offline workers are skipped ). The agents keep their settings and restart when done. Uses the mirror when it is on.">Push agent update</button>
+                    <button type="button" class="cmd-btn secondary" id="worker-push-miners" title="Install the miner of each ticked Linux worker's flightsheet now ( its flightsheet version, else the latest ), from the server cache when miner downloads are on. Nothing is stopped or restarted: the running miner keeps running and uses the new version at its next restart. Needs the Miner-control update on the worker. Windows workers are skipped.">Push miner versions</button>
                 </div>
                 </div>
             </div>
-            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="minerversions-toolbar-frame">
+            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="tokens-toolbar-frame" data-for="githubtoken">
+                <div class="server-toolbar server-toolbar-wrap">
+                <div class="footer-buttons-left">
+                    <button type="button" class="cmd-btn ok" id="btn-tokens-save" title="Apply the tokens typed in the boxes on this page ( the GitHub token and the Update location token ), an empty box is left as it is. To remove a saved token use its Clear button.">Apply</button>
+                    <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-test" title="Ask GitHub if the token works and how many requests are left this hour. Tests what is typed in the box, or the saved token when the box is empty.">Test GitHub token</button>
+                    <button type="button" class="cmd-btn secondary" id="btn-worker-repo-token-test" title="Check that the token can read the Update location repo ( its SHA256SUMS ). Tests what is typed in the box, or the saved token when the box is empty. Nothing is saved by the test.">Test update token</button>
+                    <div class="field-group fs-apply-to-group svc-apply-to" data-key="gh">
+                                    <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the Apply token button acts on. Defaults to whatever's selected in the main worker list.">Workers</button>
+                                    <div class="fs-apply-to-list hidden svc-apply-to-list">
+                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                                        <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                        <div class="fs-apply-to-sep"></div>
+                                        <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                                    </div>
+                                </div>
+                    <button type="button" class="cmd-btn secondary" id="btn-miner-check-token-apply" title="Sends the saved GitHub token to the chosen workers: it is set as GITHUB_TOKEN in /etc/rigcontrol/rigcontrol-agent.conf and used by miner downloads and version lookups on the worker ( raises the GitHub rate limit there ). With no token saved the line is removed from the workers. The token is sent in a command to the workers.">Apply GitHub token to workers</button>
+                </div>
+                </div>
+            </div>
+            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="general-toolbar-frame" data-for="general">
                 <div class="server-toolbar">
                 <div class="footer-buttons-left">
-                    <button type="button" class="cmd-btn ok" id="btn-miner-check-save" title="Save the check setting">Save</button>
+                    <button type="button" class="cmd-btn secondary" id="btn-reset-browser-data" title="Clear everything this browser has saved for the dashboard (themes, column widths, filters, preferences) and reload">Reset browser data</button>
+                </div>
+                </div>
+            </div>
+            <div class="tab-toolbar-frame settings-bottom-toolbar hidden" id="minerversions-toolbar-frame" data-for="minerversions">
+                <div class="server-toolbar">
+                <div class="footer-buttons-left">
+                    <button type="button" class="cmd-btn ok" id="btn-miner-check-save" title="Apply the settings on this page: the check settings, the miners to update and the automatic update options">Apply</button>
                     <button type="button" class="cmd-btn secondary" id="btn-miner-check-run" title="Look up the latest miner releases now, then run the automatic updates that are ticked">Check now</button>
                 </div>
                 </div>
             </div>
-                </div>
+            </div>
             </div>
         </div>
-    </div>
-    </div>
     <div class="info-panels-list hidden" id="info-panels-list"></div>
 </body>
 </html>

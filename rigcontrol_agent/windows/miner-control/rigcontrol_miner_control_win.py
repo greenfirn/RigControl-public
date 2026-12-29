@@ -424,7 +424,7 @@ def _conf_value(key):
 
 
 def _miner_mirror():
-    """( base, ssl context ) when Settings > Server > Updates > miner downloads is on at the dashboard server, else ( "", None ). Asked once"""
+    """( base, ssl context ) when Settings > Workers > Updates > miner downloads is on at the dashboard server, else ( "", None ). Asked once"""
     if _MIRROR["checked"]:
         return _MIRROR["base"], _MIRROR["ctx"]
     _MIRROR["checked"] = True

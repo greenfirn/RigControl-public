@@ -1,5 +1,131 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Main page: removed the unused count in the Name header
+
+**What:** Removed the code in `updateSelectButton` that wrote "Name ( N )" into the Name column header. The new "N selected" label next to the select button replaces it. The header stays "Name".
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Main page: selected count label
+
+**What:** A label "N selected" sits left of the select / unselect button and shows when more than one worker is selected.
+
+**Verified:** `node --check` only, not looked at in a browser. The count is the selected workers the dashboard knows, whatever the filter shows.
+
+## Settings > Backups: button text no longer wraps
+
+**What:** Buttons in the Backups toolbar keep their text on one line (`white-space: nowrap`).
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings: Raw Content boxes fill the full width
+
+**What:** The Raw Content text boxes of Templates, Miners and Mappings stretch over the whole content width, the file name label above each box is hidden and the section has no extra padding or margin.
+
+**Verified:** CSS only, not looked at in a browser. I could not see which space you meant, so if some is left, tell me where.
+
+## Settings: up arrow pinned to the bottom of the content (Templates, Miners, Mappings)
+
+**What:** The up arrow of the three panels is now pinned (sticky) left aligned to the bottom of the visible content area, instead of following the content. Replaces the flex-fill attempt from the entry before.
+
+**Verified:** CSS only, not looked at in a browser.
+
+## Settings: Reload and Clear buttons right of Apply
+
+**What:** The Reload buttons of Templates, Miners and Mappings (load from the server) and the Clear button of Server > General (clear pending commands) now sit directly right of Apply instead of at the far right.
+
+**Verified:** HTML nesting check. Not looked at in a browser.
+
+## Miners > Versions: dashboard worker not selected by default
+
+**What:** As long as the Miners > Versions worker selector has never been applied, the worker that runs the dashboard ( reports the rigcontrol-ws container ) is left out, both in the selector and in the server's automatic miner update. Once you press Apply, the saved list is used as it is, so you can tick the dashboard worker again. Server change in both servers ( `_auto_exclude_default` ): needs `--update --all` on the Pi and a server restart on Windows.
+
+**Verified:** AST parse of both servers. Not run against a live server or looked at in a browser. A saved list from an earlier Apply is not changed.
+
+## Settings: footer toolbars aligned with the content above
+
+**What:** The toolbars at the bottom of Settings now start at the right edge of the sidebar, lined up with the content above (left padding 166px = sidebar 150px + content padding 16px, right padding 16px). The grey line above them still runs border to border.
+
+**Verified:** CSS only, not looked at in a browser. If the sidebar width changes, the 166px must change with it.
+
+## Workers > Updates: Default button right of the location textbox
+
+**What:** The Default button moved from the bottom toolbar to the right of the Update location textbox (before the history button).
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser.
+
+## Settings: worker selectors moved into the toolbar before their buttons
+
+**What:** The workers selector for Push to workers (Workers > Updates) now sits in the toolbar before Push agent update / Push miner versions, and the selector for the GitHub token (Server > Tokens) sits before the button that sends the token to workers. Its list opens upward from the footer. The selector for the automatic update (Versions) stays in the content because no toolbar button uses it.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser; the selector open/close and upward list are untested.
+
+## Settings > Server > Tokens: Clear buttons next to their textboxes
+
+**What:** The two Clear buttons (GitHub token, Update location token) moved out of the bottom toolbar to the right of the textbox they clear, and are now labelled Clear. Also removed two stray closing div tags at the end of index.html.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser.
+
+## Settings: Save buttons renamed Apply, every Apply button at the far left
+
+**What:** The Save buttons in Workers > Updates, Miners > Versions and Server > Tokens are now called Apply, and the related status and help texts and the private repo token guide say Apply. The Apply button of Server > General, Templates, Miners and Mappings moved from the right group to the first position at the far left of its toolbar, so Apply is the first button in every Settings toolbar that has one.
+
+**Verified:** `node --check static/js/app.js` and an HTML nesting check. Not looked at in a browser.
+
+## Push miner versions checkboxes moved to the Push to workers group
+
+**What:** "Restart the miner when it was updated" and "Include container miners with the restart" are back in the content, at the bottom of the Push to workers group ( they are options of Push miner versions, not buttons ). The toolbar keeps the two Push buttons.
+
+**Verified:** the HTML nesting; not looked at in a browser.
+
+## Updates toolbar: the two checkboxes say they are for Push miner versions
+
+**What:** "Restart updated miners" and "Include container miners" are now labelled "Push miners: restart updated miners" and "Push miners: include container miners". Label text only.
+
+**Verified:** not looked at in a browser.
+
+## Backups toolbar in two rows
+
+**What:** row 1: Check Config, Test DB Connection, Import Access Keys, then Preview Items with the Local / DynamoDB toggle and Refresh; row 2: Import missing entries only, Backup, Restore, Delete. CSS only, the hint line stays below.
+
+**Verified:** not looked at in a browser. The Backups toolbar has many older layout rules, this one is the last and most specific, so a leftover old rule could still change the spacing.
+
+## Templates / Miners / Mappings: the scroll up button is at the bottom of the content
+
+**What:** the "scroll to the top" button of the three JSON editor sections moved out of the footer toolbar to the bottom of the content area ( where it was before the footer rework ). The scroll to the bottom button stays at the top of the content.
+
+**Verified:** not looked at in a browser; the HTML nesting is unchanged ( the button sits in a new row at the end of each panel ).
+
+## Fix: extra border around the Versions toolbar
+
+**What:** an old rule that forced a border on `#minerversions-toolbar-frame` is removed, so the Versions toolbar looks like the others ( the footer line only ).
+
+**Verified:** not looked at in a browser.
+
+## Settings > Docs: no border around the page
+
+**What:** the docs page no longer has its own border, radius or background and uses more of the height ( 72vh, was 62vh ); the sidebar and footer lines are the frame. CSS only.
+
+**Verified:** not looked at in a browser. The height is a viewport fraction, not a true fill of the dialog.
+
+## Fix: Settings footer was hidden on the tab it was opened from
+
+**What:** the footer of the Settings dialog decided whether to show before the section toolbars were switched, so it stayed hidden for the newly chosen section ( e.g. Browser ). The check now runs after the toolbars are switched.
+
+**Verified:** `node --check`. Not run in a browser.
+
+## Settings: one toolbar per section as a footer, grey lines instead of boxes, Save batches the settings
+
+**What:** ( 1 ) The bottom toolbars are now one footer under the whole Settings dialog ( `#settings-footer`, one bar per section, like the Status Log ): a grey line from border to border; the sidebar is separated by a grey vertical line and the content frame boxes are gone. ( 2 ) Every button of a section is in its toolbar: Browser ( Reset browser data ), Workers > Updates ( Save, Default, Sync worker files, Sync miner versions, Restart updated miners / Include container miners checkboxes, Push agent update, Push miner versions ), Miners ( Templates: Add/Edit, Update versions, Copy api cmd, Reload, Apply; Mappings: Add/Edit, Reload, Apply; Versions: Save, Check now ), Server ( General: Refresh Now, Ping Now, Test Alert, Clear, Apply; Templates: Reload, Apply; Tokens: Save, Test GitHub token, Test update token, Apply GitHub token to workers, Clear GitHub token, Clear update token; Backups ). ( 3 ) One Save per section: the update location, the three download options and the Push worker list now wait for the Updates Save ( which also tests the location ); the miner check settings, the miner selector and the auto update options and worker list wait for the Versions Save; the Tokens Save sends the tokens typed in the boxes ( an empty box is left alone, the Clear buttons remove a token ). Changing a setting shows "Unsaved changes, press Save". ( 4 ) Texts that said "Save and test" / "Settings > Server > Updates" / "GitHub Token" now name the new places.
+
+**Verified:** `node --check`, AST parse of the servers and the HTML nesting ( toolbars are siblings of the dialog body, no unclosed tags ). Not looked at in a browser: footer position and wrapping, the sidebar / content borders, and every moved button still working ( their ids and handlers are unchanged, the Save buttons are new ). Not done: the Docs bar ( Back, Reload ) stays on top of the Docs page; the Miner / Algo pick boxes stay in the content next to their lists.
+
+## Settings: left sidebar with grouped sections, Docs open by default
+
+**What:** the two rows of Settings tabs are replaced by a left sidebar ( `#settings-nav` ) with group headings: Docs ( on top, opened every time Settings is opened ), Dashboard ( Browser ), Workers ( Updates ), Miners ( Templates, Mappings, Versions ), Server ( General, Templates, Tokens, Backups ). The panels, their ids and code are unchanged; only the tab bars, `initSettingsMainTabs` and `switchSettingsMainTab` changed. The bottom toolbars ( Server, Backups, Miner Versions ) now sit under the content on the right. New CSS `.settings-layout`, `.settings-nav*`, `.settings-content`.
+
+**Verified:** `node --check`; the HTML nesting parses with the nav, content and toolbars as siblings in the right place. Not looked at in a browser: sidebar width, the frame around the content, and the toolbar placement still need a visual check. The old tab bar CSS is left in place ( still used by other dialogs ).
+
 ## Hover colours follow the name colour they belong to
 
 **What:** unset, the name hover colour is a lighter shade ( 30% white ) of the name colour in use: the name ( link ) colour for normal workers ( already ), and now the dashboard worker's own name colour for the dashboard worker ( was: 2 shades darker than the normal hover colour ), so a theme that sets "Dashboard Worker Name" gets a matching hover. CSS can not read an element's own current text colour for its `color`, so the base is the colour variable every name uses.

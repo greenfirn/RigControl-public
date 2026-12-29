@@ -9042,10 +9042,11 @@ function updateSelectButton() {
     if (btn) {
         btn.textContent = allSelected ? "☑" : "☐";
     }
-    const nameHead = document.getElementById("rig-header-name");
-    if (nameHead) {
-        const nSel = eligible.filter((name) => selectedRigs.has(name)).length;
-        nameHead.textContent = nSel > 0 ? `Name ( ${nSel} )` : "Name";
+    const selLbl = document.getElementById("selected-count-label");
+    if (selLbl) {
+        const nSelAll = Array.from(selectedRigs).filter((n) => rigsState[n]).length;
+        selLbl.textContent = `${nSelAll} selected`;
+        selLbl.classList.toggle("hidden", nSelAll < 2);
     }
     const headerCb = document.getElementById("rig-select-all-checkbox");
     if (headerCb) {
@@ -10386,18 +10387,11 @@ function initUpdateServerJsons() {
     document.addEventListener("mousedown", (e) => { if (dd.open && !dd.contains(e.target)) dd.removeAttribute("open"); });
 }
 function initSettingsMainTabs() {
-    const tabBar = document.getElementById("settings-main-tabs");
-    if (!tabBar || tabBar.dataset.wired) return;
-    tabBar.dataset.wired = "1";
-    tabBar.querySelectorAll(".settings-main-tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            switchSettingsMainTab(btn.dataset.tabPanel);
-        });
-    });
-    document.querySelectorAll("#settings-server-subtabs .settings-main-tab-btn, #settings-miners-subtabs .settings-main-tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            switchSettingsMainTab(btn.dataset.tabPanel);
-        });
+    const nav = document.getElementById("settings-nav");
+    if (!nav || nav.dataset.wired) return;
+    nav.dataset.wired = "1";
+    nav.querySelectorAll(".settings-nav-item").forEach((btn) => {
+        btn.addEventListener("click", () => switchSettingsMainTab(btn.dataset.tabPanel));
     });
 }
 const DOCS_DEFAULT_LOC = "greenfirn/RigControl-public";
@@ -10803,19 +10797,34 @@ async function saveMinerVersionCheck() {
             body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, auto_update: !!document.getElementById("miner-check-auto-update")?.checked, check_templates: !!document.getElementById("miner-check-templates")?.checked, time, skip_miners: Array.from(minerSkip) }),
         });
         if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
+        // the automatic update options of the tab are saved with it
+        const res2 = await fetch(`${API}/api/worker-mirror`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                auto_miners: !!document.getElementById("worker-mirror-auto-miners")?.checked,
+                auto_workers: !!document.getElementById("worker-auto-workers")?.checked,
+                auto_restart: !!document.getElementById("worker-auto-restart")?.checked,
+                auto_containers: !!document.getElementById("worker-auto-containers")?.checked,
+                auto_exclude: Array.from(autoUnticked),
+            }),
+        });
+        if (!res2.ok) throw new Error((await res2.text()) || "HTTP " + res2.status);
         if (st) st.textContent = "Saved";
     } catch (err) {
         if (st) st.textContent = "Save failed ( " + err.message + " )";
     }
 }
-async function saveMinerCheckToken() {
+async function saveMinerCheckToken(clear) {
     const st = document.getElementById("github-token-status");
     const tk = document.getElementById("miner-check-token");
+    const value = clear === true ? "" : (tk ? tk.value.trim() : "");
+    if (clear !== true && !value) return;   // an empty box leaves the saved token as it is, Clear GitHub token removes it
     try {
         const res = await fetch(`${API}/api/miner-version-check/token`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token: tk ? tk.value : "" }),
+            body: JSON.stringify({ token: value }),
         });
         if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
         const d = await res.json();
@@ -12006,18 +12015,8 @@ function coinsAddClose() {
     document.getElementById("coins-add-modal")?.classList.add("hidden");
 }
 function switchSettingsMainTab(tabName) {
-    const serverGroup = tabName === "server" || tabName === "templates" || tabName === "backups" || tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken";
-    const minersGroup = tabName === "miners" || tabName === "mappings";
-    document.querySelectorAll("#settings-main-tabs .settings-main-tab-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tabPanel === (serverGroup ? "server" : minersGroup ? "miners" : tabName));
-    });
-    [["settings-server-subtabs", serverGroup], ["settings-miners-subtabs", minersGroup]].forEach(([id, on]) => {
-        const subBar = document.getElementById(id);
-        if (!subBar) return;
-        subBar.classList.toggle("hidden", !on);
-        subBar.querySelectorAll(".settings-main-tab-btn").forEach((btn) => {
-            btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
-        });
+    document.querySelectorAll("#settings-nav .settings-nav-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tabPanel === tabName);
     });
     document.querySelectorAll("#refresh-modal .settings-main-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
@@ -12064,8 +12063,9 @@ function switchSettingsMainTab(tabName) {
     }
     document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken");
     document.getElementById("backups-toolbar-frame")?.classList.toggle("hidden", tabName !== "backups");
-    document.getElementById("server-toolbar-frame")?.classList.toggle("hidden", tabName !== "server");
-    document.getElementById("minerversions-toolbar-frame")?.classList.toggle("hidden", tabName !== "minerversions");
+    document.querySelectorAll("#refresh-modal .settings-bottom-toolbar[data-for]").forEach((f) => f.classList.toggle("hidden", f.dataset.for !== tabName));
+    const settingsFooter = document.getElementById("settings-footer");
+    if (settingsFooter) settingsFooter.classList.toggle("hidden", !settingsFooter.querySelector(".settings-bottom-toolbar:not(.hidden), .backups-toolbar-frame:not(.hidden)"));
     fitSettingsWidthToBackupsToolbar(tabName === "backups");
     if (tabName === "backups") {
         const previewEl = document.getElementById("backups-preview-textarea");
@@ -13664,8 +13664,8 @@ function detectDashboardServerWorker(names) {
     const hits = ( names || [] ).filter((n) => isDashboardWorker(n));
     return hits.length === 1 ? hits[0] : "";
 }
-// update location for this update only: the saved setting ( first entry, empty value ) or one of the locations that passed Save and test
-async function fillLocationSelect(sel) {   // Default first, then the saved Update location and the locations that passed Save and test, the saved one is selected
+// update location for this update only: the saved setting ( first entry, empty value ) or one of the locations that passed Save
+async function fillLocationSelect(sel) {   // Default first, then the saved Update location and the locations that passed Save, the saved one is selected
     if (!sel) return;
     sel.innerHTML = "";
     const add = (value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; sel.appendChild(o); };
@@ -27521,7 +27521,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initMappingPickSearch();
     document.getElementById("btn-templates-update-versions")?.addEventListener("click", updateTemplatesMinerVersions);
     document.getElementById("btn-miner-check-save")?.addEventListener("click", saveMinerVersionCheck);
-    document.getElementById("btn-miner-check-token-save")?.addEventListener("click", saveMinerCheckToken);
+    document.getElementById("btn-miner-check-token-clear")?.addEventListener("click", () => saveMinerCheckToken(true));
     document.getElementById("btn-coins-save")?.addEventListener("click", saveCoinsConfig);
     document.getElementById("btn-coins-add")?.addEventListener("click", () => coinsAddOpen());
     document.getElementById("btn-coins-add-clear")?.addEventListener("click", coinsAddClear);
@@ -27773,7 +27773,7 @@ function renderRepoHistoryList() {
     if (!workerRepoHistory.length) {
         const none = document.createElement("div");
         none.className = "fs-apply-to-item fs-apply-to-special";
-        none.textContent = "No saved locations yet ( a location is added when Save and test passes )";
+        none.textContent = "No saved locations yet ( a location is added when Save passes )";
         list.appendChild(none);
         return;
     }
@@ -27800,7 +27800,7 @@ function renderRepoHistoryList() {
         row.addEventListener("click", () => {
             if (rep) rep.value = loc;
             list.classList.add("hidden");
-            setUpdatesStatus(`${loc} chosen, press Save and test to use it`);
+            setUpdatesStatus(`${loc} chosen, press Apply to use it`);
         });
         list.appendChild(row);
     });
@@ -27854,40 +27854,24 @@ async function loadWorkerMirror() {
     } catch (e) { console.error("worker mirror status failed", e); }
 }
 onPageReady(function initWorkerMirror() {
-    const cb = document.getElementById("worker-mirror-enabled");
     const btn = document.getElementById("worker-mirror-sync");
-    if (cb) cb.addEventListener("change", async () => {
-        try {
-            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: cb.checked }) });
-            renderWorkerMirror(await res.json());
-        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+    // Updates tab: nothing is saved until the Save button of the toolbar is pressed
+    ["worker-mirror-enabled", "worker-mirror-miners", "worker-mirror-verify"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("change", () => setUpdatesStatus("Unsaved changes, press Apply"));
     });
-    const mcb = document.getElementById("worker-mirror-miners");
-    if (mcb) mcb.addEventListener("change", async () => {
-        try {
-            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ miners: mcb.checked }) });
-            renderWorkerMirror(await res.json());
-        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
-    });
-    [["worker-auto-workers", "auto_workers"], ["worker-auto-restart", "auto_restart"], ["worker-auto-containers", "auto_containers"]].forEach(([id, key]) => {
+    document.getElementById("worker-mirror-repo")?.addEventListener("input", () => setUpdatesStatus("Unsaved changes, press Apply"));
+    // Miner Versions tab: saved with its Save button
+    ["worker-mirror-auto-miners", "worker-auto-workers", "worker-auto-restart", "worker-auto-containers"].forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener("change", async () => {
-            if (key === "auto_containers" && el.checked && !window.confirm("EXPERIMENTAL: container miners\n\nAfter each miner version check the server will restart the container miners ( sudo docker restart of the containers the agent flags as running a miner ) on the ticked workers, without asking, when the restart option is on.\n\nOK = turn it on, Cancel = leave it off.")) {
+        if (!el) return;
+        el.addEventListener("change", () => {
+            if (id === "worker-auto-containers" && el.checked && !window.confirm("EXPERIMENTAL: container miners\n\nAfter each miner version check the server will restart the container miners ( sudo docker restart of the containers the agent flags as running a miner ) on the ticked workers, without asking, when the restart option is on.\n\nOK = turn it on, Cancel = leave it off.")) {
                 el.checked = false;
                 return;
             }
-            try {
-                const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [key]: el.checked }) });
-                renderWorkerMirror(await res.json());
-            } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
+            const st = document.getElementById("miner-check-status");
+            if (st) st.textContent = "Unsaved changes, press Apply";
         });
-    });
-    const acb = document.getElementById("worker-mirror-auto-miners");
-    if (acb) acb.addEventListener("change", async () => {
-        try {
-            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ auto_miners: acb.checked }) });
-            renderWorkerMirror(await res.json());
-        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
     const hTog = document.getElementById("worker-mirror-repo-history-toggle");
     const hList = document.getElementById("worker-mirror-repo-history-list");
@@ -27908,10 +27892,16 @@ onPageReady(function initWorkerMirror() {
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo_token: value }) });
             renderWorkerMirror(await res.json());
             if (rtIn) rtIn.value = "";
-            setUpdatesStatus(value ? "Update location token saved, press Save and test in the Updates tab" : "Update location token removed");
+            setUpdatesStatus(value ? "Update location token saved, press Apply in the Updates section to test the location" : "Update location token removed");
         } catch (e) { alert("Could not save: " + e); }
     };
-    document.getElementById("btn-worker-repo-token-save")?.addEventListener("click", () => { const v = (rtIn?.value || "").trim(); if (!v) { alert("Type the token first"); return; } putRepoToken(v); });
+    document.getElementById("btn-tokens-save")?.addEventListener("click", async () => {
+        const g = (document.getElementById("miner-check-token")?.value || "").trim();
+        const v = (rtIn?.value || "").trim();
+        if (!g && !v) { const st = document.getElementById("github-token-status"); if (st) st.textContent = "Nothing to save: type a token in a box first"; return; }
+        if (g) await saveMinerCheckToken();
+        if (v) await putRepoToken(v);
+    });
     document.getElementById("btn-worker-repo-token-clear")?.addEventListener("click", () => putRepoToken(""));
     document.getElementById("btn-worker-repo-token-test")?.addEventListener("click", async () => {
         const rts = document.getElementById("worker-repo-token-status");
@@ -27924,20 +27914,27 @@ onPageReady(function initWorkerMirror() {
         } catch (e) { if (rts) rts.textContent = "Test failed: " + e; }
     });
     const rep = document.getElementById("worker-mirror-repo");
-    const repBtn = document.getElementById("worker-mirror-repo-save");
+    const repBtn = document.getElementById("worker-mirror-save");
     document.getElementById("worker-mirror-repo-default")?.addEventListener("click", () => {
         if (rep) rep.value = rep.dataset.defaultRepo || "greenfirn/RigControl-public";
+        setUpdatesStatus("Unsaved changes, press Apply");
     });
     if (repBtn && rep) repBtn.addEventListener("click", async () => {
-        const st = document.getElementById("worker-mirror-status");
         repBtn.disabled = true;
-        setUpdatesStatus("saving and testing the update location ...");
+        setUpdatesStatus("saving, then testing the update location ...");
         setActionOutput("Update location: saving and testing ...", false);
         try {
-            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo: rep.value }) });
+            const body = {
+                repo: rep.value,
+                enabled: !!document.getElementById("worker-mirror-enabled")?.checked,
+                miners: !!document.getElementById("worker-mirror-miners")?.checked,
+                verify: !!document.getElementById("worker-mirror-verify")?.checked,
+                push_exclude: Array.from(pushUnticked),
+            };
+            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
             if (!res.ok) {
                 const b = await res.json().catch(() => ({}));
-                alert(b.detail || "Could not save the update location");
+                alert(b.detail || "Could not save");
                 await loadWorkerMirror();
                 return;
             }
@@ -27947,20 +27944,14 @@ onPageReady(function initWorkerMirror() {
             const t = await tr.json().catch(() => ({}));
             const msg = t.message || (tr.ok ? "no answer from the server" : `the server answered ${tr.status} ( ${t.detail || "update the dashboard server: --update --all"} )`);
             const ok = tr.ok && !!t.ok;
-            setUpdatesStatus(`update location saved, ${ok ? "" : "TEST FAILED: "}${msg}`);
+            setUpdatesStatus(`saved, ${ok ? "" : "update location TEST FAILED: "}${msg}`);
             setActionOutput(`Update location: ${ok ? "" : "TEST FAILED: "}${msg}`, !ok);
+            await loadWorkerMirror();
         } catch (e) {
-            setUpdatesStatus("update location test failed: " + e);
+            setUpdatesStatus("save failed: " + e);
         } finally {
             repBtn.disabled = false;
         }
-    });
-    const vcb = document.getElementById("worker-mirror-verify");
-    if (vcb) vcb.addEventListener("change", async () => {
-        try {
-            const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verify: vcb.checked }) });
-            renderWorkerMirror(await res.json());
-        } catch (e) { alert("Could not save: " + e); loadWorkerMirror(); }
     });
     const mbtn = document.getElementById("worker-mirror-sync-miners");
     if (mbtn) mbtn.addEventListener("click", async () => {
@@ -27988,7 +27979,7 @@ onPageReady(function initWorkerMirror() {
     });
 });
 
-// Settings > Server > Updates > Push to workers: a worker checklist ( all ticked by default ), agent update and miner install ( no restart )
+// Settings > Workers > Updates > Push to workers: a worker checklist ( all ticked by default ), agent update and miner install ( no restart )
 function pushMinersCommand(restart) {
     // identical to push_miners_command in the dashboard server. first line of the answer: RESULT: updated=n current=n skipped=n failed=n ( slots ); the exit code is not 0 when a slot failed
     const tail = restart
@@ -28015,16 +28006,14 @@ function saveAutoFromSet() {
     const set = svcApplyTo.auto || new Set();
     autoUnticked.clear();
     if (set.size > 0) pushWorkerNames().filter((n) => !set.has(n)).forEach((n) => autoUnticked.add(n));
-    fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ auto_exclude: Array.from(autoUnticked) }) }).catch((e) => console.error("saving the workers failed", e));
+    const st = document.getElementById("miner-check-status");
+    if (st) st.textContent = "Unsaved changes, press Apply";
 }
 function savePushFromSet() {
     const set = svcApplyTo.push || new Set();
     pushUnticked.clear();
     if (set.size > 0) pushWorkerNames().filter((n) => !set.has(n)).forEach((n) => pushUnticked.add(n));
-    savePushExclude();
-}
-function savePushExclude() {
-    fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ push_exclude: Array.from(pushUnticked) }) }).catch((e) => console.error("saving the workers failed", e));
+    setUpdatesStatus("Unsaved changes, press Apply");
 }
 function pushTargets() {
     return svcTargets("push");
