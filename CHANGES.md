@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Docs tab: note under the location selector
+
+**What:** with a location other than the default chosen, a note under the bar says the copy-paste commands download without a token and only work if the repo is public, and names the dashboard buttons that work for a private repo ( Update Server, the worker updates through the mirror ). Hidden for the default location.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Settings > Docs: repo location selector, default locations replaced in the pages
+
+**What:** a selector at the left of the Docs bar ( Default first, then the saved Update location and the locations that passed Save and test; the saved one is selected ). A chosen location other than greenfirn/RigControl-public loads the pages from it and replaces every default location in the text ( raw links, the copy-paste commands, GitHub links, branch in blob / tree / refs/heads ) with the chosen repo and branch. Public repos load in the browser as before when the location is the default, other locations load through the new `GET /api/docs-file` on the server, which uses the Update location token for a private repo ( the browser cannot send it ). Both servers. The Update Server selector and this one share one list builder.
+
+**Verified:** `node --check`, AST parse of both servers. Not run in a browser or against GitHub. Note: a copied command from a private repo's page still downloads from raw.githubusercontent.com without a token, it only works on a worker for a public repo ( the dashboard buttons add the token / mirror ).
+
 ## Update Server dialog: update location for this update only
 
 **What:** a selector on the line above the buttons: the first entry is always the default location, then the saved Update location and the list of locations that passed Save and test ( the saved one is preselected ). It applies to that Update server or Compare files only, the saved Update location is not changed. The dialog adds a `# UPDATE_LOCATION=` line to the command, the server removes it, checks the location ( public, or private with the update location token ) and rewrites the downloads for it; a location it cannot read stops the update with the reason in Action Output. Both servers.

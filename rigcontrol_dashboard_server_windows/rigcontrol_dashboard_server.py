@@ -5645,6 +5645,26 @@ def server_update_rewrite(command: str, override: Optional[Tuple[str, str, bool]
         i += 1
     out = "\n".join(lines[:i] + [pre] + lines[i:])
     return out.replace("sudo bash", "sudo --preserve-env=RIGCONTROL_RAW_ROOT,RIGCONTROL_ZIP_URL" + (",RIGCONTROL_TOKEN" if private else "") + " bash")
+@router.get("/api/docs-file")
+async def docs_file(repo: str, path: str):
+    """A .md page of an update location for Settings > Docs ( public repo without a token, private with the update location token ): the dashboard page can not send the token itself"""
+    loc = _parse_update_location(repo)
+    if not loc:
+        raise HTTPException(400, "the repo must look like owner/repo ( or owner/repo@branch )")
+    if not re.match(r"^[A-Za-z0-9_.\-/ ]+\.md$", path) or ".." in path.split("/"):
+        raise HTTPException(400, "only .md pages can be opened")
+    url = f"https://raw.githubusercontent.com/{loc[0]}/{loc[1]}/{path.replace(' ', '%20')}"
+    try:
+        data = await asyncio.to_thread(_mirror_http_get, url, "")
+    except Exception as e:
+        tok = _repo_token()
+        if not tok:
+            raise HTTPException(502, f"could not load it ( {e} ), if the repo is private save a token in Settings > Server > GitHub Token")
+        try:
+            data = await asyncio.to_thread(_mirror_http_get, url, tok)
+        except Exception as e2:
+            raise HTTPException(502, f"could not load it ( {e}; with the token: {e2} )")
+    return Response(content=data, media_type="text/plain; charset=utf-8")
 @router.post("/api/worker-mirror/test-location")
 async def worker_mirror_test_location(request: Request):
     """Looks at the saved update location: its SHA256SUMS must download and list the install scripts. Tries without the GitHub Token first, then with it:

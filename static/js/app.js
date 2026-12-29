@@ -10393,8 +10393,33 @@ function initSettingsMainTabs() {
         });
     });
 }
-const DOCS_RAW_BASE = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/";
-const DOCS_GH_BASE = "https://github.com/greenfirn/RigControl-public/blob/main/";
+const DOCS_DEFAULT_LOC = "greenfirn/RigControl-public";
+var DOCS_RAW_BASE = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/";
+var DOCS_GH_BASE = "https://github.com/greenfirn/RigControl-public/blob/main/";
+var docsLoc = { repo: DOCS_DEFAULT_LOC, branch: "main", custom: false };   // the repo the pages are loaded from ( the Docs tab selector )
+function docsShowLocationNote() {
+    document.getElementById("docs-location-note")?.classList.toggle("hidden", !docsLoc.custom);
+}
+function docsSetLocation(text) {
+    const m = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:@([A-Za-z0-9_.\/-]+))?$/.exec(String(text || "").trim());
+    const repo = m ? m[1] : DOCS_DEFAULT_LOC, branch = m && m[2] ? m[2] : "main";
+    docsLoc = { repo, branch, custom: !(repo === DOCS_DEFAULT_LOC && branch === "main") };
+    DOCS_RAW_BASE = `https://raw.githubusercontent.com/${repo}/${branch}/`;
+    DOCS_GH_BASE = `https://github.com/${repo}/blob/${branch}/`;
+    docsCache = {};
+    docsShowLocationNote();
+}
+// every default location in a page ( links, commands ) is replaced with the chosen one
+function docsLocalize(md) {
+    if (!docsLoc.custom) return md;
+    const { repo, branch } = docsLoc;
+    return String(md)
+        .split(DOCS_DEFAULT_LOC + "/main").join(repo + "/" + branch)
+        .split("refs/heads/main").join("refs/heads/" + branch)
+        .split("/blob/main/").join("/blob/" + branch + "/")
+        .split("/tree/main").join("/tree/" + branch)
+        .split(DOCS_DEFAULT_LOC).join(repo);
+}
 var docsCache = {};
 var docsState = { path: "", anchor: "", history: [], loaded: false };
 function docsEsc(t) {
@@ -10595,14 +10620,20 @@ async function docsOpen(path, anchor, opts) {
     docsSetStatus("Loading from GitHub...");
     try {
         if (o.force || docsCache[path] === undefined) {
-            const res = await fetch(DOCS_RAW_BASE + path + (o.force ? "?t=" + Date.now() : ""), { cache: "no-cache" });
-            if (!res.ok) throw new Error("HTTP " + res.status);
+            const res = docsLoc.custom
+                ? await fetch(`${API}/api/docs-file?repo=${encodeURIComponent(docsLoc.repo + (docsLoc.branch === "main" ? "" : "@" + docsLoc.branch))}&path=${encodeURIComponent(path)}`, { cache: "no-cache" })
+                : await fetch(DOCS_RAW_BASE + path + (o.force ? "?t=" + Date.now() : ""), { cache: "no-cache" });
+            if (!res.ok) {
+                let why = "";
+                try { why = (await res.json()).detail || ""; } catch (e) {}
+                throw new Error(why || "HTTP " + res.status);
+            }
             docsCache[path] = await res.text();
         }
         if (docsState.path !== path) return;
-        viewer.innerHTML = docsRenderMarkdown(docsCache[path], path);
+        viewer.innerHTML = docsRenderMarkdown(docsLocalize(docsCache[path]), path);
         viewer.dataset.path = path;
-        docsSetStatus("Loaded live from GitHub: " + path);
+        docsSetStatus("Loaded live from GitHub: " + (docsLoc.custom ? docsLoc.repo + (docsLoc.branch === "main" ? "" : "@" + docsLoc.branch) + " " : "") + path);
         docsScrollToAnchor(anchor);
     } catch (err) {
         viewer.dataset.path = "";
@@ -10632,11 +10663,13 @@ function docsSplitKey(v) {
     const at = String(v).indexOf("#");
     return at >= 0 ? { path: v.slice(0, at), anchor: v.slice(at + 1) } : { path: v, anchor: "" };
 }
-function docsEnsureLoaded() {
+async function docsEnsureLoaded() {
     if (docsState.loaded) return;
     docsState.loaded = true;
     const sel = document.getElementById("docs-select");
     if (!sel) return;
+    const locSel = document.getElementById("docs-location");
+    if (locSel) { await fillLocationSelect(locSel); docsSetLocation(locSel.value); }
     const k = docsSplitKey(sel.value || (sel.options[0] && sel.options[0].value) || "README.md");
     docsOpen(k.path, k.anchor, { noHistory: true });
 }
@@ -10646,6 +10679,11 @@ function initDocsViewer() {
     sel.addEventListener("change", () => {
         const k = docsSplitKey(sel.value);
         docsOpen(k.path, k.anchor, {});
+    });
+    document.getElementById("docs-location")?.addEventListener("change", (e) => {
+        docsSetLocation(e.target.value);
+        docsState.history = [];
+        docsOpen(docsState.path, docsState.anchor, { noHistory: true, force: true });
     });
     document.getElementById("btn-docs-reload")?.addEventListener("click", () => docsOpen(docsState.path, docsState.anchor, { noHistory: true, force: true }));
     document.getElementById("btn-docs-back")?.addEventListener("click", () => {
@@ -13558,12 +13596,11 @@ function detectDashboardServerWorker(names) {
     return hits.length === 1 ? hits[0] : "";
 }
 // update location for this update only: the saved setting ( first entry, empty value ) or one of the locations that passed Save and test
-async function fillUpdateServerLocation() {
-    const sel = document.getElementById("update-server-location");
+async function fillLocationSelect(sel) {   // Default first, then the saved Update location and the locations that passed Save and test, the saved one is selected
     if (!sel) return;
     sel.innerHTML = "";
     const add = (value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; sel.appendChild(o); };
-    add("", "Default");   // until the list is loaded: the default location ( empty = the Update location setting on the server )
+    add("", "Default");   // until the list is loaded ( empty = the default location )
     try {
         const j = await (await fetch(`${API}/api/worker-mirror`)).json();
         const def = j.default_repo || "";
@@ -13576,8 +13613,11 @@ async function fillUpdateServerLocation() {
             seen.add(loc);
             add(loc, loc);
         });
-        sel.value = j.repo && seen.has(j.repo) ? j.repo : def;   // the saved Update location is preselected
+        sel.value = j.repo && seen.has(j.repo) ? j.repo : def;
     } catch (e) { console.error("update location list failed", e); }
+}
+function fillUpdateServerLocation() {
+    return fillLocationSelect(document.getElementById("update-server-location"));
 }
 function updateServerLocationValue() {
     return (document.getElementById("update-server-location")?.value || "").trim();
