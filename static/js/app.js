@@ -755,7 +755,6 @@ const STAT_BANNER_FIT_MAP = {
     stretch: { size: "100% 100%", repeat: "no-repeat" },
     fit: { size: "100% auto", repeat: "no-repeat" },
     tile: { size: "auto", repeat: "repeat" },
-    match: { size: "auto", repeat: "no-repeat" },
 };
 function loadStatBannerSettings() {
     try {
@@ -780,7 +779,7 @@ function applyStatBannerSettings(settings) {
     const root = document.documentElement;
     const image = settings?.image;
     const opacity = typeof settings?.opacity === "number" ? settings.opacity : STAT_BANNER_OPACITY_DEFAULT;
-    const fit = STAT_BANNER_FIT_MAP[settings?.fit] ? settings.fit : STAT_BANNER_FIT_DEFAULT;
+    const fit = STAT_BANNER_FIT_MAP[settings?.fit] ? settings.fit : (settings?.fit === "match" ? "fit" : STAT_BANNER_FIT_DEFAULT);
     const fitCss = STAT_BANNER_FIT_MAP[fit];
     root.style.setProperty("--stat-banner-image", image ? `url("${image}")` : "none");
     root.dataset.statBanner = image ? "1" : "0";
@@ -809,12 +808,12 @@ function positionStatBanner() {
     bar.style.setProperty("--stat-banner-left", `${Math.round(-r.left)}px`);
     bar.style.setProperty("--stat-banner-width", `${winW}px`);
     const bs = loadStatBannerSettings();
-    if (bs?.fit !== "match" || !bs?.image) {
+    if (( bs?.fit !== "fit" && bs?.fit !== "match" ) || !bs?.image) {
         bar.style.removeProperty("--stat-banner-size");
         bar.style.removeProperty("--stat-banner-pos");
         return;
     }
-    // Match wallpaper: same scale and same offset as the wallpaper ( cover, centred ), so a banner cut from the top of the wallpaper continues into it
+    // Fit: same scale and same offset as the wallpaper ( cover, centred ), so the banner, a strip cut from the top of the wallpaper, continues into it in every window shape
     const wp = loadWallpaperSettings();
     statBannerImageSize(bs.image, (bsz) => {
         const doIt = (wsz) => {
@@ -831,6 +830,12 @@ function positionStatBanner() {
 }
 function initStatBannerPosition() {
     positionStatBanner();
+    // the bar moves after the first paint ( fonts, the tiles being filled, a scrollbar appearing, the side nav ): measure again a few times and whenever the page size changes
+    window.addEventListener("load", positionStatBanner);
+    if (document.fonts?.ready) document.fonts.ready.then(positionStatBanner);
+    let n = 0;
+    const timer = setInterval(() => { positionStatBanner(); if (++n >= 20) clearInterval(timer); }, 500);
+    if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(positionStatBanner); ro.observe(document.documentElement); ro.observe(document.body); }
     window.addEventListener("resize", positionStatBanner);
     window.addEventListener("scroll", positionStatBanner, { passive: true });
     document.body.addEventListener("transitionend", (e) => { if (e.propertyName === "padding-left") positionStatBanner(); });

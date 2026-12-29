@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Banner Fit always lines up with the wallpaper
+
+**What:** Fit and Stretch only lined up by chance: the bar position was measured once while the page was still settling, and Stretch scales the image to whatever height the bar has. Fit now always uses the wallpaper's own scale and offset (the old Match wallpaper calculation, that option is removed, a saved Match becomes Fit), so the banner, a strip cut from the top of the wallpaper, continues into it. The position is measured again on load, when fonts are ready, every 0.5 s for the first 10 s, and whenever the page or the bar size changes. Stretch is unchanged and lines up only by luck.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
 ## Banner Fit mode is as wide as the window
 
 **What:** Fit used `contain`, so the image was shrunk to the height of the tiles bar (about 935px wide) and the wallpaper showed on both sides. Fit now uses `100% auto`: the banner is as wide as the window, keeps its shape and is anchored to the top, the bottom is cut when the bar is shorter than the image.
