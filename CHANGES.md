@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## themes/banners/gpu: circuit traces colour variants
+
+**What:** Six colour variants of the circuit traces banner (same layout as `circuit-traces-dark.svg`): `rc-blue`, `rc-deep`, `grey-steel`, `graphite`, `slate-blue`, `ice`.
+
+**Verified:** Rendered and looked at them. Not tried in the dashboard.
+
+## themes/banners/gpu: circuit traces banner in the dark flat colours
+
+**What:** `themes/banners/gpu/circuit-traces-dark.svg` (1920x340): circuit traces in grey with #4fc3f7 solder pads on the dark flat gradient (#16191d to #2c2f38). It is the only GPU mining banner kept, the other five designs were removed.
+
+**Verified:** Rendered and looked at it. Not tried in the dashboard.
+
 ## Theme: Lock banner
 
 **What:** New Lock checkbox next to the banner controls. While it is ticked, opening or applying another theme leaves the banner as it is (no change, no clearing). The lock is a browser setting (`rigcontrol_stat_banner_lock`), it is not part of an exported theme, and Reset removes it.
