@@ -8118,11 +8118,47 @@ def list_theme_images():
                     out.append(p.relative_to(base).as_posix())
     except Exception as e:
         log(f"[ColorSchemes] Error scanning {base}: {e}")
-    return {"images": out}
+    # which theme an image belongs to: by the address of a saved copy ( the file name ends with a hash of the address ) or by the path on the server. When several themes use the same image the most recently saved theme file wins
+    themes: Dict[str, List[str]] = {}
+    try:
+        import urllib.parse
+        by_key: Dict[str, str] = {}
+        by_path: Dict[str, str] = {}
+        files = []
+        for tp in THEMES_DIR.glob("*.json"):
+            try:
+                files.append((tp.stat().st_mtime, tp.name, tp))
+            except Exception:
+                pass
+        for _mt, _fn, tp in sorted(files):   # oldest first, a later theme overwrites an earlier one
+            parsed = _parse_theme_file(tp)
+            if not parsed or not isinstance(parsed[1], dict):
+                continue
+            tname, tdata = parsed
+            for k in ("wallpaperUrl", "infoBannerUrl"):
+                u = tdata.get(k)
+                if not isinstance(u, str) or not u:
+                    continue
+                if u.startswith(("http://", "https://")):
+                    by_key[hashlib.sha1(u.strip().encode("utf-8")).hexdigest()[:10]] = tname
+                m = re.search(r"/api/theme-image\?path=([^&]+)$", u)
+                if m:
+                    by_path[urllib.parse.unquote(m.group(1))] = tname
+        for img in out:
+            name = by_path.get(img)
+            m = re.search(r"-([0-9a-f]{10})\.[A-Za-z0-9]+$", img)
+            if m and not name and m.group(1) in by_key:
+                name = by_key[m.group(1)]
+            if name:
+                themes[img] = [name]
+    except Exception as e:
+        log(f"[ColorSchemes] Error matching themes to images: {e}")
+    return {"images": out, "themes": themes}
 class ThemeImageSaveIn(BaseModel):
     kind: str = "banner"
     url: str = ""
     data: str = ""
+    overwrite: bool = False   # a wallpaper / banner the user just loaded replaces the saved file of the same name, a theme applying it only fills in a missing one
 _THEME_IMAGE_MAX = 20 * 1024 * 1024
 _THEME_IMAGE_EXT_BY_TYPE = {"image/svg+xml": ".svg", "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
 def _theme_image_host_is_public(host: str) -> bool:
@@ -8155,7 +8191,7 @@ def save_theme_image(payload: ThemeImageSaveIn):
             raise HTTPException(status_code=400, detail="Only http(s) image URLs can be saved")
         key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
         stem = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(pu.path).stem)[:30].strip("-._") or kind
-        if dest_dir.is_dir():
+        if dest_dir.is_dir() and not payload.overwrite:
             for existing in dest_dir.glob(f"{kind}-*-{key}.*"):
                 return {"status": "ok", "path": "saved/" + existing.name, "existing": True}
         class _Redirect(urllib.request.HTTPRedirectHandler):
@@ -8196,10 +8232,17 @@ def save_theme_image(payload: ThemeImageSaveIn):
         dest_dir.mkdir(parents=True, exist_ok=True)
         name = f"{kind}-{stem}-{key}{ext}"
         target = dest_dir / name
-        if not target.exists():
+        if payload.overwrite or not target.exists():
             tmp = target.with_name(name + ".tmp")
             tmp.write_bytes(raw)
             os.replace(tmp, target)
+            if payload.overwrite:   # an older copy of the same address with another file type is replaced too
+                for stale in dest_dir.glob(f"{kind}-*-{key}.*"):
+                    if stale.name != name:
+                        try:
+                            stale.unlink()
+                        except Exception:
+                            pass
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not write {dest_dir}: {e}")
     log(f"[ColorSchemes] Saved {kind} image {name} ( {len(raw)} bytes )")

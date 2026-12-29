@@ -874,7 +874,7 @@ function applyThemeDataStatBanner(data) {
 }
 // banner and wallpaper images of the server ( themes/banners ), listed by the dashboard server
 function loadServerThemeImages(cb) {
-    fetch(`${API}/api/theme-images`).then((r) => r.ok ? r.json() : { images: [] }).then((j) => cb(Array.isArray(j?.images) ? j.images : [])).catch(() => cb([]));
+    fetch(`${API}/api/theme-images`).then((r) => r.ok ? r.json() : { images: [] }).then((j) => cb(Array.isArray(j?.images) ? j.images : [], j?.themes || {})).catch(() => cb([], {}));
 }
 function serverThemeImageUrl(path) {
     return `${API}/api/theme-image?path=${encodeURIComponent(path).replace(/%2F/gi, "/")}`;
@@ -883,12 +883,12 @@ function isServerThemeImage(url) {
     return typeof url === "string" && /\/api\/theme-image\?path=/.test(url);
 }
 // keep a copy of any loaded wallpaper / banner on the server ( themes/banners/saved ), then use that copy: it never has to come from the internet again
-async function cacheThemeImage(kind, image) {
+async function cacheThemeImage(kind, image, overwrite) {
     try {
         const res = await fetch(`${API}/api/theme-images`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(image.startsWith("data:") ? { kind, data: image } : { kind, url: image }),
+            body: JSON.stringify(image.startsWith("data:") ? { kind, data: image, overwrite: !!overwrite } : { kind, url: image, overwrite: !!overwrite }),
         });
         if (!res.ok) return "";
         const j = await res.json();
@@ -901,9 +901,9 @@ async function cacheThemeImage(kind, image) {
 function canCacheThemeImage(image) {
     return typeof image === "string" && !isServerThemeImage(image) && ( isHttpUrl(image) || ( /^data:image\//i.test(image) && !/^data:image\/svg\+xml,/i.test(image) ) );
 }
-function cacheWallpaperInBackground(image) {
+function cacheWallpaperInBackground(image, overwrite) {
     if (!canCacheThemeImage(image)) return;
-    cacheThemeImage("wallpaper", image).then((url) => {
+    cacheThemeImage("wallpaper", image, overwrite).then((url) => {
         if (!url) return;
         const cur = loadWallpaperSettings();
         if (cur?.image !== image) return;
@@ -914,9 +914,9 @@ function cacheWallpaperInBackground(image) {
         refreshServerThemeImageLists();
     });
 }
-function cacheStatBannerInBackground(image) {
+function cacheStatBannerInBackground(image, overwrite) {
     if (!canCacheThemeImage(image)) return;
-    cacheThemeImage("banner", image).then((url) => {
+    cacheThemeImage("banner", image, overwrite).then((url) => {
         if (!url) return;
         const cur = loadStatBannerSettings();
         if (cur?.image !== image) return;
@@ -938,7 +938,7 @@ function setWallpaperImage(image) {
     applyWallpaperSettings(settings);
     if (!saveWallpaperSettings(settings)) alert("Wallpaper applied, but couldn't be saved for next time.");
     clearColorSchemeOverride("color-wallpaper-backdrop");
-    cacheWallpaperInBackground(image);
+    cacheWallpaperInBackground(image, true);   // loaded by hand: replaces the saved copy
 }
 function setStatBannerImage(image) {
     const existing = loadStatBannerSettings();
@@ -949,12 +949,12 @@ function setStatBannerImage(image) {
     };
     applyStatBannerSettings(settings);
     if (!saveStatBannerSettings(settings)) alert("Banner applied, but couldn't be saved for next time ( the image is probably too big, use an image URL instead ).");
-    cacheStatBannerInBackground(image);
+    cacheStatBannerInBackground(image, true);   // loaded by hand: replaces the saved copy
 }
 let startWallpaperLoadFn = null;
 let startBannerLoadFn = null;
 function refreshServerThemeImageLists() {
-    loadServerThemeImages((list) => {
+    loadServerThemeImages((list, themeOf) => {
         const fill = (id, wanted, onPick, startLoad) => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -964,7 +964,8 @@ function refreshServerThemeImageLists() {
             el.appendChild(first);
             list.filter((n) => /wallpaper/i.test(n) === (wanted === "wallpaper")).forEach((n) => {
                 const o = document.createElement("option");
-                o.value = n; o.textContent = n.replace(/\.[^.]+$/, "");
+                const th = (themeOf[n] || []).join(", ");
+                o.value = n; o.textContent = ( th ? `[${th}] ` : "" ) + n.replace(/\.[^.]+$/, "").replace(/^saved\//, "");
                 el.appendChild(o);
             });
             el.onchange = () => {
@@ -4890,6 +4891,7 @@ async function saveColorSchemeToServerAndConfirm(name, data) {
     setActiveThemeName(name);
     const label = document.getElementById("color-scheme-selected-label");
     if (label) label.textContent = name;
+    refreshServerThemeImageLists();   // the wallpaper / banner dropdowns show the theme name of the images this theme uses
     return true;
 }
 const INVALID_FILENAME_CHARS_RE = /[\\/:*?"<>|\x00-\x1f]/;

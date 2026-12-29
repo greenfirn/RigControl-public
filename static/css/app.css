@@ -2917,13 +2917,16 @@ h1 {
     display: flex;
     align-items: center;
     gap: 6px;
-    max-width: 200px;
+    width: 200px;   /* fixed, so a long theme name does not change the width of the collapsed theme editor */
+    box-sizing: border-box;
 }
 #color-scheme-selected-label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 160px;
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
 }
 .color-scheme-list {
     box-sizing: border-box;
@@ -12326,3 +12329,6 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 
 /* with a banner behind the info tiles the tile borders are faint, so they do not darken the banner */
 html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-mix(in srgb, var(--border-panel) 30%, transparent); }
+
+/* theme editor toolbar: the wallpaper and banner dropdowns keep a small fixed width ( a long file name does not widen the collapsed editor ), the open list is as wide as its longest entry */
+#wallpaper-server-select, #stat-banner-server-select { width: 150px; max-width: 150px; flex: 0 0 auto; text-overflow: ellipsis; }

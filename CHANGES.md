@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Saved wallpapers / banners: loading by hand overwrites the server copy
+
+**What:** A wallpaper or banner you load from a URL or a file (dropdown entry Load from URL / file...) replaces the copy on the server even when the name or URL is the same (the server downloads / writes it again, an older copy of that address with another file type is removed). An image that only arrives through a theme (a theme applied, imported) is not downloaded or written again when the server already has it. Images are named by a hash (of the URL, or of the uploaded content); no contents are compared and there is no index. New `overwrite` field of `POST /api/theme-images`.
+
+**Verified:** AST parse of both servers, `node --check`; on a temp folder an upload with overwrite replaced the file, one without left it alone. The URL download path was not run.
+
+## Saving a theme refreshes the theme names in the wallpaper / banner dropdowns
+
+**What:** After a theme is saved to the server the wallpaper and banner dropdowns are loaded again, so the `[theme]` name of the images the new theme uses shows at once, not after a page reload.
+
+**Verified:** `node --check`. Not looked at in a browser.
+
+## Wallpaper and banner dropdowns show the theme name
+
+**What:** The entries of the Server wallpaper / Server banner dropdowns start with the theme (or themes) that use the image, like `[Theme name] wallpaper-name`. `GET /api/theme-images` now also returns `themes` (image path to theme names): a theme matches a saved copy when its wallpaper / banner address hashes to the one in the file name, or when it points to the image path on the server. When several themes use the same image only the most recently saved theme file (newest modification time, ties by file name) is shown. Images no theme uses show without a prefix. The `saved/` folder name is no longer shown.
+
+**Verified:** `node --check`, AST parse of both servers, the hash and path matching tried on sample values. Not run against a live server or looked at in a browser. Needs the server update (`--update --all` on the Pi, a restart on Windows).
+
+## Theme editor: wallpaper and banner dropdowns keep a small width
+
+**What:** The two dropdowns were as wide as their longest file name, which widened the collapsed theme editor. They now have a fixed 150px width, the open list still shows the full names. The themes button fixed width from the entry before stays.
+
+**Verified:** CSS only, not looked at in a browser. The width of the open list is up to the browser.
+
+## Theme editor: collapsed width stays the same when a theme is loaded
+
+**What:** The collapsed theme editor is as wide as its bottom toolbar, and the themes dropdown button changed its width with the name of the loaded theme. The button now has a fixed width of 200px (long names are cut with ...).
+
+**Verified:** CSS only, not looked at in a browser.
+
 ## Theme editor: remove info panels image ✕ in the bottom toolbar
 
 **What:** The ✕ that removes the info panels background image moved from the Info Panels section to the bottom toolbar, after the wallpaper and banner ✕ buttons.
