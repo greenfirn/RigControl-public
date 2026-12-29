@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme editor: remove info panels image ✕ in the bottom toolbar
+
+**What:** The ✕ that removes the info panels background image moved from the Info Panels section to the bottom toolbar, after the wallpaper and banner ✕ buttons.
+
+**Verified:** HTML nesting check. Not looked at in a browser.
+
 ## Theme editor: banner opacity arrows in the bottom toolbar
 
 **What:** The banner opacity up / down arrows moved from the Info Panels section to the bottom toolbar, after the wallpaper opacity arrows (under the Opacity label).
