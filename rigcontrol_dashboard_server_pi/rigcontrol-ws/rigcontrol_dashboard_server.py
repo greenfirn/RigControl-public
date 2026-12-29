@@ -7228,16 +7228,9 @@ async def clear_action_notices():
     await save_all_settings_async()
     return {"status": "success"}
 @router.get("/api/miner-version-check")
-def _miner_names_for_selector() -> List[str]:
-    try:
-        names = {n for n, d in _known_miners().items() if isinstance(d, dict)}
-    except Exception:
-        names = set()
-    names |= {str(n) for n in (miner_version_check.get("seen") or {})}
-    return sorted(names)
 async def get_miner_version_check():
     return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "check_templates": bool(miner_version_check.get("check_templates")), "github_token_set": bool(str(miner_version_check.get("github_token") or "").strip()), "time": miner_version_check.get("time") or "00:00",
-            "skip_miners": list(miner_version_check.get("skip_miners") or []), "known_miners": _miner_names_for_selector(),
+            "skip_miners": list(miner_version_check.get("skip_miners") or []),
             "running": _miner_check_running, **miner_updates_payload()}
 @router.put("/api/miner-version-check")
 async def put_miner_version_check(payload: dict):

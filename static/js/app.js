@@ -10712,6 +10712,14 @@ function minerSkipLabel() {
     const n = minerSkip.size;
     btn.textContent = n === 0 ? "All miners" : `${Math.max(0, minerNamesAll.length - n)} of ${minerNamesAll.length} miners`;
 }
+// the miners are always the entries of miners.json
+async function loadMinerNamesList() {
+    try {
+        const mj = await (await fetch(`${MINERS_CONFIG_URL}?_=${Date.now()}`)).json();
+        minerNamesAll = Object.keys(mj || {}).filter((k) => mj[k] && typeof mj[k] === "object" && !Array.isArray(mj[k])).sort();
+    } catch (e) { console.error("miner list failed", e); }
+    minerSkipLabel();
+}
 function minerSkipPopulate() {
     const box = document.getElementById("miner-skip-items");
     if (!box) return;
@@ -10737,9 +10745,10 @@ onPageReady(function initMinerSkip() {
     const toggle = document.getElementById("miner-skip-toggle");
     const list = document.getElementById("miner-skip-list");
     if (!toggle || !list) return;
-    toggle.addEventListener("click", (e) => {
+    toggle.addEventListener("click", async (e) => {
         e.stopPropagation();
         if (list.classList.contains("hidden")) {
+            if (!minerNamesAll.length) await loadMinerNamesList();
             minerSkipPopulate();
             list.classList.remove("hidden");
             positionFloatingList(list, toggle, { autoWidth: true });
@@ -10766,7 +10775,7 @@ async function loadMinerVersionCheck() {
         const au = document.getElementById("miner-check-auto-update");
         if (au) au.checked = !!d.auto_update;
         if (tm) tm.value = d.time || "00:00";
-        minerNamesAll = Array.isArray(d.known_miners) ? d.known_miners : [];
+        await loadMinerNamesList();
         minerSkip = new Set(Array.isArray(d.skip_miners) ? d.skip_miners : []);
         minerSkipLabel();
         if (st) {

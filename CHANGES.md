@@ -1,8 +1,14 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner selector: list also loaded from miners.json when the server does not send it
+
+**What:** the Miners selector in the Miner Versions tab was empty on a server without the new code ( it gets the list from the server ). The page always reads the list from `static/config/miners.json` ( also when the dropdown is opened with an empty list ), the server does not send one. Saving the selection still needs the new server code.
+
+**Verified:** `node --check`. Not run in a browser.
+
 ## Miner Versions tab: choose the miners that are checked and auto updated
 
-**What:** a "Miners" selector in the Check group ( ticked = checked and auto updated, unticked = left out, all ticked by default, saved with Save ). A left-out miner is not looked up by the version check ( so Check now and the daily check ignore it ), not reported as newer, and the automatic miners.json update, the server cache auto sync ( it keeps the miners.json version ) and the worker auto install do not move it to a newer version; its entry in miners.json is left as it is. The list is the miners in miners.json plus the ones the workers report. Both servers.
+**What:** a "Miners" selector in the Check group ( ticked = checked and auto updated, unticked = left out, all ticked by default, saved with Save ). A left-out miner is not looked up by the version check ( so Check now and the daily check ignore it ), not reported as newer, and the automatic miners.json update, the server cache auto sync ( it keeps the miners.json version ) and the worker auto install do not move it to a newer version; its entry in miners.json is left as it is. The list is the miners in miners.json. Both servers.
 
 **Verified:** `node --check`, AST parse of both servers. Not run in a browser. Worker installs follow the miners.json version, so a left-out miner stays on its current template version.
 
