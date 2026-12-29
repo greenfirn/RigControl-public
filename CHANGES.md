@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## themes/banners/rc-banner.svg: banner in the RC logo colours
+
+**What:** Suggested banner for the info tiles: the logo's dark slate (#1d2530) fading to blue (#30a0f0 to #0060d0) on the right, faint grid, italic slashes like the R and C and a thin blue line at the bottom. Semi transparent, so the page background shows through. Load it with Info Panels > Banner > Set > local file.
+
+**Verified:** Rendered to PNG and looked at it. Not tried in the dashboard.
+
+## Theme: info tiles banner
+
+**What:** New banner image behind the info tiles, as wide as the whole window (over the page padding and the side nav space). Theme editor > Info Panels > Banner: Set (image URL or local file), a Stretch / Fit / Tile select, opacity up / down and a clear button. Transparent by default: with no image nothing is drawn and the normal background shows. Saved in the browser like the other wallpapers, an http(s) URL is exported / imported with the theme (`infoBannerUrl`, `infoBannerOpacity`, `infoBannerFit`) and Reset clears it. The left / width of the banner are measured by the script from the tiles bar and follow window resizes and the side nav.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser: the banner reaching both window edges, sitting behind the tiles but above the wallpaper, and the controls row layout are untested.
+
+## Dialog tabs: grey lines run into the outer border
+
+**What:** In Flightsheets, Overclock, Scheduler, Fan and Profit the boxes around the upper area and the toolbar are now single grey lines under each section that run from border to border (negative side margin over the 12px body padding), like Status Log and Settings. Worker detail tabs and the other Settings sections had no boxes left, so they are unchanged. Stats, Wallets and the Watchdog config have no such boxes and are unchanged.
+
+**Verified:** CSS only, not looked at in a browser. These dialogs were never checked visually with this change; the spacing above the lines may need a tweak.
+
 ## Settings: worker selectors look like in Flightsheets
 
 **What:** Removed the toolbar button styling from the worker selectors in Settings, so they use the standard selector look (same as Flightsheets): input background and border, normal text colour, normal height. In the footer the list still opens upward.

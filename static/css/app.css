@@ -89,6 +89,10 @@
     --stat-panel-image-opacity: 0.3;
     --stat-panel-image-size: cover;
     --stat-panel-image-repeat: no-repeat;
+    --stat-banner-image: none;
+    --stat-banner-opacity: 0.6;
+    --stat-banner-size: 100% 100%;
+    --stat-banner-repeat: no-repeat;
     --toolbar-btn-radius: 6px;
     --toolbar-btn-height: 2.2em;
     --toolbar-btn-padding-x: 0.6em;
@@ -12290,3 +12294,32 @@ body:not(.subtabs-pill) #profit-sub-tabs {
 #refresh-modal #btn-backups-backup { border-color: var(--button-save-text); }
 #refresh-modal #btn-backups-restore { border-color: var(--status-warning-text); }
 #refresh-modal #btn-backups-delete { border-color: var(--button-danger-text); }
+
+/* Dialog tabs ( Flightsheets, Overclock, Scheduler, Fan, Profit ): like Status Log and Settings, the boxes around the upper area and the toolbar are grey lines that run into the outer border of the dialog ( the body padding is 12px, the frames reach over it ) */
+#fs-modal .cmd-body > .tab-upper-frame, #fs-modal .cmd-body > .tab-toolbar-frame,
+#oc-modal .cmd-body > .tab-upper-frame, #oc-modal .cmd-body > .tab-toolbar-frame,
+#scheduler-modal .cmd-body > .tab-upper-frame, #scheduler-modal .cmd-body > .tab-toolbar-frame,
+#fan-modal .cmd-body > .tab-upper-frame, #fan-modal .cmd-body > .tab-toolbar-frame,
+#profit-modal .cmd-body > .tab-upper-frame, #profit-modal .cmd-body > .tab-toolbar-frame {
+    border: none; border-bottom: 1px solid var(--border-modal); border-radius: 0;
+    margin: 0 -12px; padding: 0 12px 12px; box-sizing: border-box;
+}
+
+/* Banner behind the info tiles, as wide as the whole window ( left / width are set by the script from the bar position ). No image = nothing is drawn, the normal background shows */
+#action-stats-bar { position: relative; isolation: isolate; }
+#action-stats-bar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--stat-banner-left, 0);
+    width: var(--stat-banner-width, 100%);
+    z-index: -1;
+    background-color: transparent;
+    background-image: var(--stat-banner-image, none);
+    background-size: var(--stat-banner-size, 100% 100%);
+    background-repeat: var(--stat-banner-repeat, no-repeat);
+    background-position: center;
+    opacity: var(--stat-banner-opacity, 0.6);
+    pointer-events: none;
+}

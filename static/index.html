@@ -1253,6 +1253,19 @@
 <button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-info-panel-image-clear" title="Remove the info panels background image" type="button">✕</button>
 </span>
 <span class="stat-panel-style-field">
+<label for="stat-banner-fit-select">Banner</label>
+<select class="cmd-select" id="stat-banner-fit-select" title="How the banner image behind the info tiles ( as wide as the whole window ) is scaled: Stretch fills the banner, Fit shows the whole image without cropping, Tile repeats it at its original size">
+<option value="stretch">Stretch</option>
+<option value="fit">Fit</option>
+<option value="tile">Tile</option>
+</select>
+<button class="wallpaper-opacity-btn" id="btn-stat-banner-set" title="Set the banner image behind the info tiles ( an image URL, or a local file ). Transparent until you set one" type="button">Set</button>
+<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-up" title="Banner: more opaque" type="button">▲</button>
+<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-down" title="Banner: more transparent" type="button">▼</button>
+<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-banner-clear" title="Remove the info tiles banner" type="button">✕</button>
+<input accept="image/*" id="stat-banner-file-input" style="display:none" type="file"/>
+</span>
+<span class="stat-panel-style-field">
 <label for="info-panel-shape-select">Shape</label>
 <select class="cmd-select" id="info-panel-shape-select" title="Corner rounding of the info panels">
 <option value="square">Square</option>

@@ -741,6 +741,126 @@ function applyThemeDataStatPanelImage(data) {
     applyStatPanelImageSettings(settings);
     saveStatPanelImageSettings(settings);
 }
+const STAT_BANNER_STORAGE_KEY = "rigcontrol_stat_banner";
+const STAT_BANNER_OPACITY_STEP = 0.05;
+const STAT_BANNER_OPACITY_DEFAULT = 0.6;
+const STAT_BANNER_FIT_DEFAULT = "stretch";
+// banner behind the info tiles, as wide as the whole window: fit = whole image, no crop, tile = repeat at original size, stretch = fill the banner
+const STAT_BANNER_FIT_MAP = {
+    stretch: { size: "100% 100%", repeat: "no-repeat" },
+    fit: { size: "contain", repeat: "no-repeat" },
+    tile: { size: "auto", repeat: "repeat" },
+};
+function loadStatBannerSettings() {
+    try {
+        const raw = localStorage.getItem(STAT_BANNER_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch (err) {
+        console.error("Failed to parse saved info tiles banner settings, ignoring it", err);
+        return null;
+    }
+}
+function saveStatBannerSettings(settings) {
+    try {
+        localStorage.setItem(STAT_BANNER_STORAGE_KEY, JSON.stringify(settings));
+        return true;
+    } catch (err) {
+        console.error("Failed to save info tiles banner settings", err);
+        return false;
+    }
+}
+function applyStatBannerSettings(settings) {
+    const root = document.documentElement;
+    const image = settings?.image;
+    const opacity = typeof settings?.opacity === "number" ? settings.opacity : STAT_BANNER_OPACITY_DEFAULT;
+    const fit = STAT_BANNER_FIT_MAP[settings?.fit] ? settings.fit : STAT_BANNER_FIT_DEFAULT;
+    const fitCss = STAT_BANNER_FIT_MAP[fit];
+    root.style.setProperty("--stat-banner-image", image ? `url("${image}")` : "none");
+    root.style.setProperty("--stat-banner-opacity", String(opacity));
+    root.style.setProperty("--stat-banner-size", fitCss.size);
+    root.style.setProperty("--stat-banner-repeat", fitCss.repeat);
+    const sel = document.getElementById("stat-banner-fit-select");
+    if (sel) sel.value = fit;
+    positionStatBanner();
+}
+// the banner reaches over the page padding and the side nav space to both window edges: left / width are measured from the info tiles bar
+function positionStatBanner() {
+    const bar = document.getElementById("action-stats-bar");
+    if (!bar) return;
+    const r = bar.getBoundingClientRect();
+    bar.style.setProperty("--stat-banner-left", `${Math.round(-r.left)}px`);
+    bar.style.setProperty("--stat-banner-width", `${document.documentElement.clientWidth}px`);
+}
+function initStatBannerPosition() {
+    positionStatBanner();
+    window.addEventListener("resize", positionStatBanner);
+    document.body.addEventListener("transitionend", (e) => { if (e.propertyName === "padding-left") positionStatBanner(); });
+    const bar = document.getElementById("action-stats-bar");
+    if (bar && typeof ResizeObserver === "function") new ResizeObserver(positionStatBanner).observe(bar);
+}
+function applyThemeDataStatBanner(data) {
+    const url = data?.infoBannerUrl;
+    if (!isHttpUrl(url)) return;
+    const existing = loadStatBannerSettings();
+    const opacity = typeof data.infoBannerOpacity === "number" ? data.infoBannerOpacity : (existing?.opacity ?? STAT_BANNER_OPACITY_DEFAULT);
+    const fit = typeof data.infoBannerFit === "string" ? data.infoBannerFit : (existing?.fit ?? STAT_BANNER_FIT_DEFAULT);
+    const settings = { image: url.trim(), opacity, fit };
+    applyStatBannerSettings(settings);
+    saveStatBannerSettings(settings);
+}
+function initStatBannerControls() {
+    const fileInput = document.getElementById("stat-banner-file-input");
+    const sel = document.getElementById("stat-banner-fit-select");
+    const set = (image) => {
+        const existing = loadStatBannerSettings();
+        const settings = {
+            image,
+            opacity: typeof existing?.opacity === "number" ? existing.opacity : STAT_BANNER_OPACITY_DEFAULT,
+            fit: STAT_BANNER_FIT_MAP[existing?.fit] ? existing.fit : STAT_BANNER_FIT_DEFAULT,
+        };
+        applyStatBannerSettings(settings);
+        if (!saveStatBannerSettings(settings)) alert("Banner applied, but couldn't be saved for next time ( the image is probably too big, use an image URL instead ).");
+    };
+    document.getElementById("btn-stat-banner-set")?.addEventListener("click", () => {
+        if (!confirm("Click OK to paste an image URL.\nClick Cancel to browse for a local image file instead.")) { fileInput?.click(); return; }
+        const url = (prompt("Paste an image URL:") || "").trim();
+        if (!url) return;
+        if (!isHttpUrl(url)) { alert("That doesn't look like a valid http(s) URL."); return; }
+        set(url);
+    });
+    fileInput?.addEventListener("change", () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => set(reader.result);
+        reader.onerror = () => alert("Failed to read that image file.");
+        reader.readAsDataURL(file);
+        fileInput.value = "";
+    });
+    sel?.addEventListener("change", () => {
+        const current = loadStatBannerSettings();
+        if (!current?.image) { sel.value = STAT_BANNER_FIT_DEFAULT; alert("Set a banner image first ( Banner: Set )."); return; }
+        const settings = { ...current, fit: sel.value };
+        applyStatBannerSettings(settings);
+        saveStatBannerSettings(settings);
+    });
+    const nudge = (delta) => {
+        const current = loadStatBannerSettings();
+        if (!current?.image) { alert("Set a banner image first ( Banner: Set )."); return; }
+        const settings = { ...current, opacity: Math.min(1, Math.max(0, Math.round(((current.opacity ?? STAT_BANNER_OPACITY_DEFAULT) + delta) * 100) / 100)) };
+        applyStatBannerSettings(settings);
+        saveStatBannerSettings(settings);
+    };
+    document.getElementById("btn-stat-banner-opacity-up")?.addEventListener("click", () => nudge(STAT_BANNER_OPACITY_STEP));
+    document.getElementById("btn-stat-banner-opacity-down")?.addEventListener("click", () => nudge(-STAT_BANNER_OPACITY_STEP));
+    document.getElementById("btn-stat-banner-clear")?.addEventListener("click", () => {
+        if (!confirm("Remove the info tiles banner?")) return;
+        applyStatBannerSettings(null);
+        localStorage.removeItem(STAT_BANNER_STORAGE_KEY);
+    });
+    const saved = loadStatBannerSettings();
+    if (sel) sel.value = STAT_BANNER_FIT_MAP[saved?.fit] ? saved.fit : STAT_BANNER_FIT_DEFAULT;
+}
 const WORKER_LIST_OPACITY_STORAGE_KEY = "rigcontrol_worker_list_opacity";
 const WORKER_LIST_OPACITY_STEP = 0.1;
 const WORKER_LIST_OPACITY_DEFAULT = 1;
@@ -1113,6 +1233,7 @@ function applyThemeDataToolbarBtnIcons(data) {
 }
 applyWallpaperSettings(loadWallpaperSettings());
 applyStatPanelImageSettings(loadStatPanelImageSettings());
+applyStatBannerSettings(loadStatBannerSettings());
 applyWorkerListOpacity(loadWorkerListOpacity());
 applyStatPanelStyle(loadStatPanelStyle());
 applyToolbarBtnStyle(loadToolbarBtnStyle());
@@ -3281,6 +3402,7 @@ function initColorSchemeControls() {
         localStorage.removeItem(COLOR_SCHEME_STORAGE_KEY);
         localStorage.removeItem(WALLPAPER_STORAGE_KEY);
         localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);
+        localStorage.removeItem(STAT_BANNER_STORAGE_KEY);
         localStorage.removeItem(WORKER_LIST_OPACITY_STORAGE_KEY);
         localStorage.removeItem(STAT_PANEL_STYLE_STORAGE_KEY);
         localStorage.removeItem(TOOLBAR_BTN_STYLE_STORAGE_KEY);
@@ -4673,6 +4795,12 @@ function buildCurrentColorSchemeData() {
         if (typeof statPanelImage.opacity === "number") data.infoPanelImageOpacity = statPanelImage.opacity;
         if (typeof statPanelImage.fit === "string") data.infoPanelImageFit = statPanelImage.fit;
     }
+    const statBanner = loadStatBannerSettings();
+    if (isHttpUrl(statBanner?.image)) {
+        data.infoBannerUrl = statBanner.image;
+        if (typeof statBanner.opacity === "number") data.infoBannerOpacity = statBanner.opacity;
+        if (typeof statBanner.fit === "string") data.infoBannerFit = statBanner.fit;
+    }
     const panelStyle = loadStatPanelStyle();
     data.infoPanelShape = panelStyle.shape;
     data.infoPanelSize = panelStyle.size;
@@ -4763,6 +4891,7 @@ function parsePastedColorSchemeJson(raw) {
 function resetThemeCustomizationsForLoad() {
     localStorage.removeItem(WALLPAPER_STORAGE_KEY);
     localStorage.removeItem(STAT_PANEL_IMAGE_STORAGE_KEY);
+    localStorage.removeItem(STAT_BANNER_STORAGE_KEY);
     localStorage.removeItem(STAT_PANEL_STYLE_STORAGE_KEY);
     localStorage.removeItem(WORKER_LIST_OPACITY_STORAGE_KEY);
     applyWorkerListOpacity(null);
@@ -4851,6 +4980,7 @@ async function applyPastedColorSchemeJson() {
     applyThemeDataStarfield(data);
     applyThemeDataWorkerList(data);
     applyThemeDataStatPanelImage(data);
+    applyThemeDataStatBanner(data);
     applyThemeDataStatPanelStyle(data);
     applyThemeDataToolbarBtnStyle(data);
     applyThemeDataActionOutputIndicator(data);
@@ -4883,6 +5013,7 @@ async function loadSelectedColorSchemeFromServer() {
         applyThemeDataStarfield(data);
         applyThemeDataWorkerList(data);
         applyThemeDataStatPanelImage(data);
+    applyThemeDataStatBanner(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
         applyThemeDataActionOutputIndicator(data);
@@ -4917,6 +5048,7 @@ function loadSelectedColorSchemeIntoCurrentSession() {
         applyThemeDataStarfield(data);
         applyThemeDataWorkerList(data);
         applyThemeDataStatPanelImage(data);
+    applyThemeDataStatBanner(data);
         applyThemeDataStatPanelStyle(data);
         applyThemeDataToolbarBtnStyle(data);
         applyThemeDataActionOutputIndicator(data);
@@ -26600,6 +26732,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (e) { console.error("icon dropdowns failed", e); }
     initColorSchemeControls();
     initWallpaperControls();
+    initStatBannerControls();
+    initStatBannerPosition();
     setupToolbarAutoHide();
     initStarfieldControls();
     loadCoinProfit();
