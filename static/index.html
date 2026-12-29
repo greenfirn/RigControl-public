@@ -1259,10 +1259,6 @@
 <option value="fit">Fit</option>
 <option value="tile">Tile</option>
 </select>
-<button class="cmd-btn secondary" id="btn-stat-banner-set" title="Set the banner image behind the info tiles ( an image URL, or a local file ). Transparent until you set one" type="button">Set</button>
-<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-up" title="Banner: more opaque" type="button">▲</button>
-<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-down" title="Banner: more transparent" type="button">▼</button>
-<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-banner-clear" title="Remove the info tiles banner" type="button">✕</button>
 <label class="wallpaper-fit-toggle" title="Lock the banner: opening or applying another theme leaves the banner as it is ( otherwise a theme without a banner clears it )"><input id="stat-banner-lock-checkbox" type="checkbox"/> Lock</label>
 <input accept="image/*" id="stat-banner-file-input" style="display:none" type="file"/>
 </span>
@@ -2316,21 +2312,27 @@
 </div>
 <div class="cmd-footer">
 <div class="color-scheme-footer-row">
+<button class="cmd-btn secondary" id="btn-save-color-scheme" title="Save the current theme to the server. Changes are in this browser only until saved to the server.">Save</button>
+<button class="cmd-btn secondary" id="btn-reset-color-scheme" title="Remove all theme overrides, the wallpaper, and the panel style/background, then reload">Reset</button>
+<button class="cmd-btn secondary" id="btn-open-color-scheme-json" title="Import or export a theme as JSON">JSON</button>
 <div class="color-scheme-list-wrap" id="color-scheme-list-wrap">
 <button class="cmd-btn secondary" id="btn-color-scheme-list-toggle" title="Choose a saved theme" type="button">
 <span id="color-scheme-selected-label">Select theme...</span> ▾
                     </button>
 <div class="color-scheme-list hidden" id="color-scheme-list"></div>
 </div>
-<button class="cmd-btn secondary" id="btn-save-color-scheme" title="Save the current theme to the server. Changes are in this browser only until saved to the server.">Save</button>
-<button class="cmd-btn secondary" id="btn-reset-color-scheme" title="Remove all theme overrides, the wallpaper, and the panel style/background, then reload">Reset</button>
-<button class="cmd-btn secondary" id="btn-open-color-scheme-json" title="Import or export a theme as JSON">JSON</button>
-<button class="action-btn" id="btn-wallpaper" title="Set a background image - Main Page or Info Panels." type="button">WP</button>
+<select class="cmd-select" id="wallpaper-server-select" title="Pick a wallpaper stored on the server ( themes/banners folder, names with wallpaper in them )"><option value="__load__">Load from URL / file...</option></select>
+<select class="cmd-select" id="stat-banner-server-select" title="Pick a banner stored on the server ( themes/banners folder )"><option value="__load__">Load from URL / file...</option></select>
 <button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-wallpaper-clear-themes" title="Remove the main background wallpaper" type="button">✕</button>
+<button class="wallpaper-opacity-btn stat-panel-image-clear-btn" id="btn-stat-banner-clear" title="Remove the info tiles banner" type="button">✕</button>
 <span class="wallpaper-fit-label" id="opacity-label">Opacity:</span>
 <div class="wallpaper-opacity-controls">
 <button class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-up" title="Wallpaper: up" type="button">▲</button>
 <button class="wallpaper-opacity-btn" id="btn-wallpaper-opacity-down" title="Wallpaper: down" type="button">▼</button>
+</div>
+<div class="wallpaper-opacity-controls">
+<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-up" title="Banner: more opaque" type="button">▲</button>
+<button class="wallpaper-opacity-btn" id="btn-stat-banner-opacity-down" title="Banner: more transparent" type="button">▼</button>
 </div>
 <div class="wallpaper-opacity-controls">
 <button class="wallpaper-opacity-btn" id="btn-info-panel-image-opacity-up" title="Info panels: up" type="button">▲</button>

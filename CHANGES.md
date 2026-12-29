@@ -1,5 +1,53 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Theme editor: banner opacity arrows in the bottom toolbar
+
+**What:** The banner opacity up / down arrows moved from the Info Panels section to the bottom toolbar, after the wallpaper opacity arrows (under the Opacity label).
+
+**Verified:** HTML nesting check. Not looked at in a browser.
+
+## Theme editor: Save, Reset, JSON before the themes dropdown
+
+**What:** The bottom toolbar of the theme editor now starts with Save, Reset and JSON, then the themes, wallpaper and banner dropdowns.
+
+**Verified:** HTML nesting check. Not looked at in a browser.
+
+## Theme editor: banner ✕ after the wallpaper ✕
+
+**What:** The ✕ that removes the banner moved from the Info Panels section to the bottom toolbar, right after the ✕ that removes the wallpaper.
+
+**Verified:** HTML nesting check. Not looked at in a browser.
+
+## Theme editor: WP and Banner Set buttons removed
+
+**What:** The WP button and the banner Set button are gone, the first entry of the wallpaper and banner dropdowns (Load from URL / file...) does the same. Loading from the wallpaper dropdown always sets the main page wallpaper; the old question whether it should go to the Info Panels background is gone, the banner replaces it.
+
+**Verified:** `node --check`, HTML nesting check. Not looked at in a browser.
+
+## Theme editor: wallpaper and banner dropdowns start with Load from URL / file
+
+**What:** The first (and resting) entry of the wallpaper and banner dropdowns is "Load from URL / file...": choosing it opens the same URL or file question as the WP and Banner Set buttons, the saved server images follow below it. Loaded images are copied to the server as before.
+
+**Verified:** `node --check`. Not looked at in a browser. Choosing the first entry again while it is already shown does not fire a change event, pick another entry and back, or use the buttons.
+
+## Theme editor: Server banner dropdown next to the themes dropdown
+
+**What:** The "Server wallpaper..." and "Server banner..." dropdowns are in the bottom toolbar of the theme editor, right of the themes dropdown in the order themes, wallpaper, banner (the banner one moved there from the Info Panels section).
+
+**Verified:** HTML nesting check. Not looked at in a browser.
+
+## Wallpapers and banners are saved on the server
+
+**What:** Any wallpaper or banner loaded from an image URL, a local file, or a theme is copied to the server (`themes/banners/saved`) and used from there, so it no longer depends on the internet source (links often go missing). New `POST /api/theme-images` in both servers: the server downloads an http(s) URL itself (public hosts only, redirects checked, images up to 20 MB, svg / png / jpg / webp / gif) or takes an uploaded file, names it by a hash so the same image is stored once, and a URL it already has is not downloaded again. The page shows the original at once, then swaps to the server copy; the saved settings keep the original address (`origin`) and a theme exports that address, not the server one. Local files are no longer kept in browser storage as a big data URL. The saved images appear in the Server banner / Server wallpaper dropdowns. Theme wallpapers of a dead URL are only recovered if the server has fetched that URL before.
+
+**Verified:** `node --check`, AST parse of both servers, the save function run on a temp folder (data upload and repeat, loopback address, file:// and a non image type are refused). The URL download itself and the page were not run. Needs `--update --all` on the Pi and a restart on Windows.
+
+## Theme editor: server banner and wallpaper dropdowns
+
+**What:** Two dropdowns in the theme editor: "Server banner..." (next to Banner Set) and "Server wallpaper..." (next to WP) list the images of the server's `themes/banners` folder (subfolders included, svg / png / jpg / webp / gif; names with `wallpaper` in them are wallpapers, the rest banners) and apply the pick. New server endpoints `GET /api/theme-images` and `GET /api/theme-image?path=` (only files inside `themes/banners`, path checked), in both servers. A theme can hold such an image URL (`.../api/theme-image?path=...`), exported and imported like an http URL.
+
+**Verified:** `node --check`, AST parse of both servers, the path check tested on a temp folder (`../` and absolute paths are refused). Not run against a live server or looked at in a browser. Needs `--update --all` on the Pi and `--update --themes` to copy the `themes/banners` folder (it is part of the themes folder).
+
 ## themes/banners/gpu: circuit traces colour variants
 
 **What:** Six colour variants of the circuit traces banner (same layout as `circuit-traces-dark.svg`): `rc-blue`, `rc-deep`, `grey-steel`, `graphite`, `slate-blue`, `ice`.

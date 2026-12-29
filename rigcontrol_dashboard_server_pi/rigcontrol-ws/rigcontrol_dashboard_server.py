@@ -8126,6 +8126,115 @@ class ColorSchemeSaveIn(BaseModel):
 @router.get("/api/color-schemes")
 def get_color_schemes():
     return load_theme_folder_schemes()
+_THEME_IMAGE_TYPES = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
+@router.get("/api/theme-images")
+def list_theme_images():
+    """Banner and wallpaper images in themes/banners ( subfolders included ), for the dropdowns in the theme editor"""
+    base = THEMES_DIR / "banners"
+    out = []
+    try:
+        if base.is_dir():
+            for p in sorted(base.rglob("*")):
+                if p.is_file() and p.suffix.lower() in _THEME_IMAGE_TYPES:
+                    out.append(p.relative_to(base).as_posix())
+    except Exception as e:
+        log(f"[ColorSchemes] Error scanning {base}: {e}")
+    return {"images": out}
+class ThemeImageSaveIn(BaseModel):
+    kind: str = "banner"
+    url: str = ""
+    data: str = ""
+_THEME_IMAGE_MAX = 20 * 1024 * 1024
+_THEME_IMAGE_EXT_BY_TYPE = {"image/svg+xml": ".svg", "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
+def _theme_image_host_is_public(host: str) -> bool:
+    import socket
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except Exception:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            return False
+    return bool(infos)
+@router.post("/api/theme-images")
+def save_theme_image(payload: ThemeImageSaveIn):
+    """Keep a copy of a wallpaper / banner on the server ( themes/banners/saved ): from an image URL ( the server downloads it, public hosts only ) or from an uploaded data URL, so it never has to be loaded from the internet again. Returns the path for /api/theme-image"""
+    import base64
+    import urllib.request
+    import urllib.parse
+    kind = "wallpaper" if payload.kind == "wallpaper" else "banner"
+    dest_dir = THEMES_DIR / "banners" / "saved"
+    raw = b""
+    ctype = ""
+    key = ""
+    stem = kind
+    if payload.url:
+        url = payload.url.strip()
+        pu = urllib.parse.urlparse(url)
+        if pu.scheme not in ("http", "https") or not pu.hostname:
+            raise HTTPException(status_code=400, detail="Only http(s) image URLs can be saved")
+        key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
+        stem = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(pu.path).stem)[:30].strip("-._") or kind
+        if dest_dir.is_dir():
+            for existing in dest_dir.glob(f"{kind}-*-{key}.*"):
+                return {"status": "ok", "path": "saved/" + existing.name, "existing": True}
+        class _Redirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                ph = urllib.parse.urlparse(newurl)
+                if ph.scheme not in ("http", "https") or not ph.hostname or not _theme_image_host_is_public(ph.hostname):
+                    raise HTTPException(status_code=400, detail="The image URL redirects to a address that is not allowed")
+                return super().redirect_request(req, fp, code, msg, headers, newurl)
+        if not _theme_image_host_is_public(pu.hostname):
+            raise HTTPException(status_code=400, detail="That address is not a public host")
+        try:
+            opener = urllib.request.build_opener(_Redirect)
+            with opener.open(urllib.request.Request(url, headers={"User-Agent": "RigControl"}), timeout=20) as r:
+                ctype = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                raw = r.read(_THEME_IMAGE_MAX + 1)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Could not download the image: {e}")
+    elif payload.data.startswith("data:"):
+        m = re.match(r"^data:([\w.+/-]+);base64,(.*)$", payload.data, re.S)
+        if not m:
+            raise HTTPException(status_code=400, detail="Unsupported image data")
+        ctype = m.group(1).lower()
+        try:
+            raw = base64.b64decode(m.group(2), validate=False)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Image data is not valid base64")
+        key = hashlib.sha1(raw).hexdigest()[:10]
+    else:
+        raise HTTPException(status_code=400, detail="Give an image url or data")
+    if len(raw) > _THEME_IMAGE_MAX:
+        raise HTTPException(status_code=413, detail="The image is bigger than 20 MB")
+    ext = _THEME_IMAGE_EXT_BY_TYPE.get(ctype)
+    if not ext or not raw:
+        raise HTTPException(status_code=400, detail=f"Not a supported image type ( {ctype or 'unknown'} ): svg, png, jpg, webp or gif")
+    try:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        name = f"{kind}-{stem}-{key}{ext}"
+        target = dest_dir / name
+        if not target.exists():
+            tmp = target.with_name(name + ".tmp")
+            tmp.write_bytes(raw)
+            os.replace(tmp, target)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not write {dest_dir}: {e}")
+    log(f"[ColorSchemes] Saved {kind} image {name} ( {len(raw)} bytes )")
+    return {"status": "ok", "path": "saved/" + name, "existing": False}
+@router.get("/api/theme-image")
+def get_theme_image(path: str):
+    base = (THEMES_DIR / "banners").resolve()
+    try:
+        f = (base / path).resolve()
+    except Exception:
+        raise HTTPException(status_code=404, detail="Image not found")
+    if base not in f.parents or not f.is_file() or f.suffix.lower() not in _THEME_IMAGE_TYPES:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(f, media_type=_THEME_IMAGE_TYPES[f.suffix.lower()], headers={"Cache-Control": "no-cache"})
 @router.post("/api/color-schemes")
 def save_color_scheme(payload: ColorSchemeSaveIn):
     name = payload.name.strip()

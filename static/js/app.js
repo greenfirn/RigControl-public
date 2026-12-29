@@ -678,9 +678,9 @@ function applyWallpaperSettings(settings) {
     if (tileCheckbox) tileCheckbox.checked = tile;
     if (typeof positionStatBanner === "function") positionStatBanner();
 }
-// a theme may carry an http(s) image URL or a small built-in SVG ( data:image/svg+xml, )
+// a theme may carry an http(s) image URL, a small built-in SVG ( data:image/svg+xml, ) or an image of the server themes/banners folder ( /api/theme-image?path= )
 function isThemeImageUrl(value) {
-    return typeof value === "string" && ( isHttpUrl(value) || /^data:image\/svg\+xml,/i.test(value.trim()) );
+    return typeof value === "string" && ( isHttpUrl(value) || /^data:image\/svg\+xml,/i.test(value.trim()) || /\/api\/theme-image\?path=[\w\-\/.%]+$/.test(value.trim()) );
 }
 function isHttpUrl(value) {
     return typeof value === "string" && /^https?:\/\//i.test(value.trim());
@@ -695,6 +695,7 @@ function applyThemeDataWallpaper(data) {
     const settings = { image: url.trim(), opacity, fit, tile };
     applyWallpaperSettings(settings);
     saveWallpaperSettings(settings);
+    cacheWallpaperInBackground(settings.image);
 }
 const STAT_PANEL_IMAGE_STORAGE_KEY = "rigcontrol_stat_panel_image";
 const STAT_PANEL_IMAGE_OPACITY_STEP = 0.05;
@@ -869,27 +870,125 @@ function applyThemeDataStatBanner(data) {
     const settings = { image: url.trim(), opacity, fit };
     applyStatBannerSettings(settings);
     saveStatBannerSettings(settings);
+    cacheStatBannerInBackground(settings.image);
+}
+// banner and wallpaper images of the server ( themes/banners ), listed by the dashboard server
+function loadServerThemeImages(cb) {
+    fetch(`${API}/api/theme-images`).then((r) => r.ok ? r.json() : { images: [] }).then((j) => cb(Array.isArray(j?.images) ? j.images : [])).catch(() => cb([]));
+}
+function serverThemeImageUrl(path) {
+    return `${API}/api/theme-image?path=${encodeURIComponent(path).replace(/%2F/gi, "/")}`;
+}
+function isServerThemeImage(url) {
+    return typeof url === "string" && /\/api\/theme-image\?path=/.test(url);
+}
+// keep a copy of any loaded wallpaper / banner on the server ( themes/banners/saved ), then use that copy: it never has to come from the internet again
+async function cacheThemeImage(kind, image) {
+    try {
+        const res = await fetch(`${API}/api/theme-images`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(image.startsWith("data:") ? { kind, data: image } : { kind, url: image }),
+        });
+        if (!res.ok) return "";
+        const j = await res.json();
+        return j?.path ? serverThemeImageUrl(j.path) : "";
+    } catch (e) {
+        console.error("Could not save the image on the server", e);
+        return "";
+    }
+}
+function canCacheThemeImage(image) {
+    return typeof image === "string" && !isServerThemeImage(image) && ( isHttpUrl(image) || ( /^data:image\//i.test(image) && !/^data:image\/svg\+xml,/i.test(image) ) );
+}
+function cacheWallpaperInBackground(image) {
+    if (!canCacheThemeImage(image)) return;
+    cacheThemeImage("wallpaper", image).then((url) => {
+        if (!url) return;
+        const cur = loadWallpaperSettings();
+        if (cur?.image !== image) return;
+        const settings = { ...cur, image: url };
+        if (isHttpUrl(image)) settings.origin = image;
+        applyWallpaperSettings(settings);
+        saveWallpaperSettings(settings);
+        refreshServerThemeImageLists();
+    });
+}
+function cacheStatBannerInBackground(image) {
+    if (!canCacheThemeImage(image)) return;
+    cacheThemeImage("banner", image).then((url) => {
+        if (!url) return;
+        const cur = loadStatBannerSettings();
+        if (cur?.image !== image) return;
+        const settings = { ...cur, image: url };
+        if (isHttpUrl(image)) settings.origin = image;
+        applyStatBannerSettings(settings);
+        saveStatBannerSettings(settings);
+        refreshServerThemeImageLists();
+    });
+}
+function setWallpaperImage(image) {
+    const existing = loadWallpaperSettings();
+    const settings = {
+        image,
+        opacity: typeof existing?.opacity === "number" ? existing.opacity : WALLPAPER_OPACITY_DEFAULT,
+        fit: !!existing?.fit,
+        tile: !!existing?.tile,
+    };
+    applyWallpaperSettings(settings);
+    if (!saveWallpaperSettings(settings)) alert("Wallpaper applied, but couldn't be saved for next time.");
+    clearColorSchemeOverride("color-wallpaper-backdrop");
+    cacheWallpaperInBackground(image);
+}
+function setStatBannerImage(image) {
+    const existing = loadStatBannerSettings();
+    const settings = {
+        image,
+        opacity: typeof existing?.opacity === "number" ? existing.opacity : STAT_BANNER_OPACITY_DEFAULT,
+        fit: STAT_BANNER_FIT_MAP[existing?.fit] ? existing.fit : STAT_BANNER_FIT_DEFAULT,
+    };
+    applyStatBannerSettings(settings);
+    if (!saveStatBannerSettings(settings)) alert("Banner applied, but couldn't be saved for next time ( the image is probably too big, use an image URL instead ).");
+    cacheStatBannerInBackground(image);
+}
+let startWallpaperLoadFn = null;
+let startBannerLoadFn = null;
+function refreshServerThemeImageLists() {
+    loadServerThemeImages((list) => {
+        const fill = (id, wanted, onPick, startLoad) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.innerHTML = "";
+            const first = document.createElement("option");
+            first.value = "__load__"; first.textContent = "Load from URL / file...";
+            el.appendChild(first);
+            list.filter((n) => /wallpaper/i.test(n) === (wanted === "wallpaper")).forEach((n) => {
+                const o = document.createElement("option");
+                o.value = n; o.textContent = n.replace(/\.[^.]+$/, "");
+                el.appendChild(o);
+            });
+            el.onchange = () => {
+                const v = el.value;
+                el.value = "__load__";
+                if (v === "__load__") startLoad();
+                else if (v) onPick(serverThemeImageUrl(v));
+            };
+        };
+        fill("stat-banner-server-select", "banner", setStatBannerImage, () => startBannerLoadFn && startBannerLoadFn());
+        fill("wallpaper-server-select", "wallpaper", setWallpaperImage, () => startWallpaperLoadFn && startWallpaperLoadFn());
+    });
 }
 function initStatBannerControls() {
     const fileInput = document.getElementById("stat-banner-file-input");
     const sel = document.getElementById("stat-banner-fit-select");
-    const set = (image) => {
-        const existing = loadStatBannerSettings();
-        const settings = {
-            image,
-            opacity: typeof existing?.opacity === "number" ? existing.opacity : STAT_BANNER_OPACITY_DEFAULT,
-            fit: STAT_BANNER_FIT_MAP[existing?.fit] ? existing.fit : STAT_BANNER_FIT_DEFAULT,
-        };
-        applyStatBannerSettings(settings);
-        if (!saveStatBannerSettings(settings)) alert("Banner applied, but couldn't be saved for next time ( the image is probably too big, use an image URL instead ).");
-    };
-    document.getElementById("btn-stat-banner-set")?.addEventListener("click", () => {
+    const set = setStatBannerImage;
+    startBannerLoadFn = () => {
         if (!confirm("Click OK to paste an image URL.\nClick Cancel to browse for a local image file instead.")) { fileInput?.click(); return; }
         const url = (prompt("Paste an image URL:") || "").trim();
         if (!url) return;
         if (!isHttpUrl(url)) { alert("That doesn't look like a valid http(s) URL."); return; }
         set(url);
-    });
+    };
     fileInput?.addEventListener("change", () => {
         const file = fileInput.files?.[0];
         if (!file) return;
@@ -920,6 +1019,7 @@ function initStatBannerControls() {
         applyStatBannerSettings(null);
         localStorage.setItem(STAT_BANNER_STORAGE_KEY, JSON.stringify({ image: "" }));
     });
+    refreshServerThemeImageLists();
     const lockCb = document.getElementById("stat-banner-lock-checkbox");
     if (lockCb) {
         lockCb.checked = isStatBannerLocked();
@@ -3978,20 +4078,9 @@ function initWallpaperControls() {
             }
             return;
         }
-        const existing = loadWallpaperSettings();
-        const settings = {
-            image,
-            opacity: typeof existing?.opacity === "number" ? existing.opacity : WALLPAPER_OPACITY_DEFAULT,
-            fit: !!existing?.fit,
-            tile: !!existing?.tile,
-        };
-        applyWallpaperSettings(settings);
-        if (!saveWallpaperSettings(settings)) {
-            alert("Wallpaper applied, but couldn't be saved for next time.");
-        }
-        clearColorSchemeOverride("color-wallpaper-backdrop");
+        setWallpaperImage(image);
     };
-    document.getElementById("btn-wallpaper")?.addEventListener("click", () => {
+    startWallpaperLoadFn = () => {
         const useUrl = confirm(
             "Click OK to paste an image URL.\n" +
             "Click Cancel to browse for a local image file instead."
@@ -4006,16 +4095,14 @@ function initWallpaperControls() {
             alert("That doesn't look like a valid http(s) URL.");
             return;
         }
-        const target = confirm(targetChoiceText) ? "main" : "tiles";
-        applyPickedImage(url, target);
-    });
+        applyPickedImage(url, "main");
+    };
     fileInput?.addEventListener("change", () => {
         const file = fileInput.files?.[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-            const target = confirm(targetChoiceText) ? "main" : "tiles";
-            applyPickedImage(reader.result, target);
+            applyPickedImage(reader.result, "main");
         };
         reader.onerror = () => {
             console.error("Failed to read wallpaper file", reader.error);
@@ -4844,7 +4931,7 @@ function buildCurrentColorSchemeData() {
     const data = loadColorSchemeOverrides();
     const wallpaper = loadWallpaperSettings();
     if (isThemeImageUrl(wallpaper?.image)) {
-        data.wallpaperUrl = wallpaper.image;
+        data.wallpaperUrl = isThemeImageUrl(wallpaper.origin) ? wallpaper.origin : wallpaper.image;
         if (typeof wallpaper.opacity === "number") data.wallpaperOpacity = wallpaper.opacity;
         if (typeof wallpaper.fit === "boolean") data.wallpaperFit = wallpaper.fit;
         if (typeof wallpaper.tile === "boolean") data.wallpaperTile = wallpaper.tile;
@@ -4867,7 +4954,7 @@ function buildCurrentColorSchemeData() {
     }
     const statBanner = loadStatBannerSettings();
     if (isThemeImageUrl(statBanner?.image)) {
-        data.infoBannerUrl = statBanner.image;
+        data.infoBannerUrl = isThemeImageUrl(statBanner.origin) ? statBanner.origin : statBanner.image;
         if (typeof statBanner.opacity === "number") data.infoBannerOpacity = statBanner.opacity;
         if (typeof statBanner.fit === "string") data.infoBannerFit = statBanner.fit;
     }
