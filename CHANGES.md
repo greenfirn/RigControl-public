@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent dialog: commands are sent one after the other ( 9 workers refused Miner-control )
+
+**What:** the dialog sent its commands ( Miner-control, Miner scripts, Watchdog, Scheduler ... ) at the same moment, they reached the server in a different order than they were created, and the workers answered "command rejected: older than the last one ( replay protection )" for the Miner-control one on 9 of 10 workers. Now the dialog waits for each command to be accepted before it sends the next ( `await sendDirect` ), and the server takes the command id at the start of `/command`, before the mirror check, so ids follow the order commands arrive. Both servers + dashboard.
+
+**Verified:** `ast.parse` of both servers, `node --check`. NOT run against workers.
+
+**To do:** send Miner-control to the 9 workers again ( it failed with exit 126, nothing was changed there ).
+
 ## Update Agent dialog: warning before Miner scripts / Miner-control are updated
 
 **What:** with Miner scripts and / or Miner-control ticked, Update / Update all first show a popup "Stop all miners on the workers before updating ( the miner services ), or a reboot may be needed to clear an orphaned running miner" with OK ( send ) and Cancel ( nothing is sent, the dialog stays open ). Same advice as the note at the top of IMPORTANT-UPDATES.md.

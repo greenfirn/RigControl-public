@@ -6353,6 +6353,9 @@ async def send_command(payload: dict):
     command = payload.get("command")
     if not command or not rigs_list:
         return {"error": "missing rigs or command"}
+    cmd_id = str(payload.get("id") or "")
+    if not re.match(r"^auto-\d+-\d+$", cmd_id):
+        cmd_id = new_cmd_id("cmd")   # taken before any await ( mirror check ): workers refuse a command older than the last one they ran
     override = None
     mirror_checked = bool(re.search(r"^# MIRROR_CHECKED=1\r?$", command, re.M))   # the dialog checked the repo once for all its commands ( /api/worker-mirror/check )
     if mirror_checked:
@@ -6380,9 +6383,6 @@ async def send_command(payload: dict):
             await push_action_notice_to_ws(f"{label} failed, nothing was sent: " + mirror_err, fail=True)
             return {"error": ("copy of the private repo could not be updated: " if is_server_cmd else "mirror sync failed: ") + mirror_err}
         command = mirror_rewrite(command)
-    cmd_id = str(payload.get("id") or "")
-    if not re.match(r"^auto-\d+-\d+$", cmd_id):
-        cmd_id = new_cmd_id("cmd")
     msg = {"id": cmd_id, "command": command}
     for rig in rigs_list:
         topic = f"rigcontrol/{rig}/cmd"

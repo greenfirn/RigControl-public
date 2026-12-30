@@ -13884,16 +13884,17 @@ async function runUpdateAgentDetected(all) {
             setActionOutput(`Agent update started on ${sum.workers} workers - ${sum.ok} OK, ${sum.failed} failed. The agents restart when their update is done.`);
         }
     };
-    extras.forEach(([, label, build]) => {
+    // one after the other: the workers refuse a command that is older than the last one they ran ( commands sent at the same moment can arrive in any order )
+    for (const [, label, build] of extras) {
         cmdModalRigOverride = groups.full;
         setActionOutputLabel(`Updating ${label} on {n}`);
-        sendDirect(mark + build(), { started: true, terse: true, note: `${label} is updated on the worker` });
-    });
-    todo.forEach(([k, , key, label]) => {
+        await sendDirect(mark + build(), { started: true, terse: true, note: `${label} is updated on the worker` });
+    }
+    for (const [k, , key, label] of todo) {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
-        sendDirect(mark + getUpdateCommand(key), { started: true, terse: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
-    });
+        await sendDirect(mark + getUpdateCommand(key), { started: true, terse: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
+    }
     if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
 }
 function runUpdateAgent(kind) {
