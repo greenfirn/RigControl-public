@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner templates: `cache_keep` accepted by the editor and in the new template example
+
+**What:** the Templates editor refused `miners.json` entries with `cache_keep` ("unknown field"), so saving the templates would have failed after the key was added to every miner. It is now a known field (whole number of 1 or more) and the new-template example includes `"cache_keep": 1`.
+
+**Verified:** `node --check static/js/app.js`. Not tried in the editor.
+
 ## Auto miner update: short "version is current <number>" line for containers not restarted
 
 **What:** the not-restarted line is now `Auto miner update: <rig> container miner version is latest <version>` (both servers); a worker with no known version says so.

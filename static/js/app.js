@@ -23010,6 +23010,7 @@ const TEMPLATE_MINER_EXAMPLE = {
         install_url_windows: "https://example.com/releases/v%VERSION%/myminer-%VERSION%-windows-x64.zip",
         install_sha256_url_windows: "%INSTALL_URL%.sha256",
         version: "1.0.0",
+        cache_keep: 1,
         log_path: "/run/rigcontrol/%SLOT%_miner.log",
         log_style: "generic",
     },
@@ -23062,7 +23063,8 @@ function validateKnownMinerTemplateText(text) {
         if (def.bin && !/^[A-Za-z0-9._-]+$/.test(def.bin)) return { ok: false, message: `"${name}": bin may only have letters, digits . _ -` };
         if (def.log_style && !["blocks", "generic"].includes(def.log_style)) return { ok: false, message: `"${name}": log_style must be blocks or generic` };
         if (!def.api_port && !def.log_path && !def.log_style) { /* no stats source, allowed */ }
-        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux", "bin", "install_url", "install_sha256_url", "bin_windows", "install_url_windows", "install_sha256_url_windows", "log_path", "log_style", "version"]);
+        const known = new Set([...strFields, "url_mode", "pool_join", "api_port", "api_port_cpu", "api_port_gpu", "api_port_aux", "bin", "install_url", "install_sha256_url", "bin_windows", "install_url_windows", "install_sha256_url_windows", "log_path", "log_style", "version", "cache_keep"]);
+        if (def.cache_keep !== undefined && !(Number.isInteger(def.cache_keep) && def.cache_keep >= 1)) return { ok: false, message: `"${name}": cache_keep must be a whole number of 1 or more ( 1 = the server cache keeps the latest version only )` };
         const extra = Object.keys(def).filter((k) => !known.has(k));
         if (extra.length) return { ok: false, message: `"${name}": unknown field ${extra.join(", ")}` };
     }
