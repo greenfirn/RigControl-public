@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes toolbar: wallpaper / banner dropdown tooltips
+
+**What:** The tooltips of the Wallpaper and Banner dropdowns no longer mention the server ( now "Pick a wallpaper" / "Pick a banner" ).
+**Verified:** Text only.
+
 ## Themes toolbar: tooltips of the type radio buttons
 
 **What:** The three radio buttons next to the opacity arrows ( wallpaper / banner / worker list ) now say what they choose: the type that opacity, fit, tile and stretch act on ( worker list: opacity only ).
