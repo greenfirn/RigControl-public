@@ -1112,7 +1112,7 @@ function nudgeWorkerListOpacity(delta) {
     try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
 }
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
-const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off", flow: "grouped", scale: "100", names: "short" };
+const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off", flow: "grouped", scale: "100", names: "short", border: "1", borderColor: "" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
 const STAT_PANEL_SIZE_METRICS = {
     compact: { paddingY: "6px", paddingX: "10px", minWidth: "70px", gap: "2px" },
@@ -1162,6 +1162,17 @@ function applyStatPanelStyle(settings) {
     document.getElementById("action-stats-bar")?.classList.toggle("stat-panels-short-names", names === "short");
     const namesSelect = document.getElementById("info-panel-names-select");
     if (namesSelect) namesSelect.value = names;
+    // border darkness: 0 = no border, 1 = the theme's panel border, 2 - 10 = that border mixed with more and more black
+    const bl = Math.min(10, Math.max(0, parseInt(settings?.border, 10)));
+    const border = isNaN(bl) ? 1 : bl;
+    root.style.setProperty("--stat-panel-border-width", border === 0 ? "0px" : "1px");
+    const bcol = /^#[0-9a-f]{6}$/i.test(settings?.borderColor || "") ? settings.borderColor : "";   // empty = the theme's panel border colour
+    const bbase = bcol || "var(--border-panel)";
+    root.style.setProperty("--stat-panel-border-color", border <= 1 ? bbase : `color-mix(in srgb, #000 ${(border - 1) * 11}%, ${bbase})`);
+    const borderColorInput = document.getElementById("info-panel-border-color");
+    if (borderColorInput) { borderColorInput.value = bcol || "#555555"; borderColorInput.dataset.auto = bcol ? "0" : "1"; }
+    const borderInput = document.getElementById("info-panel-border-input");
+    if (borderInput && document.activeElement !== borderInput) borderInput.value = String(border);
     const shapeSelect = document.getElementById("info-panel-shape-select");
     if (shapeSelect) shapeSelect.value = shape;
     const sizeSelect = document.getElementById("info-panel-size-select");
@@ -1183,6 +1194,8 @@ function applyThemeDataStatPanelStyle(data) {
         flow: typeof data.infoPanelFlow === "string" ? data.infoPanelFlow : existing.flow,
         scale: data.infoPanelScale !== undefined ? String(data.infoPanelScale) : existing.scale,
         names: typeof data.infoPanelNames === "string" ? data.infoPanelNames : existing.names,
+        border: data.infoPanelBorder !== undefined ? String(data.infoPanelBorder) : existing.border,
+        borderColor: typeof data.infoPanelBorderColor === "string" ? data.infoPanelBorderColor : existing.borderColor,
     };
     applyStatPanelStyle(settings);
     saveStatPanelStyle(settings);
@@ -4218,6 +4231,8 @@ function initStatPanelStyleControls() {
             flow: document.getElementById("info-panel-flow-select")?.value || STAT_PANEL_STYLE_DEFAULT.flow,
             scale: document.getElementById("info-panel-scale-select")?.value || STAT_PANEL_STYLE_DEFAULT.scale,
             names: document.getElementById("info-panel-names-select")?.value || STAT_PANEL_STYLE_DEFAULT.names,
+            border: document.getElementById("info-panel-border-input")?.value || (document.getElementById("info-panel-border-input")?.value === "0" ? "0" : STAT_PANEL_STYLE_DEFAULT.border),
+            borderColor: (() => { const c = document.getElementById("info-panel-border-color"); return c && c.dataset.auto === "0" ? c.value : ""; })(),
         };
         applyStatPanelStyle(settings);
         saveStatPanelStyle(settings);
@@ -4230,6 +4245,10 @@ function initStatPanelStyleControls() {
     document.getElementById("info-panel-flow-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-scale-select")?.addEventListener("change", readAndApply);
     document.getElementById("info-panel-names-select")?.addEventListener("change", () => { readAndApply(); updateActionStats(); });
+    document.getElementById("info-panel-border-input")?.addEventListener("input", readAndApply);
+    document.getElementById("info-panel-border-input")?.addEventListener("change", readAndApply);
+    document.getElementById("info-panel-border-color")?.addEventListener("input", (e) => { e.target.dataset.auto = "0"; readAndApply(); });
+    document.getElementById("btn-info-panel-border-color-clear")?.addEventListener("click", () => { const c = document.getElementById("info-panel-border-color"); if (c) c.dataset.auto = "1"; readAndApply(); });
     applyStatPanelStyle(loadStatPanelStyle());
 }
 const PAGE_ALIGN_STORAGE_KEY = "rigcontrol_page_align";
@@ -4962,6 +4981,8 @@ function buildCurrentColorSchemeData() {
     data.infoPanelFlow = panelStyle.flow;
     data.infoPanelScale = panelStyle.scale;
     data.infoPanelNames = panelStyle.names;
+    data.infoPanelBorder = panelStyle.border;
+    data.infoPanelBorderColor = panelStyle.borderColor || "";
     const toolbarBtnStyle = loadToolbarBtnStyle();
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;
