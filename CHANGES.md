@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Server > Backups: horizontal line between the two button rows
+
+**What:** the second row (`.backups-toolbar-last`) gets a top border running the full footer width (negative side margins cancel the footer padding).
+
+**Verified:** not viewed in a browser; the width/margin values are untested and may need a tweak.
+
 ## Settings > Server > Backups: "Import missing entries only" before Restore
 
 **What:** the checkbox moved from before Backup to directly before the Restore button.
