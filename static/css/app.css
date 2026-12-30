@@ -12368,3 +12368,7 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 
 #miner-skip-wrap.disabled { opacity: 0.5; }
 #miner-skip-wrap.disabled .fs-apply-to-toggle { cursor: not-allowed; }
+
+/* Update Agent: the extra update boxes side by side, wrapping when the dialog is narrow */
+.update-agent-extra-row { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0; }
+.update-agent-extra-row .checkbox-label { margin: 0; white-space: nowrap; }
