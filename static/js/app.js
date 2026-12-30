@@ -13744,7 +13744,7 @@ function actionStart() {
 }
 function actionStop() {
     if (scEnabled) {
-        if (!confirmAction("Stop the scheduler ( stops the miners of its current profile )")) return;
+        if (!confirmAction("Stop the scheduler ( ends its running schedules like their window ending: the previous flightsheet comes back )")) return;
         schedulerStop();
         return;
     }

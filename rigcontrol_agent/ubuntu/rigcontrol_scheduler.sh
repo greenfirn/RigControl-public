@@ -22,8 +22,9 @@ and puts the previous flightsheet back at the stop time.
 Reads /etc/rigcontrol/rigcontrol-scheduler.json ( written by the dashboard's Scheduler tab ) and
 /etc/rigcontrol/rigcontrol-agent.conf ( CPU_SERVICE_NAME / GPU_SERVICE_NAME / AUX_SERVICE_NAME ).
 Uses the worker's local time. State ( what is applied, the flightsheet to restore ) is kept in /var/lib/rigcontrol/scheduler-state.json.
---pause  stops the miners the scheduler has applied ( the current profile ) and keeps the scheduler from touching the slots until --resume
---resume starts them again when their schedule is still in its time window ( an ended one is handled by the normal check )
+--pause  ends every applied schedule like its time window ending ( the previous flightsheet comes back, running when it was running before, else stopped ) and keeps
+         the scheduler from touching the slots until --resume
+--resume a schedule that is in its time window now is applied again at once
 The pause is kept in /var/lib/rigcontrol/scheduler-control.json.
 """
 import argparse
@@ -152,6 +153,22 @@ def sched_hash(sched):
     return hashlib.sha256(json.dumps(sched.get("json"), sort_keys=True).encode()).hexdigest()[:16]
 
 
+def end_slot(slot, cur, do_restart, do_stop, why="schedule ended"):
+    """What happens when a schedule is over ( or stopped from the dashboard ): the previous flightsheet comes back, the slot runs it when it was running before, else it is stopped"""
+    previous = cur.get("previous")
+    was_active = cur.get("was_active", True)
+    if previous is not None:
+        write_text(slot_path(slot), previous)
+        log(f"{slot}: {why}, previous flightsheet restored")
+    else:
+        log(f"{slot}: {why}, there was no previous flightsheet to restore")
+    if was_active and previous is not None:
+        do_restart(slot)
+    else:
+        log(f"{slot}: it was not running before the schedule, stopping it")
+        do_stop(slot)
+
+
 def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop_service, active=service_active):
     now = now or datetime.now()
     conf = load_conf(conf_path)
@@ -192,18 +209,7 @@ def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop
             do_restart(slot)
             changed = True
         elif cur.get("id"):
-            previous = cur.get("previous")
-            was_active = cur.get("was_active", True)
-            if previous is not None:
-                write_text(slot_path(slot), previous)
-                log(f"{slot}: schedule ended, previous flightsheet restored")
-            else:
-                log(f"{slot}: schedule ended, there was no previous flightsheet to restore")
-            if was_active and previous is not None:
-                do_restart(slot)
-            else:
-                log(f"{slot}: it was not running before the schedule, stopping it")
-                do_stop(slot)
+            end_slot(slot, cur, do_restart, do_stop)
             state[slot] = {}
             changed = True
     if changed:
@@ -212,46 +218,33 @@ def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop
     return state
 
 
-def pause(conf_path, state_path, now=None, do_stop=stop_service):
-    """Stops the miners the scheduler started and whose schedule is in its time window now ( a miner that was already running with that flightsheet
-    when the window began is not the scheduler's, it is left running ) and keeps the scheduler from touching the slots"""
-    now = now or datetime.now()
+def pause(state_path, do_restart=restart, do_stop=stop_service):
+    """Stop from the dashboard: every applied schedule is ended like its time window ending ( the previous flightsheet comes back, running when it was running before,
+    else stopped ), then the scheduler leaves the slots alone until --resume"""
     state = load_json(state_path, {})
-    conf = load_conf(conf_path)
-    schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
-    stopped = []
+    ended = []
     for slot in SLOTS:
         cur = state.get(slot) or {}
-        want = desired_for_slot(schedules, slot, now.weekday(), now.hour * 60 + now.minute)
-        if cur.get("id") and not cur.get("adopted") and want is not None and want.get("id") == cur.get("id"):
-            stopped.append(slot)
-    for slot in stopped:
-        do_stop(slot)
+        if cur.get("id"):
+            end_slot(slot, cur, do_restart, do_stop, "stopped from the dashboard")
+            state[slot] = {}
+            ended.append(slot)
+    if ended:
+        write_text(state_path, json.dumps(state, indent=2))
     os.makedirs(os.path.dirname(CONTROL_PATH), exist_ok=True)
-    write_text(CONTROL_PATH, json.dumps({"paused": True, "stopped": stopped}, indent=2))
-    log("paused" + ( f", stopped: {', '.join(stopped)}" if stopped else ", no miner started by a schedule in its time window, nothing to stop" ))
-    return stopped
+    write_text(CONTROL_PATH, json.dumps({"paused": True}, indent=2))
+    log("paused" + ( f", ended: {', '.join(ended)}" if ended else ", no schedule was applied, nothing to end" ))
+    return ended
 
 
-def resume(conf_path, state_path, now=None, do_restart=restart):
-    """Ends the pause and starts the stopped slots again when their schedule is still in its time window"""
-    now = now or datetime.now()
-    ctl = load_json(CONTROL_PATH, {})
-    stopped = [x for x in ctl.get("stopped", []) if x in SLOTS]
+def resume(conf_path, state_path, now=None, do_restart=restart, do_stop=stop_service, active=service_active):
+    """Ends the pause: a schedule that is in its time window now is applied again at once ( like when its window starts ), the others wait for their window"""
     os.makedirs(os.path.dirname(CONTROL_PATH), exist_ok=True)
-    write_text(CONTROL_PATH, json.dumps({"paused": False, "stopped": []}, indent=2))
-    conf = load_conf(conf_path)
-    state = load_json(state_path, {})
-    schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
-    started = []
-    for slot in stopped:
-        want = desired_for_slot(schedules, slot, now.weekday(), now.hour * 60 + now.minute)
-        if want is not None and (state.get(slot) or {}).get("id") == want.get("id"):
-            do_restart(slot)
-            started.append(slot)
-        else:
-            log(f"{slot}: its schedule is not in its time window now, not started ( the normal check handles it )")
-    log("resumed" + ( f", started: {', '.join(started)}" if started else "" ))
+    write_text(CONTROL_PATH, json.dumps({"paused": False}, indent=2))
+    before = load_json(state_path, {})
+    state = apply_tick(conf_path, state_path, now=now, do_restart=do_restart, do_stop=do_stop, active=active)
+    started = [slot for slot in SLOTS if (state.get(slot) or {}).get("id") and not (before.get(slot) or {}).get("id")]
+    log("resumed" + ( f", applied: {', '.join(started)}" if started else ", no schedule is in its time window now" ))
     return started
 
 
@@ -265,7 +258,7 @@ def main():
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
     if args.pause:
-        pause(args.conf, args.state)
+        pause(args.state)
         return 0
     if args.resume:
         resume(args.conf, args.state)
