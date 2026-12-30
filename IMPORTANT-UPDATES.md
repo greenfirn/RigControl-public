@@ -6,6 +6,9 @@ newest first.
 
 > **Always, before any update:** stop the workers ( miner services ) before making any changes to the mining script files ( `Miner-scripts`, `miner-control.sh` ), or a reboot may be necessary to clear an orphaned running miner.
 
+* **Dec 30, 2026**
+  * **Breaking: there are no built-in miners any more, every miner comes from `miners.json`.** The worker scripts ( `Miner-scripts`, Miner-control ) no longer contain the download links of xmrig, wildrig, bzminer, srbminer, rigel, lolminer, onezerominer, gminer, teamredminer and trex; the dashboard saves the install link of the miner template in the flightsheet like for a miner added by hand ( the free-form `custom` miner of the flightsheet is gone too ).
+    * **what to update:** the server ( `--update --all` ) first, then Miner-control on the workers ( stop the miner services before ). **Open and Save every flightsheet again** that was saved before ( a flightsheet with a plain built-in miner name no longer installs or starts ). New template `xmrig-gpu` ( xmrig with `--no-cpu`, api port 18081 ). `bzminer` template version is now `100.96` ( no v ).
 * **Dec 28, 2026**
   * **New: workers can download their updates from the dashboard server instead of GitHub ( Settings > Workers > Updates, default off ).** The server checks the repo `SHA256SUMS` first and only downloads the repo when it changed, so it works with a private repo ( GitHub Token tab ) and the workers need no GitHub access.
     * **what to update:** the server ( `--update --all` ) and the Caddy config once ( `--update --caddy` ), then update the Windows agent from GitHub once ( `update.bat` or Update Agent > Windows with the switch still off ) so it gets the mirror-aware update scripts. Ubuntu workers need nothing.

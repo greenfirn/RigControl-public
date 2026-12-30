@@ -457,92 +457,8 @@ should_install() {
     done
     return 1
 }
-if should_install "xmrig"; then
-    XMRIG_VERSION="$(resolve_version xmrig/xmrig "$XMRIG_VERSION" 1 xmrig)"
-    XMRIG_TAR="xmrig-${XMRIG_VERSION}-linux-static-x64.tar.gz"
-    install_miner "xmrig" "$XMRIG_VERSION" \
-      "https://github.com/xmrig/xmrig/releases/download/v${XMRIG_VERSION}/${XMRIG_TAR}" \
-      "$XMRIG_TAR" "--strip-components=1" "xmrig"
-fi
-if should_install "wildrig-multi"; then
-    WILDRIG_VERSION="$(resolve_version andru-kun/wildrig-multi "$WILDRIG_VERSION" 0 wildrig-multi)"
-    WILDRIG_TAR="wildrig-multi-linux-${WILDRIG_VERSION}.tar.gz"
-    install_miner "wildrig-multi" "$WILDRIG_VERSION" \
-      "https://github.com/andru-kun/wildrig-multi/releases/download/${WILDRIG_VERSION}/${WILDRIG_TAR}" \
-      "$WILDRIG_TAR" "" "wildrig-multi"
-fi
-if should_install "wildrig-ng"; then
-    WILDRIG_NG_VERSION="$(resolve_version andru-kun/wildrig-ng "$WILDRIG_NG_VERSION" 0 wildrig-ng)"
-    WILDRIG_NG_TAR="wildrig-ng-linux-${WILDRIG_NG_VERSION}.tar.gz"
-    install_miner "wildrig-ng" "$WILDRIG_NG_VERSION" \
-      "https://github.com/andru-kun/wildrig-ng/releases/download/${WILDRIG_NG_VERSION}/${WILDRIG_NG_TAR}" \
-      "$WILDRIG_NG_TAR" "--strip-components=1" "wildrig-ng"
-fi
-if should_install "bzminer"; then
-    BZMINER_VERSION="$(resolve_version bzminer/bzminer "$BZMINER_VERSION" 0 bzminer)"
-    BZ_TAR="bzminer_${BZMINER_VERSION}_linux.tar.gz"
-    install_miner "bzminer" "$BZMINER_VERSION" \
-      "https://github.com/bzminer/bzminer/releases/download/${BZMINER_VERSION}/${BZ_TAR}" \
-      "$BZ_TAR" "--strip-components=1" "bzminer"
-fi
-if should_install "srbminer"; then
-    SRBMINER_VERSION="$(resolve_version doktor83/SRBMiner-Multi "$SRBMINER_VERSION" 0 srbminer)"
-    SRB_DASH="${SRBMINER_VERSION//./-}"
-    SRB_TAR="SRBMiner-Multi-${SRB_DASH}-Linux.tar.gz"
-    install_miner "srbminer" "$SRBMINER_VERSION" \
-      "https://github.com/doktor83/SRBMiner-Multi/releases/download/${SRBMINER_VERSION}/${SRB_TAR}" \
-      "$SRB_TAR" "--strip-components=1" "SRBMiner-MULTI"
-fi
-if should_install "srbminer-cpu"; then
-    SRBMINER_CPU_VERSION="$(resolve_version doktor83/SRBMiner-Multi "$SRBMINER_CPU_VERSION" 0 srbminer-cpu)"
-    SRB_CPU_DASH="${SRBMINER_CPU_VERSION//./-}"
-    SRB_CPU_TAR="SRBMiner-Multi-${SRB_CPU_DASH}-Linux.tar.gz"
-    install_miner "srbminer-cpu" "$SRBMINER_CPU_VERSION" \
-      "https://github.com/doktor83/SRBMiner-Multi/releases/download/${SRBMINER_CPU_VERSION}/${SRB_CPU_TAR}" \
-      "$SRB_CPU_TAR" "--strip-components=1" "SRBMiner-MULTI"
-fi
-if should_install "rigel"; then
-    RIGEL_VERSION="$(resolve_version rigelminer/rigel "$RIGEL_VERSION" 0 rigel)"
-    RIGEL_TAR="rigel-${RIGEL_VERSION}-linux.tar.gz"
-    install_miner "rigel" "$RIGEL_VERSION" \
-      "https://github.com/rigelminer/rigel/releases/download/${RIGEL_VERSION}/${RIGEL_TAR}" \
-      "$RIGEL_TAR" "--strip-components=1" "rigel"
-fi
-if should_install "lolminer"; then
-    LOLMINER_VERSION="$(resolve_version Lolliedieb/lolMiner-releases "$LOLMINER_VERSION" 0 lolminer)"
-    LOL_TAR="lolMiner_v${LOLMINER_VERSION}_Lin64.tar.gz"
-    install_miner "lolminer" "$LOLMINER_VERSION" \
-      "https://github.com/Lolliedieb/lolMiner-releases/releases/download/${LOLMINER_VERSION}/${LOL_TAR}" \
-      "$LOL_TAR" "--strip-components=1" "lolMiner"
-fi
-if should_install "onezerominer"; then
-    ONEZEROMINER_VERSION="$(resolve_version OneZeroMiner/OneZeroMiner "$ONEZEROMINER_VERSION" 1 onezerominer)"
-    ONEZERO_TAR="onezerominer-linux-${ONEZEROMINER_VERSION}.tar.gz"
-    install_miner "onezerominer" "$ONEZEROMINER_VERSION" \
-      "https://github.com/OneZeroMiner/OneZeroMiner/releases/download/v${ONEZEROMINER_VERSION}/${ONEZERO_TAR}" \
-      "$ONEZERO_TAR" "--strip-components=1" "onezerominer"
-fi
-if should_install "gminer"; then
-    GMINER_VERSION="$(resolve_version develsoftware/GMinerRelease "$GMINER_VERSION" 0 gminer)"
-    GM_U="${GMINER_VERSION//./_}"
-    GM_TAR="gminer_${GM_U}_linux64.tar.xz"
-    install_miner "gminer" "$GMINER_VERSION" \
-      "https://github.com/develsoftware/GMinerRelease/releases/download/${GMINER_VERSION}/${GM_TAR}" \
-      "$GM_TAR" "" "miner"
-fi
-if should_install "teamredminer"; then
-    TEAMREDMINER_VERSION="$(resolve_version todxx/teamredminer "$TEAMREDMINER_VERSION" 1 teamredminer)"
-    TEAMRED_TAR="teamredminer-v${TEAMREDMINER_VERSION}-linux.tgz"
-    install_miner "teamredminer" "$TEAMREDMINER_VERSION" \
-      "https://github.com/todxx/teamredminer/releases/download/v${TEAMREDMINER_VERSION}/${TEAMRED_TAR}" \
-      "$TEAMRED_TAR" "--strip-components=1" "teamredminer"
-fi
-if should_install "trex"; then
-    TREXMINER_VERSION="$(resolve_version trexminer/T-Rex "$TREXMINER_VERSION" 0 trexminer)"
-    TREX_TAR="t-rex-${TREXMINER_VERSION}-linux.tar.gz"
-    install_miner "trexminer" "$TREXMINER_VERSION" \
-      "https://github.com/trexminer/T-Rex/releases/download/${TREXMINER_VERSION}/${TREX_TAR}" \
-      "$TREX_TAR" "" "t-rex"
+if [ "$INSTALL_ALL" != true ] && [ ${#REQUESTED_MINERS[@]} -gt 0 ]; then
+    echo "NOTE: there are no built-in miners any more: $(printf '%s ' "${REQUESTED_MINERS[@]}")is not installed here. Pick the miner from miners.json in a flightsheet ( it is installed from its install_url like any custom miner )." >&2
 fi
 if [ -n "$CUSTOM_MINER_URL" ] && [ "$CUSTOM_MINER_URL" != "0" ]; then
     if [ -z "$CUSTOM_MINER_NAME" ] || [ "$CUSTOM_MINER_NAME" = "0" ]; then
@@ -552,18 +468,6 @@ if [ -n "$CUSTOM_MINER_URL" ] && [ "$CUSTOM_MINER_URL" != "0" ]; then
     fi
 fi
 cat <<EXPORTS > "$BASE_DIR/miner_paths.env"
-$(if [ -f "$BASE_DIR/xmrig/current/xmrig" ]; then echo 'XMRIG_BIN="$BASE_DIR/xmrig/current/xmrig"'; fi)
-$(if [ -f "$BASE_DIR/wildrig-multi/current/wildrig-multi" ]; then echo 'WILDRIG_BIN="$BASE_DIR/wildrig-multi/current/wildrig-multi"'; fi)
-$(if [ -f "$BASE_DIR/wildrig-ng/current/wildrig-ng" ]; then echo 'WILDRIG_NG_BIN="$BASE_DIR/wildrig-ng/current/wildrig-ng"'; fi)
-$(if [ -f "$BASE_DIR/bzminer/current/bzminer" ]; then echo 'BZMINER_BIN="$BASE_DIR/bzminer/current/bzminer"'; fi)
-$(if [ -f "$BASE_DIR/srbminer/current/SRBMiner-MULTI" ]; then echo 'SRBMINER_BIN="$BASE_DIR/srbminer/current/SRBMiner-MULTI"'; fi)
-$(if [ -f "$BASE_DIR/srbminer-cpu/current/SRBMiner-MULTI" ]; then echo 'SRBMINER_CPU_BIN="$BASE_DIR/srbminer-cpu/current/SRBMiner-MULTI"'; fi)
-$(if [ -f "$BASE_DIR/rigel/current/rigel" ]; then echo 'RIGEL_BIN="$BASE_DIR/rigel/current/rigel"'; fi)
-$(if [ -f "$BASE_DIR/lolminer/current/lolMiner" ]; then echo 'LOLMINER_BIN="$BASE_DIR/lolminer/current/lolMiner"'; fi)
-$(if [ -f "$BASE_DIR/onezerominer/current/onezerominer" ]; then echo 'ONEZEROMINER_BIN="$BASE_DIR/onezerominer/current/onezerominer"'; fi)
-$(if [ -f "$BASE_DIR/gminer/current/miner" ]; then echo 'GMINER_BIN="$BASE_DIR/gminer/current/miner"'; fi)
-$(if [ -f "$BASE_DIR/teamredminer/current/teamredminer" ]; then echo 'TEAMREDMINER_BIN="$BASE_DIR/teamredminer/current/teamredminer"'; fi)
-$(if [ -f "$BASE_DIR/trexminer/current/t-rex" ]; then echo 'TREXMINER_BIN="$BASE_DIR/trexminer/current/t-rex"'; fi)
 $(if [ -n "$CUSTOM_MINER_NAME" ] && [ "$CUSTOM_MINER_NAME" != "0" ] && [ -f "$BASE_DIR/custom/$CUSTOM_MINER_NAME/current/$CUSTOM_MINER_NAME" ]; then echo "CUSTOM_MINER_BIN=\"\$BASE_DIR/custom/$CUSTOM_MINER_NAME/current/$CUSTOM_MINER_NAME\""; fi)
 EXPORTS
 echo ""

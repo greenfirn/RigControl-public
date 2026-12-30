@@ -1,5 +1,95 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner versions: "Only check running miners" under "Miners to update:"
+
+**What:** new checkbox ( saved with Apply as `running_only` in `/api/miner-version-check`, both servers ). Ticked: only the miners the workers report as running are looked up ( and bumped in miners.json when the auto miner update is on ), the "Miners to update:" list is disabled and not used ( `_miner_skip()` returns nothing ). Off: as before, with the auto miner update on every miner of miners.json that is ticked in the list.
+
+**Verified:** `ast.parse` of both servers, `node --check`, HTML nesting check. Not run on a live server or in a browser.
+
+## Miner versions: the "Workers running miners" switch is removed, the check is always on
+
+**What:** the checkbox only switched the version check on / off and meant little once the check covers every miner of miners.json. It is gone ( Settings > Miners > Versions ); the check, the daily run at the check time and the worker version notices are always on, an `enabled: false` in the saved config or a PUT is ignored. Both servers + dashboard.
+
+**Verified:** `node --check`, `ast.parse` of both servers, HTML nesting check. Not run on a live server.
+
+## Version check ( Check now / daily ): with the auto miner update on, every miner of miners.json is checked and its template version raised before the cache sync
+
+**What:** the check only looked up the miners the workers run, so the templates of the other miners ( bzminer, keryx, srbminer ... ) stayed on their old version and the cache sync downloaded those. With the server cache and / or workers auto update on, all miners of `miners.json` are now looked up ( minus the ones unticked in "Miners to update:" ), `miners.json` is updated to the latest release ( backup `miners.json.bak-versions` ), and then the cache sync downloads those versions. With the auto update off only the miners workers run are looked up, as before. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run on a live server.
+
+**Note:** miners that are not on GitHub releases ( rabid-miner-cpu on GitLab ) or that publish no release list can not be looked up and are counted in "could not be checked" of the log line. Everything it writes goes to the miners.json on the server: copy it back to the repo to keep it.
+
+## miners.json: template versions set to the releases the server cache had found
+
+**What:** the repo `miners.json` had older versions than the server had found ( the check updated them on the server, then the file was replaced by this older one ): bzminer 100.96 -> 101.01, keryx-miner 0.6.4-PoM -> 0.6.6-PoM, keryx-miner-supr 0.18.4 -> 0.19.6, onezerominer 1.8.7 -> 1.8.8, wildrig-ng 1.0.13 -> 1.0.16, srbminer family 3.9.5 -> 4.0.0 ( the versions seen in the miner mirror sync log, each of them downloaded OK ). With the older versions the sync downloaded the old files again and `cache_keep: 1` then removed the newer ones, over and over.
+
+**Verified:** file parses as JSON, only the `version` values changed. Not run on a server.
+
+**Note:** the server only keeps miners.json versions it bumped itself ( the miners workers run ) until the file is replaced again: after a version check, copy the server's miners.json back to the repo ( or paste it in Settings > Miners ) so the repo copy does not go backwards.
+
+## Miner mirror sync log: cache folder and "already in the cache" / "downloaded"
+
+**What:** the sync always printed "ok" for each file, so a cached file and a fresh download looked the same. The first line now names the cache folder ( `mirror/miners` inside the container, `rigcontrol-ws/mirror` on the host ) with its file count and size, and each line says "already in the cache" or "downloaded". If the folder shows 0 files after a restart, the `./rigcontrol-ws/mirror:/app/mirror` line is missing in the server's `docker-compose.yml` ( `--update --all` adds it ). Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run on a live server. The cause of the repeated downloads was not found by reading the code: the cache key is the link, so the same version is a cache hit as long as the folder persists.
+
+## Miner cache sync: one download and one release lookup per link
+
+**What:** the srbminer family ( 5 templates ), trex / t-rex and xmrig / xmrig-gpu share one download, but `mirror_miner_targets()` listed it once per template and looked up the release for each. It now does one GitHub lookup per link and version and lists each resulting download once, with the names of all the templates that use it ( `srbminer/srbminer-cpu/...` ): the list is built from every miner of miners.json and duplicate links are removed. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run on a live server.
+
+## Miner cache sync downloads the template version, not the last looked-up release
+
+**What:** `mirror_miner_targets()` took the latest release found by an earlier check before the template version, so the cache got e.g. SRBMiner 4.0.0 / OneZeroMiner 1.8.8 / bzminer 101.01 while `miners.json` still said 3.9.5 / 1.8.7 / 100.96, and a worker installing the template version would have downloaded it again ( cache_keep 1 then drops the other one ). It now uses the `version` of the template ( the latest release only when a template has none ). Templates of the miners found by the check are still updated to the latest just before the sync when the auto miner update is on. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run on a live server.
+
+**Note:** the templates of miners no worker runs ( srbminer, onezerominer, bzminer ... ) are not bumped by the check, so their cached version now stays at the template version.
+
+## No built-in miners: miners.json is the one source of every miner ( steps 2 - 4 )
+
+**What:** every miner of `miners.json` ( with a pool_template ) now takes the template path in the dashboard: `FS_BUILTIN_INSTALL_MINERS` is empty, so a flightsheet saves its install link, binary and version like a miner added by hand. Worker scripts: the install blocks with the hard-coded GitHub links of xmrig, wildrig, bzminer, srbminer, rigel, lolminer, onezerominer, gminer, teamredminer and trex are removed from `Miner-scripts/lib/01-miner_install.sh` and its copy in `write-script-files.sh`, together with their `*_BIN` lines in `miner_paths.env` ( only the custom one stays ). `get_miner_bin` / `get_start_cmd` ( `lib/02-load_configs.sh` and its copy ) no longer know built-in names; a flightsheet with a plain built-in miner name now prints an error / note telling to pick the miner from miners.json. The template ( custom ) start path now also sets huge pages ( `HUGEPAGES` of the flightsheet, which the dashboard keeps for xmrig again when a template flightsheet is reloaded ) and `lib/03-cpu_threads.sh` treats a custom `xmrig` like xmrig. The `--no-cpu` of the old xmrig special case is the default args of the new `xmrig-gpu` template.
+
+**Verified:** `bash -n` of the changed scripts, `node --check static/js/app.js`. NOT run: an install or a start on a worker, a flightsheet saved from the dashboard with these miners, the Windows worker.
+
+**Not done / to do on your side:** regenerate `copy-paste-update.sh` and `SHA256SUMS`; the now unused `resolve_version` / `MINER_LATEST_VERSIONS` code is still in the install script; old flightsheets saved with a plain built-in miner name have to be re-saved ( open and Save in the dashboard ). Other places that still list the built-in names ( docs, `MINER_SHA256_REQUIRE` examples, the Windows side ) were not reviewed.
+
+## Flightsheet: version box shows the accepted format for the chosen miner
+
+**What:** with a miner chosen the VERSION box of the flightsheet shows the current version of the miner as its hint ( the `version` of the miner in miners.json, which the auto miner update keeps at the latest release ) and a tooltip that says how it is written ( with / without a leading v ) and that empty means the latest release. Without a known miner it keeps the hint "VERSION".
+
+**Verified:** `node --check static/js/app.js`; not looked at in a browser.
+
+## Flightsheets: no free-form "custom" miner, miners.json is the one source of miners
+
+**What:** the miner list of the flightsheet dialog is now the entries of `miners.json` ( the built-in names only while it can not be loaded ); `custom` is not offered, and a flightsheet whose miner is `custom` is refused on save with a message to add the miner in Settings > Miners. The "edit custom miner url(s)/name(s)" button, its dialog and its code were removed. A flightsheet saved earlier with the old custom miner is mapped, when opened, to the miners.json miner whose `bin` has the binary name it used ( it then saves as that miner ); one without a match opens as before but can not be saved until a miner is picked. The name / install link boxes stay for the miners of `miners.json` ( they show the template values ). Workers are unchanged: a miner of miners.json is still saved as a custom install in the worker's flightsheet ( `install_url` ).
+
+**Verified:** `node --check static/js/app.js`, HTML nesting check, no remaining references to the removed ids in the JS / HTML. NOT run in a browser; the legacy mapping was not tried on a real old flightsheet.
+
+**Not done:** the unused `#fs-custom-url-modal` rules stay in `app.css`; the built-in miners still go through the worker install script ( steps 2-4 of the earlier plan ).
+
+## Miner templates: install links for the built-in miners ( step 1 of dropping the hard-coded links ), xmrig-gpu variant
+
+**What:** `miners.json` now has `install_url` and `bin` for xmrig, wildrig-multi, wildrig-ng, bzminer, rigel, lolminer, onezerominer, gminer, teamredminer, trex / t-rex and the srbminer family, with the same download patterns and binary names the worker install script builds. So Sync miner versions and the auto cache sync now cover them ( the cache was only 7 downloads before ). New link placeholders `%VERSION_DASH%` ( 3-9-5, SRBMiner ) and `%VERSION_UNDERSCORE%` ( 3_44, GMiner ) next to `%VERSION%`: `fill_version()` in both servers ( cache links, checksum links, release lookup ) and `fillVersionTokens()` in the dashboard ( flightsheet links, Templates validator ). bzminer: template `version` is now `100.96` and the link has `v%VERSION%` ( the version check strips the v ). New template `xmrig-gpu`: xmrig with `--no-cpu` as its extra args default and the xmrig GPU api port ( 18081 ). Both servers + dashboard.
+
+**Verified:** `ast.parse` of both servers, `node --check`, miners.json round-trips as JSON, `fill_version` tried on the srbminer / gminer / bzminer patterns. NOT run: a real Sync with the new links ( every link is taken from the install script, but none was downloaded ), the xmrig-gpu flightsheet on a worker.
+
+**Not done ( later steps ):** the worker install script still has its own hard-coded links and the built-in miners still install through it ( `FS_BUILTIN_INSTALL_MINERS` in the dashboard is unchanged ), so no worker behaves differently yet. Still to do: huge pages for template miners, legacy flightsheets, removing the built-in install blocks, bundle / checksums.
+
+## Settings footer toolbars: size to their buttons
+
+**What:** the Settings footer toolbars ( Server > Tokens, Miners > Templates / Mappings, Workers > Updates, Dashboard > Browser ) were reported to grow in height to fill free space. Rules added at the end of `app.css`: footer, toolbar frame and button rows get `flex: 0 0 auto`, `height: auto`, `min-height: 0`, `align-content: flex-start`, no margins on the button rows and the worker selector.
+
+**Verified:** nothing rendered ( no browser in my sandbox ): this is a defensive rule set, the exact cause was not found by reading the CSS. If a toolbar still grows after a Ctrl+F5, a screenshot of it is needed.
+
+## Settings: every Apply result in the title after "(N) workers selected - "
+
+**What:** the status spans in the Settings title only had the " - " in front of the first one, so the others ran into "workers selected". Every non-empty status in the title now starts with `space dash space`. The Applies that wrote their result somewhere else ( Server > General `advanced-settings-status`, Tokens, Miners > Versions, Workers > Updates ) show their result in a new title span ( `settings-apply-status` ) only, for 20 s after the button is pressed: the panel line ( Tokens, Workers > Updates token line, Server > General ) is emptied again, and Miners > Versions keeps only its "Last check: <date> ..." line. So in the content only status lines with a date stay. The mirrored text is cleared when another Settings section is opened.
+
+**Verified:** `node --check static/js/app.js`; not viewed in a browser. The nav buttons (`#settings-nav button`) exist in the markup.
+
 ## Auto miner update: a worker line only when something was installed or it failed
 
 **What:** `auto_send_watched()` posted one Action Output line per worker reply. A miner install reply ( it has the `RESULT: updated=n ...` line ) with `updated=0` and `failed=0` and exit 0 now posts no line; the "done: N OK, ..." summary still counts it. Failures, installs that changed something, and replies to other commands ( container restart etc. ) are shown as before. Both servers.

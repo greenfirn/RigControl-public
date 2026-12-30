@@ -12351,3 +12351,20 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 /* Settings > Backups: Local / DynamoDB radios on their own line above the first button row */
 #refresh-modal .settings-footer .backups-toolbar-source { display: flex; align-items: center; justify-content: flex-start; flex: 1 0 100%; margin: 0; padding: 0; border: none; }
 #refresh-modal .settings-footer .backups-toolbar-source { gap: 8px 18px; flex-wrap: wrap; }
+
+/* Settings title: every Apply result follows "(N) workers selected" with space dash space */
+#refresh-modal .cmd-header .wdconfig-status:not(:empty)::before { content: "\00a0-\00a0"; }
+#advanced-settings-status { display: none; }
+
+/* Settings footer: every toolbar is as tall as its buttons ( nothing grows to fill free space ) */
+#refresh-modal .settings-content > #settings-footer { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; align-self: stretch; }
+#refresh-modal .settings-footer .tab-toolbar-frame,
+#refresh-modal .settings-footer .server-toolbar,
+#refresh-modal .settings-footer .server-toolbar-wrap { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; align-content: flex-start; align-items: center; }
+#refresh-modal .settings-footer .footer-buttons-left,
+#refresh-modal .settings-footer .footer-buttons-right,
+#refresh-modal .settings-footer .quick-actions-row { flex: 0 0 auto; height: auto; align-self: center; margin: 0; }
+#refresh-modal .settings-footer .svc-apply-to { margin: 0; align-self: center; flex: 0 0 auto; }
+
+#miner-skip-wrap.disabled { opacity: 0.5; }
+#miner-skip-wrap.disabled .fs-apply-to-toggle { cursor: not-allowed; }

@@ -14,24 +14,8 @@ get_miner_bin() {
         echo "$BASE_DIR/custom/$custom/current/$custom"
         return
     fi
-    case "$name" in
-        bzminer)      echo "$BZMINER_BIN" ;;
-        wildrig-multi) echo "$WILDRIG_BIN" ;;
-        wildrig-ng)   echo "$WILDRIG_NG_BIN" ;;
-        xmrig)        echo "$XMRIG_BIN" ;;
-        srbminer|srbminer-gpu) echo "$SRBMINER_BIN" ;;
-        srbminer-cpu) echo "$SRBMINER_CPU_BIN" ;;
-        rigel)        echo "$RIGEL_BIN" ;;
-        lolminer)     echo "$LOLMINER_BIN" ;;
-        onezerominer) echo "$ONEZEROMINER_BIN" ;;
-        gminer)       echo "$GMINER_BIN" ;;
-        teamredminer) echo "$TEAMREDMINER_BIN" ;;
-		trex)         echo "$TREXMINER_BIN" ;;
-        *)
-            echo "$(date): ERROR — Unknown miner '$name', no binary path available" >&2
-            echo ""
-            ;;
-    esac
+    echo "$(date): ERROR — '$name' is not a miner of miners.json ( there are no built-in miners ), no binary path available" >&2
+    echo ""
 }
 get_pool_url_list() {
     local urls=()
@@ -64,6 +48,7 @@ get_start_cmd() {
     local custom=$(get_rig_conf "CUSTOM_MINER" "0")
     if [[ -n "$custom" && "$custom" != "0" ]]; then
         local tpl_miner=$(get_rig_conf "TPL_MINER" "0")
+        apply_xmrig_hugepages "$HUGEPAGES"
         if [[ -n "$tpl_miner" && "$tpl_miner" != "0" && -n "$MINER_COMMAND" ]]; then
             cmd="$BASE_DIR/custom/$custom/current/$custom $MINER_COMMAND"
         else
@@ -73,33 +58,7 @@ get_start_cmd() {
         return
     fi
 
-    case "$name" in
-        xmrig)
-            if [[ -z "$MINER_COMMAND" ]]; then
-                echo "[ERROR] MINER_COMMAND is empty for xmrig - re-save the flightsheet in the dashboard." >&2
-                return
-            fi
-
-            local xmrig_args=""
-            if [[ ("$CPU" == "0" || "$CPU" == "false") && "$MINER_COMMAND" != *"--no-cpu"* ]]; then
-                xmrig_args="--no-cpu"
-            fi
-            apply_xmrig_hugepages "$HUGEPAGES"
-            cmd="$MINER_BIN $MINER_COMMAND $xmrig_args"
-            ;;
-        bzminer|wildrig-multi|wildrig-ng|srbminer|srbminer-cpu|srbminer-gpu|rigel|lolminer|onezerominer|gminer|teamredminer|trex)
-            if [[ -z "$MINER_COMMAND" ]]; then
-                echo "[ERROR] MINER_COMMAND is empty for $name - re-save the flightsheet in the dashboard." >&2
-                return
-            fi
-            cmd="$MINER_BIN $MINER_COMMAND"
-            ;;
-        *)
-            echo "[ERROR] Unknown miner: $name" >&2
-            return
-            ;;
-    esac
-    echo "$cmd"
+    echo "[ERROR] Unknown miner: $name ( there are no built-in miners, pick the miner from miners.json in the flightsheet )" >&2
 }
 WORKER_NAME="$(cat /etc/hostname)"
 # WORKER_NAME="${WORKER_NAME//x/X}"

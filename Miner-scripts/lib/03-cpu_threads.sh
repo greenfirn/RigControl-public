@@ -10,7 +10,7 @@
 TOTAL_THREADS=$(nproc)
 CPU_THREADS=$((TOTAL_THREADS - 1))
 CPU_AFFINITY=""
-if [[ "$MINER_NAME" == "xmrig" || "$MINER_NAME" == "rabid-miner-cpu" || "$CUSTOM_MINER" == "rabid-miner-cpu" ]]; then
+if [[ "$MINER_NAME" == "xmrig" || "$MINER_NAME" == "rabid-miner-cpu" || "$CUSTOM_MINER" == "rabid-miner-cpu" || "$CUSTOM_MINER" == "xmrig" ]]; then
     RX_THREADS=-1
     if [[ "$TOTAL_THREADS" -eq 32 ]]; then
         RX_THREADS=31

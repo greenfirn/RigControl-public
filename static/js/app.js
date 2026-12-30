@@ -1501,7 +1501,6 @@ const MAX_ACTION_OUTPUT_ROWS = 50;
 const NOTES_URL_REGEX = /(https?:\/\/[^\s<]+)/g;
 const FS_WALLET_SUGGESTIONS_MAX = 8;
 const FS_MINER_LIST = [
-    "custom",
     "xmrig", "wildrig-multi", "wildrig-ng", "bzminer", "srbminer", "srbminer-gpu", "srbminer-cpu", "rigel",
     "lolMiner", "onezerominer", "gminer", "teamredminer", "t-rex"
 ];
@@ -10936,6 +10935,16 @@ function initDocsViewer() {
 // miners left out of the check and the auto update ( ticked in the selector = checked, unticked = left out ), saved with the Save button of the tab
 var minerSkip = new Set();
 var minerNamesAll = [];
+function minerSkipEnable() {
+    const off = !!document.getElementById("miner-check-running-only")?.checked;
+    const tg = document.getElementById("miner-skip-toggle");
+    if (tg) tg.disabled = off;
+    document.getElementById("miner-skip-wrap")?.classList.toggle("disabled", off);
+    if (off) document.getElementById("miner-skip-list")?.classList.add("hidden");
+}
+onPageReady(function initMinerRunningOnly() {
+    document.getElementById("miner-check-running-only")?.addEventListener("change", () => { minerSkipEnable(); });
+});
 function minerSkipLabel() {
     const btn = document.getElementById("miner-skip-toggle");
     if (!btn) return;
@@ -10995,14 +11004,15 @@ async function loadMinerVersionCheck() {
         const res = await fetch(`${API}/api/miner-version-check`);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const d = await res.json();
-        const en = document.getElementById("miner-check-enabled");
         const tm = document.getElementById("miner-check-time");
-        if (en) en.checked = !!d.enabled;
         const tk = document.getElementById("miner-check-token");
         if (tk) { tk.value = ""; tk.placeholder = d.github_token_set ? "token saved ( enter a new one to replace )" : "not set"; }
         if (tm) tm.value = d.time || "00:00";
         await loadMinerNamesList();
         minerSkip = new Set(Array.isArray(d.skip_miners) ? d.skip_miners : []);
+        const ro = document.getElementById("miner-check-running-only");
+        if (ro) ro.checked = !!d.running_only;
+        minerSkipEnable();
         minerSkipLabel();
         if (st) {
             const when = d.checked ? new Date(d.checked * 1000).toLocaleString() : "never";
@@ -11019,7 +11029,7 @@ async function saveMinerVersionCheck() {
         const res = await fetch(`${API}/api/miner-version-check`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, time, skip_miners: Array.from(minerSkip) }),
+            body: JSON.stringify({ time, running_only: !!document.getElementById("miner-check-running-only")?.checked, skip_miners: Array.from(minerSkip) }),
         });
         if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
         // the automatic update options of the tab are saved with it
@@ -14780,6 +14790,10 @@ function fsConfirmNoMiner() {
     }
     for (const svc of checked) {
         const values = svc === active ? collectFsFieldValues() : ((fsDualModeSlots[svc] && fsDualModeSlots[svc].values) || {});
+        if (String(values.MINER || "").trim().toLowerCase() === "custom") {
+            alert(`${svc.toUpperCase()}: "custom" is not a miner any more. Add the miner in Settings > Miners ( miners.json ) and pick it from the list.`);
+            return false;
+        }
         if (fsSlotHasRealContent(values)) continue;
         if (!confirm(`${svc.toUpperCase()}: no miner is selected and MINER_START_STOP is not set to false.\n\nThe worker's miner-control will stop with "MINER not set" for this slot.\n\nWrite the ${svc.toUpperCase()} slot anyway? ( OK = write it, Cancel = cancel )`)) return false;
     }
@@ -15239,146 +15253,6 @@ function collectFromFsServiceBlocks(rawText, service, extractFn) {
     }
     return out;
 }
-function customMinerUrlsInRaw(rawText, service) {
-    return collectFromFsServiceBlocks(rawText, service, (body) => {
-        const urls = [];
-        const re = /"install_url"\s*:\s*"([^"]*)"/g;
-        let m;
-        while ((m = re.exec(body)) !== null) urls.push(m[1]);
-        return urls;
-    });
-}
-function replaceCustomMinerUrlsInRaw(rawText, service, newUrl) {
-    return mapFsServiceBlocks(rawText, service, (body) =>
-        body.replace(/("install_url"\s*:\s*")[^"]*(")/g, (_m, pre, post) => `${pre}${newUrl}${post}`)
-    );
-}
-function customMinerNamesInRaw(rawText, service) {
-    return collectFromFsServiceBlocks(rawText, service, (body) => {
-        const names = [];
-        const re = /"miner_alt"\s*:\s*"([^"]*)"/g;
-        let m;
-        while ((m = re.exec(body)) !== null) if (m[1]) names.push(m[1]);
-        return names;
-    });
-}
-function replaceCustomMinerNamesInRaw(rawText, service, newName) {
-    return mapFsServiceBlocks(rawText, service, (body) => {
-        if (!/"miner"\s*:\s*"custom"/.test(body)) return body;
-        let out = body.replace(/("miner_alt"\s*:\s*")[^"]*(")/g, (_m, p1, p2) => `${p1}${newName}${p2}`);
-        out = out.replace(/("miner"\s*:\s*")([^"]*)(")/g, (m2, p1, val, p2) => (val === "custom" ? m2 : `${p1}${newName}${p2}`));
-        return out;
-    });
-}
-let fsCustomUrlActiveService = "gpu";
-function fsCustomUrlSetActiveTabUI(service) {
-    document.querySelectorAll("#fs-custom-url-tabs .fs-miner-config-tab").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.service === service);
-    });
-}
-// Refreshes the custom-url/name summary for the targeted flightsheets' service blocks
-function refreshFsCustomUrlDialogForService(ids, service) {
-    const byId = new Map(flightsheets.map((fs) => [fs.FlightsheetId, fs]));
-    let withEitherCount = 0;
-    const distinctUrls = new Set();
-    const distinctNames = new Set();
-    for (const id of ids) {
-        const raw = byId.get(id)?.Value || "";
-        const urls = customMinerUrlsInRaw(raw, service);
-        const names = customMinerNamesInRaw(raw, service);
-        if (urls.length > 0) urls.forEach((u) => distinctUrls.add(u));
-        if (names.length > 0) names.forEach((n) => distinctNames.add(n));
-        if (urls.length > 0 || names.length > 0) withEitherCount++;
-    }
-    const summaryEl = document.getElementById("fs-custom-url-summary");
-    if (summaryEl) {
-        const skipped = ids.length - withEitherCount;
-        summaryEl.textContent = withEitherCount === 0
-            ? `None of the ${ids.length} selected flightsheet${ids.length === 1 ? "" : "s"} have a custom ${service.toUpperCase()} miner to edit.`
-            : `${withEitherCount} of ${ids.length} selected flightsheet${ids.length === 1 ? "" : "s"} have a custom ${service.toUpperCase()} miner url and/or name.`
-                + (skipped > 0 ? ` The other ${skipped} will be left unchanged.` : "");
-    }
-    const nameInput = document.getElementById("fs-custom-miner-name-input");
-    if (nameInput) nameInput.value = distinctNames.size === 1 ? [...distinctNames][0] : "";
-    const urlInput = document.getElementById("fs-custom-url-input");
-    if (urlInput) urlInput.value = distinctUrls.size === 1 ? [...distinctUrls][0] : "";
-}
-function fsCustomUrlSwitchTab(service) {
-    if (!["gpu", "cpu", "aux"].includes(service) || service === fsCustomUrlActiveService) return;
-    fsCustomUrlActiveService = service;
-    fsCustomUrlSetActiveTabUI(service);
-    refreshFsCustomUrlDialogForService(fsCustomUrlTargetIds(), service);
-}
-function openFsCustomUrlDialog() {
-    const ids = fsCustomUrlTargetIds();
-    if (ids.length === 0) {
-        alert("No flightsheet selected");
-        return;
-    }
-    fsCustomUrlActiveService = "gpu";
-    fsCustomUrlSetActiveTabUI("gpu");
-    refreshFsCustomUrlDialogForService(ids, "gpu");
-    document.getElementById("fs-custom-url-modal")?.classList.remove("hidden");
-}
-function closeFsCustomUrlDialog() {
-    document.getElementById("fs-custom-url-modal")?.classList.add("hidden");
-}
-async function applyFsCustomUrlDialog() {
-    const newName = (document.getElementById("fs-custom-miner-name-input")?.value || "").trim();
-    const newUrl = (document.getElementById("fs-custom-url-input")?.value || "").trim();
-    if (!newName && !newUrl) {
-        alert("Enter a miner name or URL first");
-        return;
-    }
-    const service = fsCustomUrlActiveService;
-    const ids = fsCustomUrlTargetIds();
-    let updated = 0;
-    let skipped = 0;
-    const failed = [];
-    for (const id of ids) {
-        const fs = flightsheets.find((f) => f.FlightsheetId === id);
-        const raw = fs?.Value || "";
-        const hasUrl = customMinerUrlsInRaw(raw, service).length > 0;
-        const hasName = customMinerNamesInRaw(raw, service).length > 0;
-        if (!hasUrl && !hasName) {
-            skipped++;
-            continue;
-        }
-        let newRaw = raw;
-        if (newUrl && hasUrl) newRaw = replaceCustomMinerUrlsInRaw(newRaw, service, newUrl);
-        if (newName && hasName) newRaw = replaceCustomMinerNamesInRaw(newRaw, service, newName);
-        if (newRaw === raw) {
-            skipped++;
-            continue;
-        }
-        try {
-            await saveFlightsheet(id, [{ key: "RAW_COMMAND", gpu: 0, value: newRaw }]);
-            updated++;
-        } catch (err) {
-            failed.push(id);
-        }
-    }
-    await loadFlightsheets();
-    if (selectedFlightsheetId && ids.includes(selectedFlightsheetId)) {
-        const refreshed = flightsheets.find((f) => f.FlightsheetId === selectedFlightsheetId);
-        if (refreshed) {
-            const rawEl = document.getElementById("fs-raw");
-            if (rawEl) rawEl.value = refreshed.Value || "";
-            populateFsFieldsFromRaw(refreshed.Value || "");
-            autoResizeFsRaw();
-        }
-    }
-    const status = document.getElementById("fs-status");
-    if (status) {
-        status.textContent = `Custom ${service.toUpperCase()} miner updated in ${updated} flightsheet${updated === 1 ? "" : "s"}`
-            + (skipped > 0 ? `, skipped ${skipped} (no custom ${service.toUpperCase()} miner)` : "")
-            + (failed.length > 0 ? `, failed ${failed.length}` : "");
-    }
-    if (failed.length > 0) {
-        alert(`Updated ${updated}. Failed: ${failed.join(", ")}`);
-    }
-    closeFsCustomUrlDialog();
-}
 function collectFsFieldValues() {
     const val = (id) => document.getElementById(id)?.value ?? "";
     const boolVal = (id) => (document.getElementById(id)?.checked ? "true" : "false");
@@ -15489,23 +15363,25 @@ function resolveKnownMinerArgs(minerLower, argsText, cpuConfigText) {
     }
     return (argsText || "").replace(/\r\n|\r|\n/g, " ").replace(/\s+/g, " ").trim();
 }
-const FS_BUILTIN_INSTALL_MINERS = new Set([
-    "xmrig", "wildrig-multi", "wildrig-ng", "wildrig", "bzminer", "srbminer", "srbminer-multi", "srbminer-cpu", "srbminer-multi-cpu", "srbminer-gpu",
-    "rigel", "lolminer", "onezerominer", "gminer", "teamredminer", "trex", "t-rex",
-]);
+// there are no built-in miners: every miner of miners.json ( with a pool_template ) is installed from its template like a miner added by hand
+const FS_BUILTIN_INSTALL_MINERS = new Set();
+function fillVersionTokens(tpl, v) {
+    const s = String(v);
+    return String(tpl).replace(/%VERSION_DASH%/g, s.replace(/\./g, "-")).replace(/%VERSION_UNDERSCORE%/g, s.replace(/\./g, "_")).replace(/%VERSION%/g, s);
+}
 function templateShaUrl(def, versionOverride, installUrl) {
     const t = String((def && def.install_sha256_url) || "").trim();
     if (!t) return "";
     const v = String(versionOverride || "").trim() || String((def && def.version) || "").trim();
     let out = t.replace(/%INSTALL_URL%/g, installUrl || "");
-    if (v) out = out.replace(/%VERSION%/g, v);
+    if (v) out = fillVersionTokens(out, v);
     return out;
 }
 function templateInstallUrl(def, versionOverride) {
     const url = String((def && def.install_url) || "").trim();
     if (!url) return "";
     const v = String(versionOverride || "").trim() || String((def && def.version) || "").trim();
-    return v ? url.replace(/%VERSION%/g, v) : url;
+    return v ? fillVersionTokens(url, v) : url;
 }
 const FS_KNOWN_MINER_ALIASES = { wildrig: "wildrig-multi" };
 function knownMinerDef(name) {
@@ -16360,7 +16236,13 @@ function buildXmrigArgsFromConfig(userConfig, cpuConfig) {
 }
 function fsFieldsFromRigGpuJsonItem(item) {
     const mc = item.miner_config || {};
-    const tplLoadName = (item.miner === "custom" && (typeof mc.tpl_miner === "string" || typeof mc.tpl_args === "string")) ? String(mc.tpl_miner || item.miner_alt || "").trim().toLowerCase() : "";
+    let tplLoadName = (item.miner === "custom" && (typeof mc.tpl_miner === "string" || typeof mc.tpl_args === "string")) ? String(mc.tpl_miner || item.miner_alt || "").trim().toLowerCase() : "";
+    if (!tplLoadName && item.miner === "custom") {
+        // a flightsheet saved with the old custom miner: the miner of miners.json whose binary has that name
+        const bin = String(item.miner_alt || mc.miner || "").trim().toLowerCase();
+        const km = TEMPLATES_CONFIG.known_miners || {};
+        tplLoadName = bin ? (Object.keys(km).find((n) => templateOnlyMinerDef(n) && String(km[n].bin || n).trim().toLowerCase() === bin) || "") : "";
+    }
     const tplLoadDef = tplLoadName ? templateOnlyMinerDef(tplLoadName) : null;
     const isTplLoad = !!tplLoadDef;
     const tplDefaultBin = isTplLoad ? String(tplLoadDef.bin || tplLoadName).trim().toLowerCase() : "";
@@ -16987,6 +16869,12 @@ function updateFsMinerConfigCustomVisibility() {
     if (urlEl) urlEl.placeholder = tplDef ? `template: ${templateInstallUrl(tplDef, document.getElementById("fs-field-miner-version")?.value) || "( none )"}` : "";
     const versionEl = document.getElementById("fs-field-miner-version");
     if (versionEl) {
+        const kdef = (typeof knownMinerDef === "function" && !isCustom) ? knownMinerDef(document.getElementById("fs-field-miner")?.value || "") : null;
+        const tplVer = String((kdef && kdef.version) || "").trim();
+        versionEl.placeholder = tplVer || "VERSION";
+        versionEl.title = tplVer
+            ? `Miner version, written like the version of the miner template in miners.json ( ${tplVer} ): numbers as the release names them, ${/^[vV]/.test(tplVer) ? "with" : "without"} a leading v. Empty = the latest release ( the template version ${tplVer} when GitHub can not be reached ).`
+            : "Miner version, written like the release names it. Empty = the latest release.";
         const hasNoMiner = !fsSlotHasRealContent(collectFsFieldValues());
         const shouldDisable = isCustom || hasNoMiner;
         versionEl.disabled = shouldDisable;
@@ -17138,11 +17026,11 @@ function applyFsItemToFields(jsonItem, hiveosName, rawTextHint) {
     }
     {
         const mcForHugepages = jsonItem.miner_config || {};
-        const resolvedMinerLowerForHp = (jsonItem.miner_alt || mcForHugepages.fork || jsonItem.miner || "").toLowerCase();
+        const resolvedMinerLowerForHp = (mcForHugepages.tpl_miner || jsonItem.miner_alt || mcForHugepages.fork || jsonItem.miner || "").toLowerCase();
         const hp = mcForHugepages.hugepages;
         const hpStr = (typeof hp === "number" || typeof hp === "string") ? String(hp).trim() : "";
         fsXmrigHugepages =
-            (jsonItem.miner === "custom" || resolvedMinerLowerForHp !== "xmrig" || hpStr === "" || !/^\d+$/.test(hpStr))
+            (resolvedMinerLowerForHp !== "xmrig" || hpStr === "" || !/^\d+$/.test(hpStr))
                 ? ""
                 : hpStr;
     }
@@ -19422,6 +19310,9 @@ function renderFsSimpleSuggestions(list, boxId, itemClass, inputId, query) {
     box.classList.remove("hidden");
 }
 function renderFsMinerSuggestions(query) {
+    // miners.json is the one source of the miners: the list is its entries ( the built-in names only while it could not be loaded )
+    const known = Object.keys(TEMPLATES_CONFIG.known_miners || {});
+    if (known.length) { renderFsSimpleSuggestions(known, "fs-miner-suggestions", "fs-miner-suggestion-item", "fs-field-miner", ""); return; }
     const have = new Set([...FS_MINER_LIST, ...FS_KNOWN_MINER_NAMES, ...Object.keys(FS_MINER_NAME_CANONICAL)].map((n) => n.toLowerCase()));
     const added = Object.keys(TEMPLATES_CONFIG.known_miners || {}).filter((n) => !have.has(n.toLowerCase()));
     renderFsSimpleSuggestions([...FS_MINER_LIST, ...added], "fs-miner-suggestions", "fs-miner-suggestion-item", "fs-field-miner", "");
@@ -23047,15 +22938,15 @@ function validateKnownMinerTemplateText(text) {
         for (const f of ["bin", "install_url", "install_sha256_url", "bin_windows", "install_url_windows", "install_sha256_url_windows", "log_path", "log_style", "version"]) {
             if (def[f] !== undefined && typeof def[f] !== "string") return { ok: false, message: `"${name}": ${f} must be text` };
         }
-        if (def.install_url && def.install_url.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_url uses %VERSION% but version is not set` };
+        if (def.install_url && /%VERSION/.test(def.install_url) && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_url uses %VERSION% but version is not set` };
         if (def.version && !/^[A-Za-z0-9._-]+$/.test(def.version)) return { ok: false, message: `"${name}": version may only have letters, digits . _ -` };
         if (def.install_url && !/^https?:\/\/\S+$/.test(def.install_url)) return { ok: false, message: `"${name}": install_url must be an http(s) link` };
         if (def.install_url_windows && !/^https?:\/\/\S+$/.test(def.install_url_windows)) return { ok: false, message: `"${name}": install_url_windows must be an http(s) link` };
-        if (def.install_url_windows && def.install_url_windows.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_url_windows uses %VERSION% but version is not set` };
+        if (def.install_url_windows && /%VERSION/.test(def.install_url_windows) && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_url_windows uses %VERSION% but version is not set` };
         if (def.install_sha256_url_windows && !/^(https?:\/\/\S+|%INSTALL_URL%\S*)$/.test(def.install_sha256_url_windows)) return { ok: false, message: `"${name}": install_sha256_url_windows must be an http(s) link or start with %INSTALL_URL%` };
         if (def.bin_windows && !/^[A-Za-z0-9._-]+$/.test(def.bin_windows)) return { ok: false, message: `"${name}": bin_windows may only have letters, digits . _ -` };
         if (def.install_sha256_url && !/^(https?:\/\/\S+|%INSTALL_URL%\S*)$/.test(def.install_sha256_url)) return { ok: false, message: `"${name}": install_sha256_url must be an http(s) link or start with %INSTALL_URL%` };
-        if (def.install_sha256_url && def.install_sha256_url.includes("%VERSION%") && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_sha256_url uses %VERSION% but version is not set` };
+        if (def.install_sha256_url && /%VERSION/.test(def.install_sha256_url) && !String(def.version || "").trim()) return { ok: false, message: `"${name}": install_sha256_url uses %VERSION% but version is not set` };
         if (def.bin && !/^[A-Za-z0-9._-]+$/.test(def.bin)) return { ok: false, message: `"${name}": bin may only have letters, digits . _ -` };
         if (def.log_style && !["blocks", "generic"].includes(def.log_style)) return { ok: false, message: `"${name}": log_style must be blocks or generic` };
         if (!def.api_port && !def.log_path && !def.log_style) { /* no stats source, allowed */ }
@@ -27288,17 +27179,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-fs-pools-save")?.addEventListener("click", saveManagePoolsDialog);
     document.getElementById("btn-fs-pools-cancel")?.addEventListener("click", closeManagePoolsDialog);
     document.getElementById("btn-fs-pools-close-x")?.addEventListener("click", closeManagePoolsDialog);
-    document.getElementById("btn-fs-custom-url")?.addEventListener("click", openFsCustomUrlDialog);
-    document.getElementById("btn-fs-custom-url-cancel")?.addEventListener("click", closeFsCustomUrlDialog);
-    document.getElementById("btn-fs-custom-url-close-x")?.addEventListener("click", closeFsCustomUrlDialog);
-    document.getElementById("btn-fs-custom-url-apply")?.addEventListener("click", applyFsCustomUrlDialog);
-    document.getElementById("fs-custom-url-tabs")?.addEventListener("click", (e) => {
-        const btn = e.target.closest(".fs-miner-config-tab");
-        if (!btn) return;
-        fsCustomUrlSwitchTab(btn.dataset.service);
-    });
-    restoreResizableDialogWidth("fs-custom-url-modal", "rigcontrol_fs_custom_url_modal_width");
-    setupResizableDialogWidthSaving("fs-custom-url-modal", "rigcontrol_fs_custom_url_modal_width");
     document.getElementById("btn-save-fs-wallet")?.addEventListener("click", openFsWalletSaveDialog);
     document.getElementById("btn-fs-wallet-save-confirm")?.addEventListener("click", confirmFsWalletSave);
     document.getElementById("btn-fs-wallet-save-cancel")?.addEventListener("click", closeFsWalletSaveDialog);
@@ -28087,6 +27967,30 @@ onPageReady(function initShaSkip() {
     document.addEventListener("click", (e) => {
         if (!document.getElementById("sha-skip-wrap")?.contains(e.target)) list.classList.add("hidden");
     });
+});
+// Settings: the result of every Apply is shown in the dialog title after "(N) workers selected - ". The Apply buttons whose result is written
+// to a line in their own panel ( refresh, tokens, miner versions ) show it in the title only ( for a while after the button was pressed ), the panel keeps just the lines with a date ( Last check )
+onPageReady(function initSettingsApplyStatus() {
+    const dst = document.getElementById("settings-apply-status");
+    if (!dst) return;
+    let until = 0;
+    ["btn-refresh-save", "btn-tokens-save", "btn-miner-check-token-apply", "btn-miner-check-save", "worker-mirror-save"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("click", () => { until = Date.now() + 20000; dst.textContent = ""; });
+    });
+    ["advanced-settings-status", "github-token-status", "worker-repo-token-status", "miner-check-status"].forEach((id) => {
+        const src = document.getElementById(id);
+        if (!src) return;
+        const obs = new MutationObserver(() => {
+            const t = (src.textContent || "").trim();
+            if (!t || /^Last check/i.test(t)) return;   // only the lines with a date ( last checked ) stay in the panel
+            if (Date.now() <= until) dst.textContent = t;
+            obs.disconnect();
+            src.textContent = "";
+            obs.observe(src, { childList: true, characterData: true, subtree: true });
+        });
+        obs.observe(src, { childList: true, characterData: true, subtree: true });
+    });
+    document.querySelectorAll("#settings-nav [data-tab], #settings-nav button").forEach((b) => b.addEventListener("click", () => { dst.textContent = ""; }));
 });
 // Settings > Server > Worker updates: the workers download their updates from this server ( a verified copy of the repo ) instead of GitHub
 function renderWorkerMirror(j) {

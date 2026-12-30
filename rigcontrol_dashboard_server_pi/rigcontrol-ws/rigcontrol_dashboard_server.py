@@ -2845,6 +2845,7 @@ def load_all_settings():
                 except ValueError as e:
                     log(f"[CoinProfit] Coin wallets in the config ignored: {e}")
             action_notices[:] = [n for n in (config.get("action_notices") or []) if isinstance(n, dict) and n.get("text")][-20:]
+            miner_version_check["enabled"] = True   # the version check is always on ( there is no switch for it any more )
             if not isinstance(miner_version_check.get("latest"), dict):
                 miner_version_check["latest"] = {}
             if not isinstance(miner_version_check.get("seen"), dict):
@@ -3635,18 +3636,27 @@ def github_latest_tag_with_asset(repo, asset_tpl, preferred=""):
     tags = [r for r in rel if isinstance(r, dict) and not r.get("draft") and r.get("tag_name")]
     tags.sort(key=lambda r: 0 if norm_ver(r["tag_name"]) == norm_ver(preferred) else 1)
     for r in tags:
-        want = unquote(asset_tpl).replace("%VERSION%", norm_ver(r["tag_name"]))
+        want = fill_version(unquote(asset_tpl), norm_ver(r["tag_name"]))
         if any(isinstance(a, dict) and a.get("name") == want for a in (r.get("assets") or [])):
             return r["tag_name"]
     return ""
+def _miner_skip() -> set:
+    """The miners left out of the check ( "Miners to update:" unticked ); with "only check running miners" the list is not used"""
+    if miner_version_check.get("running_only"):
+        return set()
+    return set(str(x) for x in (miner_version_check.get("skip_miners") or []))
 def _latest_versions() -> dict:
     """The latest releases found by the version check, without the miners left out of the check and the auto update ( Miner Versions tab )"""
-    skip = set(str(x) for x in (miner_version_check.get("skip_miners") or []))
+    skip = _miner_skip()
     return {k: v for k, v in (miner_version_check.get("latest") or {}).items() if k not in skip}
 def _known_miners():
     with open(_miners_file_path(), "r", encoding="utf-8") as f:
         known = json.load(f)
     return known if isinstance(known, dict) else {}
+def fill_version(tpl, ver):
+    """%VERSION% of an install link ( or checksum link ) of a miner template; %VERSION_DASH% = 3-9-5 and %VERSION_UNDERSCORE% = 3_9_5 for the miners that name their files that way"""
+    ver = str(ver)
+    return str(tpl).replace("%VERSION_DASH%", ver.replace(".", "-")).replace("%VERSION_UNDERSCORE%", ver.replace(".", "_")).replace("%VERSION%", ver)
 MINER_KEY_ALIASES = {"wildrig": "wildrig-multi"}
 MINER_NO_VERSION = {"", "unknown", "n/a", "na", "none", "-", "null"}
 def miner_template_name(key):
@@ -3761,7 +3771,7 @@ def miner_check_report():
     with known_rigs_lock:
         rig_names = sorted(known_rigs)
     latest = _latest_versions()
-    _skip = set(str(x) for x in (miner_version_check.get("skip_miners") or []))
+    _skip = _miner_skip()
     seen = {n: v for n, v in (miner_version_check.get("seen") or {}).items() if n not in _skip}   # miners left out in "Miners to update" are not reported
     out = []
     for rig in rig_names:
@@ -3873,7 +3883,9 @@ async def check_miner_versions():
         await refresh_workers_for_versions()
         known = await asyncio.to_thread(_known_miners)
         names = {n for n, per in (miner_version_check.get("seen") or {}).items() if per} if miner_version_check.get("enabled") else set()
-        _skip = set(str(x) for x in (miner_version_check.get("skip_miners") or []))
+        if (worker_mirror.get("auto_miners") or worker_mirror.get("auto_workers")) and not miner_version_check.get("running_only"):
+            names |= {n for n, d in known.items() if isinstance(d, dict)}   # auto miner update on: every miner of miners.json is looked up and its template version raised before the cache sync
+        _skip = _miner_skip()
         names = sorted(n for n in names if n not in _skip)   # the miners left out in the Miner Versions tab are not looked up
         latest, failed = await asyncio.to_thread(miner_lookup_latest, known, names)
         miner_version_check["latest"].update(latest)
@@ -6090,18 +6102,30 @@ def mirror_miner_targets() -> List[Tuple[str, str, str]]:
     except Exception:
         return out
     latest = _latest_versions()
+    looked_up: Dict[Tuple[str, str], str] = {}   # one release lookup per link and version ( srbminer, trex ... share one )
+    by_url: Dict[str, list] = {}   # download link -> [ template names that use it, checksum link ]
     for name, d in sorted(known.items()):
         if not isinstance(d, dict):
             continue
-        ver0 = norm_ver(str(latest.get(name) or d.get("version") or "").strip())
+        ver0 = norm_ver(str(d.get("version") or latest.get(name) or "").strip())   # the template version: miners.json is the one source ( it is updated to the latest release just before the sync when the auto update is on )
         for k, sk in (("install_url", "install_sha256_url"), ("install_url_windows", "install_sha256_url_windows")):
             url = str(d.get(k) or "").strip()
-            if not url or (not ver0 and "%VERSION%" in url):
+            if not url or (not ver0 and "%VERSION" in url):
                 continue
-            ver = _mirror_target_version(url, ver0) if "%VERSION%" in url else ver0
-            url = url.replace("%VERSION%", ver)
-            sha = str(d.get(sk) or "").strip().replace("%INSTALL_URL%", url).replace("%VERSION%", ver)
-            out.append((name, url, sha))
+            if "%VERSION" in url:
+                if (url, ver0) not in looked_up:
+                    looked_up[(url, ver0)] = _mirror_target_version(url, ver0)
+                ver = looked_up[(url, ver0)]
+            else:
+                ver = ver0
+            url = fill_version(url, ver)
+            if url in by_url:
+                by_url[url][0].append(name)   # the same download of another template ( srbminer-cpu / -gpu, trex / t-rex ): once, all names kept
+                continue
+            sha = fill_version(str(d.get(sk) or "").strip().replace("%INSTALL_URL%", url), ver)
+            by_url[url] = [[name], sha]
+    for url, (names, sha) in by_url.items():
+        out.append(("/".join(names), url, sha))
     return out
 mirror_miners_running = {"on": False}
 async def mirror_sync_miners_run() -> Tuple[int, int]:
@@ -6112,8 +6136,11 @@ async def mirror_sync_miners_run() -> Tuple[int, int]:
     ok = bad = 0
     try:
         targets = mirror_miner_targets()
-        await push_action_notice_to_ws(f"Miner mirror: syncing {len(targets)} miner downloads to the server")
+        _md = MIRROR_DIR / "miners"
+        _files = [p for p in _md.glob("*.bin")] if _md.is_dir() else []
+        await push_action_notice_to_ws(f"Miner mirror: syncing {len(targets)} miner downloads to the server ( cache folder {_md}: {len(_files)} file(s), {sum(p.stat().st_size for p in _files) // (1024 * 1024)} MB )")
         for name, url, sha in targets:
+            _had = (_md / f"{hashlib.sha256(url.encode()).hexdigest()[:40]}.bin").is_file()
             bad_url = _mirror_miner_check_url(url)
             try:
                 if bad_url:
@@ -6126,7 +6153,7 @@ async def mirror_sync_miners_run() -> Tuple[int, int]:
                 if note.startswith("UNVERIFIED"):
                     await push_action_notice_to_ws(f"Miner mirror: {name} {note}", fail=True)
                 else:
-                    await push_action_notice_to_ws(f"Miner mirror: {ok + bad}/{len(targets)} {name} {url.rsplit('/', 1)[-1]} ok")
+                    await push_action_notice_to_ws(f"Miner mirror: {ok + bad}/{len(targets)} {name} {url.rsplit('/', 1)[-1]} " + ("already in the cache" if _had else "downloaded") + ", ok")
             except Exception as e:
                 bad += 1
                 await push_action_notice_to_ws(f"Miner mirror: {name} {url.rsplit('/', 1)[-1]} failed: {e}", fail=True)
@@ -7332,14 +7359,17 @@ async def clear_action_notices():
 async def get_miner_version_check():
     return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(worker_mirror.get("auto_miners") or worker_mirror.get("auto_workers")), "check_templates": False, "github_token_set": bool(str(miner_version_check.get("github_token") or "").strip()), "time": miner_version_check.get("time") or "00:00",
             "skip_miners": list(miner_version_check.get("skip_miners") or []),
+            "running_only": bool(miner_version_check.get("running_only")),
             "running": _miner_check_running, **miner_updates_payload()}
 @router.put("/api/miner-version-check")
 async def put_miner_version_check(payload: dict):
     t = str(payload.get("time") or "00:00")
     if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", t):
         raise HTTPException(400, "time must be HH:MM ( 24 hour )")
-    miner_version_check["enabled"] = bool(payload.get("enabled"))
+    miner_version_check["enabled"] = True
     miner_version_check["time"] = t
+    if "running_only" in payload:
+        miner_version_check["running_only"] = bool(payload.get("running_only"))
     if isinstance(payload.get("skip_miners"), list):
         miner_version_check["skip_miners"] = sorted({str(x) for x in payload["skip_miners"] if re.match(r"^[A-Za-z0-9_.\-]{1,80}$", str(x))})[:300]
     await save_all_settings_async()
