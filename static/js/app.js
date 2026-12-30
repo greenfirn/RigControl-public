@@ -289,6 +289,7 @@ function minerEntryMatchesFilter(e) {
 }
 let currentActionMode = localStorage.getItem("actionMode") || "gpu";
 let wdEnabled = false;
+let scEnabled = false;   // SC toggle: the Start / Stop / Restart / Enable / Disable buttons control the scheduler instead of the miners
 let isSavingFlightsheet = false;
 let flightsheets = [];
 let selectedFlightsheetId = null;
@@ -316,7 +317,7 @@ function viewOnlyTabDisabled(tab) { return !VIEW_ONLY_ENABLED_TABS.includes(tab)
 const VIEW_ONLY_DISABLED_IDS = [
     "btn-send-cmd", "btn-cmd-send", "btn-cmd-clear-send",
     "btn-color-scheme", "btn-active-wp", "btn-coins-save", "btn-coins-add", "btn-coins-fee", "btn-coins-hw", "btn-coins-add-scan", "btn-coins-add-findhints", "btn-coins-add-try", "btn-coins-add-scanprice", "btn-coins-run", "btn-coins-cpu-apply",     "btn-open-logs", "btn-logs-refresh",
-    "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
+    "btn-action-start", "btn-action-stop", "btn-action-restart", "btn-action-enable", "btn-action-disable", "btn-action-gpureset", "btn-action-reboot", "btn-action-shutdown", "btn-wd-enable", "btn-sc-enable", "btn-gpu-reset-yes", "btn-gpu-reset-no",
     "btn-update-agent", "btn-update-agent-auto", "btn-update-agent-all", "btn-update-server", "btn-update-server-run", "btn-update-server-compare",
     "btn-quick-a", "btn-quick-b", "btn-quick-c",
     "btn-reset",
@@ -1282,6 +1283,7 @@ const TOOLBAR_BTN_ICON_DEFAULTS = {
     "btn-mode-gpu": "GPU",
     "btn-mode-aux": "AUX",
     "btn-wd-enable": "WD",
+    "btn-sc-enable": "SC",
     "btn-action-start": "\u25B6",
     "btn-action-stop": "\u25A0",
     "btn-action-restart": "\u21BB",
@@ -9375,7 +9377,7 @@ function updateSelectButton() {
     }
 }
 function updateActionButtonTooltips() {
-    const target = wdEnabled ? "the watchdog" : currentActionMode === "all" ? "ALL (CPU, GPU and AUX)" : currentActionMode.toUpperCase();
+    const target = scEnabled ? "the scheduler" : wdEnabled ? "the watchdog" : currentActionMode === "all" ? "ALL (CPU, GPU and AUX)" : currentActionMode.toUpperCase();
     const tips = {
         "btn-action-start": `Start ${target} on the selected workers`,
         "btn-action-stop": `Stop ${target} on the selected workers`,
@@ -9396,10 +9398,20 @@ function setActionMode(mode) {
         btn.classList.toggle("active", btn.dataset.mode === mode);
     });
     document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
+    document.getElementById("btn-sc-enable")?.classList.toggle("active", scEnabled);
     updateActionButtonTooltips();
 }
 function toggleWdEnabled() {
     wdEnabled = !wdEnabled;
+    if (wdEnabled) scEnabled = false;
+    document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
+    document.getElementById("btn-sc-enable")?.classList.toggle("active", scEnabled);
+    updateActionButtonTooltips();
+}
+function toggleScEnabled() {
+    scEnabled = !scEnabled;
+    if (scEnabled) wdEnabled = false;
+    document.getElementById("btn-sc-enable")?.classList.toggle("active", scEnabled);
     document.getElementById("btn-wd-enable")?.classList.toggle("active", wdEnabled);
     updateActionButtonTooltips();
 }
@@ -13702,6 +13714,11 @@ function updateQuickActionTooltips() {
     });
 }
 function actionStart() {
+    if (scEnabled) {
+        if (!confirmAction("Start / resume the scheduler")) return;
+        schedulerStart();
+        return;
+    }
     if (wdEnabled) {
         const label = "Start watchdog";
         if (!confirmAction(label)) return;
@@ -13726,6 +13743,11 @@ function actionStart() {
     }
 }
 function actionStop() {
+    if (scEnabled) {
+        if (!confirmAction("Stop the scheduler ( stops the miners of its current profile )")) return;
+        schedulerStop();
+        return;
+    }
     if (wdEnabled) {
         const label = "Stop watchdog";
         if (!confirmAction(label)) return;
@@ -13759,7 +13781,10 @@ function actionEnable() {
         return;
     }
     let label, command;
-    if (wdEnabled) {
+    if (scEnabled) {
+        label = "Enabling the scheduler (starts on boot)";
+        command = SCHED_GUARD_PREFIX + "sudo systemctl enable rigcontrol_scheduler.service" + SCHED_GUARD_SUFFIX;
+    } else if (wdEnabled) {
         label = "Enabling watchdog (starts on boot)";
         command = 'sudo systemctl enable "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"';
     } else if (currentActionMode === "cpu") {
@@ -13785,7 +13810,10 @@ function actionDisable() {
         return;
     }
     let label, command;
-    if (wdEnabled) {
+    if (scEnabled) {
+        label = "Disabling the scheduler (won't start on boot)";
+        command = SCHED_GUARD_PREFIX + "sudo systemctl disable rigcontrol_scheduler.service" + SCHED_GUARD_SUFFIX;
+    } else if (wdEnabled) {
         label = "Disabling watchdog (won't start on boot)";
         command = 'sudo systemctl disable "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"';
     } else if (currentActionMode === "cpu") {
@@ -14287,6 +14315,11 @@ function restartContainersExperimental(mode, rigNames, strict) {
     });
 }
 function actionRestart() {
+    if (scEnabled) {
+        if (!confirmAction("Restart the scheduler")) return;
+        schedulerRestart();
+        return;
+    }
     if (wdEnabled) {
         const label = "Restart watchdog";
         if (!confirmAction(label)) return;
@@ -14346,6 +14379,22 @@ async function auxStop() {
 async function auxRestart() {
     setActionOutputLabel("Restarting AUX service on {n}");
     await sendCommandToSelectedRigs("aux.restart");
+}
+// SC toggle: the scheduler of the worker ( Settings > Scheduler ). Stop = pause: the miners of the profile the scheduler has applied are stopped and it leaves the slots alone,
+// Start = resume: the scheduler is started when it is not running and the stopped slots start again when their schedule is still in its time window
+const SCHED_GUARD_PREFIX = "if systemctl cat rigcontrol_scheduler.service > /dev/null 2>&1; then ";
+const SCHED_GUARD_SUFFIX = '; else echo "scheduler service is not installed on this worker, use Install service first"; fi';
+async function schedulerStart() {
+    setActionOutputLabel("Starting / resuming the scheduler on {n}");
+    await sendCommandToSelectedRigs(SCHED_GUARD_PREFIX + "sudo systemctl start rigcontrol_scheduler.service; sudo python3 /usr/local/bin/rigcontrol_scheduler.py --resume" + SCHED_GUARD_SUFFIX);
+}
+async function schedulerStop() {
+    setActionOutputLabel("Stopping the scheduler on {n}");
+    await sendCommandToSelectedRigs(SCHED_GUARD_PREFIX + "sudo python3 /usr/local/bin/rigcontrol_scheduler.py --pause" + SCHED_GUARD_SUFFIX);
+}
+async function schedulerRestart() {
+    setActionOutputLabel("Restarting the scheduler on {n}");
+    await sendCommandToSelectedRigs(SCHED_GUARD_PREFIX + "sudo systemctl restart rigcontrol_scheduler.service" + SCHED_GUARD_SUFFIX);
 }
 async function watchdogStart() {
     setActionOutputLabel("Starting watchdog on {n}");
@@ -27219,6 +27268,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
     document.getElementById("btn-wd-enable")?.addEventListener("click", toggleWdEnabled);
+    document.getElementById("btn-sc-enable")?.addEventListener("click", toggleScEnabled);
     setupHeaderClickHandlers();
     loadColumnState();
     applyHiddenColumnsToDOM();

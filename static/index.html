@@ -1864,6 +1864,11 @@
 <img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-mode-gpu"/>
 </span>
 <span class="toolbar-icon-field">
+<label for="toolbar-icon-input-btn-sc-enable">SC Toggle</label>
+<input class="toolbar-icon-input" id="toolbar-icon-input-btn-sc-enable" title="Custom text/icon for the SC Toggle button - leave as-is to keep the default" type="text" value="SC"/>
+<img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-sc-enable"/>
+</span>
+<span class="toolbar-icon-field">
 <label for="toolbar-icon-input-btn-wd-enable">WD Toggle</label>
 <input class="toolbar-icon-input" id="toolbar-icon-input-btn-wd-enable" title="Custom text/icon for the WD Toggle button - leave as-is to keep the default" type="text" value="WD"/>
 <img alt="" class="toolbar-icon-input-preview" id="toolbar-icon-preview-btn-wd-enable"/>
@@ -2403,6 +2408,7 @@
             <button class="action-tab active" data-mode="gpu" id="btn-mode-gpu" title="Select and target GPU workers only">GPU</button>
             <button class="action-tab" data-mode="aux" id="btn-mode-aux" title="Select and target AUX workers only">AUX</button>
         </div>
+        <button class="action-tab wd-enable-toggle sc-enable-toggle" id="btn-sc-enable" title="Toggle scheduler control: Start resumes the scheduler, Stop stops the miners of its current profile">SC</button>
         <button class="action-tab wd-enable-toggle" id="btn-wd-enable" title="Toggle watchdog control">WD</button>
             <div class="rig-filter" id="filter-gpu-type"><button type="button" class="action-btn rig-filter-btn" title="Filter workers by GPU model">GPU &#9662;</button><div class="rig-filter-menu hidden"></div></div>
             <div class="rig-filter" id="filter-cpu-type"><button type="button" class="action-btn rig-filter-btn" title="Filter workers by CPU model">CPU &#9662;</button><div class="rig-filter-menu hidden"></div></div>

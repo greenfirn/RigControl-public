@@ -22,6 +22,7 @@ SCHED_DIR = mc.MC_DIR
 CONF_FILE = os.path.join(SCHED_DIR, "rigcontrol-scheduler.json")
 STATE_FILE = os.path.join(SCHED_DIR, "scheduler-state.json")
 SERVICE_FILE = os.path.join(SCHED_DIR, "scheduler_service.json")
+CONTROL_FILE = os.path.join(SCHED_DIR, "scheduler-control.json")   # paused from the dashboard ( SC Stop ), the slots the pause stopped
 INTERVAL_SECONDS = 10
 _lock = threading.Lock()
 _thread = None
@@ -116,6 +117,8 @@ def apply_tick(now=None, do_restart=_restart, do_stop=_stop_slot, active=mc.slot
     state = _load_json(STATE_FILE, {})
     if not conf.get("enabled", False):
         return state
+    if _load_json(CONTROL_FILE, {}).get("paused"):
+        return state   # paused from the dashboard ( SC Stop ): the slots are left alone until resume
     schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
     changed = False
     for slot in SLOTS:
@@ -139,7 +142,7 @@ def apply_tick(now=None, do_restart=_restart, do_stop=_stop_slot, active=mc.slot
                 except ValueError:
                     same = False
                 if same and was_active:
-                    state[slot] = {"id": want.get("id"), "hash": h, "previous": None, "was_active": False}
+                    state[slot] = {"id": want.get("id"), "hash": h, "previous": None, "was_active": False, "adopted": True}
                     _log(f"{slot}: {body.get('flightsheetID', want.get('flightsheet_id'))} is already running, left as it is until the schedule ends ( schedule {want.get('id')} )")
                     changed = True
                     continue
@@ -166,6 +169,46 @@ def apply_tick(now=None, do_restart=_restart, do_stop=_stop_slot, active=mc.slot
     if changed:
         _write_text(STATE_FILE, json.dumps(state, indent=2))
     return state
+
+
+def pause(now=None, do_stop=_stop_slot):
+    """Stops the miners the scheduler started and whose schedule is in its time window now ( a miner that was already running with that flightsheet
+    when the window began is not the scheduler's, it is left running ) and keeps the scheduler from touching the slots until resume"""
+    now = now or datetime.now()
+    state = _load_json(STATE_FILE, {})
+    conf = _load_json(CONF_FILE, {})
+    schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
+    stopped = []
+    for slot in SLOTS:
+        cur = state.get(slot) or {}
+        want = desired_for_slot(schedules, slot, now.weekday(), now.hour * 60 + now.minute)
+        if cur.get("id") and not cur.get("adopted") and want is not None and want.get("id") == cur.get("id"):
+            stopped.append(slot)
+    for slot in stopped:
+        do_stop(slot)
+    _write_text(CONTROL_FILE, json.dumps({"paused": True, "stopped": stopped}, indent=2))
+    _log("paused" + ( f", stopped: {', '.join(stopped)}" if stopped else ", no miner started by a schedule in its time window, nothing to stop" ))
+    return stopped
+
+
+def resume(now=None, do_restart=_restart):
+    """Ends the pause and starts the stopped slots again when their schedule is still in its time window"""
+    now = now or datetime.now()
+    stopped = [x for x in _load_json(CONTROL_FILE, {}).get("stopped", []) if x in SLOTS]
+    _write_text(CONTROL_FILE, json.dumps({"paused": False, "stopped": []}, indent=2))
+    conf = _load_json(CONF_FILE, {})
+    state = _load_json(STATE_FILE, {})
+    schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
+    started = []
+    for slot in stopped:
+        want = desired_for_slot(schedules, slot, now.weekday(), now.hour * 60 + now.minute)
+        if want is not None and (state.get(slot) or {}).get("id") == want.get("id"):
+            do_restart(slot)
+            started.append(slot)
+        else:
+            _log(f"{slot}: its schedule is not in its time window now, not started ( the normal check handles it )")
+    _log("resumed" + ( f", started: {', '.join(started)}" if started else "" ))
+    return started
 
 
 def _loop(stop_event):
@@ -231,7 +274,7 @@ _CONF_TEE_RE = re.compile(r"tee\s+/etc/rigcontrol/rigcontrol-scheduler\.json\s*>
 
 def handles(command):
     c = command or ""
-    return bool(_CONF_TEE_RE.search(c) or "rigcontrol_scheduler.sh" in c or "rigcontrol_scheduler.service" in c
+    return bool(_CONF_TEE_RE.search(c) or "rigcontrol_scheduler.sh" in c or "rigcontrol_scheduler.service" in c or "rigcontrol_scheduler.py" in c
                 or re.match(r"^\s*cat\s+/etc/rigcontrol/rigcontrol-scheduler\.json\s*$", c))
 
 
@@ -261,6 +304,34 @@ def handle(command):
         else:
             out.append("schedule saved, the scheduler service is not running ( use Save and start scheduler )")
         return 0, "\n".join(out)
+    if "rigcontrol_scheduler.py --pause" in c:
+        stopped = pause()
+        return 0, "scheduler paused" + ( f", stopped: {', '.join(stopped)}" if stopped else ", no miner started by a schedule in its time window, nothing to stop" )
+    if "rigcontrol_scheduler.py --resume" in c or re.search(r"systemctl\s+start\s+rigcontrol_scheduler\.service", c):
+        if not service_state()["installed"]:
+            return 1, "scheduler service is not installed on this worker, use Install service first"
+        started_thread = start() if not running() else "already running"
+        out = [f"scheduler service {started_thread}"] if started_thread != "already running" else []
+        if "--resume" in c:
+            ctl = _load_json(CONTROL_FILE, {})
+            started = resume()
+            out.append("scheduler resumed" + ( f", started: {', '.join(started)}" if started else ( ", nothing to start now" if ctl.get("paused") or ctl.get("stopped") else "" ) ))
+        return 0, "\n".join(out) or "scheduler service is running"
+    if re.search(r"systemctl\s+restart\s+rigcontrol_scheduler\.service", c):
+        if not service_state()["installed"]:
+            return 1, "scheduler service is not installed on this worker, use Install service first"
+        stop()
+        return 0, "scheduler service restarted ( " + start() + " )"
+    if re.search(r"systemctl\s+enable\s+rigcontrol_scheduler\.service", c):
+        s = service_state()
+        if not s["installed"]:
+            return 1, "scheduler service is not installed on this worker, use Install service first"
+        _save_service(True, True)
+        return 0, "scheduler service enabled ( starts with the agent )"
+    if re.search(r"systemctl\s+disable\s+rigcontrol_scheduler\.service", c):
+        s = service_state()
+        _save_service(s["installed"], False)
+        return 0, "scheduler service disabled ( does not start with the agent, a running one keeps running )"
     if "disable --now rigcontrol_scheduler.service" in c:
         return 0, remove()
     if "rigcontrol_scheduler.sh" in c:

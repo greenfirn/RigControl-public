@@ -22,6 +22,9 @@ and puts the previous flightsheet back at the stop time.
 Reads /etc/rigcontrol/rigcontrol-scheduler.json ( written by the dashboard's Scheduler tab ) and
 /etc/rigcontrol/rigcontrol-agent.conf ( CPU_SERVICE_NAME / GPU_SERVICE_NAME / AUX_SERVICE_NAME ).
 Uses the worker's local time. State ( what is applied, the flightsheet to restore ) is kept in /var/lib/rigcontrol/scheduler-state.json.
+--pause  stops the miners the scheduler has applied ( the current profile ) and keeps the scheduler from touching the slots until --resume
+--resume starts them again when their schedule is still in its time window ( an ended one is handled by the normal check )
+The pause is kept in /var/lib/rigcontrol/scheduler-control.json.
 """
 import argparse
 import hashlib
@@ -36,6 +39,7 @@ from datetime import datetime
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 SLOTS = ("cpu", "gpu", "aux")
 AGENT_CONF = "/etc/rigcontrol/rigcontrol-agent.conf"
+CONTROL_PATH = "/var/lib/rigcontrol/scheduler-control.json"
 
 
 def log(msg):
@@ -154,6 +158,8 @@ def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop
     state = load_json(state_path, {})
     if not conf.get("enabled", False):
         return state
+    if load_json(CONTROL_PATH, {}).get("paused"):
+        return state   # paused from the dashboard ( SC Stop ): the slots are left alone until --resume
     schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
     changed = False
     for slot in SLOTS:
@@ -176,7 +182,7 @@ def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop
                 except ValueError:
                     same = False
                 if same and was_active:
-                    state[slot] = {"id": want.get("id"), "hash": h, "previous": None, "was_active": False}
+                    state[slot] = {"id": want.get("id"), "hash": h, "previous": None, "was_active": False, "adopted": True}
                     log(f"{slot}: {body.get('flightsheetID', want.get('flightsheet_id'))} is already running, left as it is until the schedule ends ( schedule {want.get('id')} )")
                     changed = True
                     continue
@@ -206,13 +212,64 @@ def apply_tick(conf_path, state_path, now=None, do_restart=restart, do_stop=stop
     return state
 
 
+def pause(conf_path, state_path, now=None, do_stop=stop_service):
+    """Stops the miners the scheduler started and whose schedule is in its time window now ( a miner that was already running with that flightsheet
+    when the window began is not the scheduler's, it is left running ) and keeps the scheduler from touching the slots"""
+    now = now or datetime.now()
+    state = load_json(state_path, {})
+    conf = load_conf(conf_path)
+    schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
+    stopped = []
+    for slot in SLOTS:
+        cur = state.get(slot) or {}
+        want = desired_for_slot(schedules, slot, now.weekday(), now.hour * 60 + now.minute)
+        if cur.get("id") and not cur.get("adopted") and want is not None and want.get("id") == cur.get("id"):
+            stopped.append(slot)
+    for slot in stopped:
+        do_stop(slot)
+    os.makedirs(os.path.dirname(CONTROL_PATH), exist_ok=True)
+    write_text(CONTROL_PATH, json.dumps({"paused": True, "stopped": stopped}, indent=2))
+    log("paused" + ( f", stopped: {', '.join(stopped)}" if stopped else ", no miner started by a schedule in its time window, nothing to stop" ))
+    return stopped
+
+
+def resume(conf_path, state_path, now=None, do_restart=restart):
+    """Ends the pause and starts the stopped slots again when their schedule is still in its time window"""
+    now = now or datetime.now()
+    ctl = load_json(CONTROL_PATH, {})
+    stopped = [x for x in ctl.get("stopped", []) if x in SLOTS]
+    os.makedirs(os.path.dirname(CONTROL_PATH), exist_ok=True)
+    write_text(CONTROL_PATH, json.dumps({"paused": False, "stopped": []}, indent=2))
+    conf = load_conf(conf_path)
+    state = load_json(state_path, {})
+    schedules = [s for s in conf.get("schedules", []) if isinstance(s, dict) and s.get("slot") in SLOTS]
+    started = []
+    for slot in stopped:
+        want = desired_for_slot(schedules, slot, now.weekday(), now.hour * 60 + now.minute)
+        if want is not None and (state.get(slot) or {}).get("id") == want.get("id"):
+            do_restart(slot)
+            started.append(slot)
+        else:
+            log(f"{slot}: its schedule is not in its time window now, not started ( the normal check handles it )")
+    log("resumed" + ( f", started: {', '.join(started)}" if started else "" ))
+    return started
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--conf", default="/etc/rigcontrol/rigcontrol-scheduler.json")
     ap.add_argument("--state", default="/var/lib/rigcontrol/scheduler-state.json")
     ap.add_argument("--interval", type=int, default=10)
     ap.add_argument("--once", action="store_true")
+    ap.add_argument("--pause", action="store_true")
+    ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
+    if args.pause:
+        pause(args.conf, args.state)
+        return 0
+    if args.resume:
+        resume(args.conf, args.state)
+        return 0
     log(f"started, conf={args.conf}")
     while True:
         try:

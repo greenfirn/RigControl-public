@@ -745,12 +745,17 @@ h1 {
 .wd-enable-toggle {
     margin-left: 6px;
 }
-.wd-enable-toggle.active {
+.sc-enable-toggle {
+    margin-left: 6px;
+}
+.wd-enable-toggle.active,
+.sc-enable-toggle.active {
     background: color-mix(in srgb, var(--wd-toggle-bg) calc((1 - var(--wallpaper-row-fade)) * 100%), transparent);
     border-color: var(--wd-toggle-border);
     color: var(--wd-toggle-text);
 }
-.wd-enable-toggle.active:hover {
+.wd-enable-toggle.active:hover,
+.sc-enable-toggle.active:hover {
     background: var(--wd-toggle-hover-bg) !important;
 }
 .action-mode-sep {
