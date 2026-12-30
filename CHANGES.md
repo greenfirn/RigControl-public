@@ -1,5 +1,26 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Config wizard: button order
+
+**What:** Apply and Cancel are left-justified, Previous and Next right-justified.
+**Verified:** HTML nesting check. Not looked at in a browser.
+
+## Config wizard: Cancel / Previous / Next in the blue button colours
+
+**What:** Cancel, Previous and Next use the regular blue theme button colours ( `--button-send-*` ) instead of the grey / orange ones. Apply keeps the orange Send it ! look.
+**Verified:** Not looked at in a browser.
+
+## Config wizard: warning when leaving with unapplied changes
+
+**What:** Leaving the Config wizard tab ( another worker tab, or the Back / Overview button of the worker panel ) with changes that were not applied asks "Leave and lose them?" ( OK / Cancel ). Apply and Cancel inside the wizard clear their changes first, so they do not ask.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+**Not done:** closing the worker panel by other ways ( Esc, switching the main tab ) does not ask.
+
+## Config wizard: the file chooser no longer closes by itself
+
+**What:** The File page re-rendered itself every 0.8 s ( the "file arrived" check never remembered its state ), which closed the open dropdown. The timer is gone: the file is requested once when the wizard opens ( or on Reload from Worker ), the page is never rebuilt on its own. The note on the File page is only shown when the file is not loaded when the page is drawn; Next and the tabs check again when clicked.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## Themes: info panel border darkness
 
 **What:** New "Border" number box ( up / down arrows, 0 - 10 ) in the info panel style row of the theme editor. 0 = no border, 1 = the theme's panel border ( default, nothing changes ), 2 - 10 = that border mixed with more black ( 11 % per step ). Saved with the panel style, exported and loaded with the theme ( `infoPanelBorder` ), plus a colour picker next to it ( ✕ = the theme's panel border colour, `infoPanelBorderColor` in the theme; the darkness mixes black into the chosen colour ), applied through `--stat-panel-border-width` / `--stat-panel-border-color` on `.stat-panel`.

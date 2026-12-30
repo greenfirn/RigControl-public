@@ -8230,7 +8230,17 @@ function wdConfigsTargetRig(rig) {
     if (st) st.textContent = "";
     pendingAgentConfFetchRig = null;
 }
+function confWizardLeaveOk() {
+    // true when the wizard tab is not open or has nothing unapplied, else asks ( OK = leave and drop the changes )
+    const panel = document.querySelector('#worker-detail .worker-detail-panel[data-worker-tab="confwizard"]');
+    if (!panel || panel.classList.contains("hidden")) return true;
+    let n = 0;
+    try { n = confWizardChanges().length; } catch (e) { n = 0; }
+    if (!n) return true;
+    return confirm(`The Config wizard has ${n} change(s) that are not applied. Leave and lose them?`);
+}
 function switchWorkerDetailTab(tab) {
+    if (tab !== "confwizard" && !confWizardLeaveOk()) return;
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.workerTab === tab);
     });
@@ -8347,7 +8357,7 @@ function initWorkerDetail() {
     if (wdDialog && typeof ResizeObserver !== "undefined") new ResizeObserver(syncWorkerDetailBarWidth).observe(wdDialog);
     window.addEventListener("resize", syncWorkerDetailBarWidth);
     document.querySelectorAll("#worker-detail-bar .worker-detail-back").forEach((btn) => {
-        btn.addEventListener("click", () => closeWorkerDetail(btn.dataset.backTab));
+        btn.addEventListener("click", () => { if (confWizardLeaveOk()) closeWorkerDetail(btn.dataset.backTab); });
     });
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
         btn.addEventListener("click", () => switchWorkerDetailTab(btn.dataset.workerTab));
@@ -22807,7 +22817,7 @@ function confWizardCategory(type, k) {
     if (/^ACTION_/.test(k)) return "Actions";
     return "Limits and severity";
 }
-const confWiz = { page: 0, type: "agent.conf", vals: {}, block: "", timer: null, mvals: {}, miner: "", newName: "" };
+const confWiz = { page: 0, type: "agent.conf", vals: {}, block: "", mvals: {}, miner: "", newName: "" };
 function confWizardPages() {
     const cat = CONF_OPTION_CATALOG[confWiz.type] || [];
     const cats = [];
@@ -22886,11 +22896,12 @@ function confWizardRender() {
         });
         r.appendChild(lab); r.appendChild(sel);
         const rl = document.createElement("button"); rl.type = "button"; rl.className = "cmd-btn secondary"; rl.textContent = "⟳ Reload from Worker"; rl.title = "Read the file again from the selected worker";
-        rl.addEventListener("click", () => { autoLoadConfForSelectedRig(); setTimeout(confWizardRender, 800); });
+        rl.addEventListener("click", () => { autoLoadConfForSelectedRig(); });
         r.appendChild(rl);
         body.appendChild(r);
         const h = document.createElement("div"); h.className = "input-help"; h.id = "wiz-file-help";
-        h.textContent = parts ? "The file is loaded: the pages show its current values." : "The file is not loaded yet: select one worker ( or use the Workers list in View/Edit ) and press Reload from Worker.";
+        h.textContent = parts ? "" : "The file is not loaded: select one worker and press Reload from Worker.";
+        if (parts) h.classList.add("hidden");
         body.appendChild(h);
         const h2 = document.createElement("div"); h2.className = "input-help";
         h2.textContent = "Choose a category to make edits. Apply only changes the Raw Content in View/Edit, there you choose the workers and send it.";
@@ -23021,16 +23032,6 @@ function confWizardOpen() {
     const rawEl = document.getElementById("agentconf-raw");
     if (rawEl && !rawEl.value.trim() && workerDetailRig) autoLoadConfForSelectedRig();
     confWizardRender();
-    if (confWiz.timer) clearInterval(confWiz.timer);
-    confWiz.timer = setInterval(() => {   // the file arrives from the worker a moment after Reload
-        const panel = document.querySelector('#worker-detail .worker-detail-panel[data-worker-tab="confwizard"]');
-        if (!panel || panel.classList.contains("hidden")) { clearInterval(confWiz.timer); confWiz.timer = null; return; }
-        if (confWiz.page === 0) {
-            const help = document.getElementById("wiz-file-help");
-            const loaded = !!confWizardRawParts();
-            if (help && help.dataset.loaded !== (loaded ? "1" : "0")) { help.dataset.loaded = loaded ? "1" : "0"; confWizardRender(); }
-        }
-    }, 800);
 }
 function confWizardApply() {
     const rawEl = document.getElementById("agentconf-raw");

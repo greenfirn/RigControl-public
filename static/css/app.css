@@ -12403,3 +12403,8 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .wiz-tab { height: 26px; padding: 0 10px; font-size: var(--font-size-toolbar-btn); background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--toolbar-btn-text, var(--text-secondary)); cursor: pointer; white-space: nowrap; }
 .wiz-tab:hover { background: var(--tab-hover-bg); color: var(--text-white); }
 .wiz-tab.active, .wiz-tab.active:hover { background: var(--tab-active-bg); border-color: var(--tab-active-border); color: var(--tab-active-text); }
+/* Config wizard: Cancel / Previous / Next in the regular blue button colours */
+#worker-detail .wiz-footer #btn-wiz-cancel, #worker-detail .wiz-footer #btn-wiz-prev, #worker-detail .wiz-footer #btn-wiz-next { border-color: var(--button-send-border); color: var(--button-send-text); background: var(--button-send-bg); }
+#worker-detail .wiz-footer #btn-wiz-cancel:hover, #worker-detail .wiz-footer #btn-wiz-prev:hover, #worker-detail .wiz-footer #btn-wiz-next:hover { background: var(--button-send-hover-bg); }
+#worker-detail .wiz-footer #btn-wiz-prev:disabled { opacity: 0.5; cursor: not-allowed; }
+.wiz-footer .wdconfig-status { margin-right: 0; flex: 1 1 auto; }
