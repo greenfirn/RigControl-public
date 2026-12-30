@@ -4635,14 +4635,7 @@
                 </div>
                     <div class="tab-toolbar-frame backups-toolbar-frame hidden" id="backups-toolbar-frame" data-for="backups">
                         <div class="backups-toolbar">
-                            <div class="backups-toolbar-group backups-toolbar-first">
-                                <button class="cmd-btn secondary" id="btn-backups-check-config">Check Config</button>
-                                <button class="cmd-btn secondary" id="btn-backups-test-connection">Test DB Connection</button>
-                                <button class="cmd-btn secondary" id="btn-backups-import-keys">Import Access Keys</button>
-                                <input type="file" id="backups-accesskeys-file-input" accept=".csv" style="display:none">
-                            </div>
-                            <div class="backups-toolbar-group backups-toolbar-middle">
-                                <button class="cmd-btn secondary" id="btn-backups-preview">Preview Items</button>
+                            <div class="backups-toolbar-group backups-toolbar-source">
                                 <span class="backups-preview-source-toggle">
                                     <label class="backups-radio-label">
                                         <input type="radio" name="backups-preview-source" id="backups-preview-source-local" value="local" checked>
@@ -4653,7 +4646,14 @@
                                         DynamoDB
                                     </label>
                                 </span>
+                                <button class="cmd-btn secondary" id="btn-backups-check-config">Check Config</button>
+                                <button class="cmd-btn secondary" id="btn-backups-test-connection">Test DB Connection</button>
+                                <button class="cmd-btn secondary" id="btn-backups-import-keys">Import Access Keys</button>
+                                <input type="file" id="backups-accesskeys-file-input" accept=".csv" style="display:none">
+                            </div>
+                            <div class="backups-toolbar-group backups-toolbar-middle">
                                 <button class="cmd-btn secondary" id="btn-backups-refresh" title="Reload the file list and item counts from the selected source (Local or DynamoDB)">&#8635; Refresh</button>
+                                <button class="cmd-btn secondary" id="btn-backups-preview">Preview Items</button>
                             </div>
                             <div class="backups-toolbar-group backups-toolbar-last">
                                 <button class="cmd-btn ok" id="btn-backups-backup" title="Push the selected file(s)' local rows up to their DynamoDB table">Backup</button>

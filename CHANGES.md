@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Server > Backups: Preview Items after Refresh
+
+**What:** `btn-backups-preview` moved to after `btn-backups-refresh`.
+
+**Verified:** not viewed in a browser.
+
+## Settings > Server > Backups: Check Config / Test DB Connection / Import Access Keys after the radios
+
+**What:** the three buttons moved onto the Local / DynamoDB line, right after the radios; the old first button row is gone.
+
+**Verified:** not viewed in a browser.
+
+## Settings > Server > Backups: Local / DynamoDB radios on their own line
+
+**What:** the radios moved into a new full-width, left-justified group (`.backups-toolbar-source`) above the first button row.
+
+**Verified:** not viewed in a browser.
+
 ## Settings > Server > Backups: horizontal line between the two button rows
 
 **What:** the second row (`.backups-toolbar-last`) gets a top border running the full footer width (negative side margins cancel the footer padding).
