@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker details: tabs as a side panel
+
+**What:** The worker details panel now has a left side panel like Settings instead of the tab row: Services (GPU, CPU, AUX), System (General = the old System tab, GPU's, Stats, Overclocking) and Configs (View/Edit = the old Configs tab). The panels and their code are unchanged: the buttons keep the `worker-detail-tab` class and `data-worker-tab` ids, so the switching and the green "service on" colour work as before. Layout is a CSS grid on `#worker-detail .cmd-body` plus new `.wd-nav*` rules.
+**Verified:** HTML nesting check ( 0 open tags ). Not looked at in a browser.
+**Not done:** theme-specific tab styles ( pill/underline modes ) are overridden for this nav, not checked in every theme.
+
 ## Settings > Server > Themes: "Save images to server"
 
 **What:** New Themes tab under Settings > Server with the checkbox "Save images to server" (checked by default). Checked ( default ): every loaded wallpaper and banner image is copied to the server (`themes/banners/saved`) and used from there. Second checkbox "Only images loaded from the browser" ( off by default, needs the first ): only images picked from this computer ( the file picker ) are copied, links stay links. Unchecked first box: nothing is copied. Third checkbox "Use links when available, else the server copy" ( off by default, needs the first ): an image that was loaded from a link is shown from that link when the link loads ( checked with an in-memory image probe, once per link ) and from the server copy when it does not; the copy is shown first so nothing flashes empty. `use_links` is kept in `theme_settings` too. While "Save images to server" is unchecked the other two boxes are disabled ( and dimmed ). The setting is kept on the server (`theme_settings.save_images` / `browser_only` in the config, `GET/PUT /api/theme-settings`), saves when the box is clicked, and is read at page load and when the tab opens. Both servers are changed identically.

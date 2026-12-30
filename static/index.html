@@ -2452,15 +2452,18 @@
         <div class="cmd-dialog">
             <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
             <div class="cmd-body">
-                <div class="worker-detail-tabs" id="worker-detail-tabs">
-                    <button type="button" class="worker-detail-tab active" data-worker-tab="gpu">GPU</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="cpu">CPU</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="aux">AUX</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="oc">Overclocking</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="gpus">GPU's</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="stats">Stats</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="system">System</button>
-                    <button type="button" class="worker-detail-tab" data-worker-tab="configs">Configs</button>
+                <div class="worker-detail-tabs wd-nav" id="worker-detail-tabs">
+                    <div class="wd-nav-group">Services</div>
+                    <button type="button" class="worker-detail-tab wd-nav-item active" data-worker-tab="gpu">GPU</button>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="cpu">CPU</button>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="aux">AUX</button>
+                    <div class="wd-nav-group">System</div>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="system">General</button>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="gpus">GPU's</button>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="stats">Stats</button>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="oc">Overclocking</button>
+                    <div class="wd-nav-group">Configs</div>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="configs">View/Edit</button>
                 </div>
                 <div class="worker-detail-panels">
                     <div class="worker-detail-panel" data-worker-tab="gpu"><div class="worker-detail-placeholder">GPU service</div></div>

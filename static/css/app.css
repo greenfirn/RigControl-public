@@ -12374,3 +12374,15 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .update-agent-extra-row .checkbox-label { margin: 0; white-space: nowrap; }
 /* Settings > Server > Themes: the options that need "Save images to server" are dimmed while it is unchecked */
 .wallpaper-fit-toggle:has(#theme-save-browser-only:disabled), .wallpaper-fit-toggle:has(#theme-use-links:disabled) { opacity: 0.5; cursor: not-allowed; }
+
+/* Worker details: tabs as a side panel ( Services / System / Configs ), same look as the Settings side panel */
+#worker-detail .cmd-body { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: 0 12px; }
+#worker-detail #worker-detail-tabs.wd-nav { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; min-width: 105px; padding: 8px 4px; border: none; border-right: 1px solid var(--border-modal); border-radius: 0; position: sticky; top: 0; }
+#worker-detail .worker-detail-panels { grid-column: 2; grid-row: 1; min-width: 0; }
+#worker-detail #worker-detail-tabs .wd-nav-group { font-size: var(--font-size-toolbar-btn); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); padding: 12px 8px 3px; border-top: 1px solid var(--border-modal); margin-top: 6px; }
+#worker-detail #worker-detail-tabs .wd-nav-group:first-child { border-top: none; margin-top: 0; padding-top: 4px; }
+#worker-detail #worker-detail-tabs .wd-nav-item { display: block; text-align: left; height: 28px; padding: 0 10px; margin: 0; box-sizing: border-box; font-size: var(--font-size-toolbar-btn); background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--toolbar-btn-text, var(--text-secondary)); text-decoration: none; overflow: hidden; white-space: nowrap; cursor: pointer; }
+#worker-detail #worker-detail-tabs .wd-nav-item::before { display: none; }
+#worker-detail #worker-detail-tabs .wd-nav-item:hover { background: var(--tab-hover-bg); color: var(--text-white); }
+#worker-detail #worker-detail-tabs .wd-nav-item.active, #worker-detail #worker-detail-tabs .wd-nav-item.active:hover { background: var(--tab-active-bg); border-color: var(--tab-active-border); color: var(--tab-active-text); text-decoration: none; }
+#worker-detail #worker-detail-tabs .wd-nav-item.service-on, #worker-detail #worker-detail-tabs .wd-nav-item.service-on:hover { color: var(--text-success); }
