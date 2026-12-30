@@ -3782,6 +3782,7 @@ def miner_check_report():
         if rig_excluded(rig):
             continue
         found = False
+        ctag = " - [container]" if container_miner_restart_names(rig) else ""   # the worker mines from docker containers
         for name in sorted(seen):
             ver = (seen[name] or {}).get(rig)
             if not ver:
@@ -3789,14 +3790,14 @@ def miner_check_report():
             found = True
             lat = latest.get(name)
             if not lat:
-                out.append({"rig": rig, "miner": name, "current": ver, "state": "unknown", "text": f"{rig}: {name} {ver}, could not check the latest version"})
+                out.append({"rig": rig, "miner": name, "current": ver, "state": "unknown", "text": f"{rig}: {name} {ver}, could not check the latest version{ctag}"})
                 continue
             vt, lt = ver_tuple(ver), ver_tuple(lat)
             behind = (vt < lt) if (vt and lt) else (norm_ver(ver) != norm_ver(lat))
             if behind:
-                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "behind", "text": f"{rig}: {name} {ver} -> {lat} available"})
+                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "behind", "text": f"{rig}: {name} {ver} -> {lat} available{ctag}"})
             else:
-                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "ok", "text": f"{rig}: {name} up to date ( {ver} )"})
+                out.append({"rig": rig, "miner": name, "current": ver, "latest": lat, "state": "ok", "text": f"{rig}: {name} up to date ( {ver} ){ctag}"})
         if not found:
             out.append({"rig": rig, "state": "none", "text": f"{rig}: no miner running"})
     return out
@@ -6264,7 +6265,7 @@ async def mirror_push_miners_auto() -> None:
     # only the workers whose running miner reports an older version than the latest release ( what the Miner Versions tab lists )
     _behind = {w["rig"] for u in miner_updates_list() for w in u["workers"]}
     _ok = [r for r in targets if r in _behind]
-    if len(_ok) < len(targets):
+    if _ok and len(_ok) < len(targets):   # nobody behind: the one line below is enough
         _known_v = {r for per in (miner_version_check.get("seen") or {}).values() if isinstance(per, dict) for r in per}
         _rest = [r for r in targets if r not in _behind]
         _unk = sum(1 for r in _rest if r not in _known_v)

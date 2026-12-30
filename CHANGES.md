@@ -1,5 +1,19 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Auto miner update: no "N up to date, M version not known" line when nobody is behind
+
+**What:** that line only repeated the per worker check lines when no worker was behind. It is now posted only when some workers get the install and others are skipped; with nobody behind only "no worker is behind, nothing to install" is shown. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run against real workers.
+
+## Check now / version check lines: " - [container]" for workers that mine from containers
+
+**What:** the per worker lines of the version check ( `<rig>: <miner> up to date ( <version> )`, `-> <latest> available`, `could not check ...` ) end with ` - [container]` when the worker mines from docker containers ( `container_miner_restart_names(rig)` is not empty: no active local miner service, a miner reporting, a container the agent flagged as a miner ), like the line of the container restart. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run against real workers.
+
+**Note:** "no miner running" lines are unchanged. The `[container]` tag needs the updated agent that flags the mining containers ( `miner` in the docker list ), otherwise nothing is tagged.
+
 ## Auto miner update: the install command carries the behind miner names, running slots of other miners are skipped
 
 **What:** `push_miners_command(restart, behind)` now starts with `BN="<names>"`, the miners found behind on the targeted workers (`miner_updates_list()`, lower case letters and digits only). On the worker a running slot is only installed when the miner of its flightsheet (`items[0].miner_alt`, else `.miner`, read with jq from the slot's json; a `.conf` OC_FILE uses the `.json` next to it) matches one of those names (equal, or one starts with the other, so `srbminer-gpu` matches `srbminer`). Others count as skipped in the RESULT line. A slot whose miner name can not be read ( no jq, no json, empty, `custom` ) is skipped too. Both servers.
