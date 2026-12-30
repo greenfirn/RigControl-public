@@ -5864,6 +5864,31 @@ def _mirror_sha_skipped(url: str) -> str:
             if len(pre) > 20 and url.startswith(pre):
                 return name
     return ""
+def _mirror_miner_keep(url: str) -> int:
+    """how many versions of this miner the server cache keeps: "cache_keep" of the miner in miners.json ( 1 = the latest only ), else MIRROR_MINERS_KEEP"""
+    try:
+        known = _known_miners()
+    except Exception:
+        return MIRROR_MINERS_KEEP
+    best = 0
+    for name, d in known.items():
+        if not isinstance(d, dict):
+            continue
+        try:
+            n = int(d.get("cache_keep") or 0)
+        except (TypeError, ValueError):
+            n = 0
+        if n < 1:
+            continue
+        rp = miner_repo_for(name, d)
+        hit = bool(rp and re.match(r"^https://github\.com/" + re.escape(rp[0]) + r"/", url, re.I))
+        for k in ("install_url", "install_url_windows"):
+            pre = str(d.get(k) or "").split("%")[0]
+            if len(pre) > 20 and url.startswith(pre):
+                hit = True
+        if hit:
+            best = n if not best else min(best, n)
+    return best or MIRROR_MINERS_KEEP
 def _mirror_miner_check(blob: Path, meta: Path, url: str, sha_url: str, required: bool) -> Tuple[Path, str]:
     _sk = _mirror_sha_skipped(url)
     if _sk:
@@ -5935,7 +5960,7 @@ def mirror_miner_fetch_blocking(url: str, sha_url: str = "", required: bool = Fa
                 continue
             if j.get("group") == group:
                 same.append((float(j.get("ts") or 0), m))
-        for _, m in sorted(same, reverse=True)[MIRROR_MINERS_KEEP:]:
+        for _, m in sorted(same, reverse=True)[_mirror_miner_keep(url):]:
             m.with_suffix(".bin").unlink(missing_ok=True)
             m.unlink(missing_ok=True)
         return result

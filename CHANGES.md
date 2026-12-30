@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## miners.json: `"cache_keep": 1` on every miner
+
+**What:** all 19 miners in `static/config/miners.json` got `"cache_keep": 1` (first key), so the server cache keeps the latest version only.
+
+**Verified:** file still parses as JSON, every entry has the key. Not run on a server.
+
+## Server miner cache: per-miner `cache_keep` in miners.json ( 1 = latest only )
+
+**What:** the server cache keeps the newest 2 versions of each miner (`RIGCONTROL_MIRROR_MINERS_KEEP`). A miner in `miners.json` can now have `"cache_keep": 1` to keep the latest only (any number works; not set = the default of 2). Matched like the sha256 skip list (GitHub repo / start of the install link); when several miners share a repo the smallest value wins. Older versions are removed the next time a download of that miner is cached. Both servers.
+
+**Verified:** `ast.parse` of both servers. NOT run: a live download / prune, no miners.json entry was changed.
+
 ## Miner versions: Check now no longer reports miners left out in "Miners to update"
 
 **What:** `miner_check_report()` (the lines Check now prints) listed every miner a worker runs, so a miner unticked in "Miners to update:" showed up as "could not check the latest version". It now leaves those miners out (both servers). The check itself already skipped them.
