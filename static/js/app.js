@@ -1112,7 +1112,7 @@ function nudgeWorkerListOpacity(delta) {
     try { localStorage.setItem(WORKER_LIST_OPACITY_STORAGE_KEY, String(next)); } catch (e) {}
 }
 const STAT_PANEL_STYLE_STORAGE_KEY = "rigcontrol_stat_panel_style";
-const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off", flow: "grouped", scale: "100", names: "short", border: "1" };
+const STAT_PANEL_STYLE_DEFAULT = { shape: "rounded", size: "compact", layout: "stacked", title: "top", ring: "off", flow: "grouped", scale: "100", names: "short", border: "1", thickness: "2" };
 const STAT_PANEL_SHAPE_RADIUS = { square: "4px", rounded: "10px", pill: "999px" };
 const STAT_PANEL_SIZE_METRICS = {
     compact: { paddingY: "6px", paddingX: "10px", minWidth: "70px", gap: "2px" },
@@ -1165,7 +1165,10 @@ function applyStatPanelStyle(settings) {
     // border darkness: 0 = no border, 1 = the theme's panel border, 2 - 10 = that border mixed with more and more black
     const bl = Math.min(10, Math.max(0, parseInt(settings?.border, 10)));
     const border = isNaN(bl) ? 1 : bl;
-    root.style.setProperty("--stat-panel-border-width", border === 0 ? "0px" : "1px");
+    const th = Math.min(6, Math.max(1, parseInt(settings?.thickness, 10) || 2));
+    root.style.setProperty("--stat-panel-border-width", border === 0 ? "0px" : `${th}px`);
+    const thInput = document.getElementById("info-panel-thickness-input");
+    if (thInput && document.activeElement !== thInput) thInput.value = String(th);
     root.style.setProperty("--stat-panel-border-color", border <= 1 ? "var(--border-panel)" : `color-mix(in srgb, #000 ${(border - 1) * 11}%, var(--border-panel))`);
     const borderInput = document.getElementById("info-panel-border-input");
     if (borderInput && document.activeElement !== borderInput) borderInput.value = String(border);
@@ -1191,6 +1194,7 @@ function applyThemeDataStatPanelStyle(data) {
         scale: data.infoPanelScale !== undefined ? String(data.infoPanelScale) : existing.scale,
         names: typeof data.infoPanelNames === "string" ? data.infoPanelNames : existing.names,
         border: data.infoPanelBorder !== undefined ? String(data.infoPanelBorder) : existing.border,
+        thickness: data.infoPanelBorderThickness !== undefined ? String(data.infoPanelBorderThickness) : existing.thickness,
     };
     applyStatPanelStyle(settings);
     saveStatPanelStyle(settings);
@@ -4227,6 +4231,7 @@ function initStatPanelStyleControls() {
             scale: document.getElementById("info-panel-scale-select")?.value || STAT_PANEL_STYLE_DEFAULT.scale,
             names: document.getElementById("info-panel-names-select")?.value || STAT_PANEL_STYLE_DEFAULT.names,
             border: document.getElementById("info-panel-border-input")?.value || (document.getElementById("info-panel-border-input")?.value === "0" ? "0" : STAT_PANEL_STYLE_DEFAULT.border),
+            thickness: document.getElementById("info-panel-thickness-input")?.value || STAT_PANEL_STYLE_DEFAULT.thickness,
         };
         applyStatPanelStyle(settings);
         saveStatPanelStyle(settings);
@@ -4241,6 +4246,8 @@ function initStatPanelStyleControls() {
     document.getElementById("info-panel-names-select")?.addEventListener("change", () => { readAndApply(); updateActionStats(); });
     document.getElementById("info-panel-border-input")?.addEventListener("input", readAndApply);
     document.getElementById("info-panel-border-input")?.addEventListener("change", readAndApply);
+    document.getElementById("info-panel-thickness-input")?.addEventListener("input", readAndApply);
+    document.getElementById("info-panel-thickness-input")?.addEventListener("change", readAndApply);
     applyStatPanelStyle(loadStatPanelStyle());
 }
 const PAGE_ALIGN_STORAGE_KEY = "rigcontrol_page_align";
@@ -4974,6 +4981,7 @@ function buildCurrentColorSchemeData() {
     data.infoPanelScale = panelStyle.scale;
     data.infoPanelNames = panelStyle.names;
     data.infoPanelBorder = panelStyle.border;
+    data.infoPanelBorderThickness = panelStyle.thickness;
     const toolbarBtnStyle = loadToolbarBtnStyle();
     data.toolbarBtnShape = toolbarBtnStyle.shape;
     data.toolbarBtnSize = toolbarBtnStyle.size;

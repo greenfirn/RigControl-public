@@ -1,5 +1,16 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: info panel border thickness
+
+**What:** New "Thickness" number box ( 1 - 6 px, default 2 ) next to Border in the info panel style row. Saved with the panel style and the theme ( `infoPanelBorderThickness` ). The Border number 0 still means no border.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
+## Default theme: info panel border colour
+
+**What:** The default `--border-panel` ( the info panel border colour, "Border panel" in the theme colours ) is now `#4fc3f7`, the light blue of the default wallpaper and banner, instead of the grey `#3c3f4a`. Saved themes that set their own Border panel colour are not affected. The Border darkness number darkens it. `--border-panel` is only used by the info panels, so no other border changes.
+**Verified:** Not looked at in a browser.
+**Note:** A browser that saved its own colours keeps them until Reset in the theme editor.
+
 ## Themes: Border box styled like the other info panel fields
 
 **What:** The Border number box of the info panel style row uses the same field style as the dropdowns next to it ( `cmd-select` ), 4.5em wide.
