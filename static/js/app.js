@@ -13955,6 +13955,7 @@ function openUpdateAgentModal() {
         box.textContent = "";
         lines.forEach((l) => { const div = document.createElement("div"); div.textContent = l; box.appendChild(div); });
     }
+    document.querySelectorAll("#update-agent-modal input[type=checkbox]").forEach((cb) => { cb.checked = false; });   // every box starts unticked when the dialog opens
     updateAgentButtonsRefresh();
     updateAgentExtraRefresh();
     document.getElementById("update-agent-modal")?.classList.remove("hidden");

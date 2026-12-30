@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent dialog: all boxes start unticked
+
+**What:** Every checkbox of the Update Agent dialog ( Miner scripts, Miner-control, Watchdog, Scheduler, Fan-curve ) is unticked each time the dialog opens, so an earlier choice is never carried into the next update.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## SC Disable stops the scheduler ( the badge goes away ), Enable starts it
 
 **What:** With the SC toggle on, Disable only turned off the start at boot and left the scheduler running, so the "sc" badge stayed. Disable now also stops the service ( `systemctl disable` + `systemctl stop`; the schedules it applied stay as they are ), Enable also starts it. The badge shows while the service runs. The Windows scheduler module answers both ( enable starts the scheduler thread, disable stops it ), the check order was changed so the combined commands are not taken for a plain start or for Remove service.
