@@ -12386,3 +12386,20 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 #worker-detail #worker-detail-tabs .wd-nav-item:hover { background: var(--tab-hover-bg); color: var(--text-white); }
 #worker-detail #worker-detail-tabs .wd-nav-item.active, #worker-detail #worker-detail-tabs .wd-nav-item.active:hover { background: var(--tab-active-bg); border-color: var(--tab-active-border); color: var(--tab-active-text); text-decoration: none; }
 #worker-detail #worker-detail-tabs .wd-nav-item.service-on, #worker-detail #worker-detail-tabs .wd-nav-item.service-on:hover { color: var(--text-success); }
+
+/* Worker details > Config wizard */
+.wiz-panel { display: flex; flex-direction: column; gap: 10px; }
+.wiz-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.wiz-title { font-weight: 600; }
+.wiz-step { color: var(--text-secondary); font-size: var(--font-size-toolbar-btn); }
+.wiz-body { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+.wiz-opt { display: grid; grid-template-columns: minmax(150px, 22%) minmax(120px, 30%) 1fr; gap: 4px 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--border-modal); }
+.wiz-opt .conf-opt-desc { font-size: var(--font-size-toolbar-btn); color: var(--text-secondary); }
+.wiz-opt.wiz-changed .wiz-input { border-color: var(--text-accent); }
+.wiz-change { font-family: monospace; word-break: break-all; padding: 2px 0; }
+.wiz-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.wiz-footer .wdconfig-status { margin-right: auto; }
+.wiz-tabs { display: flex; flex-wrap: wrap; gap: 4px 6px; border-bottom: 1px solid var(--border-modal); padding-bottom: 6px; }
+.wiz-tab { height: 26px; padding: 0 10px; font-size: var(--font-size-toolbar-btn); background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--toolbar-btn-text, var(--text-secondary)); cursor: pointer; white-space: nowrap; }
+.wiz-tab:hover { background: var(--tab-hover-bg); color: var(--text-white); }
+.wiz-tab.active, .wiz-tab.active:hover { background: var(--tab-active-bg); border-color: var(--tab-active-border); color: var(--tab-active-text); }

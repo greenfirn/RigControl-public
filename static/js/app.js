@@ -8216,6 +8216,7 @@ function switchWorkerDetailTab(tab) {
     document.querySelectorAll("#worker-detail .worker-detail-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.workerTab !== tab);
     });
+    if (tab === "confwizard" && workerDetailRig) confWizardOpen();
     if (tab === "configs" && workerDetailRig) {
         updateConfEditTypeUi();
         const rawEl = document.getElementById("agentconf-raw");
@@ -8327,6 +8328,7 @@ function initWorkerDetail() {
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
         btn.addEventListener("click", () => switchWorkerDetailTab(btn.dataset.workerTab));
     });
+    confWizardInit();
     wdBuildPanels();
     wdOcBuildPanel();
     applyViewOnlyMode();
@@ -22739,6 +22741,300 @@ function confOptApply() {
     resizeAgentConfRaw();
     if (status) status.textContent = `Set ${opt.k} to ${value === "" ? "empty" : value}${isBlock ? (block === "*" ? " in all blocks" : " in [" + block + "]") : ""} in the text ( not sent yet, Send it ! writes it to the worker )`;
     confOptShowCurrent();
+}
+// ===== Worker details > Configs > Config wizard: walks through the options of a config file by category ( pages ), then writes the changed ones into the Raw Content of View/Edit =====
+const CONF_WIZARD_FILES = [["agent.conf", "Agent conf"], ["mc.conf", "Miner-control conf"], ["watchdog.conf", "Watchdog conf"]];
+const CONF_WIZ_MINER_RE = /^[A-Z][A-Z0-9_]*_(BIN|API_HOST|API_PORT|LOG_PATH|LOG_STYLE)$/;
+// the per-miner options of agent.conf: <NAME>_BIN / _API_HOST / _API_PORT / _LOG_PATH / _LOG_STYLE, NAME = the miner name as A-Z0-9_
+const CONF_WIZ_MINER_SUFFIXES = [
+    ["_BIN", "/opt/miners/<name>/current/<name>", "miner binary path"],
+    ["_API_HOST", "127.0.0.1", "stats api host of the miner ( must match its api bind )"],
+    ["_API_PORT", "", "stats api port of the miner"],
+    ["_LOG_PATH", "/run/rigcontrol/aux_miner.log", "log file the stats are read from, when the miner has no api"],
+    ["_LOG_STYLE", "blocks", "log style ( blocks counts \"Accepted N blocks\" )"],
+];
+function confWizardMinerPrefixes(lines) {
+    const set = new Set();
+    (CONF_OPTION_CATALOG["agent.conf"] || []).forEach((o) => { if (confWizardCategory("agent.conf", o.k) === "Miner options") set.add(o.k.replace(/_(BIN|API_HOST|API_PORT|LOG_PATH|LOG_STYLE)$/, "")); });
+    lines.forEach((l) => { const m = l.match(/^\s*([A-Z][A-Z0-9_]*)_(BIN|API_HOST|API_PORT|LOG_PATH|LOG_STYLE)=/); if (m && !/^CUSTOM_MINER$/.test(m[1])) set.add(m[1]); });
+    return [...set];
+}
+function confWizardMinerName(raw) { return String(raw || "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, ""); }
+function confWizardCategory(type, k) {
+    if (type === "agent.conf") {
+        if (/^(BROKER_|MQTT_)/.test(k)) return "MQTT broker";
+        if (/^(MIN_TELEMETRY|TELEMETRY_|OSN_|STATS_DB_|DOCKER_SKIP|DOCKER_STATS|OVERRIDE_LIST|BLOCK_LIST)/.test(k)) return "Telemetry and stats";
+        if (/_SERVICE_NAME$/.test(k)) return "Service names";
+        if (/^CUSTOM_MINER_BIN_/.test(k)) return "Custom miner binaries";
+        if (CONF_WIZ_MINER_RE.test(k)) return "Miner options";
+        if (/^MINER_CONTAINER_/.test(k)) return "Container miners";
+        return "Other";
+    }
+    if (type === "mc.conf") {
+        if (/_CALL_EVENTS$/.test(k)) return "Docker / Podman events";
+        if (/^(IDLE_|STOP_EVENT_DELAY)|_CALL_LIMIT$/.test(k)) return "Idle detection and call limits";
+        if (/^(DOCKER|PODMAN)_/.test(k)) return "Docker / Podman containers";
+        if (/^(DOCKER|PODMAN|SCREEN_SESSION|ALWAYS_LOGS|LOG_EVENTS|MAX_LOG_BYTES|LOG_CHECK_INTERVAL)$/.test(k)) return "Runtime and logging";
+        return "Miner start / stop, overclock and fans";
+    }
+    if (/^(MINING_|NO_STATS|MINER_RESUME)/.test(k)) return "Mining watchdog";
+    if (/^(LOG_WATCHER|MOCK_TRIGGERS)/.test(k)) return "Log watcher";
+    if (/^SYSTEM_/.test(k)) return "System watchdog";
+    if (/^ACTION_/.test(k)) return "Actions";
+    return "Limits and severity";
+}
+const confWiz = { page: 0, type: "agent.conf", vals: {}, block: "", timer: null, mvals: {}, miner: "", newName: "" };
+function confWizardPages() {
+    const cat = CONF_OPTION_CATALOG[confWiz.type] || [];
+    const cats = [];
+    cat.forEach((o) => { const c = confWizardCategory(confWiz.type, o.k); let g = cats.find((x) => x.name === c); if (!g) { g = { name: c, opts: [] }; cats.push(g); } g.opts.push(o); });
+    if (confWiz.type === "agent.conf") cats.forEach((g) => { if (g.name === "Miner options") g.miner = true; });
+    return cats;
+}
+function confWizardRawParts() {
+    const rawEl = document.getElementById("agentconf-raw");
+    const raw = rawEl ? rawEl.value : "";
+    return raw.trim() ? confBodySplit(raw) : null;
+}
+function confWizardKey(o) { return confWiz.type + "|" + o.k + "|" + (confWiz.type === "watchdog.conf" && o.s === "b" ? confWiz.block : ""); }
+function confWizardCurrent(o, lines) {
+    const block = confWiz.type === "watchdog.conf" && o.s === "b" ? confWiz.block : "";
+    if (confWiz.type === "watchdog.conf" && o.s === "b" && !block) return null;
+    const v = confOptCurrent(confWiz.type, lines, o, block);
+    return v === null || v === undefined ? null : v;
+}
+function confWizardChanges() {
+    const parts = confWizardRawParts();
+    if (!parts) return [];
+    const lines = parts.body.split("\n");
+    const out = [];
+    const cat = CONF_OPTION_CATALOG[confWiz.type] || [];
+    const blocks = confOptBlocks();
+    if (confWiz.type === "agent.conf") {
+        Object.keys(confWiz.mvals).forEach((sel) => {
+            const prefix = sel === "__new__" ? confWizardMinerName(confWiz.newName) : sel;
+            if (!prefix) return;
+            CONF_WIZ_MINER_SUFFIXES.forEach(([suf]) => {
+                if (!(suf in confWiz.mvals[sel])) return;
+                const nv = String(confWiz.mvals[sel][suf]).replace(/\r?\n/g, " ").trim();
+                const o = { k: prefix + suf };
+                const cur = confOptCurrent("agent.conf", lines, o, "");
+                if ((cur === null ? "" : cur) === nv) return;
+                if (cur === null && nv === "") return;
+                out.push({ o, block: "", value: nv, old: cur });
+            });
+        });
+    }
+    Object.keys(confWiz.vals).forEach((key) => {
+        const [type, k, block] = key.split("|");
+        if (type !== confWiz.type) return;
+        const o = cat.find((x) => x.k === k);
+        if (!o) return;
+        const nv = String(confWiz.vals[key]).replace(/\r?\n/g, " ").trim();
+        const isB = type === "watchdog.conf" && o.s === "b";
+        if (isB && !blocks.includes(block) && block !== "*") return;
+        const cur = confOptCurrent(type, lines, o, isB ? block : "");
+        if ((cur === null ? "" : cur) === nv) return;
+        out.push({ o, block: isB ? block : "", value: nv, old: cur });
+    });
+    return out;
+}
+function confWizardRender() {
+    const body = document.getElementById("wiz-body");
+    if (!body) return;
+    const pages = confWizardPages();
+    const last = pages.length + 1;   // 0 = file, 1..n = categories, n+1 = review
+    const title = document.getElementById("wiz-title"), step = document.getElementById("wiz-step");
+    body.innerHTML = "";
+    const parts = confWizardRawParts();
+    if (confWiz.page === 0) {
+        title.textContent = "Config wizard - choose the file";
+        const r = document.createElement("div"); r.className = "conf-type-select-row";
+        const lab = document.createElement("label"); lab.textContent = "Conf"; lab.htmlFor = "wiz-type";
+        const sel = document.createElement("select"); sel.id = "wiz-type";
+        CONF_WIZARD_FILES.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); });
+        sel.value = confWiz.type;
+        sel.addEventListener("change", () => {
+            confWiz.type = sel.value; confWiz.vals = {}; confWiz.mvals = {}; confWiz.block = "";
+            const cs = document.getElementById("settings-conf-type-select");
+            if (cs) { cs.value = sel.value; cs.dispatchEvent(new Event("change")); }
+            confWizardRender();
+        });
+        r.appendChild(lab); r.appendChild(sel);
+        const rl = document.createElement("button"); rl.type = "button"; rl.className = "cmd-btn secondary"; rl.textContent = "⟳ Reload from Worker"; rl.title = "Read the file again from the selected worker";
+        rl.addEventListener("click", () => { autoLoadConfForSelectedRig(); setTimeout(confWizardRender, 800); });
+        r.appendChild(rl);
+        body.appendChild(r);
+        const h = document.createElement("div"); h.className = "input-help"; h.id = "wiz-file-help";
+        h.textContent = parts ? "The file is loaded: the pages show its current values." : "The file is not loaded yet: select one worker ( or use the Workers list in View/Edit ) and press Reload from Worker.";
+        body.appendChild(h);
+        const h2 = document.createElement("div"); h2.className = "input-help";
+        h2.textContent = "The wizard goes through the options of the file one category at a time. Apply on the last page only changes the Raw Content in View/Edit, there you choose the workers and send it.";
+        body.appendChild(h2);
+    } else if (confWiz.page === last) {
+        title.textContent = "Config wizard - review";
+        const ch = confWizardChanges();
+        const h = document.createElement("div"); h.className = "input-help";
+        h.textContent = ch.length ? `${ch.length} option(s) will be changed in the Raw Content of ${(CONF_WIZARD_FILES.find((f) => f[0] === confWiz.type) || [])[1] || confWiz.type}:` : "Nothing was changed.";
+        body.appendChild(h);
+        ch.forEach((c) => {
+            const d = document.createElement("div"); d.className = "wiz-change";
+            d.textContent = `${c.o.k}${c.block ? (c.block === "*" ? " ( all blocks )" : " [" + c.block + "]") : ""}: ${c.old === null ? "( not set )" : (c.old === "" ? "( empty )" : c.old)}  →  ${c.value === "" ? "( empty )" : c.value}`;
+            body.appendChild(d);
+        });
+    } else {
+        const pg = pages[confWiz.page - 1];
+        title.textContent = "Config wizard - " + pg.name;
+        const lines = parts ? parts.body.split("\n") : [];
+        const hasB = confWiz.type === "watchdog.conf" && pg.opts.some((o) => o.s === "b");
+        if (hasB) {
+            const blocks = confOptBlocks();
+            const r = document.createElement("div"); r.className = "conf-type-select-row";
+            const lab = document.createElement("label"); lab.textContent = "Algo block"; r.appendChild(lab);
+            const sel = document.createElement("select"); sel.title = "These options live in the [algo] blocks of the watchdog conf: choose the block the values are read from and written to";
+            blocks.forEach((b) => { const o = document.createElement("option"); o.value = b; o.textContent = "[" + b + "]"; sel.appendChild(o); });
+            if (blocks.length > 1) { const o = document.createElement("option"); o.value = "*"; o.textContent = "All blocks"; sel.appendChild(o); }
+            if (!blocks.includes(confWiz.block) && confWiz.block !== "*") confWiz.block = blocks[0] || "";
+            sel.value = confWiz.block;
+            sel.addEventListener("change", () => { confWiz.block = sel.value; confWizardRender(); });
+            r.appendChild(sel);
+            if (!blocks.length) { const n = document.createElement("span"); n.className = "input-help"; n.textContent = "the text has no [algo] block: the block options are skipped"; r.appendChild(n); }
+            body.appendChild(r);
+        }
+        if (pg.miner) confWizardRenderMiner(body, lines);
+        else pg.opts.forEach((o) => {
+            const row = document.createElement("div"); row.className = "wiz-opt";
+            const k = document.createElement("span"); k.className = "conf-opt-key"; k.textContent = o.k;
+            const t = document.createElement("span"); t.className = "conf-opt-desc"; t.textContent = o.t || "";
+            const inp = document.createElement("input"); inp.type = "text"; inp.className = "conf-opt-input wiz-input"; inp.spellcheck = false; inp.autocomplete = "off";
+            const key = confWizardKey(o);
+            const cur = confWizardCurrent(o, lines);
+            inp.placeholder = o.d !== undefined && o.d !== "" ? `default: ${o.d}` : "not set";
+            inp.value = key in confWiz.vals ? confWiz.vals[key] : (cur === null ? "" : cur);
+            if (cur === null) inp.title = "Not in the file now";
+            if (o.s === "b" && confWiz.type === "watchdog.conf" && !confWiz.block) inp.disabled = true;
+            inp.addEventListener("input", () => {
+                confWiz.vals[key] = inp.value;
+                const orig = cur === null ? "" : cur;
+                row.classList.toggle("wiz-changed", inp.value.trim() !== orig);
+                const ab = document.getElementById("btn-wiz-apply");
+                if (ab) ab.disabled = !confWizardChanges().length;
+            });
+            row.classList.toggle("wiz-changed", inp.value.trim() !== (cur === null ? "" : cur));
+            row.appendChild(k); row.appendChild(inp); row.appendChild(t);
+            body.appendChild(row);
+        });
+    }
+    const tabs = document.getElementById("wiz-tabs");
+    if (tabs) {
+        tabs.innerHTML = "";
+        const names = ["File", ...pages.map((g) => g.name), "Review"];
+        names.forEach((n, i) => {
+            const b = document.createElement("button"); b.type = "button"; b.className = "wiz-tab" + (i === confWiz.page ? " active" : ""); b.textContent = n;
+            b.addEventListener("click", () => {
+                if (i > 0 && !confWizardRawParts()) { alert("Load the file first ( File page, Reload from Worker ) - there is no text to edit"); return; }
+                confWiz.page = i; confWizardRender();
+            });
+            tabs.appendChild(b);
+        });
+    }
+    if (step) step.textContent = `Page ${confWiz.page + 1} of ${last + 1}`;
+    document.getElementById("btn-wiz-prev").disabled = confWiz.page === 0;
+    document.getElementById("btn-wiz-next").classList.toggle("hidden", confWiz.page === last);
+    const ab = document.getElementById("btn-wiz-apply");
+    ab.classList.remove("hidden");
+    ab.disabled = !confWizardChanges().length;
+}
+function confWizardRenderMiner(body, lines) {
+    const prefixes = confWizardMinerPrefixes(lines);
+    if (confWiz.miner !== "__new__" && !prefixes.includes(confWiz.miner)) confWiz.miner = prefixes[0] || "__new__";
+    const r = document.createElement("div"); r.className = "conf-type-select-row";
+    const lab = document.createElement("label"); lab.textContent = "Miner"; r.appendChild(lab);
+    const sel = document.createElement("select"); sel.title = "The miners that have options in the file ( NAME_BIN, NAME_API_HOST, ... ). -add new- shows every option for a miner that is not in the file yet";
+    const add = document.createElement("option"); add.value = "__new__"; add.textContent = "-add new-"; sel.appendChild(add);
+    prefixes.forEach((x) => { const o = document.createElement("option"); o.value = x; o.textContent = x + "_"; sel.appendChild(o); });
+    sel.value = confWiz.miner;
+    sel.addEventListener("change", () => { confWiz.miner = sel.value; confWizardRender(); });
+    r.appendChild(sel);
+    body.appendChild(r);
+    let prefix = confWiz.miner;
+    if (confWiz.miner === "__new__") {
+        const nr = document.createElement("div"); nr.className = "conf-type-select-row";
+        const nl = document.createElement("label"); nl.textContent = "Miner name"; nr.appendChild(nl);
+        const ni = document.createElement("input"); ni.type = "text"; ni.className = "conf-opt-input"; ni.spellcheck = false; ni.autocomplete = "off"; ni.placeholder = "e.g. my-miner"; ni.value = confWiz.newName;
+        const pv = document.createElement("span"); pv.className = "input-help";
+        const showPv = () => { const n = confWizardMinerName(ni.value); pv.textContent = n ? `options are written as ${n}_BIN, ${n}_API_HOST, ...` : "the miner name as A-Z 0-9 _ ( other characters become _ )"; };
+        ni.addEventListener("input", () => { confWiz.newName = ni.value; showPv(); const ab = document.getElementById("btn-wiz-apply"); if (ab) ab.disabled = !confWizardChanges().length; });
+        showPv();
+        nr.appendChild(ni); nr.appendChild(pv);
+        body.appendChild(nr);
+        prefix = "";
+    }
+    const vals = confWiz.mvals[confWiz.miner] || (confWiz.mvals[confWiz.miner] = {});
+    CONF_WIZ_MINER_SUFFIXES.forEach(([suf, def, text]) => {
+        const row = document.createElement("div"); row.className = "wiz-opt";
+        const k = document.createElement("span"); k.className = "conf-opt-key"; k.textContent = (prefix || "NAME") + suf;
+        const t = document.createElement("span"); t.className = "conf-opt-desc"; t.textContent = text;
+        const inp = document.createElement("input"); inp.type = "text"; inp.className = "conf-opt-input wiz-input"; inp.spellcheck = false; inp.autocomplete = "off";
+        const cur = prefix ? confOptCurrent("agent.conf", lines, { k: prefix + suf }, "") : null;
+        inp.placeholder = def ? `default: ${def.replace(/<name>/g, (prefix || "name").toLowerCase())}` : "not set";
+        inp.value = suf in vals ? vals[suf] : (cur === null ? "" : cur);
+        const mark = () => row.classList.toggle("wiz-changed", inp.value.trim() !== (cur === null ? "" : cur));
+        inp.addEventListener("input", () => { vals[suf] = inp.value; mark(); const ab = document.getElementById("btn-wiz-apply"); if (ab) ab.disabled = !confWizardChanges().length; });
+        mark();
+        row.appendChild(k); row.appendChild(inp); row.appendChild(t);
+        body.appendChild(row);
+    });
+}
+function confWizardOpen() {
+    if (CONF_WIZARD_FILES.some((f) => f[0] === selectedConfEditType)) confWiz.type = selectedConfEditType;
+    else {
+        confWiz.type = "agent.conf";
+        const cs = document.getElementById("settings-conf-type-select");
+        if (cs) { cs.value = confWiz.type; cs.dispatchEvent(new Event("change")); }
+    }
+    confWiz.page = 0; confWiz.vals = {}; confWiz.mvals = {}; confWiz.block = ""; confWiz.miner = ""; confWiz.newName = "";
+    const rawEl = document.getElementById("agentconf-raw");
+    if (rawEl && !rawEl.value.trim() && workerDetailRig) autoLoadConfForSelectedRig();
+    confWizardRender();
+    if (confWiz.timer) clearInterval(confWiz.timer);
+    confWiz.timer = setInterval(() => {   // the file arrives from the worker a moment after Reload
+        const panel = document.querySelector('#worker-detail .worker-detail-panel[data-worker-tab="confwizard"]');
+        if (!panel || panel.classList.contains("hidden")) { clearInterval(confWiz.timer); confWiz.timer = null; return; }
+        if (confWiz.page === 0) {
+            const help = document.getElementById("wiz-file-help");
+            const loaded = !!confWizardRawParts();
+            if (help && help.dataset.loaded !== (loaded ? "1" : "0")) { help.dataset.loaded = loaded ? "1" : "0"; confWizardRender(); }
+        }
+    }, 800);
+}
+function confWizardApply() {
+    const rawEl = document.getElementById("agentconf-raw");
+    const parts = confWizardRawParts();
+    if (!rawEl || !parts) { alert("Load the file first ( page 1, Reload from Worker )"); return; }
+    const ch = confWizardChanges();
+    if (!ch.length) return;
+    const lines = parts.body.split("\n");
+    for (const c of ch) {
+        if (confWiz.type === "watchdog.conf" && c.value.includes('"')) { alert(`${c.o.k}: the value can not contain a " here`); return; }
+        confOptSet(confWiz.type, lines, c.o, c.value, c.block);
+    }
+    rawEl.value = parts.pre + lines.join("\n") + parts.post;
+    resizeAgentConfRaw();
+    const n = ch.length;
+    confWiz.vals = {}; confWiz.mvals = {}; confWiz.page = 0;
+    switchWorkerDetailTab("configs");
+    const st = document.getElementById("agentconf-status");
+    if (st) st.textContent = `Config wizard: ${n} option(s) changed in the text ( not sent yet ): choose the workers and press Send it !`;
+}
+function confWizardInit() {
+    document.getElementById("btn-wiz-prev")?.addEventListener("click", () => { if (confWiz.page > 0) { confWiz.page--; confWizardRender(); } });
+    document.getElementById("btn-wiz-next")?.addEventListener("click", () => {
+        if (confWiz.page === 0 && !confWizardRawParts()) { alert("Load the file first ( Reload from Worker ) - there is no text to edit"); return; }
+        confWiz.page++; confWizardRender();
+    });
+    document.getElementById("btn-wiz-cancel")?.addEventListener("click", () => { confWiz.vals = {}; confWiz.mvals = {}; confWiz.page = 0; switchWorkerDetailTab("configs"); });
+    document.getElementById("btn-wiz-apply")?.addEventListener("click", confWizardApply);
 }
 function updateConfOptUi() {
     const cat = confOptCatalog();

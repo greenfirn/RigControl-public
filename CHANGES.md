@@ -1,5 +1,21 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Config wizard: tabs along the top
+
+**What:** Every page of the Config wizard ( File, each category, Review ) has a tab along the top ( wrapping row ) to jump straight to it, besides Previous / Next. Tabs after File need the file loaded, like Next.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
+## Config wizard: per-miner options page for agent.conf
+
+**What:** In the Config wizard the agent.conf options `<NAME>_BIN`, `_API_HOST`, `_API_PORT`, `_LOG_PATH`, `_LOG_STYLE` ( keryx-miner, keryx-miner-supr, keryxd and any other custom miner ) are now one page "Miner options" with a Miner dropdown. The dropdown lists `-add new-` first, then every miner prefix found in the loaded file ( plus the keryx ones from the option list ). A miner shows its five options with the current values; `-add new-` shows all five with an empty miner name box ( written as A-Z 0-9 _, other characters become _ ) and writes them under that name. The `CUSTOM_MINER_BIN_GPU/CPU/AUX` slot options have their own page "Custom miner binaries". Apply writes through the same `confOptSet` as the rest of the wizard.
+**Verified:** `node --check static/js/app.js`, the prefix detection and name normalising run in node on example lines. The page itself was not looked at in a browser.
+
+## Worker details: Config wizard
+
+**What:** New "Config wizard" item under Configs in the worker panel ( next to View/Edit ). It walks through the options of agent.conf, mc.conf or watchdog.conf one category per page ( MQTT broker, Telemetry and stats, Service names, ...; watchdog: Mining watchdog, Log watcher, System watchdog, Limits and severity, Actions ), with Cancel, Previous and Next. Each option shows its description, the current value from the loaded file ( or the default as placeholder ) and is highlighted when changed. Page 1 chooses the file and can reload it from the worker, the last page lists the changes. Apply is on every page ( enabled once something changed, so the rest of the pages need not be visited ) and writes them into the Raw Content of View/Edit ( the existing `confOptSet`, same as the option search ) and switches there, where the worker list, Restart after apply, Confirm and Send it ! are used as before. Watchdog options that live in the [algo] blocks get a block selector ( or All blocks ). Nothing is sent by the wizard itself. Categories come from key-name rules in `confWizardCategory()`, the option catalog is unchanged.
+**Verified:** `node --check static/js/app.js`, HTML nesting check. Not looked at in a browser, not run against a worker.
+**Not done:** cpu/gpu/aux conf and other files have no option catalog, so they are not in the wizard. New options need a catalog entry and, to land in the right page, a rule in `confWizardCategory()`.
+
 ## Worker details: tabs as a side panel
 
 **What:** The worker details panel now has a left side panel like Settings instead of the tab row: Services (GPU, CPU, AUX), System (General = the old System tab, GPU's, Stats, Overclocking) and Configs (View/Edit = the old Configs tab). The panels and their code are unchanged: the buttons keep the `worker-detail-tab` class and `data-worker-tab` ids, so the switching and the green "service on" colour work as before. Layout is a CSS grid on `#worker-detail .cmd-body` plus new `.wd-nav*` rules.

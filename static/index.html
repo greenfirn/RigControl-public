@@ -2464,6 +2464,7 @@
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="oc">Overclocking</button>
                     <div class="wd-nav-group">Configs</div>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="configs">View/Edit</button>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="confwizard">Config wizard</button>
                 </div>
                 <div class="worker-detail-panels">
                     <div class="worker-detail-panel" data-worker-tab="gpu"><div class="worker-detail-placeholder">GPU service</div></div>
@@ -2529,6 +2530,18 @@
                         <button class="cmd-btn secondary" id="btn-apply-stats-settings" title="Apply the stats settings to the selected workers">Apply</button>
                     </div>
                 </div>
+                    </div></div>
+                    <div class="worker-detail-panel hidden" data-worker-tab="confwizard"><div class="wd-configs-panel wiz-panel">
+                        <div class="wiz-head"><span class="wiz-title" id="wiz-title"></span><span class="wiz-step" id="wiz-step"></span></div>
+                        <div class="wiz-tabs" id="wiz-tabs"></div>
+                        <div class="wiz-body" id="wiz-body"></div>
+                        <div class="wiz-footer">
+                            <span class="wdconfig-status" id="wiz-status"></span>
+                            <button type="button" class="cmd-btn secondary" id="btn-wiz-cancel" title="Leave the wizard without changing anything and go back to View/Edit">Cancel</button>
+                            <button type="button" class="cmd-btn secondary" id="btn-wiz-prev" title="Previous page">Previous</button>
+                            <button type="button" class="cmd-btn send-it" id="btn-wiz-next" title="Next page">Next</button>
+                            <button type="button" class="cmd-btn send-it hidden" id="btn-wiz-apply" title="Write the changed options into the Raw Content of View/Edit ( nothing is sent yet ), where you choose the workers and Send it !">Apply</button>
+                        </div>
                     </div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="configs"><div class="wd-configs-panel">
                 <span id="agentconf-status" class="wdconfig-status"></span>
