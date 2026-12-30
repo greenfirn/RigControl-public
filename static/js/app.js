@@ -5778,7 +5778,7 @@ function handleCommandResponse(response) {
             row.textContent = `${r.rig}: ${r.returncode === 0 ? "OK" : `failed (exit ${r.returncode})`}${tail ? ` - ${tail}` : ""}`;
             row.title = "The whole output is in the Status Log";
             return row;
-        });
+        }, !!batch.failedOnly);
     } else {
         addCmdReplyToStatusLog(r, responseText, batch ? batch.label : "", () => {
             const row = document.createElement("div");
@@ -9445,14 +9445,14 @@ function clearActionOutput() {
     if (el) el.classList.remove("has-new", "has-new-fail", "sev-flash", "sev-persist", ...ACTION_OUTPUT_SEV_ORDER.map(x => "fsev-" + x), ...ACTION_OUTPUT_SEV_CLASSES);
 }
 // a worker's reply is kept in the Status Log ( history per worker ), the action output gets a link to that entry; when it can't be saved the reply is shown as before
-async function addCmdReplyToStatusLog(r, fullText, command, fallback) {
+async function addCmdReplyToStatusLog(r, fullText, command, fallback, noRowWhenOk) {
     const ok = r.returncode === 0;
     const firstLine = stripAnsi(ok ? (r.stdout || r.stderr || "") : (r.stderr || r.stdout || "")).split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^\[RAW EXECUTION\]$/.test(l)) || "";
     const summary = (ok ? "OK" : `failed (exit ${r.returncode})`) + (firstLine ? ` - ${firstLine.slice(0, 100)}` : "");
     const holder = document.createElement("div");
     holder.className = "action-output-row single-line status-log-link-row";
     holder.textContent = `${r.rig}: ${summary}`;
-    prependActionOutputRow(holder, !ok);
+    if (!(ok && noRowWhenOk)) prependActionOutputRow(holder, !ok);   // noRowWhenOk: only the Status Log gets the reply of a worker that was OK
     const swap = (rowEl) => {
         const stamp = holder.querySelector(".action-output-timestamp");
         if (stamp) rowEl.insertBefore(stamp, rowEl.firstChild);
@@ -13390,6 +13390,7 @@ async function sendCommandToSelectedRigs(command, opts) {
     if (batch && opts && opts.quiet) batch.quiet = true;
     if (batch && opts && opts.started) batch.started = true;
     if (batch && opts && opts.statusLog) batch.statusLog = true;   // the reply is also kept in the Status Log ( the Command window still shows it )
+    if (batch && opts && opts.failedOnly) batch.failedOnly = true;   // Action Output shows only the workers that failed ( the OK replies are in the Status Log )
     if (batch && opts && opts.terse) batch.terse = true;   // one pass / fail line per worker in Action Output, not the whole output
     const request = fetch(`${API}/command`, {
         method: "POST",
@@ -13882,12 +13883,12 @@ async function runUpdateAgentDetected(all) {
     for (const [, label, build] of extras) {
         cmdModalRigOverride = groups.full;
         setActionOutputLabel(`Updating ${label} on {n}`);
-        await sendDirect(mark + build(), { started: true, terse: true, note: `${label} is updated on the worker` });
+        await sendDirect(mark + build(), { started: true, terse: true, failedOnly: true, note: `${label} is updated on the worker` });
     }
     for (const [k, , key, label] of todo) {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
-        await sendDirect(mark + getUpdateCommand(key), { started: true, terse: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
+        await sendDirect(mark + getUpdateCommand(key), { started: true, terse: true, failedOnly: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
     }
     if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
 }

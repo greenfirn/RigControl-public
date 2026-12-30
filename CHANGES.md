@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent dialog: only the workers that failed get a line in Action Output
+
+**What:** the dialog's commands ( agent update, Miner scripts, Miner-control, Watchdog, Scheduler, Fan-curve ) printed one "<rig>: OK - /tmp/tmp.xxxx: OK" line per worker. With the new send option `failedOnly` the OK workers get no Action Output line ( the "Started: ... N OK, M failed" summary stays, a failed worker keeps its line ); every reply is still written to the Status Log.
+
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## Update Agent dialog: the extra update boxes in one wrapping row
 
 **What:** Miner scripts, Miner-control, Watchdog, Scheduler and Fan-curve are listed side by side and wrap to the next line when the dialog is too narrow ( `.update-agent-extra-row` ).
