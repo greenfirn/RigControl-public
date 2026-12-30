@@ -4015,6 +4015,7 @@
                 <div class="settings-nav-group">Server</div>
                 <button type="button" class="settings-nav-item" data-tab-panel="server">General</button>
                 <button type="button" class="settings-nav-item" data-tab-panel="templates">Templates</button>
+                <button type="button" class="settings-nav-item" data-tab-panel="serverthemes">Themes</button>
                 <button type="button" class="settings-nav-item" data-tab-panel="githubtoken">Tokens</button>
                 <button type="button" class="settings-nav-item" data-tab-panel="backups">Backups</button>
             </nav>
@@ -4483,6 +4484,22 @@
                         <div class="input-help">After each miner version check the server installs the miners on the workers chosen above ( online Linux workers ). The worker selector here is only for the automatic update ( nothing chosen = all workers ), Push to workers in the Updates tab has its own.</div>
                     </div>
                 </div>
+                </div>
+            </div>
+            <div class="settings-main-tab-panel hidden" data-tab-panel="serverthemes">
+                <div class="color-scheme-style-row">
+                    <div class="color-scheme-group server-settings-group">
+                        <div class="color-scheme-group-title">Themes</div>
+                        <div class="miner-check-box">
+                            <label class="wallpaper-fit-toggle" title="Keep a copy of every wallpaper and banner image you load on this server ( themes/banners/saved ), then use that copy: it never has to be loaded from the internet again and works on every browser that opens this dashboard. Off: the image is used from where it was loaded. Saved on the server, applies at once.">
+                                <input type="checkbox" id="theme-save-images" checked/> Save images to server
+                            </label>
+                            <label class="wallpaper-fit-toggle" title="Only copy the images loaded from this browser ( the file picker on this computer ) to the server. Images loaded from a link stay links. Needs Save images to server.">
+                                <input type="checkbox" id="theme-save-browser-only"/> Only images loaded from the browser
+                            </label>
+                            <div class="input-help">Save images to server copies every wallpaper and banner you load. With the second option only the images loaded from this computer are copied, links stay links.</div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="settings-main-tab-panel hidden" data-tab-panel="githubtoken">

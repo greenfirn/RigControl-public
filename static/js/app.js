@@ -871,8 +871,36 @@ async function cacheThemeImage(kind, image, overwrite) {
         return "";
     }
 }
+// Settings > Server > Themes > "Save images to server" ( default on, kept on the server )
+let themeSaveImages = true;
+let themeBrowserOnly = false;   // second option: only images loaded from this browser ( the file picker ) are copied, links are not
+function loadThemeSettings() {
+    fetch(`${API}/api/theme-settings`).then((r) => r.ok ? r.json() : null).then((j) => {
+        if (!j) return;
+        themeSaveImages = j.save_images !== false;
+        themeBrowserOnly = !!j.browser_only;
+        const cb = document.getElementById("theme-save-images");
+        if (cb) cb.checked = themeSaveImages;
+        const bo = document.getElementById("theme-save-browser-only");
+        if (bo) { bo.checked = themeBrowserOnly; bo.disabled = !themeSaveImages; }
+    }).catch(() => {});
+}
+function initThemeSettings() {
+    const cb = document.getElementById("theme-save-images"), bo = document.getElementById("theme-save-browser-only");
+    if (!cb || !bo || cb.dataset.bound) return;
+    cb.dataset.bound = "1";
+    const send = () => {
+        themeSaveImages = cb.checked;
+        themeBrowserOnly = bo.checked;
+        bo.disabled = !cb.checked;
+        fetch(`${API}/api/theme-settings`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save_images: cb.checked, browser_only: bo.checked }) })
+            .then((r) => { if (!r.ok) throw new Error(r.status); }).catch(() => loadThemeSettings());
+    };
+    cb.addEventListener("change", send);
+    bo.addEventListener("change", send);
+}
 function canCacheThemeImage(image) {
-    return typeof image === "string" && !isServerThemeImage(image) && ( isHttpUrl(image) || ( /^data:image\//i.test(image) && !/^data:image\/svg\+xml,/i.test(image) ) );
+    return themeSaveImages && typeof image === "string" && ( !themeBrowserOnly || /^data:image\//i.test(image) ) && !isServerThemeImage(image) && ( isHttpUrl(image) || ( /^data:image\//i.test(image) && !/^data:image\/svg\+xml,/i.test(image) ) );
 }
 function cacheWallpaperInBackground(image, overwrite) {
     if (!canCacheThemeImage(image)) return;
@@ -12268,6 +12296,7 @@ function switchSettingsMainTab(tabName) {
     if (tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken") {
         loadMinerVersionCheck();
     }
+    if (tabName === "serverthemes") { initThemeSettings(); loadThemeSettings(); }
     if (tabName === "docs") {
         docsEnsureLoaded();
     }

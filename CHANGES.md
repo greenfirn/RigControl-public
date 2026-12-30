@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Server > Themes: "Save images to server"
+
+**What:** New Themes tab under Settings > Server with the checkbox "Save images to server" (checked by default). Checked ( default ): every loaded wallpaper and banner image is copied to the server (`themes/banners/saved`) and used from there. Second checkbox "Only images loaded from the browser" ( off by default, needs the first ): only images picked from this computer ( the file picker ) are copied, links stay links. Unchecked first box: nothing is copied. The setting is kept on the server (`theme_settings.save_images` / `browser_only` in the config, `GET/PUT /api/theme-settings`), saves when the box is clicked, and is read at page load and when the tab opens. Both servers are changed identically.
+**Verified:** `node --check static/js/app.js`, `ast.parse` of both servers. Not looked at in a browser, not run against a live server.
+**Note:** Needs the server update (`--update --all`) and Ctrl+F5. Images already saved on the server stay there.
+
 ## Removed copy-paste-update.sh
 
 **What:** Deleted `rigcontrol_agent/ubuntu/copy-paste-update.sh` (not used any more) and its generator `generate-copy-paste-update.bat`. Their lines are removed from `SHA256SUMS`, and the four Mosquitto setup guides (pi and windows server) no longer link to it: they point to `rigcontrol-agent-local.sh` instead.
