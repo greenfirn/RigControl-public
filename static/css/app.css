@@ -12410,3 +12410,6 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .wiz-footer .wdconfig-status { margin-right: 0; flex: 1 1 auto; }
 /* the "← Overview" back button of the other full-page tabs: same text size as the worker panel's */
 .tab-back-btn, .profit-back { font-size: 14px; }
+/* "← Overview" of the other full-page tabs: text only, like the worker panel's */
+.tab-back-btn, .profit-back { background: none; border: none; box-shadow: none; padding: 0; min-width: 0; height: auto; border-radius: 0; }
+.tab-back-btn:hover, .profit-back:hover { background: none; filter: none; text-decoration: none; }
