@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Auto miner update now includes Windows workers
+
+**What:** The auto miner update (and its "restart when updated" option) now also targets online Windows workers that are behind. The server sends `windows.miners.update restart=0|1 miners=<behind names>`. The Windows agent hands it to the Windows miner-control (`update_miners()`). For each slot with a flightsheet it resolves the miner (latest version when the flightsheet VERSION is empty and MINER_LATEST_VERSIONS is on), installs it if it is new, and with restart=1 restarts the slot only when a new version was installed and the slot was running. The reply ends with the usual `RESULT: updated= current= skipped= failed=` line, so the summary and the "quiet when nothing changed" behaviour work like on Linux. Both servers are changed identically.
+**Verified:** `ast.parse` of both servers, `rigcontrol_agent_win.py` and `rigcontrol_miner_control_win.py`. Not run on a real Windows worker or against a live server.
+**Note:** Windows agent files changed: update the Windows agent (Update Agent dialog) before the next auto update. An older agent answers the new command as unknown and that worker shows as failed. A flightsheet with a pinned VERSION installs that version only, so it is never "updated".
+
 ## Update Agent dialog: only the workers that failed get a line in Action Output
 
 **What:** the dialog's commands ( agent update, Miner scripts, Miner-control, Watchdog, Scheduler, Fan-curve ) printed one "<rig>: OK - /tmp/tmp.xxxx: OK" line per worker. With the new send option `failedOnly` the OK workers get no Action Output line ( the "Started: ... N OK, M failed" summary stays, a failed worker keeps its line ); every reply is still written to the Status Log.

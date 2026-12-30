@@ -6298,9 +6298,9 @@ async def mirror_push_miners_auto() -> None:
     """After the cache sync: install the miners on the Linux workers that are online and not left out in the Miner Versions tab worker list"""
     _ax = worker_mirror.get("auto_exclude")   # own worker list of the Miner Versions tab ( not set yet: the old Push to workers list )
     skip = set(_auto_exclude_default() if _ax is None else _ax)
-    targets = sorted(r for r in list(rigs.keys()) if r not in skip and worker_agent_kind(r) in ("full", "pi"))
+    targets = sorted(r for r in list(rigs.keys()) if r not in skip and worker_agent_kind(r) in ("full", "pi", "windows"))
     if not targets:
-        await push_action_notice_to_ws("Auto miner update: no online Linux worker to update")
+        await push_action_notice_to_ws("Auto miner update: no online worker to update")
         return
     # only the workers whose running miner reports an older version than the latest release ( what the Miner Versions tab lists )
     _behind = {w["rig"] for u in miner_updates_list() for w in u["workers"]}
@@ -6325,7 +6325,14 @@ async def mirror_push_miners_auto() -> None:
                     names = container_miner_restart_names(rig)
                     if names:
                         notes[rig] = "Container restart: " + ", ".join(names) + " ( EXPERIMENTAL, only when the container miner reports an older version than the latest release )"
-            await auto_send_watched("Auto miner update", targets, push_miners_command(restart, sorted({u["name"] for u in miner_updates_list() for w in u["workers"] if w["rig"] in targets})), notes=notes)
+            _lin = [r for r in targets if worker_agent_kind(r) != "windows"]
+            _win = [r for r in targets if worker_agent_kind(r) == "windows"]
+            if _lin:
+                await auto_send_watched("Auto miner update", _lin, push_miners_command(restart, sorted({u["name"] for u in miner_updates_list() for w in u["workers"] if w["rig"] in _lin})), notes=notes)
+            if _win:
+                # Windows: the miner-control of the worker installs ( and with restart restarts the running slot ) only the miners that are behind
+                _wn = sorted({re.sub(r"[^A-Za-z0-9._+-]", "", u["name"]) for u in miner_updates_list() for w in u["workers"] if w["rig"] in _win})
+                await auto_send_watched("Auto miner update ( Windows )", _win, f"windows.miners.update restart={1 if restart else 0} miners={','.join(_wn)}")
             if containers:
                 # the container miner has its own version ( what the miner in the container reports ), not the one of the install above
                 behind = {w["rig"]: f"{u['name']} {w['current']} -> {u['latest']}" for u in miner_updates_list() for w in u["workers"]}

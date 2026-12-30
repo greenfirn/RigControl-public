@@ -743,6 +743,11 @@ def translate_linux_command(command):
     m = re.match(r"^windows\.agent\.update\s+(https://[A-Za-z0-9.:_/-]+)$", c, re.I)
     if m:
         return start_agent_update(m.group(1))
+    m = re.match(r"^windows\.miners\.update(?:\s+restart=([01]))?(?:\s+miners=([A-Za-z0-9._,+-]*))?$", c, re.I)
+    if m:
+        if not MINER_CONTROL_AVAILABLE:
+            return 1, "miner-control is not installed on this worker"
+        return miner_control.update_miners(socket.gethostname(), m.group(1) == "1", [x for x in (m.group(2) or "").split(",") if x])
     m = re.match(r"^windows\.agent\.check(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
     if m:
         return check_agent_files(m.group(1))

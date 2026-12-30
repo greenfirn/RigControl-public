@@ -1247,6 +1247,47 @@ def shutdown_all():
     return slots
 
 
+def update_miners(worker_name, restart=False, only=None):
+    """Auto miner update from the dashboard server: for every slot with a flightsheet, resolves the miner ( the latest version when the flightsheet
+    VERSION is empty ) and installs it when it is not installed yet. With restart, a running slot is restarted only when a new version was installed.
+    only = miner names that are behind ( None = all ). Returns ( returncode, text ), the last line is RESULT: updated=n current=n skipped=n failed=n"""
+    upd = cur = skp = bad = 0
+    lines = []
+    want = {re.sub(r"[^a-z0-9]", "", str(n).lower()) for n in (only or []) if str(n).strip()}
+    for slot in SLOTS:
+        if not slot_configured(slot):
+            continue
+        try:
+            with open(rig_file(slot), "r", encoding="utf-8") as f:
+                doc = json.load(f)
+            info = resolve_miner(doc)
+            nm = re.sub(r"[^a-z0-9]", "", str(info["name"]).lower())
+            if want and not any(nm == w or nm.startswith(w) or w.startswith(nm) for w in want):
+                skp += 1
+                lines.append(f"{slot}: {info['name']} is not behind, skipped")
+                continue
+            before = _installed_version(info["name"])
+            install_miner(info)
+            after = _installed_version(info["name"])
+            if after != before or not before:
+                upd += 1
+                lines.append(f"{slot}: {info['name']} {before or 'none'} -> {after}")
+                if restart:
+                    if slot_running(slot):
+                        restart_slot(slot, worker_name)
+                        lines.append(f"{slot}: restarted")
+                    else:
+                        lines.append(f"{slot}: not running, not restarted")
+            else:
+                cur += 1
+                lines.append(f"{slot}: {info['name']} {after} up to date")
+        except Exception as e:
+            bad += 1
+            lines.append(f"{slot}: {e}")
+    lines.append(f"RESULT: updated={upd} current={cur} skipped={skp} failed={bad}")
+    return (1 if bad else 0), "\n".join(lines)
+
+
 def restart_slot(slot, worker_name):
     stop_slot(slot)
     time.sleep(1)
