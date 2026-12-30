@@ -8289,6 +8289,8 @@ function openWorkerDetail(rigName, fromTab) {
     wdOcRefreshAll(true);
     updateWorkerDetailTabs();
     workerDetailPanelEl()?.classList.add("worker-detail-open");
+    document.body.classList.add("tab-no-header");   // info panels, main tabs and side nav are hidden like on the other full-page tabs, Back returns
+    try { syncHeaderBarHeightVar(); } catch (e) {}
     document.getElementById("worker-detail-bar")?.classList.remove("hidden");
     detail.classList.remove("hidden");
     applyDefaultTabWidth("worker-detail");
@@ -8306,6 +8308,7 @@ function closeWorkerDetail(target) {
     document.getElementById("worker-detail")?.classList.add("hidden");
     document.getElementById("worker-detail-bar")?.classList.add("hidden");
     workerDetailPanelEl()?.classList.remove("worker-detail-open");
+    document.body.classList.remove("tab-no-header");
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => btn.classList.remove("service-on"));
     autoSizeRigColumns();
     wdSetReturnTab("workers");
@@ -10563,7 +10566,7 @@ function addTabBackButtons() {
         b.type = "button";
         b.className = "tab-back-btn";
         b.title = "Back to the Overview";
-        b.innerHTML = "&#8592;";
+        b.innerHTML = "&#8592; Overview";
         hdr.insertBefore(b, hdr.firstChild);
     });
     document.querySelectorAll(".tab-back-btn, .profit-back").forEach((b) => {
@@ -10591,7 +10594,7 @@ function switchViewTab(tabName) {
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
     });
-    document.body.classList.toggle("tab-no-header", !["workers", "gpus", "cpus"].includes(tabName));
+    document.body.classList.toggle("tab-no-header", !!workerDetailRig || !["workers", "gpus", "cpus"].includes(tabName));
     addTabBackButtons();
     syncHeaderBarHeightVar();
     syncMinerViewVisibility();

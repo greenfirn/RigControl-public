@@ -1,5 +1,16 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Back buttons of the other tabs read "← Overview"
+
+**What:** The back arrow button in the header of the full-page tabs ( and the Profitability one ) now reads "← Overview", like the worker panel's. Same click action ( back to the Overview ).
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
+## Worker panel hides the info panels, main tabs and side nav
+
+**What:** While a worker panel ( worker details ) is open the info panels bar, the main tabs and the side nav are hidden, the same as on the other full-page tabs ( the `tab-no-header` body class ). The Back button in the worker bar ( or Esc ) brings them back. The action bar, filter bar and worker list were already hidden by the panel.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+**Note:** With the side nav hidden, Back is the way to other main tabs while the panel is open.
+
 ## Config wizard: Advanced page
 
 **What:** The agent.conf wizard pages "Service names" and "Custom miner binaries" are now one page, "Advanced".
