@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Watchdog conf: "[RAW EXECUTION]" is no longer taken for an algo block
+
+**What:** The worker's reply to the file read starts with a `[RAW EXECUTION]` marker line. The watchdog parser ( `confWdSections` ) took it for an `[algo]` block, so the Config wizard Actions page ( and the option search in View/Edit ) offered "RAW EXECUTION" as the only block when the file has no algos. The marker line is skipped now, so with no algo blocks the block list is empty and the page says the text has no [algo] block.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## "← Overview" of the other tabs: text only
 
 **What:** The back button of the other full-page tabs ( and Profitability ) is plain text like the worker panel's: no box, border or background, no underline on hover ( same as the worker panel's ).

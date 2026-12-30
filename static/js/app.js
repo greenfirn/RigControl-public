@@ -22585,6 +22585,7 @@ function confWdSections(lines) {
         if (inScript) { if (/^[A-Z_]*SCRIPT_END\b/.test(l)) inScript = false; return; }
         if (/^[A-Z_]*SCRIPT_BEGIN\b/.test(l)) { inScript = true; return; }
         const m = l.match(/^\[(.+?)\]\s*$/);
+        if (m && /^raw execution$/i.test(m[1].trim())) return;   // the marker line the worker puts at the top of a reply, not an algo block
         if (m) { out[out.length - 1].end = i; out.push({ name: m[1].trim(), start: i, end: lines.length }); }
     });
     return out;
