@@ -13790,14 +13790,8 @@ function updateAgentExtrasChosen() {
 async function updateAgentExtraRefresh() {
     let on = false;
     try { on = !!(await (await fetch(`${API}/api/worker-mirror`)).json()).enabled; } catch (e) { /* server not reachable: the boxes stay off */ }
-    UPDATE_AGENT_EXTRAS.forEach(([id]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.disabled = !on;
-        if (!on) el.checked = false;
-    });
     const note = document.getElementById("update-agent-extra-note");
-    if (note) note.textContent = on ? "" : "Only through the server: tick Settings > Workers > Updates > Worker scripts ( download from this server ) first, it serves the private repo to the workers.";
+    if (note) note.textContent = on ? "Downloaded from this server ( Worker scripts: download from this server is on )." : "Downloaded from GitHub ( a private repo needs Settings > Workers > Updates > Worker scripts: download from this server ).";
     updateAgentButtonsRefresh();
 }
 function updateAgentButtonsRefresh() {
