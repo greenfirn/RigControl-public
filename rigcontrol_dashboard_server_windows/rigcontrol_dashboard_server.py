@@ -262,7 +262,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": [], "auto_exclude": None, "repo_token": "", "repo_history": []}
+worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": [], "auto_exclude": None, "sha_skip": [], "repo_token": "", "repo_history": []}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
 coin_profit_state: dict = {}
@@ -2946,7 +2946,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude", "auto_exclude", "repo_token", "repo_history")},
+            "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude", "auto_exclude", "sha_skip", "repo_token", "repo_history")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
             "action_notices": action_notices,
@@ -5842,7 +5842,31 @@ def _mirror_miner_expected(url: str, sha_url: str) -> Tuple[str, str]:
         except Exception as e:
             return "", f"checksum file not available ( {e} )"
     return "", why
+def _mirror_sha_skipped(url: str) -> str:
+    """name of the miner ( miners.json ) in the server's sha256 skip list that this download belongs to, "" when it is verified as usual"""
+    skip = set(str(x) for x in (worker_mirror.get("sha_skip") or []))
+    if not skip:
+        return ""
+    try:
+        known = _known_miners()
+    except Exception:
+        return ""
+    for name in sorted(skip):
+        d = known.get(name)
+        if not isinstance(d, dict):
+            continue
+        rp = miner_repo_for(name, d)
+        if rp and re.match(r"^https://github\.com/" + re.escape(rp[0]) + r"/", url, re.I):
+            return name
+        for k in ("install_url", "install_url_windows"):
+            pre = str(d.get(k) or "").split("%")[0]
+            if len(pre) > 20 and url.startswith(pre):
+                return name
+    return ""
 def _mirror_miner_check(blob: Path, meta: Path, url: str, sha_url: str, required: bool) -> Tuple[Path, str]:
+    _sk = _mirror_sha_skipped(url)
+    if _sk:
+        return blob, f"not sha256 checked ( {_sk} is in the server's sha256 skip list )"
     expected, src = _mirror_miner_expected(url, sha_url)
     j = json.loads(meta.read_text(encoding="utf-8"))
     if expected:
@@ -5916,7 +5940,7 @@ def mirror_miner_fetch_blocking(url: str, sha_url: str = "", required: bool = Fa
         return result
 @router.get("/mirror/status")
 async def mirror_public_status():
-    return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "auto_exclude": list(_auto_exclude_default() if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "verify": bool(worker_mirror.get("verify"))}
+    return {"miners": bool(worker_mirror.get("miners")), "auto_miners": bool(worker_mirror.get("auto_miners")), "auto_workers": bool(worker_mirror.get("auto_workers")), "auto_restart": bool(worker_mirror.get("auto_restart")), "auto_containers": bool(worker_mirror.get("auto_containers")), "push_exclude": list(worker_mirror.get("push_exclude") or []), "sha_skip": list(worker_mirror.get("sha_skip") or []), "auto_exclude": list(_auto_exclude_default() if worker_mirror.get("auto_exclude") is None else worker_mirror.get("auto_exclude")), "verify": bool(worker_mirror.get("verify"))}
 mirror_latest_cache: Dict[str, Tuple[float, str]] = {}
 def _mirror_latest_repos() -> set:
     repos = {str(r).lower() for r in MINER_BUILTIN_REPOS.values()}
@@ -5998,6 +6022,8 @@ async def worker_mirror_set(payload: dict):
         worker_mirror["auto_containers"] = bool(payload.get("auto_containers"))
     if isinstance(payload.get("push_exclude"), list):
         worker_mirror["push_exclude"] = sorted({str(x) for x in payload["push_exclude"] if str(x)})
+    if isinstance(payload.get("sha_skip"), list):
+        worker_mirror["sha_skip"] = sorted({str(x) for x in payload["sha_skip"] if re.match(r"^[A-Za-z0-9_.\-]{1,80}$", str(x))})[:300]
     if isinstance(payload.get("auto_exclude"), list):
         worker_mirror["auto_exclude"] = sorted({str(x) for x in payload["auto_exclude"] if str(x)})
     if payload.get("repo_history_remove"):

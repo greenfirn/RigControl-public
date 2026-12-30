@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Server: "Skip sha256 verify" miner list ( server version of MINER_SHA256_REQUIRE )
+
+**What:** Settings > Workers > Updates has a new "Skip sha256 verify:" dropdown under the verify checkbox: a checkbox list of the miners in `miners.json`, saved with Apply (`sha_skip` in `/api/worker-mirror`, kept in the server config, both servers). A miner that is ticked is not refused when its download has no published sha256 or does not match it; the server's cache and the workers get the file with the note "not sha256 checked". Everything else is verified as before. A download belongs to a ticked miner when its GitHub repo (`miner_repo_for`) or the start of its `install_url` / `install_url_windows` matches, so miners that share a repo (srbminer*) are skipped together.
+
+**Verified:** `ast.parse` of both servers, `node --check static/js/app.js`, HTML nesting check of `index.html`; the miner matching function tried on a ticked and an unticked GitHub URL. NOT run: a live server, a real download with a bad sha256, the dropdown in a browser.
+
+**Not done:** the worker side `MINER_SHA256_REQUIRE` in the agent conf is unchanged (workers still verify only when "Workers also verify" is on).
+
 ## Agent: MINER_CONTAINER_RESTRICT, only containers in the idle mining lists are accepted
 
 **What:** New `MINER_CONTAINER_RESTRICT` in `rigcontrol-agent.conf`, **on by default**, above the `MINER_CONTAINER_*` lines. With it on only a running container whose name is in `MINER_CONTAINER_CONTAINS` / `MINER_CONTAINER_STARTS_WITH` is accepted as a mining container (miner api calls, stats, container miner detection) and an empty list accepts no container at all, so a worker rental container with open ports is never polled or reported as a miner. `MINER_CONTAINER_RESTRICT=0` = every container counts, the lists are ignored. The watchdog action Restart: Docker only restarts containers in the lists (logs `[docker-restart] not restarted, not in MINER_CONTAINER_CONTAINS ...`). Both telemetry scripts (`rigcontrol_telemetry.sh`, `-exclude.sh`), `rigcontrol_watchdog.py` / `.sh`, the conf template (`rigcontrol-agent-local.sh`: `MINER_CONTAINER_RESTRICT=1` and `MINER_CONTAINER_STARTS_WITH=octa_idle_job` now active), the agent.conf option list of the dashboard (three new entries with tooltips), `step-by-step.md` and IMPORTANT-UPDATES.md. The worker docker list still shows every container.

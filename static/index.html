@@ -4413,6 +4413,17 @@
                                                 <label class="checkbox-label" title="The server always verifies the sha256 of every miner download ( GitHub release digest or the template checksum file ) and refuses a file that does not match. Leave this unchecked ( default ) for less GitHub traffic: the transfer to the worker is TLS, so the worker does not need to check again. Check it to have each worker also verify the file itself, as it does for a direct download ( one extra GitHub / checksum request per worker per install ).">
                             <input type="checkbox" id="worker-mirror-verify"> <span class="checkbox-text">Workers also verify the sha256 of miner downloads</span>
                         </label>
+                        <div class="miner-check-row">
+                            <label>Skip sha256 verify:</label>
+                            <div class="field-group fs-apply-to-group miner-skip-wrap" id="sha-skip-wrap">
+                                <button type="button" class="fs-apply-to-toggle" id="sha-skip-toggle" title="Server side version of MINER_SHA256_REQUIRE. Miners that are ticked are NOT checked against the sha256 ( GitHub release digest / checksum file ) when the server downloads them for its cache and the workers: a mismatch or a missing sha256 does not refuse the download. Use it for a miner whose published sha256 is wrong or missing. Ticked miners are matched by the miner's GitHub repo or install link in miners.json. Nothing ticked: every miner is verified.">None skipped</button>
+                                <div class="fs-apply-to-list hidden" id="sha-skip-list">
+                                    <div class="fs-apply-to-item fs-apply-to-special" id="sha-skip-none" title="Verify every miner">-Clear Selected-</div>
+                                    <div class="fs-apply-to-sep"></div>
+                                    <div class="fs-apply-to-workers" id="sha-skip-items"></div>
+                                </div>
+                            </div>
+                        </div>
                         <div class="input-help">Update Server and the server compare use the Update location. A private repo needs the Update location token ( Settings > Server > Tokens ): Update Server then downloads from this server's own copy of the repo ( the dashboard worker needs /etc/rigcontrol/ca.crt ).</div>
                     </div>
                 </div>

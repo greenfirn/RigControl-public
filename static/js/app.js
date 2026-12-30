@@ -28044,6 +28044,52 @@ function onPageReady(fn) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
     else fn();
 }
+// Settings > Workers > Updates: miners that skip the server's sha256 verify ( the miners are the entries of miners.json )
+var shaSkip = new Set();
+function shaSkipLabel() {
+    const btn = document.getElementById("sha-skip-toggle");
+    if (btn) btn.textContent = shaSkip.size === 0 ? "None skipped" : `${shaSkip.size} skipped`;
+}
+function shaSkipPopulate() {
+    const box = document.getElementById("sha-skip-items");
+    if (!box) return;
+    box.innerHTML = "";
+    minerNamesAll.forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "fs-apply-to-worker-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = shaSkip.has(name);
+        cb.addEventListener("change", () => {
+            if (cb.checked) shaSkip.add(name); else shaSkip.delete(name);
+            shaSkipLabel();
+            setUpdatesStatus("Unsaved changes, press Apply");
+        });
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.appendChild(cb);
+        row.appendChild(span);
+        box.appendChild(row);
+    });
+}
+onPageReady(function initShaSkip() {
+    const toggle = document.getElementById("sha-skip-toggle");
+    const list = document.getElementById("sha-skip-list");
+    if (!toggle || !list) return;
+    toggle.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        if (list.classList.contains("hidden")) {
+            if (!minerNamesAll.length) await loadMinerNamesList();
+            shaSkipPopulate();
+            list.classList.remove("hidden");
+            positionFloatingList(list, toggle, { autoWidth: true });
+        } else list.classList.add("hidden");
+    });
+    document.getElementById("sha-skip-none")?.addEventListener("click", () => { shaSkip.clear(); shaSkipLabel(); shaSkipPopulate(); setUpdatesStatus("Unsaved changes, press Apply"); });
+    document.addEventListener("click", (e) => {
+        if (!document.getElementById("sha-skip-wrap")?.contains(e.target)) list.classList.add("hidden");
+    });
+});
 // Settings > Server > Worker updates: the workers download their updates from this server ( a verified copy of the repo ) instead of GitHub
 function renderWorkerMirror(j) {
     const cb = document.getElementById("worker-mirror-enabled");
@@ -28062,6 +28108,8 @@ function renderWorkerMirror(j) {
     if (arb) arb.checked = !!j.auto_restart;
     const acn = document.getElementById("worker-auto-containers");
     if (acn) acn.checked = !!j.auto_containers;
+    shaSkip = new Set(Array.isArray(j.sha_skip) ? j.sha_skip : []);
+    shaSkipLabel();
     pushUnticked.clear();
     (j.push_exclude || []).forEach((n) => pushUnticked.add(n));
     autoUnticked.clear();
@@ -28160,6 +28208,7 @@ onPageReady(function initWorkerMirror() {
                 enabled: !!document.getElementById("worker-mirror-enabled")?.checked,
                 miners: !!document.getElementById("worker-mirror-miners")?.checked,
                 verify: !!document.getElementById("worker-mirror-verify")?.checked,
+                sha_skip: Array.from(shaSkip),
                 push_exclude: Array.from(pushUnticked),
             };
             const res = await fetch(`${API}/api/worker-mirror`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
