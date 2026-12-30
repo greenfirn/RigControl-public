@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Removed copy-paste-update.sh
+
+**What:** Deleted `rigcontrol_agent/ubuntu/copy-paste-update.sh` (not used any more) and its generator `generate-copy-paste-update.bat`. Their lines are removed from `SHA256SUMS`, and the four Mosquitto setup guides (pi and windows server) no longer link to it: they point to `rigcontrol-agent-local.sh` instead.
+**Verified:** grep finds no remaining references except older CHANGES.md entries. Nothing was run. Re-run `tools\make-sha256sums.bat` before pushing.
+
 ## Auto miner update now includes Windows workers
 
 **What:** The auto miner update (and its "restart when updated" option) now also targets online Windows workers that are behind. The server sends `windows.miners.update restart=0|1 miners=<behind names>`. The Windows agent hands it to the Windows miner-control (`update_miners()`). For each slot with a flightsheet it resolves the miner (latest version when the flightsheet VERSION is empty and MINER_LATEST_VERSIONS is on), installs it if it is new, and with restart=1 restarts the slot only when a new version was installed and the slot was running. The reply ends with the usual `RESULT: updated= current= skipped= failed=` line, so the summary and the "quiet when nothing changed" behaviour work like on Linux. Both servers are changed identically.
