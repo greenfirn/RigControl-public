@@ -2350,6 +2350,11 @@ def collect_full_stats():
         stats["overclocking"] = _mc.active_overclocking()
     except Exception:
         pass
+    try:
+        import rigcontrol_scheduler_win as _sc
+        stats["scheduler_service"] = _sc.status()
+    except Exception:
+        pass
     stats["docker"] = collect_docker_containers()
     return stats
 if __name__ == "__main__":

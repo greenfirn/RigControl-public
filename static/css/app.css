@@ -12419,3 +12419,5 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .tab-back-btn, .profit-back { background: none; border: none; box-shadow: none; padding: 0; min-width: 0; height: auto; border-radius: 0; }
 .tab-back-btn:hover, .profit-back:hover { background: none; filter: none; text-decoration: none; }
 .info-panel-border-input { width: 4.5em; cursor: text; }
+/* scheduler indicator in the worker line, before the watchdog one: accent colour, grey while paused ( SC Stop ) */
+.wd-dot.sc-dot:not(.wd-dot-standby) { border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 18%, transparent); color: var(--text-accent); }

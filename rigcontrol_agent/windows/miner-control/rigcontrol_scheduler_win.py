@@ -238,6 +238,17 @@ def stop():
     return "stopped"
 
 
+def status():
+    """For the telemetry ( scheduler_service ): state, paused ( SC Stop ) and the schedule applied to each slot now. None when the scheduler is not installed"""
+    if not service_state()["installed"]:
+        return None
+    names = {x.get("id"): x.get("name") or x.get("flightsheet_id") or x.get("id") for x in (_load_json(CONF_FILE, {}).get("schedules") or []) if isinstance(x, dict)}
+    state = _load_json(STATE_FILE, {})
+    return {"state": "active" if running() else "inactive", "enabled": "enabled" if service_state()["started"] else "disabled", "service": "rigcontrol_scheduler.service", "uptime_seconds": 0,
+            "sc_paused": bool(_load_json(CONTROL_FILE, {}).get("paused")),
+            "sc_slots": {slot: str(names.get((state.get(slot) or {}).get("id"), (state.get(slot) or {}).get("id"))) for slot in SLOTS if (state.get(slot) or {}).get("id")}}
+
+
 def autostart():
     """At agent start: the scheduler runs again when it was installed and started ( like the service at boot )"""
     try:

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## SC indicator in the worker line
+
+**What:** A small "sc" badge before the "wd" one at the right end of each worker line ( the same row badges area ). It shows when the worker's scheduler service is running: accent colour normally, grey while the scheduler is stopped from the dashboard ( SC Stop ). The tooltip lists the schedule applied to each slot now ( or that none is in its time window ), clicking it opens the Scheduler tab. New telemetry key `scheduler_service` ( state, enabled, `sc_paused`, `sc_slots` ), sent only when the scheduler is installed: Ubuntu telemetry ( both `rigcontrol_telemetry.sh` and `-exclude.sh` ), Windows telemetry through `rigcontrol_scheduler_win.status()`; the dashboard asks for it in its always-visible groups. The WD badge click handler now skips the SC badge.
+**Verified:** `node --check static/js/app.js`, `ast.parse` of the Windows files, the Ubuntu telemetry heredocs parse as Python. Not looked at in a browser, not run on a worker.
+**Note:** The badge only appears after the workers' telemetry is updated ( Ubuntu: Update Agent; Windows: agent update ) and the browser is refreshed ( Ctrl+F5 ). Rerun `tools\make-sha256sums.bat`.
+
 ## SC toggle: scheduler Start / resume and Stop controls
 
 **What:** New "SC" toggle button left of WD in the action bar ( WD and SC switch each other off ). With SC on, the action buttons control the scheduler of the selected workers: Stop ends every running schedule exactly like its time window ending ( `end_slot()`: the previous flightsheet comes back, the slot runs it again when it was running before the schedule, otherwise the slot is stopped ) and pauses the scheduler, so it leaves the slots alone ( also after a reboot, the pause is kept in `scheduler-control.json`: `/var/lib/rigcontrol/` on Ubuntu, the miner-control folder on Windows ). Start starts the scheduler service when it is not running and resumes it: a schedule that is in its time window now is applied again at once, the others wait for their window. Restart = restart the scheduler service, Enable / Disable = starts with the worker / not.

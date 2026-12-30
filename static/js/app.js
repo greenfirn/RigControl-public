@@ -2313,7 +2313,9 @@ const DataHelper = {
             name: serviceData?.service || "",
             mcMode: serviceData?.mc_mode || "",
             wdMode: serviceData?.wd_mode || "",
-            wdNote: serviceData?.wd_note || ""
+            wdNote: serviceData?.wd_note || "",
+            scPaused: !!serviceData?.sc_paused,
+            scSlots: serviceData?.sc_slots && typeof serviceData.sc_slots === "object" ? serviceData.sc_slots : {}
         };
     },
     getDockerContainers: (data) => {
@@ -5904,7 +5906,7 @@ const COLUMN_TELEMETRY_GROUPS = {
     14: "miner",
     15: "docker",
 };
-const ALWAYS_VISIBLE_TELEMETRY_GROUPS = ["cpu_service", "gpu_service", "aux_service", "watchdog_service"];
+const ALWAYS_VISIBLE_TELEMETRY_GROUPS = ["cpu_service", "gpu_service", "aux_service", "watchdog_service", "scheduler_service"];
 function getVisibleTelemetryGroups() {
     const allGroups = new Set(Object.values(COLUMN_TELEMETRY_GROUPS));
     const hiddenGroups = new Set();
@@ -6340,6 +6342,12 @@ function render() {
         const auxService = DataHelper.getServiceStatus(d, "aux_service");
         const watchdogStatus = DataHelper.getServiceStatus(d, "watchdog_service");
         const watchdogActive = watchdogStatus.isActive;
+        const schedulerStatus = DataHelper.getServiceStatus(d, "scheduler_service");
+        const schedulerActive = schedulerStatus.isActive;
+        const schedulerApplied = Object.entries(schedulerStatus.scSlots).map(([slot, name]) => `${slot.toUpperCase()}: ${name}`).join(", ");
+        const schedulerTip = schedulerStatus.scPaused
+            ? "Scheduler stopped from the dashboard (paused, SC Stop) - Start with the SC toggle resumes it - click to open the Scheduler tab"
+            : `Scheduler running${schedulerApplied ? " - applied now: " + schedulerApplied : " - no schedule in its time window now"} - click to open the Scheduler tab`;
         const dockerList = DataHelper.getDockerContainers(d);
         const WD_MODE_TEXT = {
             monitoring: "checking the miners",
@@ -6659,6 +6667,9 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
                 }
             }
         });
+        const scBadge = schedulerActive
+            ? `<span class="wd-dot sc-dot${schedulerStatus.scPaused ? " wd-dot-standby" : ""}" title="${escapeHtml(schedulerTip)}">sc</span>`
+            : "";
         const wdBadge = watchdogActive
             ? `<span class="wd-dot${watchdogStandingDown ? " wd-dot-standby" : ""}" title="${escapeHtml(watchdogTip)}">wd</span>`
             : "";
@@ -6735,9 +6746,16 @@ ${typeof container.cpu_percent === "number" ? `                            <div 
         mainWrap.appendChild(main);
         const rowBadges = document.createElement("div");
         rowBadges.className = "rig-row-badges";
+        if (scBadge) {
+            rowBadges.insertAdjacentHTML("beforeend", scBadge);
+            rowBadges.querySelector(".sc-dot").addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (typeof openSchedulerModal === "function") openSchedulerModal();
+            });
+        }
         if (wdBadge) {
             rowBadges.insertAdjacentHTML("beforeend", wdBadge);
-            rowBadges.querySelector(".wd-dot").addEventListener("click", (ev) => {
+            rowBadges.querySelector(".wd-dot:not(.sc-dot)").addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 if (ev.ctrlKey || ev.metaKey) {
                     if (!window.confirm(`Stop and disable the watchdog on ${rigName}?`)) return;

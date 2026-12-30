@@ -991,6 +991,28 @@ def with_mc_mode(sv, kind):
     except Exception:
         pass
     return sv
+def collect_scheduler_service():
+    """The scheduler service ( rigcontrol_scheduler.sh ) with what it is doing: sc_paused = stopped from the dashboard ( SC Stop ), sc_slots = the schedule applied to each slot now.
+    None when the scheduler is not installed on this worker"""
+    try:
+        if not os.path.exists("/etc/systemd/system/rigcontrol_scheduler.service"):
+            return None
+        sv = collect_service_uptime("rigcontrol_scheduler.service")
+        if not isinstance(sv, dict):
+            return None
+        def _load(path):
+            try:
+                with open(path) as f:
+                    return json.load(f)
+            except Exception:
+                return {}
+        sv["sc_paused"] = bool(_load("/var/lib/rigcontrol/scheduler-control.json").get("paused"))
+        names = {s.get("id"): s.get("name") or s.get("flightsheet_id") or s.get("id") for s in (_load("/etc/rigcontrol/rigcontrol-scheduler.json").get("schedules") or []) if isinstance(s, dict)}
+        state = _load("/var/lib/rigcontrol/scheduler-state.json")
+        sv["sc_slots"] = {slot: str(names.get((state.get(slot) or {}).get("id"), (state.get(slot) or {}).get("id"))) for slot in ("cpu", "gpu", "aux") if (state.get(slot) or {}).get("id")}
+        return sv
+    except Exception:
+        return None
 def collect_watchdog_service(service):
     """Service state plus what the watchdog's mining check is doing ( wd_mode / wd_note ), read from the state file the watchdog writes"""
     sv = collect_service_uptime(service)
@@ -3211,7 +3233,7 @@ def collect_cpu_info():
     return {"model": model, "cores": cores, "threads": threads, "sockets": max(1, len(sockets)), "features": features}
 ALL_TELEMETRY_GROUPS = {
     "cpu_temp", "cpu_usage", "load", "memory", "uptime", "gpu", "miner", "docker", "network",
-    "cpu_service", "gpu_service", "aux_service", "watchdog_service",
+    "cpu_service", "gpu_service", "aux_service", "watchdog_service", "scheduler_service",
 }
 _OSN_LINE = re.compile(r'^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(.*)\})?\s+(\S+)')
 _OSN_LABEL = re.compile(r'(\w+)="((?:[^"\\]|\\.)*)"')
@@ -4019,6 +4041,7 @@ def _collect_full_stats(visible_groups=None):
     stats["gpu_service"] = with_mc_mode(collect_service_uptime(GPU_SERVICE_NAME), "gpu") if "gpu_service" in active_groups else None
     stats["aux_service"] = with_mc_mode(collect_service_uptime(AUX_SERVICE_NAME), "aux") if "aux_service" in active_groups else None
     stats["watchdog_service"] = collect_watchdog_service(WATCHDOG_SERVICE_NAME) if "watchdog_service" in active_groups else None
+    stats["scheduler_service"] = collect_scheduler_service() if "scheduler_service" in active_groups else None
     try:
         stats["flightsheets"] = collect_active_flightsheets()
     except Exception:
