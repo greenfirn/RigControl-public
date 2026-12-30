@@ -12341,3 +12341,6 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
     width: auto;
     box-sizing: border-box;
 }
+
+/* Settings > Backups: vertical separator before Backup to zip */
+#refresh-modal .settings-footer .backups-zip-sep { display: inline-block; width: 1px; height: 22px; background: var(--border-color, #555); margin: 0 4px; align-self: center; }

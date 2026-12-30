@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Server > Backups: "Import missing entries only" before Restore
+
+**What:** the checkbox moved from before Backup to directly before the Restore button.
+
+**Verified:** not viewed in a browser.
+
+## Settings > Server > Backups: Backup to zip moved after Delete with a separator
+
+**What:** `btn-backups-zip` now follows Delete in the Backups toolbar, with a vertical separator (`.backups-zip-sep`) between them.
+
+**Verified:** not viewed in a browser; HTML nesting not re-run beyond the move.
+
 ## Server: "Skip sha256 verify" miner list ( server version of MINER_SHA256_REQUIRE )
 
 **What:** Settings > Workers > Updates has a new "Skip sha256 verify:" dropdown under the verify checkbox: a checkbox list of the miners in `miners.json`, saved with Apply (`sha_skip` in `/api/worker-mirror`, kept in the server config, both servers). A miner that is ticked is not refused when its download has no published sha256 or does not match it; the server's cache and the workers get the file with the note "not sha256 checked". Everything else is verified as before. A download belongs to a ticked miner when its GitHub repo (`miner_repo_for`) or the start of its `install_url` / `install_url_windows` matches, so miners that share a repo (srbminer*) are skipped together.
