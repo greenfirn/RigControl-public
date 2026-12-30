@@ -3,6 +3,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 ## Auto miner update now includes Windows workers
 
 **What:** The auto miner update (and its "restart when updated" option) now also targets online Windows workers that are behind. The server sends `windows.miners.update restart=0|1 miners=<behind names>`. The Windows agent hands it to the Windows miner-control (`update_miners()`). For each slot with a flightsheet it resolves the miner (latest version when the flightsheet VERSION is empty and MINER_LATEST_VERSIONS is on), installs it if it is new, and with restart=1 restarts the slot only when a new version was installed and the slot was running. The reply ends with the usual `RESULT: updated= current= skipped= failed=` line, so the summary and the "quiet when nothing changed" behaviour work like on Linux. Both servers are changed identically.
+**Note 2:** Windows workers get their own summary line ("Auto miner update ( Windows ) done: ..."); when both kinds are updated the Linux one is labelled "( Linux )".
 **Verified:** `ast.parse` of both servers, `rigcontrol_agent_win.py` and `rigcontrol_miner_control_win.py`. Not run on a real Windows worker or against a live server.
 **Note:** Windows agent files changed: update the Windows agent (Update Agent dialog) before the next auto update. An older agent answers the new command as unknown and that worker shows as failed. A flightsheet with a pinned VERSION installs that version only, so it is never "updated".
 

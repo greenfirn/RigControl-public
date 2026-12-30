@@ -6314,7 +6314,7 @@ async def mirror_push_miners_auto() -> None:
             _lin = [r for r in targets if worker_agent_kind(r) != "windows"]
             _win = [r for r in targets if worker_agent_kind(r) == "windows"]
             if _lin:
-                await auto_send_watched("Auto miner update", _lin, push_miners_command(restart, sorted({u["name"] for u in miner_updates_list() for w in u["workers"] if w["rig"] in _lin})), notes=notes)
+                await auto_send_watched("Auto miner update" + (" ( Linux )" if _win else ""), _lin, push_miners_command(restart, sorted({u["name"] for u in miner_updates_list() for w in u["workers"] if w["rig"] in _lin})), notes=notes)
             if _win:
                 # Windows: the miner-control of the worker installs ( and with restart restarts the running slot ) only the miners that are behind
                 _wn = sorted({re.sub(r"[^A-Za-z0-9._+-]", "", u["name"]) for u in miner_updates_list() for w in u["workers"] if w["rig"] in _win})
