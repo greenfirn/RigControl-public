@@ -694,6 +694,7 @@ function applyWallpaperSettings(settings) {
     const tile = !!settings?.tile;
     const stretch = !!settings?.stretch;
     root.style.setProperty("--wallpaper-image", image ? `url("${image}")` : "none");
+    themeTryOrigin(settings, "--wallpaper-image");
     root.style.setProperty("--wallpaper-opacity", String(opacity));
     root.style.setProperty("--wallpaper-size", stretch ? "100% 100%" : (fit ? "contain" : (tile ? "auto" : "cover")));
     root.style.setProperty("--wallpaper-repeat", tile && !stretch ? "repeat" : "no-repeat");
@@ -767,6 +768,7 @@ function applyStatBannerSettings(settings) {
     const fit = STAT_BANNER_FIT_MAP[settings?.fit] ? settings.fit : (settings?.fit === "match" ? "fit" : STAT_BANNER_FIT_DEFAULT);
     const fitCss = STAT_BANNER_FIT_MAP[fit];
     root.style.setProperty("--stat-banner-image", image ? `url("${image}")` : "none");
+    themeTryOrigin(settings, "--stat-banner-image");
     root.dataset.statBanner = image ? "1" : "0";
     root.style.setProperty("--stat-banner-opacity", String(opacity));
     root.style.setProperty("--stat-banner-size", fitCss.size);
@@ -873,12 +875,33 @@ async function cacheThemeImage(kind, image, overwrite) {
 }
 // Settings > Server > Themes > "Save images to server" ( default on, kept on the server )
 let themeSaveImages = true;
+let themeUseLinks = false;   // third option: show the original link when it loads, the server copy when it does not
+const themeLinkOk = {};
+function themeTryOrigin(settings, cssVar) {
+    if (!themeUseLinks || !isHttpUrl(settings?.origin) || !isServerThemeImage(settings.image)) return;
+    const o = settings.origin.trim(), copy = settings.image;
+    const swap = () => {
+        const root = document.documentElement;
+        if (root.style.getPropertyValue(cssVar).includes(copy)) root.style.setProperty(cssVar, `url("${o}")`);
+    };
+    if (themeLinkOk[o] === true) swap();
+    else if (themeLinkOk[o] === undefined) {
+        const img = new Image();
+        img.onload = () => { themeLinkOk[o] = true; swap(); };
+        img.onerror = () => { themeLinkOk[o] = false; };
+        img.src = o;
+    }
+}
 let themeBrowserOnly = false;   // second option: only images loaded from this browser ( the file picker ) are copied, links are not
 function loadThemeSettings() {
     fetch(`${API}/api/theme-settings`).then((r) => r.ok ? r.json() : null).then((j) => {
         if (!j) return;
         themeSaveImages = j.save_images !== false;
         themeBrowserOnly = !!j.browser_only;
+        themeUseLinks = !!j.use_links;
+        const ul = document.getElementById("theme-use-links");
+        if (ul) { ul.checked = themeUseLinks; ul.disabled = !themeSaveImages; }
+        try { if (themeUseLinks) { applyWallpaperSettings(loadWallpaperSettings()); applyStatBannerSettings(loadStatBannerSettings()); } } catch (e) {}
         const cb = document.getElementById("theme-save-images");
         if (cb) cb.checked = themeSaveImages;
         const bo = document.getElementById("theme-save-browser-only");
@@ -886,18 +909,21 @@ function loadThemeSettings() {
     }).catch(() => {});
 }
 function initThemeSettings() {
-    const cb = document.getElementById("theme-save-images"), bo = document.getElementById("theme-save-browser-only");
-    if (!cb || !bo || cb.dataset.bound) return;
+    const cb = document.getElementById("theme-save-images"), bo = document.getElementById("theme-save-browser-only"), ul = document.getElementById("theme-use-links");
+    if (!cb || !bo || !ul || cb.dataset.bound) return;
     cb.dataset.bound = "1";
     const send = () => {
         themeSaveImages = cb.checked;
         themeBrowserOnly = bo.checked;
+        themeUseLinks = ul.checked;
         bo.disabled = !cb.checked;
-        fetch(`${API}/api/theme-settings`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save_images: cb.checked, browser_only: bo.checked }) })
+        ul.disabled = !cb.checked;
+        fetch(`${API}/api/theme-settings`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save_images: cb.checked, browser_only: bo.checked, use_links: ul.checked }) })
             .then((r) => { if (!r.ok) throw new Error(r.status); }).catch(() => loadThemeSettings());
     };
     cb.addEventListener("change", send);
     bo.addEventListener("change", send);
+    ul.addEventListener("change", send);
 }
 function canCacheThemeImage(image) {
     return themeSaveImages && typeof image === "string" && ( !themeBrowserOnly || /^data:image\//i.test(image) ) && !isServerThemeImage(image) && ( isHttpUrl(image) || ( /^data:image\//i.test(image) && !/^data:image\/svg\+xml,/i.test(image) ) );

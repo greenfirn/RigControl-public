@@ -255,7 +255,7 @@ mqtt_task: asyncio.Task | None = None
 scheduler_task: asyncio.Task | None = None
 miner_version_task: asyncio.Task | None = None
 miner_version_check: dict = {"enabled": True, "auto_update": False, "check_templates": False, "time": "00:00", "last_run_date": "", "checked": 0.0, "failed": 0, "latest": {}, "seen": {}}
-theme_settings: dict = {"save_images": True, "browser_only": False}
+theme_settings: dict = {"save_images": True, "browser_only": False, "use_links": False}
 worker_mirror: dict = {"enabled": False, "token": "", "synced": 0.0, "files": 0, "error": "", "miners": False, "verify": False, "repo": "", "needs_token": False, "miners_synced": 0.0, "miners_note": "", "auto_miners": False, "auto_workers": False, "auto_restart": False, "auto_containers": False, "push_exclude": [], "auto_exclude": None, "sha_skip": [], "repo_token": "", "repo_history": []}
 coin_profit_task: asyncio.Task | None = None
 coin_profit: dict = {"enabled": True, "refresh_minutes": 10, "cpu_busy_scope": "rentals", "coins": {}, "last_run": 0, "cpu_watts": {}, "cpu_default_watts": 0, "cpu_idle_watts": 85, "kwh_price_usd": 0, "currency_primary": "USD", "currency_secondary": "", "kwh_currency": "USD", "backups": {}, "wallets": {}, "fees": {"miners": {}, "pools": {}}, "hardware": {"gpus": {}, "cpus": {}, "systems": {}, "system": 0, "currency": "USD"}}
@@ -2808,7 +2808,7 @@ def load_all_settings():
             fan_migrated = bool(config.get("fan_migrated", False))
             miner_version_check.update(config.get("miner_version_check") or {})
             worker_mirror.update(config.get("worker_mirror") or {})
-            theme_settings.update({k: v for k, v in (config.get("theme_settings") or {}).items() if k in ("save_images", "browser_only")})
+            theme_settings.update({k: v for k, v in (config.get("theme_settings") or {}).items() if k in ("save_images", "browser_only", "use_links")})
             _pc = config.get("profitability") or {}
             if isinstance(_pc.get("keys"), dict):
                 profit_keys.update({str(k): str(v) for k, v in _pc["keys"].items() if v})
@@ -2936,7 +2936,7 @@ def save_all_settings():
             "fan_profiles": fan_profiles,
             "fan_migrated": fan_migrated,
             "miner_version_check": miner_version_check,
-            "theme_settings": {"save_images": bool(theme_settings.get("save_images", True)), "browser_only": bool(theme_settings.get("browser_only", False))},
+            "theme_settings": {"save_images": bool(theme_settings.get("save_images", True)), "browser_only": bool(theme_settings.get("browser_only", False)), "use_links": bool(theme_settings.get("use_links", False))},
             "worker_mirror": {k: worker_mirror.get(k) for k in ("enabled", "token", "synced", "files", "error", "miners", "verify", "repo", "miners_synced", "miners_note", "auto_miners", "auto_workers", "auto_restart", "auto_containers", "needs_token", "push_exclude", "auto_exclude", "sha_skip", "repo_token", "repo_history")},
             "profitability": {"keys": dict(profit_keys), "calls": dict(profit_calls), "last": {k: v for k, v in profit_last.items() if len(str(v.get("content") or "")) <= 400000}},
             "coin_profit": _coin_profit_config(),
@@ -7386,15 +7386,17 @@ async def clear_action_notices():
     return {"status": "success"}
 @router.get("/api/theme-settings")
 def get_theme_settings():
-    return {"save_images": bool(theme_settings.get("save_images", True)), "browser_only": bool(theme_settings.get("browser_only", False))}
+    return {"save_images": bool(theme_settings.get("save_images", True)), "browser_only": bool(theme_settings.get("browser_only", False)), "use_links": bool(theme_settings.get("use_links", False))}
 @router.put("/api/theme-settings")
 async def put_theme_settings(payload: dict):
     if "save_images" in payload:
         theme_settings["save_images"] = bool(payload.get("save_images"))
+    if "use_links" in payload:
+        theme_settings["use_links"] = bool(payload.get("use_links"))
     if "browser_only" in payload:
         theme_settings["browser_only"] = bool(payload.get("browser_only"))
     await save_all_settings_async()
-    return {"ok": True, "save_images": bool(theme_settings.get("save_images", True)), "browser_only": bool(theme_settings.get("browser_only", False))}
+    return {"ok": True, "save_images": bool(theme_settings.get("save_images", True)), "browser_only": bool(theme_settings.get("browser_only", False)), "use_links": bool(theme_settings.get("use_links", False))}
 @router.get("/api/miner-version-check")
 async def get_miner_version_check():
     return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(worker_mirror.get("auto_miners") or worker_mirror.get("auto_workers")), "check_templates": False, "github_token_set": bool(str(miner_version_check.get("github_token") or "").strip()), "time": miner_version_check.get("time") or "00:00",

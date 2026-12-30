@@ -12372,3 +12372,5 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 /* Update Agent: the extra update boxes side by side, wrapping when the dialog is narrow */
 .update-agent-extra-row { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0; }
 .update-agent-extra-row .checkbox-label { margin: 0; white-space: nowrap; }
+/* Settings > Server > Themes: the options that need "Save images to server" are dimmed while it is unchecked */
+.wallpaper-fit-toggle:has(#theme-save-browser-only:disabled), .wallpaper-fit-toggle:has(#theme-use-links:disabled) { opacity: 0.5; cursor: not-allowed; }
