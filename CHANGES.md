@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## CPU's and GPU's tab info panels show only their own algos
+
+**What:** When the CPU's or GPU's tab fell back to the normal info panels ( coin panels off or no coin match ), it listed every algo. The CPU's tab now lists only CPU algos ( and skips the GPU efficiency panels ), the GPU's tab lists only GPU algos.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## Update Agent dialog: all boxes start unticked
 
 **What:** Every checkbox of the Update Agent dialog ( Miner scripts, Miner-control, Watchdog, Scheduler, Fan-curve ) is unticked each time the dialog opens, so an earlier choice is never carried into the next update.

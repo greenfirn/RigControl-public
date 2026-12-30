@@ -9347,6 +9347,8 @@ function updateActionStats() {
     if (!hiddenInfoPanels.has("algos")) sortedAlgos.forEach(algoName => {
         const totalHashrate = algoTotals[algoName];
         if (totalHashrate <= 0) return;
+        if (viewTab === "cpus" && !algoIsCpu[algoName]) return;
+        if (viewTab === "gpus" && algoIsCpu[algoName]) return;
         const shares = algoShares[algoName] || { accepted: 0, rejected: 0 };
         panels.push(`
             <div class="stat-panel"${ringAttr(shares.accepted + shares.rejected > 0 ? [[shares.accepted / (shares.accepted + shares.rejected), "ok"], [shares.rejected / (shares.accepted + shares.rejected), "bad"]] : [])} title="${escapeHtml(`Accepted/Rejected: ${shares.accepted}/${shares.rejected}`)}">
@@ -9355,7 +9357,7 @@ function updateActionStats() {
             </div>
         `);
     });
-    if (!hiddenInfoPanels.has("efficiency")) Object.keys(effTotals).sort((a, b) => effTotals[b].hs - effTotals[a].hs).forEach(algoName => {
+    if (!hiddenInfoPanels.has("efficiency") && viewTab !== "cpus") Object.keys(effTotals).sort((a, b) => effTotals[b].hs - effTotals[a].hs).forEach(algoName => {
         const e = effTotals[algoName];
         const effRatio = e.best > 0 ? Math.min(1, (e.hs / e.watts) / e.best) : 0;
         const effColor = effRatio >= 0.9 ? "ok" : effRatio >= 0.75 ? "yellow" : effRatio >= 0.55 ? "orange" : "bad";
