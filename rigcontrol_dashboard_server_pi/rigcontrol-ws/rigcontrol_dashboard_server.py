@@ -6243,13 +6243,18 @@ async def mirror_push_miners_auto() -> None:
                 for rig in targets:
                     names = container_miner_restart_names(rig)
                     if names:
-                        notes[rig] = "Container restart: " + ", ".join(names) + " ( EXPERIMENTAL, after the install )"
+                        notes[rig] = "Container restart: " + ", ".join(names) + " ( EXPERIMENTAL, only when the container miner reports an older version than the latest release )"
             await auto_send_watched("Auto miner update", targets, push_miners_command(restart), notes=notes)
             if containers:
+                # the container miner has its own version ( what the miner in the container reports ), not the one of the install above
+                behind = {w["rig"]: f"{u['name']} {w['current']} -> {u['latest']}" for u in miner_updates_list() for w in u["workers"]}
                 for rig in targets:
                     names = container_miner_restart_names(rig)
-                    if names:
-                        await push_action_notice_to_ws(f"EXPERIMENTAL auto miner update: restarting the container miners on {rig} with sudo docker restart: {', '.join(names)}", persist=True, fail=True)
+                    if names and rig not in behind:
+                        _cv = ", ".join(sorted({str(v[rig]) for v in (miner_version_check.get("seen") or {}).values() if isinstance(v, dict) and rig in v}))
+                        await push_action_notice_to_ws(f"Auto miner update: {rig} container miner version is latest{' ' + _cv if _cv else ' ( version not known, not restarted )'}")
+                    elif names:
+                        await push_action_notice_to_ws(f"EXPERIMENTAL auto miner update: restarting the container miners on {rig} with sudo docker restart: {', '.join(names)} ( {behind[rig]} )", persist=True, fail=True)
                         await auto_send_watched("Auto miner update ( container miners )", [rig], "sudo docker restart " + " ".join(names), timeout=300)
         except Exception as e:
             log(f"[Mirror] auto miner update failed: {e}")

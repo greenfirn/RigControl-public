@@ -1,5 +1,19 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Auto miner update: short "version is current <number>" line for containers not restarted
+
+**What:** the not-restarted line is now `Auto miner update: <rig> container miner version is latest <version>` (both servers); a worker with no known version says so.
+
+**Verified:** `ast.parse` of both servers. Not run against real workers.
+
+## Auto miner update: container miners restart only when the container's miner is older than the latest release
+
+**What:** the EXPERIMENTAL container restart of the auto miner update ran after every install, even when nothing was behind. The install's `RESULT: updated=n` is the miner installed on the worker itself, not the one in the container, so it is not used. Now a worker's containers are restarted only when the version its running miner reports (what the Miner Versions tab compares, `miner_updates_list()`) is older than the latest release; otherwise "container miners on <rig> not restarted ..." is posted, and the restart line shows the versions ( `miner old -> new` ). Both servers.
+
+**Verified:** `ast.parse` of both servers. NOT run against real workers.
+
+**Note:** the reported versions are only recorded while a dashboard is open (`record_miner_versions`), and a worker whose version is not known is not restarted. A miner left out in "Miners to update" is not compared either.
+
 ## miners.json: `"cache_keep": 1` on every miner
 
 **What:** all 19 miners in `static/config/miners.json` got `"cache_keep": 1` (first key), so the server cache keeps the latest version only.
