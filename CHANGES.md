@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Settings > Server > Backups: "Import missing entries only" after the radios
+
+**What:** the checkbox moved from before Restore to the Local / DynamoDB line, right after the radios.
+
+**Verified:** not viewed in a browser.
+
+## Settings > Server > Backups: Check Config / Test DB Connection / Import Access Keys after Preview Items
+
+**What:** the three buttons moved from the radio line to after Preview Items.
+
+**Verified:** not viewed in a browser.
+
 ## Settings > Server > Backups: Preview Items after Refresh
 
 **What:** `btn-backups-preview` moved to after `btn-backups-refresh`.
