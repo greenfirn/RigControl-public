@@ -3766,16 +3766,8 @@ def miner_updates_shown(ups):
             out.append(by[key])
     return out
 def miner_templates_behind():
-    """Only with the check templates box ticked: templates whose version differs from the latest release found"""
-    if not miner_version_check.get("check_templates"):
-        return []
-    out, seen = [], set()
-    for u in template_version_updates(_latest_versions().keys()):
-        key = ((miner_repo_for(u["name"], {}) or (u["name"],))[0], u["latest"])
-        if key not in seen:
-            seen.add(key)
-            out.append(u)
-    return out
+    """Templates are no longer compared on their own: with the auto miner update on they are updated right after each check"""
+    return []
 def miner_check_report():
     """One line per worker for Check now: up to date, newer available, or why it could not be compared"""
     if not miner_version_check.get("enabled"):
@@ -3809,7 +3801,7 @@ def miner_check_report():
             out.append({"rig": rig, "state": "none", "text": f"{rig}: no miner running"})
     return out
 def miner_updates_payload():
-    return {"updates": miner_updates_shown(miner_updates_list()) if miner_version_check.get("enabled") else [], "workers_enabled": bool(miner_version_check.get("enabled")), "templates_checked": bool(miner_version_check.get("check_templates")), "templates": miner_templates_behind(), "checked": miner_version_check.get("checked") or 0,
+    return {"updates": miner_updates_shown(miner_updates_list()) if miner_version_check.get("enabled") else [], "workers_enabled": bool(miner_version_check.get("enabled")), "templates_checked": False, "templates": miner_templates_behind(), "checked": miner_version_check.get("checked") or 0,
             "failed": miner_version_check.get("failed") or 0}
 def template_version_updates(names):
     """Templates of the checked miners whose version differs from the latest release ( for the automatic template update )"""
@@ -3894,8 +3886,6 @@ async def check_miner_versions():
         await refresh_workers_for_versions()
         known = await asyncio.to_thread(_known_miners)
         names = {n for n, per in (miner_version_check.get("seen") or {}).items() if per} if miner_version_check.get("enabled") else set()
-        if miner_version_check.get("check_templates"):
-            names |= {n for n, d in known.items() if isinstance(d, dict)}
         _skip = set(str(x) for x in (miner_version_check.get("skip_miners") or []))
         names = sorted(n for n in names if n not in _skip)   # the miners left out in the Miner Versions tab are not looked up
         latest, failed = await asyncio.to_thread(miner_lookup_latest, known, names)
@@ -3905,7 +3895,7 @@ async def check_miner_versions():
         await save_all_settings_async()
         ups = miner_updates_shown(miner_updates_list())
         auto_note = ""
-        tups = template_version_updates(latest.keys()) if miner_version_check.get("auto_update") else []
+        tups = template_version_updates(latest.keys()) if (worker_mirror.get("auto_miners") or worker_mirror.get("auto_workers")) else []   # auto miner update on: the templates of the miners found are updated first
         if tups:
             try:
                 n = await asyncio.to_thread(apply_miner_template_versions, tups)
@@ -6172,12 +6162,13 @@ def worker_agent_kind(rig: str) -> Optional[str]:
     if hi or isinstance(d.get("osn_info"), dict):
         return "full"
     return "pi"
-def push_miners_command(restart: bool) -> str:
+def push_miners_command(restart: bool, behind: Optional[List[str]] = None) -> str:
     """Installs the miner of every miner-control slot flightsheet on the worker ( MC_INSTALL_ONLY ). With restart: the miner-control service is restarted
     only when a new version was installed, the service is running and it is not waiting for a container miner. The first line of the answer is
     RESULT: updated=n current=n skipped=n failed=n ( slots ), the exit code is not 0 when a slot failed"""
     tail = 'if echo "$out" | grep -q \'==== Installing \'; then if ! systemctl is-active --quiet "miner-control_$s.service"; then echo "miner updated, miner-control_$s.service is not running, not started"; elif [ "$(cat /run/rigcontrol/"$s"_mc_mode 2>/dev/null)" = waiting ]; then echo "miner updated, a container miner is running ( miner-control is waiting ), miner-control not restarted"; else echo "miner updated, restarting miner-control_$s.service"; sudo systemctl restart "miner-control_$s.service"; fi; else echo "miner already up to date, not restarted"; fi' if restart else 'echo "not restarted ( restart option off )"'
-    return 'nu=0; nc=0; nf=0; ns=0; R=""; for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n \'s/^Environment="OC_FILE=\\(.*\\)"/\\1/p\' "$u" | head -n1); [ -f "$o" ] || continue; R="$R== $s ( $o ) =="$\'\\n\'; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then R="$R$(echo "$out" | tail -n 25)"$\'\\n\'; if echo "$out" | grep -q \'==== Installing \'; then nu=$((nu+1)); elif echo "$out" | grep -q \'skipping install\'; then ns=$((ns+1)); else nc=$((nc+1)); fi; R="$R$(' + tail + ')"$\'\\n\'; else R="$R$(echo "$out" | tail -n 25)"$\'\\n\'"miner install failed for $s, not restarted"$\'\\n\'; nf=$((nf+1)); fi; done; echo "RESULT: updated=$nu current=$nc skipped=$ns failed=$nf"; printf \'%s\\n\' "$R"; [ "$nf" -eq 0 ]'
+    bn = " ".join(sorted({re.sub(r"[^a-z0-9]", "", str(n).lower()) for n in (behind or []) if re.sub(r"[^a-z0-9]", "", str(n).lower())}))   # names of the miners found behind: a running slot whose flightsheet miner is not one of them is not installed
+    return 'BN="' + bn + '"; nu=0; nc=0; nf=0; ns=0; R=""; for s in cpu gpu aux; do u=/etc/systemd/system/miner-control_$s.service; [ -f "$u" ] || continue; o=$(sed -n \'s/^Environment="OC_FILE=\\(.*\\)"/\\1/p\' "$u" | head -n1); [ -f "$o" ] || continue; systemctl is-active --quiet "miner-control_$s.service" && [ "$(cat /run/rigcontrol/"$s"_mc_mode 2>/dev/null)" != waiting ] || { ns=$((ns+1)); continue; }; if [ -n "$BN" ]; then j="$o"; [ "${o%.json}" = "$o" ] && j="${o%.conf}.json"; m=$(jq -r \'(.items[0].miner_alt // "") as $a | if ($a|length)>0 then $a else (.items[0].miner // "") end\' "$j" 2>/dev/null | tr \'A-Z\' \'a-z\' | tr -cd \'a-z0-9\'); hit=0; if [ -n "$m" ] && [ "$m" != custom ]; then for b in $BN; do case "$m" in "$b"*) hit=1;; esac; case "$b" in "$m"*) hit=1;; esac; done; fi; [ "$hit" = 1 ] || { ns=$((ns+1)); continue; }; fi; R="$R== $s ( $o ) =="$\'\\n\'; if out=$(sudo env MC_INSTALL_ONLY=1 OC_FILE="$o" MINER_CONTROL_CONF=/etc/rigcontrol/miner-control.conf /usr/local/bin/miner-control.sh 2>&1); then R="$R$(echo "$out" | tail -n 25)"$\'\\n\'; if echo "$out" | grep -q \'==== Installing \'; then nu=$((nu+1)); elif echo "$out" | grep -q \'skipping install\'; then ns=$((ns+1)); else nc=$((nc+1)); fi; R="$R$(' + tail + ')"$\'\\n\'; else R="$R$(echo "$out" | tail -n 25)"$\'\\n\'"miner install failed for $s, not restarted"$\'\\n\'; nf=$((nf+1)); fi; done; echo "RESULT: updated=$nu current=$nc skipped=$ns failed=$nf"; printf \'%s\\n\' "$R"; [ "$nf" -eq 0 ]'
 def container_miner_restart_names(rig: str) -> List[str]:
     """Same rule as the dashboard's restart of container miners ( containerRestartTargets, mode all ): a Linux worker that mines from docker containers ( no active miner-control service, a miner reporting algorithms ) gives the names of its containers that run a miner ( the agent flags them )"""
     r = rigs.get(rig) or {}
@@ -6246,7 +6237,7 @@ async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: 
     ok = sum(1 for v in results.values() if v)
     bad = len(results) - ok
     none = len(rigs) - len(results)
-    miner_sum = ( f" - miners ( slots ): {tot['updated']} updated, {tot['current']} already up to date" + ( f", {tot['skipped']} without a miner" if tot["skipped"] else "" ) + ( f", {tot['failed']} failed" if tot["failed"] else "" ) ) if tot["seen"] else ""
+    miner_sum = ( f" - miners ( slots ): {tot['updated']} updated, {tot['current']} already up to date" + ( f", {tot['skipped']} not running or without a miner" if tot["skipped"] else "" ) + ( f", {tot['failed']} failed" if tot["failed"] else "" ) ) if tot["seen"] else ""
     await push_action_notice_to_ws(f"{label} done: {ok} OK, {bad} failed" + miner_sum + (f", {none} did not reply ( offline, the command is re-sent when they report in )" if none else ""), fail=bool(bad or none))
     return ok, bad, none
 def _auto_exclude_default() -> list:
@@ -6274,7 +6265,10 @@ async def mirror_push_miners_auto() -> None:
     _behind = {w["rig"] for u in miner_updates_list() for w in u["workers"]}
     _ok = [r for r in targets if r in _behind]
     if len(_ok) < len(targets):
-        await push_action_notice_to_ws(f"Auto miner update: {len(targets) - len(_ok)} worker(s) skipped, their miner is not behind or its version is not known")
+        _known_v = {r for per in (miner_version_check.get("seen") or {}).values() if isinstance(per, dict) for r in per}
+        _rest = [r for r in targets if r not in _behind]
+        _unk = sum(1 for r in _rest if r not in _known_v)
+        await push_action_notice_to_ws(f"Auto miner update: {len(_rest) - _unk} up to date" + (f", {_unk} version not known" if _unk else ""))
     targets = _ok
     if not targets:
         await push_action_notice_to_ws("Auto miner update: no worker is behind, nothing to install")
@@ -6290,7 +6284,7 @@ async def mirror_push_miners_auto() -> None:
                     names = container_miner_restart_names(rig)
                     if names:
                         notes[rig] = "Container restart: " + ", ".join(names) + " ( EXPERIMENTAL, only when the container miner reports an older version than the latest release )"
-            await auto_send_watched("Auto miner update", targets, push_miners_command(restart), notes=notes)
+            await auto_send_watched("Auto miner update", targets, push_miners_command(restart, sorted({u["name"] for u in miner_updates_list() for w in u["workers"] if w["rig"] in targets})), notes=notes)
             if containers:
                 # the container miner has its own version ( what the miner in the container reports ), not the one of the install above
                 behind = {w["rig"]: f"{u['name']} {w['current']} -> {u['latest']}" for u in miner_updates_list() for w in u["workers"]}
@@ -7311,7 +7305,7 @@ async def clear_action_notices():
     return {"status": "success"}
 @router.get("/api/miner-version-check")
 async def get_miner_version_check():
-    return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(miner_version_check.get("auto_update")), "check_templates": bool(miner_version_check.get("check_templates")), "github_token_set": bool(str(miner_version_check.get("github_token") or "").strip()), "time": miner_version_check.get("time") or "00:00",
+    return {"enabled": bool(miner_version_check.get("enabled")), "auto_update": bool(worker_mirror.get("auto_miners") or worker_mirror.get("auto_workers")), "check_templates": False, "github_token_set": bool(str(miner_version_check.get("github_token") or "").strip()), "time": miner_version_check.get("time") or "00:00",
             "skip_miners": list(miner_version_check.get("skip_miners") or []),
             "running": _miner_check_running, **miner_updates_payload()}
 @router.put("/api/miner-version-check")
@@ -7320,14 +7314,12 @@ async def put_miner_version_check(payload: dict):
     if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", t):
         raise HTTPException(400, "time must be HH:MM ( 24 hour )")
     miner_version_check["enabled"] = bool(payload.get("enabled"))
-    miner_version_check["auto_update"] = bool(payload.get("auto_update"))
-    miner_version_check["check_templates"] = bool(payload.get("check_templates"))
     miner_version_check["time"] = t
     if isinstance(payload.get("skip_miners"), list):
         miner_version_check["skip_miners"] = sorted({str(x) for x in payload["skip_miners"] if re.match(r"^[A-Za-z0-9_.\-]{1,80}$", str(x))})[:300]
     await save_all_settings_async()
-    log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}, automatic template update {'on' if miner_version_check['auto_update'] else 'off'}")
-    return {"status": "success", "enabled": miner_version_check["enabled"], "auto_update": miner_version_check["auto_update"], "check_templates": miner_version_check["check_templates"], "time": t}
+    log(f"[MinerVersions] Settings: {'on' if miner_version_check['enabled'] else 'off'}, daily at {t}")
+    return {"status": "success", "enabled": miner_version_check["enabled"], "time": t}
 @router.get("/api/build")
 async def get_dashboard_build():
     """A short id of the dashboard files ( size and change time of the page, script and style ), an open page compares it to its own to offer a reload after an update"""

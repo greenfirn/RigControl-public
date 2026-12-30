@@ -4452,14 +4452,6 @@
                                 <input type="checkbox" id="miner-check-enabled" checked>
                                 <span class="checkbox-text">Workers running miners</span>
                             </label>
-                            <label class="checkbox-label" title="Also compare the template versions ( Settings > Miners > Templates ) of every known miner, not only the miners the workers use, with the latest release. With the auto update box all of those templates are updated. Off by default.">
-                                <input type="checkbox" id="miner-check-templates">
-                                <span class="checkbox-text">Check miners.json versions too</span>
-                            </label>
-                            <label class="checkbox-label" title="When a newer release of a miner in use is found, the server writes it into the miners.json miner template version itself ( the fallback version, the worker message does not depend on it ) ( a backup is kept as miners.json.bak-versions ) and shows a message of what changed. Off by default, then the versions only get reported.">
-                                <input type="checkbox" id="miner-check-auto-update">
-                                <span class="checkbox-text">Update versions in miners.json</span>
-                            </label>
                             <div class="miner-check-row">
                                 <label for="miner-check-time">Check time</label>
                                 <input type="time" id="miner-check-time" class="fs-field-input miner-check-time" value="00:00" title="Time of day, the server's local time. Midnight by default. If the server was off then, the check runs when it is next up." class="interval-input miner-check-time" />
@@ -4492,7 +4484,7 @@
                                 </div>
                             </div>
                         </div>
-                                                                        <label class="checkbox-label" title="After each miner version check ( daily at the check time, or Check now ) the server downloads and verifies the miners of the miner templates into its cache, like Sync miner versions, so the newest versions are ready before a worker asks. Needs Check Miner Versions on; with Update versions in miners.json on, the new template versions are fetched.">
+                                                                        <label class="checkbox-label" title="After each miner version check ( daily at the check time, or Check now ) the server downloads and verifies the miners of the miner templates into its cache, like Sync miner versions, so the newest versions are ready before a worker asks. Needs Check Miner Versions on. The miner templates ( miners.json versions ) of the miners found are updated to the latest release first, so the new versions are fetched.">
                             <input type="checkbox" id="worker-mirror-auto-miners"> <span class="checkbox-text">Auto update miner versions in the server cache ( after each version check )</span>
                         </label>
                         <label class="checkbox-label" title="After each miner version check ( and the cache update in the Updates tab, when that is on ) the server installs the miners on the chosen Linux workers that are online, like Push miner versions: nothing is stopped, the miner uses the new version at its next restart. Windows and offline workers are skipped.">

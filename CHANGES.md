@@ -1,5 +1,35 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Auto miner update: the install command carries the behind miner names, running slots of other miners are skipped
+
+**What:** `push_miners_command(restart, behind)` now starts with `BN="<names>"`, the miners found behind on the targeted workers (`miner_updates_list()`, lower case letters and digits only). On the worker a running slot is only installed when the miner of its flightsheet (`items[0].miner_alt`, else `.miner`, read with jq from the slot's json; a `.conf` OC_FILE uses the `.json` next to it) matches one of those names (equal, or one starts with the other, so `srbminer-gpu` matches `srbminer`). Others count as skipped in the RESULT line. A slot whose miner name can not be read ( no jq, no json, empty, `custom` ) is skipped too. Both servers.
+
+**Verified:** `ast.parse` of both servers, `bash -n` of the generated command, and the matching fragment run in a local shell on 5 example flightsheets ( srbminer and xmrig installed, lolminer skipped; custom and a missing file are now skipped, re-test below ). NOT run on a real worker.
+
+**Note:** one command goes to all targeted workers, so the list is the union of the miners behind on any of them: a worker with a not-behind xmrig slot still installs it when another worker is behind on xmrig ( the installer then reports it already up to date ). Telemetry was not changed ( no slot in it ).
+
+## Miner versions: "Check miners.json versions too" and "Update versions in miners.json" removed, templates follow the auto miner update
+
+**What:** both checkboxes are gone from Settings > Miners > Versions. The server now updates the `miners.json` versions of the miners it found (the ones the workers run, minus "Miners to update:" unticked ones) to the latest release right after each check **whenever the auto miner update is on** (server cache and/or workers box), before the cache sync and the worker install, so the install links point at the new version. With the auto miner update off nothing is written to `miners.json` and the "Templates have available updates" notice no longer shows. The old `auto_update` / `check_templates` values in the saved config and in `PUT /api/miner-version-check` are ignored (`auto_update` in the GET answer shows the derived state). Both servers; the tooltip of the cache option was reworded.
+
+**Verified:** `ast.parse` of both servers, `node --check static/js/app.js`, HTML nesting check. Not run on a live server.
+
+**Note:** with the auto miner update off there is no way left to bump templates from the check (edit `miners.json` / Templates by hand).
+
+## Auto miner update: only slots that are running a miner are installed
+
+**What:** the install command of the auto miner update (`push_miners_command`) went through every miner-control slot (cpu / gpu / aux) that has a flightsheet and installed its miner, running or not. A slot is now skipped unless its `miner-control_<slot>.service` is active and not in container "waiting" mode; skipped slots count in `skipped=` of the RESULT line ( summary: "not running or without a miner" ). Whether the miner of a running slot is installed at all is still decided by the installer ( the version differs ) and by the worker being behind ( previous change ). Both servers.
+
+**Verified:** `ast.parse` of both servers; `bash -n` of the generated command passes; not run on a worker.
+
+**Not done:** telemetry does not say which slot a miner version belongs to, so a worker with several running slots still installs all of its running slots, not only the one that is behind.
+
+## Auto miner update: skipped workers reported as "N up to date, M version not known"
+
+**What:** the skipped-workers line of the auto miner update now splits the workers that are not installed on: those that reported a miner version (up to date) and those with no known version. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run against real workers.
+
 ## Version check in offline ping mode: full refresh of all workers first, then wait for the replies
 
 **What:** with no dashboard open and Full refresh off the workers only send light checks, so the recorded miner versions were stale. `check_miner_versions()` (daily check, Check now, and so the auto miner update) now first calls `refresh_workers_for_versions()`: it publishes a `refresh` to all workers and waits (up to 40 s) until every online worker has sent full telemetry, recording the versions meanwhile (`version_refresh_until`). Workers that did not reply in time are named in an Action Output warning. Nothing extra is sent when a dashboard is open or Full refresh is on. Both servers.

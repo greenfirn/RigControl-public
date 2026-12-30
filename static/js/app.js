@@ -11000,10 +11000,6 @@ async function loadMinerVersionCheck() {
         if (en) en.checked = !!d.enabled;
         const tk = document.getElementById("miner-check-token");
         if (tk) { tk.value = ""; tk.placeholder = d.github_token_set ? "token saved ( enter a new one to replace )" : "not set"; }
-        const ct = document.getElementById("miner-check-templates");
-        if (ct) ct.checked = !!d.check_templates;
-        const au = document.getElementById("miner-check-auto-update");
-        if (au) au.checked = !!d.auto_update;
         if (tm) tm.value = d.time || "00:00";
         await loadMinerNamesList();
         minerSkip = new Set(Array.isArray(d.skip_miners) ? d.skip_miners : []);
@@ -11023,7 +11019,7 @@ async function saveMinerVersionCheck() {
         const res = await fetch(`${API}/api/miner-version-check`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, auto_update: !!document.getElementById("miner-check-auto-update")?.checked, check_templates: !!document.getElementById("miner-check-templates")?.checked, time, skip_miners: Array.from(minerSkip) }),
+            body: JSON.stringify({ enabled: !!document.getElementById("miner-check-enabled")?.checked, time, skip_miners: Array.from(minerSkip) }),
         });
         if (!res.ok) throw new Error((await res.text()) || "HTTP " + res.status);
         // the automatic update options of the tab are saved with it
