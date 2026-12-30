@@ -2,7 +2,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## CPU's and GPU's tab info panels show only their own algos
 
-**What:** When the CPU's or GPU's tab fell back to the normal info panels ( coin panels off or no coin match ), it listed every algo. The CPU's tab now lists only CPU algos ( and skips the GPU efficiency panels ), the GPU's tab lists only GPU algos.
+**What:** When the CPU's or GPU's tab fell back to the normal info panels ( coin panels off or no coin match ), it listed every algo. The CPU's tab now lists only CPU algos ( and skips the GPU efficiency panels ), the GPU's tab lists only GPU algos. The CPU's tab shows no info panels at all when no worker is hashing a CPU algo.
 **Verified:** `node --check static/js/app.js`. Not looked at in a browser.
 
 ## Update Agent dialog: all boxes start unticked

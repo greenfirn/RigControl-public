@@ -9257,6 +9257,10 @@ function updateActionStats() {
             decorateStatRings(statsBar);
             return;
         }
+        if (viewTab === "cpus" && !Object.keys(algoTotals).some((n) => algoIsCpu[n] && algoTotals[n] > 0)) {
+            statsBar.innerHTML = "";
+            return;
+        }
     }
     const panels = [];
     const hiddenInfoPanels = loadHiddenInfoPanels();
