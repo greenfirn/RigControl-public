@@ -22942,7 +22942,7 @@ function confWizardRender() {
             const row = document.createElement("div"); row.className = "wiz-opt";
             const k = document.createElement("span"); k.className = "conf-opt-key"; k.textContent = o.k;
             const t = document.createElement("span"); t.className = "conf-opt-desc"; t.textContent = o.t || "";
-            const inp = document.createElement("input"); inp.type = "text"; inp.className = "conf-opt-input wiz-input"; inp.spellcheck = false; inp.autocomplete = "off";
+            const inp = document.createElement("input"); inp.type = "text"; inp.className = "conf-opt-input wiz-input"; inp.spellcheck = false; inp.autocomplete = "off"; inp.dataset.key = o.k;
             const key = confWizardKey(o);
             const cur = confWizardCurrent(o, lines);
             inp.placeholder = o.d !== undefined && o.d !== "" ? `default: ${o.d}` : "not set";
@@ -22961,6 +22961,7 @@ function confWizardRender() {
             body.appendChild(row);
         });
     }
+    confWizardFillContainerPick(pages[confWiz.page - 1]?.name === "Container miners");
     const tabs = document.getElementById("wiz-tabs");
     if (tabs) {
         tabs.innerHTML = "";
@@ -23022,6 +23023,36 @@ function confWizardRenderMiner(body, lines) {
         body.appendChild(row);
     });
 }
+let confWizLastInput = null;
+function confWizardFillContainerPick(show) {
+    // Container miners page: a list of the worker's containers, a pick is inserted at the cursor of the last field used
+    const sel = document.getElementById("wiz-container-pick");
+    if (!sel) return;
+    sel.classList.toggle("hidden", !show);
+    if (!show) return;
+    const e = (typeof rigsState !== "undefined" && rigsState && workerDetailRig) ? rigsState[workerDetailRig] : null;
+    const dk = (e && e.data && e.data.docker) || (e && e.docker) || [];
+    const names = [...new Set((Array.isArray(dk) ? dk : []).map((x) => (x && typeof x === "object" ? x.name : x)).filter(Boolean).map(String))].sort();
+    sel.innerHTML = "";
+    const first = document.createElement("option"); first.value = ""; first.textContent = names.length ? "Insert container name..." : "No containers reported"; sel.appendChild(first);
+    names.forEach((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+}
+function confWizardInsertContainer(name) {
+    const body = document.getElementById("wiz-body");
+    let inp = confWizLastInput && body && body.contains(confWizLastInput) ? confWizLastInput : null;
+    if (!inp || inp.dataset.key === "MINER_CONTAINER_RESTRICT") inp = body?.querySelector('.wiz-input[data-key="MINER_CONTAINER_CONTAINS"]');
+    if (!inp || !name) return;
+    const v = inp.value;
+    const a = typeof inp.selectionStart === "number" && document.activeElement !== null ? Math.min(inp.selectionStart, v.length) : v.length;
+    const b = typeof inp.selectionEnd === "number" ? Math.min(inp.selectionEnd, v.length) : a;
+    const before = v.slice(0, a), after = v.slice(b);
+    const sepBefore = before.trim() && !/[,\s]$/.test(before) ? ", " : "";
+    const sepAfter = after.trim() && !/^\s*,/.test(after) ? ", " : "";
+    inp.value = before + sepBefore + name + sepAfter + after;
+    const pos = (before + sepBefore + name).length;
+    inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {}
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+}
 function confWizardOpen() {
     if (CONF_WIZARD_FILES.some((f) => f[0] === selectedConfEditType)) confWiz.type = selectedConfEditType;
     else {
@@ -23061,6 +23092,8 @@ function confWizardInit() {
     });
     document.getElementById("btn-wiz-cancel")?.addEventListener("click", () => { confWiz.vals = {}; confWiz.mvals = {}; confWiz.page = 0; switchWorkerDetailTab("configs"); });
     document.getElementById("btn-wiz-apply")?.addEventListener("click", confWizardApply);
+    document.getElementById("wiz-body")?.addEventListener("focusin", (e) => { if (e.target && e.target.classList && e.target.classList.contains("wiz-input")) confWizLastInput = e.target; });
+    document.getElementById("wiz-container-pick")?.addEventListener("change", (e) => { const v = e.target.value; e.target.value = ""; confWizardInsertContainer(v); });
 }
 function updateConfOptUi() {
     const cat = confOptCatalog();

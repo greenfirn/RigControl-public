@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Config wizard: insert a container name on the Container miners page
+
+**What:** On the agent.conf wizard page "Container miners" a dropdown "Insert container name..." appears right after the Cancel button, listing the containers the current worker reports. Picking one inserts its name at the cursor position of the field that was last used ( comma separated; the MINER_CONTAINER_CONTAINS field when none was used, the 1/0 RESTRICT field is skipped ), then the dropdown goes back to its title.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser, not tried on a worker that reports containers.
+
 ## Themes toolbar: wallpaper / banner dropdown tooltips
 
 **What:** The tooltips of the Wallpaper and Banner dropdowns no longer mention the server ( now "Pick a wallpaper" / "Pick a banner" ).
