@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Version check in offline ping mode: full refresh of all workers first, then wait for the replies
+
+**What:** with no dashboard open and Full refresh off the workers only send light checks, so the recorded miner versions were stale. `check_miner_versions()` (daily check, Check now, and so the auto miner update) now first calls `refresh_workers_for_versions()`: it publishes a `refresh` to all workers and waits (up to 40 s) until every online worker has sent full telemetry, recording the versions meanwhile (`version_refresh_until`). Workers that did not reply in time are named in an Action Output warning. Nothing extra is sent when a dashboard is open or Full refresh is on. Both servers.
+
+**Verified:** `ast.parse` of both servers. NOT run against real workers; that a worker answers this `refresh` with full telemetry in offline mode is assumed from how Full refresh uses the same command.
+
+## Miner versions are recorded with Full refresh on, not only while a dashboard is open
+
+**What:** `record_miner_versions()` ignored worker reports when no dashboard was open, so with Full refresh on (the server asks all workers for full telemetry anyway) the versions went stale or stayed empty, and the auto miner update skipped those workers as "not behind or version not known". It now records when a dashboard is open OR Full refresh is on. Tooltip of "Workers running miners" updated. Both servers.
+
+**Verified:** `ast.parse` of both servers. NOT run against real workers.
+
+## Auto miner update: workers that are not behind are skipped
+
+**What:** `mirror_push_miners_auto()` installed the flightsheet miners on every online Linux worker of the list. It now only targets workers that `miner_updates_list()` shows as behind (the miner they report is older than the latest release) and posts how many were skipped; with none behind it does nothing. Both servers.
+
+**Verified:** `ast.parse` of both servers. NOT run against real workers.
+
+**Note:** a worker that reports no miner version (nothing running, no dashboard open while it reported, miner left out in "Miners to update") is skipped too, so a miner that is installed but not running is not updated by the auto update any more.
+
 ## Miner templates: `cache_keep` accepted by the editor and in the new template example
 
 **What:** the Templates editor refused `miners.json` entries with `cache_keep` ("unknown field"), so saving the templates would have failed after the key was added to every miner. It is now a known field (whole number of 1 or more) and the new-template example includes `"cache_keep": 1`.
@@ -8,7 +28,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Auto miner update: short "version is current <number>" line for containers not restarted
 
-**What:** the not-restarted line is now `Auto miner update: <rig> container miner version is latest <version>` (both servers); a worker with no known version says so.
+**What:** the not-restarted line is now `<rig>: <miner> up to date ( <version> ) - [container]` (same wording as Check now, both servers); a worker with no known version says so.
 
 **Verified:** `ast.parse` of both servers. Not run against real workers.
 

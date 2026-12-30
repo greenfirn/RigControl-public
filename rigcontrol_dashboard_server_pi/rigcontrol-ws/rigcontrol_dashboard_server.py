@@ -268,6 +268,7 @@ profit_last_try: dict = {}
 coins_in_config = False
 server_flags: dict = {"full_refresh": True}
 dashboard_since = 0.0
+version_refresh_until = 0.0   # a full refresh for the miner version check is running: worker reports are recorded until then
 last_refresh_ts = 0.0
 OFFLINE_GRACE_PERIOD = 60
 last_ws_push = 0.0
@@ -3666,8 +3667,8 @@ def rig_excluded(rig):
         d = (rigs.get(rig) or {}).get("data")
     return bool(isinstance(d, dict) and d.get("exclude_from_totals"))
 def record_miner_versions(rig, data):
-    """Keeps the miner version each worker reports, only while a dashboard is open. True when something changed"""
-    if dashboard_since <= 0 or not isinstance(data, dict) or data.get("exclude_from_totals"):
+    """Keeps the miner version each worker reports, while a dashboard is open or full refresh is on ( the workers then send full telemetry ). True when something changed"""
+    if (dashboard_since <= 0 and not server_flags["full_refresh"] and time.time() > version_refresh_until) or not isinstance(data, dict) or data.get("exclude_from_totals"):
         return False
     seen = miner_version_check.setdefault("seen", {})
     changed = False
@@ -3847,6 +3848,27 @@ async def push_miner_updates_if_changed():
     if key != _miner_updates_last_push:
         _miner_updates_last_push = key
         await push_miner_updates()
+async def refresh_workers_for_versions(timeout: float = 40.0) -> None:
+    """Offline ping mode ( no dashboard open, Full refresh off ): the workers only send light checks, so the miner versions would be stale.
+    Asks all workers for full telemetry and waits until every online worker replied ( or timeout ) before the version check uses them"""
+    global version_refresh_until
+    if dashboard_since > 0 or server_flags["full_refresh"]:
+        return
+    start = time.time()
+    version_refresh_until = start + timeout + 10
+    with rigs_lock:
+        waiting = {n for n, r in rigs.items() if r.get("online", True) is not False}
+    await mqtt_publish(CMD_ALL_TOPIC, sign_cmd_msg("all", {"id": new_cmd_id("refresh"), "command": "refresh", "source": "version_check", "visible_groups": get_effective_visible_groups()}))
+    log(f"[MinerVersions] Full refresh requested from {len(waiting)} worker(s) for the version check")
+    while time.time() - start < timeout:
+        with rigs_lock:
+            waiting = {n for n in waiting if float((rigs.get(n) or {}).get("telemetry_updated") or 0) < start}
+        if not waiting:
+            break
+        await asyncio.sleep(1)
+    version_refresh_until = 0.0
+    if waiting:
+        await push_action_notice_to_ws(f"Miner version check: {len(waiting)} worker(s) did not send their miner versions in time ( {', '.join(sorted(waiting))} )", fail=True)
 async def check_miner_versions():
     """One check now: looks up the latest releases ( thread ), keeps them, tells the dashboards"""
     global _miner_check_running
@@ -3855,6 +3877,7 @@ async def check_miner_versions():
     _miner_check_running = True
     try:
         miner_version_check["last_run_date"] = datetime.now().strftime("%Y-%m-%d")
+        await refresh_workers_for_versions()
         known = await asyncio.to_thread(_known_miners)
         names = {n for n, per in (miner_version_check.get("seen") or {}).items() if per} if miner_version_check.get("enabled") else set()
         if miner_version_check.get("check_templates"):
@@ -6233,6 +6256,15 @@ async def mirror_push_miners_auto() -> None:
     if not targets:
         await push_action_notice_to_ws("Auto miner update: no online Linux worker to update")
         return
+    # only the workers whose running miner reports an older version than the latest release ( what the Miner Versions tab lists )
+    _behind = {w["rig"] for u in miner_updates_list() for w in u["workers"]}
+    _ok = [r for r in targets if r in _behind]
+    if len(_ok) < len(targets):
+        await push_action_notice_to_ws(f"Auto miner update: {len(targets) - len(_ok)} worker(s) skipped, their miner is not behind or its version is not known")
+    targets = _ok
+    if not targets:
+        await push_action_notice_to_ws("Auto miner update: no worker is behind, nothing to install")
+        return
     restart = bool(worker_mirror.get("auto_restart"))
     containers = restart and bool(worker_mirror.get("auto_containers"))
     await push_action_notice_to_ws(f"Auto miner update: installing the miners on {len(targets)} worker(s)" + ( ", restarting where a new version was installed" + (" ( and the container miners )" if containers else "") if restart else ", no restart"))
@@ -6251,8 +6283,8 @@ async def mirror_push_miners_auto() -> None:
                 for rig in targets:
                     names = container_miner_restart_names(rig)
                     if names and rig not in behind:
-                        _cv = ", ".join(sorted({str(v[rig]) for v in (miner_version_check.get("seen") or {}).values() if isinstance(v, dict) and rig in v}))
-                        await push_action_notice_to_ws(f"Auto miner update: {rig} container miner version is latest{' ' + _cv if _cv else ' ( version not known, not restarted )'}")
+                        _cv = [f"{n} up to date ( {v[rig]} )" for n, v in sorted((miner_version_check.get("seen") or {}).items()) if isinstance(v, dict) and rig in v]
+                        await push_action_notice_to_ws(f"{rig}: " + (", ".join(_cv) if _cv else "container miner version not known, not restarted") + " - [container]")
                     elif names:
                         await push_action_notice_to_ws(f"EXPERIMENTAL auto miner update: restarting the container miners on {rig} with sudo docker restart: {', '.join(names)} ( {behind[rig]} )", persist=True, fail=True)
                         await auto_send_watched("Auto miner update ( container miners )", [rig], "sudo docker restart " + " ".join(names), timeout=300)
