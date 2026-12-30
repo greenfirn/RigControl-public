@@ -13772,6 +13772,38 @@ function groupByAgentKind(names) {
 function groupSelectedByAgentKind() {
     return groupByAgentKind(selectedRigs);
 }
+const RAW_PUBLIC = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main";
+function updateAgentRawCmd(path, run) {
+    return `f=$(mktemp); curl -fsSL "${RAW_PUBLIC}/${path}" -o "$f" && echo "$(curl -fsSL ${RAW_PUBLIC}/SHA256SUMS | awk '$2=="${path}" {print $1}')  $f" | sha256sum -c - && ${run}; rc=$?; rm -f "$f"; (exit $rc)`;
+}
+// the extra updates of the Update Agent dialog: the server rewrites these links to its own copy of the update location ( the private repo ) when the worker scripts mirror is on
+const UPDATE_AGENT_EXTRAS = [
+    ["update-agent-x-scripts", "Miner scripts", () => updateAgentRawCmd("Miner-scripts/write-script-files.sh", 'bash "$f"')],
+    ["update-agent-x-miner-control", "Miner-control", () => updateAgentRawCmd("Miner-scripts/Miner-control/install.sh", 'sudo bash "$f"')],
+    ["update-agent-x-watchdog", "Watchdog", () => WD_INSTALL_CMD],
+];
+function updateAgentExtrasChosen() {
+    return UPDATE_AGENT_EXTRAS.filter(([id]) => document.getElementById(id)?.checked);
+}
+async function updateAgentExtraRefresh() {
+    let on = false;
+    try { on = !!(await (await fetch(`${API}/api/worker-mirror`)).json()).enabled; } catch (e) { /* server not reachable: the boxes stay off */ }
+    UPDATE_AGENT_EXTRAS.forEach(([id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.disabled = !on;
+        if (!on) el.checked = false;
+    });
+    const note = document.getElementById("update-agent-extra-note");
+    if (note) note.textContent = on ? "" : "Only through the server: tick Settings > Workers > Updates > Worker scripts ( download from this server ) first, it serves the private repo to the workers.";
+    updateAgentButtonsRefresh();
+}
+function updateAgentButtonsRefresh() {
+    const groups = groupSelectedByAgentKind();
+    const extra = updateAgentExtrasChosen().length > 0;
+    const autoBtn = document.getElementById("btn-update-agent-auto");
+    if (autoBtn) autoBtn.disabled = UPDATE_AGENT_KINDS.every(([k]) => !groups[k].length) && !(extra && groups.full.length);
+}
 function openUpdateAgentModal() {
     const n = selectedRigs.size;
     const text = document.getElementById("update-agent-text");
@@ -13785,8 +13817,8 @@ function openUpdateAgentModal() {
         box.textContent = "";
         lines.forEach((l) => { const div = document.createElement("div"); div.textContent = l; box.appendChild(div); });
     }
-    const autoBtn = document.getElementById("btn-update-agent-auto");
-    if (autoBtn) autoBtn.disabled = UPDATE_AGENT_KINDS.every(([k]) => !groups[k].length);
+    updateAgentButtonsRefresh();
+    updateAgentExtraRefresh();
     document.getElementById("update-agent-modal")?.classList.remove("hidden");
 }
 function closeUpdateAgentModal() {
@@ -13798,8 +13830,13 @@ function runUpdateAgentDetected(all) {
         return;
     }
     const groups = all ? groupByAgentKind(Object.keys(rigsState || {})) : groupSelectedByAgentKind();
-    const todo = UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length);
-    if (!todo.length) {
+    const extras = updateAgentExtrasChosen();
+    const todo = extras.length ? [] : UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length);   // any box ticked: only the ticked options, the agent is not updated
+    if (extras.length && !groups.full.length) {
+        alert("The extra updates ( miner scripts, Miner-control, watchdog ) need a full Linux agent worker: none of the chosen workers reported one.");
+        return;
+    }
+    if (!todo.length && !extras.length) {
         alert("None of the selected workers reported which agent it runs ( offline or no data ). Use Yes, No or Windows to force one.");
         return;
     }
@@ -13812,9 +13849,10 @@ function runUpdateAgentDetected(all) {
     if (all) {
         const list = (names) => names.length > 10 ? `${names.slice(0, 10).join(", ")}, +${names.length - 10} more` : names.join(", ");
         const lines = todo.map(([k, label]) => `${label} ( ${groups[k].length} ): ${list(groups[k])}`);
+        if (extras.length) lines.push(`${extras.map((x) => x[1]).join(", ")} on the full Linux agent workers ( ${groups.full.length} ), the agent is not updated`);
         if (groups.unknown.length) lines.push(`Skipped ( offline, no data ): ${list(groups.unknown)}`);
         closeUpdateAgentModal();
-        if (!window.confirm(`Update the agent on ALL workers ( selected or not )?\n\n${lines.join("\n")}\n\nThe agents keep your settings and restart when the update is done.`)) {
+        if (!window.confirm(`${extras.length ? extras.map((x) => x[1]).join(", ") : "Update the agent"} on ALL workers ( selected or not )?\n\n${lines.join("\n")}\n\n${extras.length ? "The miner services are not restarted." : "The agents keep your settings and restart when the update is done."}`)) {
             openUpdateAgentModal();
             return;
         }
@@ -13831,6 +13869,11 @@ function runUpdateAgentDetected(all) {
             setActionOutput(`Agent update started on ${sum.workers} workers - ${sum.ok} OK, ${sum.failed} failed. The agents restart when their update is done.`);
         }
     };
+    extras.forEach(([, label, build]) => {
+        cmdModalRigOverride = groups.full;
+        setActionOutputLabel(`Updating ${label} on {n}`);
+        sendDirect(build(), { started: true, terse: true, note: `${label} is updated on the worker` });
+    });
     todo.forEach(([k, , key, label]) => {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
@@ -26853,6 +26896,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-action-shutdown")?.addEventListener("click", actionShutdown);
     document.getElementById("btn-update-agent")?.addEventListener("click", actionUpdateAgent);
     document.getElementById("btn-update-agent-auto")?.addEventListener("click", () => runUpdateAgent("auto"));
+    UPDATE_AGENT_EXTRAS.forEach(([id]) => document.getElementById(id)?.addEventListener("change", updateAgentButtonsRefresh));
     document.getElementById("btn-update-agent-all")?.addEventListener("click", () => runUpdateAgent("all"));
     document.getElementById("btn-update-agent-cancel")?.addEventListener("click", closeUpdateAgentModal);
     document.getElementById("btn-apply-mismatch-yes")?.addEventListener("click", () => applyToMismatchResolve && applyToMismatchResolve("yes"));

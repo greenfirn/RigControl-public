@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent dialog: also update Miner scripts, Miner-control and the Watchdog ( through the private repo )
+
+**What:** three checkboxes under the agent text: Miner scripts ( `Miner-scripts/write-script-files.sh` ), Miner-control ( `install.sh`, keeps the conf, no service restart ) and Watchdog ( the existing install command ). With any box ticked Update / Update all send only the ticked options to the full Linux agent workers and the agent is NOT updated ( nothing ticked: the agent update as before ). The commands use the public raw links, which the server rewrites to its own copy of the update location ( the private repo ), so the boxes are only enabled when Settings > Workers > Updates > "Worker scripts: download from this server" is on; otherwise they stay off with a note. Update all lists them in its confirmation.
+
+**Verified:** `node --check static/js/app.js`, HTML nesting check. NOT run: a send to a worker, the rewritten commands, the dialog in a browser.
+
+**Note:** the miner scripts update does not restart the miner services ( restart them yourself ), same for Miner-control.
+
 ## Miner versions: "Only check running miners" under "Miners to update:"
 
 **What:** new checkbox ( saved with Apply as `running_only` in `/api/miner-version-check`, both servers ). Ticked: only the miners the workers report as running are looked up ( and bumped in miners.json when the auto miner update is on ), the "Miners to update:" list is disabled and not used ( `_miner_skip()` returns nothing ). Off: as before, with the auto miner update on every miner of miners.json that is ticked in the list.
