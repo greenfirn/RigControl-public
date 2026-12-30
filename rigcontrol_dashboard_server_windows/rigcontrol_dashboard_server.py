@@ -5622,7 +5622,7 @@ def mirror_rewrite(command: str) -> str:
     """Command for the workers with every download pointed at this server"""
     base = mirror_base_url()
     for wcmd in ("windows.agent.update", "windows.agent.check"):
-        if command.strip().startswith(wcmd):
+        if re.match(r"^" + re.escape(wcmd) + r"(\s|$)", command.strip()):   # the command itself, not windows.agent.update.log
             return wcmd + " " + base
     out = command.replace(MIRROR_RAW, base)
     pre = ('[ -f /etc/rigcontrol/ca.crt ] || { echo "mirror update: /etc/rigcontrol/ca.crt is missing on this worker ( copy the server ca.crt there ), nothing was done"; exit 1; }\n'
@@ -5643,7 +5643,7 @@ def mirror_wants(command: str) -> bool:
         return False   # a private Update location is downloaded directly on the worker with the token read there ( server_update_rewrite )
     if not worker_mirror.get("enabled"):
         return False
-    if c.strip().startswith(("windows.agent.update", "windows.agent.check")):
+    if re.match(r"^windows\.agent\.(update|check)(\s|$)", c.strip()):   # not windows.agent.update.log
         return " " not in c.strip()
     return MIRROR_RAW in c
 def _probe_location(repo: str, branch: str) -> Tuple[bool, str]:

@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Fix: Windows agent update through the server mirror failed with SEC_E_UNTRUSTED_ROOT
+
+**What:** Update Agent > Windows with "download from this server" on ran `update-run.bat` with `CURL_CA_BUNDLE` set, but Windows `curl.exe` uses schannel ( the Windows certificate store ) and ignores that variable, so every download failed with "SEC_E_UNTRUSTED_ROOT" ( seen in update.log ). `start_agent_update()` now also puts `--cacert <ca.crt>` into `RIGCONTROL_CURL_OPTS`, which `get-update.bat` and `update.bat` already pass to curl.
+**Verified:** `ast.parse` of the agent. Not run on a Windows worker.
+**Note:** The fix is in the agent file, so a worker that has the old agent must be updated once the old way ( run `update.bat` in the agent folder, it downloads from GitHub ). If curl on the worker is too old for `--cacert` with schannel ( before 7.60 ), import the CA once instead: `certutil -addstore -f Root C:\rigcontrol\ca.crt` ( administrator ).
+
+## Fix: windows.agent.update.log started an update when the worker mirror is on
+
+**What:** `mirror_wants()` / `mirror_rewrite()` matched commands that merely start with `windows.agent.update` / `windows.agent.check`, so `windows.agent.update.log` ( the update log read ) was rewritten into `windows.agent.update <mirror address>` and started another update ( overwriting `update.log` ). They now match the command word exactly ( followed by a space or the end ). Both servers.
+**Verified:** `ast.parse` of both servers. Not run against a live server.
+**Note:** Needs the server update ( `--update --all` ). Until then read the log with `cat update.log`.
+
 ## Logs / config: Scheduler schedule and Scheduler log
 
 **What:** Two new entries in the Logs / config viewer: "Scheduler schedule" ( the rigcontrol-scheduler.json of the worker ) and "Scheduler log" ( `journalctl -u rigcontrol_scheduler.service` on Ubuntu ). On Windows the schedule is read from the miner-control folder and the log is the agent's log lines tagged `[Scheduler]` ( started, applying, schedule ended, restart results ).

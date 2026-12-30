@@ -642,7 +642,8 @@ def start_agent_update(base=None):
         ca = MQTT_CA_FILE or r"C:\rigcontrol\ca.crt"
         if not os.path.isfile(ca):
             return 1, f"mirror update: {ca} is missing on this worker ( copy the server ca.crt there ), nothing was done"
-        lines += [f'set "RIGCONTROL_RAW_BASE={base}"', f'set "CURL_CA_BUNDLE={ca}"', 'set "RIGCONTROL_CURL_OPTS=--ssl-no-revoke"',
+        # Windows curl.exe uses schannel ( the Windows certificate store ) and ignores CURL_CA_BUNDLE: the CA is passed with --cacert
+        lines += [f'set "RIGCONTROL_RAW_BASE={base}"', f'set "CURL_CA_BUNDLE={ca}"', f'set "RIGCONTROL_CURL_OPTS=--ssl-no-revoke --cacert "{ca}""',
                   f"echo == downloading from the dashboard server mirror =="]
     if os.path.exists(getter):
         lines += ['call "get-update.bat" --nopause', "echo == get-update.bat finished, errorlevel %errorlevel% =="]
