@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Themes: Border box styled like the other info panel fields
+
+**What:** The Border number box of the info panel style row uses the same field style as the dropdowns next to it ( `cmd-select` ), 4.5em wide.
+**Verified:** Not looked at in a browser.
+
 ## Config wizard: insert a container name on the Container miners page
 
 **What:** On the agent.conf wizard page "Container miners" a dropdown "Insert container name..." appears right after the Cancel button, listing the containers the current worker reports. Picking one inserts its name at the cursor position of the field that was last used ( comma separated; the MINER_CONTAINER_CONTAINS field when none was used, the 1/0 RESTRICT field is skipped ), then the dropdown goes back to its title.
@@ -53,7 +58,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Themes: info panel border darkness
 
-**What:** New "Border" number box ( up / down arrows, 0 - 10 ) in the info panel style row of the theme editor. 0 = no border, 1 = the theme's panel border ( default, nothing changes ), 2 - 10 = that border mixed with more black ( 11 % per step ). Saved with the panel style, exported and loaded with the theme ( `infoPanelBorder` ), plus a colour picker next to it ( ✕ = the theme's panel border colour, `infoPanelBorderColor` in the theme; the darkness mixes black into the chosen colour ), applied through `--stat-panel-border-width` / `--stat-panel-border-color` on `.stat-panel`.
+**What:** New "Border" number box ( up / down arrows, 0 - 10 ) in the info panel style row of the theme editor. 0 = no border, 1 = the theme's panel border ( default, nothing changes ), 2 - 10 = that border ( the existing panel border colour of the theme ) mixed with more black ( 11 % per step ). Saved with the panel style, exported and loaded with the theme ( `infoPanelBorder` ), applied through `--stat-panel-border-width` / `--stat-panel-border-color` on `.stat-panel`.
 **Verified:** `node --check static/js/app.js`. Not looked at in a browser.
 
 ## Back buttons of the other tabs read "← Overview"
