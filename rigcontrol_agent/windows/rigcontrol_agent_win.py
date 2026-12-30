@@ -773,6 +773,9 @@ def translate_linux_command(command):
         low = unit.lower()
         if "rigcontrol-agent" in low:
             return 0, "\n".join(list(_LOG_BUFFER)[-n:])
+        if "rigcontrol_scheduler" in low:
+            lines = [l for l in _LOG_BUFFER if "[Scheduler]" in l]
+            return 0, "\n".join(lines[-n:]) or "no scheduler lines yet ( the scheduler logs when it starts and when it applies or ends a schedule )"
         mm = re.search(r"miner-control_(cpu|gpu|aux)", low)
         if mm:
             tag = mm.group(1) + ":"

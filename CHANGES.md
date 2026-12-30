@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Logs / config: Scheduler schedule and Scheduler log
+
+**What:** Two new entries in the Logs / config viewer: "Scheduler schedule" ( the rigcontrol-scheduler.json of the worker ) and "Scheduler log" ( `journalctl -u rigcontrol_scheduler.service` on Ubuntu ). On Windows the schedule is read from the miner-control folder and the log is the agent's log lines tagged `[Scheduler]` ( started, applying, schedule ended, restart results ).
+**Verified:** `node --check static/js/app.js`, `ast.parse` of the agent. Not run on a worker.
+**Note:** The Windows part needs the Windows agent update, then rerun `tools\make-sha256sums.bat`.
+
 ## Windows agent: scheduler ( install / remove service, save schedule, save and start )
 
 **What:** The Windows agent now answers the Scheduler tab like the Ubuntu agent. New module `miner-control/rigcontrol_scheduler_win.py`, called from the agent next to the fan control: "Install service" marks the scheduler installed ( not started ), "Save and start scheduler" saves the schedule ( `miner-control/rigcontrol-scheduler.json` ) and starts it, "Save schedule" only saves ( a running scheduler picks it up within 10 s ), "Remove service" stops it and marks it not installed ( schedule and state files kept ), Load schedule from worker reads the file. The scheduler is a thread of the agent ( no Windows service or task ), started again at agent start when it was installed and started. It uses the same rules as `rigcontrol_scheduler.sh`: it writes the scheduled flightsheet into `rig-<slot>.json`, restarts the slot with Miner-control, and at the end puts the previous flightsheet back ( restart, or stop when the slot was not running before ). `update.bat` and `update-files.bat` download the new file, `windows.agent.check` compares it, the README line is updated.
