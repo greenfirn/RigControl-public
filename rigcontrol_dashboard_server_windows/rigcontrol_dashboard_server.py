@@ -6220,6 +6220,10 @@ async def auto_send_watched(label: str, rigs: List[str], command: str, timeout: 
         text = f"{label} - {rig}: " + ("OK" if ok else f"failed ( exit {rc} )")
         digest = _auto_reply_digest(data.get("stdout") or "", data.get("stderr") or "")
         note = (notes or {}).get(rig)
+        if ok and mres and int(mres.group(1)) == 0 and int(mres.group(4)) == 0:
+            if not waiting:
+                done.set()
+            return   # a miner install that changed nothing and did not fail: no line for this worker
         spawn_bg(push_action_notice_to_ws(text + (f": {digest}" if digest else "") + (f" | {note}" if note else ""), fail=not ok))
         if not waiting:
             done.set()

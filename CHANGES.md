@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Auto miner update: a worker line only when something was installed or it failed
+
+**What:** `auto_send_watched()` posted one Action Output line per worker reply. A miner install reply ( it has the `RESULT: updated=n ...` line ) with `updated=0` and `failed=0` and exit 0 now posts no line; the "done: N OK, ..." summary still counts it. Failures, installs that changed something, and replies to other commands ( container restart etc. ) are shown as before. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run against real workers.
+
 ## Auto miner update: no "N up to date, M version not known" line when nobody is behind
 
 **What:** that line only repeated the per worker check lines when no worker was behind. It is now posted only when some workers get the install and others are skipped; with nobody behind only "no worker is behind, nothing to install" is shown. Both servers.
