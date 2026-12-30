@@ -12408,3 +12408,5 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 #worker-detail .wiz-footer #btn-wiz-cancel:hover, #worker-detail .wiz-footer #btn-wiz-prev:hover, #worker-detail .wiz-footer #btn-wiz-next:hover { background: var(--button-send-hover-bg); }
 #worker-detail .wiz-footer #btn-wiz-prev:disabled { opacity: 0.5; cursor: not-allowed; }
 .wiz-footer .wdconfig-status { margin-right: 0; flex: 1 1 auto; }
+/* the "← Overview" back button of the other full-page tabs: same text size as the worker panel's */
+.tab-back-btn, .profit-back { font-size: 14px; }
