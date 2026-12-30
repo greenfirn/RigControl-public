@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner versions: Check now no longer reports miners left out in "Miners to update"
+
+**What:** `miner_check_report()` (the lines Check now prints) listed every miner a worker runs, so a miner unticked in "Miners to update:" showed up as "could not check the latest version". It now leaves those miners out (both servers). The check itself already skipped them.
+
+**Verified:** `ast.parse` of both servers. NOT run on a live server.
+
+**Note:** Check now uses the list as last saved: untick a miner, press Apply, then Check now.
+
 ## Settings > Server > Backups: "Import missing entries only" after the radios
 
 **What:** the checkbox moved from before Restore to the Local / DynamoDB line, right after the radios.

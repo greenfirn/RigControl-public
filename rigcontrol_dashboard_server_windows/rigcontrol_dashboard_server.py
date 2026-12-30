@@ -3782,7 +3782,8 @@ def miner_check_report():
     with known_rigs_lock:
         rig_names = sorted(known_rigs)
     latest = _latest_versions()
-    seen = miner_version_check.get("seen") or {}
+    _skip = set(str(x) for x in (miner_version_check.get("skip_miners") or []))
+    seen = {n: v for n, v in (miner_version_check.get("seen") or {}).items() if n not in _skip}   # miners left out in "Miners to update" are not reported
     out = []
     for rig in rig_names:
         if rig_excluded(rig):
