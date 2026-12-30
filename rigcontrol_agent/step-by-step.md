@@ -209,17 +209,21 @@ for a miner that runs in a docker container, for example an OctaSpace idle job (
 
 **api port:** there is no flightsheet for it, so give the agent the port in `/etc/rigcontrol/rigcontrol-agent.conf` ( `WILDRIG_API_HOST` / `WILDRIG_API_PORT` and so on, `wildrig-ng` is its own miner with `WILDRIG_NG_API_HOST` / `WILDRIG_NG_API_PORT`, and falls back to the `WILDRIG_` lines when its own are not set ). for a container miner these lines are used first, a flightsheet miner keeps its flightsheet port, so both can use different ports. the quickest way: Settings > Miners > **Copy api cmd**, run what it copies on the worker ( it updates the lines that exist and adds the missing ones ). the api has to be reachable from the host ( host network, or a published port ) and the miner inside has to have its api switched on.
 
-**idle mining container name filtering:** every container whose image matches a known miner counts as a mining container, including rental containers that happen to run one. to limit it to your idle container set a name filter in `rigcontrol-agent.conf` ( comma separated words, no case, read live, no restart, empty = every container ):
+**idle mining container names ( restrict ):** an idle mining container, for example an OctaSpace `octa_idle_job`, is told apart from a rental container that happens to run a known miner image ( and may have open ports ) by its name. in `rigcontrol-agent.conf` ( comma separated words, no case ):
 
 ```
+MINER_CONTAINER_RESTRICT=1
 MINER_CONTAINER_STARTS_WITH=octa_idle_job
 ```
 
+* `MINER_CONTAINER_RESTRICT`: **on by default** ( `1` ). only a running container whose name is in the lists is accepted as a mining container. `0` = every container counts, the lists are ignored
 * `MINER_CONTAINER_CONTAINS`: the container name contains one of the words
 * `MINER_CONTAINER_STARTS_WITH`: the container name starts with one of the words
-* with a filter set, a container whose name matches neither is ignored: no miner is detected for it and no api calls are made to it. with no matching container running the agent does not look for a miner in docker at all
-* a miner started on the host ( flightsheet, screen ) is not affected by the filter
-* every miner detection ( each telemetry collection ) the agent logs which filter it uses while a known miner container is running: `[Telemetry] container name filter ( MINER_CONTAINER_STARTS_WITH=octa_idle_job ): mining container: octa_idle_job_286; ignored: rental_gminer`, `( none, every container counts )` when no filter is set, `mining container: none, no miner is looked for in docker` when none matches. with a filter set and no known miner container running it logs `no known miner container running`, with no filter and no container nothing
-* the install and update template has both lines commented out ( `#MINER_CONTAINER_STARTS_WITH=octa_idle_job` ), remove the `#` to turn the filter on. an update does not turn it on
+* with the restriction on, a container that is in neither list is ignored: no miner is detected for it, no api calls are made to it and no stats are taken from it, so a worker rental with open ports is never reported as a miner. **both lists empty = no container is accepted at all**, the agent does not look for a miner in docker
+* the watchdog action **Restart: Docker** only restarts a container that is in the lists ( the row's own keyword has to match as well ), the others are logged as `[docker-restart] not restarted, not in MINER_CONTAINER_CONTAINS ...`
+* a miner started on the host ( flightsheet, screen ) is not affected
+* the docker list of the worker row still shows every container
+* every miner detection ( each telemetry collection ) the agent logs which restriction it uses while a known miner container is running: `[Telemetry] container name filter ( MINER_CONTAINER_STARTS_WITH=octa_idle_job ): mining container: octa_idle_job_286; ignored: ...`
+* the install and update template has `MINER_CONTAINER_RESTRICT=1` and `MINER_CONTAINER_STARTS_WITH=octa_idle_job`. **an agent that is updated without a list in its conf accepts no container miner until a list is set**
 
 **when the api does not answer:** a container miner that does not answer is asked every poll for 120 s ( the api needs time to start ), then the agent stops asking until the container changes ( a new container, or the same one restarted so its start time / uptime changes ) or `rigcontrol-agent.conf` is edited. it logs `api in the container failed` once and the dashboard shows the error. a flightsheet miner is asked every poll as before.

@@ -1095,6 +1095,15 @@ def _write_mining_algo_counts():
         os.replace(tmp_path, MINING_ALGO_COUNTS_PATH)
     except Exception as e:
         log(f"[mining] Error writing algo counts to {MINING_ALGO_COUNTS_PATH}: {e}")
+def miner_container_allowed(name):
+    """MINER_CONTAINER_RESTRICT ( rigcontrol-agent.conf, default on ): only a container named in MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH counts as a mining container, both lists empty = none. 0 = every container"""
+    cfg = _load_kv_conf(AGENT_CONF_PATH)
+    if str(cfg.get("MINER_CONTAINER_RESTRICT", "")).strip().lower() in ("0", "false", "no", "off"):
+        return True
+    words = lambda key: [w.lower() for w in re.split(r"[,\s]+", str(cfg.get(key, ""))) if w]
+    contains, starts = words("MINER_CONTAINER_CONTAINS"), words("MINER_CONTAINER_STARTS_WITH")
+    n = (name or "").lower()
+    return any(w in n for w in contains) or any(n.startswith(w) for w in starts)
 def restart_docker_containers(algo, keyword=""):
     """ACTION_RESTART_DOCKER: restarts the running docker container(s) whose name has the keyword of a [docker=keyword:...] row"""
     kw = (keyword or split_conf_key(algo)[1] or "").lower()
@@ -1105,6 +1114,10 @@ def restart_docker_containers(algo, keyword=""):
         log(f"[docker-restart] '{algo}' has no container name or image keyword - nothing to restart")
         return []
     names = [n for n, i in docker_containers() if container_matches(kw, n, i)]
+    skipped = [n for n in names if not miner_container_allowed(n)]
+    if skipped:
+        log(f"[docker-restart] not restarted, not in MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH ( MINER_CONTAINER_RESTRICT is on ): {', '.join(skipped)}")
+        names = [n for n in names if n not in skipped]
     if not names:
         log(f"[docker-restart] no running container matches '{kw}' ( name~image ) - nothing to restart")
         return []

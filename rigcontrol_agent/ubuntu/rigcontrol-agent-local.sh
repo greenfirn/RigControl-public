@@ -27,8 +27,9 @@ COMMAND_SIGN_REQUIRE=0
 MIN_TELEMETRY_PULL_INTERVAL_SECONDS=5
 TELEMETRY_SHARE_SECONDS=5
 API_DISCOVERY=0
+MINER_CONTAINER_RESTRICT=1
 #MINER_CONTAINER_CONTAINS=
-#MINER_CONTAINER_STARTS_WITH=octa_idle_job
+MINER_CONTAINER_STARTS_WITH=octa_idle_job
 OSN_PRIMARY=0
 #OSN_ALLOW_MISSING_GPU_STATS=1
 #DOCKER_SKIP_GPU_STATS=0
@@ -79,7 +80,8 @@ KERYX_MINER_SUPR_API_PORT=3338
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # TELEMETRY_SHARE_SECONDS: (default 5, 0 = off) the agent and the watchdog share one telemetry collection newer than this many seconds, one lock so only one of them runs the GPU tools at a time
 # API_DISCOVERY: (default 0) 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate; 0 = only the ports from the flightsheet / rigcontrol-agent.conf
-# MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH: (default empty = every container) words ( comma separated, no case ) in the name of the container the miner runs in, e.g. octa_idle_job. When set, the agent only treats a running container whose name contains / starts with one of them as a mining container ( api calls, container miner detection ), no matching container = no miner is looked for in docker
+# MINER_CONTAINER_RESTRICT: (default 1) 1 = only a running container whose name is in the two lists below is accepted as a mining container ( api calls, stats, container miner detection, the watchdog Restart Docker ), so an empty list accepts no container and a rental container with open ports is never looked at; 0 = every container counts, the lists are ignored
+# MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH: (default empty) idle mining container names, words ( comma separated, no case ): a container whose name contains / starts with one of them is accepted while MINER_CONTAINER_RESTRICT is 1, e.g. octa_idle_job
 # OSN_PRIMARY: (default 0) 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # OSN_ALLOW_MISSING_GPU_STATS: (default 1) with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
 # DOCKER_SKIP_GPU_STATS: (default 0) 1 = skip GPU stats while a non-miner docker container is running

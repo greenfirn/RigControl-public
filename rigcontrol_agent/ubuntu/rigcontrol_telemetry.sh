@@ -29,7 +29,8 @@ import shutil
 # MIN_TELEMETRY_PULL_INTERVAL_SECONDS: minimum seconds between telemetry pulls
 # MQTT_TLS (default 1): 1 = encrypted broker connection (BROKER_PORT = broker TLS port, 8883), 0 = plain MQTT (BROKER_PORT 1883); MQTT_CA_FILE, MQTT_CLIENT_CERT / MQTT_CLIENT_KEY, MQTT_TLS_INSECURE
 # API_DISCOVERY (default 0): 1 = when a custom miner or unknown binary has no api port set (or the set port gives no stats), look at the TCP ports the miner listens on, use the first JSON api with a hashrate; 0 = only the ports from the flightsheet / rigcontrol-agent.conf
-# MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH (default empty = every container): comma separated words (no case) in the name of the container the miner runs in, e.g. octa_idle_job; when set, only a running container whose name contains / starts with one of them is treated as a mining container (api calls, container miner detection), no match = no miner is looked for in docker
+# MINER_CONTAINER_RESTRICT (default 1): 1 = only a running container whose name is in the lists below is accepted as a mining container (api calls, stats, container miner detection), so an empty list accepts no container at all and a rental container with open ports is never looked at; 0 = every container counts, the lists are ignored
+# MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH (default empty): comma separated words (no case) in the name of the idle mining container, e.g. octa_idle_job; a container whose name contains / starts with one of them is accepted when MINER_CONTAINER_RESTRICT is on
 # OSN_PRIMARY (default 0): 1 = GPU + CPU/memory from OctaSpace osn only, no local GPU fallback; 0 = ignore osn, collect locally
 # TELEMETRY_SHARE_SECONDS (default 5, 0 = off): the agent and the watchdog share one telemetry collection newer than this many seconds ( one lock, one GPU tool call at a time )
 # OSN_ALLOW_MISSING_GPU_STATS (default 1): with osn, also fetch what it leaves out without nvidia-smi (mem temp, lspci/proc); the start-up read happens regardless
@@ -1054,21 +1055,29 @@ def _docker_miner_for(image, name):
         if pattern in image_l or pattern in name_l:
             return miner_name
     return None
+def _miner_container_restrict():
+    """MINER_CONTAINER_RESTRICT ( rigcontrol-agent.conf, default on ): only containers named in MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH are accepted as mining containers"""
+    v = _read_agent_conf_val("MINER_CONTAINER_RESTRICT").strip().strip("\"'").strip().lower()
+    return v not in ("0", "false", "no", "off")
 def _miner_container_filter_text():
     parts = []
+    if not _miner_container_restrict():
+        return "MINER_CONTAINER_RESTRICT=0"
     for key in ("MINER_CONTAINER_CONTAINS", "MINER_CONTAINER_STARTS_WITH"):
         v = _read_agent_conf_val(key).strip().strip("\"'").strip()
         if v:
             parts.append(f"{key}={v}")
-    return " ".join(parts)
+    return " ".join(parts) or "MINER_CONTAINER_RESTRICT=1, both lists empty"
 def _miner_container_name_ok(name):
-    """MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH ( rigcontrol-agent.conf, comma separated, no case ): when set, only a container whose name matches counts as a mining container, empty = every container"""
+    """MINER_CONTAINER_RESTRICT ( default on ): only a container whose name matches MINER_CONTAINER_CONTAINS / MINER_CONTAINER_STARTS_WITH ( rigcontrol-agent.conf, comma separated, no case ) is accepted as a mining container, both lists empty = no container is accepted. MINER_CONTAINER_RESTRICT=0: every container is accepted"""
+    if not _miner_container_restrict():
+        return True
     def _words(key):
         return [w.lower() for w in re.split(r"[,\s]+", _read_agent_conf_val(key).strip().strip("\"'")) if w]
     contains = _words("MINER_CONTAINER_CONTAINS")
     starts = _words("MINER_CONTAINER_STARTS_WITH")
     if not contains and not starts:
-        return True
+        return False
     n = (name or "").lower()
     return any(w in n for w in contains) or any(n.startswith(w) for w in starts)
 def _docker_published_miners():
@@ -2497,7 +2506,7 @@ def _container_miner_families():
     flt = _miner_container_filter_text()
     msg = ""
     if used or ignored:
-        msg = f"[Telemetry] container name filter ( {flt or 'none, every container counts'} ): mining container: {', '.join(sorted(used)) or 'none, no miner is looked for in docker'}" + (f"; ignored: {', '.join(sorted(ignored))}" if ignored else "")
+        msg = f"[Telemetry] container name filter ( {flt} ): mining container: {', '.join(sorted(used)) or 'none, no miner is looked for in docker'}" + (f"; ignored: {', '.join(sorted(ignored))}" if ignored else "")
     elif flt:
         msg = f"[Telemetry] container name filter ( {flt} ): no known miner container running"
     _container_miner_cache["msg"] = msg

@@ -1,5 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Agent: MINER_CONTAINER_RESTRICT, only containers in the idle mining lists are accepted
+
+**What:** New `MINER_CONTAINER_RESTRICT` in `rigcontrol-agent.conf`, **on by default**, above the `MINER_CONTAINER_*` lines. With it on only a running container whose name is in `MINER_CONTAINER_CONTAINS` / `MINER_CONTAINER_STARTS_WITH` is accepted as a mining container (miner api calls, stats, container miner detection) and an empty list accepts no container at all, so a worker rental container with open ports is never polled or reported as a miner. `MINER_CONTAINER_RESTRICT=0` = every container counts, the lists are ignored. The watchdog action Restart: Docker only restarts containers in the lists (logs `[docker-restart] not restarted, not in MINER_CONTAINER_CONTAINS ...`). Both telemetry scripts (`rigcontrol_telemetry.sh`, `-exclude.sh`), `rigcontrol_watchdog.py` / `.sh`, the conf template (`rigcontrol-agent-local.sh`: `MINER_CONTAINER_RESTRICT=1` and `MINER_CONTAINER_STARTS_WITH=octa_idle_job` now active), the agent.conf option list of the dashboard (three new entries with tooltips), `step-by-step.md` and IMPORTANT-UPDATES.md. The worker docker list still shows every container.
+
+**Verified:** Python of both telemetry scripts and both watchdog files parses; the new name check tried with an empty list (nothing accepted), a starts with list, a contains list and the flag off; `bash -n` of the conf template; `node --check`. Not run on a worker with docker. **Breaking by design:** an updated agent whose conf has no list accepts no container miner until `MINER_CONTAINER_STARTS_WITH=...` is added. `copy-paste-update.sh` is a generated bundle and was not regenerated (run `generate-copy-paste-update.bat`).
+
+**Not done:** the Windows agent has no docker containers, nothing changed there.
+
 ## Settings: footer toolbar inside the content column, as wide as the content
 
 **What:** The footer toolbar was a separate outlined box under the dialog body, shifted right of the sidebar by a margin, so it did not line up with the sidebar and the content above it. It is now the last element of the content column (right of the sidebar): it reaches over the content padding to both edges of the column with one grey line on top and no box of its own, so it is exactly as wide as the content above it and the sidebar runs down to the bottom of the dialog beside it. The older margin / padding rules for the footer are overridden.
