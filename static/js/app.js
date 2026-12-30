@@ -13801,8 +13801,8 @@ function actionEnable() {
     }
     let label, command;
     if (scEnabled) {
-        label = "Enabling the scheduler (starts on boot)";
-        command = SCHED_GUARD_PREFIX + "sudo systemctl enable rigcontrol_scheduler.service" + SCHED_GUARD_SUFFIX;
+        label = "Enabling and starting the scheduler (starts on boot)";
+        command = SCHED_GUARD_PREFIX + "sudo systemctl enable rigcontrol_scheduler.service; sudo systemctl start rigcontrol_scheduler.service" + SCHED_GUARD_SUFFIX;
     } else if (wdEnabled) {
         label = "Enabling watchdog (starts on boot)";
         command = 'sudo systemctl enable "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"';
@@ -13830,8 +13830,8 @@ function actionDisable() {
     }
     let label, command;
     if (scEnabled) {
-        label = "Disabling the scheduler (won't start on boot)";
-        command = SCHED_GUARD_PREFIX + "sudo systemctl disable rigcontrol_scheduler.service" + SCHED_GUARD_SUFFIX;
+        label = "Disabling and stopping the scheduler (won't start on boot)";
+        command = SCHED_GUARD_PREFIX + "sudo systemctl disable rigcontrol_scheduler.service; sudo systemctl stop rigcontrol_scheduler.service" + SCHED_GUARD_SUFFIX;
     } else if (wdEnabled) {
         label = "Disabling watchdog (won't start on boot)";
         command = 'sudo systemctl disable "${WATCHDOG_SERVICE_NAME:-rigcontrol_watchdog.service}"';

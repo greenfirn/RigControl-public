@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## SC Disable stops the scheduler ( the badge goes away ), Enable starts it
+
+**What:** With the SC toggle on, Disable only turned off the start at boot and left the scheduler running, so the "sc" badge stayed. Disable now also stops the service ( `systemctl disable` + `systemctl stop`; the schedules it applied stay as they are ), Enable also starts it. The badge shows while the service runs. The Windows scheduler module answers both ( enable starts the scheduler thread, disable stops it ), the check order was changed so the combined commands are not taken for a plain start or for Remove service.
+**Verified:** `node --check static/js/app.js`, `ast.parse`; the Windows module ran enable + start, disable + stop and Remove service on a copy. Not run on a worker.
+**Note:** Windows agent update needed for the Windows part. Rerun `tools\make-sha256sums.bat`.
+
 ## Action bar: SC / WD grouped like ALL / CPU / GPU / AUX
 
 **What:** ALL, CPU, GPU, AUX are one group ( 6px between the buttons, the gap of `#filter-bar` ), SC and WD the next one with the same 6px between them, and the groups ( modes, SC + WD, the filters after WD ) are 12px apart ( the 6px gap + a 6px margin ). Only margins of `.sc-enable-toggle` / `.wd-enable-toggle` changed.

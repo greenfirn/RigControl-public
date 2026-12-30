@@ -311,6 +311,19 @@ def handle(command):
     if "rigcontrol_scheduler.py --pause" in c:
         ended = pause()
         return 0, "scheduler stopped" + ( f", schedules ended like their window ending: {', '.join(ended)}" if ended else ", no schedule was applied, nothing to end" )
+    if re.search(r"systemctl\s+enable\s+rigcontrol_scheduler\.service", c):
+        if not service_state()["installed"]:
+            return 1, "scheduler service is not installed on this worker, use Install service first"
+        _save_service(True, True)
+        started_thread = start() if re.search(r"systemctl\s+start\s+rigcontrol_scheduler\.service", c) else ""
+        return 0, "scheduler service enabled ( starts with the agent )" + ( f", {started_thread}" if started_thread else "" )
+    if re.search(r"systemctl\s+disable\s+rigcontrol_scheduler\.service", c):
+        st = service_state()
+        _save_service(st["installed"], False)
+        if re.search(r"systemctl\s+stop\s+rigcontrol_scheduler\.service", c):
+            stop()
+            return 0, "scheduler service disabled and stopped ( the schedules it applied stay as they are )"
+        return 0, "scheduler service disabled ( does not start with the agent, a running one keeps running )"
     if "rigcontrol_scheduler.py --resume" in c or re.search(r"systemctl\s+start\s+rigcontrol_scheduler\.service", c):
         if not service_state()["installed"]:
             return 1, "scheduler service is not installed on this worker, use Install service first"
@@ -325,16 +338,6 @@ def handle(command):
             return 1, "scheduler service is not installed on this worker, use Install service first"
         stop()
         return 0, "scheduler service restarted ( " + start() + " )"
-    if re.search(r"systemctl\s+enable\s+rigcontrol_scheduler\.service", c):
-        s = service_state()
-        if not s["installed"]:
-            return 1, "scheduler service is not installed on this worker, use Install service first"
-        _save_service(True, True)
-        return 0, "scheduler service enabled ( starts with the agent )"
-    if re.search(r"systemctl\s+disable\s+rigcontrol_scheduler\.service", c):
-        s = service_state()
-        _save_service(s["installed"], False)
-        return 0, "scheduler service disabled ( does not start with the agent, a running one keeps running )"
     if "disable --now rigcontrol_scheduler.service" in c:
         return 0, remove()
     if "rigcontrol_scheduler.sh" in c:
