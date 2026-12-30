@@ -80,4 +80,4 @@ Not tested on a real rig: the graceful miner stop and the console read from insi
   test it ( as administrator ):  python py-nvtool.py -i 0     ( prints the GPU's clocks, offsets, power limit and fans )
   the agent finds py-nvtool.py in its own folder, or set PY_NVTOOL_PATH in rigcontrol_agent.conf. fan control through NVML
   needs a driver that allows it on Windows, this has not been tried.
-* not done yet: overclocks, fans, scheduler and the other miner-control features of the Ubuntu workers.
+* not done yet: overclocks, fans and the other miner-control features of the Ubuntu workers.

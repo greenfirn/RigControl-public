@@ -130,13 +130,15 @@ if "%LOCAL%"=="1" (
         )
     )
     mkdir "%UPD%\miner-control" >nul 2>&1
-    curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py" -o "%UPD%\miner-control\rigcontrol_miner_control_win.py"
-    if errorlevel 1 (
-        echo FAILED to download miner-control\rigcontrol_miner_control_win.py
-        set "DLFAIL=1"
-    ) else (
-        call :verify "miner-control\rigcontrol_miner_control_win.py" "rigcontrol_agent/windows/miner-control/rigcontrol_miner_control_win.py"
-        if errorlevel 1 set "DLFAIL=1"
+    for %%N in (rigcontrol_miner_control_win.py rigcontrol_scheduler_win.py) do (
+        curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/rigcontrol_agent/windows/miner-control/%%N" -o "%UPD%\miner-control\%%N"
+        if errorlevel 1 (
+            echo FAILED to download miner-control\%%N
+            set "DLFAIL=1"
+        ) else (
+            call :verify "miner-control\%%N" "rigcontrol_agent/windows/miner-control/%%N"
+            if errorlevel 1 set "DLFAIL=1"
+        )
     )
     mkdir "%UPD%\fan" >nul 2>&1
     for %%N in (rigcontrol_fan_control_win.py rigcontrol_fan_curve_win.py) do (

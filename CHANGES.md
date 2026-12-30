@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: scheduler ( install / remove service, save schedule, save and start )
+
+**What:** The Windows agent now answers the Scheduler tab like the Ubuntu agent. New module `miner-control/rigcontrol_scheduler_win.py`, called from the agent next to the fan control: "Install service" marks the scheduler installed ( not started ), "Save and start scheduler" saves the schedule ( `miner-control/rigcontrol-scheduler.json` ) and starts it, "Save schedule" only saves ( a running scheduler picks it up within 10 s ), "Remove service" stops it and marks it not installed ( schedule and state files kept ), Load schedule from worker reads the file. The scheduler is a thread of the agent ( no Windows service or task ), started again at agent start when it was installed and started. It uses the same rules as `rigcontrol_scheduler.sh`: it writes the scheduled flightsheet into `rig-<slot>.json`, restarts the slot with Miner-control, and at the end puts the previous flightsheet back ( restart, or stop when the slot was not running before ). `update.bat` and `update-files.bat` download the new file, `windows.agent.check` compares it, the README line is updated.
+**Verified:** `ast.parse` of the agent and the module. The module ran in the sandbox ( Linux ) on a copy: schedule save + start, a tick applied a schedule, remove, install / cat answers. Not run on a real Windows worker, nothing in the dashboard changed.
+**Note:** Update the Windows agent ( Update Agent > Windows ), then Install service in the Scheduler tab. Times are the worker's local time. Rerun `tools\make-sha256sums.bat` before pushing ( new file ).
+
 ## Themes: info panel border thickness
 
 **What:** New "Thickness" number box ( 1 - 6 px, default 2 ) next to Border in the info panel style row. Saved with the panel style and the theme ( `infoPanelBorderThickness` ). The Border number 0 still means no border.

@@ -130,6 +130,13 @@ if MINER_CONTROL_AVAILABLE:
         FAN_CONTROL_AVAILABLE = True
     except ImportError as _e:
         print(f"Warning: fan control module not available: {_e}")
+SCHEDULER_AVAILABLE = False
+if MINER_CONTROL_AVAILABLE:
+    try:
+        import rigcontrol_scheduler_win as scheduler_control
+        SCHEDULER_AVAILABLE = True
+    except ImportError as _e:
+        print(f"Warning: scheduler module not available: {_e}")
 USE_AWS = "AWS_MQTT_HOST" in cfg
 MQTT_TLS = True
 MQTT_CA_FILE = ""
@@ -672,7 +679,7 @@ def start_agent_update(base=None):
 AGENT_CHECK_FILES = ("rigcontrol_agent_win.py", "rigcontrol_telemetry.py", "requirements.txt", "rigcontrol_cmd.bat", "run.bat", "get-client-cert.bat",
                      "command-signing-set.ps1", "update_merge.py", "install-service.bat", "remove-service.bat", "kill-service.bat", "kill-miners-fans.bat",
                      "start-service.bat", "stop-service.bat", "restart-service.bat", "build-tray.bat", "update-tray.bat", "update-files.bat", "tray-version.txt",
-                     "rigcontrol_tray.py", "rigcontrol_tray.ico", "get-update.bat", "update.bat", "miner-control/rigcontrol_miner_control_win.py",
+                     "rigcontrol_tray.py", "rigcontrol_tray.ico", "get-update.bat", "update.bat", "miner-control/rigcontrol_miner_control_win.py", "miner-control/rigcontrol_scheduler_win.py",
                      "fan/rigcontrol_fan_control_win.py", "fan/rigcontrol_fan_curve_win.py")
 def check_agent_files(base=None):
     """windows.agent.check: compares the agent files in this folder with the repo SHA256SUMS ( from GitHub, or from the dashboard server mirror when it sends its
@@ -900,6 +907,8 @@ def _handle_command(raw, via_all=False):
             else:
                 if FAN_CONTROL_AVAILABLE:
                     mc_result = fan_control.handle(command)
+                if mc_result is None and SCHEDULER_AVAILABLE and scheduler_control.handles(command):
+                    mc_result = scheduler_control.handle(command)
                 am = re.match(r"^(cpu|gpu|aux)\.api$", first_line) if mc_result is None else None
                 if am:
                     mc_result = miner_control.api_call(am.group(1))
@@ -1327,6 +1336,8 @@ def main():
         threading.Thread(target=_boot_gate_giveup, daemon=True).start()
     if FAN_CONTROL_AVAILABLE:
         threading.Thread(target=fan_control.autostart, daemon=True).start()
+    if SCHEDULER_AVAILABLE:
+        threading.Thread(target=scheduler_control.autostart, daemon=True).start()
     while True:
         try:
             log(f"Connecting to MQTT broker at {BROKER_HOST}:{BROKER_PORT}")
