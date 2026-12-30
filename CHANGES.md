@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent dialog: warning before Miner scripts / Miner-control are updated
+
+**What:** with Miner scripts and / or Miner-control ticked, Update / Update all first show a popup "Stop all miners on the workers before updating ( the miner services ), or a reboot may be needed to clear an orphaned running miner" with OK ( send ) and Cancel ( nothing is sent, the dialog stays open ). Same advice as the note at the top of IMPORTANT-UPDATES.md.
+
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## Update Agent dialog: one SHA256SUMS check for everything the dialog sends
 
 **What:** before it sends, the dialog calls the new `POST /api/worker-mirror/check` once ( the server checks `SHA256SUMS` on GitHub and downloads the repo when it changed, nothing is sent if that fails ); the commands it then sends ( agent update and every ticked option ) carry the header `# MIRROR_CHECKED=1`, which `/command` strips and uses to skip its own check. With the mirror switched off the dialog sends as before. Both servers + dashboard. The shared in-flight check of the previous change stays for other senders.

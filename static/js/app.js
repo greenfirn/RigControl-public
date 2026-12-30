@@ -13857,6 +13857,8 @@ async function runUpdateAgentDetected(all) {
             return;
         }
     }
+    const scriptsChosen = extras.filter(([id]) => id === "update-agent-x-scripts" || id === "update-agent-x-miner-control").map((x) => x[1]);
+    if (scriptsChosen.length && !window.confirm(`Updating ${scriptsChosen.join(" and ")}:\n\nStop all miners on the workers before updating ( the miner services ), or a reboot may be needed to clear an orphaned running miner.\n\nOK = send the update, Cancel = do nothing.`)) return;
     if (all) {
         const list = (names) => names.length > 10 ? `${names.slice(0, 10).join(", ")}, +${names.length - 10} more` : names.join(", ");
         const lines = todo.map(([k, label]) => `${label} ( ${groups[k].length} ): ${list(groups[k])}`);
