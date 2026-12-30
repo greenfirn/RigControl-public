@@ -13781,6 +13781,8 @@ const UPDATE_AGENT_EXTRAS = [
     ["update-agent-x-scripts", "Miner scripts", () => updateAgentRawCmd("Miner-scripts/write-script-files.sh", 'bash "$f"')],
     ["update-agent-x-miner-control", "Miner-control", () => updateAgentRawCmd("Miner-scripts/Miner-control/install.sh", 'sudo bash "$f"')],
     ["update-agent-x-watchdog", "Watchdog", () => WD_INSTALL_CMD],
+    ["update-agent-x-scheduler", "Scheduler", () => SCHED_INSTALL_CMD],
+    ["update-agent-x-fan", "Fan-curve", () => FAN_INSTALL_CMD],
 ];
 function updateAgentExtrasChosen() {
     return UPDATE_AGENT_EXTRAS.filter(([id]) => document.getElementById(id)?.checked);
@@ -13824,7 +13826,16 @@ function openUpdateAgentModal() {
 function closeUpdateAgentModal() {
     document.getElementById("update-agent-modal")?.classList.add("hidden");
 }
-function runUpdateAgentDetected(all) {
+async function updateAgentMirrorCheckOnce() {
+    // one SHA256SUMS check for everything the dialog sends ( the commands then carry # MIRROR_CHECKED=1 ); "" = mirror off, nothing to mark
+    try {
+        const r = await (await fetch(`${API}/api/worker-mirror/check`, { method: "POST" })).json();
+        if (!r.enabled) return "";
+        if (!r.ok) { alert(`The server copy of the repo could not be checked, nothing was sent: ${r.error || "unknown error"}`); return null; }
+        return "# MIRROR_CHECKED=1\n";
+    } catch (e) { alert("The server copy of the repo could not be checked, nothing was sent."); return null; }
+}
+async function runUpdateAgentDetected(all) {
     if (!all && selectedRigs.size === 0) {
         alert("No workers selected");
         return;
@@ -13858,6 +13869,8 @@ function runUpdateAgentDetected(all) {
         }
     }
     closeUpdateAgentModal();
+    const mark = await updateAgentMirrorCheckOnce();
+    if (mark === null) return;
     // each kind prints its own "Started: ..." line when its workers have replied; with more than one kind one line adds them up
     const sum = { groups: 0, workers: 0, ok: 0, failed: 0 };
     const onDone = (batch) => {
@@ -13872,12 +13885,12 @@ function runUpdateAgentDetected(all) {
     extras.forEach(([, label, build]) => {
         cmdModalRigOverride = groups.full;
         setActionOutputLabel(`Updating ${label} on {n}`);
-        sendDirect(build(), { started: true, terse: true, note: `${label} is updated on the worker` });
+        sendDirect(mark + build(), { started: true, terse: true, note: `${label} is updated on the worker` });
     });
     todo.forEach(([k, , key, label]) => {
         cmdModalRigOverride = groups[k];
         setActionOutputLabel(label);
-        sendDirect(getUpdateCommand(key), { started: true, terse: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
+        sendDirect(mark + getUpdateCommand(key), { started: true, terse: true, onDone, note: "The update keeps running on the worker, the agent restarts when it is done" });
     });
     if (groups.unknown.length) setActionOutput(`Skipped, no agent detected ( offline or no data ): ${groups.unknown.join(", ")}`);
 }

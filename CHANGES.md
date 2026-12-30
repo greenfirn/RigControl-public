@@ -1,8 +1,26 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## Update Agent dialog: also update Miner scripts, Miner-control and the Watchdog ( through the private repo )
+## Update Agent dialog: one SHA256SUMS check for everything the dialog sends
 
-**What:** three checkboxes under the agent text: Miner scripts ( `Miner-scripts/write-script-files.sh` ), Miner-control ( `install.sh`, keeps the conf, no service restart ) and Watchdog ( the existing install command ). With any box ticked Update / Update all send only the ticked options to the full Linux agent workers and the agent is NOT updated ( nothing ticked: the agent update as before ). The commands use the public raw links, which the server rewrites to its own copy of the update location ( the private repo ), so the boxes are only enabled when Settings > Workers > Updates > "Worker scripts: download from this server" is on; otherwise they stay off with a note. Update all lists them in its confirmation.
+**What:** before it sends, the dialog calls the new `POST /api/worker-mirror/check` once ( the server checks `SHA256SUMS` on GitHub and downloads the repo when it changed, nothing is sent if that fails ); the commands it then sends ( agent update and every ticked option ) carry the header `# MIRROR_CHECKED=1`, which `/command` strips and uses to skip its own check. With the mirror switched off the dialog sends as before. Both servers + dashboard. The shared in-flight check of the previous change stays for other senders.
+
+**Verified:** `ast.parse` of both servers, `node --check`; the header strip tried on 3 example commands. NOT run: the dialog against a live server or a worker.
+
+## Worker update mirror: commands sent together share one SHA256SUMS check
+
+**What:** with the skip rule gone every command did its own check, so an Update Agent click with several ticked updates checked GitHub once per command. `mirror_ensure_fresh()` now lets a command that arrives while a check is running wait for that one; a command that comes after it finished always starts a new check ( nothing is skipped by age ). Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run on a live server; whether the commands of one click really arrive while the first check runs ( they are sent one after another ) was not measured.
+
+## Worker update mirror: SHA256SUMS is checked on GitHub before every update, no skipping
+
+**What:** before a command goes to the workers through the mirror the server always checks the repo `SHA256SUMS` on GitHub ( one small request ) and downloads the repo only when it changed. The "skip the check when the last one is newer than N seconds" rule ( `RIGCONTROL_MIRROR_MAX_AGE`, 120 s ) is removed. Both servers.
+
+**Verified:** `ast.parse` of both servers. Not run on a live server.
+
+## Update Agent dialog: also update Miner scripts, Miner-control, Watchdog, Scheduler and Fan-curve ( through the private repo )
+
+**What:** five checkboxes under the agent text: Miner scripts ( `Miner-scripts/write-script-files.sh` ), Miner-control ( `install.sh`, keeps the conf, no service restart ) Watchdog, Scheduler and Fan-curve ( the existing install commands of the dashboard, so they work for a private repo through the server, unlike the copy-paste commands of the docs ). With any box ticked Update / Update all send only the ticked options to the full Linux agent workers and the agent is NOT updated ( nothing ticked: the agent update as before ). The commands use the public raw links, which the server rewrites to its own copy of the update location ( the private repo ), so the boxes are only enabled when Settings > Workers > Updates > "Worker scripts: download from this server" is on; otherwise they stay off with a note. Update all lists them in its confirmation.
 
 **Verified:** `node --check static/js/app.js`, HTML nesting check. NOT run: a send to a worker, the rewritten commands, the dialog in a browser.
 

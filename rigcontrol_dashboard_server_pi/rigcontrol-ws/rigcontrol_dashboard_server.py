@@ -5462,7 +5462,6 @@ def _update_location_text(repo: str, branch: str) -> str:
     return repo + ("" if branch == "main" else "@" + branch)
 MIRROR_PORT = os.getenv("RIGCONTROL_MIRROR_PORT", "8081").strip()
 MIRROR_HOST = (os.getenv("RIGCONTROL_MIRROR_HOST", "").strip() or str(MQTT_BROKER or "").strip())
-MIRROR_MAX_AGE = int(os.getenv("RIGCONTROL_MIRROR_MAX_AGE", "120") or 120)
 MIRROR_DIR = BASE_DIR / "mirror"
 MIRROR_RAW = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main"   # what the dashboard's update commands use ( they are rewritten whatever the update location is )
 def mirror_source() -> Tuple[str, str]:
@@ -5577,10 +5576,20 @@ def mirror_sync_blocking(force: bool = False) -> Dict[str, Any]:
             raise
         worker_mirror.update({"synced": time.time(), "files": len(sums), "error": "", "changed": True})
         return {"changed": True, "files": len(sums)}
+_mirror_fresh_running: Optional[asyncio.Future] = None
 async def mirror_ensure_fresh(force: bool = False, label: str = "Worker update mirror") -> Optional[str]:
-    """None when the mirror is ready, else the reason it is not"""
-    if not force and (time.time() - float(worker_mirror.get("synced") or 0)) < MIRROR_MAX_AGE and (MIRROR_DIR / "current" / "SHA256SUMS").is_file():
-        return None
+    """None when the mirror is ready, else the reason it is not. Commands that arrive while a check is running ( the commands of one Update Agent click ) wait for that one check, a later command always starts its own"""
+    global _mirror_fresh_running
+    if _mirror_fresh_running is not None:
+        return await asyncio.shield(_mirror_fresh_running)
+    fut = asyncio.ensure_future(_mirror_ensure_fresh_run(force, label))
+    _mirror_fresh_running = fut
+    try:
+        return await asyncio.shield(fut)
+    finally:
+        if _mirror_fresh_running is fut:
+            _mirror_fresh_running = None
+async def _mirror_ensure_fresh_run(force: bool, label: str) -> Optional[str]:
     try:
         res = await asyncio.to_thread(mirror_sync_blocking, force)
         await push_action_notice_to_ws(f"{label}: " + (f"updated from GitHub ( {res['files']} files )" if res.get("changed") else "already has the latest files ( SHA256SUMS unchanged )"))
@@ -6325,6 +6334,13 @@ async def worker_mirror_sync_miners():
     out = await worker_mirror_status()
     out["ok"] = bad == 0
     return out
+@router.post("/api/worker-mirror/check")
+async def worker_mirror_check():
+    """One SHA256SUMS check ( the repo is downloaded when it changed ) for a dialog that sends several updates: its commands carry # MIRROR_CHECKED=1 and do not check again"""
+    if not worker_mirror.get("enabled"):
+        return {"enabled": False, "ok": True}
+    err = await mirror_ensure_fresh(label="Worker update mirror")
+    return {"enabled": True, "ok": err is None, "error": err or ""}
 @router.post("/api/worker-mirror/sync")
 async def worker_mirror_sync():
     err = await mirror_ensure_fresh(force=True)
@@ -6338,6 +6354,9 @@ async def send_command(payload: dict):
     if not command or not rigs_list:
         return {"error": "missing rigs or command"}
     override = None
+    mirror_checked = bool(re.search(r"^# MIRROR_CHECKED=1\r?$", command, re.M))   # the dialog checked the repo once for all its commands ( /api/worker-mirror/check )
+    if mirror_checked:
+        command = re.sub(r"^# MIRROR_CHECKED=1\r?\n?", "", command, count=1, flags=re.M)
     _ul = re.search(r"^# UPDATE_LOCATION=(.*?)\r?$", command, re.M)
     if _ul:
         # Update Server dialog: an update location for this update only ( the saved Update location setting is not changed )
@@ -6356,7 +6375,7 @@ async def send_command(payload: dict):
     if mirror_wants(command):
         is_server_cmd = "rigcontrol_dashboard_server_pi/" in str(command)
         label = "Server update, private repo copy on this server" if is_server_cmd else "Worker update mirror"
-        mirror_err = await mirror_ensure_fresh(label=label)
+        mirror_err = None if mirror_checked else await mirror_ensure_fresh(label=label)
         if mirror_err:
             await push_action_notice_to_ws(f"{label} failed, nothing was sent: " + mirror_err, fail=True)
             return {"error": ("copy of the private repo could not be updated: " if is_server_cmd else "mirror sync failed: ") + mirror_err}
