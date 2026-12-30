@@ -1,8 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Action bar: SC / WD grouped like ALL / CPU / GPU / AUX
+
+**What:** ALL, CPU, GPU, AUX are one group ( 6px between the buttons, the gap of `#filter-bar` ), SC and WD the next one with the same 6px between them, and the groups ( modes, SC + WD, the filters after WD ) are 12px apart ( the 6px gap + a 6px margin ). Only margins of `.sc-enable-toggle` / `.wd-enable-toggle` changed.
+**Verified:** Not looked at in a browser.
+
 ## SC indicator in the worker line
 
-**What:** A small "sc" badge before the "wd" one at the right end of each worker line ( the same row badges area ). It shows when the worker's scheduler service is running: accent colour normally, grey while the scheduler is stopped from the dashboard ( SC Stop ). The tooltip lists the schedule applied to each slot now ( or that none is in its time window ), clicking it opens the Scheduler tab. New telemetry key `scheduler_service` ( state, enabled, `sc_paused`, `sc_slots` ), sent only when the scheduler is installed: Ubuntu telemetry ( both `rigcontrol_telemetry.sh` and `-exclude.sh` ), Windows telemetry through `rigcontrol_scheduler_win.status()`; the dashboard asks for it in its always-visible groups. The WD badge click handler now skips the SC badge.
+**What:** A small "sc" badge before the "wd" one at the right end of each worker line ( the same row badges area ). It shows when the worker's scheduler service is running: accent colour normally, grey while the scheduler is stopped from the dashboard ( SC Stop ). The tooltip lists the schedule applied to each slot now ( or that none is in its time window ), clicking it opens the Scheduler tab. New telemetry key `scheduler_service` ( state, enabled, `sc_paused`, `sc_slots` ), sent only when the scheduler is installed: Ubuntu telemetry ( both `rigcontrol_telemetry.sh` and `-exclude.sh` ), Windows telemetry through `rigcontrol_scheduler_win.status()`; the dashboard asks for it in its always-visible groups. The WD badge click handler now skips the SC badge. The gap between the badges is 4px ( was 5px ), with 10px left of the first badge and right of the last one ( padding of `.rig-row-badges`, about the visible gap between the CPU and GPU texts ).
 **Verified:** `node --check static/js/app.js`, `ast.parse` of the Windows files, the Ubuntu telemetry heredocs parse as Python. Not looked at in a browser, not run on a worker.
 **Note:** The badge only appears after the workers' telemetry is updated ( Ubuntu: Update Agent; Windows: agent update ) and the browser is refreshed ( Ctrl+F5 ). Rerun `tools\make-sha256sums.bat`.
 

@@ -742,11 +742,15 @@ h1 {
     background: color-mix(in srgb, var(--wd-dot-standby) 18%, transparent);
     color: var(--wd-dot-standby);
 }
+/* the buttons of #filter-bar are 6px apart: ALL / CPU / GPU / AUX are one group, SC and WD the next one ( 6px apart too ), then the filters:
+   the space between these groups is a little larger ( 12px = the 6px gap + 6px margin ) */
 .wd-enable-toggle {
-    margin-left: 6px;
+    margin-left: 0;
+    margin-right: 6px;
 }
 .sc-enable-toggle {
     margin-left: 6px;
+    margin-right: 0;
 }
 .wd-enable-toggle.active,
 .sc-enable-toggle.active {
@@ -5003,7 +5007,9 @@ h1 {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 5px;
+    gap: 4px;   /* between the badges */
+    padding: 0 10px;   /* left of the first badge and right of the last one: about the visible gap between the CPU and GPU texts */
+    box-sizing: border-box;
     flex: 0 0 var(--rig-badges-w, 0px);
     width: var(--rig-badges-w, 0px);
 }

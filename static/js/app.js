@@ -6277,7 +6277,8 @@ function updateRowBadgesWidth(container) {
         let w = 0;
         const kids = Array.from(slot.children);
         kids.forEach((k) => { w += k.getBoundingClientRect().width; });
-        if (kids.length > 1) w += (kids.length - 1) * 5;
+        if (kids.length > 1) w += (kids.length - 1) * 4;
+        if (kids.length > 0) w += 20;   // the 10px left of the first and right of the last badge ( padding of .rig-row-badges )
         max = Math.max(max, w);
     });
     const px = max > 0 ? `${Math.ceil(max)}px` : "0px";
