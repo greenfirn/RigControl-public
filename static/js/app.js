@@ -22764,8 +22764,8 @@ function confWizardCategory(type, k) {
     if (type === "agent.conf") {
         if (/^(BROKER_|MQTT_)/.test(k)) return "MQTT broker";
         if (/^(MIN_TELEMETRY|TELEMETRY_|OSN_|STATS_DB_|DOCKER_SKIP|DOCKER_STATS|OVERRIDE_LIST|BLOCK_LIST)/.test(k)) return "Telemetry and stats";
-        if (/_SERVICE_NAME$/.test(k)) return "Service names";
-        if (/^CUSTOM_MINER_BIN_/.test(k)) return "Custom miner binaries";
+        if (/_SERVICE_NAME$/.test(k)) return "Advanced";
+        if (/^CUSTOM_MINER_BIN_/.test(k)) return "Advanced";
         if (CONF_WIZ_MINER_RE.test(k)) return "Miner options";
         if (/^MINER_CONTAINER_/.test(k)) return "Container miners";
         return "Other";
@@ -22869,7 +22869,7 @@ function confWizardRender() {
         h.textContent = parts ? "The file is loaded: the pages show its current values." : "The file is not loaded yet: select one worker ( or use the Workers list in View/Edit ) and press Reload from Worker.";
         body.appendChild(h);
         const h2 = document.createElement("div"); h2.className = "input-help";
-        h2.textContent = "The wizard goes through the options of the file one category at a time. Apply on the last page only changes the Raw Content in View/Edit, there you choose the workers and send it.";
+        h2.textContent = "Choose a category to make edits. Apply only changes the Raw Content in View/Edit, there you choose the workers and send it.";
         body.appendChild(h2);
     } else if (confWiz.page === last) {
         title.textContent = "Config wizard - review";

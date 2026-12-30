@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Config wizard: Advanced page
+
+**What:** The agent.conf wizard pages "Service names" and "Custom miner binaries" are now one page, "Advanced".
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## Config wizard: tabs along the top
 
 **What:** Every page of the Config wizard ( File, each category, Review ) has a tab along the top ( wrapping row ) to jump straight to it, besides Previous / Next. Tabs after File need the file loaded, like Next.
