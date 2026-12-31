@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.13.
+View and tune NVIDIA GPUs from the command line. Version 1.17.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock is included as an experiment.
 
@@ -126,6 +126,7 @@ Use these with `set`, or in a profile file.
 |---|---|---|
 | `core` | MHz, LOW-HIGH, or `auto` | `core=2960` |
 | `core-offset` | MHz, positive or negative | `core-offset=+490` |
+| `core-offset-delay` | Seconds to wait after the locks before raising the core offset, 0 to 600. Without it the wait is 1 second | `core-offset-delay=5` |
 | `mem` | MHz, LOW-HIGH, or `auto` | `mem=405` |
 | `mem-offset` | MHz, in the driver's own units | `mem-offset=500` |
 | `power` | Watts, percent, or `default` | `power=250`, `power=90%` |
@@ -134,6 +135,26 @@ Use these with `set`, or in a profile file.
 | `temp-target` | Degrees C | `temp-target=80` |
 | `persistence` | `on` or `off` | `persistence=on` |
 | `compute` | `default`, `exclusive`, `prohibited` | `compute=default` |
+
+### Different values per GPU
+
+One value goes to every GPU. Use commas to give each GPU its own, in GPU order:
+
+```bash
+sudo rigtune set core=2960,3015,2960 core-offset=490,475,490 mem=405
+```
+
+GPU 0 gets 2960/+490, GPU 1 gets 3015/+475 and GPU 2 gets 2960/+490. All three get memory 405.
+
+- Works for every setting, in `set` and in profile files. Don't put spaces after the commas in a command.
+- `-` leaves that setting alone on that GPU: `power=250,-,230`.
+- The list needs exactly one value per GPU. If the count is wrong, nothing is changed.
+- With `-g`, the list covers only the GPUs you picked, lowest number first: `-g 1,3 core=2960,3015` sets GPU 1 and GPU 3. In a profile file it covers the GPUs of that section.
+- A GPU that has failed but is still counted by the driver keeps its place in the list. If the driver no longer counts it, GPU numbers change and the count won't match, so the command is refused.
+
+`reset --power` also accepts commas, but always goes by GPU number. See [Reset options](#reset-options).
+
+### Checks and results
 
 Before writing, rigtune checks every value against the card's limits. If one is wrong, nothing is changed on any GPU.
 
@@ -155,15 +176,17 @@ A positive core offset with a locked core clock is an **undervolt**: the card ru
 
 **Removing or changing a memory lock with high offsets still applied is also risky.** The card switches performance state at that moment, and the core can jump past its limit even with a core lock set. This applies to both the core offset and the memory offset.
 
+The core lock is what holds the core during that switch, so it goes on first and comes off last.
+
 rigtune handles the order:
 
 | When | Order |
 |---|---|
 | Raising the offset | Lock the core, wait 1 second, then raise the offset |
 | Lowering the offset | Lower the offset, wait 1 second, then change the lock |
-| Changing the memory lock | Core offset to 0, memory offset to 0, change the lock, then put the memory offset, core lock and core offset back |
-| `mem=auto` | The same, but offsets stay at 0 unless you give new ones in the command |
-| `reset` | Offset to 0, wait 1 second, unlock the core, then memory, power, fans (only with `--fans`) and XBAR |
+| Applying core and memory together | Core offset to 0, lock the core, memory offset to 0, change the memory lock, memory offset, then the core offset last. Steps that aren't needed are left out |
+| `mem=auto` | The same, but offsets stay at 0 unless you give new ones in the command. With `core=auto` too, the core is unlocked last |
+| `reset` | Core offset to 0, memory offset to 0, unlock memory, unlock the core, waiting 1 second between each. Then power, fans (only with `--fans`) and XBAR |
 
 It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=auto` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so. If only the memory offset won't clear, memory stays locked.
 
@@ -172,6 +195,21 @@ If you use another tool in a script, follow the same order. The safest stop scri
 ```bash
 /usr/local/bin/rigtune reset
 ```
+
+### Delaying the core offset
+
+`core-offset-delay=5` sets the locks first, waits 5 seconds, then raises the core offset:
+
+```
+sudo rigtune set core=2960 core-offset=490 mem=405 core-offset-delay=5
+```
+
+- With several GPUs, all of them get their locks first and wait at the same time.
+- The core lock is sent again just before the offset, in case something released it during the wait.
+- If a lock fails, or you press Ctrl+C during the wait, the offset is not applied.
+- The delay counts from when the locks are set, not from when a miner starts. rigtune doesn't watch the miner.
+- It only applies when a core offset is being raised. Lowering one happens right away.
+- Don't run `rigtune reset` during the wait: the offset and core lock would still go on afterwards.
 
 ## Profile files
 
@@ -185,6 +223,7 @@ persistence = on
 [5070 Ti]
 core = 2960
 core-offset = +490
+core-offset-delay = 5
 mem = 405
 ```
 

@@ -25,6 +25,7 @@ Choosing GPUs (-g): all | 0 | 0,2 | 1-3 | 2b:00.0 | GPU-<uuid> | "5070 Ti"
 Settings:
   core=MHZ | LOW-HIGH | auto       lock the core clock
   core-offset=MHZ                  shift the voltage/frequency curve
+  core-offset-delay=SECONDS        wait this long after the locks before raising core-offset
   mem=MHZ | LOW-HIGH | auto        lock the memory clock
   mem-offset=MHZ                   memory offset, in driver units
   power=WATTS | PERCENT% | default
@@ -33,12 +34,16 @@ Settings:
   persistence=on | off
   compute=default | exclusive | prohibited
 
+One value goes to every chosen GPU. Commas give one value per GPU, in GPU order,
+and "-" leaves that GPU alone:  core=2960,3015,2960  core-offset=490,-,475
+
 Profile file: one section per GPU selector, later sections win.
   [all]
   persistence = on
   [5070 Ti]
   core = 2960
   core-offset = +475
+  core-offset-delay = 5
   mem = 405
 
 Exit codes:
@@ -58,7 +63,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.13"
+__version__ = "1.17"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -190,6 +195,7 @@ class Driver:
                 found.append(Gpu(self, index))
             except DriverError as error:
                 self.failed[index] = error
+        self.found = found
         return found
 
 
@@ -404,6 +410,7 @@ class Step:
         self.text, self.write, self.check = text, write, check
         self.settle = 0                 # seconds to wait before the next write
         self.unlocks = None             # "core" or "memory" if this step releases a lock
+        self.late = False               # first step that core-offset-delay holds back
 
 
 def whole(text, what):
@@ -417,7 +424,7 @@ def within(value, low, high, what, unit, force):
         raise SettingError(f"{what}: {value:g} {unit} is outside {low:g}..{high:g} {unit}")
 
 
-KNOWN = {"core", "core-offset", "mem", "mem-offset", "power", "fan", "temp-target",
+KNOWN = {"core", "core-offset", "core-offset-delay", "mem", "mem-offset", "power", "fan", "temp-target",
          "persistence", "compute"}
 
 
@@ -432,6 +439,31 @@ def parse_settings(pairs):
             raise SettingError(f"unknown setting '{key}' (known: {', '.join(sorted(KNOWN))}, fan.N)")
         settings[key] = value
     return settings
+
+
+def per_gpu(gpus, expression, settings):
+    """{GPU index: its settings}, splitting comma lists over the GPUs 'expression' picks.
+
+    A list must have exactly one entry per GPU. A lost GPU still takes up its
+    place, so the values after it never slide onto the wrong card.
+    """
+    lost = [i for i in gpus[0].driver.failed if asks_for(expression, i)]
+    places = sorted([gpu.index for gpu in gpus] + lost)
+    shares = {index: {} for index in places}
+    for key, value in settings.items():
+        values = [part.strip() for part in value.split(",")]
+        if len(values) == 1:
+            values *= len(places)
+        elif len(values) != len(places):
+            raise SettingError(f"{key}: {len(values)} values for {len(places)} GPU(s) "
+                               f"({', '.join(map(str, places))}) - nothing was changed")
+        elif "" in values:
+            raise SettingError(f"{key}: empty value in '{value}'; use - to leave a GPU alone "
+                               "- nothing was changed")
+        for index, one in zip(places, values):
+            if one != "-":
+                shares[index][key] = one
+    return {gpu.index: shares[gpu.index] for gpu in gpus}
 
 
 SETTLE = 1.0
@@ -492,6 +524,7 @@ def clock_steps(gpu, domain, lock, offset, force):
         return locks
     offsets, raises = offset_steps(gpu, domain, offset, force)
     first, second = ((locks, offsets) if raises and lock != "auto" else (offsets, locks))
+    offsets[0].late = domain == GRAPHICS and raises and offsets is second
     if first and second:
         first[-1].settle = SETTLE       # let the clock really move before the next change
     return first + second
@@ -529,32 +562,37 @@ def changes_memory(settings):
 
 
 def all_clock_steps(gpu, settings, force):
-    """Memory then core, with no core offset active while memory changes.
+    """Core offset off, core lock on, memory, core offset on. The reverse of reset.
 
     A memory change can move the card to another performance state, and the core
-    can jump during that switch even with a lock set. So an active offset is
-    taken off first and put back last, once memory and the core lock are settled.
-    With mem=auto it stays off unless asked for: unlocked memory lets the card
-    switch states by itself at any time.
+    can jump during that switch. So it happens with no core offset and with the
+    core already locked. A core lock being released comes off last instead.
+    After mem=auto the old core offset stays off unless a new one was given.
     """
     lock, offset = settings.get("core"), settings.get("core-offset")
     memory = memory_steps(gpu, settings.get("mem"), settings.get("mem-offset"), force)
-    if memory:
-        memory[-1].settle = SETTLE
+    if not memory:
+        return clock_steps(gpu, GRAPHICS, lock, offset, force)
     now = active_offset(gpu)
-    if not memory or now <= 0:
-        return memory + clock_steps(gpu, GRAPHICS, lock, offset, force)
-    clear, _ = offset_steps(gpu, GRAPHICS, "0", force)
-    clear[-1].settle = SETTLE
-    locks = [lock_step(gpu, GRAPHICS, lock, force)] if lock else []
+    groups = []
+    if now > 0:
+        groups.append(offset_steps(gpu, GRAPHICS, "0", force)[0])
     target = (whole(offset, "core-offset") if offset is not None
-              else 0 if settings.get("mem") == "auto" else now)
-    if offset is None and not target:
-        clear[-1].text += "  (staying off: memory is being unlocked)"
-    restore = offset_steps(gpu, GRAPHICS, str(target), force)[0] if target else []
-    if locks and restore:
-        locks[-1].settle = SETTLE
-    return clear + memory + locks + restore
+              else 0 if settings.get("mem") == "auto" or now <= 0 else now)
+    if now > 0 and offset is None and not target:
+        groups[0][-1].text += "  (staying off: memory is being unlocked)"
+    held = [lock_step(gpu, GRAPHICS, lock, force)] if lock else []
+    if held and lock != "auto":
+        groups.append(held)
+    groups.append(memory)
+    if target or (offset is not None and now <= 0):
+        groups.append(offset_steps(gpu, GRAPHICS, str(target), force)[0])
+        groups[-1][0].late = target > 0
+    if lock == "auto":
+        groups.append(held)
+    for group in groups[:-1]:
+        group[-1].settle = SETTLE
+    return [step for group in groups for step in group]
 
 
 def guard_offset(gpu, settings):
@@ -631,9 +669,39 @@ def power_step(gpu, value, force):
                 lambda: gpu.get("PowerManagementLimit") == milliwatts)
 
 
+LONGEST_DELAY = 600
+
+
+def offset_delay(settings):
+    delay = whole(settings.get("core-offset-delay", "0"), "core-offset-delay")
+    within(delay, 0, LONGEST_DELAY, "core-offset-delay", "seconds", False)
+    return delay
+
+
+def split_late(gpu, settings, steps, force):
+    """(steps now, steps after core-offset-delay). The second part is often empty.
+
+    The core lock is sent again right before the offset: a stop script may have
+    released it during the wait, and an offset with no lock can hang the GPU.
+    """
+    cut = next((i for i, step in enumerate(steps) if step.late), None)
+    if cut is None or not offset_delay(settings):
+        return steps, []
+    now, late = steps[:cut], steps[cut:]
+    if now:
+        now[-1].settle = 0                      # the delay takes its place
+    if settings.get("core", "auto") != "auto":
+        again = lock_step(gpu, GRAPHICS, settings["core"], force)
+        again.text += "  (again, before the offset)"
+        again.settle = SETTLE
+        late = [again] + late
+    return now, late
+
+
 def plan(gpu, settings, force=False):
     """Validate every setting for one GPU, then return its ordered writes."""
     steps = []
+    offset_delay(settings)
     if not force:
         guard_offset(gpu, settings)
     if "persistence" in settings:
@@ -699,10 +767,17 @@ def power_choice(values, index):
 
 
 def reset_steps(gpu, fans=False, power=()):
-    steps = []
-    for domain in (GRAPHICS, MEMORY):
-        table = gpu.offsets(domain)
-        steps += clock_steps(gpu, domain, "auto", "0" if table else None, True)
+    """Core offset, memory offset, memory lock, core lock - in that order.
+
+    The core offset matters most, so it goes first. The core lock goes last: it
+    is what stops the core jumping while memory changes performance state.
+    """
+    groups = [offset_steps(gpu, domain, "0", True)[0]
+              for domain in (GRAPHICS, MEMORY) if gpu.offsets(domain)]
+    groups += [[lock_step(gpu, domain, "auto", True)] for domain in (MEMORY, GRAPHICS)]
+    for group in groups[:-1]:
+        group[-1].settle = SETTLE
+    steps = [step for group in groups for step in group]
     steps += power
     if fans and gpu.fan_count():
         steps += fan_steps(gpu, {"fan": "auto"}, True)
@@ -1122,19 +1197,45 @@ def cmd_clocks(gpus, args):
 
 
 def run_plans(jobs, args):
-    """Validate every GPU before touching any of them."""
+    """Validate every GPU before touching any of them.
+
+    Delayed core offsets go on in a second round, so GPUs wait side by side.
+    """
     planned = []
     for gpu, settings in jobs:
         try:
-            planned.append((gpu, plan(gpu, settings, args.force)))
+            steps = plan(gpu, settings, args.force)
+            planned.append((gpu, offset_delay(settings), *split_late(gpu, settings, steps, args.force)))
         except SettingError as error:
             raise SettingError(f"GPU {gpu.index}: {error} - nothing was changed") from None
-    return all([execute(gpu, steps, args.dry_run) for gpu, steps in planned])
+    ok, waiting = True, []
+    for gpu, delay, now, late in planned:
+        done = execute(gpu, now, args.dry_run)
+        ok = ok and done
+        if late and done:
+            print(f"  {'would wait' if args.dry_run else 'waiting   '} {delay} s before the core offset",
+                  flush=True)
+            waiting.append((time.monotonic() + delay, gpu, late))
+        elif late:
+            print("  stopped    core offset not applied")
+    waiting.sort(key=lambda entry: entry[0])
+    while waiting:
+        due, gpu, late = waiting[0]
+        try:
+            if not args.dry_run:
+                time.sleep(max(0, due - time.monotonic()))
+        except KeyboardInterrupt:
+            left = ", ".join(str(entry[1].index) for entry in waiting)
+            print(f"\nstopped while waiting: core offset not applied on GPU {left}", file=sys.stderr)
+            return False
+        waiting.pop(0)
+        ok = execute(gpu, late, args.dry_run) and ok
+    return ok
 
 
 def cmd_set(gpus, args):
-    settings = parse_settings(args.settings)
-    return run_plans([(gpu, settings) for gpu in gpus], args)
+    shares = per_gpu(gpus, args.gpu, parse_settings(args.settings))
+    return run_plans([(gpu, shares[gpu.index]) for gpu in gpus if shares[gpu.index]], args)
 
 
 def cmd_apply(gpus, args):
@@ -1148,11 +1249,13 @@ def cmd_apply(gpus, args):
     merged = {}
     for section in parser.sections():
         settings = parse_settings(f"{k}={v}" for k, v in parser[section].items())
-        for gpu in select(gpus, section):
-            merged.setdefault(gpu.index, {}).update(settings)
-    if not merged:
-        raise SettingError("profile: no settings found")
-    return run_plans([(g, merged[g.index]) for g in gpus if g.index in merged], args)
+        # Lists follow the section's own GPUs, so -g never shifts them.
+        hits = select(gpus[0].driver.found, section)
+        for index, share in per_gpu(hits, section, settings).items():
+            merged.setdefault(index, {}).update(share)
+    if not any(merged.get(gpu.index) for gpu in gpus):
+        raise SettingError("profile: no settings found for these GPUs")
+    return run_plans([(g, merged[g.index]) for g in gpus if merged.get(g.index)], args)
 
 
 def reset_xbar(gpu, version, dry_run):
