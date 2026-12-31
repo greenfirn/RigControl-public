@@ -1,5 +1,30 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC tuning tab: Algo list has Auto, Flightsheet args, then the algos
+
+**What:** the Algo list is now **Auto**, **Flightsheet args** ( the overclock the miner flags of the active GPU flightsheet set, read with `oc_args.json`, even when Apply OC is on ) and then the algos of the worker's apply_oc script.
+**Verified:** `node --check` only, not looked at in a browser.
+
+## OC tuning tab: status line says where the Algo options come from
+
+**What:** the status line now says how many algos were found in the worker's apply_oc script, or that the active overclock profile was used instead, or that none were found.
+**Verified:** `node --check`; the script parser run in node on the example apply scripts in `Overclocks/` ( it finds their algo row ). Not run: a browser, a real worker.
+
+## OC tuning tab: Algo list before the Read current button
+
+**What:** the row is now Tune GPUs, read GPU select, Algo, Read current.
+**Verified:** `node --check` only.
+
+## OC tuning tab: Tool row first, Algo list from the worker's apply_oc script
+
+**What:** the row order is Worker, Tool, then "Tune GPUs:" ( dropdown, read GPU select, Read current ). After Read current there is an **Algo** list. Its options are the algos of the worker's apply_oc script ( `/usr/local/bin/gpu_apply_ocs.sh`, now read from the worker together with the other settings; the active overclock profile of the dashboard is used when the script cannot be read ). **Auto** ( the label shows what it resolved to ) is the algo of the active flightsheet, else a running algo, else the profile's apply algo, or the miner flags when the flightsheet has Apply OC off. Picking an algo takes that script row as the current settings of the GPUs: its locks, offsets, power limit, XBAR and voltage fill the table and are what Reset puts back ( with Auto, what the card reports still wins and the row only fills locks, voltage and what the card does not report ).
+**Verified:** `node --check`; the profile row / merge logic run in node on a two algo script ( Auto gives the running algo with the card's values kept, picking the other algo takes its row ). Not run: a browser, reading the script from a real worker.
+
+## OC tuning tab: py-nvtool hides the XBAR and Voltage columns
+
+**What:** choosing py-nvtool as the Tool hides the XBAR and Voltage mV columns ( and clears them ), they were only disabled before. Switching back to rigtune shows them again with the remembered values. The Overclock profile editor table is unchanged.
+**Verified:** `node --check` only, not looked at in a browser.
+
 ## OC tuning tab: GPUs row label "Tune GPUs:"
 
 **What:** the label of the GPUs row is now "Tune GPUs:".
