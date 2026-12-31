@@ -750,10 +750,55 @@ def oc_profiles(text):
     return out
 
 
+_OC_RIGTUNE_RE = re.compile(r"^[ \t]*#[ \t]*OC_TOOL[ \t]*=[ \t]*rigtune\b", re.M)
+
+
+def _oc_script_text():
+    try:
+        with open(OC_SCRIPT, "r", encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except Exception:
+        return ""
+
+
+def _oc_uses_rigtune(text=None):
+    """The profile saved from the dashboard names its tool in the script ( `# OC_TOOL=rigtune`, the Tool dropdown of the Overclock editor ), py-nvtool when it does not"""
+    return bool(_OC_RIGTUNE_RE.search(_oc_script_text() if text is None else text))
+
+
+def _find_rigtune():
+    """( command list, path ) of rigtune: rigtune.py in the agent folder, or RIGTUNE_PATH, or on the PATH ( rigtune.py is plain Python like py-nvtool.py )"""
+    rt = _find_tool(["rigtune", "rigtune.py"], "RIGTUNE_PATH", [os.path.join(ROOT, "rigtune.py")])
+    if not rt:
+        return None
+    return ([rt] if rt.lower().endswith(".exe") else [sys.executable, rt])
+
+
+def _rt_list(value, zero):
+    """A setting of the profile for rigtune: one value, or a comma list ( one per GPU ). 0 = auto / default, - leaves that GPU alone"""
+    out = []
+    for part in str(value).split(","):
+        t = part.strip()
+        out.append("-" if t == "-" else t if (t.isdigit() and int(t) > 0) else zero)
+    return ",".join(out)
+
+
+def apply_oc_rigtune(algo, prof, rt_cmd):
+    """The profile applied with rigtune: ONE call for all GPUs ( lists per GPU work ), rigtune orders the settings and waits between them. True when it worked"""
+    g = lambda k: str(prof.get(k, "")).strip()
+    args = [f"core={_rt_list(g('CORE'), 'auto')}", f"core-offset={g('CORE_OFFSET') or '0'}", f"mem={_rt_list(g('MEM'), 'auto')}", f"mem-offset={g('MEM_OFFSET') or '0'}"]
+    if g("POWER_LIMIT") != "":
+        args.append(f"power={_rt_list(g('POWER_LIMIT'), 'default')}")
+    _log(f"[OC] Setting GPU OC with rigtune for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
+    ok = _run_tool("rigtune set " + " ".join(args), rt_cmd + ["set"] + args, timeout=90, nvtool=True, tag="OC")
+    _log(f"[OC] Done, {0 if ok else 1} warning(s)")
+    return ok
+
+
 def apply_oc(algo):
     """Flightsheet apply_oc: before the miner starts, the overclock profile of the algo ( gpu_apply_ocs.sh <algo> on Ubuntu ) is applied to
-    every NVIDIA GPU with py-nvtool in the same order as that script: mem lock, mem offset, core lock, core offset, power limit. A step
-    that fails is logged and the rest still runs ( like the script ). True when everything worked"""
+    every NVIDIA GPU with ONE py-nvtool call per GPU ( py-nvtool orders the settings: core offset 0, core lock, mem offset 0, mem lock, new mem offset,
+    core offset last, 1 second between the steps, same as rigtune ). A GPU that fails is logged and the rest still runs. True when everything worked"""
     algo = str(algo or "").strip()
     if not algo or algo == "0":
         _log("[OC] Applying GPU clocks skipped - no algo name available")
@@ -771,6 +816,12 @@ def apply_oc(algo):
     if prof is None:
         _log(f"[OC] No OC profile defined for algo '{algo}' - add a row for it in the dashboard's Overclock module")
         return False
+    if _oc_uses_rigtune():
+        rt_cmd = _find_rigtune()
+        if not rt_cmd:
+            _log(f"[OC] rigtune not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ) - '{algo}' not applied")
+            return False
+        return apply_oc_rigtune(algo, prof, rt_cmd)
     nvt = _find_tool(["py-nvtool", "py-nvtool.py"], "PY_NVTOOL_PATH", [os.path.join(ROOT, "py-nvtool.py")])
     smi = _find_tool(["nvidia-smi", "nvidia-smi.exe"], None, [
         os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "System32", "nvidia-smi.exe"),
@@ -791,22 +842,20 @@ def apply_oc(algo):
     g = lambda k: str(prof.get(k, "")).strip()
     _log(f"[OC] Setting GPU OC for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
     steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE")), ("--setcoreoffset", g("CORE_OFFSET")), ("--setpl", g("POWER_LIMIT"))]
+    opts = [x for opt, val in steps if val != "" for x in (opt, val)]
     warnings = 0
     for gid in ids:
-        for opt, val in steps:
-            if val == "":
-                continue
-            if not _run_tool(f"py-nvtool {opt} {val}", nvt_cmd + ["-i", gid, opt, val], nvtool=True, tag="OC"):
-                warnings += 1
+        # ONE call per GPU: py-nvtool orders the settings itself ( core offset 0, core lock, mem offset 0, mem lock, mem offset, core offset last ) with 1 second between the steps
+        if opts and not _run_tool(f"py-nvtool {' '.join(opts)}", nvt_cmd + ["-i", gid] + opts, timeout=45, nvtool=True, tag="OC"):
+            warnings += 1
             time.sleep(0.5)
     _log(f"[OC] Done, {warnings} warning(s)")
     return warnings == 0
 
 
 def gpu_reset(power_limit=""):
-    """Flightsheet reset_oc true: after the miner has stopped every NVIDIA GPU is reset in a fixed order, each step on its own
-    and never fatal: 1. core and mem clock offsets to 0, 2. locked core and mem clocks to default, 3. static fan settings back to
-    automatic, 4. the power limit ( the card's default, or power_limit watts when the flightsheet has mc_reset_power_limit ). Offsets and fans need py-nvtool ( py-nvtool.py in the agent folder, or PY_NVTOOL_PATH, or on the PATH ), without
+    """Flightsheet reset_oc true: after the miner has stopped every NVIDIA GPU is reset in a fixed order, each step never fatal:
+    1. - 2. ONE py-nvtool call: core offset 0, mem offset 0, unlock mem, unlock core ( 1 second between the steps, same as rigtune ), 3. fans are left alone, 4. the power limit ( the card's default, or power_limit watts when the flightsheet has mc_reset_power_limit ). Offsets need py-nvtool or rigtune ( py-nvtool.py in the agent folder, or PY_NVTOOL_PATH, or on the PATH ), without
     it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). Runs as administrator or not at all, a refusal is logged"""
     try:
         smi = _find_tool(["nvidia-smi", "nvidia-smi.exe"], None, [
@@ -821,6 +870,11 @@ def gpu_reset(power_limit=""):
         else:
             nvt_cmd = None
             _log("[GPU-RESET] py-nvtool not found: clock offsets and fans can not be reset, only the locked clocks")
+        rt_cmd = _find_rigtune() if _oc_uses_rigtune() else None
+        if rt_cmd:
+            _log("[GPU-RESET] the overclock profile uses rigtune: the reset is made with rigtune")
+        elif _oc_uses_rigtune():
+            _log("[GPU-RESET] the overclock profile uses rigtune but rigtune was not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ), py-nvtool is used")
         _log("[GPU-RESET] Starting GPU reset sequence...")
         ids = []
         for _ in range(10):
@@ -835,38 +889,31 @@ def gpu_reset(power_limit=""):
         warnings = 0
         for gid in ids:
             _log(f"[GPU-RESET] Resetting NVIDIA GPU {gid}")
-            if nvt_cmd:
-                _log(f"[GPU-RESET] GPU {gid} step 1/4: core and mem clock offsets -> 0")
-                offsets_ok = True
-                for opt in ("--setcoreoffset", "--setmemoffset"):
-                    if not _run_tool(f"py-nvtool {opt} 0", nvt_cmd + ["-i", gid, opt, "0"], nvtool=True):
-                        offsets_ok = False
-                if not offsets_ok:
-                    _log(f"[GPU-RESET] WARNING: GPU {gid} clock offsets could not be reset - reset ABORTED, the locked clocks, fans and power limit were not touched")
-                    return
-                time.sleep(1)
+            if rt_cmd:
+                # one rigtune call per step, 1 second between them ( the order of rigtune reset ): core offset, mem offset, unlock mem, unlock core
+                _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: core offset, mem offset, unlock mem, unlock core ( rigtune )")
+                for opt in ("core-offset=0", "mem-offset=0", "mem=auto", "core=auto"):
+                    warnings += 0 if _run_tool(f"rigtune set {opt}", rt_cmd + ["set", "-g", gid, opt], timeout=30, nvtool=True) else 1
+                    time.sleep(1)
+            elif nvt_cmd:
+                # ONE call: py-nvtool resets in the order core offset, mem offset, unlock mem, unlock core, 1 second between the steps ( same as rigtune )
+                _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: core offset, mem offset, unlock mem, unlock core ( one py-nvtool call )")
+                warnings += 0 if _run_tool("py-nvtool --setcoreoffset 0 --setmemoffset 0 --setmem 0 --setcore 0", nvt_cmd + ["-i", gid, "--setcoreoffset", "0", "--setmemoffset", "0", "--setmem", "0", "--setcore", "0"], timeout=45, nvtool=True) else 1
             else:
-                _log(f"[GPU-RESET] GPU {gid} step 1/4: skipped ( no py-nvtool )")
-            _log(f"[GPU-RESET] GPU {gid} step 2/4: locked clocks -> default")
-            if nvt_cmd:
-                warnings += 0 if _run_tool("py-nvtool --setmem 0", nvt_cmd + ["-i", gid, "--setmem", "0"], nvtool=True) else 1
-                time.sleep(1)
-                warnings += 0 if _run_tool("py-nvtool --setcore 0", nvt_cmd + ["-i", gid, "--setcore", "0"], nvtool=True) else 1
-            else:
+                _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: unlock mem, unlock core ( no py-nvtool: offsets are not reset )")
                 warnings += 0 if _run_tool("nvidia-smi -rmc", [smi, "-i", gid, "-rmc"]) else 1
-                time.sleep(2)
+                time.sleep(1)
                 warnings += 0 if _run_tool("nvidia-smi -rgc", [smi, "-i", gid, "-rgc"]) else 1
             time.sleep(1)
-            if nvt_cmd:
-                _log(f"[GPU-RESET] GPU {gid} step 3/4: static fan settings -> automatic fan control")
-                warnings += 0 if _run_tool("py-nvtool --setfan 0", nvt_cmd + ["-i", gid, "--setfan", "0"], nvtool=True) else 1
-            else:
-                _log(f"[GPU-RESET] GPU {gid} step 3/4: skipped ( no py-nvtool )")
+            _log(f"[GPU-RESET] GPU {gid} step 3/4: fans left alone ( the fan service or fan curve owns them )")
             _log(f"[GPU-RESET] GPU {gid} step 4/4: power limit")
             watts = str(power_limit).strip()
             if watts.isdigit() and int(watts) > 1:
                 _log(f"[GPU-RESET] GPU {gid} power limit -> {watts}W ( from the flightsheet )")
                 warnings += 0 if _run_tool(f"nvidia-smi -pl {watts}", [smi, "-i", gid, "-pl", watts]) else 1
+            elif rt_cmd:
+                _log(f"[GPU-RESET] GPU {gid} power limit -> default")
+                warnings += 0 if _run_tool("rigtune set power=default", rt_cmd + ["set", "-g", gid, "power=default"], timeout=30, nvtool=True) else 1
             elif nvt_cmd:
                 _log(f"[GPU-RESET] GPU {gid} power limit -> default")
                 warnings += 0 if _run_tool("py-nvtool --setpl 0", nvt_cmd + ["-i", gid, "--setpl", "0"], nvtool=True) else 1

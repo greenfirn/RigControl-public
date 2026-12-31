@@ -708,6 +708,7 @@ def check_agent_files(base=None):
         return 1, "SHA256SUMS has no files"
     targets = [("rigcontrol_agent/windows/" + f, os.path.join(AGENT_DIR, *f.split("/"))) for f in AGENT_CHECK_FILES]
     targets.append(("py-nvtool/py-nvtool.py", os.path.join(AGENT_DIR, "py-nvtool.py")))
+    targets.append(("tools/rigtune/rigtune.py", os.path.join(AGENT_DIR, "rigtune.py")))
     same, bad = 0, []
     for rel, local in targets:
         if rel not in sums:

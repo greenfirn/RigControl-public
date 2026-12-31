@@ -1,5 +1,36 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows reset: fans are left alone with py-nvtool too
+
+**What:** the flightsheet `reset_oc` reset on Windows no longer runs `py-nvtool --setfan 0`, whichever tool the profile uses: the step is logged as "fans left alone" ( the fan service or fan curve owns them ). Before, the py-nvtool reset set the fans back to automatic. `kill-service.bat` ( stopping the agent ) still sets the fans to automatic.
+**Verified:** `ast.parse`. Not run on a Windows worker.
+**Note:** needs the Windows agent update. Rerun `tools\make-sha256sums.bat`.
+
+## Windows agent: rigtune support
+
+**What:** an overclock profile with the Tool rigtune ( `# OC_TOOL=rigtune` in the saved `gpu_apply_ocs.sh` ) is applied and reset with rigtune on Windows workers, py-nvtool when the line is missing. Apply: ONE `rigtune set core=.. core-offset=.. mem=.. mem-offset=.. [power=..]` call for all GPUs ( comma lists per GPU work, 0 = auto / default, - leaves a GPU alone, the same conversion as the Linux script ). Reset ( `reset_oc` ): per GPU `rigtune set -g <id>` core-offset=0, mem-offset=0, mem=auto, core=auto with 1 s between, then the power limit ( the flightsheet watts through nvidia-smi as before, else power=default ). Fans are left alone ( like `rigtune reset`, which only returns them to automatic with `--fans` ). rigtune.py is found in the agent folder, `RIGTUNE_PATH` in `rigcontrol_agent.conf`, or on the PATH; when the profile wants rigtune and it is missing, apply logs it and does nothing, the reset falls back to py-nvtool. `update.bat` and `update-files.bat` download `rigtune.py` ( checked against `SHA256SUMS` ) into the agent folder, `windows.agent.check` compares it.
+**Verified:** `ast.parse`; `apply_oc` and `gpu_reset` on a copy with stubbed tool calls: rigtune marker = the rigtune commands above, no marker = the py-nvtool single call. Not run on a Windows worker, rigtune.py itself was not run on Windows.
+**Note:** needs the Windows agent update ( new file ) and the new profile sent. Rerun `tools\make-sha256sums.bat`.
+
+## Windows agent: apply and reset with one py-nvtool call per GPU, rigtune order and waits
+
+**What:** `rigcontrol_miner_control_win.py` ( `apply_oc` and `gpu_reset` ) no longer runs one py-nvtool call per setting. Apply: `py-nvtool -i <id> --setmem .. --setmemoffset .. --setcore .. --setcoreoffset .. [--setpl ..]` ( empty values left out as before ), py-nvtool orders it ( core offset 0, core lock, mem offset 0, mem lock, new mem offset, core offset last ). Reset: `py-nvtool -i <id> --setcoreoffset 0 --setmemoffset 0 --setmem 0 --setcore 0` ( core offset, mem offset, unlock mem, unlock core ), then fans and power limit as before. 1 second between the steps comes from py-nvtool ( like rigtune ); the call has a 45 s time limit ( was 15 per call ). Without py-nvtool the fallback is `nvidia-smi -rmc`, 1 s ( was 2 s ), `-rgc`.
+**Changed behaviour:** the reset no longer aborts before unlocking when the offsets could not be reset ( one call can not stop half way ); a refusal by the driver is still logged as a warning.
+**Verified:** `ast.parse`; `gpu_reset` and `apply_oc` run on a copy with stubbed `subprocess`, `_find_tool`, `_run_tool`: one call per GPU with the expected arguments. Not run on a Windows worker.
+**Note:** needs the new `py-nvtool.py` in the agent folder ( the Windows agent update downloads it ), with an older one the single call runs in the old order. The Windows apply ignores `# OC_TOOL=rigtune`, it always uses py-nvtool. Rerun `tools\make-sha256sums.bat`.
+
+## py-nvtool: one call per reset, 1 second between every step ( like rigtune )
+
+**What:** `set1()` waits 1 second between any two steps it really makes ( rigtune's SETTLE ), in a reset and in a set: reset = core offset 0, 1 s, mem offset 0, 1 s, unlock mem, 1 s, unlock core ( before, one wait after the offsets only ). A step that is not needed ( offset already 0 is still written, a setting not given is skipped ) adds no wait. `Overclocks/gpu_reset-Nvidia(py-nvtool).sh` shows the full order, one step per line with `sleep 1` between ( `--setcoreoffset 0`, `--setmemoffset 0`, `--setmem 0`, `--setcore 0` ): it works with any py-nvtool version, and the one call form `py-nvtool -i <id> --setcoreoffset 0 --setmemoffset 0 --setmem 0 --setcore 0` ( or `--reset` ) gives the same order and waits with the new py-nvtool. The power limit is its own call ( skip / per GPU logic ).
+**Verified:** `ast.parse`; `set1()` against a stubbed NVML ( reset, keryx apply, apply with offsets on, memory only, offsets only ): the order and the waits are as above. Not run on a GPU.
+**Note:** needs the new py-nvtool on the worker, with an older one the one call runs in the old order. The Windows miner-control reset still runs one call per setting ( with its own 1 s waits ), it was not changed. Rerun `tools\make-sha256sums.bat`.
+
+## Example rigtune reset script
+
+**What:** `Overclocks/gpu_reset-Nvidia(rigtune).sh` writes `/usr/local/bin/gpu_reset_poststop.sh` like the py-nvtool example ( same arguments: watts, 0 = default, 1 = leave alone, one value or one per GPU ), but every reset step is its own `rigtune set -g <id> ..` line with a `sleep 1` between: core-offset=0, mem-offset=0, mem=auto, core=auto, then power=<watts>|default ( or skipped ). Fans are left alone. The one line version is `tools/rigtune/gpu_reset_poststop.sh` ( `rigtune reset` ).
+**Verified:** `bash -n` of the outer and the embedded script, the embedded script is identical to `tools/rigtune/gpu_reset_poststop.sh`, run with stub `rigtune` / `nvidia-smi` ( with and without power arguments ). Not run on a worker.
+**Note:** rerun `tools\make-sha256sums.bat` ( new file ).
+
 ## Update Agent dialog: rigtune and py-nvtool options
 
 **What:** two more boxes in the "Only update these on the Linux workers" row: **rigtune** ( `tools/rigtune/rigtune.py` to `/usr/local/bin/rigtune`, `install -m 755` then `chmod 755` ) and **py-nvtool** ( `py-nvtool/py-nvtool.py` to `/usr/sbin/py-nvtool` via a `.new` file and `mv`, restarts `fan-curve.service` only when it is active ). Like the other extras: downloaded and checked against `SHA256SUMS`, the agent itself is not updated, the server rewrites the links to the private update location when the mirror is on, all boxes start unticked. The normal agent update still installs rigtune too ( `install.sh` ).

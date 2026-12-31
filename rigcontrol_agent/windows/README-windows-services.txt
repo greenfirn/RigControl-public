@@ -60,14 +60,17 @@ Not tested on a real rig: the graceful miner stop and the console read from insi
 * stopping a miner is graceful like on Ubuntu: its PID is kept in miner-control\pids\<slot>_miner.pid, Ctrl+C is sent to it, it gets 10 seconds
   to close on its own, then it is killed with its child processes.
 * a flightsheet with reset_oc true resets the NVIDIA GPUs after its miner has stopped ( gpu and aux slots ), in this order: the
-  core and mem clock offsets, then the locked core and mem clocks, then the static fan settings back to automatic, then the
+  core and mem clock offsets, then the locked core and mem clocks ( one py-nvtool or rigtune step, in the order core offset, mem offset, unlock mem, unlock core, 1 second between ), the fans are left alone, then the
   power limit ( the card's default, or mc_reset_power_limit of the flightsheet ). each step is its own
-  call with a 15 second limit, a failing step is logged ( [GPU-RESET] WARNING ) and the next one still runs, except the offsets: if they can not be reset the whole reset is aborted with a warning. the offsets and fans need
-  py-nvtool: copy py-nvtool.py ( the py-nvtool folder of the repo ) into the agent folder, or set PY_NVTOOL_PATH in
+  call with a 15 second limit, a failing step is logged ( [GPU-RESET] WARNING ) and the next one still runs, except the offsets: if they can not be reset the whole reset is aborted with a warning. the offsets need
+  py-nvtool ( or rigtune ): copy py-nvtool.py ( the py-nvtool folder of the repo ) into the agent folder, or set PY_NVTOOL_PATH in
   rigcontrol_agent.conf. without it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). the agent must run as administrator
   for the driver to accept the reset.
 * update.bat downloads py-nvtool.py into the agent folder too ( checked against SHA256SUMS ), so the download below is only needed
   before the first update.bat run.
+* rigtune ( test option for overclock profiles ): update.bat also downloads rigtune.py ( tools/rigtune ) into the agent folder, checked against
+  SHA256SUMS. a profile with the Tool rigtune ( Overclock editor ) is applied and reset with rigtune.py instead of py-nvtool.py. set RIGTUNE_PATH in
+  rigcontrol_agent.conf for another place. rigtune.py is plain Python and loads nvml.dll like py-nvtool.py.
 * py-nvtool on Windows: py-nvtool.py is plain Python ( standard library only ) and loads nvml.dll from the NVIDIA driver, so the
   agent's Python runs it as it is. put the RigControl copy in the agent folder, in PowerShell ( run in the agent folder, it checks
   the sha256 against SHA256SUMS and removes the file when it does not match ):

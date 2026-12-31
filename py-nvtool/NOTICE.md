@@ -22,9 +22,9 @@ one change, in `set1()`: the order the settings of one call are applied in. it i
 
 `--reset` ( added in this copy ) is `--setcore 0 --setmem 0 --setcoreoffset 0 --setmemoffset 0 --setpl 0`, a setting given with its own value is kept ( `--reset --setpl 250` ), fans are left alone ( add `--setfan 0` ). an older py-nvtool ignores an unknown option and then does nothing, so scripts that must work with any version keep one call per setting.
 
-power limit and fan are applied first, as upstream. a 1 second wait follows the offset to 0 and comes before the last core offset. upstream order: power limit, fan, locked core clock, locked mem clock, core offset, mem offset.
+power limit and fan are applied first, as upstream. one second is waited between two steps that were really made ( same as rigtune ), so a clock has moved before the next change. upstream order: power limit, fan, locked core clock, locked mem clock, core offset, mem offset.
 
-why: unlocking the memory clock, or changing its lock, changes the GPU's power profile ( performance state ), and a core clock that is not locked with a high core offset on can crash the GPU ( it then needs a reset ). so the core offset is brought to 0 before the clocks change and raised last, with the clocks already locked. to get this order give all settings in ONE call ( the dashboard's apply script does, `py-nvtool --setmem .. --setmemoffset .. --setcore .. --setcoreoffset ..` ); separate calls are applied in the order they are run. a reset script that runs one call per setting should run them in the reset order above. not tested on a GPU yet.
+why: unlocking the memory clock, or changing its lock, changes the GPU's power profile ( performance state ), and a core clock that is not locked with a high core offset on can crash the GPU ( it then needs a reset ). so the core offset is brought to 0 before the clocks change and raised last, with the clocks already locked. to get this order give all settings in ONE call ( the dashboard's apply script does, `py-nvtool --setmem .. --setmemoffset .. --setcore .. --setcoreoffset ..` ); separate calls are applied in the order they are run. a reset script can use one call ( `py-nvtool -i <id> --setcoreoffset 0 --setmemoffset 0 --setmem 0 --setcore 0` ). not tested on a GPU yet.
 
 ## upstream
 

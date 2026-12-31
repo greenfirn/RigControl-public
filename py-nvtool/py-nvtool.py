@@ -5128,16 +5128,23 @@ def set1(idx, setpl, setcore, setmem, setfan, setcoreoffset, setmemoffset):
     #   reset ( --setcore 0 and --setmem 0 ):  core offset to 0, mem offset to 0, unlock mem, unlock core
     #   set:  1 core offset to 0 if one is on ( when a lock changes ), 2 lock the core, 3 mem offset to 0 if one is on then the mem lock,
     #         4 the new mem offset, 5 the core offset last ( the old one is put back when none was given and the core stays locked )
+    # like rigtune ( SETTLE ) one second is waited between two steps that were really made, so a clock has moved before the next change
+    pending = [False]
+    def step(fn, *args):
+      if pending[0]:
+        time.sleep(1)
+      fn(*args)
+      pending[0] = True
+
     if setcore == 0 and setmem == 0:
-      do_core_offset(0)
-      do_mem_offset(0)
-      time.sleep(1)
-      do_mem_lock(0)
-      do_core_lock(0)
+      step(do_core_offset, 0)
+      step(do_mem_offset, 0)
+      step(do_mem_lock, 0)
+      step(do_core_lock, 0)
       if setmemoffset not in (-65535, 0):
-        do_mem_offset(setmemoffset)
+        step(do_mem_offset, setmemoffset)
       if setcoreoffset not in (-65535, 0):
-        do_core_offset(setcoreoffset)
+        step(do_core_offset, setcoreoffset)
     else:
       lock_change = (setcore >= 0 or setmem >= 0)
       saved_core_offset = None
@@ -5145,22 +5152,19 @@ def set1(idx, setpl, setcore, setmem, setfan, setcoreoffset, setmemoffset):
         cur = cur_core_offset()
         if cur != 0:
           saved_core_offset = cur
-          do_core_offset(0)
-          time.sleep(1)
-      do_core_lock(setcore)
+          step(do_core_offset, 0)
+      if setcore >= 0:
+        step(do_core_lock, setcore)
       if setmem >= 0:
         if cur_mem_offset() != 0:
-          do_mem_offset(0)
-        do_mem_lock(setmem)
+          step(do_mem_offset, 0)
+        step(do_mem_lock, setmem)
       if setmemoffset != -65535:
-        do_mem_offset(setmemoffset)
+        step(do_mem_offset, setmemoffset)
       if setcoreoffset != -65535:
-        if lock_change:
-          time.sleep(1)
-        do_core_offset(setcoreoffset)
+        step(do_core_offset, setcoreoffset)
       elif saved_core_offset is not None and setcore != 0:
-        time.sleep(1)
-        do_core_offset(saved_core_offset)
+        step(do_core_offset, saved_core_offset)
 
   except NVMLError as error:
     print(f" Error {error}")

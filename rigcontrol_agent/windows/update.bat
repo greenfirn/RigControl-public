@@ -159,6 +159,14 @@ if "%LOCAL%"=="1" (
         call :verify "py-nvtool.py" "py-nvtool/py-nvtool.py"
         if errorlevel 1 set "DLFAIL=1"
     )
+    curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%RAWB%/tools/rigtune/rigtune.py" -o "%UPD%\rigtune.py"
+    if errorlevel 1 (
+        echo FAILED to download rigtune.py
+        set "DLFAIL=1"
+    ) else (
+        call :verify "rigtune.py" "tools/rigtune/rigtune.py"
+        if errorlevel 1 set "DLFAIL=1"
+    )
 )
 if "%DLFAIL%"=="1" (
     echo ERROR: download failed or a file does not match SHA256SUMS, nothing was changed. Run it again, right after a push GitHub can serve an old copy for a moment ^( SHA256SUMS is made by tools\make-sha256sums.bat ^).
