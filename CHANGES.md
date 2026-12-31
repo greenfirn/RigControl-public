@@ -73,6 +73,11 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **What:** the dropdown was always visible: the code adds / removes its `hidden` class per page, but the stylesheet has no general `.hidden` rule ( every element has its own ), so the class did nothing. Added `#wiz-container-pick.hidden { display: none; }` in `static/css/app.css`; the page check ( page name "Container miners" ) was already right.
 **Verified:** not looked at in a browser.
 
+## Worker panel bar: name and info text 12px like the other tabs' status line
+
+**What:** the worker name and the info text of the worker panel bar are 12px ( were 14px ), line height 1.3, the same as the status row of the other tabs. `static/css/app.css`.
+**Verified:** not looked at in a browser; the `#worker-detail .worker-detail-title` rule sits outside the bar and was not touched.
+
 ## Full-page tabs: thin line under the status row ( like the worker panel )
 
 **What:** the status row of the full-page tabs has the same thin line under it as the worker panel bar ( `1px solid var(--border-modal)` ), 8px padding above it and 8px space below. The row is always shown now ( before it was hidden when it had no text ), so the line is there on every tab, right under "← Overview" when there is no status.
