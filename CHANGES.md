@@ -68,7 +68,25 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **Verified:** `ast.parse`, `node --check`, `bash -n` of the changed scripts; `set1()` run against a stubbed NVML for reset, apply with and without offsets on, memory only, offsets only and unlock core only ( the logged order matched the table ). Not run on a GPU.
 **Note:** workers need the new `py-nvtool` ( the install line in `py-nvtool/NOTICE.md` ), a re-sent overclock profile ( rewrites `gpu_apply_ocs.sh` ) and the reset script re-sent; the Windows part needs the agent update. With an older py-nvtool the one-call apply runs in the old order. A memory offset that was on is not put back when only a memory lock is changed ( as rigtune ). Rerun `tools\make-sha256sums.bat`.
 
+## Full-page tabs: status text out of the header too
+
+**What:** `addTabBackButtons` moves the status spans ( `.cmd-target` "( N ) workers selected" and the `.wdconfig-status` ones, ids unchanged ) out of each tab's `.cmd-header` into a plain `.tab-status-row` under the "← Overview" row; the header, now empty, is hidden. Row: 12px, wraps, status 75% opacity, name part bold, empty status hidden, 14px below and 8px margin under it. Works for the Profitability tab too ( its button is in the HTML ).
+**Not kept:** the per tab theme rules for the header label ( Themes > info label border / style: line, box, rounded, bold, italic ) were attached to `.cmd-header` and no longer apply to this text.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser; tabs that set the status text by id keep working ( the nodes were moved, not copied ).
+
+## Worker panel bar lined up with the other tabs
+
+**What:** the worker panel bar has the same 85% width as the tab boxes but 14px side padding, so "← Overview", the worker name and the info started 14px in from the box edge. The side padding is 0 now, the text starts at the left edge of the box like the "← Overview" of the other tabs ( `.worker-detail-bar` in `static/css/app.css` ).
+**Verified:** not looked at in a browser.
+
+## Full-page tabs: "← Overview" above the header, not in it
+
+**What:** the "← Overview" button of the full-page tabs ( added by `addTabBackButtons`, and the Profitability one in `index.html` ) is now its own row above the tab's header instead of the first item inside it. The header only holds the status text / "( N ) workers selected" line under it: 12px, wrapping, no "-" in front, no left padding, 14px below and 8px margin under it, the button has 6px under it. CSS selectors moved from `.cmd-header:has(...)` to `.cmd-dialog:has(> .tab-back-btn, > .profit-back) > .cmd-header`.
+**Verified:** `node --check static/js/app.js`, HTML nesting. Not looked at in a browser ( the header was a fixed 34px height with per tab id rules, the new rules override them with `!important` ).
+
 ## Worker panel bar: worker name and info on the line under "← Overview"
+
+**Fix:** "← Overview" was centered in its full width row ( the button is a centering flex box ), now `justify-content: flex-start`.
 
 **What:** the worker name and the info text next to it ( was right aligned on the same line as "← Overview" ) now sit on the line below it, left aligned. CSS only, `static/css/app.css` ( `.worker-detail-bar` wraps, the back button takes the whole first row ).
 **Verified:** not looked at in a browser.

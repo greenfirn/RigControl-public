@@ -10691,13 +10691,24 @@ function addTabBackButtons() {
         const t = panel.dataset.tabPanel;
         if (["workers", "gpus", "cpus"].includes(t)) return;
         const hdr = panel.querySelector(":scope > .cmd-dialog > .cmd-header");
-        if (!hdr || hdr.querySelector(".tab-back-btn, .profit-back")) return;
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "tab-back-btn";
-        b.title = "Back to the Overview";
-        b.innerHTML = "&#8592; Overview";
-        hdr.insertBefore(b, hdr.firstChild);
+        if (!hdr) return;
+        const dlg = hdr.parentElement;
+        if (!dlg.querySelector(":scope > .tab-back-btn, :scope > .profit-back")) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "tab-back-btn";
+            b.title = "Back to the Overview";
+            b.innerHTML = "&#8592; Overview";
+            dlg.insertBefore(b, hdr);   // above the header, not in it
+        }
+        // the status text ( .cmd-target / .wdconfig-status ) goes out of the header too, into a row under the button; the empty header is hidden
+        if (!dlg.querySelector(":scope > .tab-status-row")) {
+            const row = document.createElement("div");
+            row.className = "tab-status-row";
+            Array.from(hdr.children).filter((el) => el.matches(".cmd-target, .wdconfig-status")).forEach((el) => row.appendChild(el));
+            dlg.insertBefore(row, hdr);
+            if (!hdr.children.length) hdr.classList.add("tab-header-empty");
+        }
     });
     document.querySelectorAll(".tab-back-btn, .profit-back").forEach((b) => {
         if (b.dataset.wired) return;
