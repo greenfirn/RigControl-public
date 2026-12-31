@@ -93,11 +93,23 @@ const TEMPLATES_CONFIG = {
             "    exit 1\n" +
             "fi\n" +
             "echo \"Setting GPU OC with rigtune for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT\"\n" +
-            "[[ \"$CORE\" -gt 0 ]] && RT_CORE=\"$CORE\" || RT_CORE=auto\n" +
-            "[[ \"$MEM\" -gt 0 ]] && RT_MEM=\"$MEM\" || RT_MEM=auto\n" +
-            "RT_ARGS=(core=\"$RT_CORE\" core-offset=\"$CORE_OFFSET\" mem=\"$RT_MEM\" mem-offset=\"$MEM_OFFSET\")\n" +
+            "rt_lock() {\n" +
+            "    local IFS=, v out=()\n" +
+            "    for v in $1; do\n" +
+            "        if [[ \"$v\" =~ ^[0-9]+$ && \"$v\" -gt 0 ]]; then out+=(\"$v\"); elif [[ \"$v\" == \"-\" ]]; then out+=(\"-\"); else out+=(auto); fi\n" +
+            "    done\n" +
+            "    echo \"${out[*]}\"\n" +
+            "}\n" +
+            "rt_power() {\n" +
+            "    local IFS=, v out=()\n" +
+            "    for v in $1; do\n" +
+            "        if [[ \"$v\" =~ ^[0-9]+$ && \"$v\" -gt 0 ]]; then out+=(\"$v\"); elif [[ \"$v\" == \"-\" ]]; then out+=(\"-\"); else out+=(default); fi\n" +
+            "    done\n" +
+            "    echo \"${out[*]}\"\n" +
+            "}\n" +
+            "RT_ARGS=(core=\"$(rt_lock \"$CORE\")\" core-offset=\"$CORE_OFFSET\" mem=\"$(rt_lock \"$MEM\")\" mem-offset=\"$MEM_OFFSET\")\n" +
             "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
-            "    if [[ \"$POWER_LIMIT\" -gt 0 ]]; then RT_ARGS+=(power=\"$POWER_LIMIT\"); else RT_ARGS+=(power=default); fi\n" +
+            "    RT_ARGS+=(power=\"$(rt_power \"$POWER_LIMIT\")\")\n" +
             "fi\n" +
             "rigtune set \"${RT_ARGS[@]}\"\n" +
             "EOF\n" +
@@ -8218,8 +8230,9 @@ async function wdCopyText(text, btn) {
 }
 function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool) {
     if (tool === "rigtune") {
-        const a = [`core=${Number(core) > 0 ? core : "auto"}`, `core-offset=${coreOffset}`, `mem=${Number(mem) > 0 ? mem : "auto"}`, `mem-offset=${memOffset}`];
-        if (String(powerLimit ?? "") !== "") a.push(`power=${Number(powerLimit) > 0 ? powerLimit : "default"}`);
+        const each = (v, zero) => String(v).split(",").map((x) => { const t = x.trim(); return t === "-" ? "-" : Number(t) > 0 ? t : zero; }).join(",");   // 0 = auto / default, "-" = leave that GPU alone
+        const a = [`core=${each(core, "auto")}`, `core-offset=${coreOffset}`, `mem=${each(mem, "auto")}`, `mem-offset=${memOffset}`];
+        if (String(powerLimit ?? "") !== "") a.push(`power=${each(powerLimit, "default")}`);
         return `rigtune set ${a.join(" ")}`;
     }
     const lines = [`py-nvtool --setmem ${mem}`, `py-nvtool --setmemoffset ${memOffset}`, `py-nvtool --setcore ${core}`, `py-nvtool --setcoreoffset ${coreOffset}`];
@@ -20073,7 +20086,7 @@ function addOcRow(row, opts) {
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="memOffset" value="${escapeHtml(String(r.memOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockCore" value="${escapeHtml(String(r.lockCore ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="coreOffset" value="${escapeHtml(String(r.coreOffset ?? 0))}" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit" /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit. Tool rigtune: every number field of the row can be a list, one value per GPU in GPU order ( 250,230,250 ), - leaves that GPU alone" /></td>
         <td><button class="oc-remove-row" title="Remove row">&times;</button></td>
     `;
     tr.querySelector(".oc-remove-row").addEventListener("click", (ev) => {
@@ -20195,6 +20208,20 @@ function collectOcRows() {
         for (const name of numFieldNames) {
             const raw = field(name);
             if (name === "powerLimit" && raw === "") { nums[name] = ""; continue; }
+            if (raw.includes(",")) {
+                // one value per GPU ( rigtune ), "-" leaves that GPU alone
+                const parts = raw.split(",").map((x) => x.trim());
+                if (parts.some((x) => x !== "-" && (x === "" || Number.isNaN(Number(x))))) {
+                    alert(`Row "${algo}" has a value list that is not numbers separated by commas ( "-" = leave that GPU alone ) - fix it before applying.`);
+                    return null;
+                }
+                if (ocTool !== "rigtune") {
+                    alert(`Row "${algo}" has a list of values per GPU, only the rigtune tool supports that - choose rigtune as the Tool or use one value.`);
+                    return null;
+                }
+                nums[name] = parts.join(",");
+                continue;
+            }
             const v = Number(raw === "" ? "0" : raw);
             if (Number.isNaN(v)) {
                 alert(`Row "${algo}" has a non-numeric value - fix it before applying.`);
@@ -20336,17 +20363,18 @@ function setOcApplyInvokeLine(scriptText, algo) {
 function parseOcScriptRows(scriptText) {
     const rows = [];
     if (!scriptText) return rows;
-    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*MEM=(-?\d+(?:\.\d+)?)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?)[ \t]*(?:\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)")?/gm;
+    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)[ \t]*(?:\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)")?/gm;
+    const val = (x) => (x.includes(",") ? x : Number(x));   // a comma list ( one value per GPU, rigtune ) stays text
     let m;
     while ((m = blockRe.exec(scriptText)) !== null) {
         rows.push({
             algo: m[1].split("|").join(", "),
             algoNames: m[1].split("|"),
-            lockCore: Number(m[2]),
-            coreOffset: Number(m[3]),
-            lockMem: Number(m[4]),
-            memOffset: Number(m[5]),
-            powerLimit: m[6] === "" ? "" : Number(m[6]),
+            lockCore: val(m[2]),
+            coreOffset: val(m[3]),
+            lockMem: val(m[4]),
+            memOffset: val(m[5]),
+            powerLimit: m[6] === "" ? "" : val(m[6]),
             fan: m[8] || "",  // only present in old scripts, used to migrate fan values to the Fan tab
         });
     }
