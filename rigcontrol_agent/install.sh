@@ -27,6 +27,7 @@ FILES_NEW=(
     rigcontrol_agent.sh
     rigcontrol_agent-service.sh
     rigcontrol_scheduler.sh
+    rigtune.py
 )
 FILES_UPDATE=(
     rigcontrol-agent-local.sh
@@ -35,6 +36,7 @@ FILES_UPDATE=(
     rigcontrol_agent.sh
     rigcontrol_agent-service.sh
     rigcontrol_scheduler.sh
+    rigtune.py
 )
 
 PI=0
@@ -145,6 +147,7 @@ file_desc() {
         rigcontrol_agent.sh)         echo "/usr/local/bin/rigcontrol_agent.py" ;;
         rigcontrol_agent-service.sh) echo "python venv + systemd service, starts / re-starts the agent" ;;
         rigcontrol_scheduler.sh)     echo "/usr/local/bin/rigcontrol_scheduler.py + rigcontrol_scheduler.service, not enabled or started" ;;
+        rigtune.py)                  echo "/usr/local/bin/rigtune ( tools/rigtune, the test option for overclocking ), not used unless a profile selects it" ;;
     esac
 }
 
@@ -225,6 +228,7 @@ if [ "$MODE" = "new" ]; then
     fi
     [ ${#errors[@]} -gt 0 ] && fail_usage
     FILES=("${FILES_NEW[@]}")
+    if [ "$PI" -eq 1 ]; then _f=(); for x in "${FILES[@]}"; do [ "$x" != "rigtune.py" ] && _f+=("$x"); done; FILES=("${_f[@]}"); fi   # no NVIDIA tool on a Pi
 else
     if [ ! -f "$CONF" ]; then
         errors+=("no existing install found ($CONF), use --new with --server --user --pass")
@@ -234,6 +238,7 @@ else
         echo "note: --server / --user / --pass are ignored for an update, the current settings are kept"
     fi
     FILES=("${FILES_UPDATE[@]}")
+    if [ "$PI" -eq 1 ]; then _f=(); for x in "${FILES[@]}"; do [ "$x" != "rigtune.py" ] && _f+=("$x"); done; FILES=("${_f[@]}"); fi   # no NVIDIA tool on a Pi
     select_update_files
 fi
 
@@ -272,6 +277,7 @@ mkdir -p "$WORK_DIR" || { echo "error: cannot create $WORK_DIR" >&2; exit 1; }
 failed=0
 for f in "${FILES[@]}"; do
     url="$RAW_BASE/$f"; rpath="rigcontrol_agent/ubuntu/$f"
+    if [ "$f" = "rigtune.py" ]; then url="${RAW_BASE%/rigcontrol_agent/ubuntu}/tools/rigtune/rigtune.py"; rpath="tools/rigtune/rigtune.py"; fi
     if [ "$PI" -eq 1 ] && [ "$f" = "rigcontrol_telemetry.sh" ]; then url="${RAW_BASE%/ubuntu}/rasp/rasp-telemetry.sh"; rpath="rigcontrol_agent/rasp/rasp-telemetry.sh"; fi
     if curl -fsSL --retry 3 --connect-timeout 15 -o "$WORK_DIR/$f" "$url" && [ -s "$WORK_DIR/$f" ]; then
         if verify_github "$WORK_DIR/$f" "$rpath"; then
@@ -591,6 +597,14 @@ for f in "${PRE[@]}"; do
         rigcontrol_cmd.sh)   run_script "$n" "${#PRE[@]}" "$f" "writes /usr/local/bin/rigcontrol_cmd.sh" ;;
         rigcontrol_agent.sh) run_script "$n" "${#PRE[@]}" "$f" "writes /usr/local/bin/rigcontrol_agent.py" ;;
         rigcontrol_scheduler.sh) run_script "$n" "${#PRE[@]}" "$f" "writes the scheduler service, not enabled or started" ;;
+        rigtune.py)
+            echo "== [$n/${#PRE[@]}] installing rigtune.py to /usr/local/bin/rigtune =="
+            if ! { install -m 755 "$WORK_DIR/rigtune.py" /usr/local/bin/rigtune && chmod 755 /usr/local/bin/rigtune; }; then
+                echo "error: could not install /usr/local/bin/rigtune, stopping (files are in $WORK_DIR)" >&2
+                exit 1
+            fi
+            echo "   rigtune done ($(/usr/local/bin/rigtune --version 2>&1 | head -n1))"
+            ;;
     esac
 done
 

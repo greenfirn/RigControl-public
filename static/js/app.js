@@ -81,6 +81,27 @@ const TEMPLATES_CONFIG = {
             "fi\n" +
             "EOF\n" +
             "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
+        apply_script_footer_rigtune:
+            "    *)\n" +
+            "        echo \"No OC profile defined for algo '$ALGO' - add a row for it in the dashboard's Overclock module\"\n" +
+            "        exit 1\n" +
+            "        ;;\n" +
+            "esac\n" +
+            "\n" +
+            "if ! command -v rigtune >/dev/null 2>&1; then\n" +
+            "    echo \"rigtune is not installed on this worker ( tools/rigtune ), nothing applied\"\n" +
+            "    exit 1\n" +
+            "fi\n" +
+            "echo \"Setting GPU OC with rigtune for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT\"\n" +
+            "[[ \"$CORE\" -gt 0 ]] && RT_CORE=\"$CORE\" || RT_CORE=auto\n" +
+            "[[ \"$MEM\" -gt 0 ]] && RT_MEM=\"$MEM\" || RT_MEM=auto\n" +
+            "RT_ARGS=(core=\"$RT_CORE\" core-offset=\"$CORE_OFFSET\" mem=\"$RT_MEM\" mem-offset=\"$MEM_OFFSET\")\n" +
+            "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
+            "    if [[ \"$POWER_LIMIT\" -gt 0 ]]; then RT_ARGS+=(power=\"$POWER_LIMIT\"); else RT_ARGS+=(power=default); fi\n" +
+            "fi\n" +
+            "rigtune set \"${RT_ARGS[@]}\"\n" +
+            "EOF\n" +
+            "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
     },
     watchdog: {
         conf_dir: "/etc/rigcontrol",
@@ -3532,7 +3553,7 @@ function initOcCmdPreviewToggle() {
     const flip = () => {
         const hidden = row.classList.toggle("oc-cmd-collapsed");
         const ar = hidden ? "\u25BC" : "\u25B2";
-        lbl.textContent = ar + " Manual - py-nvtool Command (selected algo) " + ar;
+        lbl.textContent = ar + ` Manual - ${typeof ocTool === "string" ? ocTool : "py-nvtool"} Command (selected algo) ` + ar;
     };
     lbl.addEventListener("click", flip);
     lbl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
@@ -8195,7 +8216,12 @@ async function wdCopyText(text, btn) {
         }, 1500);
     }
 }
-function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit) {
+function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool) {
+    if (tool === "rigtune") {
+        const a = [`core=${Number(core) > 0 ? core : "auto"}`, `core-offset=${coreOffset}`, `mem=${Number(mem) > 0 ? mem : "auto"}`, `mem-offset=${memOffset}`];
+        if (String(powerLimit ?? "") !== "") a.push(`power=${Number(powerLimit) > 0 ? powerLimit : "default"}`);
+        return `rigtune set ${a.join(" ")}`;
+    }
     const lines = [`py-nvtool --setmem ${mem}`, `py-nvtool --setmemoffset ${memOffset}`, `py-nvtool --setcore ${core}`, `py-nvtool --setcoreoffset ${coreOffset}`];
     if (String(powerLimit ?? "") !== "") lines.push(`py-nvtool --setpl ${powerLimit}`);
     return lines.join("\n");
@@ -8207,7 +8233,7 @@ function wdOcUpdateCmd() {
     const rows = oc ? parseOcScriptRows(oc.Value || "") : [];
     const apply = (wdOcState.applyAlgo || "").toLowerCase();
     const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
-    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit) : "";
+    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit, ocToolFromScript(oc.Value || "")) : "";
 }
 function wdOcSendCmd() {
     if (!workerDetailRig || viewOnlyMode) return;
@@ -20086,7 +20112,7 @@ function updateOcCmdPreview() {
         return raw === "" ? "0" : raw;
     };
     const plRaw = (tr.querySelector('[data-oc-field="powerLimit"]')?.value ?? "").trim();
-    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw);
+    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw, ocTool);
 }
 async function copyOcCmdPreviewToClipboard() {
     const btn = document.getElementById("btn-oc-copy-cmd-preview");
@@ -20188,6 +20214,32 @@ function collectOcRows() {
     }
     return rows;
 }
+// the tool a profile applies with: py-nvtool ( default ) or rigtune ( test ), kept in the script as "# OC_TOOL=rigtune"
+let ocTool = "py-nvtool";
+function ocToolFromScript(scriptText) {
+    const m = (scriptText || "").match(/^[ \t]*#[ \t]*OC_TOOL[ \t]*=[ \t]*(\S+)/m);
+    return m && m[1] === "rigtune" ? "rigtune" : "py-nvtool";
+}
+function ocWithTool(scriptText, tool) {
+    let text = String(scriptText || "").replace(/^[ \t]*#[ \t]*OC_TOOL[ \t]*=.*\n?/gm, "");
+    if (tool !== "rigtune") return text;
+    const m = text.match(/^#!\/bin\/bash[ \t]*\n/m);
+    if (!m) return text;
+    const at = m.index + m[0].length;
+    return text.slice(0, at) + "# OC_TOOL=rigtune\n" + text.slice(at);
+}
+function ocToolUpdateUi() {
+    const sel = document.getElementById("oc-tool-select");
+    if (sel) sel.value = ocTool;
+    const lbl = document.getElementById("oc-cmd-preview-toggle");
+    if (lbl) lbl.textContent = lbl.textContent.replace(/Manual - \S+ Command/, `Manual - ${ocTool} Command`);
+}
+function onOcToolSelectChange() {
+    const sel = document.getElementById("oc-tool-select");
+    ocTool = sel && sel.value === "rigtune" ? "rigtune" : "py-nvtool";
+    ocToolUpdateUi();
+    rebuildOcRawFromRows();
+}
 function buildOcScriptFromRows() {
     const rows = collectOcRows();
     if (rows === null) return document.getElementById("oc-raw")?.value || "";
@@ -20204,7 +20256,7 @@ function buildOcScriptFromRows() {
             "Memory Clock Offset": r.memOffset,
         });
     }
-    return body + ocCfg.apply_script_footer;
+    return body + (ocTool === "rigtune" && ocCfg.apply_script_footer_rigtune ? ocCfg.apply_script_footer_rigtune : ocCfg.apply_script_footer);
 }
 function getOcCurrentAlgoNames() {
     const names = [];
@@ -20226,6 +20278,7 @@ function rebuildOcRawFromRows() {
             ocApplyInvokeAlgo = "";
         }
         text = setOcApplyInvokeLine(text, ocApplyInvokeAlgo);
+        text = ocWithTool(text, ocTool);
         if (ocCurrentOverclockingId) text = ocWithOverclockingId(text, ocCurrentOverclockingId);
         el.value = text;
     }
@@ -20302,6 +20355,8 @@ function parseOcScriptRows(scriptText) {
 function loadOcRowsFromScript(scriptText) {
     clearOcRows();
     const rows = parseOcScriptRows(scriptText);
+    ocTool = ocToolFromScript(scriptText);
+    ocToolUpdateUi();
     ocApplyInvokeAlgo = getOcApplyInvokeAlgoFromScript(scriptText);
     if (rows.length === 0) {
         addOcRow(null, { skipRebuild: true });
@@ -27845,6 +27900,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("oc-name").value = '';
         selectedOverclockId = null;
         ocCurrentOverclockingId = "";
+        ocTool = "py-nvtool";
+        ocToolUpdateUi();
         ocApplyToRigs.clear();
         updateOcApplyToToggleLabel();
         clearOcRows();
@@ -27860,6 +27917,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("btn-delete-oc")?.addEventListener("click", deleteOverclock);
     document.getElementById("oc-select-all-checkbox")?.addEventListener("click", toggleSelectAllOverclocks);
     document.getElementById("oc-algo-apply-select")?.addEventListener("change", onOcAlgoApplySelectChange);
+    document.getElementById("oc-tool-select")?.addEventListener("change", onOcToolSelectChange);
     document.getElementById("oc-search")?.addEventListener("input", filterOverclockList);
     document.getElementById("oc-algo-filter")?.addEventListener("change", filterOverclockList);
     document.getElementById("btn-oc-apply-to-toggle")?.addEventListener("click", (evt) => {
