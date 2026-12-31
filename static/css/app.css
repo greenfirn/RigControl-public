@@ -9003,11 +9003,11 @@ body.layout-left #overview-dialog {
 
 /* Overclock table: Lock Mem, Mem Offset, Lock Core, Core Offset and Power Limit W share the open space evenly */
 #oc-modal .oc-table { table-layout: fixed; width: 100%; }
-#oc-modal .oc-table th:nth-child(n+2):nth-child(-n+7),
-#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+7) { width: auto; white-space: normal; }
-#oc-modal .oc-table th:nth-child(8),
-#oc-modal .oc-table td:nth-child(8) { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
-#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+7) .oc-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+#oc-modal .oc-table th:nth-child(n+2):nth-child(-n+8),
+#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+8) { width: auto; white-space: normal; }
+#oc-modal .oc-table th:nth-child(9),
+#oc-modal .oc-table td:nth-child(9) { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
+#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+8) .oc-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
 
 #overview-dialog .rig-row .rig-main > div:last-child {
     color: #3fb950;
@@ -12476,3 +12476,7 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .info-panel-border-input { width: 4.5em; cursor: text; }
 /* scheduler indicator in the worker line, before the watchdog one: accent colour, grey while paused ( SC Stop ) */
 .wd-dot.sc-dot:not(.wd-dot-standby) { border-color: var(--text-accent); background: color-mix(in srgb, var(--text-accent) 18%, transparent); color: var(--text-accent); }
+
+/* "← Overview" back buttons: grey, white on mouse over */
+.tab-back-btn, .profit-back, .worker-detail-bar .worker-detail-back { color: var(--text-dim); transition: color 0.12s; }
+.tab-back-btn:hover, .profit-back:hover, .worker-detail-bar .worker-detail-back:hover { color: #fff; }

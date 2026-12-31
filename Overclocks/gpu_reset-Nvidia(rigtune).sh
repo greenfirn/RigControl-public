@@ -1,7 +1,7 @@
 # -- write gpu reset script ( rigtune ) --
 # needs rigtune in /usr/local/bin ( tools/rigtune, or the rigtune box of the Update Agent dialog )
 # the same arguments as the py-nvtool version ( gpu_reset-Nvidia(py-nvtool).sh ). each reset step is its own line with a 1 second wait, the order is
-# core offset, mem offset, unlock mem, unlock core, XBAR ( the same as `rigtune reset`, see tools/rigtune/gpu_reset_poststop.sh for the one line version ).
+# core voltage offset, core offset, mem offset, unlock mem, unlock core, XBAR ( the same as `rigtune reset`, see tools/rigtune/gpu_reset_poststop.sh for the one line version ).
 # fans are left alone ( rigtune set -g <id> fan=auto returns them to automatic )
 
 sudo tee /usr/local/bin/gpu_reset_poststop.sh > /dev/null <<'EOF'
@@ -56,7 +56,9 @@ reset_nvidia_gpus() {
         echo "[GPU-RESET] Resetting NVIDIA GPU $id"
 
         # One reset step per line, 1 second between them ( the same as rigtune reset ):
-        # core offset, mem offset, unlock mem, unlock core
+        # core voltage offset ( RTX 50, only does something when one is on ), core offset, mem offset, unlock mem, unlock core
+        rigtune voltage -g "$id" reset
+        sleep 1
         rigtune set -g "$id" core-offset=0
         sleep 1
         rigtune set -g "$id" mem-offset=0

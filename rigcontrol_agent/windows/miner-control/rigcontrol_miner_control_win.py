@@ -722,7 +722,7 @@ def save_oc_script(raw):
     return 0, f"overclock profiles saved ( {len(algos)} algo patterns: {', '.join(algos) if algos else 'none found'} )"
 
 
-_OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT", "XBAR_RATIO")
+_OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT", "XBAR_RATIO", "VOLTAGE_OFFSET")
 
 
 def oc_profiles(text):
@@ -743,7 +743,7 @@ def oc_profiles(text):
                 out[n] = vals
             names = None
             continue
-        m = re.match(r"^(CORE|CORE_OFFSET|MEM|MEM_OFFSET|POWER_LIMIT|XBAR_RATIO)=(.*)$", t)
+        m = re.match(r"^(CORE|CORE_OFFSET|MEM|MEM_OFFSET|POWER_LIMIT|XBAR_RATIO|VOLTAGE_OFFSET)=(.*)$", t)
         if m:
             v = m.group(2).split("#")[0].strip().strip("\"'").strip()
             vals[m.group(1)] = v
@@ -792,6 +792,8 @@ def apply_oc_rigtune(algo, prof, rt_cmd):
     _log(f"[OC] Setting GPU OC with rigtune for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
     if g("XBAR_RATIO") != "":
         _log(f"[OC] XBAR ratio {g('XBAR_RATIO')} not applied: rigtune sets the XBAR on Linux only")
+    if g("VOLTAGE_OFFSET") != "":
+        _log(f"[OC] voltage offset {g('VOLTAGE_OFFSET')} not applied: rigtune sets the core voltage offset on Linux only")
     ok = _run_tool("rigtune set " + " ".join(args), rt_cmd + ["set"] + args, timeout=90, nvtool=True, tag="OC")
     _log(f"[OC] Done, {0 if ok else 1} warning(s)")
     return ok

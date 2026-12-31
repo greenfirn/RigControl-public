@@ -1,8 +1,8 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.20.
+View and tune NVIDIA GPUs from the command line. Version 1.23.
 
-rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock is included as an experiment.
+rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock and the core voltage are included as experiments.
 
 ## Contents
 
@@ -14,11 +14,12 @@ rigtune is one Python file with nothing else to install. It controls core and me
 6. [Fan curve](#fan-curve)
 7. [Reading `fabric`](#reading-fabric)
 8. [XBAR writes (experimental)](#xbar-writes-experimental)
-9. [Health checks and exit codes](#health-checks-and-exit-codes)
-10. [Tuning a 5070 Ti for Pearl](#tuning-a-5070-ti-for-pearl)
-11. [Limits and warnings](#limits-and-warnings)
-12. [Troubleshooting](#troubleshooting)
-13. [How it works](#how-it-works)
+9. [Core voltage offset (experimental)](#core-voltage-offset-experimental)
+10. [Health checks and exit codes](#health-checks-and-exit-codes)
+11. [Tuning a 5070 Ti for Pearl](#tuning-a-5070-ti-for-pearl)
+12. [Limits and warnings](#limits-and-warnings)
+13. [Troubleshooting](#troubleshooting)
+14. [How it works](#how-it-works)
 
 ## Install
 
@@ -63,6 +64,7 @@ sudo rigtune reset -g 0 --fans                  # the same, plus fans to automat
 | `fabric` | XBAR clock, ratio and voltage rails (read-only) | Yes |
 | `health` | Finds lost, passed-through or driverless GPUs | Only for Xid history |
 | `xbar` | Experimental: lowers the XBAR clock | Yes |
+| `voltage` | Experimental: lowers the core voltage | Yes |
 | `set` | Changes settings now | Yes |
 | `apply` | Applies a profile file | Yes |
 | `reset` | Clocks, offsets, power limit and XBAR to defaults. See [Reset options](#reset-options) | Yes |
@@ -188,7 +190,7 @@ rigtune handles the order:
 | Lowering the offset | Lower the offset, wait 1 second, then change the lock |
 | Applying core and memory together | Core offset to 0, lock the core, memory offset to 0, change the memory lock, memory offset, then the core offset last. Steps that aren't needed are left out |
 | `mem=0` | The same, but offsets stay at 0 unless you give new ones in the command. With `core=0` too, the core is unlocked last |
-| `reset` | Core offset to 0, memory offset to 0, unlock memory, unlock the core, waiting 1 second between each. Then power, fans (only with `--fans`) and XBAR |
+| `reset` | Core voltage offset to 0 if one is on, core offset to 0, memory offset to 0, unlock memory, unlock the core, waiting 1 second between each. Then power, fans (only with `--fans`) and XBAR |
 
 It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=0` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so. If only the memory offset won't clear, memory stays locked.
 
@@ -290,8 +292,30 @@ At 2960 MHz core, 0.60 is about 1780 MHz. A ratio above about 0.78 did nothing u
 - **It only goes down.** On an RTX 5090, other people found that raising XBAR too far gave wrong results without crashing.
 - `--test` undoes the change on Ctrl+C or `systemctl stop` too. `kill -9` or a crash skips that, so run `reset`.
 - If the driver doesn't keep the exact value, the old one is put back.
-- It refuses driver branches other than 610, 615 and 620.
+- **It needs driver 595 or newer.** The driver layouts were checked on 610, 615 and 620. On 595, only `fabric` has been run, on an RTX 4070 Ti Super. On any other driver it shows a note, checks every block, and sends the current settings back unchanged before the first change. If that doesn't read back the same, it stops.
 - `rigtune reset` undoes this too, along with an XBAR ratio or offset left by another miner. `rigtune xbar reset` does only the XBAR part.
+
+## Core voltage offset (experimental)
+
+RTX 50 on Linux only, and **not yet tested on a real card**. It asks for a few millivolts less at every core clock, on top of any core offset. WildRig's `--gpu-vddc-offset` is the miner's version.
+
+```bash
+sudo rigtune voltage -g 0 offset=-5              # preview, changes nothing
+sudo rigtune voltage -g 0 offset=-5 --test 60    # try for 60 seconds, then undo
+sudo rigtune voltage -g 0 offset=-5 --keep       # leave it on
+sudo rigtune voltage -g 0 reset                  # back to stock
+```
+
+- **Too low hangs the card, and then `--test` can't undo it.** The rig may need a reboot. Other people report an RTX 5080 hanging at -20 mV and a 5070 Ti at -60 mV.
+- **Only use it with the core clock locked.** rigtune can't check that.
+- **Go down 5 mV at a time** and mine for at least 30 minutes at each step. Accepts -100 to 0 mV.
+- A bigger change is made in 5 mV steps, 2 seconds apart. If the card hangs, the last line shows how far it got.
+- A core offset already lowers the voltage, so the two add up. The higher your core offset, the less room is left.
+- The core has a minimum voltage (`floor` in `fabric`). Once NVVDD is there, a lower offset may do nothing.
+- Needs driver 595 or newer, with the same checks as `xbar`.
+- Don't use it together with a miner's own voltage flags.
+- `rigtune reset` clears it first, before touching any clock. If that fails, the clock locks stay on.
+- While it's on, `set` refuses to unlock the core or change memory.
 
 ## Health checks and exit codes
 
@@ -396,14 +420,16 @@ This gives the container broad power over the host. Use it only for your own min
 
 ## Limits and warnings
 
-- **No voltage writes.** rigtune only reads voltages. Use the miner's flags to change them.
+- **The only voltage rigtune changes is the core voltage offset, and only downwards.** The MSVDD floor and other limits are read-only. Use the miner's flags for those.
 - **Settings don't survive a reboot or driver reload.** Apply them again at startup.
 - **The last tool to write wins.** Let either the miner or rigtune own a setting, not both.
 - **`reset` leaves some things alone:** temperature target, persistence, compute mode, and fans unless you add `--fans`.
 - **`reset` sets the power limit to the card's stock value** unless you use `--power`. If the driver reports no stock value, or one outside the card's own range, the limit is left alone and it says so.
-- **`reset` can't clear every private setting.** It reports leftover voltage offsets, and SYS or video clock offsets, but doesn't change them. It can't see a limit set with WildRig's `--gpu-xbar-limit` at all. That cleared when WildRig was stopped normally, but a hard kill has not been tested. A reboot clears everything.
+- **`reset` can't clear every private setting.** It clears a core voltage offset, but only reports XBAR, SYS and video voltage offsets, and SYS or video clock offsets, but doesn't change them. It can't see a limit set with WildRig's `--gpu-xbar-limit` at all. That cleared when WildRig was stopped normally, but a hard kill has not been tested. A reboot clears everything.
 - **`fabric` and `xbar` use a private driver interface.** NVIDIA doesn't document it and a driver update can break it. rigtune checks the layout and shows a `!` line if something looks wrong.
-- **Be careful with driver 621 and later.** The Windows tool mVolt+ reports that on RTX 50 cards it ignores voltage-limit changes. We haven't tested this on Linux.
+- **`fabric`, `xbar` and `voltage` are Linux only.** The Windows driver has these controls too, but through a different interface that rigtune doesn't use.
+- **Be careful with driver 621 and later.** The Windows tool mVolt+ reports that on RTX 50 cards it ignores voltage-limit changes. We haven't tested this on Linux. rigtune accepts these drivers, so check with `fabric` that a change really took effect.
+- **Everything else** (`set`, `apply`, `reset` of clocks, power and fans) uses the official NVML library and has no driver 595 limit.
 
 What has been tested:
 
@@ -433,7 +459,7 @@ Try anything not in the first row on one rig first.
 
 Clocks, offsets, power and fans go through NVML, NVIDIA's documented management library.
 
-`fabric` and `xbar` talk to `/dev/nvidiactl` directly, because NVML has no XBAR or voltage-rail calls. The command numbers and layouts come from work published by these MIT-licensed projects:
+`fabric`, `xbar` and `voltage` talk to `/dev/nvidiactl` directly, because NVML has no XBAR or voltage-rail calls. The command numbers and layouts come from work published by these MIT-licensed projects:
 
 - [LACT pull request 1158](https://github.com/ilya-zlobintsev/LACT/pull/1158)
 - [pantsoftime/LACT](https://github.com/pantsoftime/LACT)

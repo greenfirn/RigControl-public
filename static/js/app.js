@@ -105,23 +105,37 @@ const TEMPLATES_CONFIG = {
             "    done\n" +
             "    echo \"${out[*]}\"\n" +
             "}\n" +
+            "# rt_per_gpu \"<value or list>\" <function>: calls <function> <gpu id> <value> for every GPU, one value for all or one per GPU ( the last one carries on )\n" +
+            "rt_per_gpu() {\n" +
+            "    local list id v pos=0\n" +
+            "    IFS=, read -ra list <<< \"$1\"\n" +
+            "    for id in $(nvidia-smi --query-gpu=index --format=csv,noheader 2>/dev/null); do\n" +
+            "        v=\"${list[$pos]:-${list[${#list[@]}-1]}}\"\n" +
+            "        \"$2\" \"$id\" \"$v\"\n" +
+            "        pos=$((pos+1))\n" +
+            "    done\n" +
+            "}\n" +
+            "rt_volt_clear() { [[ \"$2\" == \"-\" ]] && return; rigtune voltage -g \"$1\" reset; sleep 1; }\n" +
+            "rt_xbar_one() {\n" +
+            "    [[ \"$2\" == \"-\" ]] && return\n" +
+            "    sleep 1\n" +
+            "    if [[ \"$2\" =~ ^0*\\.?0*$ ]]; then rigtune xbar -g \"$1\" reset; else rigtune xbar -g \"$1\" ratio=\"$2\" --keep; fi\n" +
+            "}\n" +
+            "rt_volt_one() {\n" +
+            "    [[ \"$2\" == \"-\" || \"$2\" =~ ^[+-]?0*\\.?0*$ ]] && return\n" +
+            "    sleep 1\n" +
+            "    rigtune voltage -g \"$1\" offset=\"$2\" --keep\n" +
+            "}\n" +
+            "# a core voltage offset that is still on from an earlier apply stops rigtune set from unlocking the core or changing memory: clear it first\n" +
+            "if [[ -n \"${VOLTAGE_OFFSET:-}\" ]]; then rt_per_gpu \"$VOLTAGE_OFFSET\" rt_volt_clear; fi\n" +
             "RT_ARGS=(core=\"$(rt_lock \"$CORE\")\" core-offset=\"$CORE_OFFSET\" mem=\"$(rt_lock \"$MEM\")\" mem-offset=\"$MEM_OFFSET\")\n" +
             "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
             "    RT_ARGS+=(power=\"$(rt_power \"$POWER_LIMIT\")\")\n" +
             "fi\n" +
             "rigtune set \"${RT_ARGS[@]}\"\n" +
-            "if [[ -n \"${XBAR_RATIO:-}\" ]]; then\n" +
-            "    IFS=, read -ra RT_XR <<< \"$XBAR_RATIO\"\n" +
-            "    RT_POS=0\n" +
-            "    for RT_ID in $(nvidia-smi --query-gpu=index --format=csv,noheader 2>/dev/null); do\n" +
-            "        RT_R=\"${RT_XR[$RT_POS]:-${RT_XR[${#RT_XR[@]}-1]}}\"\n" +
-            "        if [[ \"$RT_R\" == \"-\" ]]; then :\n" +
-            "        elif [[ \"$RT_R\" =~ ^0*\\.?0*$ ]]; then sleep 1; rigtune xbar -g \"$RT_ID\" reset\n" +
-            "        else sleep 1; rigtune xbar -g \"$RT_ID\" ratio=\"$RT_R\" --keep\n" +
-            "        fi\n" +
-            "        RT_POS=$((RT_POS+1))\n" +
-            "    done\n" +
-            "fi\n" +
+            "# XBAR and the core voltage offset ( experimental ) are set on one GPU at a time\n" +
+            "if [[ -n \"${XBAR_RATIO:-}\" ]]; then rt_per_gpu \"$XBAR_RATIO\" rt_xbar_one; fi\n" +
+            "if [[ -n \"${VOLTAGE_OFFSET:-}\" ]]; then rt_per_gpu \"$VOLTAGE_OFFSET\" rt_volt_one; fi\n" +
             "EOF\n" +
             "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
     },
@@ -8148,10 +8162,10 @@ function wdOcRenderInfoHtml(oc) {
     if (id) html += `<div class="wd-fs-id">${wdEsc(id)}</div>`;
     if (rows.length === 0) return html + `<pre class="wd-fs-raw">${wdEsc(oc.Value || "")}</pre>`;
     const apply = wdOcState.applyAlgo.toLowerCase();
-    html += `<table class="wd-oc-table"><thead><tr><th>Algo</th><th>Lock Mem</th><th>Mem Offset</th><th>Lock Core</th><th>Core Offset</th><th>Power Limit</th>${rows.some((r) => r.xbar) ? "<th>XBAR</th>" : ""}<th>Fan</th></tr></thead><tbody>`;
+    html += `<table class="wd-oc-table"><thead><tr><th>Algo</th><th>Lock Mem</th><th>Mem Offset</th><th>Lock Core</th><th>Core Offset</th><th>Power Limit</th>${rows.some((r) => r.xbar) ? "<th>XBAR</th>" : ""}${rows.some((r) => r.voltage) ? "<th>Voltage</th>" : ""}<th>Fan</th></tr></thead><tbody>`;
     rows.forEach((r) => {
         const on = apply && r.algoNames.some((n) => n.toLowerCase() === apply);
-        html += `<tr${on ? ' class="wd-oc-row-apply"' : ""}><td>${wdEsc(r.algo)}</td><td>${r.lockMem}</td><td>${r.memOffset}</td><td>${r.lockCore}</td><td>${r.coreOffset}</td><td>${r.powerLimit === "" ? "-" : r.powerLimit}</td>${rows.some((x) => x.xbar) ? `<td>${wdEsc(r.xbar || "-")}</td>` : ""}<td>${wdEsc(r.fan || "-")}</td></tr>`;
+        html += `<tr${on ? ' class="wd-oc-row-apply"' : ""}><td>${wdEsc(r.algo)}</td><td>${r.lockMem}</td><td>${r.memOffset}</td><td>${r.lockCore}</td><td>${r.coreOffset}</td><td>${r.powerLimit === "" ? "-" : r.powerLimit}</td>${rows.some((x) => x.xbar) ? `<td>${wdEsc(r.xbar || "-")}</td>` : ""}${rows.some((x) => x.voltage) ? `<td>${wdEsc(r.voltage || "-")}</td>` : ""}<td>${wdEsc(r.fan || "-")}</td></tr>`;
     });
     html += `</tbody></table>`;
     return html;
@@ -8238,21 +8252,30 @@ async function wdCopyText(text, btn) {
         }, 1500);
     }
 }
-function buildXbarCmd(xbar) {
-    // rigtune sets the XBAR on one GPU at a time: one value = a loop over every GPU, a list = one command per GPU number
-    const x = String(xbar ?? "").replace(/\s+/g, "");
+function buildPerGpuCmd(value, one, all) {
+    // rigtune sets XBAR and the voltage offset on one GPU at a time: one value = a loop over every GPU, a list = one command per GPU number
+    const x = String(value ?? "").replace(/\s+/g, "");
     if (x === "") return "";
-    const one = (id, v) => (v === "-" ? "" : Number(v) === 0 ? `rigtune xbar -g ${id} reset` : `rigtune xbar -g ${id} ratio=${v} --keep`);
-    if (!x.includes(",")) return `for g in $(nvidia-smi --query-gpu=index --format=csv,noheader); do ${Number(x) === 0 ? "rigtune xbar -g $g reset" : `rigtune xbar -g $g ratio=${x} --keep`}; done`;
-    return x.split(",").map((v, i) => one(i, v)).filter(Boolean).join("; ");
+    if (!x.includes(",")) return `for g in $(nvidia-smi --query-gpu=index --format=csv,noheader); do ${all(x)}; done`;
+    return x.split(",").map((v, i) => (v === "-" ? "" : one(i, v))).filter(Boolean).join("; ");
 }
-function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool, xbar) {
+function buildXbarCmd(xbar) {
+    return buildPerGpuCmd(xbar,
+        (id, v) => (Number(v) === 0 ? `rigtune xbar -g ${id} reset` : `rigtune xbar -g ${id} ratio=${v} --keep`),
+        (v) => (Number(v) === 0 ? "rigtune xbar -g $g reset" : `rigtune xbar -g $g ratio=${v} --keep`));
+}
+function buildVoltageCmd(voltage) {
+    return buildPerGpuCmd(voltage,
+        (id, v) => (Number(v) === 0 ? `rigtune voltage -g ${id} reset` : `rigtune voltage -g ${id} offset=${v} --keep`),
+        (v) => (Number(v) === 0 ? "rigtune voltage -g $g reset" : `rigtune voltage -g $g offset=${v} --keep`));
+}
+function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool, xbar, voltage) {
     if (tool === "rigtune") {
         const each = (v, zero) => String(v).split(",").map((x) => { const t = x.trim(); return t === "-" ? "-" : Number(t) > 0 ? t : zero; }).join(",");   // 0 = auto / default, "-" = leave that GPU alone
         const a = [`core=${each(core, "auto")}`, `core-offset=${coreOffset}`, `mem=${each(mem, "auto")}`, `mem-offset=${memOffset}`];
         if (String(powerLimit ?? "") !== "") a.push(`power=${each(powerLimit, "default")}`);
-        const xb = buildXbarCmd(xbar);
-        return `rigtune set ${a.join(" ")}` + (xb ? `; ${xb}` : "");
+        const xb = buildXbarCmd(xbar), vc = buildVoltageCmd(voltage);
+        return `rigtune set ${a.join(" ")}` + (xb ? `; ${xb}` : "") + (vc ? `; ${vc}` : "");
     }
     // one call: py-nvtool orders the settings itself ( offsets around the clock locks )
     let line = `py-nvtool --setmem ${mem} --setmemoffset ${memOffset} --setcore ${core} --setcoreoffset ${coreOffset}`;
@@ -8266,7 +8289,7 @@ function wdOcUpdateCmd() {
     const rows = oc ? parseOcScriptRows(oc.Value || "") : [];
     const apply = (wdOcState.applyAlgo || "").toLowerCase();
     const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
-    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit, ocToolFromScript(oc.Value || ""), row.xbar) : "";
+    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit, ocToolFromScript(oc.Value || ""), row.xbar, row.voltage) : "";
 }
 function wdOcSendCmd() {
     if (!workerDetailRig || viewOnlyMode) return;
@@ -20139,7 +20162,7 @@ function renderOcAlgoSuggestions(inputEl) {
     box.scrollTop = prevScrollTop;
 }
 function addOcRow(row, opts) {
-    const r = row || { algo: "", lockCore: 0, coreOffset: 0, powerLimit: "", lockMem: 0, memOffset: 0, xbar: "" };
+    const r = row || { algo: "", lockCore: 0, coreOffset: 0, powerLimit: "", lockMem: 0, memOffset: 0, xbar: "", voltage: "" };
     const tbody = document.getElementById("oc-rows");
     if (!tbody) return;
     const rowId = String(++ocRowIdCounter);
@@ -20159,6 +20182,7 @@ function addOcRow(row, opts) {
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="coreOffset" value="${escapeHtml(String(r.coreOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit. Tool rigtune: every number field of the row can be a list, one value per GPU in GPU order ( 250,230,250 ), - leaves that GPU alone" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="xbar" value="${escapeHtml(String(r.xbar ?? ""))}" placeholder="blank = unchanged" title="rigtune only, RTX 50 on Linux ( experimental ): caps the XBAR clock at this fraction of the core clock, 0.50 up to the factory ratio ( 0.60 is about 1780 MHz at 2960 MHz core ). Set on every GPU one by one ( rigtune xbar -g id ratio=.. --keep ). One value for every GPU, or a list per GPU ( 0.60,0.70 ), - leaves that GPU alone, 0 puts it back to factory. Blank = not touched." /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="voltage" value="${escapeHtml(String(r.voltage ?? ""))}" placeholder="blank = unchanged" title="EXPERIMENTAL - rigtune only, RTX 50 on Linux, not tested on a real card: core voltage offset in mV, -100 to 0, in 5 mV steps ( -5 = 5 mV less at every core clock, on top of the core offset ). Set on every GPU one by one ( rigtune voltage -g id offset=.. --keep ). Too low hangs the card and needs a reboot: go down 5 mV at a time. Use it with the core clock locked. One value for every GPU, or a list per GPU ( -5,-10 ), - leaves that GPU alone, 0 = back to stock. Blank = not touched." /></td>
         <td><button class="oc-remove-row" title="Remove row">&times;</button></td>
     `;
     tr.querySelector(".oc-remove-row").addEventListener("click", (ev) => {
@@ -20197,7 +20221,7 @@ function updateOcCmdPreview() {
         return raw === "" ? "0" : raw;
     };
     const plRaw = (tr.querySelector('[data-oc-field="powerLimit"]')?.value ?? "").trim();
-    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw, ocTool, (tr.querySelector('[data-oc-field="xbar"]')?.value ?? "").trim());
+    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw, ocTool, (tr.querySelector('[data-oc-field="xbar"]')?.value ?? "").trim(), (tr.querySelector('[data-oc-field="voltage"]')?.value ?? "").trim());
 }
 async function copyOcCmdPreviewToClipboard() {
     const btn = document.getElementById("btn-oc-copy-cmd-preview");
@@ -20312,10 +20336,22 @@ function collectOcRows() {
                 return null;
             }
         }
+        const voltage = field("voltage").replace(/\s+/g, "");
+        if (voltage !== "") {
+            if (ocTool !== "rigtune") {
+                alert(`Row "${algo}" has a voltage offset, only the rigtune tool can set it - choose rigtune as the Tool or clear it.`);
+                return null;
+            }
+            if (voltage.split(",").some((x) => x !== "-" && (x === "" || Number.isNaN(Number(x)) || Number(x) < -100 || Number(x) > 0))) {
+                alert(`Row "${algo}" has a voltage offset that is not a number from -100 to 0 mV ( 0 = stock, - = leave that GPU alone, a comma list = one per GPU ) - fix it before applying.`);
+                return null;
+            }
+        }
         rows.push({
             algo,
             algoNames,
             xbar,
+            voltage,
             lockCore: nums.lockCore,
             coreOffset: nums.coreOffset,
             powerLimit: nums.powerLimit,
@@ -20359,10 +20395,11 @@ function buildOcScriptFromRows() {
     for (const r of rows) {
         const algoPattern = r.algoNames.map(a => a.toLowerCase()).join("|");
         let block = ocCfg.apply_script_algo_block;
-        if (ocTool === "rigtune") block = block.replace(/^([ \t]*;;)/m, "        XBAR_RATIO=%XBAR Ratio%\n$1");
+        if (ocTool === "rigtune") block = block.replace(/^([ \t]*;;)/m, "        XBAR_RATIO=%XBAR Ratio%\n        VOLTAGE_OFFSET=%Voltage Offset%\n$1");
         body += fillPlaceholders(block, {
             "ALGO": algoPattern,
             "XBAR Ratio": r.xbar || "",
+            "Voltage Offset": r.voltage || "",
             "Lock Core Clock": r.lockCore,
             "Core Clock Offset": r.coreOffset,
             "Power Limit": r.powerLimit,
@@ -20450,7 +20487,7 @@ function setOcApplyInvokeLine(scriptText, algo) {
 function parseOcScriptRows(scriptText) {
     const rows = [];
     if (!scriptText) return rows;
-    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)[ \t]*(?:\n\s*XBAR_RATIO=([^\n]*))?(?:\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)")?/gm;
+    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)[ \t]*(?:\n\s*XBAR_RATIO=([^\n]*))?(?:\n\s*VOLTAGE_OFFSET=([^\n]*))?(?:\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)")?/gm;
     const val = (x) => (x.includes(",") ? x : Number(x));   // a comma list ( one value per GPU, rigtune ) stays text
     let m;
     while ((m = blockRe.exec(scriptText)) !== null) {
@@ -20463,7 +20500,8 @@ function parseOcScriptRows(scriptText) {
             memOffset: val(m[5]),
             powerLimit: m[6] === "" ? "" : val(m[6]),
             xbar: (m[7] || "").trim(),
-            fan: m[9] || "",  // only present in old scripts, used to migrate fan values to the Fan tab
+            voltage: (m[8] || "").trim(),
+            fan: m[10] || "",  // only present in old scripts, used to migrate fan values to the Fan tab
         });
     }
     return rows;

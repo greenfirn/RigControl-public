@@ -18,6 +18,7 @@ Single file, standard library only. Linux and Windows. Writes need root/admin.
   rigtune fabric -g 0                          XBAR clock and voltage rails (read-only)
   rigtune xbar -g 0 ratio=0.60                 EXPERIMENTAL: preview a lower XBAR clock
   rigtune xbar -g 0 ratio=0.60 --test 30       ... try it for 30 seconds, then undo it
+  rigtune voltage -g 0 offset=-5 --test 60     EXPERIMENTAL: 5 mV less core voltage, then undo
   rigtune health                               lost, passed-through or driverless GPUs
 
 Choosing GPUs (-g): all | 0 | 0,2 | 1-3 | 2b:00.0 | GPU-<uuid> | "5070 Ti"
@@ -63,7 +64,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.20"
+__version__ = "1.23"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -619,6 +620,11 @@ def guard_offset(gpu, settings):
     if lock == "auto" and after > 0:
         raise SettingError(f"core=0 would leave a {after:+d} MHz offset with no clock lock, "
                            "which can hang the GPU; add core-offset=0 (or use --force)")
+    undervolt = low_voltage(gpu) if lock == "auto" or changes_memory(settings) else 0
+    if undervolt:
+        raise SettingError(f"a {undervolt:+g} mV core voltage offset is on, so unlocking the core or "
+                           "changing memory can hang the GPU; stop the miner and run "
+                           f"'rigtune voltage -g {gpu.index} reset' first (or use --force)")
     dropping = settings.get("mem") == "auto" and offset is None     # offset will stay off
     if lock is None and changes_memory(settings) and now > 0 and not dropping:
         raise SettingError(f"changing memory while a {now:+d} MHz core offset is active can throw "
@@ -787,6 +793,10 @@ def reset_steps(gpu, fans=False, power=()):
     groups += [[lock_step(gpu, domain, "auto", True)] for domain in (MEMORY, GRAPHICS)]
     for group in groups[:-1]:
         group[-1].settle = SETTLE
+    # An undervolt is as risky as a high offset. Undoing it only adds voltage back.
+    now = low_voltage(gpu)
+    if now:
+        groups.insert(0, [voltage_reset_step(gpu, now)])
     steps = [step for group in groups for step in group]
     steps += power
     if fans and gpu.fan_count():
@@ -803,7 +813,7 @@ def execute(gpu, steps, dry_run=False, keep_going=False):
             print(f"  would set  {step.text}")
             continue
         if step.unlocks and not ok and (active_offset(gpu) > 0 or step.unlocks == "memory"
-                                        and active_offset(gpu, MEMORY) > 0):
+                                        and active_offset(gpu, MEMORY) > 0 or low_voltage(gpu)):
             print(f"  KEPT       {step.unlocks} clock lock: an offset could not be cleared, "
                   "and unlocking now could hang the GPU")
             continue
@@ -837,8 +847,9 @@ def execute(gpu, steps, dry_run=False, keep_going=False):
 # but NVIDIA publishes neither the command numbers nor the layouts below. They come
 # from interoperability work by LACT PR #1158, pantsoftime/LACT and nvoc (all MIT),
 # checked there on an RTX 5090 with drivers 610, 615 and 620. Every block is
-# checked before it is decoded. The only private writes are the two XBAR ones,
-# used by the 'xbar' and 'reset' commands; nothing here writes a voltage.
+# checked before it is decoded. The only private writes are the XBAR ratio, the XBAR
+# clock offset and the core voltage offset, used by 'xbar', 'voltage' and 'reset'.
+# None of them can go above stock.
 
 DOMAINS_INFO, DOMAINS_CONTROL = (0x20809019, 0x3030), (0x2080901B, 0x083C)
 RELATIONS_INFO, RELATIONS_CONTROL = (0x20809081, 0x1518), (0x20809083, 0x0C18)
@@ -848,10 +859,24 @@ RAILS_CONTROL = (0x2080B213, 0x040C)
 MEASURE_CLOCK = 0x20809006
 SET_DOMAINS, SET_RELATIONS = 0x2080D01C, 0x2080D084
 
-CHECKED_BRANCHES = ("610", "615", "620")
+OLDEST_BRANCH = 595                             # older drivers are refused
+CHECKED_BRANCHES = ("610", "615", "620")        # others work too, with a note and a trial write
 DOMAIN_NAMES = {0x1: "core", 0x2: "xbar", 0x4: "sys", 0x10: "memory", 0x100000: "video"}
 RAIL_NAMES = ("NVVDD core", "MSVDD fabric")
 BLACKWELL_DOMAIN, OLDER_DOMAIN, KNOWN_RAIL = 0x10, 0x0B, 5
+
+
+def branch_ok(version):
+    major = version.split(".")[0]
+    return major.isdigit() and int(major) >= OLDEST_BRANCH
+
+
+def branch_note(version):
+    """What to say about a driver that is accepted but not one the layouts were checked on."""
+    if version.split(".")[0] in CHECKED_BRANCHES:
+        return None
+    return (f"driver {version}: layouts were checked on {', '.join(CHECKED_BRANCHES)}, "
+            "not on this one")
 
 
 class LayoutError(Exception):
@@ -862,8 +887,12 @@ class PrivateSession:
     """One resource-manager client on one GPU, limited to the commands above."""
 
     def __init__(self, gpu):
-        import fcntl                             # Linux only, so not at the top
+        try:
+            import fcntl                         # Linux only, so not at the top
+        except ImportError:
+            raise ImportError("rigtune can only reach XBAR and voltages on Linux") from None
         self._ioctl = fcntl.ioctl
+        self.version = gpu.driver.text("SystemGetDriverVersion")
         self.files, self.client = [], 0
         try:
             control = self._open("/dev/nvidiactl")
@@ -1047,10 +1076,11 @@ def read_rails(session, raw):
 
 def fabric_report(gpu, driver_version):
     report = {"index": gpu.index, "bus": gpu.bus, "name": gpu.name, "driver": driver_version,
-              "domains": None, "xbar_ratio": None, "rails_mv": None, "problems": []}
+              "domains": None, "xbar_ratio": None, "rails_mv": None, "problems": [],
+              "note": branch_note(driver_version)}
     raw = {}
-    if driver_version.split(".")[0] not in CHECKED_BRANCHES:
-        report["problems"].append(f"driver {driver_version} is not one the layouts were checked on")
+    if not branch_ok(driver_version):
+        report["problems"].append(f"driver {driver_version} is older than {OLDEST_BRANCH}")
     try:
         with PrivateSession(gpu) as session:
             for key, reader in (("domains", lambda: read_domains(session, raw)),
@@ -1065,14 +1095,15 @@ def fabric_report(gpu, driver_version):
     return report, raw
 
 
-class XbarControl:
-    """The two XBAR controls of one GPU: core-to-XBAR ratio and clock offset.
+class PrivateControl:
+    """XBAR ratio, XBAR clock offset and core voltage offset of one GPU.
 
     Each write re-reads the driver's whole block, changes one field, sends it
     back and demands an exact read-back, restoring the old block otherwise.
     """
 
     LOWEST_RATIO = 0.50
+    LOWEST_VOLTAGE = -100                       # mV; other people's 50-series cards hung at -20 and -60
 
     def __init__(self, session):
         self.session = session
@@ -1082,15 +1113,21 @@ class XbarControl:
         self.raw = {}
         self.domains = read_domains(self.session, self.raw)
         if self.domains.get("xbar", {}).get("type") != BLACKWELL_DOMAIN:
-            raise LayoutError("XBAR writes are only understood on RTX 50 cards")
+            raise LayoutError("these writes are only understood on RTX 50 cards")
         self.ratio = read_ratio(self.session, self.domains, self.raw)
         relation = self.ratio["relation"]
         self.ratio_at = 0x24 + relation * 0x0C + 8
         self.offset_at = 0x3C + self.domains["xbar"]["slot"] * 0x40 + 12
+        core = self.domains["core"]
+        if core["type"] != BLACKWELL_DOMAIN or core["rail_mask"] not in (1, 2):
+            raise LayoutError("the core clock names no single voltage rail")
+        # One voltage slot per rail; the driver ignores the slots a clock does not use.
+        self.voltage_at = 0x3C + core["slot"] * 0x40 + 16 + 4 * (core["rail_mask"] - 1)
         self.values = {"ratio": u32(self.raw["relations_control"], self.ratio_at),
-                       "offset": i32(self.raw["domains_control"], self.offset_at)}
+                       "offset": i32(self.raw["domains_control"], self.offset_at),
+                       "voltage": i32(self.raw["domains_control"], self.voltage_at)}
         self.factory = {"ratio": u32(self.raw["relations_info"], 0x128 + relation * 0x14 + 0x0C),
-                        "offset": 0}
+                        "offset": 0, "voltage": 0}
 
     def parse(self, kind, text):
         """Validated raw value. Only stock or lower: raising XBAR can corrupt silently."""
@@ -1105,6 +1142,10 @@ class XbarControl:
             if not self.LOWEST_RATIO <= number <= top:
                 raise SettingError(f"ratio: {text} is outside {self.LOWEST_RATIO:.2f}..{top:.4f}")
             return round(number * 65536)
+        if kind == "voltage":
+            if not self.LOWEST_VOLTAGE <= number <= 0:
+                raise SettingError(f"offset: {text} mV is outside {self.LOWEST_VOLTAGE}..0 mV")
+            return round(number * 1000)
         low = max(self.domains["xbar"]["offset_range_mhz"][0], -1000)
         if not low <= number <= 0:
             raise SettingError(f"offset: {text} MHz is outside {low}..0 MHz")
@@ -1112,7 +1153,9 @@ class XbarControl:
 
     @staticmethod
     def show(kind, raw):
-        return f"{raw / 65536:.4f}" if kind == "ratio" else f"{raw / 1000:+g} MHz"
+        if kind == "ratio":
+            return f"{raw / 65536:.4f}"
+        return f"{raw / 1000:+g} {'mV' if kind == 'voltage' else 'MHz'}"
 
     def put(self, kind, value):
         self._load()
@@ -1120,8 +1163,16 @@ class XbarControl:
             return
         key, command, at, body = (
             ("relations_control", SET_RELATIONS, self.ratio_at, 0x24) if kind == "ratio"
-            else ("domains_control", SET_DOMAINS, self.offset_at, 0x3C))
+            else ("domains_control", SET_DOMAINS,
+                  self.voltage_at if kind == "voltage" else self.offset_at, 0x3C))
         before = self.raw[key]
+        if branch_note(self.session.version):
+            # First write on an unchecked driver: send its own block back unchanged.
+            self.session.write(command, before)
+            self._load()
+            if self.raw[key][body:] != before[body:]:
+                raise LayoutError(f"{kind}: this driver handles the block differently; stopped "
+                                  "before changing the setting - reboot to be safe")
         wanted = bytearray(before)
         struct.pack_into("<I" if kind == "ratio" else "<i", wanted, at, value)
         self.session.write(command, bytes(wanted))
@@ -1136,10 +1187,31 @@ class XbarControl:
     def reading(self, gpu):
         rails = read_rails(self.session, {})
         watts = maybe(gpu.get, "PowerUsage")
-        fabric = rails.get(RAIL_NAMES[1], {}).get("target")
+        core, fabric = (rails.get(name, {}).get("target") for name in RAIL_NAMES)
         return (f"core {self.session.measure(0x1):>5}  xbar {self.session.measure(0x2):>5} MHz  "
-                f"MSVDD {cell(fabric and round(fabric))} mV  "
+                f"NVVDD {cell(core and round(core))}  MSVDD {cell(fabric and round(fabric))} mV  "
                 f"{cell(watts and round(watts / 1000, 1))} W")
+
+
+def low_voltage(gpu):
+    """Core voltage offset in mV if one is on, else 0. Also 0 where it cannot be read."""
+    if not branch_ok(gpu.driver.text("SystemGetDriverVersion")):
+        return 0
+    try:
+        with PrivateSession(gpu) as session:
+            return min(0, PrivateControl(session).values["voltage"] / 1000)
+    except (LayoutError, DriverError, OSError, ImportError):
+        return 0
+
+
+def voltage_reset_step(gpu, now):
+    def write():
+        try:
+            with PrivateSession(gpu) as session:
+                PrivateControl(session).put("voltage", 0)       # reads back, or raises
+        except (LayoutError, OSError) as error:
+            raise DriverError("core voltage offset", 0, str(error)) from None
+    return Step(f"core voltage offset {now:+g} -> 0 mV", write, lambda: True)
 
 
 def nvml_offsets(gpu):
@@ -1270,18 +1342,18 @@ def cmd_apply(gpus, args):
 
 def reset_xbar(gpu, version, dry_run):
     """Put XBAR back to factory if a miner left it changed. False only on real failure."""
-    if version.split(".")[0] not in CHECKED_BRANCHES:
-        print(f"  skipped    xbar: driver {version} is not one the layouts were checked on")
+    if not branch_ok(version):
+        print(f"  skipped    xbar: driver {version} is older than {OLDEST_BRANCH}")
         return True
     try:
         with PrivateSession(gpu) as session:
             try:
-                control = XbarControl(session)
+                control = PrivateControl(session)
             except LayoutError as error:
                 print(f"  skipped    xbar: {error}")
                 return True
-            for kind, factory in control.factory.items():
-                now = control.values[kind]
+            for kind in ("ratio", "offset"):
+                now, factory = control.values[kind], control.factory[kind]
                 if now == factory:
                     continue
                 change = f"xbar {kind} {control.show(kind, now)} -> {control.show(kind, factory)}"
@@ -1290,7 +1362,7 @@ def reset_xbar(gpu, version, dry_run):
                 else:
                     control.put(kind, factory)
                     print(f"  verified   {change}")
-            if control.values == control.factory:
+            if all(control.values[kind] == control.factory[kind] for kind in ("ratio", "offset")):
                 print("  ok         xbar ratio and offset are at factory")
             for text in fabric_leftovers(session, control.domains):
                 print(f"  NOTE       {text}; rigtune does not change this - reboot to clear it")
@@ -1305,7 +1377,7 @@ def reset_xbar(gpu, version, dry_run):
 
 def fabric_leftovers(session, domains):
     """Other private settings a miner may have left, reported but never written."""
-    for name in ("core", "xbar", "sys", "video"):
+    for name in ("xbar", "sys", "video"):       # the core one is cleared before this runs
         entry = domains.get(name, {})
         if any(entry.get("voltage_offset_mv", ())):
             yield f"{name} voltage offset is " + "/".join(
@@ -1437,6 +1509,8 @@ def cmd_fabric(gpus, args):
             note = "   <- below its listed floor" if gap < -1 else "   <- at its floor" if gap <= 1 else ""
             print(f"  {name:<13} target {v['target']:g} mV   floor {v['floor']:g} "
                   f"({v['floor_offset']:+g})   ceiling {v['ceiling']:g}{note}")
+        if report["note"]:
+            print(f"  note: {report['note']}")
         for problem in report["problems"]:
             print(f"  ! {problem}")
     return not any(report["problems"] for report, _ in results)
@@ -1586,28 +1660,37 @@ def run_health(args):
     return code
 
 
-def cmd_xbar(gpus, args):
+VOLTAGE_STEP, VOLTAGE_WAIT = 5000, 2.0          # microvolts, seconds
+
+
+def cmd_private(gpus, args):
+    """The 'xbar' and 'voltage' commands."""
+    name = args.command
     if len(gpus) != 1:
-        raise SettingError("xbar: choose one GPU with -g")
+        raise SettingError(f"{name}: choose one GPU with -g")
     gpu = gpus[0]
     version = gpu.driver.text("SystemGetDriverVersion")
-    if version.split(".")[0] not in CHECKED_BRANCHES:
-        raise SettingError(f"xbar: driver {version} is not one the layouts were checked on "
-                           f"({', '.join(CHECKED_BRANCHES)})")
+    if not branch_ok(version):
+        raise SettingError(f"{name}: driver {version} is too old, needs {OLDEST_BRANCH} or newer")
     kind, equals, text = args.change.strip().lower().partition("=")
-    if args.change.strip().lower() != "reset" and (kind not in ("ratio", "offset") or not text):
-        raise SettingError("xbar: use ratio=0.60, offset=-300 or reset")
+    known, usage = ((("ratio", "offset"), "ratio=0.60, offset=-300 or reset") if name == "xbar"
+                    else (("offset",), "offset=-5 or reset"))
+    if args.change.strip().lower() != "reset" and (kind not in known or not text):
+        raise SettingError(f"{name}: use {usage}")
     if args.test and not equals:
-        raise SettingError("xbar: --test does not go with reset")
+        raise SettingError(f"{name}: --test does not go with reset")
+    if name == "voltage":
+        known, kind = ("voltage",), "voltage"
 
     def stop(*_):
         raise KeyboardInterrupt
 
     try:
         with PrivateSession(gpu) as session:
-            control = XbarControl(session)
-            wanted = ({"ratio": control.factory["ratio"], "offset": 0} if not equals
+            control = PrivateControl(session)
+            wanted = ({k: control.factory[k] for k in known} if not equals
                       else {kind: control.parse(kind, text)})
+            to_stock = all(control.factory[k] == v for k, v in wanted.items())
             old = {k: control.values[k] for k in wanted}
             offsets = nvml_offsets(gpu)
             print(f"GPU {gpu.index} {gpu.bus} {gpu.name}  driver {version}")
@@ -1615,8 +1698,12 @@ def cmd_xbar(gpus, args):
                 print(f"  {k:<7} now {control.show(k, old[k])}   "
                       f"factory {control.show(k, control.factory[k])}   "
                       f"wanted {control.show(k, value)}")
+            if branch_note(version):
+                print(f"  note    {branch_note(version)}")
             print(f"  before  {control.reading(gpu)}")
-            if not args.test and not args.keep and equals:
+            if name == "voltage" and not to_stock:
+                print("  only safe with the core clock locked; too low hangs the GPU")
+            if not args.test and not args.keep and not to_stock:
                 print("  preview only: add --test 30 to try it, or --keep to leave it on")
                 return True
 
@@ -1624,8 +1711,15 @@ def cmd_xbar(gpus, args):
             undo = bool(args.test)
             try:
                 for k, value in wanted.items():
+                    # Less voltage goes in small steps, so a hang shows how far it got.
+                    while k == "voltage" and control.values[k] - value > VOLTAGE_STEP:
+                        control.put(k, control.values[k] - VOLTAGE_STEP)
+                        print(f"  step    {control.show(k, control.values[k])}  "
+                              f"{control.reading(gpu)}", flush=True)
+                        time.sleep(VOLTAGE_WAIT)
                     control.put(k, value)
-                    print(f"  written {k} {control.show(k, control.values[k])} (read back)")
+                    print(f"  written {k} {control.show(k, control.values[k])} (read back)",
+                          flush=True)
                 end = time.monotonic() + (args.test or 3)
                 while True:
                     left = end - time.monotonic()
@@ -1634,7 +1728,8 @@ def cmd_xbar(gpus, args):
                     time.sleep(min(5, left))
                     print(f"  after   {control.reading(gpu)}", flush=True)
             except KeyboardInterrupt:
-                print("  interrupted")
+                print("  interrupted" + ("" if undo else ", left at " + ", ".join(
+                    f"{k} {control.show(k, control.values[k])}" for k in wanted)))
             finally:
                 if undo:
                     signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -1649,7 +1744,7 @@ def cmd_xbar(gpus, args):
                     print(f"  WARNING the {word} clock offset changed too: {was} -> {now}. "
                           "Restart the miner to set it again.")
             return True
-    except (LayoutError, OSError) as error:
+    except (LayoutError, OSError, ImportError) as error:
         print(f"  FAILED  {error}", file=sys.stderr)
         return False
 
@@ -1708,13 +1803,15 @@ def build_parser():
     sub = command("fabric", cmd_fabric, "XBAR clock and voltage rails, read-only (Linux, private "
                   "driver interface)", json_output=True)
     sub.add_argument("--raw", metavar="FILE", help="also save the undecoded replies")
-    sub = command("xbar", cmd_xbar, "EXPERIMENTAL: lower the XBAR clock (RTX 50, Linux); "
-                  "previews unless --test or --keep is given")
-    group = sub.add_mutually_exclusive_group()
-    group.add_argument("--test", type=test_time, metavar="SECONDS",
-                       help="apply, show readings, then put the old value back")
-    group.add_argument("--keep", action="store_true", help="apply and leave it on")
-    sub.add_argument("change", metavar="ratio=N|offset=MHZ|reset")
+    for name, what, change in (("xbar", "the XBAR clock", "ratio=N|offset=MHZ|reset"),
+                               ("voltage", "the core voltage", "offset=MV|reset")):
+        sub = command(name, cmd_private, f"EXPERIMENTAL: lower {what} (RTX 50, Linux); "
+                      "previews unless --test or --keep is given")
+        group = sub.add_mutually_exclusive_group()
+        group.add_argument("--test", type=test_time, metavar="SECONDS",
+                           help="apply, show readings, then put the old value back")
+        group.add_argument("--keep", action="store_true", help="apply and leave it on")
+        sub.add_argument("change", metavar=change)
     sub = command("fan-curve", cmd_fan_curve, "run a fan curve until stopped")
     sub.add_argument("-i", "--interval", type=seconds, default=3.0)
     sub.add_argument("--hysteresis", type=int, default=4, help="degrees to drop before slowing")

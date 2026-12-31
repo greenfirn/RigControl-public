@@ -1,5 +1,18 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## "← Overview" back buttons: grey, white on mouse over
+
+**What:** every "← Overview" button ( all tabs and the worker panel ) is now the regular grey ( `--text-dim` ) and turns white on mouse over.
+**Verified:** CSS appended only, not looked at in a browser.
+
+## Overclock table: Voltage column ( rigtune, experimental )
+
+**What:** a new "Voltage mV" column after XBAR Ratio, for the Tool rigtune only ( RTX 50 on Linux ). It is the core voltage offset, -100 to 0 mV, set on one GPU at a time with `rigtune voltage -g <id> offset=<mV> --keep`. One value applies to every GPU, a comma list is one value per GPU, `-` leaves that GPU alone, 0 puts it back to stock ( `rigtune voltage -g <id> reset` ), blank = not touched. The profile script gets a `VOLTAGE_OFFSET=` line under `XBAR_RATIO=`. The tooltip says it is experimental. The one-line command preview and the worker panel OC info table show it too.
+**Order in the apply script:** any voltage offset on the listed GPUs is cleared first ( `rigtune voltage reset` ), then `rigtune set`, then XBAR, then the voltage offset ( rigtune's `set` refuses to unlock the core or change memory while a voltage offset is on ).
+**Also:** `Overclocks/gpu_reset-Nvidia(rigtune).sh` starts each GPU with `rigtune voltage -g "$id" reset` ( like `rigtune reset` ). The Windows agent reads the key and logs that it is not applied ( Linux only ).
+**Verified:** `node --check`; the generated apply script run with stub `rigtune` / `nvidia-smi` ( single value, list with `-` and 0, blank ); row parsing and the command preview in node; HTML nesting; `ast.parse` of the Windows file; `bash -n` of the reset script. Not run: any browser view of the new column, rigtune on a real card.
+**Note:** rigtune's README says the voltage offset is not tested on a real card and too low a value can hang it ( `--test` cannot undo that ). Go down 5 mV at a time. Rerun `tools\make-sha256sums.bat`.
+
 ## Overclock table: XBAR Ratio column ( rigtune )
 
 **What:** a new "XBAR Ratio" column in the Overclock table ( after Power Limit W ), for the Tool rigtune only ( RTX 50 on Linux, experimental ). rigtune sets the XBAR on one GPU at a time ( `rigtune xbar -g <id> ratio=<r> --keep` ), one command can not set all, so the generated rigtune script, after `rigtune set ..`, loops over the GPUs ( `nvidia-smi --query-gpu=index` ) with one `xbar` call each ( 1 s apart ). The cell: one ratio for every GPU, or a comma list per GPU ( `0.60,0.70`, the last one carries on ), `-` leaves that GPU alone, `0` = back to factory ( `xbar -g <id> reset` ), blank = not touched ( no line in the script, py-nvtool profiles are unchanged ). Saved as an `XBAR_RATIO=` line in the algo block ( read back by the editor, shown as an XBAR column in the worker panel's profile table when a row has one ). The Manual command box shows `rigtune set ..; for g in $(nvidia-smi ..); do rigtune xbar -g $g ratio=.. --keep; done` ( or one `xbar -g <n>` per list entry ). Validation: 0 to 1, rigtune itself accepts 0.50 to the factory ratio. An XBAR value with the py-nvtool Tool is refused with a message.
