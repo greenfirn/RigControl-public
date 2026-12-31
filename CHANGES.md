@@ -73,9 +73,14 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **What:** the dropdown was always visible: the code adds / removes its `hidden` class per page, but the stylesheet has no general `.hidden` rule ( every element has its own ), so the class did nothing. Added `#wiz-container-pick.hidden { display: none; }` in `static/css/app.css`; the page check ( page name "Container miners" ) was already right.
 **Verified:** not looked at in a browser.
 
+## Full-page tabs: the dark box now starts below the status text
+
+**What:** the spacing under the status text never changed whatever padding was set: the dark box with the grey border of a tab is drawn by `#...-modal .cmd-dialog::before` at `top: var(--label-row-h, 40px)`, a fixed 40px from the top, so it started under the old header height and touched the status text. `addTabBackButtons` now sets `--label-row-h` on each tab's dialog to where the tab body really starts ( `.cmd-body` offsetTop ) and keeps it in step with a ResizeObserver ( status text that wraps or changes ). The row spacing went back to 10px padding + 4px margin, the gap to the box is that.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
 ## Full-page tabs: status text out of the header too
 
-**What:** `addTabBackButtons` moves the status spans ( `.cmd-target` "( N ) workers selected" and the `.wdconfig-status` ones, ids unchanged ) out of each tab's `.cmd-header` into a plain `.tab-status-row` under the "← Overview" row; the header, now empty, is hidden. Row: 12px, wraps, status 75% opacity, name part bold, empty status hidden, 14px below and 8px margin under it. Works for the Profitability tab too ( its button is in the HTML ).
+**What:** `addTabBackButtons` moves the status spans ( `.cmd-target` "( N ) workers selected" and the `.wdconfig-status` ones, ids unchanged ) out of each tab's `.cmd-header` into a plain `.tab-status-row` under the "← Overview" row; the header, now empty, is hidden. Row: 12px, wraps, status 75% opacity, name part bold, empty status hidden, 10px padding below and 4px margin under it. Works for the Profitability tab too ( its button is in the HTML ).
 **Not kept:** the per tab theme rules for the header label ( Themes > info label border / style: line, box, rounded, bold, italic ) were attached to `.cmd-header` and no longer apply to this text.
 **Verified:** `node --check static/js/app.js`. Not looked at in a browser; tabs that set the status text by id keep working ( the nodes were moved, not copied ).
 

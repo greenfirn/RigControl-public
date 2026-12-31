@@ -10709,6 +10709,19 @@ function addTabBackButtons() {
             dlg.insertBefore(row, hdr);
             if (!hdr.children.length) hdr.classList.add("tab-header-empty");
         }
+        // the dark box of the tab ( .cmd-dialog::before ) starts at --label-row-h, a fixed 40px: it is set to where the tab body really starts
+        // ( below the "← Overview" and status rows ) and follows the rows when the status text wraps or changes
+        const syncBoxTop = () => {
+            const body = dlg.querySelector(":scope > .cmd-body");
+            if (body) dlg.style.setProperty("--label-row-h", `${body.offsetTop}px`);
+        };
+        syncBoxTop();
+        if (typeof ResizeObserver !== "undefined" && !dlg.dataset.boxTopWired) {
+            dlg.dataset.boxTopWired = "1";
+            const ro = new ResizeObserver(syncBoxTop);
+            dlg.querySelectorAll(":scope > .tab-back-btn, :scope > .profit-back, :scope > .tab-status-row").forEach((el) => ro.observe(el));
+            ro.observe(dlg);
+        }
     });
     document.querySelectorAll(".tab-back-btn, .profit-back").forEach((b) => {
         if (b.dataset.wired) return;
