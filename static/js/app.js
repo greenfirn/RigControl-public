@@ -8375,14 +8375,19 @@ function wdOcTuneBuild() {
                 <label for="wd-octune-rig">Worker</label>
                 <select class="cmd-select" id="wd-octune-rig"></select>
             </div>
-            <div class="wd-toolbar">
+            <div class="wd-toolbar wd-octune-readrow">
+                <label for="wd-octune-readgpu">Read GPU</label>
+                <select class="cmd-select" id="wd-octune-readgpu" title="The GPU whose current settings are read and shown in the table ( one GPU )"></select>
+                <label for="wd-octune-algo">Algo</label>
+                <select class="cmd-select" id="wd-octune-algo" title="Where the current settings of the GPUs are assumed from: Auto = the algo of the active flightsheet or overclock profile ( the miner flags when the flightsheet has Apply OC off ), Flightsheet args = the overclock flags in the args of the active flightsheet, or an algo of the worker's apply_oc script ( gpu_apply_ocs.sh )"></select>
+                <button type="button" class="cmd-btn" id="wd-octune-read" title="Read the current settings from the worker again and remember them as the values Reset puts back">Read current</button>
+            </div>
+            <div class="wd-toolbar wd-octune-gpurow">
                 <label for="wd-octune-tool">Tool</label>
                 <select class="cmd-select" id="wd-octune-tool" title="The tool that sets the clocks on the worker ( Linux ). XBAR and voltage are rigtune only">
                     <option value="rigtune">rigtune</option>
                     <option value="py-nvtool">py-nvtool</option>
                 </select>
-            </div>
-            <div class="wd-toolbar wd-octune-gpurow">
                 <label>Tune GPUs:</label>
                 <div class="field-group fs-apply-to-group wd-apply-to-group">
                     <button type="button" class="fs-apply-to-toggle" id="wd-octune-gpu-btn" title="The GPUs the tuning is applied to">GPUs</button>
@@ -8393,10 +8398,6 @@ function wdOcTuneBuild() {
                         <div class="fs-apply-to-workers" id="wd-octune-gpus"></div>
                     </div>
                 </div>
-                <select class="cmd-select" id="wd-octune-readgpu" title="The GPU whose current settings are read and shown in the table ( one GPU )"></select>
-                <label for="wd-octune-algo">Algo</label>
-                <select class="cmd-select" id="wd-octune-algo" title="Where the current settings of the GPUs are assumed from: Auto = the algo of the active flightsheet or overclock profile ( the miner flags when the flightsheet has Apply OC off ), Flightsheet args = the overclock flags in the args of the active flightsheet, or an algo of the worker's apply_oc script ( gpu_apply_ocs.sh )"></select>
-                <button type="button" class="cmd-btn" id="wd-octune-read" title="Read the current settings from the worker again and remember them as the values Reset puts back">Read current</button>
             </div>
             <div class="input-help">A value goes to every ticked GPU. A comma list ( 1500,1600,- ) goes to the ticked GPUs in order, the last value carries on, - leaves that GPU alone.</div>
             <table class="oc-table wd-octune-table">

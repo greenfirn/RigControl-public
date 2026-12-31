@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC tuning tab: Tool and Tune GPUs on one line
+
+**What:** Tool and Tune GPUs share one row, below the Read GPU / Algo / Read current row.
+**Verified:** `node --check` only.
+
+## OC tuning tab: read options row above Tool and Tune GPUs
+
+**What:** the rows are now Worker; Read GPU, Algo, Read current; Tool; Tune GPUs ( the dropdown only ).
+**Verified:** `node --check` only, not looked at in a browser.
+
 ## OC tuning tab: Algo list has Auto, Flightsheet args, then the algos
 
 **What:** the Algo list is now **Auto**, **Flightsheet args** ( the overclock the miner flags of the active GPU flightsheet set, read with `oc_args.json`, even when Apply OC is on ) and then the algos of the worker's apply_oc script.
