@@ -8971,6 +8971,14 @@ body.layout-left #overview-dialog {
     min-width: 16ch;
 }
 
+/* Overclock table: Lock Mem, Mem Offset, Lock Core, Core Offset and Power Limit W share the open space evenly */
+#oc-modal .oc-table { table-layout: fixed; width: 100%; }
+#oc-modal .oc-table th:nth-child(n+2):nth-child(-n+6),
+#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+6) { width: 16%; white-space: normal; }
+#oc-modal .oc-table th:nth-child(7),
+#oc-modal .oc-table td:nth-child(7) { width: 6%; text-align: right; }
+#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+6) .oc-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+
 #overview-dialog .rig-row .rig-main > div:last-child {
     color: #3fb950;
 }

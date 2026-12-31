@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overclock table: the five value columns stretch evenly
+
+**What:** Lock Mem, Mem Offset, Lock Core, Core Offset and Power Limit W are now 16% wide each ( the Algorithm column stays 14%, the remove button column 6% ), with the inputs filling their cell, instead of fixed character widths with the open space left of the remove button. Fixed table layout, CSS only, `static/css/app.css`.
+**Verified:** not looked at in a browser.
+
 ## Overclock profiles: choose py-nvtool or rigtune ( test ), agent update installs rigtune
 
 **What:** the Overclock editor has a Tool dropdown ( py-nvtool / rigtune (test) ) next to Apply Algo. The choice is stored in the profile as a `# OC_TOOL=rigtune` line ( nothing for py-nvtool, so every existing profile stays as it is ). With rigtune the generated `gpu_apply_ocs.sh` keeps the same per algo rows and ends with one call: `rigtune set core=<lock|auto> core-offset=<n> mem=<lock|auto> mem-offset=<n> [power=<watts|default>]` ( lock 0 = auto, power 0 = default, empty power = left alone; one call so rigtune orders the lock / offset writes itself ). It stops with a message when `rigtune` is not installed. The Manual command box shows the same line for the selected tool. New footer template `apply_script_footer_rigtune` in `static/js/app.js` and `static/config/templates.json`.
