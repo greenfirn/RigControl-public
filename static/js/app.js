@@ -8374,11 +8374,20 @@ function wdOcTuneBuild() {
             <div class="wd-toolbar">
                 <label for="wd-octune-rig">Worker</label>
                 <select class="cmd-select" id="wd-octune-rig"></select>
-                <button type="button" class="cmd-btn" id="wd-octune-read" title="Read the current settings from the worker again and remember them as the values Reset puts back">Read current</button>
             </div>
             <div class="wd-toolbar wd-octune-gpurow">
-                <label>GPUs</label>
-                <span class="wd-octune-gpus" id="wd-octune-gpus" title="The GPUs the tuning is applied to. The table shows the settings of the GPU you ticked last"></span>
+                <label>Tune GPUs:</label>
+                <div class="field-group fs-apply-to-group wd-apply-to-group">
+                    <button type="button" class="fs-apply-to-toggle" id="wd-octune-gpu-btn" title="The GPUs the tuning is applied to">GPUs</button>
+                    <div class="fs-apply-to-list hidden" id="wd-octune-gpu-list">
+                        <div class="fs-apply-to-item fs-apply-to-special" data-octune-gpus-all="1">-Select All-</div>
+                        <div class="fs-apply-to-item fs-apply-to-special" data-octune-gpus-all="0">-None-</div>
+                        <div class="fs-apply-to-sep"></div>
+                        <div class="fs-apply-to-workers" id="wd-octune-gpus"></div>
+                    </div>
+                </div>
+                <select class="cmd-select" id="wd-octune-readgpu" title="The GPU whose current settings are read and shown in the table ( one GPU )"></select>
+                <button type="button" class="cmd-btn" id="wd-octune-read" title="Read the current settings from the worker again and remember them as the values Reset puts back">Read current</button>
             </div>
             <div class="wd-toolbar">
                 <label for="wd-octune-tool">Tool</label>
@@ -8427,20 +8436,34 @@ function wdOcTuneBuild() {
         const cb = e.target.closest("[data-octune-gpu]");
         if (!cb) return;
         wdOcTune.sel = new Set([...wdOcTuneEl("wd-octune-gpus").querySelectorAll("[data-octune-gpu]:checked")].map((x) => Number(x.dataset.octuneGpu)));
-        wdOcTune.focus = cb.checked ? Number(cb.dataset.octuneGpu) : ([...wdOcTune.sel].sort((a, b) => a - b)[0] ?? null);
+        wdOcTuneGpuLabel();
         wdOcTuneFill();
     });
-    wdOcTuneEl("wd-octune-gpus").addEventListener("click", (e) => {
+    const gpuBtn = wdOcTuneEl("wd-octune-gpu-btn");
+    const gpuList = wdOcTuneEl("wd-octune-gpu-list");
+    gpuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (gpuList.classList.contains("hidden")) {
+            gpuList.classList.remove("hidden");
+            positionApplyToDropdown(gpuBtn.id, gpuList.id);
+        } else {
+            gpuList.classList.add("hidden");
+        }
+    });
+    document.addEventListener("click", () => gpuList.classList.add("hidden"));
+    gpuList.addEventListener("click", (e) => {
+        e.stopPropagation();
         const b = e.target.closest("[data-octune-gpus-all]");
         if (!b) return;
         const all = b.dataset.octuneGpusAll === "1";
         wdOcTune.sel = new Set(all ? wdOcTuneGpus().map((g) => g.index) : []);
         wdOcTuneEl("wd-octune-gpus").querySelectorAll("[data-octune-gpu]").forEach((x) => { x.checked = all; });
-        if (!wdOcTune.sel.has(wdOcTune.focus)) wdOcTune.focus = [...wdOcTune.sel].sort((a, c) => a - c)[0] ?? null;
+        wdOcTuneGpuLabel();
         wdOcTuneFill();
     });
     wdOcTuneEl("wd-octune-tool").addEventListener("change", (e) => { wdOcTune.tool = e.target.value; wdOcTuneToolUi(); });
     wdOcTuneEl("wd-octune-read").addEventListener("click", () => wdOcTuneRead(true));
+    wdOcTuneEl("wd-octune-readgpu").addEventListener("change", (e) => { wdOcTune.focus = Number(e.target.value); wdOcTuneFill(); });
     wdOcTuneEl("wd-octune-apply").addEventListener("click", () => wdOcTuneRun("apply"));
     wdOcTuneEl("wd-octune-test").addEventListener("click", () => wdOcTuneRun("test"));
     wdOcTuneEl("wd-octune-reset").addEventListener("click", () => wdOcTuneRun("reset"));
@@ -8503,9 +8526,22 @@ function wdOcTuneGpuList() {
     let sel = new Set([...(wdOcTune.sel || [])].filter((i) => gpus.some((g) => g.index === i)));
     if (!sel.size && gpus.length) sel = new Set([gpus[0].index]);
     wdOcTune.sel = sel;
-    if (!sel.has(wdOcTune.focus)) wdOcTune.focus = [...sel].sort((a, c) => a - c)[0] ?? null;
-    box.innerHTML = gpus.map((g) => `<label class="checkbox-label"><input type="checkbox" data-octune-gpu="${g.index}"${sel.has(g.index) ? " checked" : ""} /><span class="checkbox-text">GPU ${g.index}${g.name ? " - " + escapeHtml(g.name) : ""}</span></label>`).join("")
-        + (gpus.length > 1 ? `<button type="button" class="cmd-btn" data-octune-gpus-all="1">All</button><button type="button" class="cmd-btn" data-octune-gpus-all="0">None</button>` : "");
+    // the GPU whose settings are read and shown in the table: one GPU, the first by default
+    if (!gpus.some((g) => g.index === wdOcTune.focus)) wdOcTune.focus = gpus.length ? gpus[0].index : null;
+    const rg = wdOcTuneEl("wd-octune-readgpu");
+    if (rg) {
+        rg.innerHTML = gpus.map((g) => `<option value="${g.index}">GPU ${g.index}${g.name ? " - " + escapeHtml(g.name) : ""}</option>`).join("");
+        if (wdOcTune.focus !== null) rg.value = String(wdOcTune.focus);
+    }
+    box.innerHTML = gpus.map((g) => `<label class="fs-apply-to-worker-row"><input type="checkbox" data-octune-gpu="${g.index}"${sel.has(g.index) ? " checked" : ""} /><span>GPU ${g.index}${g.name ? " - " + escapeHtml(g.name) : ""}</span></label>`).join("");
+    wdOcTuneGpuLabel();
+}
+function wdOcTuneGpuLabel() {
+    const btn = wdOcTuneEl("wd-octune-gpu-btn");
+    if (!btn) return;
+    const all = wdOcTuneGpus().length;
+    const t = wdOcTuneTargets().map((g) => g.index);
+    btn.textContent = !all ? "GPUs ( not read )" : (!t.length ? "No GPU" : (t.length === all && all > 1 ? `All GPUs ( ${all} )` : (t.length <= 4 ? `GPU ${t.join(",")}` : `${t.length} of ${all} GPUs`)));
 }
 function wdOcTuneTargets() {
     const sel = wdOcTune.sel || new Set();
@@ -8517,7 +8553,7 @@ function wdOcTuneWhat() {
 }
 function wdOcTuneFill() {
     const set = (f, v) => { const el = document.querySelector(`[data-octune="${f}"]`); if (el) el.value = v === null || v === undefined ? "" : String(v); };
-    const g = wdOcTuneGpus().find((x) => x.index === wdOcTune.focus) || wdOcTuneTargets()[0];
+    const g = wdOcTuneGpus().find((x) => x.index === wdOcTune.focus) || wdOcTuneGpus()[0];
     const rt = wdOcTune.tool === "rigtune";
     set("lockCore", g ? g.lockCore : "");
     set("coreOffset", g ? g.coreOffset : "");

@@ -1,5 +1,30 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC tuning tab: GPUs row label "Tune GPUs:"
+
+**What:** the label of the GPUs row is now "Tune GPUs:".
+**Verified:** `node --check` only.
+
+## OC tuning tab: Read current has its own single GPU select
+
+**What:** next to "Read current" there is a one GPU dropdown: the GPU whose current settings are shown in the table ( first GPU by default, changing it shows that GPU's remembered settings at once ). The GPUs dropdown with the checkboxes now only decides which GPUs the tuning is applied to, ticking a GPU no longer changes the table. Read current keeps both choices; changing the worker resets them to the first GPU.
+**Verified:** `node --check` only, not looked at in a browser.
+
+## OC tuning tab: Read current button moved next to the GPUs dropdown
+
+**What:** "Read current" now sits right after the GPUs dropdown instead of the Worker row.
+**Verified:** `node --check` only, not looked at in a browser.
+
+## OC tuning tab: first GPU selected again on worker change and Read current
+
+**What:** changing the worker or clicking "Read current" resets the GPU choice to the first GPU ( before, Read current kept the earlier ticks ). Opening the tab for a different worker panel already did.
+**Verified:** `node --check` only, not looked at in a browser.
+
+## OC tuning tab: GPUs as a dropdown check list
+
+**What:** the GPU checkbox row ( too wide for 12+ GPUs ) is a dropdown like the "apply to workers" one: a button showing the choice ( `GPU 0`, `GPU 0,2`, `5 of 12 GPUs`, `All GPUs ( 12 )` ), a list with one checkbox per GPU and -Select All- / -None-. It closes on a click outside. Behaviour of the ticked GPUs is unchanged.
+**Verified:** `node --check` only, not looked at in a browser ( the list reuses the apply-to dropdown classes and positioning ).
+
 ## OC tuning tab: XBAR limit conversion back, one fixed note instead of the restart message
 
 **What:** wildrig-ng's `--gpu-xbar-limit` ( absolute MHz cap ) is turned into a ratio of the locked core clock again ( limit / `--gpu-core-clock`, per GPU; `xbarLimit` in `oc_args.json` ), used when a core lock is in the args and there is no xbar offset. rigtune's README gives the same pair ( 2960 MHz core, limit 1780 = ratio 0.60 ). The per-flag "a miner restart is needed" message and `restartFlags` are gone. The tab now always shows one note: OC tuning may not be able to make changes to some settings while a miner is actively applying them, try running the miner with watchdog or similar setting turned off / no overclock settings in flightsheet.
