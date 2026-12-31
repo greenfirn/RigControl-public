@@ -1,8 +1,13 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Worker panel bar: worker name and info on the line under "← Overview"
+
+**What:** the worker name and the info text next to it ( was right aligned on the same line as "← Overview" ) now sit on the line below it, left aligned. CSS only, `static/css/app.css` ( `.worker-detail-bar` wraps, the back button takes the whole first row ).
+**Verified:** not looked at in a browser.
+
 ## Overclock table: the five value columns stretch evenly
 
-**What:** Lock Mem, Mem Offset, Lock Core, Core Offset and Power Limit W are now 16% wide each ( the Algorithm column stays 14%, the remove button column 6% ), with the inputs filling their cell, instead of fixed character widths with the open space left of the remove button. Fixed table layout, CSS only, `static/css/app.css`.
+**What:** Lock Mem, Mem Offset, Lock Core, Core Offset and Power Limit W share the width left after the Algorithm column ( 14% ) and the remove button column ( 28px, no side padding, so no gap before the X ), with the inputs filling their cell, instead of fixed character widths with the open space left of the remove button. Fixed table layout, CSS only, `static/css/app.css`.
 **Verified:** not looked at in a browser.
 
 ## Overclock profiles: choose py-nvtool or rigtune ( test ), agent update installs rigtune
@@ -16,7 +21,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 ## Full-page tabs: status text under "← Overview", 2px smaller
 
 **What:** the status text in the header of the full-page tabs ( the ones with the "← Overview" button ) now sits on its own line under the button instead of after it, wraps there when long, is 12px ( was 14px ) and has no "-" in front. The header grows with it ( min 34px ). CSS only, `static/css/app.css`.
-**Spacing:** 6px under the "← Overview" button, so the line below it is not packed against it, and 4px ( was 2px ) above and below the header content. The "( N ) workers selected" line is a `.cmd-target`, not a status text, so it got the same 12px size and wrapping as the status line ( it was still 14px, level with the button ).
+**Spacing:** 6px under the "← Overview" button, so the line below it is not packed against it, 4px above and 10px below the header content ( was 2px each ). The "( N ) workers selected" line is a `.cmd-target`, not a status text, so it got the same 12px size and wrapping as the status line ( it was still 14px, level with the button ).
 **Fix:** long messages still covered "← Overview": the per tab `#...-modal .cmd-header .wdconfig-status` rules set `white-space: nowrap` ( an id rule beats the class rule ), so the text did not wrap. The status is now `display: block` with `white-space: normal !important`, the header has no max height / overflow clip, its children do not shrink, and the button sits above ( z-index ).
 **Verified:** not looked at in a browser; the `:has()` rule overrides the per tab `#...-modal .cmd-header` height rules with `!important`.
 

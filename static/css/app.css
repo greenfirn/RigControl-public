@@ -7941,9 +7941,19 @@ body.tabs-top .view-tabs .view-tab {
     background: none;
     text-decoration: none;
 }
+.worker-detail-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-bottom: 8px;
+}
+.worker-detail-bar .worker-detail-back {
+    flex: 0 0 100%;
+    text-align: left;
+}
 .worker-detail-bar .worker-detail-title {
-    margin-left: auto;
-    text-align: right;
+    flex: 0 1 auto;
+    margin-left: 0;
+    text-align: left;
 }
 .worker-detail-bar .worker-detail-info {
     font-size: 14px;
@@ -8974,9 +8984,9 @@ body.layout-left #overview-dialog {
 /* Overclock table: Lock Mem, Mem Offset, Lock Core, Core Offset and Power Limit W share the open space evenly */
 #oc-modal .oc-table { table-layout: fixed; width: 100%; }
 #oc-modal .oc-table th:nth-child(n+2):nth-child(-n+6),
-#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+6) { width: 16%; white-space: normal; }
+#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+6) { width: auto; white-space: normal; }
 #oc-modal .oc-table th:nth-child(7),
-#oc-modal .oc-table td:nth-child(7) { width: 6%; text-align: right; }
+#oc-modal .oc-table td:nth-child(7) { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
 #oc-modal .oc-table td:nth-child(n+2):nth-child(-n+6) .oc-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
 
 #overview-dialog .rig-row .rig-main > div:last-child {
@@ -12433,7 +12443,7 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .tab-back-btn, .profit-back { background: none; border: none; box-shadow: none; padding: 0; min-width: 0; height: auto; border-radius: 0; }
 .tab-back-btn:hover, .profit-back:hover { background: none; filter: none; text-decoration: none; }
 /* status text of a full-page tab: under the "← Overview" button, 2px smaller, no "-" in front */
-.cmd-header:has(> .tab-back-btn, > .profit-back) { flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; height: auto !important; min-height: 34px !important; flex: 0 0 auto !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+.cmd-header:has(> .tab-back-btn, > .profit-back) { flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; height: auto !important; min-height: 34px !important; flex: 0 0 auto !important; padding-top: 4px !important; padding-bottom: 10px !important; }
 .cmd-header:has(> .tab-back-btn, > .profit-back) { max-height: none !important; overflow: visible !important; }
 .cmd-header:has(> .tab-back-btn, > .profit-back) > * { flex: 0 0 auto !important; max-width: 100%; }
 .cmd-header:has(> .tab-back-btn, > .profit-back) > .tab-back-btn, .cmd-header:has(> .tab-back-btn, > .profit-back) > .profit-back { position: relative; z-index: 1; margin-right: 0; margin-bottom: 6px; }
