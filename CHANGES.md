@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner mirror sync: no "already in the cache" lines
+
+**What:** the sync posts a line only for a download that was fetched ( "downloaded, ok" ), an UNVERIFIED file or a failure. Files already in the cache are silent. The "syncing N miner downloads" and "sync done" lines stay. Both servers.
+**Verified:** `ast.parse` of both servers. Not run.
+
 ## Miner version output: only changes and failures, no per worker "up to date" lines
 
 **What:** Check now lists only the workers that are behind or could not be checked ( "up to date" and "no miner running" lines are gone; one "Miner versions of the workers are up to date" line when nothing is behind ). The auto miner update no longer posts "<rig>: <miner> up to date - [container]" for container workers that are not restarted; only "container miner version not known, not restarted" remains. Both servers + `static/js/app.js`.

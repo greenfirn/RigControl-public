@@ -6164,8 +6164,8 @@ async def mirror_sync_miners_run() -> Tuple[int, int]:
                 ok += 1
                 if note.startswith("UNVERIFIED"):
                     await push_action_notice_to_ws(f"Miner mirror: {name} {note}", fail=True)
-                else:
-                    await push_action_notice_to_ws(f"Miner mirror: {ok + bad}/{len(targets)} {name} {url.rsplit('/', 1)[-1]} " + ("already in the cache" if _had else "downloaded") + ", ok")
+                elif not _had:
+                    await push_action_notice_to_ws(f"Miner mirror: {ok + bad}/{len(targets)} {name} {url.rsplit('/', 1)[-1]} downloaded, ok")
             except Exception as e:
                 bad += 1
                 await push_action_notice_to_ws(f"Miner mirror: {name} {url.rsplit('/', 1)[-1]} failed: {e}", fail=True)
