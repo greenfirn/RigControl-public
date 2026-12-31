@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.11.
+View and tune NVIDIA GPUs from the command line. Version 1.12.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock is included as an experiment.
 
@@ -224,7 +224,8 @@ It can't show everything:
 
 - WildRig's `--gpu-xbar-limit` and `--gpu-msvdd-min` don't appear as settings. You only see their effect: a lower XBAR clock or MSVDD target.
 - The core offset can read +0 here even when one is set. Use `rigtune list` for that.
-- Cards older than RTX 50 may show only the measured clocks.
+- Cards older than RTX 50 show clocks and offsets, but not voltages. `fabric` then ends with a `!` line and exit code 1, which is normal there.
+- An RTX 4070 Ti Super has a single voltage rail that feeds both core and XBAR, so it has no MSVDD line.
 
 ## XBAR writes (experimental)
 

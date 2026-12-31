@@ -58,7 +58,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.11"
+__version__ = "1.12"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -860,22 +860,26 @@ def read_domains(session, raw):
     for i in entries(mask):
         at, base = 0x30 + i * 0x180, 0x3C + i * 0x40
         kind, bit = info[at], u32(info, at + 4)
-        if kind not in (BLACKWELL_DOMAIN, OLDER_DOMAIN) or bin(bit).count("1") != 1:
-            raise LayoutError(f"clock domain {i} has unknown type {kind:#x}")
         name = DOMAIN_NAMES.get(bit)
         if name is None:
-            continue
-        entry = {"slot": i, "mhz": session.measure(bit)}
+            continue                            # unused here, and other types are normal
+        if kind not in (BLACKWELL_DOMAIN, OLDER_DOMAIN):
+            raise LayoutError(f"{name} clock domain has unknown type {kind:#x}")
+        if control[base] != kind or control[base + 8] != 0:
+            raise LayoutError(f"{name} control record does not match its description")
+        # Before RTX 50 the range sits four bytes earlier in the description.
+        limits = at + (0x26 if kind == BLACKWELL_DOMAIN else 0x22)
+        entry = {"slot": i, "type": kind, "mhz": session.measure(bit),
+                 "offset_mhz": i32(control, base + 12) / 1000,
+                 "offset_range_mhz": [struct.unpack_from("<h", info, limits)[0],
+                                      i32(info, limits + 2)]}
         if kind == BLACKWELL_DOMAIN:
-            if control[base] != kind or control[base + 8] != 0:
-                raise LayoutError(f"{name} control record does not match its description")
-            low = struct.unpack_from("<h", info, at + 0x26)[0]
-            entry.update(offset_mhz=i32(control, base + 12) / 1000,
-                         offset_range_mhz=[low, i32(info, at + 0x28)],
-                         voltage_offset_mv=[i32(control, base + 16 + 4 * rail) / 1000
+            entry.update(voltage_offset_mv=[i32(control, base + 16 + 4 * rail) / 1000
                                             for rail in range(2)],
                          rail_mask=u32(info, at + 0x3C))
         domains[name] = entry
+    if not domains:
+        raise LayoutError("no known clock domains reported")
     return domains
 
 
@@ -908,6 +912,10 @@ def read_ratio(session, domains, raw):
 def read_rails(session, raw):
     info = raw["rails_info"] = session.read(RAILS_INFO)
     mask = u32(info, 4)
+    if mask in (1, 3) and any(info[0x0C + i * 0x4C] != KNOWN_RAIL for i in entries(mask)):
+        count = len(entries(mask))
+        raise LayoutError(f"this card has {count} voltage rail{'s' if count > 1 else ''}, in a "
+                          "layout rigtune cannot read (only RTX 50 is known)")
     head = struct.pack("<II", mask, mask)
     status = raw["rails_status"] = session.read(RAILS_STATUS, head)
     control = raw["rails_control"] = session.read(RAILS_CONTROL, head)
@@ -960,12 +968,12 @@ class XbarControl:
     def __init__(self, session):
         self.session = session
         self._load()
-        if "offset_mhz" not in self.domains["xbar"]:
-            raise LayoutError("XBAR writes are only understood on RTX 50 cards")
 
     def _load(self):
         self.raw = {}
         self.domains = read_domains(self.session, self.raw)
+        if self.domains.get("xbar", {}).get("type") != BLACKWELL_DOMAIN:
+            raise LayoutError("XBAR writes are only understood on RTX 50 cards")
         self.ratio = read_ratio(self.session, self.domains, self.raw)
         relation = self.ratio["relation"]
         self.ratio_at = 0x24 + relation * 0x0C + 8
@@ -1280,9 +1288,10 @@ def cmd_fabric(gpus, args):
             line = f"  {name:<8} {d['mhz']:>6} MHz measured"
             if "offset_mhz" in d:
                 low, high = d["offset_range_mhz"]
-                volts = "/".join(f"{v:+g}" for v in d["voltage_offset_mv"])
-                line += (f"   offset {d['offset_mhz']:+g} MHz (allowed {low}..{high})"
-                         f"   rail offsets {volts} mV")
+                line += f"   offset {d['offset_mhz']:+g} MHz (allowed {low}..{high})"
+                if "voltage_offset_mv" in d:
+                    volts = "/".join(f"{v:+g}" for v in d["voltage_offset_mv"])
+                    line += f"   rail offsets {volts} mV"
             print(line)
         if report["xbar_ratio"]:
             print("  xbar/core ratio setting {now} (factory {factory})".format(**report["xbar_ratio"]))
