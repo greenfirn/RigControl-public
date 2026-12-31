@@ -1,11 +1,12 @@
 #!/bin/bash
 # Reset NVIDIA GPUs after a miner or job stops. Fans are left alone.
 #
-# Power limits, same as before: one value for every GPU, or one per GPU number.
-#   watts = that limit    0 = stock limit    1 = leave the limit alone
+# Power limits: one value for every GPU, or one per GPU number.
+# The last value carries on to the remaining GPUs.
+#   watts = that limit    0 = stock limit    - = leave the limit alone
 #   gpu_reset_poststop.sh
 #   gpu_reset_poststop.sh 150
-#   gpu_reset_poststop.sh 150 0 100 1 320
+#   gpu_reset_poststop.sh 150,0,100,-,320
 
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 

@@ -12,7 +12,7 @@ Single file, standard library only. Linux and Windows. Writes need root/admin.
   rigtune reset [-g 0]                         back to driver defaults, fans untouched
   rigtune reset --fans                         ... and fans back to automatic
   rigtune reset --power 150 0 1 320            ... own power limits for GPU 0, 1, 2, 3:
-                                               watts, 0 = stock, 1 = leave alone
+                                               watts, 0 = stock, - = leave alone
   rigtune watch -i 2                           live table (--json for telemetry)
   rigtune fan-curve -g all 45:35 60:55 70:80   hold a curve until stopped
   rigtune fabric -g 0                          XBAR clock and voltage rails (read-only)
@@ -23,13 +23,13 @@ Single file, standard library only. Linux and Windows. Writes need root/admin.
 Choosing GPUs (-g): all | 0 | 0,2 | 1-3 | 2b:00.0 | GPU-<uuid> | "5070 Ti"
 
 Settings:
-  core=MHZ | LOW-HIGH | auto       lock the core clock
+  core=MHZ | LOW-HIGH | 0          lock the core clock;  0 = unlock
   core-offset=MHZ                  shift the voltage/frequency curve
   core-offset-delay=SECONDS        wait this long after the locks before raising core-offset
-  mem=MHZ | LOW-HIGH | auto        lock the memory clock
+  mem=MHZ | LOW-HIGH | 0           lock the memory clock;  0 = unlock
   mem-offset=MHZ                   memory offset, in driver units
-  power=WATTS | PERCENT% | default
-  fan=PERCENT | auto               every fan;  fan.0=PERCENT for one fan
+  power=WATTS | PERCENT% | 0       power limit;  0 = stock limit
+  fan=PERCENT | 0                  every fan;  0 = automatic;  fan.0=PERCENT for one fan
   temp-target=CELSIUS              temperature the driver tries to hold
   persistence=on | off
   compute=default | exclusive | prohibited
@@ -63,7 +63,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.17"
+__version__ = "1.20"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -441,6 +441,15 @@ def parse_settings(pairs):
     return settings
 
 
+def zero_is_stock(key, value):
+    """0 means stock everywhere. The words auto and default still work too."""
+    if not re.fullmatch(r"[+-]?0+%?", value):
+        return value
+    if key in ("core", "mem") or key.split(".")[0] == "fan":
+        return "auto"
+    return "default" if key == "power" else value
+
+
 def per_gpu(gpus, expression, settings):
     """{GPU index: its settings}, splitting comma lists over the GPUs 'expression' picks.
 
@@ -462,7 +471,7 @@ def per_gpu(gpus, expression, settings):
                                "- nothing was changed")
         for index, one in zip(places, values):
             if one != "-":
-                shares[index][key] = one
+                shares[index][key] = zero_is_stock(key, one)
     return {gpu.index: shares[gpu.index] for gpu in gpus}
 
 
@@ -538,7 +547,7 @@ def memory_steps(gpu, lock, offset, force):
     """Never move or release the memory lock with a raised memory offset on.
 
     The offset comes off first and goes on last. It returns by itself only when
-    memory ends up locked again; after mem=auto it has to be asked for.
+    memory ends up locked again; after mem=0 it has to be asked for.
     """
     if not lock:
         return clock_steps(gpu, MEMORY, None, offset, force)
@@ -567,7 +576,7 @@ def all_clock_steps(gpu, settings, force):
     A memory change can move the card to another performance state, and the core
     can jump during that switch. So it happens with no core offset and with the
     core already locked. A core lock being released comes off last instead.
-    After mem=auto the old core offset stays off unless a new one was given.
+    After mem=0 the old core offset stays off unless a new one was given.
     """
     lock, offset = settings.get("core"), settings.get("core-offset")
     memory = memory_steps(gpu, settings.get("mem"), settings.get("mem-offset"), force)
@@ -608,7 +617,7 @@ def guard_offset(gpu, settings):
     if settings.get("mem") == "auto" and offset is None:
         after = 0
     if lock == "auto" and after > 0:
-        raise SettingError(f"core=auto would leave a {after:+d} MHz offset with no clock lock, "
+        raise SettingError(f"core=0 would leave a {after:+d} MHz offset with no clock lock, "
                            "which can hang the GPU; add core-offset=0 (or use --force)")
     dropping = settings.get("mem") == "auto" and offset is None     # offset will stay off
     if lock is None and changes_memory(settings) and now > 0 and not dropping:
@@ -659,7 +668,7 @@ def power_step(gpu, value, force):
         else:
             watts = float(value.rstrip("w"))
     except ValueError:
-        raise SettingError(f"power: '{value}' is not watts, a percentage or 'default'") from None
+        raise SettingError(f"power: '{value}' is not watts, a percentage or 0 for stock") from None
     if not 0 < watts < 5000:
         raise SettingError(f"power: '{value}' is not a sensible limit")
     within(watts, *maybe(gpu.power_range, default=(None, None)), "power", "W", force)
@@ -759,11 +768,12 @@ def reset_power(gpu, wanted):
 
 
 def power_choice(values, index):
-    """What --power asks for on this GPU: one value for all, or one per GPU number."""
+    """What --power asks for on this GPU: one per GPU number, the last one carries on."""
     if not values:
         return "default"
-    value = values[0] if len(values) == 1 else values[index] if index < len(values) else "0"
-    return {"0": "default", "1": "keep", "stock": "default", "skip": "keep"}.get(value, value)
+    value = values[min(index, len(values) - 1)]
+    # 1 is what older stop scripts pass for "leave alone"; no card has a 1 W limit.
+    return {"0": "default", "-": "keep", "1": "keep", "stock": "default", "skip": "keep"}.get(value, value)
 
 
 def reset_steps(gpu, fans=False, power=()):
@@ -1084,12 +1094,12 @@ class XbarControl:
 
     def parse(self, kind, text):
         """Validated raw value. Only stock or lower: raising XBAR can corrupt silently."""
-        if text in ("factory", "default"):
+        if text in ("factory", "default", "0"):
             return self.factory[kind]
         try:
             number = float(text)
         except ValueError:
-            raise SettingError(f"{kind}: '{text}' is not a number or 'factory'") from None
+            raise SettingError(f"{kind}: '{text}' is not a number (0 = factory)") from None
         if kind == "ratio":
             top = self.factory["ratio"] / 65536
             if not self.LOWEST_RATIO <= number <= top:
@@ -1687,7 +1697,7 @@ def build_parser():
                   writes=True)
     sub.add_argument("--power", nargs="+", default=[], metavar="W",
                      help="power limit instead of stock: one value for every GPU, or one per "
-                          "GPU number; 0 = stock, 1 = leave alone")
+                          "GPU number, the last one carrying on; 0 = stock, - = leave alone")
     sub.add_argument("--fans", action="store_true", help="also return fans to automatic")
     sub = command("watch", cmd_watch, "repeat the list", json_output=True)
     sub.add_argument("-i", "--interval", type=seconds, default=2.0)
@@ -1713,7 +1723,9 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    # argparse would take a list that starts with "-," for an option.
+    words = sys.argv[1:] if argv is None else argv
+    args = build_parser().parse_args([" " + w if w.startswith("-,") else w for w in words])
     try:
         if args.command == "health":
             return run_health(args)

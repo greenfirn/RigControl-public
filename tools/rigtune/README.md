@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.17.
+View and tune NVIDIA GPUs from the command line. Version 1.20.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock is included as an experiment.
 
@@ -84,14 +84,14 @@ Options:
 | `--power` | Sets your own power limit instead of stock |
 | `--fans` | Also returns fans to automatic. Without it, fans are left alone |
 
-`--power` takes watts, `0` for stock or `1` to leave the limit alone:
+`--power` takes watts, `0` for stock or `-` to leave the limit alone:
 
 ```bash
 sudo rigtune reset --power 250                  # 250 W on every GPU
-sudo rigtune reset --power 150 0 100 1 320      # one value per GPU
+sudo rigtune reset --power 150,0,100,-,320      # one value per GPU
 ```
 
-In the second line, GPU 0 gets 150 W, GPU 1 stock, GPU 2 100 W, GPU 3 is left alone and GPU 4 gets 320 W. The values always go by GPU number, even with `-g`. GPUs past the end of the list get stock.
+In the second line, GPU 0 gets 150 W, GPU 1 stock, GPU 2 100 W, GPU 3 is left alone and GPU 4 gets 320 W. The values always go by GPU number, even with `-g`. If the list is shorter than the rig, the last value carries on to the remaining GPUs, including `0` and `-`: `150,0` sets GPU 0 to 150 W and every other GPU to stock. Spaces work as well as commas, and `1` still means "leave alone" so older stop scripts keep working.
 
 If a value is wrong or outside a card's range, that card's power limit is left alone and everything else is still reset. The exit code is then 1.
 
@@ -102,7 +102,7 @@ If a value is wrong or outside a card's range, that card's power limit is left a
 ```bash
 sudo install -m 755 gpu_reset_poststop.sh /usr/local/bin/
 sudo /usr/local/bin/gpu_reset_poststop.sh                  # stock power limit
-sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320  # one per GPU
+sudo /usr/local/bin/gpu_reset_poststop.sh 150,0,100,-,320  # one per GPU
 ```
 
 ### Choosing GPUs
@@ -124,17 +124,19 @@ Use these with `set`, or in a profile file.
 
 | Setting | Values | Example |
 |---|---|---|
-| `core` | MHz, LOW-HIGH, or `auto` | `core=2960` |
-| `core-offset` | MHz, positive or negative | `core-offset=+490` |
+| `core` | MHz, LOW-HIGH, or `0` to unlock | `core=2960` |
+| `core-offset` | MHz, positive or negative, `0` for stock | `core-offset=+490` |
 | `core-offset-delay` | Seconds to wait after the locks before raising the core offset, 0 to 600. Without it the wait is 1 second | `core-offset-delay=5` |
-| `mem` | MHz, LOW-HIGH, or `auto` | `mem=405` |
-| `mem-offset` | MHz, in the driver's own units | `mem-offset=500` |
-| `power` | Watts, percent, or `default` | `power=250`, `power=90%` |
-| `fan` | Percent, or `auto` | `fan=60` |
+| `mem` | MHz, LOW-HIGH, or `0` to unlock | `mem=405` |
+| `mem-offset` | MHz, in the driver's own units, `0` for stock | `mem-offset=500` |
+| `power` | Watts, percent, or `0` for the stock limit | `power=250`, `power=90%` |
+| `fan` | Percent, or `0` for automatic | `fan=60` |
 | `fan.0`, `fan.1` | One fan only | `fan.1=70` |
 | `temp-target` | Degrees C | `temp-target=80` |
 | `persistence` | `on` or `off` | `persistence=on` |
 | `compute` | `default`, `exclusive`, `prohibited` | `compute=default` |
+
+`0` means stock for clocks, offsets, power and fans, so a fan can't be fixed at 0%. The words `auto` and `default` still work. `temp-target`, `persistence` and `compute` have no `0`.
 
 ### Different values per GPU
 
@@ -152,7 +154,7 @@ GPU 0 gets 2960/+490, GPU 1 gets 3015/+475 and GPU 2 gets 2960/+490. All three g
 - With `-g`, the list covers only the GPUs you picked, lowest number first: `-g 1,3 core=2960,3015` sets GPU 1 and GPU 3. In a profile file it covers the GPUs of that section.
 - A GPU that has failed but is still counted by the driver keeps its place in the list. If the driver no longer counts it, GPU numbers change and the count won't match, so the command is refused.
 
-`reset --power` also accepts commas, but always goes by GPU number. See [Reset options](#reset-options).
+`reset --power` uses the same `0` and `-`, but always goes by GPU number. See [Reset options](#reset-options).
 
 ### Checks and results
 
@@ -185,10 +187,10 @@ rigtune handles the order:
 | Raising the offset | Lock the core, wait 1 second, then raise the offset |
 | Lowering the offset | Lower the offset, wait 1 second, then change the lock |
 | Applying core and memory together | Core offset to 0, lock the core, memory offset to 0, change the memory lock, memory offset, then the core offset last. Steps that aren't needed are left out |
-| `mem=auto` | The same, but offsets stay at 0 unless you give new ones in the command. With `core=auto` too, the core is unlocked last |
+| `mem=0` | The same, but offsets stay at 0 unless you give new ones in the command. With `core=0` too, the core is unlocked last |
 | `reset` | Core offset to 0, memory offset to 0, unlock memory, unlock the core, waiting 1 second between each. Then power, fans (only with `--fans`) and XBAR |
 
-It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=auto` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so. If only the memory offset won't clear, memory stays locked.
+It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=0` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so. If only the memory offset won't clear, memory stays locked.
 
 If you use another tool in a script, follow the same order. The safest stop script is one line:
 
