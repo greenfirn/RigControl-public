@@ -12437,6 +12437,8 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 #worker-detail .wiz-footer #btn-wiz-cancel:hover, #worker-detail .wiz-footer #btn-wiz-prev:hover, #worker-detail .wiz-footer #btn-wiz-next:hover { background: var(--button-send-hover-bg); }
 #worker-detail .wiz-footer #btn-wiz-prev:disabled { opacity: 0.5; cursor: not-allowed; }
 .wiz-footer .wdconfig-status { margin-right: 0; flex: 1 1 auto; }
+/* full-page tabs: no inner rounded top frame / strip, the contents sit directly in the outer box ( thin grey border on all four sides ) */
+.view-tab-panel:not(#workers-modal):not(#gpus-modal):not(#cpus-modal) .tab-upper-frame { border: none !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; padding: 0 0 8px 0 !important; }
 #wiz-container-pick.hidden { display: none; }   /* there is no general .hidden rule: the pick is shown on the Container miners page only */
 /* the "← Overview" back button of the other full-page tabs: same text size as the worker panel's */
 .tab-back-btn, .profit-back { font-size: 14px; }
@@ -12445,8 +12447,7 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .tab-back-btn:hover, .profit-back:hover { background: none; filter: none; text-decoration: none; }
 /* full-page tabs: "← Overview" on its own row, then the status text row ( moved out of the tab header by addTabBackButtons ), the empty header is hidden */
 .cmd-dialog > .tab-back-btn, .cmd-dialog > .profit-back { display: inline-flex; align-self: flex-start; position: relative; z-index: 1; margin: 2px 0 6px 0; line-height: 1.3; }
-.cmd-dialog > .tab-status-row { display: block; flex: 0 0 auto; padding: 0 0 10px 0 !important; margin: 0 0 4px 0 !important; box-sizing: content-box; font-size: 12px; line-height: 1.3; color: var(--text-primary); }
-.cmd-dialog > .tab-status-row:empty, .cmd-dialog > .tab-status-row:not(:has(> :not(:empty))) { display: none; }
+.cmd-dialog > .tab-status-row { display: block; flex: 0 0 auto; padding: 0 0 8px 0 !important; margin: 0 0 8px 0 !important; border-bottom: 1px solid var(--border-modal); box-sizing: content-box; font-size: 12px; line-height: 1.3; color: var(--text-primary); }
 .tab-status-row .cmd-target { display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); text-transform: none; letter-spacing: normal; white-space: normal; }
 .tab-status-row .wdconfig-status { display: block; font-size: 12px; font-weight: 400; color: var(--text-primary); opacity: 0.75; white-space: normal; overflow-wrap: anywhere; }
 .tab-status-row .wdconfig-status::before { content: none; }

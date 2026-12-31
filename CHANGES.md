@@ -73,6 +73,16 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **What:** the dropdown was always visible: the code adds / removes its `hidden` class per page, but the stylesheet has no general `.hidden` rule ( every element has its own ), so the class did nothing. Added `#wiz-container-pick.hidden { display: none; }` in `static/css/app.css`; the page check ( page name "Container miners" ) was already right.
 **Verified:** not looked at in a browser.
 
+## Full-page tabs: thin line under the status row ( like the worker panel )
+
+**What:** the status row of the full-page tabs has the same thin line under it as the worker panel bar ( `1px solid var(--border-modal)` ), 8px padding above it and 8px space below. The row is always shown now ( before it was hidden when it had no text ), so the line is there on every tab, right under "← Overview" when there is no status.
+**Verified:** not looked at in a browser.
+
+## Full-page tabs: no inner top frame
+
+**What:** the `.tab-upper-frame` of the full-page tabs ( the 2px rounded inner frame, or the strip with a line under it in Scheduler, Fan and Profitability ) has no border, radius, background, negative margins or side padding any more ( 8px below ), so the content sits directly in the outer box with its thin grey border. The Overview / GPUs / CPUs tabs are not touched. The bottom toolbar frames ( `.tab-toolbar-frame` ) are unchanged.
+**Verified:** not looked at in a browser, I could not tell from the screenshot which tab it was, so this is one CSS rule for every full-page tab ( `static/css/app.css`, `!important` against the per tab id rules ).
+
 ## Full-page tabs: the dark box now starts below the status text
 
 **What:** the spacing under the status text never changed whatever padding was set: the dark box with the grey border of a tab is drawn by `#...-modal .cmd-dialog::before` at `top: var(--label-row-h, 40px)`, a fixed 40px from the top, so it started under the old header height and touched the status text. `addTabBackButtons` now sets `--label-row-h` on each tab's dialog to where the tab body really starts ( `.cmd-body` offsetTop ) and keeps it in step with a ResizeObserver ( status text that wraps or changes ). The row spacing went back to 10px padding + 4px margin, the gap to the box is that.
