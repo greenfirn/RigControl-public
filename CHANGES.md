@@ -68,6 +68,11 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **Verified:** `ast.parse`, `node --check`, `bash -n` of the changed scripts; `set1()` run against a stubbed NVML for reset, apply with and without offsets on, memory only, offsets only and unlock core only ( the logged order matched the table ). Not run on a GPU.
 **Note:** workers need the new `py-nvtool` ( the install line in `py-nvtool/NOTICE.md` ), a re-sent overclock profile ( rewrites `gpu_apply_ocs.sh` ) and the reset script re-sent; the Windows part needs the agent update. With an older py-nvtool the one-call apply runs in the old order. A memory offset that was on is not put back when only a memory lock is changed ( as rigtune ). Rerun `tools\make-sha256sums.bat`.
 
+## Config wizard: "Insert container name..." only on the Container miners page
+
+**What:** the dropdown was always visible: the code adds / removes its `hidden` class per page, but the stylesheet has no general `.hidden` rule ( every element has its own ), so the class did nothing. Added `#wiz-container-pick.hidden { display: none; }` in `static/css/app.css`; the page check ( page name "Container miners" ) was already right.
+**Verified:** not looked at in a browser.
+
 ## Full-page tabs: status text out of the header too
 
 **What:** `addTabBackButtons` moves the status spans ( `.cmd-target` "( N ) workers selected" and the `.wdconfig-status` ones, ids unchanged ) out of each tab's `.cmd-header` into a plain `.tab-status-row` under the "← Overview" row; the header, now empty, is hidden. Row: 12px, wraps, status 75% opacity, name part bold, empty status hidden, 14px below and 8px margin under it. Works for the Profitability tab too ( its button is in the HTML ).
