@@ -53,10 +53,12 @@ reset_nvidia_gpus() {
         echo "[GPU-RESET] Resetting NVIDIA GPU $id"
 
         # Reset core/mem clocks and offsets
+        # order: core offset, mem offset, unlock mem, unlock core ( one command each, so it is the same with any py-nvtool version )
         py-nvtool -i "$id" --setcoreoffset 0
-        py-nvtool -i "$id" --setcore 0
-        py-nvtool -i "$id" --setmem 0
         py-nvtool -i "$id" --setmemoffset 0
+        sleep 1
+        py-nvtool -i "$id" --setmem 0
+        py-nvtool -i "$id" --setcore 0
 
         # Determine which power limit applies to this GPU:
         #   - 1 at this GPU's position -> skip entirely, leave power limit untouched

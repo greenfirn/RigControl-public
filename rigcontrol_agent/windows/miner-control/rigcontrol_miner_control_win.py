@@ -849,13 +849,13 @@ def gpu_reset(power_limit=""):
                 _log(f"[GPU-RESET] GPU {gid} step 1/4: skipped ( no py-nvtool )")
             _log(f"[GPU-RESET] GPU {gid} step 2/4: locked clocks -> default")
             if nvt_cmd:
-                warnings += 0 if _run_tool("py-nvtool --setcore 0", nvt_cmd + ["-i", gid, "--setcore", "0"], nvtool=True) else 1
-                time.sleep(1)
                 warnings += 0 if _run_tool("py-nvtool --setmem 0", nvt_cmd + ["-i", gid, "--setmem", "0"], nvtool=True) else 1
+                time.sleep(1)
+                warnings += 0 if _run_tool("py-nvtool --setcore 0", nvt_cmd + ["-i", gid, "--setcore", "0"], nvtool=True) else 1
             else:
-                warnings += 0 if _run_tool("nvidia-smi -rgc", [smi, "-i", gid, "-rgc"]) else 1
-                time.sleep(2)
                 warnings += 0 if _run_tool("nvidia-smi -rmc", [smi, "-i", gid, "-rmc"]) else 1
+                time.sleep(2)
+                warnings += 0 if _run_tool("nvidia-smi -rgc", [smi, "-i", gid, "-rgc"]) else 1
             time.sleep(1)
             if nvt_cmd:
                 _log(f"[GPU-RESET] GPU {gid} step 3/4: static fan settings -> automatic fan control")

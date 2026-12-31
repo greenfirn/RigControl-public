@@ -10,13 +10,21 @@ sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/ma
 
 ## what is modified
 
-one change, in `set1()`: the order the settings of one call are applied in.
+one change, in `set1()`: the order the settings of one call are applied in. it is the same order as `rigtune`:
 
-* upstream: power limit, fan, locked core clock, locked mem clock, core offset, mem offset
-* this copy, when the call has `--setcore 0` or `--setmem 0` ( a reset of the locked clocks ): power limit, fan, **core offset, mem offset**, then the locked clock resets
-* this copy, any other call ( locking a clock to a value, only offsets ): the upstream order
+| step | set ( one call with locks and / or offsets ) | reset ( a call with `--setcore 0` and `--setmem 0` ) |
+|---|---|---|
+| 1 | core offset to 0, if one is on ( only when a lock changes ) | core offset to 0 |
+| 2 | lock the core | mem offset to 0 |
+| 3 | mem offset to 0 if one is on, then change the mem lock | unlock mem |
+| 4 | the new mem offset, if given | unlock the core |
+| 5 | the core offset last ( the old one is put back when none was given and the core stays locked ) | |
 
-why: unlocking the memory clock changes the GPU's power profile ( performance state ). when the clocks were unlocked first and the offsets reset last, the GPU ran the new profile with the old, possibly very high, core offset still on, which could end with the GPU needing a reset. lowering the offsets first means the profile changes at the new offset. a reset call should include the offset ( `--setcoreoffset 0` ), a reset without it still unlocks with whatever offset is on. not tested on a GPU yet.
+`--reset` ( added in this copy ) is `--setcore 0 --setmem 0 --setcoreoffset 0 --setmemoffset 0 --setpl 0`, a setting given with its own value is kept ( `--reset --setpl 250` ), fans are left alone ( add `--setfan 0` ). an older py-nvtool ignores an unknown option and then does nothing, so scripts that must work with any version keep one call per setting.
+
+power limit and fan are applied first, as upstream. a 1 second wait follows the offset to 0 and comes before the last core offset. upstream order: power limit, fan, locked core clock, locked mem clock, core offset, mem offset.
+
+why: unlocking the memory clock, or changing its lock, changes the GPU's power profile ( performance state ), and a core clock that is not locked with a high core offset on can crash the GPU ( it then needs a reset ). so the core offset is brought to 0 before the clocks change and raised last, with the clocks already locked. to get this order give all settings in ONE call ( the dashboard's apply script does, `py-nvtool --setmem .. --setmemoffset .. --setcore .. --setcoreoffset ..` ); separate calls are applied in the order they are run. a reset script that runs one call per setting should run them in the reset order above. not tested on a GPU yet.
 
 ## upstream
 

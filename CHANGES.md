@@ -1,5 +1,29 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Update Agent dialog: rigtune and py-nvtool options
+
+**What:** two more boxes in the "Only update these on the Linux workers" row: **rigtune** ( `tools/rigtune/rigtune.py` to `/usr/local/bin/rigtune`, `install -m 755` then `chmod 755` ) and **py-nvtool** ( `py-nvtool/py-nvtool.py` to `/usr/sbin/py-nvtool` via a `.new` file and `mv`, restarts `fan-curve.service` only when it is active ). Like the other extras: downloaded and checked against `SHA256SUMS`, the agent itself is not updated, the server rewrites the links to the private update location when the mirror is on, all boxes start unticked. The normal agent update still installs rigtune too ( `install.sh` ).
+**Verified:** `node --check static/js/app.js`, `bash -n` of both generated commands. Not looked at in a browser, not run on a worker.
+**Note:** rerun `tools\make-sha256sums.bat` ( both files must match ).
+
+## py-nvtool: --reset
+
+**What:** `py-nvtool --reset` ( `-i <id>` for one GPU ) is `--setcore 0 --setmem 0 --setcoreoffset 0 --setmemoffset 0 --setpl 0` in one call, run in the reset order ( core offset, mem offset, unlock mem, unlock core ). A setting given with its own value is kept ( `--reset --setpl 250` ), fans are left alone ( add `--setfan 0` ). Documented in `py-nvtool/NOTICE.md`.
+**Not changed:** the reset scripts ( Linux `gpu_reset-Nvidia(py-nvtool).sh`, Windows miner-control ) still run one call per setting: an older py-nvtool ignores an unknown option and would silently do nothing. Switch them once every worker has the new py-nvtool.
+**Verified:** `ast.parse` only; the option parsing was not run ( no NVML in the sandbox ), the order it reaches `set1()` was tested before. Not run on a GPU. Rerun `tools\make-sha256sums.bat`.
+
+## Overclock manual command is one line
+
+**What:** the "Manual - py-nvtool Command" boxes ( Overclock editor and worker panel ) show one command instead of one line per setting: `py-nvtool --setmem .. --setmemoffset .. --setcore .. --setcoreoffset .. [--setpl ..]`, the same single call the apply script now runs ( py-nvtool orders it ). The rigtune one was already one line. The boxes are 2 rows high ( was 5 ).
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser.
+
+## py-nvtool applies and resets in the rigtune order
+
+**What:** `set1()` in `py-nvtool/py-nvtool.py` now orders one call like rigtune. Set: core offset to 0 if one is on ( when a lock changes ), lock the core, mem offset to 0 if one is on then the mem lock, the new mem offset, the core offset last ( the old core offset is put back when none was given and the core stays locked ). Reset ( a call with `--setcore 0` and `--setmem 0` ): core offset to 0, mem offset to 0, unlock mem, unlock core. 1 second waits after the offset to 0 and before the last core offset. Power limit and fan are first as before.
+**The callers:** the reset order was NOT yet right, it ran core offset, unlock core, unlock mem, mem offset ( Linux `Overclocks/gpu_reset-Nvidia(py-nvtool).sh` ) and core offset, mem offset, unlock core, unlock mem ( Windows miner-control reset ). Both are now core offset, mem offset, unlock mem, unlock core ( Linux: one call per setting with a 1 s wait, so it works with any py-nvtool version ). The generated apply script ( `apply_script_footer`, `templates.json`, the `Overclocks/gpu_apply_ocs*.sh` py-nvtool examples ) ran four separate py-nvtool calls ( mem, mem offset, core, core offset ), so no call could order them; it is now ONE call `py-nvtool --setmem .. --setmemoffset .. --setcore .. --setcoreoffset .. [--setpl ..]`. `py-nvtool/NOTICE.md` describes the order.
+**Verified:** `ast.parse`, `node --check`, `bash -n` of the changed scripts; `set1()` run against a stubbed NVML for reset, apply with and without offsets on, memory only, offsets only and unlock core only ( the logged order matched the table ). Not run on a GPU.
+**Note:** workers need the new `py-nvtool` ( the install line in `py-nvtool/NOTICE.md` ), a re-sent overclock profile ( rewrites `gpu_apply_ocs.sh` ) and the reset script re-sent; the Windows part needs the agent update. With an older py-nvtool the one-call apply runs in the old order. A memory offset that was on is not put back when only a memory lock is changed ( as rigtune ). Rerun `tools\make-sha256sums.bat`.
+
 ## Worker panel bar: worker name and info on the line under "← Overview"
 
 **What:** the worker name and the info text next to it ( was right aligned on the same line as "← Overview" ) now sit on the line below it, left aligned. CSS only, `static/css/app.css` ( `.worker-detail-bar` wraps, the back button takes the whole first row ).

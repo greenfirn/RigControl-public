@@ -72,13 +72,11 @@ const TEMPLATES_CONFIG = {
             "esac\n" +
             "\n" +
             "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT\"\n" +
-            "py-nvtool --setmem \"$MEM\"\n" +
-            "py-nvtool --setmemoffset \"$MEM_OFFSET\"\n" +
-            "py-nvtool --setcore \"$CORE\"\n" +
-            "py-nvtool --setcoreoffset \"$CORE_OFFSET\"\n" +
+            "PY_ARGS=(--setmem \"$MEM\" --setmemoffset \"$MEM_OFFSET\" --setcore \"$CORE\" --setcoreoffset \"$CORE_OFFSET\")\n" +
             "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
-            "    py-nvtool --setpl \"$POWER_LIMIT\"\n" +
+            "    PY_ARGS+=(--setpl \"$POWER_LIMIT\")\n" +
             "fi\n" +
+            "py-nvtool \"${PY_ARGS[@]}\"\n" +
             "EOF\n" +
             "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
         apply_script_footer_rigtune:
@@ -8039,7 +8037,7 @@ function wdOcBuildPanel() {
             <div class="field-group wd-oc-cmd-field">
                 <label for="wd-oc-cmd" title="py-nvtool command line for the selected profile's apply algo (first row when -save only-)">Manual - py-nvtool Command (selected algo)</label>
                 <div class="fs-field-input-with-btn">
-                    <textarea id="wd-oc-cmd" rows="5" spellcheck="false" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit. One setting per line, like the Overclock apply script. Drag the bottom corner to resize. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo."></textarea>
+                    <textarea id="wd-oc-cmd" rows="2" spellcheck="false" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit. One command line, the same as the Overclock apply script runs. Drag the bottom corner to resize. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo."></textarea>
                 </div>
             </div>
             <div class="field-group wd-oc-cmd-send-group">
@@ -8235,9 +8233,10 @@ function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool) {
         if (String(powerLimit ?? "") !== "") a.push(`power=${each(powerLimit, "default")}`);
         return `rigtune set ${a.join(" ")}`;
     }
-    const lines = [`py-nvtool --setmem ${mem}`, `py-nvtool --setmemoffset ${memOffset}`, `py-nvtool --setcore ${core}`, `py-nvtool --setcoreoffset ${coreOffset}`];
-    if (String(powerLimit ?? "") !== "") lines.push(`py-nvtool --setpl ${powerLimit}`);
-    return lines.join("\n");
+    // one call: py-nvtool orders the settings itself ( offsets around the clock locks )
+    let line = `py-nvtool --setmem ${mem} --setmemoffset ${memOffset} --setcore ${core} --setcoreoffset ${coreOffset}`;
+    if (String(powerLimit ?? "") !== "") line += ` --setpl ${powerLimit}`;
+    return line;
 }
 function wdOcUpdateCmd() {
     const out = document.getElementById("wd-oc-cmd");
@@ -13972,6 +13971,8 @@ const UPDATE_AGENT_EXTRAS = [
     ["update-agent-x-watchdog", "Watchdog", () => WD_INSTALL_CMD],
     ["update-agent-x-scheduler", "Scheduler", () => SCHED_INSTALL_CMD],
     ["update-agent-x-fan", "Fan-curve", () => FAN_INSTALL_CMD],
+    ["update-agent-x-rigtune", "rigtune", () => updateAgentRawCmd("tools/rigtune/rigtune.py", 'sudo install -m 755 "$f" /usr/local/bin/rigtune && sudo chmod 755 /usr/local/bin/rigtune')],
+    ["update-agent-x-pynvtool", "py-nvtool", () => updateAgentRawCmd("py-nvtool/py-nvtool.py", 'sudo install -m 755 "$f" /usr/sbin/py-nvtool.new && sudo mv -f /usr/sbin/py-nvtool.new /usr/sbin/py-nvtool && { systemctl is-active --quiet fan-curve.service && sudo systemctl restart fan-curve.service || true; }')],
 ];
 function updateAgentExtrasChosen() {
     return UPDATE_AGENT_EXTRAS.filter(([id]) => document.getElementById(id)?.checked);

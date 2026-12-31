@@ -37,13 +37,11 @@ case "$ALGO_LOWER" in
 esac
 
 echo "Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT fan=$FAN_MODE:$FAN_VALUE"
-py-nvtool --setmem "$MEM"
-py-nvtool --setmemoffset "$MEM_OFFSET"
-py-nvtool --setcore "$CORE"
-py-nvtool --setcoreoffset "$CORE_OFFSET"
+PY_ARGS=(--setmem "$MEM" --setmemoffset "$MEM_OFFSET" --setcore "$CORE" --setcoreoffset "$CORE_OFFSET")
 if [[ -n "$POWER_LIMIT" ]]; then
-    py-nvtool --setpl "$POWER_LIMIT"
+    PY_ARGS+=(--setpl "$POWER_LIMIT")
 fi
+py-nvtool "${PY_ARGS[@]}"
 if [[ "$FAN_MODE" == "percent" ]]; then
     # fan-curve.service polls temps and re-asserts its OWN fan speed on its own
     # schedule - left running, it fights (and eventually overrides) the static
